@@ -402,7 +402,7 @@ runs:
         # without a runtime keeps every later run from getting one. The version
         # is the only part of that key this action exposes, so a patch bump is
         # what retires the entry.
-        vulkan_version: 1.4.363.0
+        vulkan_version: 1.4.363.1
         # The cache stores a folder outside the workspace by its path from the
         # workspace, and runners don't keep the workspace on one drive, so the
         # action's default of C:\VulkanSDK can restore to another drive's root
@@ -502,7 +502,7 @@ runs:
         GITHUB_TOKEN: ${{ github.token }}
       with:
         # Match `min_version` in .config/mise.toml.
-        version: 2026.10.24
+        version: 2026.11.14
         cache: false
         bootstrap: true
 
