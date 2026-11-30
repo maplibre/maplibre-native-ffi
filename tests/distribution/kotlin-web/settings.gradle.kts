@@ -4,4 +4,4 @@ dependencyResolutionManagement {
   versionCatalogs { create("libs") { from(files("../../../gradle/libs.versions.toml")) } }
 }
 
-rootProject.name = "kotlin-wasm-consumer"
+rootProject.name = "kotlin-web-consumer"

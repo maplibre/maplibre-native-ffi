@@ -20,8 +20,8 @@ case "$usage_preset" in
   macos-x64) kotlin_target=macosX64; runtime_target=$kotlin_target ;;
   windows-x64) kotlin_target=mingwX64; tasks+=(:bindings:kotlin:jvmJar) ;;
   linux-gnu-arm64 | windows-arm64 | mingw-*) kotlin_target=; tasks+=(:bindings:kotlin:jvmJar) ;;
-  web-wasm32-webgl) kotlin_target=; tasks+=(:bindings:kotlin:compileKotlinJs :bindings:kotlin:compileKotlinWasmJs :bindings:kotlin:runtimes:webgl:wasmJsProcessResources) ;;
-  web-wasm32-webgpu) kotlin_target=; tasks+=(:bindings:kotlin:compileKotlinJs :bindings:kotlin:compileKotlinWasmJs :bindings:kotlin:runtimes:webgpu:wasmJsProcessResources) ;;
+  web-wasm32-webgl) kotlin_target=; tasks+=(:bindings:kotlin:compileKotlinJs :bindings:kotlin:compileKotlinWasmJs :bindings:kotlin:runtimes:webgl:jsProcessResources :bindings:kotlin:runtimes:webgl:wasmJsProcessResources) ;;
+  web-wasm32-webgpu) kotlin_target=; tasks+=(:bindings:kotlin:compileKotlinJs :bindings:kotlin:compileKotlinWasmJs :bindings:kotlin:runtimes:webgpu:jsProcessResources :bindings:kotlin:runtimes:webgpu:wasmJsProcessResources) ;;
   *)
     echo "Unsupported Kotlin build preset: $usage_preset" >&2
     exit 2

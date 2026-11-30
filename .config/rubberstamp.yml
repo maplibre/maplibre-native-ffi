@@ -590,7 +590,7 @@ ci:
               - .mise/tasks/kotlin/publish
               - .mise/tasks/kotlin/verify-staging
               - tests/distribution/kotlin/**
-              - tests/distribution/kotlin-wasm/**
+              - tests/distribution/kotlin-web/**
           then: apply
     nuget:
       covers: >-

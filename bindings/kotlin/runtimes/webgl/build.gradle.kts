@@ -8,6 +8,7 @@ plugins {
 }
 
 kotlin {
+  js { browser() }
   @OptIn(ExperimentalWasmDsl::class) wasmJs { browser() }
 }
 

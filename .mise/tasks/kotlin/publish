@@ -62,8 +62,8 @@ publish() {
   publication_tasks=()
   add_publications :bindings:kotlin KotlinMultiplatform Jvm Js WasmJs "${apple[@]}"
   add_publications :bindings:kotlin:runtimes:native KotlinMultiplatform Jvm "${apple[@]}"
-  add_publications :bindings:kotlin:runtimes:webgl KotlinMultiplatform WasmJs
-  add_publications :bindings:kotlin:runtimes:webgpu KotlinMultiplatform WasmJs
+  add_publications :bindings:kotlin:runtimes:webgl KotlinMultiplatform Js WasmJs
+  add_publications :bindings:kotlin:runtimes:webgpu KotlinMultiplatform Js WasmJs
   ./gradlew "$@" "${publication_tasks[@]}"
 }
 
