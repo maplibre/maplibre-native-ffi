@@ -84,7 +84,7 @@ def binding_command(binding: str, target: Target, backend: str | None) -> list[s
             action = "test:jvm" if runnable else "build:jvm"
     elif binding == "kotlin-native":
         if platform == "web":
-            action = "test:wasm" if runnable else "build"
+            action = "test:web" if runnable else "build"
         elif runnable:
             action = "test:native"
         elif platform in {"ios", "tvos"}:
@@ -150,7 +150,7 @@ def consumer_commands(target: Target) -> list[tuple[list[str], str | None]]:
         elif target.preset == "macos-arm64" and binding == "go":
             extra = "//bindings/go:test:package"
         elif target.preset == "web-wasm32-webgl" and binding == "kotlin-native":
-            extra = "//bindings/kotlin:test:wasm-canary"
+            extra = "//bindings/kotlin:test:web-canary"
         backend = target.default_backend
         if extra and backend in tested:
             if suite:

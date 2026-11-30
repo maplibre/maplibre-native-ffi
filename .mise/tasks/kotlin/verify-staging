@@ -36,6 +36,7 @@ ROOT_TARGET_MODULES = {
         "linuxX64": "maplibre-native-ffi-linuxx64",
         "macosArm64": "maplibre-native-ffi-macosarm64",
         "macosX64": "maplibre-native-ffi-macosx64",
+        "js": "maplibre-native-ffi-js",
         "wasmJs": "maplibre-native-ffi-wasm-js",
     },
     "maplibre-native-ffi-runtime": {

@@ -53,5 +53,8 @@ public class WebObject private constructor(private val value: UInt) : AutoClosea
 private fun mlnWebObjectInsert(value: JsAny): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnWebObjectInsert(value)")
 
+// Kotlin/JS can't parse `??`, so the arrow function turns an absent object into null.
 private fun mlnWebObjectGet(handle: Int): JsAny? =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnWebObjectGet(handle >>> 0) ?? null")
+  js(
+    "((value) => value === undefined ? null : value)(globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnWebObjectGet(handle >>> 0))",
+  )

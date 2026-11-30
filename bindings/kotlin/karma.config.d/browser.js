@@ -1,13 +1,13 @@
-// The wasm suite's page, with the browser package served beside the tests.
+// The browser suites' page, with the browser package served beside the tests.
 //
-// mise run //bindings/kotlin:test:wasm passes the directory of the package and
+// mise run //bindings/kotlin:test:web passes the directory of the package and
 // the runtime's module object through MLN_KOTLIN_WASM_MODULE_DIR, the
 // package's render backend through MLN_KOTLIN_WASM_RENDER_BACKEND, and the
 // browser through CHROME_BIN.
 const moduleDir = process.env.MLN_KOTLIN_WASM_MODULE_DIR;
 if (!moduleDir) {
   throw new Error(
-    "MLN_KOTLIN_WASM_MODULE_DIR names no module directory; run mise run //bindings/kotlin:test:wasm",
+    "MLN_KOTLIN_WASM_MODULE_DIR names no module directory; run mise run //bindings/kotlin:test:web",
   );
 }
 

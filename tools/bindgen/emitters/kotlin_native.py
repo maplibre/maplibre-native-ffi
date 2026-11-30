@@ -14,7 +14,7 @@ a uniform list of declarations:
 
 `UpcallStubs` holds the C function pointer behind each `Upcalls` method, and on
 a threaded target each `ThreadedUpcalls` method. A native thread cannot call
-Kotlin on wasm, so the browser module serves only the sites that a queue
+Kotlin in the browser, so the browser module serves only the sites that a queue
 carries: a trampoline in C for each, which the page's dispatch of the queue
 calls and which runs its site through `DispatchedUpcalls`.
 """
@@ -132,7 +132,7 @@ FROM_CINTEROP = {
     "ptr": ".toLong()",
 }
 
-# The runtime's own sites that a queue carries on Kotlin/Wasm: a completion's
+# The runtime's own sites that a queue carries in the browser: a completion's
 # callback and release.
 DISPATCHED_RUNTIME = {"completion", "completionRelease"}
 
@@ -259,8 +259,8 @@ class NativeShims:
         self.abi = Abi(bound.source)
         sites = list(sites)
         # The sites that native calls as function pointers on a threaded
-        # target, and those that the page's dispatch calls on Kotlin/Wasm. Only
-        # Kotlin/Wasm takes the async forms, and only threaded targets the
+        # target, and those that the page's dispatch calls in the browser. Only
+        # the browser targets take the async forms, and only threaded targets the
         # threaded ones.
         self.sites = [site for site in sites if site.split != "async"]
         self.dispatched = [

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check that the Kotlin/Wasm runner fails a run whose test fails after asynchronous work."
+#MISE description="Check that the Kotlin/JS and Kotlin/Wasm runners fail a run whose test fails after asynchronous work."
 #MISE dir="../.."
 #MISE shell="bash"
 #USAGE arg "<preset>"
@@ -9,19 +9,20 @@ set -euo pipefail
 # and its report names that one failure.
 mise run //:build "$usage_preset"
 module_dir="$(bindings/kotlin/scripts/stage-wasm-runtime.sh "$usage_preset")"
-results=bindings/kotlin/build/test-results/wasmJsBrowserTest
-rm -rf "$results"
 render_backend="${usage_preset#web-wasm32-}"
-if ./gradlew \
-  -Pmaplibre.wasm.moduleDir="$module_dir" \
-  -Pmaplibre.wasm.renderBackend="$render_backend" \
-  -Pmaplibre.wasm.chromium="$(node scripts/find-chromium.mjs)" \
-  -Pmaplibre.wasm.canary=true \
-  :bindings:kotlin:wasmJsBrowserTest --rerun; then
-  echo "error: the canary run passed, so the wasm runner passes a failing test" >&2
-  exit 1
-fi
-python3 -I - "$results" <<'EOF'
+for target in js wasmJs; do
+  results="bindings/kotlin/build/test-results/${target}BrowserTest"
+  rm -rf "$results"
+  if ./gradlew \
+    -Pmaplibre.wasm.moduleDir="$module_dir" \
+    -Pmaplibre.wasm.renderBackend="$render_backend" \
+    -Pmaplibre.wasm.chromium="$(node scripts/find-chromium.mjs)" \
+    -Pmaplibre.wasm.canary=true \
+    ":bindings:kotlin:${target}BrowserTest" --rerun; then
+    echo "error: the canary run passed, so the $target runner passes a failing test" >&2
+    exit 1
+  fi
+  python3 -I - "$results" "$target" <<'EOF'
 import pathlib
 import sys
 import xml.etree.ElementTree as ElementTree
@@ -34,10 +35,11 @@ cases = [
 failed = [case for case in cases if case.find("failure") is not None]
 if len(cases) != 1 or len(failed) != 1:
     sys.exit(
-        "error: the canary run failed without failing HarnessCanaryTest alone: "
+        f"error: the {sys.argv[2]} canary run failed without failing HarnessCanaryTest alone: "
         f"{len(cases)} tests ran and {len(failed)} failed"
     )
 if "fails on purpose" not in (failed[0].find("failure").get("message") or ""):
     sys.exit("error: HarnessCanaryTest failed for another reason than its own")
-print("The wasm runner failed the run that HarnessCanaryTest failed.")
+print(f"The {sys.argv[2]} runner failed the run that HarnessCanaryTest failed.")
 EOF
+done

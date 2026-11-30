@@ -8,7 +8,7 @@ import org.maplibre.nativeffi.internal.memory.*
 
 /**
  * Headers to add to HTTP requests, for `RuntimeHandle.setHttpHeaderTransform()`. This is the
- * Kotlin/Wasm form, which holds only native header rules, because the page cannot run Kotlin while
+ * browser form, which holds only native header rules, because the page cannot run Kotlin while
  * native waits for an answer. The JVM, Android, and Kotlin/Native take `HttpHeaderTransform`.
  *
  * Set either `callback` or `rules`, not both.

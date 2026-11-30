@@ -67,7 +67,7 @@ PLATFORMS = {
 # exactly the targets that serve it.
 SOURCE_SET_CHILDREN = {
     "commonMain": ("threadedMain", "webMain"),
-    "webMain": ("wasmJsMain",),
+    "webMain": ("jsMain", "wasmJsMain"),
     "threadedMain": ("jvmAndroidMain", "nativeMain"),
     "jvmAndroidMain": ("jvmMain", "androidMain"),
     "nativeMain": ("androidNativeMain", "appleMain", "linuxMain", "mingwMain"),
@@ -82,6 +82,7 @@ TARGET_PLATFORMS = {
     "tvosMain": frozenset({"tvos"}),
     "linuxMain": frozenset({"linux"}),
     "mingwMain": frozenset({"windows"}),
+    "jsMain": frozenset({"web"}),
     "wasmJsMain": frozenset({"web"}),
 }
 TARGETS = frozenset().union(*TARGET_PLATFORMS.values())

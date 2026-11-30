@@ -170,7 +170,7 @@ class Values:
         self.readers = {}
         self.sites = None
         # The split lowering in progress, if any: THREADED for the forms that
-        # threadedMain declares, or ASYNC for those that wasmJsMain declares.
+        # threadedMain declares, or ASYNC for those that webMain declares.
         # Each split lowering keeps the callback values that it used and the
         # writers of its split registrations.
         self.split: str | None = None
@@ -1107,8 +1107,8 @@ class Values:
     def hidden(self):
         """What hides an internal declaration from Java, which sees it as public.
 
-        Kotlin/Wasm has no Java, and its source set can't name the annotation,
-        which is an optional expectation.
+        The browser targets have no Java, and their source set can't name the
+        annotation, which is an optional expectation.
         """
         from .kotlin_callbacks import ASYNC
 

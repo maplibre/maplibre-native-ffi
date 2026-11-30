@@ -8,7 +8,7 @@ import org.maplibre.nativeffi.awaitWithin
 import org.maplibre.nativeffi.runSuspendTest
 
 /**
- * Fails on purpose after a native round trip. Only `mise run //bindings/kotlin:test:wasm-canary`
+ * Fails on purpose after a native round trip. Only `mise run //bindings/kotlin:test:web-canary`
  * runs it, and passes when it fails the Karma run, so a runner that passes a test whose failure
  * follows asynchronous work fails the canary instead.
  */

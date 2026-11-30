@@ -568,8 +568,10 @@ ci:
             files:
               - cmake/mln_ffi_web.cmake
               - bindings/kotlin/src/wasmJs*/**
+              - bindings/kotlin/src/js*/**
               - bindings/kotlin/src/web*/**
               - bindings/kotlin/karma.config.d/**
+              - bindings/kotlin/.mise/tasks/test/web*
               - examples/browser/**
               - examples/styles.json
               - examples/fallback-font-faces.json
