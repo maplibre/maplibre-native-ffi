@@ -74,6 +74,7 @@ AnimationOptions.easing#property no_accessor_method
 BoundOptions.bounds#property no_accessor_method
 CameraDelta.anchor#property no_accessor_method
 CameraDelta.offset#property no_accessor_method
+CameraFitOptions.margin#property no_accessor_method
 CameraFitOptions.padding#property no_accessor_method
 CameraOptions.anchor#property no_accessor_method
 CameraOptions.center#property no_accessor_method

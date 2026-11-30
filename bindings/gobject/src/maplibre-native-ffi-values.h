@@ -846,7 +846,6 @@ typedef struct {
  * MaplibreNativeFfiMapViewport:
  * @north_orientation: north_orientation
  * @constrain_mode: constrain_mode
- * @viewport_mode: viewport_mode
  * @frustum_offset: frustum_offset
  * @center_clamped_to_ground: center_clamped_to_ground
  * @globe_free_bearing: globe_free_bearing
@@ -861,7 +860,6 @@ typedef struct {
 typedef struct {
   MaplibreNativeFfiNorthOrientation north_orientation;
   MaplibreNativeFfiConstrainMode constrain_mode;
-  MaplibreNativeFfiViewportMode viewport_mode;
   MaplibreNativeFfiEdgeInsets frustum_offset;
   gboolean center_clamped_to_ground;
   gboolean globe_free_bearing;
@@ -969,6 +967,12 @@ typedef struct {
  * from 0 at the north edge of the Mercator world, about 85.05° north, to 1 at
  * its south edge. z is the altitude in meters above sea level, at the scale of
  * the heights of the map's 3D layers, and the map draws its ground at 0.
+ *
+ * When the frame drew the map in a registered projection, such as `identity`, x
+ * and y are that projection's instead, and the world has no copies: (0, 0) is
+ * the top-left corner of the projection's tile 0/0/0, and (1, 1) its
+ * bottom-right corner. For `identity`, the tile spans -90° to 90° of longitude
+ * and of latitude.
  *
  * `matrix` takes a world point to the clip coordinates where the frame drew it,
  * with the camera's padding, roll, field of view, and center altitude, and the
@@ -3375,6 +3379,10 @@ void maplibre_native_ffi_camera_delta_set_animation(
  *
  * Options for finding the camera that fits an area.
  *
+ * The area fits inside the view inset by the camera's padding and by `margin`.
+ * Together, the left and right insets must add up to less than the map's width,
+ * and the top and bottom to less than its height.
+ *
  * A member that a `has_` method reports on is unset until its property or
  * setter sets it.
  *
@@ -3393,11 +3401,49 @@ MaplibreNativeFfiCameraFitOptions* maplibre_native_ffi_camera_fit_options_new(
 );
 
 /**
+ * MaplibreNativeFfiCameraFitOptions:margin: (setter set_margin) (getter get_margin)
+ *
+ * Space to leave between the area and each edge of the padded view, 0 by
+ * default. An uneven margin moves the area off the camera's center.
+ */
+/**
+ * maplibre_native_ffi_camera_fit_options_get_margin: (get-property margin)
+ *
+ * Gets `MaplibreNativeFfiCameraFitOptions:margin`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiEdgeInsets* maplibre_native_ffi_camera_fit_options_get_margin(
+  MaplibreNativeFfiCameraFitOptions* self
+);
+
+/**
+ * maplibre_native_ffi_camera_fit_options_has_margin:
+ *
+ * Whether `MaplibreNativeFfiCameraFitOptions:margin` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_camera_fit_options_has_margin(
+  MaplibreNativeFfiCameraFitOptions* self
+);
+
+/**
+ * maplibre_native_ffi_camera_fit_options_set_margin: (set-property margin)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiCameraFitOptions:margin`.
+ */
+void maplibre_native_ffi_camera_fit_options_set_margin(
+  MaplibreNativeFfiCameraFitOptions* self,
+  const MaplibreNativeFfiEdgeInsets* value
+);
+
+/**
  * MaplibreNativeFfiCameraFitOptions:padding: (setter set_padding) (getter get_padding)
  *
- * Space to leave between the area and each edge of the map. The left and right
- * insets must add up to less than the map's width, and the top and bottom to
- * less than its height.
+ * The camera's padding. Without it, the camera keeps the padding that the map's
+ * camera animations head for, or else the map's padding.
  */
 /**
  * maplibre_native_ffi_camera_fit_options_get_padding: (get-property padding)
@@ -3435,7 +3481,7 @@ void maplibre_native_ffi_camera_fit_options_set_padding(
 /**
  * MaplibreNativeFfiCameraFitOptions:bearing: (setter set_bearing) (getter get_bearing)
  *
- * The rotation from north, in degrees.
+ * The rotation from north, in degrees. Without it, the map's.
  */
 /**
  * maplibre_native_ffi_camera_fit_options_get_bearing: (get-property bearing)
@@ -3471,7 +3517,7 @@ void maplibre_native_ffi_camera_fit_options_set_bearing(
 /**
  * MaplibreNativeFfiCameraFitOptions:pitch: (setter set_pitch) (getter get_pitch)
  *
- * The tilt toward the horizon, in degrees.
+ * The tilt toward the horizon, in degrees. Without it, the map's.
  */
 /**
  * maplibre_native_ffi_camera_fit_options_get_pitch: (get-property pitch)
@@ -3505,13 +3551,53 @@ void maplibre_native_ffi_camera_fit_options_set_pitch(
 );
 
 /**
+ * MaplibreNativeFfiCameraFitOptions:max-zoom: (setter set_max_zoom) (getter get_max_zoom)
+ *
+ * The highest zoom that the fit may choose, as for an area too small to fill
+ * the view. Without it, the map's maximum zoom.
+ */
+/**
+ * maplibre_native_ffi_camera_fit_options_get_max_zoom: (get-property max-zoom)
+ *
+ * Gets `MaplibreNativeFfiCameraFitOptions:max-zoom`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_camera_fit_options_get_max_zoom(
+  MaplibreNativeFfiCameraFitOptions* self
+);
+
+/**
+ * maplibre_native_ffi_camera_fit_options_has_max_zoom:
+ *
+ * Whether `MaplibreNativeFfiCameraFitOptions:max-zoom` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_camera_fit_options_has_max_zoom(
+  MaplibreNativeFfiCameraFitOptions* self
+);
+
+/**
+ * maplibre_native_ffi_camera_fit_options_set_max_zoom: (set-property max-zoom)
+ *
+ * Sets `MaplibreNativeFfiCameraFitOptions:max-zoom`.
+ */
+void maplibre_native_ffi_camera_fit_options_set_max_zoom(
+  MaplibreNativeFfiCameraFitOptions* self, gdouble value
+);
+
+/**
  * MaplibreNativeFfiCameraFitUpdate:
  *
  * A camera change that fits an area, for
  * `maplibre_native_ffi_map_fit_camera_to_lat_lng_bounds_async()` and the other
  * fit commands.
  *
- * A jump uses only the end handler of `animation`, as in
+ * Animations of the padding, bearing, and pitch that `fit` doesn't set keep
+ * running, unless the change's center stops them, as
+ * `MAPLIBRE_NATIVE_FFI_CAMERA_TRANSITION_OUTCOME_REPLACED` describes. A jump
+ * uses only the end handler of `animation`, as in
  * `MaplibreNativeFfiCameraUpdate`.
  *
  * See `mln_camera_fit_update` in the
@@ -7913,9 +7999,15 @@ MaplibreNativeFfiFreeCameraOptions* maplibre_native_ffi_free_camera_options_new(
 /**
  * MaplibreNativeFfiFreeCameraOptions:position: (setter set_position) (getter get_position)
  *
- * The camera's position in Web Mercator units, where the world is 1 wide, (0,
- * 0) is its northwest corner, and (1, 1) is its southeast corner. `z` is the
- * altitude in the same units.
+ * The camera's position in the map's world, which is 1 wide: (0, 0) is its
+ * northwest corner and (1, 1) its southeast corner. `z` is the altitude in the
+ * same units.
+ *
+ * On a Mercator map these are Web Mercator units. When the map's style
+ * projection is a registered one, such as `identity`, they are that
+ * projection's, as a frame's world coordinates are: (0, 0) is the top-left
+ * corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and `z` counts
+ * the projection's units as meters.
  */
 /**
  * maplibre_native_ffi_free_camera_options_get_position: (get-property position)
@@ -12120,43 +12212,6 @@ gboolean maplibre_native_ffi_map_viewport_options_has_constrain_mode(
 void maplibre_native_ffi_map_viewport_options_set_constrain_mode(
   MaplibreNativeFfiMapViewportOptions* self,
   MaplibreNativeFfiConstrainMode value
-);
-
-/**
- * MaplibreNativeFfiMapViewportOptions:viewport-mode: (setter set_viewport_mode) (getter get_viewport_mode)
- *
- * The `viewport_mode` member.
- */
-/**
- * maplibre_native_ffi_map_viewport_options_get_viewport_mode: (get-property viewport-mode)
- *
- * Gets `MaplibreNativeFfiMapViewportOptions:viewport-mode`.
- *
- * Returns: the value
- */
-MaplibreNativeFfiViewportMode
-maplibre_native_ffi_map_viewport_options_get_viewport_mode(
-  MaplibreNativeFfiMapViewportOptions* self
-);
-
-/**
- * maplibre_native_ffi_map_viewport_options_has_viewport_mode:
- *
- * Whether `MaplibreNativeFfiMapViewportOptions:viewport-mode` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_map_viewport_options_has_viewport_mode(
-  MaplibreNativeFfiMapViewportOptions* self
-);
-
-/**
- * maplibre_native_ffi_map_viewport_options_set_viewport_mode: (set-property viewport-mode)
- *
- * Sets `MaplibreNativeFfiMapViewportOptions:viewport-mode`.
- */
-void maplibre_native_ffi_map_viewport_options_set_viewport_mode(
-  MaplibreNativeFfiMapViewportOptions* self, MaplibreNativeFfiViewportMode value
 );
 
 /**

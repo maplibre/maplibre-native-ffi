@@ -110,9 +110,11 @@ internal unsafe struct mln_camera_fit_options
 {
     public uint size;
     public mln_camera_fit_option_field fields;
+    public mln_edge_insets margin;
     public mln_edge_insets padding;
     public double bearing;
     public double pitch;
+    public double max_zoom;
 }
 
 internal unsafe struct mln_camera_fit_update
@@ -941,7 +943,6 @@ internal unsafe struct mln_map_viewport
 {
     public mln_north_orientation north_orientation;
     public mln_constrain_mode constrain_mode;
-    public mln_viewport_mode viewport_mode;
     public mln_edge_insets frustum_offset;
     public byte center_clamped_to_ground;
     public byte globe_free_bearing;
@@ -953,7 +954,6 @@ internal unsafe struct mln_map_viewport_options
     public mln_map_viewport_option_field fields;
     public mln_north_orientation north_orientation;
     public mln_constrain_mode constrain_mode;
-    public mln_viewport_mode viewport_mode;
     public mln_edge_insets frustum_offset;
     public byte center_clamped_to_ground;
     public byte globe_free_bearing;
@@ -2103,9 +2103,11 @@ internal enum mln_camera_delta_field : uint
 
 internal enum mln_camera_fit_option_field : uint
 {
-    MLN_CAMERA_FIT_OPTION_PADDING = 1,
-    MLN_CAMERA_FIT_OPTION_BEARING = 2,
-    MLN_CAMERA_FIT_OPTION_PITCH = 4,
+    MLN_CAMERA_FIT_OPTION_MARGIN = 1,
+    MLN_CAMERA_FIT_OPTION_PADDING = 2,
+    MLN_CAMERA_FIT_OPTION_BEARING = 4,
+    MLN_CAMERA_FIT_OPTION_PITCH = 8,
+    MLN_CAMERA_FIT_OPTION_MAX_ZOOM = 16,
 }
 
 internal enum mln_camera_option_field : uint
@@ -2413,10 +2415,9 @@ internal enum mln_map_viewport_option_field : uint
 {
     MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION = 1,
     MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE = 2,
-    MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE = 4,
-    MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET = 8,
-    MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND = 16,
-    MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING = 32,
+    MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET = 4,
+    MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND = 8,
+    MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING = 16,
 }
 
 internal enum mln_momentum_decay_field : uint
@@ -2968,12 +2969,6 @@ internal enum mln_tile_operation : uint
 internal enum mln_url_match_flag : uint
 {
     MLN_URL_MATCH_GLOB = 1,
-}
-
-internal enum mln_viewport_mode : uint
-{
-    MLN_VIEWPORT_MODE_DEFAULT = 0,
-    MLN_VIEWPORT_MODE_FLIPPED_Y = 1,
 }
 
 internal enum mln_vulkan_image_owner : uint

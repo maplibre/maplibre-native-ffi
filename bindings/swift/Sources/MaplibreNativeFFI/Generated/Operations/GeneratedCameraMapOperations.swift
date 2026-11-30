@@ -36,16 +36,15 @@ public extension MapHandle {
   /// Computes a camera that fits a GeoJSON geometry in the map's view.
   ///
   /// `geometry` is a GeoJSON geometry object with at least one coordinate, not
-  /// a feature. The camera keeps the map's bearing and pitch unless
-  /// `fitOptions` sets them, and its zoom stays within the map's zoom limits.
+  /// a feature. The camera is as `MapHandle.cameraForLatLngBounds()` describes.
   ///
   /// See `mln_map_camera_for_geometry` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `fitOptions` leaves no room
-  ///   for the area.
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
+  ///   the area.
   func cameraForGeometry(
     _ bindingArg0: String,
     fitOptions bindingArg1: CameraFitOptions? = nil
@@ -65,16 +64,17 @@ public extension MapHandle {
 
   /// Computes a camera that fits `bounds` in the map's view.
   ///
-  /// The camera keeps the map's bearing and pitch unless `fitOptions` sets
-  /// them, and its zoom stays within the map's zoom limits.
+  /// The camera sets the center, zoom, padding, bearing, and pitch, so moving
+  /// to it shows the view that it fits. Its zoom stays within the map's zoom
+  /// limits.
   ///
   /// See `mln_map_camera_for_lat_lng_bounds` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `fitOptions` leaves no room
-  ///   for the area.
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
+  ///   the area.
   func cameraForLatLngBounds(
     _ bindingArg0: LatLngBounds,
     fitOptions bindingArg1: CameraFitOptions? = nil
@@ -94,17 +94,16 @@ public extension MapHandle {
 
   /// Computes a camera that fits `coordinates` in the map's view.
   ///
-  /// `coordinates` must not be empty. The camera keeps the map's bearing and
-  /// pitch unless `fitOptions` sets them, and its zoom stays within the map's
-  /// zoom limits.
+  /// `coordinates` must not be empty. The camera is as
+  /// `MapHandle.cameraForLatLngBounds()` describes.
   ///
   /// See `mln_map_camera_for_lat_lngs` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `fitOptions` leaves no room
-  ///   for the area.
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
+  ///   the area.
   func cameraForLatLngs(
     coordinates bindingArg0: [LatLng],
     fitOptions bindingArg2: CameraFitOptions? = nil
@@ -193,7 +192,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `update` leaves no room for
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
   ///   the area. The camera doesn't move.
   @discardableResult
   func fitCameraToGeometry(
@@ -223,7 +222,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `update` leaves no room for
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
   ///   the area. The camera doesn't move.
   @discardableResult
   func fitCameraToLatLngBounds(
@@ -254,7 +253,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `update` leaves no room for
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
   ///   the area. The camera doesn't move.
   @discardableResult
   func fitCameraToLatLngs(

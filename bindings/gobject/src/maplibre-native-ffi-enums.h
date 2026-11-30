@@ -1765,25 +1765,6 @@ GType maplibre_native_ffi_url_match_flag_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_url_match_flag_get_type())
 
 /**
- * MaplibreNativeFfiViewportMode:
- * @MAPLIBRE_NATIVE_FFI_VIEWPORT_MODE_DEFAULT:
- * @MAPLIBRE_NATIVE_FFI_VIEWPORT_MODE_FLIPPED_Y: Renders the image upside down.
- *
- * The vertical direction of the image that the map renders.
- *
- * See `mln_viewport_mode` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_VIEWPORT_MODE_DEFAULT = 0,
-  MAPLIBRE_NATIVE_FFI_VIEWPORT_MODE_FLIPPED_Y = 1,
-} MaplibreNativeFfiViewportMode;
-
-GType maplibre_native_ffi_viewport_mode_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_VIEWPORT_MODE \
-  (maplibre_native_ffi_viewport_mode_get_type())
-
-/**
  * MaplibreNativeFfiVulkanImageOwner:
  * @MAPLIBRE_NATIVE_FFI_VULKAN_IMAGE_OWNER_GRAPHICS_QUEUE: The image stays with
  *   the queue family of the device's queue.

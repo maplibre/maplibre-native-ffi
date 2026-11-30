@@ -964,17 +964,16 @@ class _MapHandleOperations(GeneratedOperations):
         """Computes a camera that fits a GeoJSON geometry in the map's view.
 
         `geometry` is a GeoJSON geometry object with at least one coordinate,
-        not a feature. The camera keeps the map's bearing and pitch unless
-        `fit_options` sets them, and its zoom stays within the map's zoom
-        limits.
+        not a feature. The camera is as
+        `MapHandle.camera_for_lat_lng_bounds()` describes.
 
         See `mln_map_camera_for_geometry` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
 
         Errors:
 
-        - `Status.INVALID_ARGUMENT` when the padding in `fit_options` leaves
-          no room for the area.
+        - `Status.INVALID_ARGUMENT` when the padding and margin leave no room
+          for the area.
         """
         return map_future(
             self._native.camera_for_geometry(geometry, fit_options),
@@ -986,16 +985,17 @@ class _MapHandleOperations(GeneratedOperations):
     ) -> Future[CameraOptions]:
         """Computes a camera that fits `bounds` in the map's view.
 
-        The camera keeps the map's bearing and pitch unless `fit_options`
-        sets them, and its zoom stays within the map's zoom limits.
+        The camera sets the center, zoom, padding, bearing, and pitch, so
+        moving to it shows the view that it fits. Its zoom stays within the
+        map's zoom limits.
 
         See `mln_map_camera_for_lat_lng_bounds` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
 
         Errors:
 
-        - `Status.INVALID_ARGUMENT` when the padding in `fit_options` leaves
-          no room for the area.
+        - `Status.INVALID_ARGUMENT` when the padding and margin leave no room
+          for the area.
         """
         return map_future(
             self._native.camera_for_lat_lng_bounds(bounds, fit_options),
@@ -1007,17 +1007,16 @@ class _MapHandleOperations(GeneratedOperations):
     ) -> Future[CameraOptions]:
         """Computes a camera that fits `coordinates` in the map's view.
 
-        `coordinates` must not be empty. The camera keeps the map's bearing
-        and pitch unless `fit_options` sets them, and its zoom stays within
-        the map's zoom limits.
+        `coordinates` must not be empty. The camera is as
+        `MapHandle.camera_for_lat_lng_bounds()` describes.
 
         See `mln_map_camera_for_lat_lngs` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
 
         Errors:
 
-        - `Status.INVALID_ARGUMENT` when the padding in `fit_options` leaves
-          no room for the area.
+        - `Status.INVALID_ARGUMENT` when the padding and margin leave no room
+          for the area.
         """
         return map_future(
             self._native.camera_for_lat_lngs(coordinates, fit_options),
@@ -1082,8 +1081,8 @@ class _MapHandleOperations(GeneratedOperations):
 
         Errors:
 
-        - `Status.INVALID_ARGUMENT` when the padding in `update` leaves no
-          room for the area. The camera doesn't move.
+        - `Status.INVALID_ARGUMENT` when the padding and margin leave no room
+          for the area. The camera doesn't move.
         """
         return self._native.fit_camera_to_geometry(geometry, update)
 
@@ -1102,8 +1101,8 @@ class _MapHandleOperations(GeneratedOperations):
 
         Errors:
 
-        - `Status.INVALID_ARGUMENT` when the padding in `update` leaves no
-          room for the area. The camera doesn't move.
+        - `Status.INVALID_ARGUMENT` when the padding and margin leave no room
+          for the area. The camera doesn't move.
         """
         return self._native.fit_camera_to_lat_lng_bounds(bounds, update)
 
@@ -1123,8 +1122,8 @@ class _MapHandleOperations(GeneratedOperations):
 
         Errors:
 
-        - `Status.INVALID_ARGUMENT` when the padding in `update` leaves no
-          room for the area. The camera doesn't move.
+        - `Status.INVALID_ARGUMENT` when the padding and margin leave no room
+          for the area. The camera doesn't move.
         """
         return self._native.fit_camera_to_lat_lngs(coordinates, update)
 
@@ -1471,6 +1470,11 @@ class _MapHandleOperations(GeneratedOperations):
         for the map's current view. Over terrain, coordinates convert on the
         ground that the map drew. The projection doesn't follow the map, so
         create a new one after the map's view or terrain changes.
+
+        When the map's style projection is a registered one, such as
+        `identity`, coordinates convert in it for any `view`, even one from
+        before the style projection changed: a view doesn't record a
+        registered projection.
 
         See `mln_map_projection_create` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -2205,6 +2209,14 @@ class _MapProjectionHandleOperations(GeneratedOperations):
         the projection's zoom.
 
         The result ignores the camera's pitch.
+
+        When the map's style projection is a registered one, such as
+        `identity`, a pixel can cover more meters in one direction than in
+        another. The result is then the meters that a pixel covers from left
+        to right on the screen, at `latitude` on the longitude of the
+        camera's center, as MapLibre GL JS's \\[geolocate
+        control\\](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
+        measures them.
 
         See `mln_map_projection_meters_per_pixel_at_latitude` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -3459,8 +3471,17 @@ def logical_extent_physical_size(
     """Computes the size in pixels of a target with a logical size and scale
     factor.
 
+    This is the size at which the library draws a surface or exported
+    target of `extent`. A dimension is zero for a target too small to
+    cover a pixel, which the library draws no frames into.
+
     See `mln_logical_extent_physical_size` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+    Errors:
+
+    - `Status.INVALID_ARGUMENT` when the scaled size doesn't fit in
+      `uint32_t`.
     """
     raw = _native.logical_extent_physical_size(extent)
     return LogicalExtentPhysicalSizeResult(raw["width"], raw["height"])

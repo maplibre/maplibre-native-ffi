@@ -813,7 +813,6 @@ fn generated_copy_mln_map_viewport(
         generated_value(py, value.north_orientation)?,
     )?;
     dict.set_item("constrain_mode", generated_value(py, value.constrain_mode)?)?;
-    dict.set_item("viewport_mode", generated_value(py, value.viewport_mode)?)?;
     dict.set_item(
         "frustum_offset",
         generated_copy_mln_edge_insets(py, &value.frustum_offset)?,
@@ -2096,6 +2095,10 @@ fn generated_input_mln_camera_fit_options<'py>(
     let mut raw: sys::mln_camera_fit_options = unsafe { std::mem::zeroed() };
     raw.size = std::mem::size_of::<sys::mln_camera_fit_options>() as _;
     raw.fields = 0;
+    if let Some(field) = generated_present(value, "margin")? {
+        raw.margin = generated_input_mln_edge_insets(&field, storage)?;
+        raw.fields |= sys::MLN_CAMERA_FIT_OPTION_MARGIN;
+    }
     if let Some(field) = generated_present(value, "padding")? {
         raw.padding = generated_input_mln_edge_insets(&field, storage)?;
         raw.fields |= sys::MLN_CAMERA_FIT_OPTION_PADDING;
@@ -2107,6 +2110,10 @@ fn generated_input_mln_camera_fit_options<'py>(
     if let Some(field) = generated_present(value, "pitch")? {
         raw.pitch = field.extract::<f64>()?;
         raw.fields |= sys::MLN_CAMERA_FIT_OPTION_PITCH;
+    }
+    if let Some(field) = generated_present(value, "max_zoom")? {
+        raw.max_zoom = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_CAMERA_FIT_OPTION_MAX_ZOOM;
     }
     Ok(raw)
 }
@@ -3070,9 +3077,6 @@ fn generated_input_mln_map_viewport<'py>(
     raw.constrain_mode = value
         .getattr("constrain_mode")?
         .extract::<sys::mln_constrain_mode>()?;
-    raw.viewport_mode = value
-        .getattr("viewport_mode")?
-        .extract::<sys::mln_viewport_mode>()?;
     raw.frustum_offset =
         generated_input_mln_edge_insets(&value.getattr("frustum_offset")?, storage)?;
     raw.center_clamped_to_ground = value
@@ -3096,10 +3100,6 @@ fn generated_input_mln_map_viewport_options<'py>(
     if let Some(field) = generated_present(value, "constrain_mode")? {
         raw.constrain_mode = field.extract::<sys::mln_constrain_mode>()?;
         raw.fields |= sys::MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE;
-    }
-    if let Some(field) = generated_present(value, "viewport_mode")? {
-        raw.viewport_mode = field.extract::<sys::mln_viewport_mode>()?;
-        raw.fields |= sys::MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE;
     }
     if let Some(field) = generated_present(value, "frustum_offset")? {
         raw.frustum_offset = generated_input_mln_edge_insets(&field, storage)?;

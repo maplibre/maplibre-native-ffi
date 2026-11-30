@@ -565,26 +565,34 @@ internal fun NativeCall.writeRenderSessionAttachOptions(value: RenderSessionAtta
 
 @JvmSynthetic
 internal fun NativeArena.putCameraFitOptions(target: Long, value: CameraFitOptions) {
-  writeU32(target, 56.toUInt())
+  writeU32(target, 96.toUInt())
   var fields = 0u
-  value.padding?.let {
+  value.margin?.let {
     fields = fields or 1u
     putEdgeInsets(target + 8, it)
   }
-  value.bearing?.let {
+  value.padding?.let {
     fields = fields or 2u
-    writeF64(target + 40, it)
+    putEdgeInsets(target + 40, it)
+  }
+  value.bearing?.let {
+    fields = fields or 4u
+    writeF64(target + 72, it)
   }
   value.pitch?.let {
-    fields = fields or 4u
-    writeF64(target + 48, it)
+    fields = fields or 8u
+    writeF64(target + 80, it)
+  }
+  value.maxZoom?.let {
+    fields = fields or 16u
+    writeF64(target + 88, it)
   }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeCameraFitOptions(value: CameraFitOptions): Long =
-  allocate(56, w(8, 8, 4)).also { putCameraFitOptions(it, value) }
+  allocate(96, w(8, 8, 4)).also { putCameraFitOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putLatLngBounds(target: Long, value: LatLngBounds) {
@@ -598,15 +606,15 @@ internal fun NativeArena.writeLatLngBounds(value: LatLngBounds): Long =
 
 @JvmSynthetic
 internal fun NativeCall.putCameraFitUpdate(target: Long, value: CameraFitUpdate) {
-  writeU32(target, w(168, 176, 160).toUInt())
+  writeU32(target, w(208, 216, 200).toUInt())
   writeU32(target + 4, value.mode.rawValue)
   putCameraFitOptions(target + 8, value.fit)
-  putAnimationOptions(target + 64, value.animation)
+  putAnimationOptions(target + 104, value.animation)
 }
 
 @JvmSynthetic
 internal fun NativeCall.writeCameraFitUpdate(value: CameraFitUpdate): Long =
-  allocate(w(168, 176, 160), w(8, 8, 4)).also { putCameraFitUpdate(it, value) }
+  allocate(w(208, 216, 200), w(8, 8, 4)).also { putCameraFitUpdate(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putFeatureStateSelector(target: Long, value: FeatureStateSelector) {
@@ -675,17 +683,17 @@ internal fun NativeArena.writeCameraOptions(value: CameraOptions): Long =
 
 @JvmSynthetic
 internal fun NativeArena.putMapView(target: Long, value: MapView) {
-  writeU32(target, w(216, 216, 200).toUInt())
+  writeU32(target, w(208, 208, 196).toUInt())
   putCamera(target + w(8, 8, 4), value.camera)
   putLogicalExtent(target + w(104, 104, 100), value.extent)
   putProjectionMode(target + w(120, 120, 116), value.projectionMode)
   putMapViewport(target + w(144, 144, 136), value.viewport)
-  putProjectionDefinition(target + w(200, 200, 184), value.projection)
+  putProjectionDefinition(target + w(192, 192, 180), value.projection)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeMapView(value: MapView): Long =
-  allocate(w(216, 216, 200), w(8, 8, 4)).also { putMapView(it, value) }
+  allocate(w(208, 208, 196), w(8, 8, 4)).also { putMapView(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putBoundOptions(target: Long, value: BoundOptions) {
@@ -866,7 +874,7 @@ internal fun NativeArena.writeMapTileOptions(value: MapTileOptions): Long =
 
 @JvmSynthetic
 internal fun NativeArena.putMapViewportOptions(target: Long, value: MapViewportOptions) {
-  writeU32(target, w(64, 64, 56).toUInt())
+  writeU32(target, w(56, 56, 52).toUInt())
   var fields = 0u
   value.northOrientation?.let {
     fields = fields or 1u
@@ -876,28 +884,24 @@ internal fun NativeArena.putMapViewportOptions(target: Long, value: MapViewportO
     fields = fields or 2u
     writeU32(target + 12, it.rawValue)
   }
-  value.viewportMode?.let {
-    fields = fields or 4u
-    writeU32(target + 16, it.rawValue)
-  }
   value.frustumOffset?.let {
-    fields = fields or 8u
-    putEdgeInsets(target + w(24, 24, 20), it)
+    fields = fields or 4u
+    putEdgeInsets(target + 16, it)
   }
   value.centerClampedToGround?.let {
-    fields = fields or 16u
-    writeBool(target + w(56, 56, 52), it)
+    fields = fields or 8u
+    writeBool(target + 48, it)
   }
   value.globeFreeBearing?.let {
-    fields = fields or 32u
-    writeBool(target + w(57, 57, 53), it)
+    fields = fields or 16u
+    writeBool(target + 49, it)
   }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeMapViewportOptions(value: MapViewportOptions): Long =
-  allocate(w(64, 64, 56), w(8, 8, 4)).also { putMapViewportOptions(it, value) }
+  allocate(w(56, 56, 52), w(8, 8, 4)).also { putMapViewportOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeCall.putCameraUpdate(target: Long, value: CameraUpdate) {
@@ -1460,8 +1464,8 @@ internal fun readRenderFrameResult(source: Long): RenderFrameResult =
     frameGeneration = readU64(source + 32),
     needsRepaint = readBool(source + 40),
     view = readMapView(source + w(48, 48, 44)),
-    frameProjection = readFrameProjection(source + w(264, 264, 244)),
-    mode = RenderMode.of(readU32(source + w(432, 432, 404))),
+    frameProjection = readFrameProjection(source + w(256, 256, 240)),
+    mode = RenderMode.of(readU32(source + w(424, 424, 400))),
   )
 
 @JvmSynthetic
@@ -1542,7 +1546,7 @@ internal fun readMapSnapshot(source: Long): MapSnapshot =
     bounds = readCameraBounds(source + w(88, 88, 72)),
     freeCamera = readFreeCamera(source + w(160, 160, 140)),
     view = readMapView(source + w(216, 216, 196)),
-    globeRendering = readBool(source + w(432, 432, 396)),
+    globeRendering = readBool(source + w(424, 424, 392)),
   )
 
 @JvmSynthetic
@@ -1692,7 +1696,7 @@ internal fun readRenderFrameBatchView(source: Long): List<RenderFrameResult> =
     readAddress(source + 8),
     readSize(source + w(12, 16)),
     readU32(source + 4).toULong(),
-    w(440, 440, 408),
+    w(432, 432, 404),
   ) { item ->
     readRenderFrameResult(item)
   }
@@ -2308,15 +2312,14 @@ internal fun NativeArena.writeProjectionMode(value: ProjectionMode): Long =
 internal fun NativeArena.putMapViewport(target: Long, value: MapViewport) {
   writeU32(target, value.northOrientation.rawValue)
   writeU32(target + 4, value.constrainMode.rawValue)
-  writeU32(target + 8, value.viewportMode.rawValue)
-  putEdgeInsets(target + w(16, 16, 12), value.frustumOffset)
-  writeBool(target + w(48, 48, 44), value.centerClampedToGround)
-  writeBool(target + w(49, 49, 45), value.globeFreeBearing)
+  putEdgeInsets(target + 8, value.frustumOffset)
+  writeBool(target + 40, value.centerClampedToGround)
+  writeBool(target + 41, value.globeFreeBearing)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeMapViewport(value: MapViewport): Long =
-  allocate(w(56, 56, 48), w(8, 8, 4)).also { putMapViewport(it, value) }
+  allocate(w(48, 48, 44), w(8, 8, 4)).also { putMapViewport(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putProjectionDefinition(target: Long, value: ProjectionDefinition) {
@@ -2563,7 +2566,7 @@ internal fun readCustomLayerRenderParameters(source: Long): CustomLayerRenderPar
         }
       },
     frame = readCustomLayerFrame(source + w(64, 96)),
-    layerDepth = readF64(source + w(456, 488, 432)),
+    layerDepth = readF64(source + w(448, 480, 428)),
   )
 
 @JvmSynthetic
@@ -2607,7 +2610,7 @@ internal fun readMapView(source: Long): MapView =
     extent = readLogicalExtent(source + w(104, 104, 100)),
     projectionMode = readProjectionMode(source + w(120, 120, 116)),
     viewport = readMapViewport(source + w(144, 144, 136)),
-    projection = readProjectionDefinition(source + w(200, 200, 184)),
+    projection = readProjectionDefinition(source + w(192, 192, 180)),
   )
 
 @JvmSynthetic
@@ -2975,9 +2978,9 @@ internal fun readD3d12CustomLayerEncoder(source: Long): D3d12CustomLayerEncoder 
 internal fun readCustomLayerFrame(source: Long): CustomLayerFrame =
   CustomLayerFrame(
     view = readMapView(source),
-    frameProjection = readFrameProjection(source + w(216, 216, 200)),
-    width = readU32(source + w(384, 384, 360)),
-    height = readU32(source + w(388, 388, 364)),
+    frameProjection = readFrameProjection(source + w(208, 208, 196)),
+    width = readU32(source + w(376, 376, 356)),
+    height = readU32(source + w(380, 380, 360)),
   )
 
 @JvmSynthetic
@@ -3085,10 +3088,9 @@ internal fun readMapViewport(source: Long): MapViewport =
   MapViewport(
     northOrientation = NorthOrientation.of(readU32(source)),
     constrainMode = ConstrainMode.of(readU32(source + 4)),
-    viewportMode = ViewportMode.of(readU32(source + 8)),
-    frustumOffset = readEdgeInsets(source + w(16, 16, 12)),
-    centerClampedToGround = readBool(source + w(48, 48, 44)),
-    globeFreeBearing = readBool(source + w(49, 49, 45)),
+    frustumOffset = readEdgeInsets(source + 8),
+    centerClampedToGround = readBool(source + 40),
+    globeFreeBearing = readBool(source + 41),
   )
 
 @JvmSynthetic

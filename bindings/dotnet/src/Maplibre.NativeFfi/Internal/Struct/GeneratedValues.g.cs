@@ -148,6 +148,12 @@ internal static unsafe class GeneratedValues
         native.fields = 0;
         native.size = (uint)sizeof(mln_camera_fit_options);
         native.fields |= Put(
+            value.Margin,
+            ref native.margin,
+            MLN_CAMERA_FIT_OPTION_MARGIN,
+            NativeEdgeInsets
+        );
+        native.fields |= Put(
             value.Padding,
             ref native.padding,
             MLN_CAMERA_FIT_OPTION_PADDING,
@@ -155,6 +161,7 @@ internal static unsafe class GeneratedValues
         );
         native.fields |= Put(value.Bearing, ref native.bearing, MLN_CAMERA_FIT_OPTION_BEARING);
         native.fields |= Put(value.Pitch, ref native.pitch, MLN_CAMERA_FIT_OPTION_PITCH);
+        native.fields |= Put(value.MaxZoom, ref native.max_zoom, MLN_CAMERA_FIT_OPTION_MAX_ZOOM);
         return native;
     }
 
@@ -1736,7 +1743,6 @@ internal static unsafe class GeneratedValues
         new(
             (global::Maplibre.NativeFfi.NorthOrientation)value.north_orientation,
             (global::Maplibre.NativeFfi.ConstrainMode)value.constrain_mode,
-            (global::Maplibre.NativeFfi.ViewportMode)value.viewport_mode,
             CopyEdgeInsets(value.frustum_offset),
             value.center_clamped_to_ground != 0,
             value.globe_free_bearing != 0
@@ -1747,7 +1753,6 @@ internal static unsafe class GeneratedValues
         var native = new mln_map_viewport();
         native.north_orientation = (mln_north_orientation)value.NorthOrientation;
         native.constrain_mode = (mln_constrain_mode)value.ConstrainMode;
-        native.viewport_mode = (mln_viewport_mode)value.ViewportMode;
         native.frustum_offset = NativeEdgeInsets(value.FrustumOffset);
         native.center_clamped_to_ground = (byte)(value.CenterClampedToGround ? 1 : 0);
         native.globe_free_bearing = (byte)(value.GlobeFreeBearing ? 1 : 0);
@@ -1770,12 +1775,6 @@ internal static unsafe class GeneratedValues
             ref native.constrain_mode,
             MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE,
             static present => (mln_constrain_mode)present
-        );
-        native.fields |= Put(
-            value.ViewportMode,
-            ref native.viewport_mode,
-            MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE,
-            static present => (mln_viewport_mode)present
         );
         native.fields |= Put(
             value.FrustumOffset,

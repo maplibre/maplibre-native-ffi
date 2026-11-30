@@ -328,40 +328,61 @@ public struct CameraDelta: Sendable {
 
 /// Options for finding the camera that fits an area.
 ///
+/// The area fits inside the view inset by the camera's padding and by `margin`.
+/// Together, the left and right insets must add up to less than the map's
+/// width, and the top and bottom to less than its height.
+///
 /// See `mln_camera_fit_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 public struct CameraFitOptions: Equatable, Hashable, Sendable {
-  /// Space to leave between the area and each edge of the map. The left and
-  /// right insets must add up to less than the map's width, and the top and
-  /// bottom to less than its height.
+  /// Space to leave between the area and each edge of the padded view, 0 by
+  /// default. An uneven margin moves the area off the camera's center.
+  public var margin: EdgeInsets?
+  /// The camera's padding. Without it, the camera keeps the padding that the
+  /// map's camera animations head for, or else the map's padding.
   public var padding: EdgeInsets?
-  /// The rotation from north, in degrees.
+  /// The rotation from north, in degrees. Without it, the map's.
   public var bearing: Double?
-  /// The tilt toward the horizon, in degrees.
+  /// The tilt toward the horizon, in degrees. Without it, the map's.
   public var pitch: Double?
+  /// The highest zoom that the fit may choose, as for an area too small to fill
+  /// the view. Without it, the map's maximum zoom.
+  public var maxZoom: Double?
   public init(
+    margin: EdgeInsets? = nil,
     padding: EdgeInsets? = nil,
     bearing: Double? = nil,
-    pitch: Double? = nil
+    pitch: Double? = nil,
+    maxZoom: Double? = nil
   ) {
+    self.margin = margin
     self.padding = padding
     self.bearing = bearing
     self.pitch = pitch
+    self.maxZoom = maxZoom
   }
 
   init(raw: mln_camera_fit_options) {
+    margin = raw.fields & MLN_CAMERA_FIT_OPTION_MARGIN
+      .rawValue != 0 ? EdgeInsets(raw: raw.margin) : nil
     padding = raw.fields & MLN_CAMERA_FIT_OPTION_PADDING
       .rawValue != 0 ? EdgeInsets(raw: raw.padding) : nil
     bearing = raw.fields & MLN_CAMERA_FIT_OPTION_BEARING.rawValue != 0 ? raw
       .bearing : nil
     pitch = raw.fields & MLN_CAMERA_FIT_OPTION_PITCH.rawValue != 0 ? raw
       .pitch : nil
+    maxZoom = raw.fields & MLN_CAMERA_FIT_OPTION_MAX_ZOOM.rawValue != 0 ? raw
+      .max_zoom : nil
   }
 
   func nativeValue() -> mln_camera_fit_options {
     var raw = mln_camera_fit_options()
     raw.fields = 0
     raw.size = UInt32(MemoryLayout<mln_camera_fit_options>.size)
+    if let item = margin {
+      raw.fields |= MLN_CAMERA_FIT_OPTION_MARGIN.rawValue; raw.margin = item
+        .nativeValue()
+    }
     if let item = padding {
       raw.fields |= MLN_CAMERA_FIT_OPTION_PADDING.rawValue; raw.padding = item
         .nativeValue()
@@ -372,6 +393,10 @@ public struct CameraFitOptions: Equatable, Hashable, Sendable {
     if let item = pitch {
       raw.fields |= MLN_CAMERA_FIT_OPTION_PITCH.rawValue; raw.pitch = item
     }
+    if let item = maxZoom {
+      raw.fields |= MLN_CAMERA_FIT_OPTION_MAX_ZOOM.rawValue; raw
+        .max_zoom = item
+    }
     return raw
   }
 }
@@ -379,7 +404,10 @@ public struct CameraFitOptions: Equatable, Hashable, Sendable {
 /// A camera change that fits an area, for `MapHandle.fitCameraToLatLngBounds()`
 /// and the other fit commands.
 ///
-/// A jump uses only the end handler of `animation`, as in `CameraUpdate`.
+/// Animations of the padding, bearing, and pitch that `fit` doesn't set keep
+/// running, unless the change's center stops them, as
+/// `CameraTransitionOutcome.replaced` describes. A jump uses only the end
+/// handler of `animation`, as in `CameraUpdate`.
 ///
 /// See `mln_camera_fit_update` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -881,6 +909,12 @@ public struct FeatureStateSelector: Equatable, Hashable, Sendable {
 /// scale of the heights of the map's 3D layers, and the map draws its ground at
 /// 0.
 ///
+/// When the frame drew the map in a registered projection, such as `identity`,
+/// x and y are that projection's instead, and the world has no copies: (0, 0)
+/// is the top-left corner of the projection's tile 0/0/0, and (1, 1) its
+/// bottom-right corner. For `identity`, the tile spans -90° to 90° of longitude
+/// and of latitude.
+///
 /// `matrix` takes a world point to the clip coordinates where the frame drew
 /// it, with the camera's padding, roll, field of view, and center altitude, and
 /// the map's viewport and projection mode. Clip y points up, as the map draws
@@ -978,9 +1012,15 @@ public struct FreeCamera: Equatable, Hashable, Sendable {
 /// See `mln_free_camera_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 public struct FreeCameraOptions: Equatable, Hashable, Sendable {
-  /// The camera's position in Web Mercator units, where the world is 1 wide,
-  /// (0, 0) is its northwest corner, and (1, 1) is its southeast corner. `z` is
-  /// the altitude in the same units.
+  /// The camera's position in the map's world, which is 1 wide: (0, 0) is its
+  /// northwest corner and (1, 1) its southeast corner. `z` is the altitude in
+  /// the same units.
+  ///
+  /// On a Mercator map these are Web Mercator units. When the map's style
+  /// projection is a registered one, such as `identity`, they are that
+  /// projection's, as a frame's world coordinates are: (0, 0) is the top-left
+  /// corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and `z`
+  /// counts the projection's units as meters.
   public var position: Vec3?
   /// The camera's rotation from looking straight down with north at the top of
   /// the screen.
@@ -1492,21 +1532,18 @@ public struct MapView: Equatable, Hashable, Sendable {
 public struct MapViewport: Equatable, Hashable, Sendable {
   public var northOrientation: NorthOrientation
   public var constrainMode: ConstrainMode
-  public var viewportMode: ViewportMode
   public var frustumOffset: EdgeInsets
   public var centerClampedToGround: Bool
   public var globeFreeBearing: Bool
   public init(
     northOrientation: NorthOrientation = .init(rawValue: 0),
     constrainMode: ConstrainMode = .init(rawValue: 0),
-    viewportMode: ViewportMode = .init(rawValue: 0),
     frustumOffset: EdgeInsets = .init(),
     centerClampedToGround: Bool = false,
     globeFreeBearing: Bool = false
   ) {
     self.northOrientation = northOrientation
     self.constrainMode = constrainMode
-    self.viewportMode = viewportMode
     self.frustumOffset = frustumOffset
     self.centerClampedToGround = centerClampedToGround
     self.globeFreeBearing = globeFreeBearing
@@ -1516,7 +1553,6 @@ public struct MapViewport: Equatable, Hashable, Sendable {
     northOrientation = NorthOrientation(rawValue: raw.north_orientation
       .rawValue)
     constrainMode = ConstrainMode(rawValue: raw.constrain_mode.rawValue)
-    viewportMode = ViewportMode(rawValue: raw.viewport_mode.rawValue)
     frustumOffset = EdgeInsets(raw: raw.frustum_offset)
     centerClampedToGround = raw.center_clamped_to_ground
     globeFreeBearing = raw.globe_free_bearing
@@ -1528,7 +1564,6 @@ public struct MapViewport: Equatable, Hashable, Sendable {
       .north_orientation = mln_north_orientation(rawValue: northOrientation
         .rawValue)
     raw.constrain_mode = mln_constrain_mode(rawValue: constrainMode.rawValue)
-    raw.viewport_mode = mln_viewport_mode(rawValue: viewportMode.rawValue)
     raw.frustum_offset = frustumOffset.nativeValue()
     raw.center_clamped_to_ground = centerClampedToGround
     raw.globe_free_bearing = globeFreeBearing
@@ -1543,7 +1578,6 @@ public struct MapViewport: Equatable, Hashable, Sendable {
 public struct MapViewportOptions: Equatable, Hashable, Sendable {
   public var northOrientation: NorthOrientation?
   public var constrainMode: ConstrainMode?
-  public var viewportMode: ViewportMode?
   public var frustumOffset: EdgeInsets?
   /// Whether the camera's center stands on the terrain, in place of the center
   /// altitude it's given, the style's included. On by default.
@@ -1555,14 +1589,12 @@ public struct MapViewportOptions: Equatable, Hashable, Sendable {
   public init(
     northOrientation: NorthOrientation? = nil,
     constrainMode: ConstrainMode? = nil,
-    viewportMode: ViewportMode? = nil,
     frustumOffset: EdgeInsets? = nil,
     centerClampedToGround: Bool? = nil,
     globeFreeBearing: Bool? = nil
   ) {
     self.northOrientation = northOrientation
     self.constrainMode = constrainMode
-    self.viewportMode = viewportMode
     self.frustumOffset = frustumOffset
     self.centerClampedToGround = centerClampedToGround
     self.globeFreeBearing = globeFreeBearing
@@ -1575,8 +1607,6 @@ public struct MapViewportOptions: Equatable, Hashable, Sendable {
     constrainMode = raw.fields & MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE
       .rawValue != 0 ? ConstrainMode(rawValue: raw.constrain_mode.rawValue) :
       nil
-    viewportMode = raw.fields & MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE
-      .rawValue != 0 ? ViewportMode(rawValue: raw.viewport_mode.rawValue) : nil
     frustumOffset = raw.fields & MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET
       .rawValue != 0 ? EdgeInsets(raw: raw.frustum_offset) : nil
     centerClampedToGround = raw
@@ -1597,10 +1627,6 @@ public struct MapViewportOptions: Equatable, Hashable, Sendable {
     if let item = constrainMode {
       raw.fields |= MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE.rawValue; raw
         .constrain_mode = mln_constrain_mode(rawValue: item.rawValue)
-    }
-    if let item = viewportMode {
-      raw.fields |= MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE.rawValue; raw
-        .viewport_mode = mln_viewport_mode(rawValue: item.rawValue)
     }
     if let item = frustumOffset {
       raw.fields |= MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET.rawValue; raw
@@ -2293,29 +2319,5 @@ public struct Vec4: Equatable, Hashable, Sendable {
     y = raw.y
     z = raw.z
     w = raw.w
-  }
-}
-
-/// The vertical direction of the image that the map renders.
-///
-/// See `mln_viewport_mode` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct ViewportMode: RawRepresentable, CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  public static let `default`: ViewportMode = .init(rawValue: 0)
-  /// Renders the image upside down.
-  public static let flippedY: ViewportMode = .init(rawValue: 1)
-  public var description: String {
-    switch rawValue {
-    case 0: return "default"
-    case 1: return "flippedY"
-    default: return "ViewportMode(\(rawValue))"
-    }
   }
 }

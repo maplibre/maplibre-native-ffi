@@ -505,15 +505,14 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para><c>geometry</c> is a GeoJSON geometry object with at least one
-    /// coordinate, not a feature. The camera keeps the map's bearing and pitch
-    /// unless <c>fitOptions</c> sets them, and its zoom stays within the map's
-    /// zoom limits.</para>
+    /// coordinate, not a feature. The camera is as
+    /// <c>MapHandle.CameraForLatLngBoundsAsync()</c> describes.</para>
     /// <para>See <c>mln_map_camera_for_geometry</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding in
-    /// <c>fitOptions</c> leaves no room for the area.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the padding and
+    /// margin leave no room for the area.</description></item>
     /// </list>
     /// </remarks>
     public Task<CameraOptions> CameraForGeometryAsync(
@@ -548,15 +547,15 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// Computes a camera that fits <c>bounds</c> in the map's view.
     /// </summary>
     /// <remarks>
-    /// <para>The camera keeps the map's bearing and pitch unless
-    /// <c>fitOptions</c> sets them, and its zoom stays within the map's zoom
-    /// limits.</para>
+    /// <para>The camera sets the center, zoom, padding, bearing, and pitch, so
+    /// moving to it shows the view that it fits. Its zoom stays within the
+    /// map's zoom limits.</para>
     /// <para>See <c>mln_map_camera_for_lat_lng_bounds</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding in
-    /// <c>fitOptions</c> leaves no room for the area.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the padding and
+    /// margin leave no room for the area.</description></item>
     /// </list>
     /// </remarks>
     public Task<CameraOptions> CameraForLatLngBoundsAsync(
@@ -591,15 +590,14 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// Computes a camera that fits <c>coordinates</c> in the map's view.
     /// </summary>
     /// <remarks>
-    /// <para><c>coordinates</c> must not be empty. The camera keeps the map's
-    /// bearing and pitch unless <c>fitOptions</c> sets them, and its zoom stays
-    /// within the map's zoom limits.</para>
+    /// <para><c>coordinates</c> must not be empty. The camera is as
+    /// <c>MapHandle.CameraForLatLngBoundsAsync()</c> describes.</para>
     /// <para>See <c>mln_map_camera_for_lat_lngs</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding in
-    /// <c>fitOptions</c> leaves no room for the area.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the padding and
+    /// margin leave no room for the area.</description></item>
     /// </list>
     /// </remarks>
     public Task<CameraOptions> CameraForLatLngsAsync(
@@ -730,8 +728,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding in
-    /// <c>update</c> leaves no room for the area. The camera doesn't
+    /// <item><description><c>Status.InvalidArgument</c> when the padding and
+    /// margin leave no room for the area. The camera doesn't
     /// move.</description></item>
     /// </list>
     /// </remarks>
@@ -763,8 +761,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding in
-    /// <c>update</c> leaves no room for the area. The camera doesn't
+    /// <item><description><c>Status.InvalidArgument</c> when the padding and
+    /// margin leave no room for the area. The camera doesn't
     /// move.</description></item>
     /// </list>
     /// </remarks>
@@ -799,8 +797,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding in
-    /// <c>update</c> leaves no room for the area. The camera doesn't
+    /// <item><description><c>Status.InvalidArgument</c> when the padding and
+    /// margin leave no room for the area. The camera doesn't
     /// move.</description></item>
     /// </list>
     /// </remarks>
@@ -1549,6 +1547,10 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// or null for the map's current view. Over terrain, coordinates convert on
     /// the ground that the map drew. The projection doesn't follow the map, so
     /// create a new one after the map's view or terrain changes.</para>
+    /// <para>When the map's style projection is a registered one, such as
+    /// <c>identity</c>, coordinates convert in it for any <c>view</c>, even one
+    /// from before the style projection changed: a view doesn't record a
+    /// registered projection.</para>
     /// <para>See <c>mln_map_projection_create</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>

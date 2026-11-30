@@ -12,6 +12,11 @@ namespace Maplibre.NativeFfi;
 /// north, to 1 at its south edge. z is the altitude in meters above sea level,
 /// at the scale of the heights of the map's 3D layers, and the map draws its
 /// ground at 0.</para>
+/// <para>When the frame drew the map in a registered projection, such as
+/// <c>identity</c>, x and y are that projection's instead, and the world has no
+/// copies: (0, 0) is the top-left corner of the projection's tile 0/0/0, and
+/// (1, 1) its bottom-right corner. For <c>identity</c>, the tile spans -90° to
+/// 90° of longitude and of latitude.</para>
 /// <para><c>matrix</c> takes a world point to the clip coordinates where the
 /// frame drew it, with the camera's padding, roll, field of view, and center
 /// altitude, and the map's viewport and projection mode. Clip y points up, as

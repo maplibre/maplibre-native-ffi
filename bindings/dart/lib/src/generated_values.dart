@@ -1745,24 +1745,6 @@ final class UrlMatchFlag extends _Flags<UrlMatchFlag> {
   String toString() => _describe('UrlMatchFlag', const {0: 'none', 1: 'glob'});
 }
 
-/// The vertical direction of the image that the map renders.
-///
-/// See `mln_viewport_mode` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class ViewportMode extends _Enum {
-  const ViewportMode.fromRawValue(super.rawValue);
-  static const defaultValue = ViewportMode.fromRawValue(0);
-
-  /// Renders the image upside down.
-  static const flippedY = ViewportMode.fromRawValue(1);
-  @override
-  String toString() => switch (rawValue) {
-    0 => 'ViewportMode.defaultValue',
-    1 => 'ViewportMode.flippedY',
-    _ => 'ViewportMode($rawValue)',
-  };
-}
-
 /// The queue family that a borrowed image goes to after each frame.
 ///
 /// With `VulkanImageOwner.external` or `VulkanImageOwner.foreign`, acquire the
@@ -2641,14 +2623,12 @@ final class MapViewport extends _Value {
   const MapViewport({
     this.northOrientation = const NorthOrientation.fromRawValue(0),
     this.constrainMode = const ConstrainMode.fromRawValue(0),
-    this.viewportMode = const ViewportMode.fromRawValue(0),
     this.frustumOffset = const EdgeInsets(),
     this.centerClampedToGround = false,
     this.globeFreeBearing = false,
   });
   final NorthOrientation northOrientation;
   final ConstrainMode constrainMode;
-  final ViewportMode viewportMode;
   final EdgeInsets frustumOffset;
   final bool centerClampedToGround;
   final bool globeFreeBearing;
@@ -2657,14 +2637,12 @@ final class MapViewport extends _Value {
   MapViewport copyWith({
     NorthOrientation? northOrientation,
     ConstrainMode? constrainMode,
-    ViewportMode? viewportMode,
     EdgeInsets? frustumOffset,
     bool? centerClampedToGround,
     bool? globeFreeBearing,
   }) => MapViewport(
     northOrientation: northOrientation ?? this.northOrientation,
     constrainMode: constrainMode ?? this.constrainMode,
-    viewportMode: viewportMode ?? this.viewportMode,
     frustumOffset: frustumOffset ?? this.frustumOffset,
     centerClampedToGround: centerClampedToGround ?? this.centerClampedToGround,
     globeFreeBearing: globeFreeBearing ?? this.globeFreeBearing,
@@ -2674,7 +2652,6 @@ final class MapViewport extends _Value {
   List<Object?> get _members => [
     northOrientation,
     constrainMode,
-    viewportMode,
     frustumOffset,
     centerClampedToGround,
     globeFreeBearing,
@@ -2683,7 +2660,6 @@ final class MapViewport extends _Value {
   String toString() => _describe('MapViewport', const [
     'northOrientation',
     'constrainMode',
-    'viewportMode',
     'frustumOffset',
     'centerClampedToGround',
     'globeFreeBearing',
@@ -2830,6 +2806,12 @@ final class Mat4 extends _Value {
 /// 1 at its south edge. z is the altitude in meters above sea level, at the
 /// scale of the heights of the map's 3D layers, and the map draws its ground at
 /// 0.
+///
+/// When the frame drew the map in a registered projection, such as `identity`,
+/// x and y are that projection's instead, and the world has no copies: (0, 0)
+/// is the top-left corner of the projection's tile 0/0/0, and (1, 1) its
+/// bottom-right corner. For `identity`, the tile spans -90° to 90° of longitude
+/// and of latitude.
 ///
 /// `matrix` takes a world point to the clip coordinates where the frame drew
 /// it, with the camera's padding, roll, field of view, and center altitude, and
@@ -6497,38 +6479,64 @@ final class RenderSessionAttachOptions extends _Value {
 
 /// Options for finding the camera that fits an area.
 ///
+/// The area fits inside the view inset by the camera's padding and by `margin`.
+/// Together, the left and right insets must add up to less than the map's
+/// width, and the top and bottom to less than its height.
+///
 /// See `mln_camera_fit_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 final class CameraFitOptions extends _Value {
-  const CameraFitOptions({this.padding, this.bearing, this.pitch});
+  const CameraFitOptions({
+    this.margin,
+    this.padding,
+    this.bearing,
+    this.pitch,
+    this.maxZoom,
+  });
 
-  /// Space to leave between the area and each edge of the map. The left and
-  /// right insets must add up to less than the map's width, and the top and
-  /// bottom to less than its height.
+  /// Space to leave between the area and each edge of the padded view, 0 by
+  /// default. An uneven margin moves the area off the camera's center.
+  final EdgeInsets? margin;
+
+  /// The camera's padding. Without it, the camera keeps the padding that the
+  /// map's camera animations head for, or else the map's padding.
   final EdgeInsets? padding;
 
-  /// The rotation from north, in degrees.
+  /// The rotation from north, in degrees. Without it, the map's.
   final double? bearing;
 
-  /// The tilt toward the horizon, in degrees.
+  /// The tilt toward the horizon, in degrees. Without it, the map's.
   final double? pitch;
+
+  /// The highest zoom that the fit may choose, as for an area too small to fill
+  /// the view. Without it, the map's maximum zoom.
+  final double? maxZoom;
 
   /// A copy of this value with the given members replaced.
   CameraFitOptions copyWith({
+    EdgeInsets? margin,
     EdgeInsets? padding,
     double? bearing,
     double? pitch,
+    double? maxZoom,
   }) => CameraFitOptions(
+    margin: margin ?? this.margin,
     padding: padding ?? this.padding,
     bearing: bearing ?? this.bearing,
     pitch: pitch ?? this.pitch,
+    maxZoom: maxZoom ?? this.maxZoom,
   );
 
   @override
-  List<Object?> get _members => [padding, bearing, pitch];
+  List<Object?> get _members => [margin, padding, bearing, pitch, maxZoom];
   @override
-  String toString() =>
-      _describe('CameraFitOptions', const ['padding', 'bearing', 'pitch']);
+  String toString() => _describe('CameraFitOptions', const [
+    'margin',
+    'padding',
+    'bearing',
+    'pitch',
+    'maxZoom',
+  ]);
 }
 
 /// A rectangle of coordinates, from its southwest to its northeast corner.
@@ -6559,7 +6567,10 @@ final class LatLngBounds extends _Value {
 /// A camera change that fits an area, for `MapHandle.fitCameraToLatLngBounds()`
 /// and the other fit commands.
 ///
-/// A jump uses only the end handler of `animation`, as in `CameraUpdate`.
+/// Animations of the padding, bearing, and pitch that `fit` doesn't set keep
+/// running, unless the change's center stops them, as
+/// `CameraTransitionOutcome.replaced` describes. A jump uses only the end
+/// handler of `animation`, as in `CameraUpdate`.
 ///
 /// See `mln_camera_fit_update` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -7369,9 +7380,15 @@ final class BoundOptions extends _Value {
 final class FreeCameraOptions extends _Value {
   const FreeCameraOptions({this.position, this.orientation});
 
-  /// The camera's position in Web Mercator units, where the world is 1 wide,
-  /// (0, 0) is its northwest corner, and (1, 1) is its southeast corner. `z` is
-  /// the altitude in the same units.
+  /// The camera's position in the map's world, which is 1 wide: (0, 0) is its
+  /// northwest corner and (1, 1) its southeast corner. `z` is the altitude in
+  /// the same units.
+  ///
+  /// On a Mercator map these are Web Mercator units. When the map's style
+  /// projection is a registered one, such as `identity`, they are that
+  /// projection's, as a frame's world coordinates are: (0, 0) is the top-left
+  /// corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and `z`
+  /// counts the projection's units as meters.
   final Vec3? position;
 
   /// The camera's rotation from looking straight down with north at the top of
@@ -7586,14 +7603,12 @@ final class MapViewportOptions extends _Value {
   const MapViewportOptions({
     this.northOrientation,
     this.constrainMode,
-    this.viewportMode,
     this.frustumOffset,
     this.centerClampedToGround,
     this.globeFreeBearing,
   });
   final NorthOrientation? northOrientation;
   final ConstrainMode? constrainMode;
-  final ViewportMode? viewportMode;
   final EdgeInsets? frustumOffset;
 
   /// Whether the camera's center stands on the terrain, in place of the center
@@ -7609,14 +7624,12 @@ final class MapViewportOptions extends _Value {
   MapViewportOptions copyWith({
     NorthOrientation? northOrientation,
     ConstrainMode? constrainMode,
-    ViewportMode? viewportMode,
     EdgeInsets? frustumOffset,
     bool? centerClampedToGround,
     bool? globeFreeBearing,
   }) => MapViewportOptions(
     northOrientation: northOrientation ?? this.northOrientation,
     constrainMode: constrainMode ?? this.constrainMode,
-    viewportMode: viewportMode ?? this.viewportMode,
     frustumOffset: frustumOffset ?? this.frustumOffset,
     centerClampedToGround: centerClampedToGround ?? this.centerClampedToGround,
     globeFreeBearing: globeFreeBearing ?? this.globeFreeBearing,
@@ -7626,7 +7639,6 @@ final class MapViewportOptions extends _Value {
   List<Object?> get _members => [
     northOrientation,
     constrainMode,
-    viewportMode,
     frustumOffset,
     centerClampedToGround,
     globeFreeBearing,
@@ -7635,7 +7647,6 @@ final class MapViewportOptions extends _Value {
   String toString() => _describe('MapViewportOptions', const [
     'northOrientation',
     'constrainMode',
-    'viewportMode',
     'frustumOffset',
     'centerClampedToGround',
     'globeFreeBearing',

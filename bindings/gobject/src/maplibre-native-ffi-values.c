@@ -1662,16 +1662,20 @@ void maplibre_native_ffi_camera_delta_to_native(
 struct _MaplibreNativeFfiCameraFitOptions {
   GObject parent_instance;
   guint64 fields;
+  MaplibreNativeFfiEdgeInsets margin;
   MaplibreNativeFfiEdgeInsets padding;
   gdouble bearing;
   gdouble pitch;
+  gdouble max_zoom;
 };
 
 enum {
   CAMERA_FIT_OPTIONS_PROP_0,
+  CAMERA_FIT_OPTIONS_PROP_MARGIN,
   CAMERA_FIT_OPTIONS_PROP_PADDING,
   CAMERA_FIT_OPTIONS_PROP_BEARING,
   CAMERA_FIT_OPTIONS_PROP_PITCH,
+  CAMERA_FIT_OPTIONS_PROP_MAX_ZOOM,
   CAMERA_FIT_OPTIONS_N_PROPERTIES
 };
 
@@ -1689,6 +1693,9 @@ static void maplibre_native_ffi_camera_fit_options_get_property(
   MaplibreNativeFfiCameraFitOptions* self =
     MAPLIBRE_NATIVE_FFI_CAMERA_FIT_OPTIONS(object);
   switch (id) {
+    case CAMERA_FIT_OPTIONS_PROP_MARGIN:
+      g_value_set_boxed(value, &self->margin);
+      break;
     case CAMERA_FIT_OPTIONS_PROP_PADDING:
       g_value_set_boxed(value, &self->padding);
       break;
@@ -1697,6 +1704,9 @@ static void maplibre_native_ffi_camera_fit_options_get_property(
       break;
     case CAMERA_FIT_OPTIONS_PROP_PITCH:
       g_value_set_double(value, self->pitch);
+      break;
+    case CAMERA_FIT_OPTIONS_PROP_MAX_ZOOM:
+      g_value_set_double(value, self->max_zoom);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
@@ -1709,6 +1719,11 @@ static void maplibre_native_ffi_camera_fit_options_set_property(
   MaplibreNativeFfiCameraFitOptions* self =
     MAPLIBRE_NATIVE_FFI_CAMERA_FIT_OPTIONS(object);
   switch (id) {
+    case CAMERA_FIT_OPTIONS_PROP_MARGIN:
+      maplibre_native_ffi_camera_fit_options_set_margin(
+        self, g_value_get_boxed(value)
+      );
+      break;
     case CAMERA_FIT_OPTIONS_PROP_PADDING:
       maplibre_native_ffi_camera_fit_options_set_padding(
         self, g_value_get_boxed(value)
@@ -1721,6 +1736,11 @@ static void maplibre_native_ffi_camera_fit_options_set_property(
       break;
     case CAMERA_FIT_OPTIONS_PROP_PITCH:
       maplibre_native_ffi_camera_fit_options_set_pitch(
+        self, g_value_get_double(value)
+      );
+      break;
+    case CAMERA_FIT_OPTIONS_PROP_MAX_ZOOM:
+      maplibre_native_ffi_camera_fit_options_set_max_zoom(
         self, g_value_get_double(value)
       );
       break;
@@ -1737,6 +1757,10 @@ static void maplibre_native_ffi_camera_fit_options_class_init(
     maplibre_native_ffi_camera_fit_options_get_property;
   object_class->set_property =
     maplibre_native_ffi_camera_fit_options_set_property;
+  camera_fit_options_properties[CAMERA_FIT_OPTIONS_PROP_MARGIN] =
+    g_param_spec_boxed(
+      "margin", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_EDGE_INSETS, PROPERTY_FLAGS
+    );
   camera_fit_options_properties[CAMERA_FIT_OPTIONS_PROP_PADDING] =
     g_param_spec_boxed(
       "padding", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_EDGE_INSETS,
@@ -1749,6 +1773,10 @@ static void maplibre_native_ffi_camera_fit_options_class_init(
   camera_fit_options_properties[CAMERA_FIT_OPTIONS_PROP_PITCH] =
     g_param_spec_double(
       "pitch", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
+    );
+  camera_fit_options_properties[CAMERA_FIT_OPTIONS_PROP_MAX_ZOOM] =
+    g_param_spec_double(
+      "max-zoom", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
     );
   g_object_class_install_properties(
     object_class, CAMERA_FIT_OPTIONS_N_PROPERTIES, camera_fit_options_properties
@@ -1765,6 +1793,37 @@ MaplibreNativeFfiCameraFitOptions* maplibre_native_ffi_camera_fit_options_new(
   void
 ) {
   return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_FIT_OPTIONS, NULL);
+}
+
+MaplibreNativeFfiEdgeInsets* maplibre_native_ffi_camera_fit_options_get_margin(
+  MaplibreNativeFfiCameraFitOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_CAMERA_FIT_OPTIONS(self), NULL);
+  return (MaplibreNativeFfiEdgeInsets*)&self->margin;
+}
+
+gboolean maplibre_native_ffi_camera_fit_options_has_margin(
+  MaplibreNativeFfiCameraFitOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_CAMERA_FIT_OPTIONS(self), FALSE);
+  return (self->fields & MLN_CAMERA_FIT_OPTION_MARGIN) != 0;
+}
+
+void maplibre_native_ffi_camera_fit_options_set_margin(
+  MaplibreNativeFfiCameraFitOptions* self,
+  const MaplibreNativeFfiEdgeInsets* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_CAMERA_FIT_OPTIONS(self));
+  g_return_if_fail(value != NULL);
+  gboolean was_set = (self->fields & MLN_CAMERA_FIT_OPTION_MARGIN) != 0;
+  gboolean changed = memcmp(&self->margin, value, sizeof self->margin) != 0;
+  self->margin = *value;
+  self->fields |= MLN_CAMERA_FIT_OPTION_MARGIN;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      camera_fit_options_properties[CAMERA_FIT_OPTIONS_PROP_MARGIN]
+    );
 }
 
 MaplibreNativeFfiEdgeInsets* maplibre_native_ffi_camera_fit_options_get_padding(
@@ -1856,15 +1915,46 @@ void maplibre_native_ffi_camera_fit_options_set_pitch(
     );
 }
 
+gdouble maplibre_native_ffi_camera_fit_options_get_max_zoom(
+  MaplibreNativeFfiCameraFitOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_CAMERA_FIT_OPTIONS(self), 0);
+  return self->max_zoom;
+}
+
+gboolean maplibre_native_ffi_camera_fit_options_has_max_zoom(
+  MaplibreNativeFfiCameraFitOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_CAMERA_FIT_OPTIONS(self), FALSE);
+  return (self->fields & MLN_CAMERA_FIT_OPTION_MAX_ZOOM) != 0;
+}
+
+void maplibre_native_ffi_camera_fit_options_set_max_zoom(
+  MaplibreNativeFfiCameraFitOptions* self, gdouble value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_CAMERA_FIT_OPTIONS(self));
+  gboolean was_set = (self->fields & MLN_CAMERA_FIT_OPTION_MAX_ZOOM) != 0;
+  gboolean changed = self->max_zoom != value;
+  self->max_zoom = value;
+  self->fields |= MLN_CAMERA_FIT_OPTION_MAX_ZOOM;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      camera_fit_options_properties[CAMERA_FIT_OPTIONS_PROP_MAX_ZOOM]
+    );
+}
+
 MaplibreNativeFfiCameraFitOptions* maplibre_native_ffi_camera_fit_options_copy(
   const MaplibreNativeFfiCameraFitOptions* self
 ) {
   MaplibreNativeFfiCameraFitOptions* copy =
     maplibre_native_ffi_camera_fit_options_new();
   copy->fields = self->fields;
+  copy->margin = self->margin;
   copy->padding = self->padding;
   copy->bearing = self->bearing;
   copy->pitch = self->pitch;
+  copy->max_zoom = self->max_zoom;
   return copy;
 }
 
@@ -1875,11 +1965,13 @@ void maplibre_native_ffi_camera_fit_options_to_native(
   memset(out, 0, sizeof *out);
   out->size = sizeof *out;
   out->fields = (mln_camera_fit_option_fields)self->fields;
+  maplibre_native_ffi_edge_insets_to_native(&self->margin, &out->margin, call);
   maplibre_native_ffi_edge_insets_to_native(
     &self->padding, &out->padding, call
   );
   out->bearing = (double)(self->bearing);
   out->pitch = (double)(self->pitch);
+  out->max_zoom = (double)(self->max_zoom);
 }
 
 struct _MaplibreNativeFfiCameraFitUpdate {
@@ -4314,7 +4406,6 @@ void maplibre_native_ffi_map_viewport_to_native(
   memset(out, 0, sizeof *out);
   out->north_orientation = (mln_north_orientation)(self->north_orientation);
   out->constrain_mode = (mln_constrain_mode)(self->constrain_mode);
-  out->viewport_mode = (mln_viewport_mode)(self->viewport_mode);
   maplibre_native_ffi_edge_insets_to_native(
     &self->frustum_offset, &out->frustum_offset, call
   );
@@ -4328,7 +4419,6 @@ void maplibre_native_ffi_map_viewport_read(
   out->north_orientation =
     (MaplibreNativeFfiNorthOrientation)(in->north_orientation);
   out->constrain_mode = (MaplibreNativeFfiConstrainMode)(in->constrain_mode);
-  out->viewport_mode = (MaplibreNativeFfiViewportMode)(in->viewport_mode);
   maplibre_native_ffi_edge_insets_read(
     &out->frustum_offset, &in->frustum_offset
   );
@@ -13917,7 +14007,6 @@ struct _MaplibreNativeFfiMapViewportOptions {
   guint64 fields;
   MaplibreNativeFfiNorthOrientation north_orientation;
   MaplibreNativeFfiConstrainMode constrain_mode;
-  MaplibreNativeFfiViewportMode viewport_mode;
   MaplibreNativeFfiEdgeInsets frustum_offset;
   gboolean center_clamped_to_ground;
   gboolean globe_free_bearing;
@@ -13927,7 +14016,6 @@ enum {
   MAP_VIEWPORT_OPTIONS_PROP_0,
   MAP_VIEWPORT_OPTIONS_PROP_NORTH_ORIENTATION,
   MAP_VIEWPORT_OPTIONS_PROP_CONSTRAIN_MODE,
-  MAP_VIEWPORT_OPTIONS_PROP_VIEWPORT_MODE,
   MAP_VIEWPORT_OPTIONS_PROP_FRUSTUM_OFFSET,
   MAP_VIEWPORT_OPTIONS_PROP_CENTER_CLAMPED_TO_GROUND,
   MAP_VIEWPORT_OPTIONS_PROP_GLOBE_FREE_BEARING,
@@ -13953,9 +14041,6 @@ static void maplibre_native_ffi_map_viewport_options_get_property(
       break;
     case MAP_VIEWPORT_OPTIONS_PROP_CONSTRAIN_MODE:
       g_value_set_enum(value, self->constrain_mode);
-      break;
-    case MAP_VIEWPORT_OPTIONS_PROP_VIEWPORT_MODE:
-      g_value_set_enum(value, self->viewport_mode);
       break;
     case MAP_VIEWPORT_OPTIONS_PROP_FRUSTUM_OFFSET:
       g_value_set_boxed(value, &self->frustum_offset);
@@ -13984,11 +14069,6 @@ static void maplibre_native_ffi_map_viewport_options_set_property(
       break;
     case MAP_VIEWPORT_OPTIONS_PROP_CONSTRAIN_MODE:
       maplibre_native_ffi_map_viewport_options_set_constrain_mode(
-        self, g_value_get_enum(value)
-      );
-      break;
-    case MAP_VIEWPORT_OPTIONS_PROP_VIEWPORT_MODE:
-      maplibre_native_ffi_map_viewport_options_set_viewport_mode(
         self, g_value_get_enum(value)
       );
       break;
@@ -14028,11 +14108,6 @@ static void maplibre_native_ffi_map_viewport_options_class_init(
   map_viewport_options_properties[MAP_VIEWPORT_OPTIONS_PROP_CONSTRAIN_MODE] =
     g_param_spec_enum(
       "constrain-mode", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_CONSTRAIN_MODE, 0,
-      PROPERTY_FLAGS
-    );
-  map_viewport_options_properties[MAP_VIEWPORT_OPTIONS_PROP_VIEWPORT_MODE] =
-    g_param_spec_enum(
-      "viewport-mode", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_VIEWPORT_MODE, 0,
       PROPERTY_FLAGS
     );
   map_viewport_options_properties[MAP_VIEWPORT_OPTIONS_PROP_FRUSTUM_OFFSET] =
@@ -14136,42 +14211,6 @@ void maplibre_native_ffi_map_viewport_options_set_constrain_mode(
     g_object_notify_by_pspec(
       G_OBJECT(self),
       map_viewport_options_properties[MAP_VIEWPORT_OPTIONS_PROP_CONSTRAIN_MODE]
-    );
-}
-
-MaplibreNativeFfiViewportMode
-maplibre_native_ffi_map_viewport_options_get_viewport_mode(
-  MaplibreNativeFfiMapViewportOptions* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT_OPTIONS(self),
-    (MaplibreNativeFfiViewportMode)0
-  );
-  return self->viewport_mode;
-}
-
-gboolean maplibre_native_ffi_map_viewport_options_has_viewport_mode(
-  MaplibreNativeFfiMapViewportOptions* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT_OPTIONS(self), FALSE
-  );
-  return (self->fields & MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE) != 0;
-}
-
-void maplibre_native_ffi_map_viewport_options_set_viewport_mode(
-  MaplibreNativeFfiMapViewportOptions* self, MaplibreNativeFfiViewportMode value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT_OPTIONS(self));
-  gboolean was_set =
-    (self->fields & MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE) != 0;
-  gboolean changed = self->viewport_mode != value;
-  self->viewport_mode = value;
-  self->fields |= MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE;
-  if (changed || !was_set)
-    g_object_notify_by_pspec(
-      G_OBJECT(self),
-      map_viewport_options_properties[MAP_VIEWPORT_OPTIONS_PROP_VIEWPORT_MODE]
     );
 }
 
@@ -14288,7 +14327,6 @@ void maplibre_native_ffi_map_viewport_options_to_native(
   out->fields = (mln_map_viewport_option_fields)self->fields;
   out->north_orientation = (mln_north_orientation)(self->north_orientation);
   out->constrain_mode = (mln_constrain_mode)(self->constrain_mode);
-  out->viewport_mode = (mln_viewport_mode)(self->viewport_mode);
   maplibre_native_ffi_edge_insets_to_native(
     &self->frustum_offset, &out->frustum_offset, call
   );

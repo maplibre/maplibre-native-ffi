@@ -54,9 +54,11 @@ typedef uint32_t mln_animation_option_fields;
 typedef enum MLN_BINDING(
   "kind=bitmask"
 ) mln_camera_fit_option_field : uint32_t {
-  MLN_CAMERA_FIT_OPTION_PADDING = 1U << 0U,
-  MLN_CAMERA_FIT_OPTION_BEARING = 1U << 1U,
-  MLN_CAMERA_FIT_OPTION_PITCH = 1U << 2U,
+  MLN_CAMERA_FIT_OPTION_MARGIN = 1U << 0U,
+  MLN_CAMERA_FIT_OPTION_PADDING = 1U << 1U,
+  MLN_CAMERA_FIT_OPTION_BEARING = 1U << 2U,
+  MLN_CAMERA_FIT_OPTION_PITCH = 1U << 3U,
+  MLN_CAMERA_FIT_OPTION_MAX_ZOOM = 1U << 4U,
 } mln_camera_fit_option_field;
 
 /** A set of mln_camera_fit_option_field bits. */
@@ -121,23 +123,15 @@ typedef enum mln_constrain_mode : uint32_t {
   MLN_CONSTRAIN_MODE_SCREEN = 3,
 } mln_constrain_mode;
 
-/** The vertical direction of the image that the map renders. */
-typedef enum mln_viewport_mode : uint32_t {
-  MLN_VIEWPORT_MODE_DEFAULT = 0,
-  /** Renders the image upside down. */
-  MLN_VIEWPORT_MODE_FLIPPED_Y = 1,
-} mln_viewport_mode;
-
 /** The fields that mln_map_viewport_options sets. */
 typedef enum MLN_BINDING(
   "kind=bitmask"
 ) mln_map_viewport_option_field : uint32_t {
   MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION = 1U << 0U,
   MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE = 1U << 1U,
-  MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE = 1U << 2U,
-  MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET = 1U << 3U,
-  MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND = 1U << 4U,
-  MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING = 1U << 5U,
+  MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET = 1U << 2U,
+  MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND = 1U << 3U,
+  MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING = 1U << 4U,
 } mln_map_viewport_option_field;
 
 /** A set of mln_map_viewport_option_field bits. */
@@ -548,28 +542,47 @@ typedef struct mln_camera_update {
   mln_animation_options animation;
 } mln_camera_update;
 
-/** Options for finding the camera that fits an area. */
+/**
+ * Options for finding the camera that fits an area.
+ *
+ * The area fits inside the view inset by the camera's padding and by
+ * `margin`. Together, the left and right insets must add up to less than the
+ * map's width, and the top and bottom to less than its height.
+ */
 typedef struct mln_camera_fit_options {
   uint32_t size;
   mln_camera_fit_option_fields fields;
   /**
-   * Space to leave between the area and each edge of the map. The left and
-   * right insets must add up to less than the map's width, and the top and
-   * bottom to less than its height.
+   * Space to leave between the area and each edge of the padded view, 0 by
+   * default. An uneven margin moves the area off the camera's center.
+   */
+  mln_edge_insets margin
+    MLN_BINDING("mask=fields;bit=MLN_CAMERA_FIT_OPTION_MARGIN");
+  /**
+   * The camera's padding. Without it, the camera keeps the padding that the
+   * map's camera animations head for, or else the map's padding.
    */
   mln_edge_insets padding
     MLN_BINDING("mask=fields;bit=MLN_CAMERA_FIT_OPTION_PADDING");
-  /** The rotation from north, in degrees. */
+  /** The rotation from north, in degrees. Without it, the map's. */
   double bearing MLN_BINDING("mask=fields;bit=MLN_CAMERA_FIT_OPTION_BEARING");
-  /** The tilt toward the horizon, in degrees. */
+  /** The tilt toward the horizon, in degrees. Without it, the map's. */
   double pitch MLN_BINDING("mask=fields;bit=MLN_CAMERA_FIT_OPTION_PITCH");
+  /**
+   * The highest zoom that the fit may choose, as for an area too small to
+   * fill the view. Without it, the map's maximum zoom.
+   */
+  double max_zoom MLN_BINDING("mask=fields;bit=MLN_CAMERA_FIT_OPTION_MAX_ZOOM");
 } mln_camera_fit_options;
 
 /**
  * A camera change that fits an area, for mln_map_fit_camera_to_lat_lng_bounds()
  * and the other fit commands.
  *
- * A jump uses only the end handler of `animation`, as in mln_camera_update.
+ * Animations of the padding, bearing, and pitch that `fit` doesn't set keep
+ * running, unless the change's center stops them, as
+ * MLN_CAMERA_TRANSITION_OUTCOME_REPLACED describes. A jump uses only the end
+ * handler of `animation`, as in mln_camera_update.
  */
 typedef struct mln_camera_fit_update {
   uint32_t size;
@@ -598,9 +611,15 @@ typedef struct mln_free_camera_options {
   uint32_t size;
   mln_free_camera_option_fields fields;
   /**
-   * The camera's position in Web Mercator units, where the world is 1 wide,
-   * (0, 0) is its northwest corner, and (1, 1) is its southeast corner. `z` is
-   * the altitude in the same units.
+   * The camera's position in the map's world, which is 1 wide: (0, 0) is its
+   * northwest corner and (1, 1) its southeast corner. `z` is the altitude in
+   * the same units.
+   *
+   * On a Mercator map these are Web Mercator units. When the map's style
+   * projection is a registered one, such as `identity`, they are that
+   * projection's, as a frame's world coordinates are: (0, 0) is the top-left
+   * corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and `z`
+   * counts the projection's units as meters.
    */
   mln_vec3 position
     MLN_BINDING("mask=fields;bit=MLN_FREE_CAMERA_OPTION_POSITION");
@@ -1018,8 +1037,6 @@ typedef struct mln_map_viewport_options {
     MLN_BINDING("mask=fields;bit=MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION");
   mln_constrain_mode constrain_mode
     MLN_BINDING("mask=fields;bit=MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE");
-  mln_viewport_mode viewport_mode
-    MLN_BINDING("mask=fields;bit=MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE");
   mln_edge_insets frustum_offset
     MLN_BINDING("mask=fields;bit=MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET");
   /**
@@ -1046,7 +1063,6 @@ typedef struct mln_map_viewport_options {
 typedef struct mln_map_viewport {
   mln_north_orientation north_orientation;
   mln_constrain_mode constrain_mode;
-  mln_viewport_mode viewport_mode;
   mln_edge_insets frustum_offset;
   bool center_clamped_to_ground;
   bool globe_free_bearing;
@@ -1134,6 +1150,12 @@ typedef enum mln_clip_depth_range : uint32_t {
  * 1 at its south edge. z is the altitude in meters above sea level, at the
  * scale of the heights of the map's 3D layers, and the map draws its ground at
  * 0.
+ *
+ * When the frame drew the map in a registered projection, such as `identity`,
+ * x and y are that projection's instead, and the world has no copies: (0, 0)
+ * is the top-left corner of the projection's tile 0/0/0, and (1, 1) its
+ * bottom-right corner. For `identity`, the tile spans -90° to 90° of longitude
+ * and of latitude.
  *
  * `matrix` takes a world point to the clip coordinates where the frame drew
  * it, with the camera's padding, roll, field of view, and center altitude, and

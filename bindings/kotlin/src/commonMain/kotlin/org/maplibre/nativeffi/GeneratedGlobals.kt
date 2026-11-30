@@ -114,8 +114,15 @@ public fun setLogCallback(handler: LogHandler): Unit =
 /**
  * Computes the size in pixels of a target with a logical size and scale factor.
  *
+ * This is the size at which the library draws a surface or exported target of `extent`. A dimension
+ * is zero for a target too small to cover a pixel, which the library draws no frames into.
+ *
  * See `mln_logical_extent_physical_size` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * Errors:
+ *
+ * - `Status.INVALID_ARGUMENT` when the scaled size doesn't fit in `uint32_t`.
  */
 public fun logicalExtentPhysicalSize(extent: LogicalExtent): LogicalExtentPhysicalSizeResult =
   nativeCall(null, null) {

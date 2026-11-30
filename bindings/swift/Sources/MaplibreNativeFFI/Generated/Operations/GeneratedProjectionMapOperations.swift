@@ -12,6 +12,10 @@ public extension MapHandle {
   /// that the map drew. The projection doesn't follow the map, so create a new
   /// one after the map's view or terrain changes.
   ///
+  /// When the map's style projection is a registered one, such as `identity`,
+  /// coordinates convert in it for any `view`, even one from before the style
+  /// projection changed: a view doesn't record a registered projection.
+  ///
   /// See `mln_map_projection_create` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
   ///
