@@ -16,6 +16,9 @@
   and its JavaScript glue instead.
 - A complete ELF archive keeps no COMDAT group, since a consumer's link would
   discard its private copy of a runtime in favor of the consumer's own.
+- A complete ELF or Apple archive defines no global symbol but the C API's,
+  since a consumer that links another Rust library would meet a second copy
+  of the Rust standard library.
 - A Windows DLL carries each Visual C++ runtime DLL it imports, since a host
   need not have the redistributable installed, and each one it carries is
   built for the preset's architecture.
@@ -87,6 +90,12 @@ PLATFORM_LIBRARY_PREFIXES = ("/System/Library/", "/usr/lib/")
 PLATFORM_LOADER_PRESETS = ("android-", "ohos-")
 # Presets whose complete static archive holds ELF objects.
 ELF_ARCHIVE_PRESETS = ("android-", "freebsd-", "linux-", "ohos-")
+# Presets whose complete static archive holds Mach-O objects, whose symbol
+# names start with an underscore.
+APPLE_ARCHIVE_PRESETS = ("ios-", "macos-", "tvos-", "visionos-")
+# Windows archives aren't checked: neither MSVC's linker nor LLVM's COFF linker
+# combines objects into one, so mln_ffi_static_archive_commands copies Cargo's
+# archive, globals and all.
 PACKAGED_LIBRARY_STEM = "maplibre-native-c"
 MINGW_RUNTIME_DLLS = {"x64": set(), "arm64": {"libunwind.dll"}}
 # The binary of MaplibreNativeC.framework.
@@ -104,6 +113,7 @@ VENDORED_HEADER = "carries a header that is not the C API's"
 UNSTRIPPED = "keeps local symbols"
 MISSING_DSYM = "has no matching dSYM"
 COMDAT_GROUPS = "keeps COMDAT groups"
+PRIVATE_GLOBAL = "defines global symbols outside the C API"
 MISSING_RUNTIME = "imports a runtime DLL it doesn't carry"
 MISSING_WEB_MODULE = "is missing from the web package"
 FOREIGN_RUNTIME = "is built for another architecture"
@@ -141,6 +151,12 @@ REMEDIES = {
         "A consumer that links its own copy of a bundled runtime would have "
         "one copy's members discarded. mln_ffi_elf_archive_commands removes "
         "the groups when it localizes the archive's symbols."
+    ),
+    PRIVATE_GLOBAL: (
+        "A consumer's link meets every global symbol of a static archive, so "
+        "a second copy of the Rust standard library, as in another Rust "
+        "library, fails it with duplicate symbols. "
+        "mln_ffi_static_archive_commands keeps only the mln_* symbols global."
     ),
     MISSING_RUNTIME: (
         "A host without the Visual C++ redistributable can't load the DLL. "
@@ -331,6 +347,31 @@ def comdat_problems(archive: pathlib.Path) -> list[tuple[str, str]]:
     return [(COMDAT_GROUPS, f"{len(groups)} groups")] if groups else []
 
 
+def archive_symbol_problems(
+    archive: pathlib.Path, prefix: str
+) -> list[tuple[str, str]]:
+    """The global symbols that an archive defines outside the C API, hidden
+    ones among them, since a static link sees those too."""
+    names = sorted(
+        {
+            fields[0]
+            for line in run(
+                ["nm", "--defined-only", "--extern-only", "--portability", str(archive)]
+            ).splitlines()
+            # An archive's listing heads each member's symbols with its name.
+            if (fields := line.split()) and not line.endswith(":")
+        }
+    )
+    foreign = [name for name in names if not name.startswith(f"{prefix}mln_")]
+    if not foreign:
+        return []
+    # Unmangled names, such as rust_eh_personality, say most about the cause.
+    foreign.sort(key=lambda name: (name.startswith(f"{prefix}_R"), name))
+    shown = ", ".join(foreign[:5])
+    more = f", and {len(foreign) - 5} more" if len(foreign) > 5 else ""
+    return [(PRIVATE_GLOBAL, f"{shown}{more}")]
+
+
 def image_format(binary: pathlib.Path) -> str | None:
     """The executable format of a file, or None for one that doesn't load."""
     with binary.open("rb") as file:
@@ -416,6 +457,15 @@ def main() -> int:
                 problems.extend(
                     (binary.name, kind, detail)
                     for kind, detail in comdat_problems(binary)
+                    + archive_symbol_problems(binary, "")
+                )
+                continue
+            if binary.name == f"lib{PACKAGED_LIBRARY_STEM}.a" and preset.startswith(
+                APPLE_ARCHIVE_PRESETS
+            ):
+                problems.extend(
+                    (binary.name, kind, detail)
+                    for kind, detail in archive_symbol_problems(binary, "_")
                 )
                 continue
             image = image_format(binary)

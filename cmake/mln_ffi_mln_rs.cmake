@@ -361,10 +361,33 @@ function(mln_ffi_rust_llvm_objcopy out_var)
   set(${out_var} "${objcopy}" PARENT_SCOPE)
 endfunction()
 
-# The commands that turn Cargo's static archive into the package's. An ELF
-# archive comes out as one relocatable object whose only global symbols are the
-# C API's, so the Rust standard library, compiler-builtins, and C dependencies
-# inside it never meet a consumer's own copies, such as a Rust host's.
+# The name that Apple's ld gives the platform of the preset's Rust target, for
+# -platform_version. ld calls visionOS xrOS.
+function(mln_ffi_apple_ld_platform out_var)
+  set(target "${MLN_FFI_RUST_TARGET}")
+  if(target MATCHES "-apple-darwin$")
+    set(platform macos)
+  elseif(target MATCHES "-apple-ios-macabi$")
+    set(platform mac-catalyst)
+  elseif(target MATCHES "-apple-(ios|tvos|visionos)(-sim)?$")
+    set(platform "${CMAKE_MATCH_1}")
+    if(platform STREQUAL "visionos")
+      set(platform xros)
+    endif()
+    if(CMAKE_MATCH_2)
+      string(APPEND platform -simulator)
+    endif()
+  else()
+    message(FATAL_ERROR "No Apple platform for Rust target ${target}")
+  endif()
+  set(${out_var} "${platform}" PARENT_SCOPE)
+endfunction()
+
+# The commands that turn Cargo's static archive into the package's. An ELF or
+# Apple archive comes out as one relocatable object whose only global symbols
+# are the C API's, so the Rust standard library, compiler-builtins, and C
+# dependencies inside it never meet a consumer's own copies, such as those of
+# another Rust library that the consumer links.
 #
 # Neither an ELF nor an Apple archive keeps the LLVM bitcode that the standard
 # library's prebuilt objects embed, such as compiler-builtins', which rustc
@@ -416,9 +439,54 @@ function(mln_ffi_static_archive_commands out_var input output)
         "${object}")
   elseif(format STREQUAL "apple")
     mln_ffi_rust_llvm_objcopy(objcopy)
+    mln_ffi_apple_ld_platform(platform)
+    set(stripped "${output}.stripped.a")
+    set(object "${output}.o")
+    # Apple's ld turns the globals that -exported_symbol doesn't name into
+    # private externs, and then, without -keep_private_externs, into locals.
     set(commands
-        COMMAND "${objcopy}" --remove-section=__LLVM,__bitcode
-        --remove-section=__LLVM,__cmdline "${input}" "${output}")
+        COMMAND
+        "${objcopy}"
+        --remove-section=__LLVM,__bitcode
+        --remove-section=__LLVM,__cmdline
+        "${input}"
+        "${stripped}"
+        COMMAND
+        "${CMAKE_LINKER}"
+        -r
+        -arch
+        "${CMAKE_OSX_ARCHITECTURES}"
+        -platform_version
+        "${platform}"
+        "${CMAKE_OSX_DEPLOYMENT_TARGET}"
+        0.0
+        -exported_symbol
+        "_mln_*"
+        -o
+        "${object}"
+        -all_load
+        "${stripped}"
+        COMMAND
+        "${CMAKE_COMMAND}"
+        -E
+        rm
+        -f
+        "${output}"
+        COMMAND
+        "${CMAKE_AR}"
+        qc
+        "${output}"
+        "${object}"
+        COMMAND
+        "${CMAKE_RANLIB}"
+        "${output}"
+        COMMAND
+        "${CMAKE_COMMAND}"
+        -E
+        rm
+        -f
+        "${stripped}"
+        "${object}")
   else()
     set(commands COMMAND "${CMAKE_COMMAND}" -E copy "${input}" "${output}")
   endif()
