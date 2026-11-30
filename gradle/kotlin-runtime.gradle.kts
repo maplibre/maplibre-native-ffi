@@ -14,6 +14,7 @@ import org.maplibre.nativeffi.gradle.MaplibreRuntime
 import org.maplibre.nativeffi.gradle.MaplibreRuntimeConvention
 import org.maplibre.nativeffi.gradle.canonicalizeKmpRootMetadata
 import org.maplibre.nativeffi.gradle.catalogVersionInt
+import org.maplibre.nativeffi.gradle.checkDefinitionLinkerOptions
 import org.maplibre.nativeffi.gradle.embedMaplibreMetadata
 import org.maplibre.nativeffi.gradle.kotlinNativeTargetPlatform
 import org.maplibre.nativeffi.gradle.nativeInstall
@@ -317,6 +318,9 @@ extensions.configure<KotlinMultiplatformExtension> {
     tasks.named<CInteropProcess>(runtimeInterop.interopProcessingTaskName) {
       dependsOn(verifyLocalBuild)
       if (runtimeInstallDir != null) {
+        val definition = runtimeInteropDirectory.file(targetConfiguration.definitionFileName).asFile
+        val descriptor = runtimeInstallDir.resolve("share/maplibre-native-c/artifact.json")
+        doFirst { checkDefinitionLinkerOptions(definition, descriptor) }
         // Track archives that cinterop receives through -staticLibrary.
         inputs
           .files(targetConfiguration.staticLibraries.map { runtimeInstallDir.resolve("lib/$it") })
