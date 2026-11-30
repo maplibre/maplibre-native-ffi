@@ -297,8 +297,9 @@ def required_member(field: FieldPlan) -> bool:
     to, so that a host must always supply it.
 
     That is a member C marks required, a callback C does not mark nullable, a
-    union with no empty variant, and a record or registration that holds such a
-    member. A masked member is absent at zero, so it is never required.
+    union whose empty variant, if any, names a value rather than none, and a
+    record or registration that holds such a member. A masked member is absent
+    at zero, so it is never required.
     """
     if field.required:
         return True
@@ -308,7 +309,7 @@ def required_member(field: FieldPlan) -> bool:
     if value.kind == "callback":
         return not value.nullable
     if value.kind == "union":
-        return value.empty_variant is None
+        return not empty_variant_absent(value)
     if value.kind == "record":
         return any(required_member(f) for f in value.fields if f.public)
     return False
@@ -845,6 +846,28 @@ def enum_member_prefix(constants, native: str | None = None) -> str:
         first,
     )
     return shared.rsplit("_", 1)[0] + "_"
+
+
+def empty_variant_name(union: ValuePlan) -> str | None:
+    """The name of a union's empty variant in lower snake case, or None when it
+    has none: its constant, without the prefix that it shares with the union's
+    variant constants. A binding spells it in its own case."""
+    if union.empty_variant is None:
+        return None
+    constant = union.empty_variant[0]
+    prefix = enum_member_prefix(
+        [
+            constant,
+            *(field.presence.variant for field in union.fields if field.presence),
+        ]
+    )
+    return constant.removeprefix(prefix).lower()
+
+
+def empty_variant_absent(union: ValuePlan) -> bool:
+    """Whether a union's empty variant means that it holds no value, so that a
+    binding with a null value may present it as null."""
+    return empty_variant_name(union) == "none"
 
 
 # Integer typedefs whose width every target shares, kept by name rather than

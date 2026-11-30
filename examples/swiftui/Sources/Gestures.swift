@@ -249,12 +249,13 @@ final class MapGestures: NSObject {
     }
 
     func magnify(_ event: NSEvent) {
-      pinch(event, stream: \.magnifying, scale: 1 + event.magnification)
+      pinch(event, stream: \.magnifying, zoom: log2(1 + event.magnification))
     }
 
-    /// The event turns counterclockwise, and the pinch clockwise.
+    /// The fingers turn counterclockwise by the event's rotation, and the map
+    /// turns with them, so its bearing turns clockwise by as much.
     func rotate(_ event: NSEvent) {
-      pinch(event, stream: \.rotating, rotation: -Double(event.rotation))
+      pinch(event, stream: \.rotating, bearing: Double(event.rotation))
     }
 
     /// A two-finger double tap zooms in a level.
@@ -306,45 +307,43 @@ final class MapGestures: NSObject {
       if magnifying || rotating {
         magnifying = false
         rotating = false
-        handle(
-          .pinch(GesturePinch(center: ScreenPoint(), scale: 1, phase: .cancel)),
-          at: now
-        )
+        handle(.deltaCancel, at: now)
       }
       handle(.modes([]), at: now)
     }
 
-    /// One of the trackpad's two streams, as part of one pinch: the first to
-    /// begin begins it, and the last to end ends it.
+    /// One of the trackpad's two streams, as part of one pinch: its changes
+    /// are continuous deltas, and the last stream to end ends the pinch, which
+    /// glides on.
     private func pinch(
       _ event: NSEvent,
       stream: ReferenceWritableKeyPath<MapGestures, Bool>,
-      scale: Double = 1,
-      rotation: Double = 0
+      zoom: Double = 0,
+      bearing: Double = 0
     ) {
-      let phase: PinchPhase
       switch event.phase {
       case .began:
-        let started = magnifying || rotating
         self[keyPath: stream] = true
-        guard !started else { return }
-        phase = .begin
       case .changed where self[keyPath: stream]:
-        phase = .update
+        handle(
+          .delta(GestureDelta(
+            position: point(event),
+            zoom: zoom,
+            bearing: bearing
+          )),
+          at: event.timestamp
+        )
       case .ended, .cancelled:
         guard self[keyPath: stream] else { return }
         self[keyPath: stream] = false
         guard !magnifying, !rotating else { return }
-        phase = event.phase == .ended ? .end : .cancel
+        handle(
+          event.phase == .ended ? .deltaEnd(GestureDeltaEnd()) : .deltaCancel,
+          at: event.timestamp
+        )
       default:
         return
       }
-      handle(.pinch(GesturePinch(
-        center: point(event),
-        scale: scale,
-        rotation: rotation,
-        phase: phase
-      )), at: event.timestamp)
     }
 
     private func point(_ event: NSEvent) -> ScreenPoint {

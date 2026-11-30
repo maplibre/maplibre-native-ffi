@@ -66,9 +66,10 @@ pitch to ranges.
 A [](api:mln_gesture_recognizer) turns your app's input into camera movement.
 Create one for the map with [](api:mln_gesture_recognizer_create), and pass it
 each input event with [](api:mln_gesture_recognizer_handle): pointers going
-down, moving, and up, wheel and key movement as deltas, and pinches that the
-platform recognizes. Screen points are in logical pixels from the map's top-left
-corner, and every input and tick takes a time from the same clock.
+down, moving, and up, and wheel, key, and platform pinch movement as deltas,
+ended by the platform's release and its fling. Screen points are in logical
+pixels from the map's top-left corner, and every input and tick takes a time
+from the same clock.
 
 The recognizer drags, pinches, twists, and tilts the map, and keeps it gliding
 after a flick. Each result says when it next needs

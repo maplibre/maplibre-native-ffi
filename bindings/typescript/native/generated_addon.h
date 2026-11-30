@@ -538,6 +538,13 @@ bool mln_ts_write_gesture_axis_options(
 bool mln_ts_write_gesture_delta(
   mln_ts_call* call, napi_value value, mln_gesture_delta* out, const char* path
 );
+bool mln_ts_write_gesture_delta_end(
+  mln_ts_call* call, napi_value value, mln_gesture_delta_end* out,
+  const char* path
+);
+bool mln_ts_write_gesture_fling(
+  mln_ts_call* call, napi_value value, mln_gesture_fling* out, const char* path
+);
 bool mln_ts_write_gesture_input(
   mln_ts_call* call, napi_value value, mln_gesture_input* out, const char* path
 );
@@ -551,9 +558,6 @@ bool mln_ts_write_gesture_options(
 bool mln_ts_write_gesture_pan_options(
   mln_ts_call* call, napi_value value, mln_gesture_pan_options* out,
   const char* path
-);
-bool mln_ts_write_gesture_pinch(
-  mln_ts_call* call, napi_value value, mln_gesture_pinch* out, const char* path
 );
 bool mln_ts_write_gesture_pointer(
   mln_ts_call* call, napi_value value, mln_gesture_pointer* out,

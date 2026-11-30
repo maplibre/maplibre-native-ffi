@@ -1135,6 +1135,12 @@ def lower(api: Api | BoundApi) -> Lowered:
         if value.union_member
         for variant in value.union_member.value.fields
     )
+    imported.update(
+        empty
+        for value in values.records.values()
+        if value.union_member
+        and (empty := values.empty_variant_class(value.union_member.value))
+    )
     # A parameter that takes a registration also takes its native form.
     imported.update(
         native_name(value)

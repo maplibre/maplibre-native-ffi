@@ -15,6 +15,7 @@ from ..semantic import (
     FieldPlan,
     ValuePlan,
     conversion_doc,
+    empty_variant_name,
     enum_member_prefix,
     required_callbacks,
     required_member,
@@ -570,9 +571,9 @@ class Values:
                     f"{self.typed_constant(self.native_type(tag.value), variant_constant(variant))} => new {self.member_type(plan, name, field)}.{pascal(variant.name)}({self.copy(variant.value, f'value.{member(field.name)}.{member(variant.name)}')})"
                     for variant in union.fields
                 ]
-                if union.empty_variant:
+                if union.empty_variant and (empty := empty_variant_name(union)):
                     arms.append(
-                        f"{self.typed_constant(self.native_type(tag.value), union.empty_variant[0])} => new {self.member_type(plan, name, field)}.None()"
+                        f"{self.typed_constant(self.native_type(tag.value), union.empty_variant[0])} => new {self.member_type(plan, name, field)}.{pascal(empty)}()"
                     )
                 raw_bytes = (
                     f"NativeCallScope.CopyValueBytes(value.{member(field.name)})"
@@ -902,6 +903,14 @@ class Values:
                         f"{indent}        break;",
                     ]
                 )
+            if field.value.empty_variant and (empty := empty_variant_name(field.value)):
+                encoded.extend(
+                    [
+                        f"{indent}    case {self.member_type(plan, name, field)}.{pascal(empty)}:",
+                        f"{indent}        native.{member(field.value.tag)} = {self.typed_constant(self.native_type(tag.value), field.value.empty_variant[0])};",
+                        f"{indent}        break;",
+                    ]
+                )
             encoded.append(
                 f'{indent}    default: throw new ArgumentException("A union variant is required.", nameof(value));'
             )
@@ -1219,8 +1228,8 @@ class Values:
                     for field in union.fields
                 )
                 + (
-                    f"    public sealed record None : {name};\n"
-                    if union.empty_variant
+                    f"    public sealed record {pascal(empty)} : {name};\n"
+                    if (empty := empty_variant_name(union)) is not None
                     else ""
                 )
                 + self.unknown_variant(
@@ -1255,8 +1264,8 @@ class Values:
                     for variant in union.fields
                 )
                 + (
-                    f"        public sealed record None : {name}Value;\n"
-                    if union.empty_variant
+                    f"        public sealed record {pascal(empty)} : {name}Value;\n"
+                    if (empty := empty_variant_name(union)) is not None
                     else ""
                 )
                 + self.unknown_variant(

@@ -12,9 +12,10 @@ FrameDemand struct
 FrameProjection struct
 FreeCamera struct
 GestureDelta struct
+GestureDeltaEnd struct
+GestureFling struct
 GestureNotch struct
 GestureNotchEvent struct
-GesturePinch struct
 GesturePointer struct
 GesturePointerDown struct
 GestureTap struct

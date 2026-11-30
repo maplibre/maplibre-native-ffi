@@ -10,7 +10,12 @@ namespace Maplibre.NativeFfi;
 /// See <c>mln_runtime_event_camera_change</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.
 /// </remarks>
+/// <param name="Parts">
+/// The parts of the camera that a gesture or its momentum moves. Empty for
+/// <c>CameraChangeSource.Command</c>.
+/// </param>
 public readonly partial record struct RuntimeEventCameraChange(
     CameraChangeMode Mode,
-    CameraChangeSource Source
+    CameraChangeSource Source,
+    CameraChangePartFlag Parts
 );

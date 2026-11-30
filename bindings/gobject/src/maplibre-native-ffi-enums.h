@@ -113,6 +113,36 @@ GType maplibre_native_ffi_camera_change_mode_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_camera_change_mode_get_type())
 
 /**
+ * MaplibreNativeFfiCameraChangePartFlag:
+ * @MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_PART_PAN: The center moves with the map's
+ *   content, as a drag moves it.
+ * @MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_PART_ZOOM:
+ * @MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_PART_BEARING:
+ * @MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_PART_PITCH:
+ *
+ * A part of the camera that a gesture moves, as
+ * `MaplibreNativeFfiGestureOptions` names it.
+ *
+ * A part that a limit holds, such as the zoom at its maximum, still reports
+ * that the gesture moves it. A zoom, a rotation, or a tilt about a screen point
+ * also moves the center to keep the point in place, but reports only its own
+ * part.
+ *
+ * See `mln_camera_change_part_flag` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_PART_PAN = 1,
+  MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_PART_ZOOM = 2,
+  MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_PART_BEARING = 4,
+  MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_PART_PITCH = 8,
+} MaplibreNativeFfiCameraChangePartFlag;
+
+GType maplibre_native_ffi_camera_change_part_flag_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_CHANGE_PART_FLAG \
+  (maplibre_native_ffi_camera_change_part_flag_get_type())
+
+/**
  * MaplibreNativeFfiCameraChangeSource:
  * @MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_SOURCE_COMMAND: A camera command outside a
  *   gesture, or the map itself, as when a resize keeps the camera within its
@@ -394,6 +424,27 @@ typedef enum {
 GType maplibre_native_ffi_gesture_next_tick_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_NEXT_TICK \
   (maplibre_native_ffi_gesture_next_tick_get_type())
+
+/**
+ * MaplibreNativeFfiGestureTapDragAnchor:
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_TAP_DRAG_ANCHOR_CENTER: The camera's center,
+ *   which the viewport's padding offsets.
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_TAP_DRAG_ANCHOR_PRESS: Where the second tap
+ *   pressed.
+ *
+ * The point that a touch's double-tap drag zooms around.
+ *
+ * See `mln_gesture_tap_drag_anchor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_GESTURE_TAP_DRAG_ANCHOR_CENTER = 0,
+  MAPLIBRE_NATIVE_FFI_GESTURE_TAP_DRAG_ANCHOR_PRESS = 1,
+} MaplibreNativeFfiGestureTapDragAnchor;
+
+GType maplibre_native_ffi_gesture_tap_drag_anchor_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_TAP_DRAG_ANCHOR \
+  (maplibre_native_ffi_gesture_tap_drag_anchor_get_type())
 
 /**
  * MaplibreNativeFfiGpuExportKind:
@@ -800,31 +851,6 @@ GType maplibre_native_ffi_open_gl_context_provider_flag_get_type(
 ) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_OPEN_GL_CONTEXT_PROVIDER_FLAG \
   (maplibre_native_ffi_open_gl_context_provider_flag_get_type())
-
-/**
- * MaplibreNativeFfiPinchPhase:
- * @MAPLIBRE_NATIVE_FFI_PINCH_PHASE_BEGIN:
- * @MAPLIBRE_NATIVE_FFI_PINCH_PHASE_UPDATE:
- * @MAPLIBRE_NATIVE_FFI_PINCH_PHASE_END: The fingers lifted: the pinch glides
- *   on.
- * @MAPLIBRE_NATIVE_FFI_PINCH_PHASE_CANCEL: The platform took the pinch away:
- *   nothing continues, and the camera's animations stop.
- *
- * Where a platform-recognized pinch is.
- *
- * See `mln_pinch_phase` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_PINCH_PHASE_BEGIN = 0,
-  MAPLIBRE_NATIVE_FFI_PINCH_PHASE_UPDATE = 1,
-  MAPLIBRE_NATIVE_FFI_PINCH_PHASE_END = 2,
-  MAPLIBRE_NATIVE_FFI_PINCH_PHASE_CANCEL = 3,
-} MaplibreNativeFfiPinchPhase;
-
-GType maplibre_native_ffi_pinch_phase_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_PINCH_PHASE \
-  (maplibre_native_ffi_pinch_phase_get_type())
 
 /**
  * MaplibreNativeFfiPointerKind:

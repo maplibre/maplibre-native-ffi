@@ -27,5 +27,7 @@ public abstract record GestureInput
 
     public sealed record Delta(GestureDelta Value) : GestureInput;
 
-    public sealed record Pinch(GesturePinch Value) : GestureInput;
+    public sealed record DeltaEnd(GestureDeltaEnd Value) : GestureInput;
+
+    public sealed record DeltaCancel : GestureInput;
 }

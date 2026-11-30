@@ -1194,15 +1194,19 @@ typedef struct {
  * @pitch: Degrees to tilt.
  *
  * Camera movement from anything but a pointer, such as a wheel, a trackpad
- * scroll, a dial, a crown, keys, or buttons, which the host converts into
- * camera units. Zooms and turns hold `position` in place.
+ * scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the platform
+ * recognized, which the host converts into camera units. Zooms and turns hold
+ * `position` in place. A platform pinch that scales by `s` and turns its
+ * fingers `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r`
+ * around its center.
  *
- * A continuous delta, such as a trackpad scroll, applies at once. A discrete
- * one, such as a wheel detent or a key press, eases, and a quick run of them
- * merges into one ease that speeds up. Deltas are one gesture until they idle.
- * The recommended amounts are a third of a level per wheel detent, 1/300 of a
- * level per pixel of trackpad scrolling, and, for keys, 100 logical pixels of
- * pan, a level of zoom, 15 degrees of bearing, and 10 of pitch.
+ * A continuous delta, such as a trackpad scroll or a platform pinch, applies at
+ * once. A discrete one, such as a wheel detent or a key press, eases, and a
+ * quick run of them merges into one ease that speeds up. During a pointer
+ * gesture they join it, and a pointer that goes down takes over from them. The
+ * recommended amounts are a third of a level per wheel detent, 1/300 of a level
+ * per pixel of trackpad scrolling, and, for keys, 100 logical pixels of pan, a
+ * level of zoom, 15 degrees of bearing, and 10 of pitch.
  *
  * See `mln_gesture_delta` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1215,6 +1219,49 @@ typedef struct {
   gdouble bearing;
   gdouble pitch;
 } MaplibreNativeFfiGestureDelta;
+
+/**
+ * MaplibreNativeFfiGestureFling:
+ * @position: position
+ * @pan: Logical pixels per second that the map's content moves on the screen.
+ * @zoom: Zoom levels per second.
+ * @bearing: Degrees per second of bearing, clockwise.
+ * @pitch: Degrees per second of pitch.
+ *
+ * The speeds of a release that the platform measured, per second in
+ * `MaplibreNativeFfiGestureDelta`'s units. Zooms and turns hold `position` in
+ * place.
+ *
+ * See `mln_gesture_fling` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+typedef struct {
+  MaplibreNativeFfiScreenPoint position;
+  MaplibreNativeFfiScreenPoint pan;
+  gdouble zoom;
+  gdouble bearing;
+  gdouble pitch;
+} MaplibreNativeFfiGestureFling;
+
+/**
+ * MaplibreNativeFfiGestureDeltaEnd:
+ * @has_fling: Whether `fling` holds the platform's speeds.
+ * @fling: fling
+ *
+ * The platform ended the deltas under way, as when the fingers of a pinch or a
+ * pan it recognized lift. They glide on at `fling`, or without one at the speed
+ * their continuous deltas had over their last 100 ms, by the options' momentum.
+ * With no deltas under way, a fling starts and releases a gesture of its own,
+ * such as an Android Auto fling. Discrete deltas still easing finish their
+ * ease. During a pointer gesture it does nothing.
+ *
+ * See `mln_gesture_delta_end` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+typedef struct {
+  gboolean has_fling;
+  MaplibreNativeFfiGestureFling fling;
+} MaplibreNativeFfiGestureDeltaEnd;
 
 /**
  * MaplibreNativeFfiGestureTap:
@@ -1282,28 +1329,6 @@ typedef struct {
   guint32 id;
   MaplibreNativeFfiScreenPoint position;
 } MaplibreNativeFfiGesturePointer;
-
-/**
- * MaplibreNativeFfiGesturePinch:
- * @center: center
- * @scale: scale
- * @rotation: rotation
- * @phase: phase
- *
- * A pinch the platform recognized, such as a macOS trackpad's magnify and
- * rotate or a browser's Ctrl+wheel. Each update zooms by `scale` (above 1 zooms
- * in) and turns `rotation` degrees clockwise on the screen since the last,
- * around `center`. It glides on when it ends, as a touch pinch does.
- *
- * See `mln_gesture_pinch` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-typedef struct {
-  MaplibreNativeFfiScreenPoint center;
-  gdouble scale;
-  gdouble rotation;
-  MaplibreNativeFfiPinchPhase phase;
-} MaplibreNativeFfiGesturePinch;
 
 /**
  * MaplibreNativeFfiScreenBox:
@@ -1867,6 +1892,8 @@ typedef struct {
  * MaplibreNativeFfiRuntimeEventCameraChange:
  * @mode: mode
  * @source: source
+ * @parts: The parts of the camera that a gesture or its momentum moves. Empty
+ *   for `MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_SOURCE_COMMAND`.
  *
  * The details of `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_WILL_CHANGE` and
  * `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_DID_CHANGE`.
@@ -1877,6 +1904,7 @@ typedef struct {
 typedef struct {
   MaplibreNativeFfiCameraChangeMode mode;
   MaplibreNativeFfiCameraChangeSource source;
+  MaplibreNativeFfiCameraChangePartFlag parts;
 } MaplibreNativeFfiRuntimeEventCameraChange;
 
 /**
@@ -9325,6 +9353,64 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiGestureDelta, maplibre_native_ffi_gesture_delta_free
 )
 
+GType maplibre_native_ffi_gesture_fling_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_FLING \
+  (maplibre_native_ffi_gesture_fling_get_type())
+
+/**
+ * maplibre_native_ffi_gesture_fling_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGestureFling* maplibre_native_ffi_gesture_fling_copy(
+  const MaplibreNativeFfiGestureFling* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_fling_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gesture_fling_free(
+  MaplibreNativeFfiGestureFling* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGestureFling, maplibre_native_ffi_gesture_fling_free
+)
+
+GType maplibre_native_ffi_gesture_delta_end_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DELTA_END \
+  (maplibre_native_ffi_gesture_delta_end_get_type())
+
+/**
+ * maplibre_native_ffi_gesture_delta_end_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGestureDeltaEnd* maplibre_native_ffi_gesture_delta_end_copy(
+  const MaplibreNativeFfiGestureDeltaEnd* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_delta_end_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gesture_delta_end_free(
+  MaplibreNativeFfiGestureDeltaEnd* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGestureDeltaEnd, maplibre_native_ffi_gesture_delta_end_free
+)
+
 GType maplibre_native_ffi_gesture_tap_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_TAP \
   (maplibre_native_ffi_gesture_tap_get_type())
@@ -9592,35 +9678,6 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiGesturePointer, maplibre_native_ffi_gesture_pointer_free
 )
 
-GType maplibre_native_ffi_gesture_pinch_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_PINCH \
-  (maplibre_native_ffi_gesture_pinch_get_type())
-
-/**
- * maplibre_native_ffi_gesture_pinch_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiGesturePinch* maplibre_native_ffi_gesture_pinch_copy(
-  const MaplibreNativeFfiGesturePinch* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pinch_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_gesture_pinch_free(
-  MaplibreNativeFfiGesturePinch* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiGesturePinch, maplibre_native_ffi_gesture_pinch_free
-)
-
 /**
  * MaplibreNativeFfiGestureInput:
  *
@@ -9868,36 +9925,59 @@ MaplibreNativeFfiGestureDelta* maplibre_native_ffi_gesture_input_get_delta(
 );
 
 /**
- * maplibre_native_ffi_gesture_input_new_pinch: (constructor)
+ * maplibre_native_ffi_gesture_input_new_delta_end: (constructor)
  * @value: the value
  *
- * The `pinch` variant.
+ * The `delta_end` variant.
  *
  * Returns: (transfer full): the new value
  */
-MaplibreNativeFfiGestureInput* maplibre_native_ffi_gesture_input_new_pinch(
-  const MaplibreNativeFfiGesturePinch* value
+MaplibreNativeFfiGestureInput* maplibre_native_ffi_gesture_input_new_delta_end(
+  const MaplibreNativeFfiGestureDeltaEnd* value
 );
 
 /**
- * maplibre_native_ffi_gesture_input_is_pinch:
+ * maplibre_native_ffi_gesture_input_is_delta_end:
  *
- * Whether the value holds `maplibre_native_ffi_gesture_input_get_pinch`.
+ * Whether the value holds `maplibre_native_ffi_gesture_input_get_delta_end`.
  *
  * Returns: whether the value holds the variant
  */
-gboolean maplibre_native_ffi_gesture_input_is_pinch(
+gboolean maplibre_native_ffi_gesture_input_is_delta_end(
   const MaplibreNativeFfiGestureInput* self
 );
 
 /**
- * maplibre_native_ffi_gesture_input_get_pinch:
+ * maplibre_native_ffi_gesture_input_get_delta_end:
  *
- * The `pinch` variant.
+ * The `delta_end` variant.
  *
  * Returns: (transfer none): the value
  */
-MaplibreNativeFfiGesturePinch* maplibre_native_ffi_gesture_input_get_pinch(
+MaplibreNativeFfiGestureDeltaEnd*
+maplibre_native_ffi_gesture_input_get_delta_end(
+  const MaplibreNativeFfiGestureInput* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_input_new_delta_cancel: (constructor)
+ *
+ * The platform took the deltas under way away: nothing continues, and the
+ * camera's animations stop. During a pointer gesture it does nothing.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGestureInput*
+maplibre_native_ffi_gesture_input_new_delta_cancel(void);
+
+/**
+ * maplibre_native_ffi_gesture_input_is_delta_cancel:
+ *
+ * Whether the value is the `delta_cancel` variant.
+ *
+ * Returns: whether the value is the variant
+ */
+gboolean maplibre_native_ffi_gesture_input_is_delta_cancel(
   const MaplibreNativeFfiGestureInput* self
 );
 
@@ -10056,7 +10136,9 @@ void maplibre_native_ffi_gesture_pan_options_set_momentum(
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
  *   snap, when on, settles flat within 7 degrees.
  *
- * Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out.
+ * Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
+ * touch's double-tap drag zooms in a level every 128 logical pixels down,
+ * around the camera's center.
  *
  * A member that a `has_` method reports on is unset until its property or
  * setter sets it.
@@ -10257,6 +10339,81 @@ maplibre_native_ffi_gesture_options_get_pitch(
 void maplibre_native_ffi_gesture_options_set_pitch(
   MaplibreNativeFfiGestureOptions* self,
   MaplibreNativeFfiGestureAxisOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureOptions:tap-drag-zoom: (setter set_tap_drag_zoom) (getter get_tap_drag_zoom)
+ *
+ * Zoom levels per logical pixel that a touch's double-tap drag zooms in as it
+ * moves down; negative zooms in as it moves up. Finite.
+ */
+/**
+ * maplibre_native_ffi_gesture_options_get_tap_drag_zoom: (get-property tap-drag-zoom)
+ *
+ * Gets `MaplibreNativeFfiGestureOptions:tap-drag-zoom`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_options_get_tap_drag_zoom(
+  MaplibreNativeFfiGestureOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_options_has_tap_drag_zoom:
+ *
+ * Whether `MaplibreNativeFfiGestureOptions:tap-drag-zoom` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_options_has_tap_drag_zoom(
+  MaplibreNativeFfiGestureOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_options_set_tap_drag_zoom: (set-property tap-drag-zoom)
+ *
+ * Sets `MaplibreNativeFfiGestureOptions:tap-drag-zoom`.
+ */
+void maplibre_native_ffi_gesture_options_set_tap_drag_zoom(
+  MaplibreNativeFfiGestureOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureOptions:tap-drag-anchor: (setter set_tap_drag_anchor) (getter get_tap_drag_anchor)
+ *
+ * The `tap_drag_anchor` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_options_get_tap_drag_anchor: (get-property tap-drag-anchor)
+ *
+ * Gets `MaplibreNativeFfiGestureOptions:tap-drag-anchor`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiGestureTapDragAnchor
+maplibre_native_ffi_gesture_options_get_tap_drag_anchor(
+  MaplibreNativeFfiGestureOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_options_has_tap_drag_anchor:
+ *
+ * Whether `MaplibreNativeFfiGestureOptions:tap-drag-anchor` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_options_has_tap_drag_anchor(
+  MaplibreNativeFfiGestureOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_options_set_tap_drag_anchor: (set-property tap-drag-anchor)
+ *
+ * Sets `MaplibreNativeFfiGestureOptions:tap-drag-anchor`.
+ */
+void maplibre_native_ffi_gesture_options_set_tap_drag_anchor(
+  MaplibreNativeFfiGestureOptions* self,
+  MaplibreNativeFfiGestureTapDragAnchor value
 );
 
 GType maplibre_native_ffi_screen_box_get_type(void) G_GNUC_CONST;

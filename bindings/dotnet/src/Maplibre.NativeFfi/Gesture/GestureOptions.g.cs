@@ -25,7 +25,8 @@ namespace Maplibre.NativeFfi;
 /// degrees.</description></item>
 /// </list>
 /// <para>Snaps take 300 ms. A double tap zooms in a level and a two-finger tap
-/// out.</para>
+/// out. A touch's double-tap drag zooms in a level every 128 logical pixels
+/// down, around the camera's center.</para>
 /// <para>See <c>mln_gesture_options</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html">C API reference</see>.</para>
 /// </remarks>
@@ -47,4 +48,11 @@ public sealed record GestureOptions
     public GestureAxisOptions Zoom { get; init; } = new();
     public GestureAxisOptions Bearing { get; init; } = new();
     public GestureAxisOptions Pitch { get; init; } = new();
+
+    /// <summary>
+    /// Zoom levels per logical pixel that a touch's double-tap drag zooms in as
+    /// it moves down; negative zooms in as it moves up. Finite.
+    /// </summary>
+    public double? TapDragZoom { get; init; }
+    public GestureTapDragAnchor? TapDragAnchor { get; init; }
 }

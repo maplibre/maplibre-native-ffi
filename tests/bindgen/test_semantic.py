@@ -14,6 +14,8 @@ from tools.bindgen.semantic import (
     DisposeSupport,
     OperationShape,
     bind,
+    empty_variant_absent,
+    empty_variant_name,
 )
 
 
@@ -112,6 +114,30 @@ mln_status read_event(event *value BIND("direction=out"), mln_diagnostic *out_di
         ):
             with self.subTest(after=after), self.assertRaisesRegex(ModelError, message):
                 bind(parse(source.replace(before, after)), require_complete=True)
+
+    def test_an_empty_variant_is_named_after_its_constant(self):
+        source = """
+typedef enum input_kind : int { INPUT_KIND_NONE = 0, INPUT_KIND_MOVE = 1, INPUT_KIND_MOVE_CANCEL = 2 } input_kind;
+typedef struct input { input_kind kind; union { double move BIND("variant=INPUT_KIND_MOVE"); } data BIND("tag=kind;empty_variant=INPUT_KIND_MOVE_CANCEL"); } input;
+mln_status read_input(input *value BIND("direction=out"), mln_diagnostic *out_diagnostic);
+"""
+        for constant, name, absent in (
+            # The constant shares its first word after the prefix with a variant.
+            ("INPUT_KIND_MOVE_CANCEL", "move_cancel", False),
+            ("INPUT_KIND_NONE", "none", True),
+        ):
+            with self.subTest(constant=constant):
+                model = bind(
+                    parse(source.replace('INPUT_KIND_MOVE_CANCEL")', constant + '")')),
+                    require_complete=True,
+                )
+                data = next(
+                    field.value
+                    for field in model.values["input"].fields
+                    if field.name == "data"
+                )
+                self.assertEqual(empty_variant_name(data), name)
+                self.assertEqual(empty_variant_absent(data), absent)
 
     def test_a_root_constructor_is_a_factory_and_a_global_names_its_verb_first(
         self,

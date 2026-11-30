@@ -30,6 +30,11 @@ pub const MLN_CACHE_DATABASE_OPERATION_RESET: mln_cache_database_operation = 4;
 pub type mln_camera_change_mode = u32;
 pub const MLN_CAMERA_CHANGE_MODE_IMMEDIATE: mln_camera_change_mode = 0;
 pub const MLN_CAMERA_CHANGE_MODE_ANIMATED: mln_camera_change_mode = 1;
+pub type mln_camera_change_part_flag = u32;
+pub const MLN_CAMERA_CHANGE_PART_PAN: mln_camera_change_part_flag = 1;
+pub const MLN_CAMERA_CHANGE_PART_ZOOM: mln_camera_change_part_flag = 2;
+pub const MLN_CAMERA_CHANGE_PART_BEARING: mln_camera_change_part_flag = 4;
+pub const MLN_CAMERA_CHANGE_PART_PITCH: mln_camera_change_part_flag = 8;
 pub type mln_camera_change_source = u32;
 pub const MLN_CAMERA_CHANGE_SOURCE_COMMAND: mln_camera_change_source = 0;
 pub const MLN_CAMERA_CHANGE_SOURCE_GESTURE: mln_camera_change_source = 1;
@@ -140,7 +145,8 @@ pub const MLN_GESTURE_INPUT_POINTER_UP: mln_gesture_input_type = 3;
 pub const MLN_GESTURE_INPUT_POINTER_CANCEL: mln_gesture_input_type = 4;
 pub const MLN_GESTURE_INPUT_MODES: mln_gesture_input_type = 5;
 pub const MLN_GESTURE_INPUT_DELTA: mln_gesture_input_type = 6;
-pub const MLN_GESTURE_INPUT_PINCH: mln_gesture_input_type = 7;
+pub const MLN_GESTURE_INPUT_DELTA_END: mln_gesture_input_type = 7;
+pub const MLN_GESTURE_INPUT_DELTA_CANCEL: mln_gesture_input_type = 8;
 pub type mln_gesture_mode = u32;
 pub const MLN_GESTURE_MODE_ROTATE: mln_gesture_mode = 1;
 pub const MLN_GESTURE_MODE_BOX_ZOOM: mln_gesture_mode = 2;
@@ -152,10 +158,15 @@ pub const MLN_GESTURE_NEXT_TICK_AT: mln_gesture_next_tick = 2;
 pub type mln_gesture_option_field = u32;
 pub const MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM: mln_gesture_option_field = 1;
 pub const MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM: mln_gesture_option_field = 2;
+pub const MLN_GESTURE_OPTION_TAP_DRAG_ZOOM: mln_gesture_option_field = 4;
+pub const MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR: mln_gesture_option_field = 8;
 pub type mln_gesture_pan_option_field = u32;
 pub const MLN_GESTURE_PAN_OPTION_ENABLED: mln_gesture_pan_option_field = 1;
 pub const MLN_GESTURE_PAN_OPTION_GLIDES: mln_gesture_pan_option_field = 2;
 pub const MLN_GESTURE_PAN_OPTION_MOMENTUM: mln_gesture_pan_option_field = 4;
+pub type mln_gesture_tap_drag_anchor = u32;
+pub const MLN_GESTURE_TAP_DRAG_ANCHOR_CENTER: mln_gesture_tap_drag_anchor = 0;
+pub const MLN_GESTURE_TAP_DRAG_ANCHOR_PRESS: mln_gesture_tap_drag_anchor = 1;
 pub type mln_gpu_device_option_field = u32;
 pub const MLN_GPU_DEVICE_OPTION_BACKEND: mln_gpu_device_option_field = 1;
 pub const MLN_GPU_DEVICE_OPTION_ADAPTER_INDEX: mln_gpu_device_option_field = 2;
@@ -297,11 +308,6 @@ pub type mln_open_gl_context_provider_flag = u32;
 pub const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL: mln_open_gl_context_provider_flag = 1;
 pub const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_EGL: mln_open_gl_context_provider_flag = 2;
 pub const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WEB_GL: mln_open_gl_context_provider_flag = 4;
-pub type mln_pinch_phase = u32;
-pub const MLN_PINCH_PHASE_BEGIN: mln_pinch_phase = 0;
-pub const MLN_PINCH_PHASE_UPDATE: mln_pinch_phase = 1;
-pub const MLN_PINCH_PHASE_END: mln_pinch_phase = 2;
-pub const MLN_PINCH_PHASE_CANCEL: mln_pinch_phase = 3;
 pub type mln_pointer_kind = u32;
 pub const MLN_POINTER_KIND_MOUSE: mln_pointer_kind = 0;
 pub const MLN_POINTER_KIND_TOUCH: mln_pointer_kind = 1;
@@ -1129,6 +1135,12 @@ pub struct mln_gesture_delta {
     pub pitch: f64,
 }
 #[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_delta_end {
+    pub has_fling: bool,
+    pub fling: mln_gesture_fling,
+}
+#[repr(C)]
 #[derive(Clone, Copy)]
 pub struct mln_gesture_event {
     pub type_: mln_gesture_event_type,
@@ -1142,6 +1154,15 @@ pub union mln_gesture_event_data {
     pub two_finger_tap: mln_gesture_tap,
     pub notch: mln_gesture_notch_event,
     pub long_press: mln_gesture_tap,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_fling {
+    pub position: mln_screen_point,
+    pub pan: mln_screen_point,
+    pub zoom: f64,
+    pub bearing: f64,
+    pub pitch: f64,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1159,7 +1180,7 @@ pub union mln_gesture_input_data {
     pub pointer_cancel: mln_gesture_pointer,
     pub modes: mln_gesture_modes,
     pub delta: mln_gesture_delta,
-    pub pinch: mln_gesture_pinch,
+    pub delta_end: mln_gesture_delta_end,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1186,6 +1207,8 @@ pub struct mln_gesture_options {
     pub zoom: mln_gesture_axis_options,
     pub bearing: mln_gesture_axis_options,
     pub pitch: mln_gesture_axis_options,
+    pub tap_drag_zoom: f64,
+    pub tap_drag_anchor: mln_gesture_tap_drag_anchor,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1194,14 +1217,6 @@ pub struct mln_gesture_pan_options {
     pub enabled: bool,
     pub glides: bool,
     pub momentum: mln_momentum_decay,
-}
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
-pub struct mln_gesture_pinch {
-    pub center: mln_screen_point,
-    pub scale: f64,
-    pub rotation: f64,
-    pub phase: mln_pinch_phase,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2012,6 +2027,7 @@ pub struct mln_runtime_event {
 pub struct mln_runtime_event_camera_change {
     pub mode: mln_camera_change_mode,
     pub source: mln_camera_change_source,
+    pub parts: mln_camera_change_part_flags,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2486,6 +2502,7 @@ pub struct mln_xlib_window_target {
 pub struct mln_acquired_frame(pub u64);
 pub type mln_animation_option_fields = u32;
 pub type mln_bound_option_fields = u32;
+pub type mln_camera_change_part_flags = u32;
 pub type mln_camera_delta_fields = u32;
 pub type mln_camera_fit_option_fields = u32;
 pub type mln_camera_option_fields = u32;

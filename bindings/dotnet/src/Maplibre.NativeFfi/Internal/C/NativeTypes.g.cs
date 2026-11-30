@@ -578,6 +578,12 @@ internal unsafe struct mln_gesture_delta
     public double pitch;
 }
 
+internal unsafe struct mln_gesture_delta_end
+{
+    public byte has_fling;
+    public mln_gesture_fling fling;
+}
+
 internal unsafe struct mln_gesture_event
 {
     public mln_gesture_event_type type;
@@ -601,6 +607,15 @@ internal unsafe struct mln_gesture_event_data
 
     [FieldOffset(0)]
     public mln_gesture_tap long_press;
+}
+
+internal unsafe struct mln_gesture_fling
+{
+    public mln_screen_point position;
+    public mln_screen_point pan;
+    public double zoom;
+    public double bearing;
+    public double pitch;
 }
 
 internal unsafe struct mln_gesture_input
@@ -632,7 +647,7 @@ internal unsafe struct mln_gesture_input_data
     public mln_gesture_delta delta;
 
     [FieldOffset(0)]
-    public mln_gesture_pinch pinch;
+    public mln_gesture_delta_end delta_end;
 }
 
 internal unsafe struct mln_gesture_notch
@@ -659,6 +674,8 @@ internal unsafe struct mln_gesture_options
     public mln_gesture_axis_options zoom;
     public mln_gesture_axis_options bearing;
     public mln_gesture_axis_options pitch;
+    public double tap_drag_zoom;
+    public mln_gesture_tap_drag_anchor tap_drag_anchor;
 }
 
 internal unsafe struct mln_gesture_pan_options
@@ -667,14 +684,6 @@ internal unsafe struct mln_gesture_pan_options
     public byte enabled;
     public byte glides;
     public mln_momentum_decay momentum;
-}
-
-internal unsafe struct mln_gesture_pinch
-{
-    public mln_screen_point center;
-    public double scale;
-    public double rotation;
-    public mln_pinch_phase phase;
 }
 
 internal unsafe struct mln_gesture_pointer
@@ -1561,6 +1570,7 @@ internal unsafe struct mln_runtime_event_camera_change
 {
     public mln_camera_change_mode mode;
     public mln_camera_change_source source;
+    public uint parts;
 }
 
 internal unsafe struct mln_runtime_event_glyphs
@@ -2085,6 +2095,14 @@ internal enum mln_camera_change_mode : uint
     MLN_CAMERA_CHANGE_MODE_ANIMATED = 1,
 }
 
+internal enum mln_camera_change_part_flag : uint
+{
+    MLN_CAMERA_CHANGE_PART_PAN = 1,
+    MLN_CAMERA_CHANGE_PART_ZOOM = 2,
+    MLN_CAMERA_CHANGE_PART_BEARING = 4,
+    MLN_CAMERA_CHANGE_PART_PITCH = 8,
+}
+
 internal enum mln_camera_change_source : uint
 {
     MLN_CAMERA_CHANGE_SOURCE_COMMAND = 0,
@@ -2259,7 +2277,8 @@ internal enum mln_gesture_input_type : uint
     MLN_GESTURE_INPUT_POINTER_CANCEL = 4,
     MLN_GESTURE_INPUT_MODES = 5,
     MLN_GESTURE_INPUT_DELTA = 6,
-    MLN_GESTURE_INPUT_PINCH = 7,
+    MLN_GESTURE_INPUT_DELTA_END = 7,
+    MLN_GESTURE_INPUT_DELTA_CANCEL = 8,
 }
 
 internal enum mln_gesture_mode : uint
@@ -2280,6 +2299,8 @@ internal enum mln_gesture_option_field : uint
 {
     MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM = 1,
     MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM = 2,
+    MLN_GESTURE_OPTION_TAP_DRAG_ZOOM = 4,
+    MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR = 8,
 }
 
 internal enum mln_gesture_pan_option_field : uint
@@ -2287,6 +2308,12 @@ internal enum mln_gesture_pan_option_field : uint
     MLN_GESTURE_PAN_OPTION_ENABLED = 1,
     MLN_GESTURE_PAN_OPTION_GLIDES = 2,
     MLN_GESTURE_PAN_OPTION_MOMENTUM = 4,
+}
+
+internal enum mln_gesture_tap_drag_anchor : uint
+{
+    MLN_GESTURE_TAP_DRAG_ANCHOR_CENTER = 0,
+    MLN_GESTURE_TAP_DRAG_ANCHOR_PRESS = 1,
 }
 
 internal enum mln_gpu_device_option_field : uint
@@ -2500,14 +2527,6 @@ internal enum mln_open_gl_context_provider_flag : uint
     MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL = 1,
     MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_EGL = 2,
     MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WEB_GL = 4,
-}
-
-internal enum mln_pinch_phase : uint
-{
-    MLN_PINCH_PHASE_BEGIN = 0,
-    MLN_PINCH_PHASE_UPDATE = 1,
-    MLN_PINCH_PHASE_END = 2,
-    MLN_PINCH_PHASE_CANCEL = 3,
 }
 
 internal enum mln_pointer_kind : uint

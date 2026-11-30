@@ -272,6 +272,27 @@ typedef enum mln_camera_change_source : uint32_t {
   MLN_CAMERA_CHANGE_SOURCE_MOMENTUM = 2,
 } mln_camera_change_source;
 
+/**
+ * A part of the camera that a gesture moves, as mln_gesture_options names it.
+ *
+ * A part that a limit holds, such as the zoom at its maximum, still reports
+ * that the gesture moves it. A zoom, a rotation, or a tilt about a screen
+ * point also moves the center to keep the point in place, but reports only its
+ * own part.
+ */
+typedef enum MLN_BINDING(
+  "kind=bitmask"
+) mln_camera_change_part_flag : uint32_t {
+  /** The center moves with the map's content, as a drag moves it. */
+  MLN_CAMERA_CHANGE_PART_PAN = 1U << 0U,
+  MLN_CAMERA_CHANGE_PART_ZOOM = 1U << 1U,
+  MLN_CAMERA_CHANGE_PART_BEARING = 1U << 2U,
+  MLN_CAMERA_CHANGE_PART_PITCH = 1U << 3U,
+} mln_camera_change_part_flag;
+
+/** A set of mln_camera_change_part_flag bits. */
+typedef uint32_t mln_camera_change_part_flags;
+
 /** Why a map failed to load a style. */
 typedef enum mln_map_load_error : uint32_t {
   MLN_MAP_LOAD_ERROR_UNKNOWN = 0,
@@ -428,6 +449,11 @@ typedef struct mln_runtime_event_render_frame {
 typedef struct mln_runtime_event_camera_change {
   mln_camera_change_mode mode;
   mln_camera_change_source source;
+  /**
+   * The parts of the camera that a gesture or its momentum moves. Empty for
+   * MLN_CAMERA_CHANGE_SOURCE_COMMAND.
+   */
+  mln_camera_change_part_flags parts;
 } mln_runtime_event_camera_change;
 
 /** The details of MLN_RUNTIME_EVENT_MAP_LOADING_FAILED. */

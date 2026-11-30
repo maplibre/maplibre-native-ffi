@@ -760,6 +760,12 @@ final class mln_gesture_delta extends Struct {
   external double pitch;
 }
 
+final class mln_gesture_delta_end extends Struct {
+  @Bool()
+  external bool has_fling;
+  external mln_gesture_fling fling;
+}
+
 final class mln_gesture_event extends Struct {
   @Uint32()
   external int type;
@@ -772,6 +778,17 @@ final class mln_gesture_event_data extends Union {
   external mln_gesture_tap two_finger_tap;
   external mln_gesture_notch_event notch;
   external mln_gesture_tap long_press;
+}
+
+final class mln_gesture_fling extends Struct {
+  external mln_screen_point position;
+  external mln_screen_point pan;
+  @Double()
+  external double zoom;
+  @Double()
+  external double bearing;
+  @Double()
+  external double pitch;
 }
 
 final class mln_gesture_input extends Struct {
@@ -790,7 +807,7 @@ final class mln_gesture_input_data extends Union {
   @Uint32()
   external int modes;
   external mln_gesture_delta delta;
-  external mln_gesture_pinch pinch;
+  external mln_gesture_delta_end delta_end;
 }
 
 final class mln_gesture_notch extends Struct {
@@ -824,6 +841,10 @@ final class mln_gesture_options extends Struct {
   external mln_gesture_axis_options zoom;
   external mln_gesture_axis_options bearing;
   external mln_gesture_axis_options pitch;
+  @Double()
+  external double tap_drag_zoom;
+  @Uint32()
+  external int tap_drag_anchor;
 }
 
 final class mln_gesture_pan_options extends Struct {
@@ -834,16 +855,6 @@ final class mln_gesture_pan_options extends Struct {
   @Bool()
   external bool glides;
   external mln_momentum_decay momentum;
-}
-
-final class mln_gesture_pinch extends Struct {
-  external mln_screen_point center;
-  @Double()
-  external double scale;
-  @Double()
-  external double rotation;
-  @Uint32()
-  external int phase;
 }
 
 final class mln_gesture_pointer extends Struct {
@@ -1873,6 +1884,8 @@ final class mln_runtime_event_camera_change extends Struct {
   external int mode;
   @Uint32()
   external int source;
+  @Uint32()
+  external int parts;
 }
 
 final class mln_runtime_event_glyphs extends Struct {
@@ -2462,6 +2475,12 @@ const MLN_CACHE_DATABASE_OPERATION_RESET = 4;
 const MLN_CAMERA_CHANGE_MODE_IMMEDIATE = 0;
 const MLN_CAMERA_CHANGE_MODE_ANIMATED = 1;
 
+// mln_camera_change_part_flag
+const MLN_CAMERA_CHANGE_PART_PAN = 1;
+const MLN_CAMERA_CHANGE_PART_ZOOM = 2;
+const MLN_CAMERA_CHANGE_PART_BEARING = 4;
+const MLN_CAMERA_CHANGE_PART_PITCH = 8;
+
 // mln_camera_change_source
 const MLN_CAMERA_CHANGE_SOURCE_COMMAND = 0;
 const MLN_CAMERA_CHANGE_SOURCE_GESTURE = 1;
@@ -2593,7 +2612,8 @@ const MLN_GESTURE_INPUT_POINTER_UP = 3;
 const MLN_GESTURE_INPUT_POINTER_CANCEL = 4;
 const MLN_GESTURE_INPUT_MODES = 5;
 const MLN_GESTURE_INPUT_DELTA = 6;
-const MLN_GESTURE_INPUT_PINCH = 7;
+const MLN_GESTURE_INPUT_DELTA_END = 7;
+const MLN_GESTURE_INPUT_DELTA_CANCEL = 8;
 
 // mln_gesture_mode
 const MLN_GESTURE_MODE_ROTATE = 1;
@@ -2608,11 +2628,17 @@ const MLN_GESTURE_NEXT_TICK_AT = 2;
 // mln_gesture_option_field
 const MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM = 1;
 const MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM = 2;
+const MLN_GESTURE_OPTION_TAP_DRAG_ZOOM = 4;
+const MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR = 8;
 
 // mln_gesture_pan_option_field
 const MLN_GESTURE_PAN_OPTION_ENABLED = 1;
 const MLN_GESTURE_PAN_OPTION_GLIDES = 2;
 const MLN_GESTURE_PAN_OPTION_MOMENTUM = 4;
+
+// mln_gesture_tap_drag_anchor
+const MLN_GESTURE_TAP_DRAG_ANCHOR_CENTER = 0;
+const MLN_GESTURE_TAP_DRAG_ANCHOR_PRESS = 1;
 
 // mln_gpu_device_option_field
 const MLN_GPU_DEVICE_OPTION_BACKEND = 1;
@@ -2778,12 +2804,6 @@ const MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL = 3;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL = 1;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_EGL = 2;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WEB_GL = 4;
-
-// mln_pinch_phase
-const MLN_PINCH_PHASE_BEGIN = 0;
-const MLN_PINCH_PHASE_UPDATE = 1;
-const MLN_PINCH_PHASE_END = 2;
-const MLN_PINCH_PHASE_CANCEL = 3;
 
 // mln_pointer_kind
 const MLN_POINTER_KIND_MOUSE = 0;

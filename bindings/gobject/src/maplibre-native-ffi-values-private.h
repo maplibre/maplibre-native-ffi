@@ -456,6 +456,14 @@ G_GNUC_INTERNAL void maplibre_native_ffi_gesture_delta_to_native(
   const MaplibreNativeFfiGestureDelta* self, mln_gesture_delta* out,
   MaplibreNativeFfiCall* call
 );
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_fling_to_native(
+  const MaplibreNativeFfiGestureFling* self, mln_gesture_fling* out,
+  MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_delta_end_to_native(
+  const MaplibreNativeFfiGestureDeltaEnd* self, mln_gesture_delta_end* out,
+  MaplibreNativeFfiCall* call
+);
 G_GNUC_INTERNAL MaplibreNativeFfiGestureTap*
 maplibre_native_ffi_gesture_tap_from_native(const mln_gesture_tap* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_gesture_tap_read(
@@ -478,10 +486,6 @@ G_GNUC_INTERNAL void maplibre_native_ffi_gesture_pointer_down_to_native(
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_gesture_pointer_to_native(
   const MaplibreNativeFfiGesturePointer* self, mln_gesture_pointer* out,
-  MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_gesture_pinch_to_native(
-  const MaplibreNativeFfiGesturePinch* self, mln_gesture_pinch* out,
   MaplibreNativeFfiCall* call
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_gesture_input_to_native(

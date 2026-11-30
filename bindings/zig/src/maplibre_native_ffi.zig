@@ -3380,6 +3380,28 @@ pub const CameraChangeMode = enum(u32) {
     pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
+/// A part of the camera that a gesture moves, as `GestureOptions` names it.
+///
+/// A part that a limit holds, such as the zoom at its maximum, still reports
+/// that the gesture moves it. A zoom, a rotation, or a tilt about a screen
+/// point also moves the center to keep the point in place, but reports only its
+/// own part.
+///
+/// See `mln_camera_change_part_flag` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+pub const CameraChangePartFlag = struct {
+    /// The center moves with the map's content, as a drag moves it.
+    pan: bool = false,
+    zoom: bool = false,
+    bearing: bool = false,
+    pitch: bool = false,
+    unknown_bits: u32 = 0,
+    pub const native_bits = [_]u32{ 1, 2, 4, 8 };
+    const methods = marshal.FlagMethods(@This());
+    pub const fromNative = methods.fromNative;
+    pub const toNative = methods.toNative;
+};
+
 /// What moved the camera.
 ///
 /// See `mln_camera_change_source` in the
@@ -3907,7 +3929,7 @@ pub const CustomLayerEncoderData = union(enum) {
     vulkan: VulkanCustomLayerEncoder,
     web_gpu: WebGpuCustomLayerEncoder,
     d3d12: D3d12CustomLayerEncoder,
-    empty,
+    open_gl,
     unknown: u32,
 };
 
@@ -4100,7 +4122,7 @@ pub const CustomLayerPrerenderParameters = struct {
                 c.MLN_RENDER_BACKEND_VULKAN => .{ .vulkan = VulkanCustomLayerEncoder.fromNative(raw.encoder.vulkan) },
                 c.MLN_RENDER_BACKEND_WEB_GPU => .{ .web_gpu = WebGpuCustomLayerEncoder.fromNative(raw.encoder.web_gpu) },
                 c.MLN_RENDER_BACKEND_D3D12 => .{ .d3d12 = D3d12CustomLayerEncoder.fromNative(raw.encoder.d3d12) },
-                c.MLN_RENDER_BACKEND_OPEN_GL => .empty,
+                c.MLN_RENDER_BACKEND_OPEN_GL => .open_gl,
                 else => |tag| .{ .unknown = @intCast(tag) },
             },
             .frame = CustomLayerFrame.fromNative(raw.frame),
@@ -5203,13 +5225,17 @@ pub const GestureAxisOptions = struct {
 };
 
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
-/// scroll, a dial, a crown, keys, or buttons, which the host converts into
-/// camera units. Zooms and turns hold `position` in place.
+/// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
+/// platform recognized, which the host converts into camera units. Zooms and
+/// turns hold `position` in place. A platform pinch that scales by `s` and
+/// turns its fingers `r` degrees clockwise is a zoom of log2(`s`) and a bearing
+/// of -`r` around its center.
 ///
-/// A continuous delta, such as a trackpad scroll, applies at once. A discrete
-/// one, such as a wheel detent or a key press, eases, and a quick run of them
-/// merges into one ease that speeds up. Deltas are one gesture until they idle.
-/// The recommended amounts are a third of a level per wheel detent, 1/300 of a
+/// A continuous delta, such as a trackpad scroll or a platform pinch, applies
+/// at once. A discrete one, such as a wheel detent or a key press, eases, and a
+/// quick run of them merges into one ease that speeds up. During a pointer
+/// gesture they join it, and a pointer that goes down takes over from them. The
+/// recommended amounts are a third of a level per wheel detent, 1/300 of a
 /// level per pixel of trackpad scrolling, and, for keys, 100 logical pixels of
 /// pan, a level of zoom, 15 degrees of bearing, and 10 of pitch.
 ///
@@ -5248,6 +5274,33 @@ pub const GestureDelta = struct {
     }
 };
 
+/// The platform ended the deltas under way, as when the fingers of a pinch or a
+/// pan it recognized lift. They glide on at `fling`, or without one at the
+/// speed their continuous deltas had over their last 100 ms, by the options'
+/// momentum. With no deltas under way, a fling starts and releases a gesture of
+/// its own, such as an Android Auto fling. Discrete deltas still easing finish
+/// their ease. During a pointer gesture it does nothing.
+///
+/// See `mln_gesture_delta_end` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureDeltaEnd = struct {
+    /// Whether `fling` holds the platform's speeds.
+    has_fling: bool = false,
+    fling: GestureFling = .{},
+    pub fn toNative(self: GestureDeltaEnd) c.mln_gesture_delta_end {
+        var raw = std.mem.zeroes(c.mln_gesture_delta_end);
+        raw.has_fling = self.has_fling;
+        raw.fling = self.fling.toNative();
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_delta_end) GestureDeltaEnd {
+        return .{
+            .has_fling = raw.has_fling,
+            .fling = GestureFling.fromNative(raw.fling),
+        };
+    }
+};
+
 /// What a gesture means beyond moving the camera. Double taps and two-finger
 /// taps also zoom, as the options say.
 ///
@@ -5274,6 +5327,41 @@ pub const GestureEvent = union(enum) {
     }
 };
 
+/// The speeds of a release that the platform measured, per second in
+/// `GestureDelta`'s units. Zooms and turns hold `position` in place.
+///
+/// See `mln_gesture_fling` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureFling = struct {
+    position: ScreenPoint = .{},
+    /// Logical pixels per second that the map's content moves on the screen.
+    pan: ScreenPoint = .{},
+    /// Zoom levels per second.
+    zoom: f64 = 0,
+    /// Degrees per second of bearing, clockwise.
+    bearing: f64 = 0,
+    /// Degrees per second of pitch.
+    pitch: f64 = 0,
+    pub fn toNative(self: GestureFling) c.mln_gesture_fling {
+        var raw = std.mem.zeroes(c.mln_gesture_fling);
+        raw.position = self.position.toNative();
+        raw.pan = self.pan.toNative();
+        raw.zoom = self.zoom;
+        raw.bearing = self.bearing;
+        raw.pitch = self.pitch;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_fling) GestureFling {
+        return .{
+            .position = ScreenPoint.fromNative(raw.position),
+            .pan = ScreenPoint.fromNative(raw.pan),
+            .zoom = raw.zoom,
+            .bearing = raw.bearing,
+            .pitch = raw.pitch,
+        };
+    }
+};
+
 /// One input, in logical pixels from the map's top-left corner.
 ///
 /// When the view loses focus, the host cancels the pointers it sent and sends
@@ -5288,7 +5376,8 @@ pub const GestureInput = union(enum) {
     pointer_cancel: GesturePointer,
     modes: GestureMode,
     delta: GestureDelta,
-    pinch: GesturePinch,
+    delta_end: GestureDeltaEnd,
+    delta_cancel,
 
     pub fn toNative(self: GestureInput) status.Error!c.mln_gesture_input {
         var raw = std.mem.zeroes(c.mln_gesture_input);
@@ -5318,10 +5407,11 @@ pub const GestureInput = union(enum) {
                 raw.type = c.MLN_GESTURE_INPUT_DELTA;
                 raw.data.delta = item.toNative();
             },
-            .pinch => |item| {
-                raw.type = c.MLN_GESTURE_INPUT_PINCH;
-                raw.data.pinch = item.toNative();
+            .delta_end => |item| {
+                raw.type = c.MLN_GESTURE_INPUT_DELTA_END;
+                raw.data.delta_end = item.toNative();
             },
+            .delta_cancel => raw.type = c.MLN_GESTURE_INPUT_DELTA_CANCEL,
         }
         return raw;
     }
@@ -5335,7 +5425,8 @@ pub const GestureInput = union(enum) {
             c.MLN_GESTURE_INPUT_POINTER_CANCEL => .{ .pointer_cancel = GesturePointer.fromNative(raw.data.pointer_cancel) },
             c.MLN_GESTURE_INPUT_MODES => .{ .modes = GestureMode.fromNative(raw.data.modes) },
             c.MLN_GESTURE_INPUT_DELTA => .{ .delta = GestureDelta.fromNative(raw.data.delta) },
-            c.MLN_GESTURE_INPUT_PINCH => .{ .pinch = GesturePinch.fromNative(raw.data.pinch) },
+            c.MLN_GESTURE_INPUT_DELTA_END => .{ .delta_end = GestureDeltaEnd.fromNative(raw.data.delta_end) },
+            c.MLN_GESTURE_INPUT_DELTA_CANCEL => .delta_cancel,
             else => return error.NativeError,
         };
     }
@@ -5444,7 +5535,9 @@ pub const GestureNotchEvent = struct {
 /// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
 ///   snap, when on, settles flat within 7 degrees.
 ///
-/// Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out.
+/// Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
+/// touch's double-tap drag zooms in a level every 128 logical pixels down,
+/// around the camera's center.
 ///
 /// See `mln_gesture_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -5460,6 +5553,10 @@ pub const GestureOptions = struct {
     zoom: GestureAxisOptions = .{},
     bearing: GestureAxisOptions = .{},
     pitch: GestureAxisOptions = .{},
+    /// Zoom levels per logical pixel that a touch's double-tap drag zooms in as
+    /// it moves down; negative zooms in as it moves up. Finite.
+    tap_drag_zoom: ?f64 = null,
+    tap_drag_anchor: ?GestureTapDragAnchor = null,
     pub fn toNative(self: GestureOptions, allocator: std.mem.Allocator) status.Error!c.mln_gesture_options {
         var raw = std.mem.zeroes(c.mln_gesture_options);
         raw.fields = 0;
@@ -5470,6 +5567,8 @@ pub const GestureOptions = struct {
         raw.zoom = try self.zoom.toNative(allocator);
         raw.bearing = try self.bearing.toNative(allocator);
         raw.pitch = try self.pitch.toNative(allocator);
+        marshal.present(&raw.fields, c.MLN_GESTURE_OPTION_TAP_DRAG_ZOOM, &raw.tap_drag_zoom, self.tap_drag_zoom);
+        marshal.present(&raw.fields, c.MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR, &raw.tap_drag_anchor, self.tap_drag_anchor);
         return raw;
     }
 
@@ -5481,6 +5580,8 @@ pub const GestureOptions = struct {
             .zoom = try GestureAxisOptions.fromNative(allocator, raw.zoom),
             .bearing = try GestureAxisOptions.fromNative(allocator, raw.bearing),
             .pitch = try GestureAxisOptions.fromNative(allocator, raw.pitch),
+            .tap_drag_zoom = if (raw.fields & c.MLN_GESTURE_OPTION_TAP_DRAG_ZOOM != 0) raw.tap_drag_zoom else null,
+            .tap_drag_anchor = if (raw.fields & c.MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR != 0) GestureTapDragAnchor.fromNative(raw.tap_drag_anchor) else null,
         };
     }
 };
@@ -5508,36 +5609,6 @@ pub const GesturePanOptions = struct {
             .enabled = if (raw.fields & c.MLN_GESTURE_PAN_OPTION_ENABLED != 0) raw.enabled else null,
             .glides = if (raw.fields & c.MLN_GESTURE_PAN_OPTION_GLIDES != 0) raw.glides else null,
             .momentum = if (raw.fields & c.MLN_GESTURE_PAN_OPTION_MOMENTUM != 0) MomentumDecay.fromNative(raw.momentum) else null,
-        };
-    }
-};
-
-/// A pinch the platform recognized, such as a macOS trackpad's magnify and
-/// rotate or a browser's Ctrl+wheel. Each update zooms by `scale` (above 1
-/// zooms in) and turns `rotation` degrees clockwise on the screen since the
-/// last, around `center`. It glides on when it ends, as a touch pinch does.
-///
-/// See `mln_gesture_pinch` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GesturePinch = struct {
-    center: ScreenPoint = .{},
-    scale: f64 = 0,
-    rotation: f64 = 0,
-    phase: PinchPhase = .begin,
-    pub fn toNative(self: GesturePinch) c.mln_gesture_pinch {
-        var raw = std.mem.zeroes(c.mln_gesture_pinch);
-        raw.center = self.center.toNative();
-        raw.scale = self.scale;
-        raw.rotation = self.rotation;
-        raw.phase = self.phase.toNative();
-        return raw;
-    }
-    pub fn fromNative(raw: c.mln_gesture_pinch) GesturePinch {
-        return .{
-            .center = ScreenPoint.fromNative(raw.center),
-            .scale = raw.scale,
-            .rotation = raw.rotation,
-            .phase = PinchPhase.fromNative(raw.phase),
         };
     }
 };
@@ -5641,6 +5712,20 @@ pub const GestureTap = struct {
             .position = ScreenPoint.fromNative(raw.position),
         };
     }
+};
+
+/// The point that a touch's double-tap drag zooms around.
+///
+/// See `mln_gesture_tap_drag_anchor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureTapDragAnchor = enum(u32) {
+    /// The camera's center, which the viewport's padding offsets.
+    center = 0,
+    /// Where the second tap pressed.
+    press = 1,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
 /// What a GPU device can do.
@@ -7651,23 +7736,6 @@ pub const OpenGlTextureFrame = struct {
     }
 };
 
-/// Where a platform-recognized pinch is.
-///
-/// See `mln_pinch_phase` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const PinchPhase = enum(u32) {
-    begin = 0,
-    update = 1,
-    /// The fingers lifted: the pinch glides on.
-    end = 2,
-    /// The platform took the pinch away: nothing continues, and the camera's
-    /// animations stop.
-    cancel = 3,
-    _,
-    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
-    pub const toNative = marshal.EnumMethods(@This()).toNative;
-};
-
 /// What kind of device a pointer is.
 ///
 /// See `mln_pointer_kind` in the
@@ -9139,7 +9207,7 @@ pub const RuntimeEvent = struct {
                 c.MLN_RUNTIME_EVENT_PAYLOAD_OFFLINE_REGION_RESPONSE_ERROR => .{ .offline_region_response_error = RuntimeEventOfflineRegionResponseError.fromNative(raw.payload.offline_region_response_error) },
                 c.MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS => .{ .glyphs = try RuntimeEventGlyphs.fromNative(allocator, raw.payload.glyphs) },
                 c.MLN_RUNTIME_EVENT_PAYLOAD_SPRITE => .{ .sprite = try RuntimeEventSprite.fromNative(raw.payload.sprite) },
-                c.MLN_RUNTIME_EVENT_PAYLOAD_NONE => .empty,
+                c.MLN_RUNTIME_EVENT_PAYLOAD_NONE => .none,
                 else => |tag| .{ .unknown = @intCast(tag) },
             },
         };
@@ -9154,10 +9222,14 @@ pub const RuntimeEvent = struct {
 pub const RuntimeEventCameraChange = struct {
     mode: CameraChangeMode = .immediate,
     source: CameraChangeSource = .command,
+    /// The parts of the camera that a gesture or its momentum moves. Empty for
+    /// `CameraChangeSource.command`.
+    parts: CameraChangePartFlag = .{},
     pub fn fromNative(raw: c.mln_runtime_event_camera_change) RuntimeEventCameraChange {
         return .{
             .mode = CameraChangeMode.fromNative(raw.mode),
             .source = CameraChangeSource.fromNative(raw.source),
+            .parts = CameraChangePartFlag.fromNative(raw.parts),
         };
     }
 };
@@ -9354,7 +9426,7 @@ pub const RuntimeEventPayload = union(enum) {
     offline_region_response_error: RuntimeEventOfflineRegionResponseError,
     glyphs: RuntimeEventGlyphs,
     sprite: RuntimeEventSprite,
-    empty,
+    none,
     unknown: u32,
 };
 

@@ -120,6 +120,76 @@ public class CameraChangeMode(@get:JvmName("getRawValue") public val rawValue: U
 }
 
 /**
+ * A part of the camera that a gesture moves, as `GestureOptions` names it.
+ *
+ * A part that a limit holds, such as the zoom at its maximum, still reports that the gesture moves
+ * it. A zoom, a rotation, or a tilt about a screen point also moves the center to keep the point in
+ * place, but reports only its own part.
+ *
+ * Later versions may add flags; unknown bits keep their place in `rawValue`.
+ *
+ * See `mln_camera_change_part_flag` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public class CameraChangePartFlag(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  public infix fun or(other: CameraChangePartFlag): CameraChangePartFlag =
+    of(rawValue or other.rawValue)
+
+  public infix fun and(other: CameraChangePartFlag): CameraChangePartFlag =
+    of(rawValue and other.rawValue)
+
+  public operator fun contains(other: CameraChangePartFlag): Boolean =
+    (rawValue and other.rawValue) == other.rawValue
+
+  override fun toString(): String =
+    flagLabel(
+      rawValue.toULong(),
+      "NONE",
+      listOf(1uL to "PAN", 2uL to "ZOOM", 4uL to "BEARING", 8uL to "PITCH"),
+    )
+
+  override fun equals(other: Any?): Boolean =
+    other is CameraChangePartFlag && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    /** No flags. */
+    @JvmField public val NONE: CameraChangePartFlag = CameraChangePartFlag(NONE_VALUE)
+    /** The `rawValue` of [NONE]. */
+    public const val NONE_VALUE: UInt = 0u
+    /** The center moves with the map's content, as a drag moves it. */
+    @JvmField public val PAN: CameraChangePartFlag = CameraChangePartFlag(PAN_VALUE)
+    /** The `rawValue` of [PAN]. */
+    public const val PAN_VALUE: UInt = 1u
+    @JvmField public val ZOOM: CameraChangePartFlag = CameraChangePartFlag(ZOOM_VALUE)
+    /** The `rawValue` of [ZOOM]. */
+    public const val ZOOM_VALUE: UInt = 2u
+    @JvmField public val BEARING: CameraChangePartFlag = CameraChangePartFlag(BEARING_VALUE)
+    /** The `rawValue` of [BEARING]. */
+    public const val BEARING_VALUE: UInt = 4u
+    @JvmField public val PITCH: CameraChangePartFlag = CameraChangePartFlag(PITCH_VALUE)
+    /** The `rawValue` of [PITCH]. */
+    public const val PITCH_VALUE: UInt = 8u
+
+    /**
+     * Returns the constant whose `rawValue` is [rawValue], or a new flag set that holds its bits.
+     */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): CameraChangePartFlag =
+      when (rawValue) {
+        NONE_VALUE -> NONE
+        PAN_VALUE -> PAN
+        ZOOM_VALUE -> ZOOM
+        BEARING_VALUE -> BEARING
+        PITCH_VALUE -> PITCH
+        else -> CameraChangePartFlag(rawValue)
+      }
+  }
+}
+
+/**
  * What moved the camera.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
@@ -730,6 +800,49 @@ public class GestureNextTick(@get:JvmName("getRawValue") public val rawValue: UI
         FRAME_VALUE -> FRAME
         AT_VALUE -> AT
         else -> GestureNextTick(rawValue)
+      }
+  }
+}
+
+/**
+ * The point that a touch's double-tap drag zooms around.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_gesture_tap_drag_anchor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+public class GestureTapDragAnchor(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      0u -> "CENTER"
+      1u -> "PRESS"
+      else -> "GestureTapDragAnchor($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean =
+    other is GestureTapDragAnchor && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    /** The camera's center, which the viewport's padding offsets. */
+    @JvmField public val CENTER: GestureTapDragAnchor = GestureTapDragAnchor(CENTER_VALUE)
+    /** The `rawValue` of [CENTER]. */
+    public const val CENTER_VALUE: UInt = 0u
+    /** Where the second tap pressed. */
+    @JvmField public val PRESS: GestureTapDragAnchor = GestureTapDragAnchor(PRESS_VALUE)
+    /** The `rawValue` of [PRESS]. */
+    public const val PRESS_VALUE: UInt = 1u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): GestureTapDragAnchor =
+      when (rawValue) {
+        CENTER_VALUE -> CENTER
+        PRESS_VALUE -> PRESS
+        else -> GestureTapDragAnchor(rawValue)
       }
   }
 }
@@ -1651,58 +1764,6 @@ public class OpenGlContextProviderFlag(@get:JvmName("getRawValue") public val ra
         EGL_VALUE -> EGL
         WEB_GL_VALUE -> WEB_GL
         else -> OpenGlContextProviderFlag(rawValue)
-      }
-  }
-}
-
-/**
- * Where a platform-recognized pinch is.
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_pinch_phase` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public class PinchPhase(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      0u -> "BEGIN"
-      1u -> "UPDATE"
-      2u -> "END"
-      3u -> "CANCEL"
-      else -> "PinchPhase($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean = other is PinchPhase && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    @JvmField public val BEGIN: PinchPhase = PinchPhase(BEGIN_VALUE)
-    /** The `rawValue` of [BEGIN]. */
-    public const val BEGIN_VALUE: UInt = 0u
-    @JvmField public val UPDATE: PinchPhase = PinchPhase(UPDATE_VALUE)
-    /** The `rawValue` of [UPDATE]. */
-    public const val UPDATE_VALUE: UInt = 1u
-    /** The fingers lifted: the pinch glides on. */
-    @JvmField public val END: PinchPhase = PinchPhase(END_VALUE)
-    /** The `rawValue` of [END]. */
-    public const val END_VALUE: UInt = 2u
-    /** The platform took the pinch away: nothing continues, and the camera's animations stop. */
-    @JvmField public val CANCEL: PinchPhase = PinchPhase(CANCEL_VALUE)
-    /** The `rawValue` of [CANCEL]. */
-    public const val CANCEL_VALUE: UInt = 3u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): PinchPhase =
-      when (rawValue) {
-        BEGIN_VALUE -> BEGIN
-        UPDATE_VALUE -> UPDATE
-        END_VALUE -> END
-        CANCEL_VALUE -> CANCEL
-        else -> PinchPhase(rawValue)
       }
   }
 }
@@ -6186,7 +6247,8 @@ public data class GestureAxisOptions(
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its snap, when on,
  *   settles flat within 7 degrees.
  *
- * Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out.
+ * Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A touch's double-tap
+ * drag zooms in a level every 128 logical pixels down, around the camera's center.
  *
  * See `mln_gesture_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -6206,6 +6268,12 @@ public data class GestureOptions(
   public val zoom: GestureAxisOptions = GestureAxisOptions(),
   public val bearing: GestureAxisOptions = GestureAxisOptions(),
   public val pitch: GestureAxisOptions = GestureAxisOptions(),
+  /**
+   * Zoom levels per logical pixel that a touch's double-tap drag zooms in as it moves down;
+   * negative zooms in as it moves up. Finite.
+   */
+  public val tapDragZoom: Double? = null,
+  public val tapDragAnchor: GestureTapDragAnchor? = null,
 ) {
   @PublishedApi
   internal fun withDoubleTapZoom(doubleTapZoom: Double): GestureOptions =
@@ -6224,6 +6292,14 @@ public data class GestureOptions(
 
   @PublishedApi
   internal fun withPitch(pitch: GestureAxisOptions): GestureOptions = copy(pitch = pitch)
+
+  @PublishedApi
+  internal fun withTapDragZoom(tapDragZoom: Double): GestureOptions =
+    copy(tapDragZoom = tapDragZoom)
+
+  @PublishedApi
+  internal fun withTapDragAnchor(tapDragAnchor: GestureTapDragAnchor): GestureOptions =
+    copy(tapDragAnchor = tapDragAnchor)
 
   public companion object {
     /**
@@ -6372,7 +6448,7 @@ public sealed interface CustomLayerPrerenderParametersEncoder {
   public data class D3d12(public val value: D3d12CustomLayerEncoder) :
     CustomLayerPrerenderParametersEncoder
 
-  public data object None : CustomLayerPrerenderParametersEncoder
+  public data object OpenGl : CustomLayerPrerenderParametersEncoder
 
   public data class Unknown(
     @get:JvmName("getTag") public val tag: UInt,
@@ -9029,14 +9105,17 @@ public data class GesturePointer(
 
 /**
  * Camera movement from anything but a pointer, such as a wheel, a trackpad scroll, a dial, a crown,
- * keys, or buttons, which the host converts into camera units. Zooms and turns hold `position` in
- * place.
+ * keys, buttons, or a pinch or a pan that the platform recognized, which the host converts into
+ * camera units. Zooms and turns hold `position` in place. A platform pinch that scales by `s` and
+ * turns its fingers `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r` around its
+ * center.
  *
- * A continuous delta, such as a trackpad scroll, applies at once. A discrete one, such as a wheel
- * detent or a key press, eases, and a quick run of them merges into one ease that speeds up. Deltas
- * are one gesture until they idle. The recommended amounts are a third of a level per wheel detent,
- * 1/300 of a level per pixel of trackpad scrolling, and, for keys, 100 logical pixels of pan, a
- * level of zoom, 15 degrees of bearing, and 10 of pitch.
+ * A continuous delta, such as a trackpad scroll or a platform pinch, applies at once. A discrete
+ * one, such as a wheel detent or a key press, eases, and a quick run of them merges into one ease
+ * that speeds up. During a pointer gesture they join it, and a pointer that goes down takes over
+ * from them. The recommended amounts are a third of a level per wheel detent, 1/300 of a level per
+ * pixel of trackpad scrolling, and, for keys, 100 logical pixels of pan, a level of zoom, 15
+ * degrees of bearing, and 10 of pitch.
  *
  * See `mln_gesture_delta` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -9077,35 +9156,69 @@ public data class GestureDelta(
 }
 
 /**
- * A pinch the platform recognized, such as a macOS trackpad's magnify and rotate or a browser's
- * Ctrl+wheel. Each update zooms by `scale` (above 1 zooms in) and turns `rotation` degrees
- * clockwise on the screen since the last, around `center`. It glides on when it ends, as a touch
- * pinch does.
+ * The speeds of a release that the platform measured, per second in `GestureDelta`'s units. Zooms
+ * and turns hold `position` in place.
  *
- * See `mln_gesture_pinch` in the
+ * See `mln_gesture_fling` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
-public data class GesturePinch(
-  public val center: ScreenPoint = ScreenPoint(),
-  public val scale: Double = 0.0,
-  public val rotation: Double = 0.0,
-  public val phase: PinchPhase = PinchPhase.BEGIN,
+public data class GestureFling(
+  public val position: ScreenPoint = ScreenPoint(),
+  /** Logical pixels per second that the map's content moves on the screen. */
+  public val pan: ScreenPoint = ScreenPoint(),
+  /** Zoom levels per second. */
+  public val zoom: Double = 0.0,
+  /** Degrees per second of bearing, clockwise. */
+  public val bearing: Double = 0.0,
+  /** Degrees per second of pitch. */
+  public val pitch: Double = 0.0,
 ) {
-  @PublishedApi internal fun withCenter(center: ScreenPoint): GesturePinch = copy(center = center)
-
-  @PublishedApi internal fun withScale(scale: Double): GesturePinch = copy(scale = scale)
-
   @PublishedApi
-  internal fun withRotation(rotation: Double): GesturePinch = copy(rotation = rotation)
+  internal fun withPosition(position: ScreenPoint): GestureFling = copy(position = position)
 
-  @PublishedApi internal fun withPhase(phase: PinchPhase): GesturePinch = copy(phase = phase)
+  @PublishedApi internal fun withPan(pan: ScreenPoint): GestureFling = copy(pan = pan)
+
+  @PublishedApi internal fun withZoom(zoom: Double): GestureFling = copy(zoom = zoom)
+
+  @PublishedApi internal fun withBearing(bearing: Double): GestureFling = copy(bearing = bearing)
+
+  @PublishedApi internal fun withPitch(pitch: Double): GestureFling = copy(pitch = pitch)
 
   public companion object {
     /**
      * Creates a value from the members without defaults, for Java, which sets the others with the
      * `withX` methods.
      */
-    @JvmStatic @PublishedApi internal fun of(): GesturePinch = GesturePinch()
+    @JvmStatic @PublishedApi internal fun of(): GestureFling = GestureFling()
+  }
+}
+
+/**
+ * The platform ended the deltas under way, as when the fingers of a pinch or a pan it recognized
+ * lift. They glide on at `fling`, or without one at the speed their continuous deltas had over
+ * their last 100 ms, by the options' momentum. With no deltas under way, a fling starts and
+ * releases a gesture of its own, such as an Android Auto fling. Discrete deltas still easing finish
+ * their ease. During a pointer gesture it does nothing.
+ *
+ * See `mln_gesture_delta_end` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+public data class GestureDeltaEnd(
+  /** Whether `fling` holds the platform's speeds. */
+  public val hasFling: Boolean = false,
+  public val fling: GestureFling = GestureFling(),
+) {
+  @PublishedApi
+  internal fun withHasFling(hasFling: Boolean): GestureDeltaEnd = copy(hasFling = hasFling)
+
+  @PublishedApi internal fun withFling(fling: GestureFling): GestureDeltaEnd = copy(fling = fling)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): GestureDeltaEnd = GestureDeltaEnd()
   }
 }
 
@@ -9130,7 +9243,9 @@ public sealed interface GestureInput {
 
   public data class Delta(public val value: GestureDelta) : GestureInput
 
-  public data class Pinch(public val value: GesturePinch) : GestureInput
+  public data class DeltaEnd(public val value: GestureDeltaEnd) : GestureInput
+
+  public data object DeltaCancel : GestureInput
 }
 
 /**
@@ -10205,6 +10320,11 @@ public data class OfflineRegionStatus(
 public data class RuntimeEventCameraChange(
   public val mode: CameraChangeMode,
   public val source: CameraChangeSource,
+  /**
+   * The parts of the camera that a gesture or its momentum moves. Empty for
+   * `CameraChangeSource.COMMAND`.
+   */
+  public val parts: CameraChangePartFlag,
 )
 
 /**

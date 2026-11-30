@@ -78,6 +78,32 @@ func (value CameraChangeMode) String() string {
 	return fmt.Sprintf("CameraChangeMode(%d)", value)
 }
 
+// CameraChangePartFlag corresponds to mln_camera_change_part_flag. A part of
+// the camera that a gesture moves, as GestureOptions names it.
+//
+// A part that a limit holds, such as the zoom at its maximum, still reports
+// that the gesture moves it. A zoom, a rotation, or a tilt about a screen point
+// also moves the center to keep the point in place, but reports only its own
+// part.
+//
+// See mln_camera_change_part_flag in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
+type CameraChangePartFlag uint32
+
+const (
+	// The center moves with the map's content, as a drag moves it.
+	CameraChangePartFlagPan     CameraChangePartFlag = CameraChangePartFlag(C.MLN_CAMERA_CHANGE_PART_PAN)
+	CameraChangePartFlagZoom    CameraChangePartFlag = CameraChangePartFlag(C.MLN_CAMERA_CHANGE_PART_ZOOM)
+	CameraChangePartFlagBearing CameraChangePartFlag = CameraChangePartFlag(C.MLN_CAMERA_CHANGE_PART_BEARING)
+	CameraChangePartFlagPitch   CameraChangePartFlag = CameraChangePartFlag(C.MLN_CAMERA_CHANGE_PART_PITCH)
+)
+
+func (value CameraChangePartFlag) Has(flags CameraChangePartFlag) bool { return value&flags == flags }
+
+func (value CameraChangePartFlag) String() string {
+	return bindingFlagString(uint64(value), []bindingFlag{{1, "CameraChangePartFlagPan"}, {2, "CameraChangePartFlagZoom"}, {4, "CameraChangePartFlagBearing"}, {8, "CameraChangePartFlagPitch"}})
+}
+
 // CameraChangeSource corresponds to mln_camera_change_source. What moved the
 // camera.
 //
@@ -391,6 +417,30 @@ func (value GestureNextTick) String() string {
 		return "GestureNextTickAt"
 	}
 	return fmt.Sprintf("GestureNextTick(%d)", value)
+}
+
+// GestureTapDragAnchor corresponds to mln_gesture_tap_drag_anchor. The point
+// that a touch's double-tap drag zooms around.
+//
+// See mln_gesture_tap_drag_anchor in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureTapDragAnchor uint32
+
+const (
+	// The camera's center, which the viewport's padding offsets.
+	GestureTapDragAnchorCenter GestureTapDragAnchor = GestureTapDragAnchor(C.MLN_GESTURE_TAP_DRAG_ANCHOR_CENTER)
+	// Where the second tap pressed.
+	GestureTapDragAnchorPress GestureTapDragAnchor = GestureTapDragAnchor(C.MLN_GESTURE_TAP_DRAG_ANCHOR_PRESS)
+)
+
+func (value GestureTapDragAnchor) String() string {
+	switch value {
+	case 0:
+		return "GestureTapDragAnchorCenter"
+	case 1:
+		return "GestureTapDragAnchorPress"
+	}
+	return fmt.Sprintf("GestureTapDragAnchor(%d)", value)
 }
 
 // GPUExportKind corresponds to mln_gpu_export_kind. A way to share a texture's
@@ -844,37 +894,6 @@ func (value OpenGLContextProviderFlag) Has(flags OpenGLContextProviderFlag) bool
 
 func (value OpenGLContextProviderFlag) String() string {
 	return bindingFlagString(uint64(value), []bindingFlag{{1, "OpenGLContextProviderFlagWGL"}, {2, "OpenGLContextProviderFlagEGL"}, {4, "OpenGLContextProviderFlagWebGL"}})
-}
-
-// PinchPhase corresponds to mln_pinch_phase. Where a platform-recognized pinch
-// is.
-//
-// See mln_pinch_phase in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type PinchPhase uint32
-
-const (
-	PinchPhaseBegin  PinchPhase = PinchPhase(C.MLN_PINCH_PHASE_BEGIN)
-	PinchPhaseUpdate PinchPhase = PinchPhase(C.MLN_PINCH_PHASE_UPDATE)
-	// The fingers lifted: the pinch glides on.
-	PinchPhaseEnd PinchPhase = PinchPhase(C.MLN_PINCH_PHASE_END)
-	// The platform took the pinch away: nothing continues, and the camera's
-	// animations stop.
-	PinchPhaseCancel PinchPhase = PinchPhase(C.MLN_PINCH_PHASE_CANCEL)
-)
-
-func (value PinchPhase) String() string {
-	switch value {
-	case 0:
-		return "PinchPhaseBegin"
-	case 1:
-		return "PinchPhaseUpdate"
-	case 2:
-		return "PinchPhaseEnd"
-	case 3:
-		return "PinchPhaseCancel"
-	}
-	return fmt.Sprintf("PinchPhase(%d)", value)
 }
 
 // PointerKind corresponds to mln_pointer_kind. What kind of device a pointer
@@ -2066,6 +2085,14 @@ func (CustomLayerPrerenderParametersEncoderD3d12Variant) bindingTag() uint32 {
 
 func (CustomLayerPrerenderParametersEncoderD3d12Variant) isCustomLayerPrerenderParametersEncoder() {}
 
+type CustomLayerPrerenderParametersEncoderOpenGLVariant struct{}
+
+func (CustomLayerPrerenderParametersEncoderOpenGLVariant) bindingTag() uint32 {
+	return uint32(C.MLN_RENDER_BACKEND_OPEN_GL)
+}
+
+func (CustomLayerPrerenderParametersEncoderOpenGLVariant) isCustomLayerPrerenderParametersEncoder() {}
+
 // CustomLayerRenderParametersPass corresponds to mln_custom_layer_pass_data.
 // The map's render pass at a custom layer's place in the style, by the backend
 // that the session renders with.
@@ -2244,10 +2271,20 @@ type GestureInputDeltaVariant struct{ Value GestureDelta }
 func (GestureInputDeltaVariant) bindingTag() uint32 { return uint32(C.MLN_GESTURE_INPUT_DELTA) }
 func (GestureInputDeltaVariant) isGestureInput()    {}
 
-type GestureInputPinchVariant struct{ Value GesturePinch }
+type GestureInputDeltaEndVariant struct{ Value GestureDeltaEnd }
 
-func (GestureInputPinchVariant) bindingTag() uint32 { return uint32(C.MLN_GESTURE_INPUT_PINCH) }
-func (GestureInputPinchVariant) isGestureInput()    {}
+func (GestureInputDeltaEndVariant) bindingTag() uint32 { return uint32(C.MLN_GESTURE_INPUT_DELTA_END) }
+func (GestureInputDeltaEndVariant) isGestureInput()    {}
+
+// GestureInputDeltaCancelVariant corresponds to MLN_GESTURE_INPUT_DELTA_CANCEL.
+// The platform took the deltas under way away: nothing continues, and the
+// camera's animations stop. During a pointer gesture it does nothing.
+type GestureInputDeltaCancelVariant struct{}
+
+func (GestureInputDeltaCancelVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GESTURE_INPUT_DELTA_CANCEL)
+}
+func (GestureInputDeltaCancelVariant) isGestureInput() {}
 
 // OfflineRegionDefinition corresponds to mln_offline_region_definition. The
 // area, zoom range, and style that an offline region covers.
@@ -3204,7 +3241,7 @@ func copyCustomLayerPrerenderParameters(raw C.mln_custom_layer_prerender_paramet
 		case C.MLN_RENDER_BACKEND_D3D12:
 			return CustomLayerPrerenderParametersEncoderD3d12Variant{Value: copyD3d12CustomLayerEncoder(bindingUnionLoad[C.mln_d3d12_custom_layer_encoder](raw.encoder[:]))}
 		case C.MLN_RENDER_BACKEND_OPEN_GL:
-			return nil
+			return CustomLayerPrerenderParametersEncoderOpenGLVariant{}
 		}
 		return UnknownVariant{Tag: uint32(raw.backend)}
 	}()
@@ -4110,16 +4147,19 @@ func nativeGestureAxisOptions(input GestureAxisOptions, arena *bindingArena) C.m
 }
 
 // GestureDelta corresponds to mln_gesture_delta. Camera movement from anything
-// but a pointer, such as a wheel, a trackpad scroll, a dial, a crown, keys, or
-// buttons, which the host converts into camera units. Zooms and turns hold
-// position in place.
+// but a pointer, such as a wheel, a trackpad scroll, a dial, a crown, keys,
+// buttons, or a pinch or a pan that the platform recognized, which the host
+// converts into camera units. Zooms and turns hold position in place. A
+// platform pinch that scales by s and turns its fingers r degrees clockwise is
+// a zoom of log2(s) and a bearing of -r around its center.
 //
-// A continuous delta, such as a trackpad scroll, applies at once. A discrete
-// one, such as a wheel detent or a key press, eases, and a quick run of them
-// merges into one ease that speeds up. Deltas are one gesture until they idle.
-// The recommended amounts are a third of a level per wheel detent, 1/300 of a
-// level per pixel of trackpad scrolling, and, for keys, 100 logical pixels of
-// pan, a level of zoom, 15 degrees of bearing, and 10 of pitch.
+// A continuous delta, such as a trackpad scroll or a platform pinch, applies at
+// once. A discrete one, such as a wheel detent or a key press, eases, and a
+// quick run of them merges into one ease that speeds up. During a pointer
+// gesture they join it, and a pointer that goes down takes over from them. The
+// recommended amounts are a third of a level per wheel detent, 1/300 of a level
+// per pixel of trackpad scrolling, and, for keys, 100 logical pixels of pan, a
+// level of zoom, 15 degrees of bearing, and 10 of pitch.
 //
 // See mln_gesture_delta in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
@@ -4147,6 +4187,29 @@ func nativeGestureDelta(input GestureDelta, arena *bindingArena) C.mln_gesture_d
 	return raw
 }
 
+// GestureDeltaEnd corresponds to mln_gesture_delta_end. The platform ended the
+// deltas under way, as when the fingers of a pinch or a pan it recognized lift.
+// They glide on at fling, or without one at the speed their continuous deltas
+// had over their last 100 ms, by the options' momentum. With no deltas under
+// way, a fling starts and releases a gesture of its own, such as an Android
+// Auto fling. Discrete deltas still easing finish their ease. During a pointer
+// gesture it does nothing.
+//
+// See mln_gesture_delta_end in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureDeltaEnd struct {
+	// Whether fling holds the platform's speeds.
+	HasFling bool
+	Fling    GestureFling
+}
+
+func nativeGestureDeltaEnd(input GestureDeltaEnd, arena *bindingArena) C.mln_gesture_delta_end {
+	raw := C.mln_gesture_delta_end{}
+	raw.has_fling = C.bool(input.HasFling)
+	raw.fling = nativeGestureFling(input.Fling, arena)
+	return raw
+}
+
 func copyGestureEvent(raw C.mln_gesture_event) GestureEvent {
 	switch raw._type {
 	case C.MLN_GESTURE_EVENT_TAP:
@@ -4161,6 +4224,34 @@ func copyGestureEvent(raw C.mln_gesture_event) GestureEvent {
 		return GestureEventLongPressVariant{Value: copyGestureTap(bindingUnionLoad[C.mln_gesture_tap](raw.data[:]))}
 	}
 	return UnknownVariant{Tag: uint32(raw._type)}
+}
+
+// GestureFling corresponds to mln_gesture_fling. The speeds of a release that
+// the platform measured, per second in GestureDelta's units. Zooms and turns
+// hold position in place.
+//
+// See mln_gesture_fling in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureFling struct {
+	Position ScreenPoint
+	// Logical pixels per second that the map's content moves on the screen.
+	Pan ScreenPoint
+	// Zoom levels per second.
+	Zoom float64
+	// Degrees per second of bearing, clockwise.
+	Bearing float64
+	// Degrees per second of pitch.
+	Pitch float64
+}
+
+func nativeGestureFling(input GestureFling, arena *bindingArena) C.mln_gesture_fling {
+	raw := C.mln_gesture_fling{}
+	raw.position = nativeScreenPoint(input.Position, arena)
+	raw.pan = nativeScreenPoint(input.Pan, arena)
+	raw.zoom = C.double(input.Zoom)
+	raw.bearing = C.double(input.Bearing)
+	raw.pitch = C.double(input.Pitch)
+	return raw
 }
 
 func nativeGestureInput(input GestureInput, arena *bindingArena) C.mln_gesture_input {
@@ -4183,8 +4274,9 @@ func nativeGestureInput(input GestureInput, arena *bindingArena) C.mln_gesture_i
 		bindingUnionStore(raw.data[:], bindingNumber[GestureMode, C.mln_gesture_modes](variant.Value, arena))
 	case GestureInputDeltaVariant:
 		bindingUnionStore(raw.data[:], nativeGestureDelta(variant.Value, arena))
-	case GestureInputPinchVariant:
-		bindingUnionStore(raw.data[:], nativeGesturePinch(variant.Value, arena))
+	case GestureInputDeltaEndVariant:
+		bindingUnionStore(raw.data[:], nativeGestureDeltaEnd(variant.Value, arena))
+	case GestureInputDeltaCancelVariant:
 	default:
 		arena.fail("unknown input union variant")
 	}
@@ -4252,7 +4344,9 @@ func copyGestureNotchEvent(raw C.mln_gesture_notch_event) GestureNotchEvent {
 //   - Pitch stops at 1 degree per second and needs a release of at least 5. Its
 //     snap, when on, settles flat within 7 degrees.
 //
-// Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out.
+// Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
+// touch's double-tap drag zooms in a level every 128 logical pixels down,
+// around the camera's center.
 //
 // See mln_gesture_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
@@ -4267,6 +4361,10 @@ type GestureOptions struct {
 	Zoom             GestureAxisOptions
 	Bearing          GestureAxisOptions
 	Pitch            GestureAxisOptions
+	// Zoom levels per logical pixel that a touch's double-tap drag zooms in as it
+	// moves down; negative zooms in as it moves up. Finite.
+	TapDragZoom   *float64
+	TapDragAnchor *GestureTapDragAnchor
 }
 
 func nativeGestureOptions(input GestureOptions, arena *bindingArena) C.mln_gesture_options {
@@ -4279,6 +4377,8 @@ func nativeGestureOptions(input GestureOptions, arena *bindingArena) C.mln_gestu
 	raw.zoom = nativeGestureAxisOptions(input.Zoom, arena)
 	raw.bearing = nativeGestureAxisOptions(input.Bearing, arena)
 	raw.pitch = nativeGestureAxisOptions(input.Pitch, arena)
+	bindingMasked(&raw.fields, C.MLN_GESTURE_OPTION_TAP_DRAG_ZOOM, &raw.tap_drag_zoom, input.TapDragZoom, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR, &raw.tap_drag_anchor, input.TapDragAnchor, arena, bindingNumber[GestureTapDragAnchor, C.mln_gesture_tap_drag_anchor])
 	return raw
 }
 
@@ -4301,30 +4401,6 @@ func nativeGesturePanOptions(input GesturePanOptions, arena *bindingArena) C.mln
 	bindingMasked(&raw.fields, C.MLN_GESTURE_PAN_OPTION_ENABLED, &raw.enabled, input.Enabled, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_GESTURE_PAN_OPTION_GLIDES, &raw.glides, input.Glides, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_GESTURE_PAN_OPTION_MOMENTUM, &raw.momentum, input.Momentum, arena, nativeMomentumDecay)
-	return raw
-}
-
-// GesturePinch corresponds to mln_gesture_pinch. A pinch the platform
-// recognized, such as a macOS trackpad's magnify and rotate or a browser's
-// Ctrl+wheel. Each update zooms by scale (above 1 zooms in) and turns rotation
-// degrees clockwise on the screen since the last, around center. It glides on
-// when it ends, as a touch pinch does.
-//
-// See mln_gesture_pinch in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GesturePinch struct {
-	Center   ScreenPoint
-	Scale    float64
-	Rotation float64
-	Phase    PinchPhase
-}
-
-func nativeGesturePinch(input GesturePinch, arena *bindingArena) C.mln_gesture_pinch {
-	raw := C.mln_gesture_pinch{}
-	raw.center = nativeScreenPoint(input.Center, arena)
-	raw.scale = C.double(input.Scale)
-	raw.rotation = C.double(input.Rotation)
-	raw.phase = C.mln_pinch_phase(input.Phase)
 	return raw
 }
 
@@ -6871,12 +6947,16 @@ func copyRuntimeEvent(raw C.mln_runtime_event) RuntimeEvent {
 type RuntimeEventCameraChange struct {
 	Mode   CameraChangeMode
 	Source CameraChangeSource
+	// The parts of the camera that a gesture or its momentum moves. Empty for
+	// CameraChangeSourceCommand.
+	Parts CameraChangePartFlag
 }
 
 func copyRuntimeEventCameraChange(raw C.mln_runtime_event_camera_change) RuntimeEventCameraChange {
 	var result RuntimeEventCameraChange
 	result.Mode = CameraChangeMode(raw.mode)
 	result.Source = CameraChangeSource(raw.source)
+	result.Parts = CameraChangePartFlag(raw.parts)
 	return result
 }
 

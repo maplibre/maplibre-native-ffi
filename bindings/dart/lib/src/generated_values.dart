@@ -55,6 +55,39 @@ final class CameraChangeMode extends _Enum {
   };
 }
 
+/// A part of the camera that a gesture moves, as `GestureOptions` names it.
+///
+/// A part that a limit holds, such as the zoom at its maximum, still reports
+/// that the gesture moves it. A zoom, a rotation, or a tilt about a screen
+/// point also moves the center to keep the point in place, but reports only its
+/// own part.
+///
+/// See `mln_camera_change_part_flag` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+final class CameraChangePartFlag extends _Flags<CameraChangePartFlag> {
+  const CameraChangePartFlag.fromRawValue(super.rawValue);
+
+  /// The center moves with the map's content, as a drag moves it.
+  static const pan = CameraChangePartFlag.fromRawValue(1);
+  static const zoom = CameraChangePartFlag.fromRawValue(2);
+  static const bearing = CameraChangePartFlag.fromRawValue(4);
+  static const pitch = CameraChangePartFlag.fromRawValue(8);
+
+  /// No flags.
+  static const none = CameraChangePartFlag.fromRawValue(0);
+  @override
+  CameraChangePartFlag _of(int rawValue) =>
+      CameraChangePartFlag.fromRawValue(rawValue);
+  @override
+  String toString() => _describe('CameraChangePartFlag', const {
+    0: 'none',
+    1: 'pan',
+    2: 'zoom',
+    4: 'bearing',
+    8: 'pitch',
+  });
+}
+
 /// What moved the camera.
 ///
 /// See `mln_camera_change_source` in the
@@ -349,6 +382,26 @@ final class GestureNextTick extends _Enum {
     1 => 'GestureNextTick.frame',
     2 => 'GestureNextTick.at',
     _ => 'GestureNextTick($rawValue)',
+  };
+}
+
+/// The point that a touch's double-tap drag zooms around.
+///
+/// See `mln_gesture_tap_drag_anchor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureTapDragAnchor extends _Enum {
+  const GestureTapDragAnchor.fromRawValue(super.rawValue);
+
+  /// The camera's center, which the viewport's padding offsets.
+  static const center = GestureTapDragAnchor.fromRawValue(0);
+
+  /// Where the second tap pressed.
+  static const press = GestureTapDragAnchor.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'GestureTapDragAnchor.center',
+    1 => 'GestureTapDragAnchor.press',
+    _ => 'GestureTapDragAnchor($rawValue)',
   };
 }
 
@@ -757,31 +810,6 @@ final class OpenGlContextProviderFlag
     2: 'egl',
     4: 'webGl',
   });
-}
-
-/// Where a platform-recognized pinch is.
-///
-/// See `mln_pinch_phase` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class PinchPhase extends _Enum {
-  const PinchPhase.fromRawValue(super.rawValue);
-  static const begin = PinchPhase.fromRawValue(0);
-  static const update = PinchPhase.fromRawValue(1);
-
-  /// The fingers lifted: the pinch glides on.
-  static const end = PinchPhase.fromRawValue(2);
-
-  /// The platform took the pinch away: nothing continues, and the camera's
-  /// animations stop.
-  static const cancel = PinchPhase.fromRawValue(3);
-  @override
-  String toString() => switch (rawValue) {
-    0 => 'PinchPhase.begin',
-    1 => 'PinchPhase.update',
-    2 => 'PinchPhase.end',
-    3 => 'PinchPhase.cancel',
-    _ => 'PinchPhase($rawValue)',
-  };
 }
 
 /// What kind of device a pointer is.
@@ -3426,7 +3454,9 @@ final class GestureAxisOptions extends _Value {
 /// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
 ///   snap, when on, settles flat within 7 degrees.
 ///
-/// Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out.
+/// Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
+/// touch's double-tap drag zooms in a level every 128 logical pixels down,
+/// around the camera's center.
 ///
 /// See `mln_gesture_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -3438,6 +3468,8 @@ final class GestureOptions extends _Value {
     GestureAxisOptions? zoom,
     GestureAxisOptions? bearing,
     GestureAxisOptions? pitch,
+    this.tapDragZoom,
+    this.tapDragAnchor,
   }) : zoom = zoom ?? GestureAxisOptions(),
        bearing = bearing ?? GestureAxisOptions(),
        pitch = pitch ?? GestureAxisOptions();
@@ -3454,6 +3486,11 @@ final class GestureOptions extends _Value {
   final GestureAxisOptions bearing;
   final GestureAxisOptions pitch;
 
+  /// Zoom levels per logical pixel that a touch's double-tap drag zooms in as
+  /// it moves down; negative zooms in as it moves up. Finite.
+  final double? tapDragZoom;
+  final GestureTapDragAnchor? tapDragAnchor;
+
   /// A copy of this value with the given members replaced.
   GestureOptions copyWith({
     double? doubleTapZoom,
@@ -3462,6 +3499,8 @@ final class GestureOptions extends _Value {
     GestureAxisOptions? zoom,
     GestureAxisOptions? bearing,
     GestureAxisOptions? pitch,
+    double? tapDragZoom,
+    GestureTapDragAnchor? tapDragAnchor,
   }) => GestureOptions(
     doubleTapZoom: doubleTapZoom ?? this.doubleTapZoom,
     twoFingerTapZoom: twoFingerTapZoom ?? this.twoFingerTapZoom,
@@ -3469,6 +3508,8 @@ final class GestureOptions extends _Value {
     zoom: zoom ?? this.zoom,
     bearing: bearing ?? this.bearing,
     pitch: pitch ?? this.pitch,
+    tapDragZoom: tapDragZoom ?? this.tapDragZoom,
+    tapDragAnchor: tapDragAnchor ?? this.tapDragAnchor,
   );
 
   @override
@@ -3479,6 +3520,8 @@ final class GestureOptions extends _Value {
     zoom,
     bearing,
     pitch,
+    tapDragZoom,
+    tapDragAnchor,
   ];
   @override
   String toString() => _describe('GestureOptions', const [
@@ -3488,6 +3531,8 @@ final class GestureOptions extends _Value {
     'zoom',
     'bearing',
     'pitch',
+    'tapDragZoom',
+    'tapDragAnchor',
   ]);
 }
 
@@ -3556,13 +3601,17 @@ final class GesturePointer extends _Value {
 }
 
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
-/// scroll, a dial, a crown, keys, or buttons, which the host converts into
-/// camera units. Zooms and turns hold `position` in place.
+/// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
+/// platform recognized, which the host converts into camera units. Zooms and
+/// turns hold `position` in place. A platform pinch that scales by `s` and
+/// turns its fingers `r` degrees clockwise is a zoom of log2(`s`) and a bearing
+/// of -`r` around its center.
 ///
-/// A continuous delta, such as a trackpad scroll, applies at once. A discrete
-/// one, such as a wheel detent or a key press, eases, and a quick run of them
-/// merges into one ease that speeds up. Deltas are one gesture until they idle.
-/// The recommended amounts are a third of a level per wheel detent, 1/300 of a
+/// A continuous delta, such as a trackpad scroll or a platform pinch, applies
+/// at once. A discrete one, such as a wheel detent or a key press, eases, and a
+/// quick run of them merges into one ease that speeds up. During a pointer
+/// gesture they join it, and a pointer that goes down takes over from them. The
+/// recommended amounts are a third of a level per wheel detent, 1/300 of a
 /// level per pixel of trackpad scrolling, and, for keys, 100 logical pixels of
 /// pan, a level of zoom, 15 degrees of bearing, and 10 of pitch.
 ///
@@ -3622,43 +3671,91 @@ final class GestureDelta extends _Value {
   ]);
 }
 
-/// A pinch the platform recognized, such as a macOS trackpad's magnify and
-/// rotate or a browser's Ctrl+wheel. Each update zooms by `scale` (above 1
-/// zooms in) and turns `rotation` degrees clockwise on the screen since the
-/// last, around `center`. It glides on when it ends, as a touch pinch does.
+/// The speeds of a release that the platform measured, per second in
+/// `GestureDelta`'s units. Zooms and turns hold `position` in place.
 ///
-/// See `mln_gesture_pinch` in the
+/// See `mln_gesture_fling` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GesturePinch extends _Value {
-  const GesturePinch({
-    this.center = const ScreenPoint(),
-    this.scale = 0,
-    this.rotation = 0,
-    this.phase = const PinchPhase.fromRawValue(0),
+final class GestureFling extends _Value {
+  const GestureFling({
+    this.position = const ScreenPoint(),
+    this.pan = const ScreenPoint(),
+    this.zoom = 0,
+    this.bearing = 0,
+    this.pitch = 0,
   });
-  final ScreenPoint center;
-  final double scale;
-  final double rotation;
-  final PinchPhase phase;
+  final ScreenPoint position;
+
+  /// Logical pixels per second that the map's content moves on the screen.
+  final ScreenPoint pan;
+
+  /// Zoom levels per second.
+  final double zoom;
+
+  /// Degrees per second of bearing, clockwise.
+  final double bearing;
+
+  /// Degrees per second of pitch.
+  final double pitch;
 
   /// A copy of this value with the given members replaced.
-  GesturePinch copyWith({
-    ScreenPoint? center,
-    double? scale,
-    double? rotation,
-    PinchPhase? phase,
-  }) => GesturePinch(
-    center: center ?? this.center,
-    scale: scale ?? this.scale,
-    rotation: rotation ?? this.rotation,
-    phase: phase ?? this.phase,
+  GestureFling copyWith({
+    ScreenPoint? position,
+    ScreenPoint? pan,
+    double? zoom,
+    double? bearing,
+    double? pitch,
+  }) => GestureFling(
+    position: position ?? this.position,
+    pan: pan ?? this.pan,
+    zoom: zoom ?? this.zoom,
+    bearing: bearing ?? this.bearing,
+    pitch: pitch ?? this.pitch,
   );
 
   @override
-  List<Object?> get _members => [center, scale, rotation, phase];
+  List<Object?> get _members => [position, pan, zoom, bearing, pitch];
+  @override
+  String toString() => _describe('GestureFling', const [
+    'position',
+    'pan',
+    'zoom',
+    'bearing',
+    'pitch',
+  ]);
+}
+
+/// The platform ended the deltas under way, as when the fingers of a pinch or a
+/// pan it recognized lift. They glide on at `fling`, or without one at the
+/// speed their continuous deltas had over their last 100 ms, by the options'
+/// momentum. With no deltas under way, a fling starts and releases a gesture of
+/// its own, such as an Android Auto fling. Discrete deltas still easing finish
+/// their ease. During a pointer gesture it does nothing.
+///
+/// See `mln_gesture_delta_end` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDeltaEnd extends _Value {
+  const GestureDeltaEnd({
+    this.hasFling = false,
+    this.fling = const GestureFling(),
+  });
+
+  /// Whether `fling` holds the platform's speeds.
+  final bool hasFling;
+  final GestureFling fling;
+
+  /// A copy of this value with the given members replaced.
+  GestureDeltaEnd copyWith({bool? hasFling, GestureFling? fling}) =>
+      GestureDeltaEnd(
+        hasFling: hasFling ?? this.hasFling,
+        fling: fling ?? this.fling,
+      );
+
+  @override
+  List<Object?> get _members => [hasFling, fling];
   @override
   String toString() =>
-      _describe('GesturePinch', const ['center', 'scale', 'rotation', 'phase']);
+      _describe('GestureDeltaEnd', const ['hasFling', 'fling']);
 }
 
 /// One input, in logical pixels from the map's top-left corner.
@@ -3680,7 +3777,9 @@ sealed class GestureInput {
       GestureInputPointerCancel;
   const factory GestureInput.modes(GestureMode value) = GestureInputModes;
   const factory GestureInput.delta(GestureDelta value) = GestureInputDelta;
-  const factory GestureInput.pinch(GesturePinch value) = GestureInputPinch;
+  const factory GestureInput.deltaEnd(GestureDeltaEnd value) =
+      GestureInputDeltaEnd;
+  const factory GestureInput.deltaCancel() = GestureInputDeltaCancel;
 }
 
 final class GestureInputPointerDown extends GestureInput {
@@ -3743,14 +3842,22 @@ final class GestureInputDelta extends GestureInput {
   int get hashCode => value.hashCode;
 }
 
-final class GestureInputPinch extends GestureInput {
-  const GestureInputPinch(this.value) : super._();
-  final GesturePinch value;
+final class GestureInputDeltaEnd extends GestureInput {
+  const GestureInputDeltaEnd(this.value) : super._();
+  final GestureDeltaEnd value;
   @override
   bool operator ==(Object other) =>
-      other is GestureInputPinch && other.value == value;
+      other is GestureInputDeltaEnd && other.value == value;
   @override
   int get hashCode => value.hashCode;
+}
+
+final class GestureInputDeltaCancel extends GestureInput {
+  const GestureInputDeltaCancel() : super._();
+  @override
+  bool operator ==(Object other) => other is GestureInputDeltaCancel;
+  @override
+  int get hashCode => (GestureInputDeltaCancel).hashCode;
 }
 
 /// A rectangle of the screen, from its `min` corner to its `max` corner.
@@ -8729,15 +8836,20 @@ final class RuntimeEventCameraChange extends _Value {
   const RuntimeEventCameraChange({
     this.mode = const CameraChangeMode.fromRawValue(0),
     this.source = const CameraChangeSource.fromRawValue(0),
+    this.parts = CameraChangePartFlag.none,
   });
   final CameraChangeMode mode;
   final CameraChangeSource source;
 
+  /// The parts of the camera that a gesture or its momentum moves. Empty for
+  /// `CameraChangeSource.command`.
+  final CameraChangePartFlag parts;
+
   @override
-  List<Object?> get _members => [mode, source];
+  List<Object?> get _members => [mode, source, parts];
   @override
   String toString() =>
-      _describe('RuntimeEventCameraChange', const ['mode', 'source']);
+      _describe('RuntimeEventCameraChange', const ['mode', 'source', 'parts']);
 }
 
 /// The details of `RuntimeEventType.mapLoadingFailed`.

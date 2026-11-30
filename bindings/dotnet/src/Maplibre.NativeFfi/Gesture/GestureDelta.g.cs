@@ -4,15 +4,19 @@ namespace Maplibre.NativeFfi;
 
 /// <summary>
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
-/// scroll, a dial, a crown, keys, or buttons, which the host converts into
-/// camera units. Zooms and turns hold <c>position</c> in place.
+/// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
+/// platform recognized, which the host converts into camera units. Zooms and
+/// turns hold <c>position</c> in place. A platform pinch that scales by
+/// <c>s</c> and turns its fingers <c>r</c> degrees clockwise is a zoom of
+/// log2(<c>s</c>) and a bearing of -<c>r</c> around its center.
 /// </summary>
 /// <remarks>
-/// <para>A continuous delta, such as a trackpad scroll, applies at once. A
-/// discrete one, such as a wheel detent or a key press, eases, and a quick run
-/// of them merges into one ease that speeds up. Deltas are one gesture until
-/// they idle. The recommended amounts are a third of a level per wheel detent,
-/// 1/300 of a level per pixel of trackpad scrolling, and, for keys, 100 logical
+/// <para>A continuous delta, such as a trackpad scroll or a platform pinch,
+/// applies at once. A discrete one, such as a wheel detent or a key press,
+/// eases, and a quick run of them merges into one ease that speeds up. During a
+/// pointer gesture they join it, and a pointer that goes down takes over from
+/// them. The recommended amounts are a third of a level per wheel detent, 1/300
+/// of a level per pixel of trackpad scrolling, and, for keys, 100 logical
 /// pixels of pan, a level of zoom, 15 degrees of bearing, and 10 of
 /// pitch.</para>
 /// <para>See <c>mln_gesture_delta</c> in the <see

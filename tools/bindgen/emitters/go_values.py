@@ -4,7 +4,12 @@ from dataclasses import replace
 
 from ..model import Unsupported
 from ..protocol import STATUS
-from ..semantic import conversion_doc, enum_member_prefix
+from ..semantic import (
+    conversion_doc,
+    empty_variant_absent,
+    empty_variant_name,
+    enum_member_prefix,
+)
 from .go import doc, name, native_identifier, symbols
 
 
@@ -38,6 +43,15 @@ def union_name(records, value):
 
 def variant_name(union, variant):
     return union + name(variant.name) + "Variant"
+
+
+def empty_variant_type(union, value):
+    """The Go type of a union's empty variant, or None when Go presents it as
+    nil because it means that the union holds no value."""
+    empty = empty_variant_name(value)
+    if empty is None or empty_variant_absent(value):
+        return None
+    return union + name(empty) + "Variant"
 
 
 def scalar(ctype, carrier=None):
@@ -200,6 +214,9 @@ class Values:
                 )
             else:
                 self.fail(variant.value, "missing union variant conversion")
+        if (empty := empty_variant_type(self.union_name(union), union)) is not None:
+            # The tag alone selects the empty variant.
+            arms.append(f"case {empty}: ")
         # A pointer to a variant, or a type embedding one, also satisfies the
         # sealed interface, so every union rejects what the switch doesn't name.
         arms.append('default: arena.fail("unknown input union variant")')
@@ -352,7 +369,10 @@ class Values:
                 f"case C.{f.presence.variant}: return {variant_name(self.union_name(value), f)}{{Value: {self.copy(f.value, read)}}}"
             )
         if value.empty_variant:
-            arms.append(f"case C.{value.empty_variant[0]}: return nil")
+            empty = empty_variant_type(self.union_name(value), value)
+            arms.append(
+                f"case C.{value.empty_variant[0]}: return {'nil' if empty is None else empty + '{}'}"
+            )
         if not self.unknown(value):
             self.fail(value, "only a union that native returns is copied")
         return f"switch {tag} {{ {'; '.join(arms)} }}; return UnknownVariant{{Tag: uint32({tag})}}"
@@ -528,6 +548,11 @@ class Values:
                 chunks.append(
                     doc(self.api, f"{native}.{f.name}", wrapper)
                     + f"type {wrapper} struct {{ Value {self.type(f.value)} }}\nfunc ({wrapper}) bindingTag() uint32 {{ return uint32(C.{f.presence.variant}) }}\nfunc ({wrapper}) {marker}() {{}}"
+                )
+            if (empty := empty_variant_type(typename, value)) is not None:
+                chunks.append(
+                    doc(self.api, value.empty_variant[0], empty)
+                    + f"type {empty} struct{{}}\nfunc ({empty}) bindingTag() uint32 {{ return uint32(C.{value.empty_variant[0]}) }}\nfunc ({empty}) {marker}() {{}}"
                 )
         for native, value in sorted(self.records.items()):
             typename = public(native)

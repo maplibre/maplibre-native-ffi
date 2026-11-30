@@ -174,7 +174,7 @@ public enum CustomLayerEncoderData: Equatable, Hashable, Sendable {
   case vulkan(VulkanCustomLayerEncoder)
   case webGpu(WebGpuCustomLayerEncoder)
   case d3d12(D3d12CustomLayerEncoder)
-  case none
+  case openGl
   case unknown(UInt32, Data)
 }
 
@@ -361,7 +361,7 @@ public struct CustomLayerPrerenderParameters: Equatable, Hashable, Sendable {
   public var encoder: CustomLayerEncoderData
   public var frame: CustomLayerFrame
   public init(
-    encoder: CustomLayerEncoderData = .none,
+    encoder: CustomLayerEncoderData = .unknown(0, Data()),
     frame: CustomLayerFrame = .init()
   ) {
     self.encoder = encoder
@@ -388,7 +388,7 @@ public struct CustomLayerPrerenderParameters: Equatable, Hashable, Sendable {
                   .rawValue: return .d3d12(D3d12CustomLayerEncoder(raw: raw
             .encoder
             .d3d12)) case MLN_RENDER_BACKEND_OPEN_GL
-                  .rawValue: return .none default: return .unknown(
+                  .rawValue: return .openGl default: return .unknown(
           raw.backend.rawValue,
           recordBytes
             .map {

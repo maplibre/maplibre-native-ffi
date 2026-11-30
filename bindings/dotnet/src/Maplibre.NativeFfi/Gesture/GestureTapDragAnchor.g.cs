@@ -2,25 +2,21 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// Where a platform-recognized pinch is.
+/// The point that a touch's double-tap drag zooms around.
 /// </summary>
 /// <remarks>
-/// See <c>mln_pinch_phase</c> in the <see
+/// See <c>mln_gesture_tap_drag_anchor</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html">C API reference</see>.
 /// </remarks>
-public enum PinchPhase : uint
+public enum GestureTapDragAnchor : uint
 {
-    Begin = 0,
-    Update = 1,
+    /// <summary>
+    /// The camera's center, which the viewport's padding offsets.
+    /// </summary>
+    Center = 0,
 
     /// <summary>
-    /// The fingers lifted: the pinch glides on.
+    /// Where the second tap pressed.
     /// </summary>
-    End = 2,
-
-    /// <summary>
-    /// The platform took the pinch away: nothing continues, and the camera's
-    /// animations stop.
-    /// </summary>
-    Cancel = 3,
+    Press = 1,
 }

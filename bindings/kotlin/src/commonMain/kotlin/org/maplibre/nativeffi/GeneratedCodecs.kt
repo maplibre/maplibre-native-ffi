@@ -226,7 +226,7 @@ internal fun NativeArena.writeStyleExpressionOptions(value: StyleExpressionOptio
 
 @JvmSynthetic
 internal fun NativeArena.putGestureOptions(target: Long, value: GestureOptions) {
-  writeU32(target, w(640, 664, 616).toUInt())
+  writeU32(target, w(656, 680, 628).toUInt())
   var fields = 0u
   value.doubleTapZoom?.let {
     fields = fields or 1u
@@ -240,12 +240,20 @@ internal fun NativeArena.putGestureOptions(target: Long, value: GestureOptions) 
   putGestureAxisOptions(target + 136, value.zoom)
   putGestureAxisOptions(target + w(304, 312, 296), value.bearing)
   putGestureAxisOptions(target + w(472, 488, 456), value.pitch)
+  value.tapDragZoom?.let {
+    fields = fields or 4u
+    writeF64(target + w(640, 664, 616), it)
+  }
+  value.tapDragAnchor?.let {
+    fields = fields or 8u
+    writeU32(target + w(648, 672, 624), it.rawValue)
+  }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeGestureOptions(value: GestureOptions): Long =
-  allocate(w(640, 664, 616), w(8, 8, 4)).also { putGestureOptions(it, value) }
+  allocate(w(656, 680, 628), w(8, 8, 4)).also { putGestureOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeCall.putCustomGeometrySourceOptions(
@@ -943,10 +951,11 @@ internal fun NativeArena.putGestureInput(target: Long, value: GestureInput) {
       writeU32(target + 4, 6u)
       putGestureDelta(target + 8, variant.value)
     }
-    is GestureInput.Pinch -> {
+    is GestureInput.DeltaEnd -> {
       writeU32(target + 4, 7u)
-      putGesturePinch(target + 8, variant.value)
+      putGestureDeltaEnd(target + 8, variant.value)
     }
+    GestureInput.DeltaCancel -> writeU32(target + 4, 8u)
   }
 }
 
@@ -2414,16 +2423,14 @@ internal fun NativeArena.writeGestureDelta(value: GestureDelta): Long =
   allocate(w(64, 64, 60), w(8, 8, 4)).also { putGestureDelta(it, value) }
 
 @JvmSynthetic
-internal fun NativeArena.putGesturePinch(target: Long, value: GesturePinch) {
-  putScreenPoint(target, value.center)
-  writeF64(target + 16, value.scale)
-  writeF64(target + 24, value.rotation)
-  writeU32(target + 32, value.phase.rawValue)
+internal fun NativeArena.putGestureDeltaEnd(target: Long, value: GestureDeltaEnd) {
+  writeBool(target, value.hasFling)
+  putGestureFling(target + w(8, 8, 4), value.fling)
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeGesturePinch(value: GesturePinch): Long =
-  allocate(w(40, 40, 36), w(8, 8, 4)).also { putGesturePinch(it, value) }
+internal fun NativeArena.writeGestureDeltaEnd(value: GestureDeltaEnd): Long =
+  allocate(w(64, 64, 60), w(8, 8, 4)).also { putGestureDeltaEnd(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putScreenBox(target: Long, value: ScreenBox) {
@@ -2536,7 +2543,7 @@ internal fun readCustomLayerPrerenderParameters(source: Long): CustomLayerPreren
           4u ->
             CustomLayerPrerenderParametersEncoder.WebGpu(readWebGpuCustomLayerEncoder(source + 8))
           5u -> CustomLayerPrerenderParametersEncoder.D3d12(readD3d12CustomLayerEncoder(source + 8))
-          3u -> CustomLayerPrerenderParametersEncoder.None
+          3u -> CustomLayerPrerenderParametersEncoder.OpenGl
           else ->
             CustomLayerPrerenderParametersEncoder.Unknown(
               tag,
@@ -2943,6 +2950,19 @@ internal fun NativeArena.writeD3d12BorrowedTexture(value: D3d12BorrowedTexture):
   allocate(w(4, 8), w(4, 8)).also { putD3d12BorrowedTexture(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putGestureFling(target: Long, value: GestureFling) {
+  putScreenPoint(target, value.position)
+  putScreenPoint(target + 16, value.pan)
+  writeF64(target + 32, value.zoom)
+  writeF64(target + 40, value.bearing)
+  writeF64(target + 48, value.pitch)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGestureFling(value: GestureFling): Long =
+  allocate(56, w(8, 8, 4)).also { putGestureFling(it, value) }
+
+@JvmSynthetic
 internal fun NativeArena.putUrlQueryParameter(target: Long, value: UrlQueryParameter) {
   putView(target, value.name)
   putView(target + w(8, 16), value.value)
@@ -3171,6 +3191,7 @@ internal fun readRuntimeEventCameraChange(source: Long): RuntimeEventCameraChang
   RuntimeEventCameraChange(
     mode = CameraChangeMode.of(readU32(source)),
     source = CameraChangeSource.of(readU32(source + 4)),
+    parts = CameraChangePartFlag.of(readU32(source + 8)),
   )
 
 @JvmSynthetic
