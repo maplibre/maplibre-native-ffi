@@ -243,7 +243,7 @@ mln_status mln_windows_start(mln_diagnostic *out_diagnostic);
             )
         self.assertIn(
             "public fun MapHandle.attachCanvas(",
-            generated[f"src/wasmJsMain/kotlin/{root}/GeneratedWasmJsOperations.kt"],
+            generated[f"src/webMain/kotlin/{root}/GeneratedWebOperations.kt"],
         )
 
 

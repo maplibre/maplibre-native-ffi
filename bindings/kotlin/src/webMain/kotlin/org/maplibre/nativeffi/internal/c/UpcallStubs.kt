@@ -25,7 +25,7 @@ internal actual object UpcallStubs {
     get() =
       throw MaplibreException(
         Status.UNSUPPORTED,
-        "httpHeaderTransformCallback needs Kotlin on a native thread, which Kotlin/Wasm cannot run",
+        "httpHeaderTransformCallback needs Kotlin on a native thread, which the browser cannot run",
       )
 
   actual val logHandlerCallback: Long
@@ -41,28 +41,28 @@ internal actual object UpcallStubs {
     get() =
       throw MaplibreException(
         Status.UNSUPPORTED,
-        "customLayerHostPrerender needs Kotlin on a native thread, which Kotlin/Wasm cannot run",
+        "customLayerHostPrerender needs Kotlin on a native thread, which the browser cannot run",
       )
 
   actual val customLayerHostRender: Long
     get() =
       throw MaplibreException(
         Status.UNSUPPORTED,
-        "customLayerHostRender needs Kotlin on a native thread, which Kotlin/Wasm cannot run",
+        "customLayerHostRender needs Kotlin on a native thread, which the browser cannot run",
       )
 
   actual val customLayerHostDeinitialize: Long
     get() =
       throw MaplibreException(
         Status.UNSUPPORTED,
-        "customLayerHostDeinitialize needs Kotlin on a native thread, which Kotlin/Wasm cannot run",
+        "customLayerHostDeinitialize needs Kotlin on a native thread, which the browser cannot run",
       )
 
   actual val customLayerHostContextLost: Long
     get() =
       throw MaplibreException(
         Status.UNSUPPORTED,
-        "customLayerHostContextLost needs Kotlin on a native thread, which Kotlin/Wasm cannot run",
+        "customLayerHostContextLost needs Kotlin on a native thread, which the browser cannot run",
       )
 
   actual val customVectorSourceOptionsFetchTile: Long
@@ -87,14 +87,14 @@ internal actual object UpcallStubs {
     get() =
       throw MaplibreException(
         Status.UNSUPPORTED,
-        "queueLockLock needs Kotlin on a native thread, which Kotlin/Wasm cannot run",
+        "queueLockLock needs Kotlin on a native thread, which the browser cannot run",
       )
 
   actual val queueLockUnlock: Long
     get() =
       throw MaplibreException(
         Status.UNSUPPORTED,
-        "queueLockUnlock needs Kotlin on a native thread, which Kotlin/Wasm cannot run",
+        "queueLockUnlock needs Kotlin on a native thread, which the browser cannot run",
       )
 
   actual val wakeCallback: Long

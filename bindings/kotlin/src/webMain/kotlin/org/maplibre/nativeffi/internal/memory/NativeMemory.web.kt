@@ -1,9 +1,9 @@
-@file:OptIn(ExperimentalWasmJsInterop::class, UnsafeWasmMemoryApi::class)
+@file:OptIn(ExperimentalWasmJsInterop::class)
 
 package org.maplibre.nativeffi.internal.memory
 
-import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
-import kotlin.wasm.unsafe.withScopedMemoryAllocator
+import org.maplibre.nativeffi.internal.c.bigInt
+import org.maplibre.nativeffi.internal.c.long
 import org.maplibre.nativeffi.internal.c.unsignedWord
 import org.maplibre.nativeffi.internal.c.word
 
@@ -11,7 +11,7 @@ import org.maplibre.nativeffi.internal.c.word
  * The browser module's heap, which is separate from Kotlin's own memory.
  *
  * Each scalar is one call into a `DataView` over the heap. A byte array crosses in one JavaScript
- * copy, staged through Kotlin's memory.
+ * copy (see [getHeapBytes]).
  */
 internal actual object NativeMemory {
   actual val addressSize: Int = 4
@@ -43,9 +43,9 @@ internal actual object NativeMemory {
 
   actual fun putInt(address: Long, value: Int) = setInt32(word(address), value)
 
-  actual fun getLong(address: Long): Long = getBigInt64(word(address))
+  actual fun getLong(address: Long): Long = long(getBigInt64(word(address)))
 
-  actual fun putLong(address: Long, value: Long) = setBigInt64(word(address), value)
+  actual fun putLong(address: Long, value: Long) = setBigInt64(word(address), bigInt(value))
 
   actual fun getFloat(address: Long): Float = getFloat32(word(address))
 
@@ -55,26 +55,11 @@ internal actual object NativeMemory {
 
   actual fun putDouble(address: Long, value: Double) = setFloat64(word(address), value)
 
-  actual fun getBytes(address: Long, count: Int): ByteArray {
-    val bytes = ByteArray(count)
-    if (count == 0) return bytes
-    val source = word(address)
-    withScopedMemoryAllocator { allocator ->
-      val staging = allocator.allocate(count)
-      copyFromHeap(kotlin.wasm.unsafe.wasmMemory, source, staging.address.toInt(), count)
-      for (index in 0 until count) bytes[index] = (staging + index).loadByte()
-    }
-    return bytes
-  }
+  actual fun getBytes(address: Long, count: Int): ByteArray =
+    if (count == 0) ByteArray(0) else getHeapBytes(word(address), count)
 
   actual fun putBytes(address: Long, value: ByteArray) {
-    if (value.isEmpty()) return
-    val target = word(address)
-    withScopedMemoryAllocator { allocator ->
-      val staging = allocator.allocate(value.size)
-      for (index in value.indices) (staging + index).storeByte(value[index])
-      copyToHeap(kotlin.wasm.unsafe.wasmMemory, staging.address.toInt(), target, value.size)
-    }
+    if (value.isNotEmpty()) putHeapBytes(word(address), value)
   }
 
   actual fun putUtf8(address: Long, value: String): Long = putUtf8(address, value, 0xfffd)
@@ -119,12 +104,12 @@ private fun setInt32(address: Int, value: Int): Unit =
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().setInt32(address, value, true)",
   )
 
-private fun getBigInt64(address: Int): Long =
+private fun getBigInt64(address: Int): JsBigInt =
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().getBigInt64(address, true)",
   )
 
-private fun setBigInt64(address: Int, value: Long): Unit =
+private fun setBigInt64(address: Int, value: JsBigInt): Unit =
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().setBigInt64(address, value, true)",
   )
@@ -149,12 +134,8 @@ private fun setFloat64(address: Int, value: Double): Unit =
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().setFloat64(address, value, true)",
   )
 
-private fun copyFromHeap(memory: JsAny, source: Int, target: Int, count: Int): Unit =
-  js(
-    "new Uint8Array(memory.buffer, target, count).set(globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.bytes().subarray(source, source + count))",
-  )
+/** The [count] bytes of the heap at [address], copied out. */
+internal expect fun getHeapBytes(address: Int, count: Int): ByteArray
 
-private fun copyToHeap(memory: JsAny, source: Int, target: Int, count: Int): Unit =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.bytes().set(new Uint8Array(memory.buffer, source, count), target)",
-  )
+/** Copies [value] into the heap at [address]. */
+internal expect fun putHeapBytes(address: Int, value: ByteArray)
