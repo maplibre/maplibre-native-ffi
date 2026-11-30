@@ -163,11 +163,9 @@ namespace Example {
 				pinch_scale = 1;
 				return true;
 			case Gdk.TouchpadGesturePhase.UPDATE:
-				GestureDelta delta = {
-					position: position (event),
-					zoom: Math.log2 (event.get_pinch_scale () / pinch_scale),
-					bearing: -event.get_pinch_angle_delta () * 180 / Math.PI,
-				};
+				GestureDelta delta = { position: position (event) };
+				delta.zoom = Math.log2 (event.get_pinch_scale () / pinch_scale);
+				delta.bearing = -event.get_pinch_angle_delta () * 180 / Math.PI;
 				pinch_scale = event.get_pinch_scale ();
 				return handle (new GestureInput.delta (delta));
 			case Gdk.TouchpadGesturePhase.END:
