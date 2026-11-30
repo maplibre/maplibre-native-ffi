@@ -9,11 +9,21 @@ namespace Maplibre.NativeFfi;
 /// See <c>mln_custom_layer_prerender_parameters</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.
 /// </remarks>
-public readonly partial record struct CustomLayerPrerenderParameters(
-    CustomLayerPrerenderParameters.EncoderValue Encoder,
-    CustomLayerFrame Frame
-)
+public readonly partial record struct CustomLayerPrerenderParameters
 {
+    [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
+    public CustomLayerPrerenderParameters(
+        CustomLayerPrerenderParameters.EncoderValue Encoder,
+        CustomLayerFrame Frame
+    )
+    {
+        this.Encoder = Encoder;
+        this.Frame = Frame;
+    }
+
+    public required CustomLayerPrerenderParameters.EncoderValue Encoder { get; init; }
+    public CustomLayerFrame Frame { get; init; }
+
     public abstract record EncoderValue
     {
         private EncoderValue() { }
@@ -26,7 +36,7 @@ public readonly partial record struct CustomLayerPrerenderParameters(
 
         public sealed record D3d12(D3d12CustomLayerEncoder Value) : EncoderValue;
 
-        public sealed record None : EncoderValue;
+        public sealed record OpenGl : EncoderValue;
 
         public sealed record Unknown : EncoderValue
         {

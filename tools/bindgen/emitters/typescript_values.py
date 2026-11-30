@@ -29,6 +29,7 @@ from ..semantic import (
     FieldPlan,
     ValuePlan,
     conversion_doc,
+    empty_variant_name,
     enum_member_prefix,
     required_member,
 )
@@ -271,10 +272,9 @@ def union_kinds(value: ValuePlan) -> list[tuple[str | None, str, str | None]]:
         (arm.presence.variant if arm.presence else None, camel(arm.name), arm.name)
         for arm in value.fields
     ]
-    if value.empty_variant:
-        constant = value.empty_variant[0]
-        prefix = enum_member_prefix([constant, *(variant for variant, _, _ in result)])
-        result.append((constant, camel(constant.removeprefix(prefix).lower()), None))
+    if (empty := empty_variant_name(value)) is not None:
+        assert value.empty_variant is not None
+        result.append((value.empty_variant[0], camel(empty), None))
     return result
 
 

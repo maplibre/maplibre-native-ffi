@@ -1466,6 +1466,7 @@ fn generated_copy_mln_runtime_event_camera_change(
     let dict = PyDict::new(py);
     dict.set_item("mode", generated_value(py, value.mode)?)?;
     dict.set_item("source", generated_value(py, value.source)?)?;
+    dict.set_item("parts", generated_value(py, value.parts)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -2654,6 +2655,29 @@ fn generated_input_mln_gesture_delta<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_gesture_delta_end<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_delta_end> {
+    let mut raw: sys::mln_gesture_delta_end = unsafe { std::mem::zeroed() };
+    raw.has_fling = value.getattr("has_fling")?.extract::<bool>()?;
+    raw.fling = generated_input_mln_gesture_fling(&value.getattr("fling")?, storage)?;
+    Ok(raw)
+}
+
+fn generated_input_mln_gesture_fling<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_fling> {
+    let mut raw: sys::mln_gesture_fling = unsafe { std::mem::zeroed() };
+    raw.position = generated_input_mln_screen_point(&value.getattr("position")?, storage)?;
+    raw.pan = generated_input_mln_screen_point(&value.getattr("pan")?, storage)?;
+    raw.zoom = value.getattr("zoom")?.extract::<f64>()?;
+    raw.bearing = value.getattr("bearing")?.extract::<f64>()?;
+    raw.pitch = value.getattr("pitch")?.extract::<f64>()?;
+    Ok(raw)
+}
+
 fn generated_input_mln_gesture_input<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2687,8 +2711,9 @@ fn generated_input_mln_gesture_input<'py>(
         sys::MLN_GESTURE_INPUT_DELTA => {
             raw.data.delta = generated_input_mln_gesture_delta(&field.getattr("value")?, storage)?;
         }
-        sys::MLN_GESTURE_INPUT_PINCH => {
-            raw.data.pinch = generated_input_mln_gesture_pinch(&field.getattr("value")?, storage)?;
+        sys::MLN_GESTURE_INPUT_DELTA_END => {
+            raw.data.delta_end =
+                generated_input_mln_gesture_delta_end(&field.getattr("value")?, storage)?;
         }
         _ => {}
     }
@@ -2727,6 +2752,14 @@ fn generated_input_mln_gesture_options<'py>(
     raw.zoom = generated_input_mln_gesture_axis_options(&value.getattr("zoom")?, storage)?;
     raw.bearing = generated_input_mln_gesture_axis_options(&value.getattr("bearing")?, storage)?;
     raw.pitch = generated_input_mln_gesture_axis_options(&value.getattr("pitch")?, storage)?;
+    if let Some(field) = generated_present(value, "tap_drag_zoom")? {
+        raw.tap_drag_zoom = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_OPTION_TAP_DRAG_ZOOM;
+    }
+    if let Some(field) = generated_present(value, "tap_drag_anchor")? {
+        raw.tap_drag_anchor = field.extract::<sys::mln_gesture_tap_drag_anchor>()?;
+        raw.fields |= sys::MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR;
+    }
     Ok(raw)
 }
 
@@ -2748,18 +2781,6 @@ fn generated_input_mln_gesture_pan_options<'py>(
         raw.momentum = generated_input_mln_momentum_decay(&field, storage)?;
         raw.fields |= sys::MLN_GESTURE_PAN_OPTION_MOMENTUM;
     }
-    Ok(raw)
-}
-
-fn generated_input_mln_gesture_pinch<'py>(
-    value: &Bound<'py, PyAny>,
-    storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_gesture_pinch> {
-    let mut raw: sys::mln_gesture_pinch = unsafe { std::mem::zeroed() };
-    raw.center = generated_input_mln_screen_point(&value.getattr("center")?, storage)?;
-    raw.scale = value.getattr("scale")?.extract::<f64>()?;
-    raw.rotation = value.getattr("rotation")?.extract::<f64>()?;
-    raw.phase = value.getattr("phase")?.extract::<sys::mln_pinch_phase>()?;
     Ok(raw)
 }
 

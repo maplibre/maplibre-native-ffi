@@ -32,7 +32,7 @@ from tools.bindgen.semantic import (
     CallbackPlan,
     FieldPlan,
     ValuePlan,
-    enum_member_prefix,
+    empty_variant_name,
     plain_value,
     public_stem,
 )
@@ -1917,29 +1917,14 @@ class Values:
                     return without_const(ctype(found.value))
         raise Unsupported(f"GObject: {union.native}: a union without a tag")
 
-    def empty_variant(self, value: ValuePlan, union: ValuePlan):
-        empty = union.empty_variant
-        if empty is None and value is not union:
-            member = value.union_member
-            empty = member.value.empty_variant if member else None
-        return empty
-
-    def variant_stem(self, union: ValuePlan, constant: str) -> str:
-        names = [c for c, _ in self.tag_constants(union)]
-        prefix = enum_member_prefix(names or [constant])
-        return constant.removeprefix(prefix).lower()
-
-    def tag_constants(self, union: ValuePlan) -> list[tuple[str, int]]:
-        variants = [f.presence.variant for f in union.fields if f.presence]
-        enum = next(
-            (
-                e
-                for e in self.bound.source.enums
-                if any(item.name in variants for item in e.values)
-            ),
-            None,
-        )
-        return [(item.name, item.value) for item in enum.values] if enum else []
+    def empty_union(self, value: ValuePlan, union: ValuePlan) -> ValuePlan | None:
+        """The union plan that declares the empty variant of `value`, if any."""
+        if union.empty_variant is not None:
+            return union
+        member = value.union_member if value is not union else None
+        if member is not None and member.value.empty_variant is not None:
+            return member.value
+        return None
 
     def render_union(self, value: ValuePlan, union: ValuePlan) -> tuple[str, str, str]:
         """A tagged union, or a record that presents one: an opaque type with
@@ -2044,10 +2029,11 @@ class Values:
                     returns_doc=annotation,
                 )
             )
-        empty = self.empty_variant(value, union)
+        empty = self.empty_union(value, union)
         if empty is not None:
-            constant, _ = empty
-            stem = self.variant_stem(union, constant)
+            assert empty.empty_variant is not None
+            constant = empty.empty_variant[0]
+            stem = empty_variant_name(empty)
             if input_:
                 functions.append(
                     Function(

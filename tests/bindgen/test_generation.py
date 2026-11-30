@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from support import parse, protocol_groups
+from support import emitted, parse, protocol_groups
 
 from tools.bindgen.compiler import compile_api
 from tools.bindgen.emitters import (
@@ -110,6 +110,26 @@ mln_status mln_probe_batch(const double *values BIND("length=count"), {counted}
 mln_status mln_probe_batch(const void *bytes BIND("length=count;encoding=bytes"), unsigned count,
   double *out_values BIND("direction=out;length=count"), mln_diagnostic *out_diagnostic);
 """)
+
+    def test_every_binding_submits_a_named_empty_variant_with_its_tag(self):
+        # How each binding writes MLN_KEY_ANY, the value_union fixture's
+        # empty variant, whose tag is 4.
+        writes = {
+            dart: "case KeyAny():\n      result.ref.type = 4;",
+            dotnet: "native.type = mln_key_type.MLN_KEY_ANY;",
+            go: "func (KeyAnyVariant) bindingTag() uint32 { return uint32(C.MLN_KEY_ANY) }",
+            gobject: "self->tag = MLN_KEY_ANY;",
+            kotlin: "Key.Any -> writeU32(target, 4u)",
+            python: "class KeyAnyVariant:\n    _tag = 4",
+            swift: "case .`any`: raw.`type` = MLN_KEY_ANY",
+            typescript: "out->type = MLN_KEY_ANY;",
+            zig: '.@"any" => raw.@"type" = c.MLN_KEY_ANY,',
+        }
+        api = parse(groups=("value_union",))
+        for emitter in EMITTERS:
+            with self.subTest(emitter=emitter.__name__.rsplit(".", 1)[-1]):
+                source = "\n".join(emitted(emitter, api).values())
+                self.assertIn(writes[emitter], source)
 
     def test_every_protocol_shape_generates_or_reports_its_gap(self):
         for group in protocol_groups():

@@ -155,32 +155,25 @@ namespace Example {
 		}
 
 		// GTK reports the pinch's scale since it began, and its turn since
-		// the last event, clockwise in radians.
+		// the last event, clockwise in radians. Its updates are continuous
+		// deltas, which glide on when it ends.
 		private bool on_pinch (Gdk.TouchpadEvent event) {
-			if (event.get_gesture_phase () == Gdk.TouchpadGesturePhase.BEGIN) {
-				pinch_scale = 1;
-			}
-			GesturePinch pinch = {
-				center: position (event),
-				scale: event.get_pinch_scale () / pinch_scale,
-				rotation: event.get_pinch_angle_delta () * 180 / Math.PI,
-			};
-			pinch_scale = event.get_pinch_scale ();
 			switch (event.get_gesture_phase ()) {
 			case Gdk.TouchpadGesturePhase.BEGIN:
-				pinch.phase = PinchPhase.BEGIN;
-				break;
+				pinch_scale = 1;
+				return true;
 			case Gdk.TouchpadGesturePhase.UPDATE:
-				pinch.phase = PinchPhase.UPDATE;
-				break;
+				GestureDelta delta = { position: position (event) };
+				delta.zoom = Math.log2 (event.get_pinch_scale () / pinch_scale);
+				delta.bearing = -event.get_pinch_angle_delta () * 180 / Math.PI;
+				pinch_scale = event.get_pinch_scale ();
+				return handle (new GestureInput.delta (delta));
 			case Gdk.TouchpadGesturePhase.END:
-				pinch.phase = PinchPhase.END;
-				break;
+				GestureDeltaEnd end = {};
+				return handle (new GestureInput.delta_end (end));
 			default:
-				pinch.phase = PinchPhase.CANCEL;
-				break;
+				return handle (new GestureInput.delta_cancel ());
 			}
-			return handle (new GestureInput.pinch (pinch));
 		}
 
 		private bool on_key (uint keyval, uint keycode, Gdk.ModifierType state) {

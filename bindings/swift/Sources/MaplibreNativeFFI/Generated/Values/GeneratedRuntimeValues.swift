@@ -67,6 +67,30 @@ public struct CameraChangeMode: RawRepresentable, CustomStringConvertible,
   }
 }
 
+/// A part of the camera that a gesture moves, as `GestureOptions` names it.
+///
+/// A part that a limit holds, such as the zoom at its maximum, still reports
+/// that the gesture moves it. A zoom, a rotation, or a tilt about a screen
+/// point also moves the center to keep the point in place, but reports only its
+/// own part.
+///
+/// See `mln_camera_change_part_flag` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+public struct CameraChangePartFlag: OptionSet, NativeOpenValue, Equatable,
+  Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// The center moves with the map's content, as a drag moves it.
+  public static let pan: CameraChangePartFlag = .init(rawValue: 1)
+  public static let zoom: CameraChangePartFlag = .init(rawValue: 2)
+  public static let bearing: CameraChangePartFlag = .init(rawValue: 4)
+  public static let pitch: CameraChangePartFlag = .init(rawValue: 8)
+}
+
 /// What moved the camera.
 ///
 /// See `mln_camera_change_source` in the
@@ -1245,17 +1269,23 @@ public typealias RuntimeEventCallback = @Sendable (_ events: [RuntimeEvent])
 public struct RuntimeEventCameraChange: Equatable, Hashable, Sendable {
   public var mode: CameraChangeMode
   public var source: CameraChangeSource
+  /// The parts of the camera that a gesture or its momentum moves. Empty for
+  /// `CameraChangeSource.command`.
+  public var parts: CameraChangePartFlag
   public init(
     mode: CameraChangeMode = .init(rawValue: 0),
-    source: CameraChangeSource = .init(rawValue: 0)
+    source: CameraChangeSource = .init(rawValue: 0),
+    parts: CameraChangePartFlag = .init(rawValue: 0)
   ) {
     self.mode = mode
     self.source = source
+    self.parts = parts
   }
 
   init(raw: mln_runtime_event_camera_change) {
     mode = CameraChangeMode(rawValue: raw.mode.rawValue)
     source = CameraChangeSource(rawValue: raw.source.rawValue)
+    parts = CameraChangePartFlag(rawValue: raw.parts)
   }
 }
 

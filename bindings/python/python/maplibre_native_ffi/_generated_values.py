@@ -27,9 +27,11 @@ class UnknownVariant:
         return self.tag
 
 
-def _copy_variant(raw, variants, empty=None):
+def _copy_variant(raw, variants, empty=None, unit=None):
     if raw["kind"] is None:
-        return None if raw["tag"] == empty else UnknownVariant(raw["tag"])
+        if raw["tag"] == empty:
+            return None if unit is None else unit()
+        return UnknownVariant(raw["tag"])
     return variants[raw["kind"]]._from_native(raw["value"])
 
 
@@ -112,13 +114,22 @@ class GestureInputDeltaVariant:
 
 
 @dataclass(frozen=True, slots=True)
-class GestureInputPinchVariant:
-    value: GesturePinch
+class GestureInputDeltaEndVariant:
+    value: GestureDeltaEnd
     _tag = 7
 
     @classmethod
     def _from_native(cls, raw):
-        return cls(GesturePinch._from_native(raw))
+        return cls(GestureDeltaEnd._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GestureInputDeltaCancelVariant:
+    """The platform took the deltas under way away: nothing continues, and the
+    camera's animations stop. During a pointer gesture it does nothing.
+    """
+
+    _tag = 8
 
 
 @dataclass(frozen=True, slots=True)
@@ -591,6 +602,24 @@ class CameraChangeMode(UnknownIntEnum):
     ANIMATED = 1
 
 
+class CameraChangePartFlag(IntFlag):
+    """A part of the camera that a gesture moves, as `GestureOptions` names it.
+
+    A part that a limit holds, such as the zoom at its maximum, still reports
+    that the gesture moves it. A zoom, a rotation, or a tilt about a screen
+    point also moves the center to keep the point in place, but reports only
+    its own part.
+
+    See `mln_camera_change_part_flag` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+    """
+
+    PAN = 1
+    ZOOM = 2
+    BEARING = 4
+    PITCH = 8
+
+
 class CameraChangeSource(UnknownIntEnum):
     """What moved the camera.
 
@@ -730,6 +759,17 @@ class GestureNextTick(UnknownIntEnum):
     NONE = 0
     FRAME = 1
     AT = 2
+
+
+class GestureTapDragAnchor(UnknownIntEnum):
+    """The point that a touch's double-tap drag zooms around.
+
+    See `mln_gesture_tap_drag_anchor` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    CENTER = 0
+    PRESS = 1
 
 
 class GpuExportKind(UnknownIntEnum):
@@ -943,19 +983,6 @@ class OpenGlContextProviderFlag(IntFlag):
     WGL = 1
     EGL = 2
     WEB_GL = 4
-
-
-class PinchPhase(UnknownIntEnum):
-    """Where a platform-recognized pinch is.
-
-    See `mln_pinch_phase` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-    """
-
-    BEGIN = 0
-    UPDATE = 1
-    END = 2
-    CANCEL = 3
 
 
 class PointerKind(UnknownIntEnum):
@@ -2972,13 +2999,17 @@ class GestureAxisOptions:
 @dataclass(frozen=True, slots=True)
 class GestureDelta:
     """Camera movement from anything but a pointer, such as a wheel, a trackpad
-    scroll, a dial, a crown, keys, or buttons, which the host converts into
-    camera units. Zooms and turns hold `position` in place.
+    scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
+    platform recognized, which the host converts into camera units. Zooms and
+    turns hold `position` in place. A platform pinch that scales by `s` and
+    turns its fingers `r` degrees clockwise is a zoom of log2(`s`) and a
+    bearing of -`r` around its center.
 
-    A continuous delta, such as a trackpad scroll, applies at once. A
-    discrete one, such as a wheel detent or a key press, eases, and a quick
-    run of them merges into one ease that speeds up. Deltas are one gesture
-    until they idle. The recommended amounts are a third of a level per wheel
+    A continuous delta, such as a trackpad scroll or a platform pinch,
+    applies at once. A discrete one, such as a wheel detent or a key press,
+    eases, and a quick run of them merges into one ease that speeds up.
+    During a pointer gesture they join it, and a pointer that goes down takes
+    over from them. The recommended amounts are a third of a level per wheel
     detent, 1/300 of a level per pixel of trackpad scrolling, and, for keys,
     100 logical pixels of pan, a level of zoom, 15 degrees of bearing, and 10
     of pitch.
@@ -3015,6 +3046,31 @@ class GestureDelta:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class GestureDeltaEnd:
+    """The platform ended the deltas under way, as when the fingers of a pinch
+    or a pan it recognized lift. They glide on at `fling`, or without one at
+    the speed their continuous deltas had over their last 100 ms, by the
+    options' momentum. With no deltas under way, a fling starts and releases
+    a gesture of its own, such as an Android Auto fling. Discrete deltas
+    still easing finish their ease. During a pointer gesture it does nothing.
+
+    See `mln_gesture_delta_end` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    has_fling: bool = False
+    """Whether `fling` holds the platform's speeds."""
+
+    fling: GestureFling = field(default_factory=lambda: GestureFling())
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            has_fling=raw["has_fling"], fling=GestureFling._from_native(raw["fling"])
+        )
+
+
 type GestureEvent = (
     GestureEventTapVariant
     | GestureEventDoubleTapVariant
@@ -3030,6 +3086,41 @@ See `mln_gesture_event` in the
 [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 """
 
+
+@dataclass(frozen=True, slots=True)
+class GestureFling:
+    """The speeds of a release that the platform measured, per second in
+    `GestureDelta`'s units. Zooms and turns hold `position` in place.
+
+    See `mln_gesture_fling` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    position: ScreenPoint = field(default_factory=lambda: ScreenPoint())
+
+    pan: ScreenPoint = field(default_factory=lambda: ScreenPoint())
+    """Logical pixels per second that the map's content moves on the screen."""
+
+    zoom: float = 0.0
+    """Zoom levels per second."""
+
+    bearing: float = 0.0
+    """Degrees per second of bearing, clockwise."""
+
+    pitch: float = 0.0
+    """Degrees per second of pitch."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            position=ScreenPoint._from_native(raw["position"]),
+            pan=ScreenPoint._from_native(raw["pan"]),
+            zoom=raw["zoom"],
+            bearing=raw["bearing"],
+            pitch=raw["pitch"],
+        )
+
+
 type GestureInput = (
     GestureInputPointerDownVariant
     | GestureInputPointerMoveVariant
@@ -3037,7 +3128,8 @@ type GestureInput = (
     | GestureInputPointerCancelVariant
     | GestureInputModesVariant
     | GestureInputDeltaVariant
-    | GestureInputPinchVariant
+    | GestureInputDeltaEndVariant
+    | GestureInputDeltaCancelVariant
 )
 """One input, in logical pixels from the map's top-left corner.
 
@@ -3115,7 +3207,8 @@ class GestureOptions:
       Its snap, when on, settles flat within 7 degrees.
 
     Snaps take 300 ms. A double tap zooms in a level and a two-finger tap
-    out.
+    out. A touch's double-tap drag zooms in a level every 128 logical pixels
+    down, around the camera's center.
 
     See `mln_gesture_options` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -3140,6 +3233,13 @@ class GestureOptions:
 
     pitch: GestureAxisOptions = field(default_factory=lambda: GestureAxisOptions())
 
+    tap_drag_zoom: float | None = None
+    """Zoom levels per logical pixel that a touch's double-tap drag zooms in as
+    it moves down; negative zooms in as it moves up. Finite.
+    """
+
+    tap_drag_anchor: GestureTapDragAnchor | None = None
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
@@ -3149,6 +3249,8 @@ class GestureOptions:
             zoom=GestureAxisOptions._from_native(raw["zoom"]),
             bearing=GestureAxisOptions._from_native(raw["bearing"]),
             pitch=GestureAxisOptions._from_native(raw["pitch"]),
+            tap_drag_zoom=raw["tap_drag_zoom"],
+            tap_drag_anchor=_maybe(GestureTapDragAnchor, raw["tap_drag_anchor"]),
         )
 
 
@@ -3174,35 +3276,6 @@ class GesturePanOptions:
             enabled=raw["enabled"],
             glides=raw["glides"],
             momentum=_maybe(MomentumDecay._from_native, raw["momentum"]),
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class GesturePinch:
-    """A pinch the platform recognized, such as a macOS trackpad's magnify and
-    rotate or a browser's Ctrl+wheel. Each update zooms by `scale` (above 1
-    zooms in) and turns `rotation` degrees clockwise on the screen since the
-    last, around `center`. It glides on when it ends, as a touch pinch does.
-
-    See `mln_gesture_pinch` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-    """
-
-    center: ScreenPoint = field(default_factory=lambda: ScreenPoint())
-
-    scale: float = 0.0
-
-    rotation: float = 0.0
-
-    phase: PinchPhase = PinchPhase.BEGIN
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            center=ScreenPoint._from_native(raw["center"]),
-            scale=raw["scale"],
-            rotation=raw["rotation"],
-            phase=PinchPhase(raw["phase"]),
         )
 
 
@@ -5822,10 +5895,17 @@ class RuntimeEventCameraChange:
 
     source: CameraChangeSource
 
+    parts: CameraChangePartFlag
+    """The parts of the camera that a gesture or its momentum moves. Empty for
+    `CameraChangeSource.COMMAND`.
+    """
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            mode=CameraChangeMode(raw["mode"]), source=CameraChangeSource(raw["source"])
+            mode=CameraChangeMode(raw["mode"]),
+            source=CameraChangeSource(raw["source"]),
+            parts=CameraChangePartFlag(raw["parts"]),
         )
 
 

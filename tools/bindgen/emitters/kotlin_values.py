@@ -13,7 +13,12 @@ from dataclasses import replace
 from .. import docs
 from ..model import Unsupported
 from ..names import camel, pascal
-from ..semantic import conversion_doc, enum_member_prefix, required_callbacks
+from ..semantic import (
+    conversion_doc,
+    empty_variant_name,
+    enum_member_prefix,
+    required_callbacks,
+)
 from . import kotlin_java as java
 from .kotlin_abi import DATA_MODELS, Abi, LayoutError, width_expression
 
@@ -621,8 +626,8 @@ class Values:
             + variant(variant_name(v), [("value", self.public(v.value))])
             for v in union.fields
         ]
-        if union.empty_variant:
-            variants.append(f"  public data object None: {public}")
+        if (empty := empty_variant_name(union)) is not None:
+            variants.append(f"  public data object {pascal(empty)}: {public}")
         # Only a union that native returns can hold a tag this binding does not know.
         if union.native in self.bound.returned:
             variants.append(
@@ -897,6 +902,12 @@ class Values:
                 + self.place(variant.value, union, "variant.value")
                 + " }"
             )
+        if (empty := empty_variant_name(field.value)) is not None:
+            number = field.value.empty_variant[1]
+            lines.append(
+                f"    {public}.{pascal(empty)} -> "
+                + self.write_scalar(tag.value, tag_address, literal(number, tag_type))
+            )
         if field.value.native in self.bound.returned:
             lines.append(
                 f'    is {public}.Unknown -> throw IllegalArgumentException("unknown native union variants cannot be submitted")'
@@ -1076,9 +1087,9 @@ class Values:
             arms.append(
                 f"{literal(number, tag_type)} -> {public}.{variant_name(variant)}({self.decode(variant.value, union)})"
             )
-        if field.value.empty_variant:
+        if (empty := empty_variant_name(field.value)) is not None:
             arms.append(
-                f"{literal(field.value.empty_variant[1], tag_type)} -> {public}.None"
+                f"{literal(field.value.empty_variant[1], tag_type)} -> {public}.{pascal(empty)}"
             )
         sizes = self.abi.size(field.value.ctype)
         arms.append(

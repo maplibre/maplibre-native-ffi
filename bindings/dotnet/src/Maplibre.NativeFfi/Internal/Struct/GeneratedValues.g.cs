@@ -536,8 +536,9 @@ internal static unsafe class GeneratedValues
     internal static CustomLayerPrerenderParameters CopyCustomLayerPrerenderParameters(
         mln_custom_layer_prerender_parameters value
     ) =>
-        new(
-            value.backend switch
+        default(CustomLayerPrerenderParameters) with
+        {
+            Encoder = value.backend switch
             {
                 mln_render_backend.MLN_RENDER_BACKEND_METAL =>
                     new CustomLayerPrerenderParameters.EncoderValue.Metal(
@@ -556,14 +557,14 @@ internal static unsafe class GeneratedValues
                         CopyD3d12CustomLayerEncoder(value.encoder.d3d12)
                     ),
                 mln_render_backend.MLN_RENDER_BACKEND_OPEN_GL =>
-                    new CustomLayerPrerenderParameters.EncoderValue.None(),
+                    new CustomLayerPrerenderParameters.EncoderValue.OpenGl(),
                 _ => new CustomLayerPrerenderParameters.EncoderValue.Unknown(
                     (uint)value.backend,
                     NativeCallScope.CopyValueBytes(value.encoder)
                 ),
             },
-            CopyCustomLayerFrame(value.frame)
-        );
+            Frame = CopyCustomLayerFrame(value.frame),
+        };
 
     internal static CustomLayerRenderParameters CopyCustomLayerRenderParameters(
         mln_custom_layer_render_parameters value
@@ -1133,6 +1134,14 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static mln_gesture_delta_end NativeGestureDeltaEnd(GestureDeltaEnd value)
+    {
+        var native = new mln_gesture_delta_end();
+        native.has_fling = (byte)(value.HasFling ? 1 : 0);
+        native.fling = NativeGestureFling(value.Fling);
+        return native;
+    }
+
     internal static GestureEvent CopyGestureEvent(mln_gesture_event value) =>
         value.type switch
         {
@@ -1155,6 +1164,17 @@ internal static unsafe class GeneratedValues
                 NativeCallScope.CopyValueBytes(value.data)
             ),
         };
+
+    internal static mln_gesture_fling NativeGestureFling(GestureFling value)
+    {
+        var native = new mln_gesture_fling();
+        native.position = NativeScreenPoint(value.Position);
+        native.pan = NativeScreenPoint(value.Pan);
+        native.zoom = value.Zoom;
+        native.bearing = value.Bearing;
+        native.pitch = value.Pitch;
+        return native;
+    }
 
     internal static mln_gesture_input NativeGestureInput(GestureInput value)
     {
@@ -1186,9 +1206,12 @@ internal static unsafe class GeneratedValues
                 native.type = mln_gesture_input_type.MLN_GESTURE_INPUT_DELTA;
                 native.data.delta = NativeGestureDelta(selected.Value);
                 break;
-            case GestureInput.Pinch selected:
-                native.type = mln_gesture_input_type.MLN_GESTURE_INPUT_PINCH;
-                native.data.pinch = NativeGesturePinch(selected.Value);
+            case GestureInput.DeltaEnd selected:
+                native.type = mln_gesture_input_type.MLN_GESTURE_INPUT_DELTA_END;
+                native.data.delta_end = NativeGestureDeltaEnd(selected.Value);
+                break;
+            case GestureInput.DeltaCancel:
+                native.type = mln_gesture_input_type.MLN_GESTURE_INPUT_DELTA_CANCEL;
                 break;
             default:
                 throw new ArgumentException("A union variant is required.", nameof(value));
@@ -1234,6 +1257,17 @@ internal static unsafe class GeneratedValues
         native.zoom = NativeGestureAxisOptions(value.Zoom, scope);
         native.bearing = NativeGestureAxisOptions(value.Bearing, scope);
         native.pitch = NativeGestureAxisOptions(value.Pitch, scope);
+        native.fields |= Put(
+            value.TapDragZoom,
+            ref native.tap_drag_zoom,
+            MLN_GESTURE_OPTION_TAP_DRAG_ZOOM
+        );
+        native.fields |= Put(
+            value.TapDragAnchor,
+            ref native.tap_drag_anchor,
+            MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR,
+            static present => (mln_gesture_tap_drag_anchor)present
+        );
         return native;
     }
 
@@ -1259,16 +1293,6 @@ internal static unsafe class GeneratedValues
             MLN_GESTURE_PAN_OPTION_MOMENTUM,
             NativeMomentumDecay
         );
-        return native;
-    }
-
-    internal static mln_gesture_pinch NativeGesturePinch(GesturePinch value)
-    {
-        var native = new mln_gesture_pinch();
-        native.center = NativeScreenPoint(value.Center);
-        native.scale = value.Scale;
-        native.rotation = value.Rotation;
-        native.phase = (mln_pinch_phase)value.Phase;
         return native;
     }
 
@@ -2923,7 +2947,8 @@ internal static unsafe class GeneratedValues
     ) =>
         new(
             (global::Maplibre.NativeFfi.CameraChangeMode)value.mode,
-            (global::Maplibre.NativeFfi.CameraChangeSource)value.source
+            (global::Maplibre.NativeFfi.CameraChangeSource)value.source,
+            (global::Maplibre.NativeFfi.CameraChangePartFlag)value.parts
         );
 
     internal static RuntimeEventGlyphs CopyRuntimeEventGlyphs(mln_runtime_event_glyphs value) =>

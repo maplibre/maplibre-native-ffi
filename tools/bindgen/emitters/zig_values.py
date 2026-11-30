@@ -4,6 +4,7 @@ from ..model import Unsupported
 from ..semantic import (
     ValuePlan,
     conversion_doc,
+    empty_variant_name,
     enum_member_prefix,
     required_callbacks,
 )
@@ -241,8 +242,8 @@ class Values:
             + f"    {identifier(field.name)}: {self.public(field.value)},\n"
             for field in union.fields
         )
-        if union.empty_variant:
-            fields += "    empty,\n"
+        if (empty := empty_variant_name(union)) is not None:
+            fields += f"    {identifier(empty)},\n"
         if owner.native in self.bound.returned:
             fields += "    unknown: u32,\n"
         return fields

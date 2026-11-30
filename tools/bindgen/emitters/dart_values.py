@@ -14,6 +14,7 @@ from ..semantic import (
     BoundApi,
     ValuePlan,
     conversion_doc,
+    empty_variant_name,
     enum_member_prefix,
     required_callbacks,
 )
@@ -1096,6 +1097,18 @@ class Values:
             reads.append(
                 f"    {tag} => {public}.{name}({self.copy(arm.value, 'source.' + union.name + '.' + arm.name)}),"
             )
+        if (empty := empty_variant_name(union.value)) is not None:
+            name = identifier(empty)
+            variant = union_name(value, union) + pascal(empty)
+            declarations.append(f"  const factory {public}.{name}() = {variant};")
+            children.append(
+                f"final class {variant} extends {public} {{\n  const {variant}() : super._();\n  @override bool operator ==(Object other) => other is {variant};\n  @override int get hashCode => ({variant}).hashCode;\n}}"
+            )
+            tag = str(union.value.empty_variant[1])
+            writes.append(
+                f"    case {variant}():\n      result.ref.{union.presence.tag} = {tag};"
+            )
+            reads.append(f"    {tag} => const {public}.{name}(),")
         declarations.append("}")
         declarations.extend(children)
         unknown = self.unknown_union(value)
@@ -1160,11 +1173,14 @@ class Values:
             read_cases.append(
                 f"      {tag} => {variant}({self.copy(arm.value, 'source.' + union.name + '.' + arm.name)}),"
             )
-        if union.value.empty_variant:
+        if (empty := empty_variant_name(union.value)) is not None:
             tag = union.value.empty_variant[1]
-            variant = payload + "None"
+            variant = payload + pascal(empty)
             declarations.append(
                 f"final class {variant} extends {payload} {{ const {variant}() : super._(); }}"
+            )
+            cases.append(
+                f"    case {variant}():\n      result.ref.{union.presence.tag} = {tag};"
             )
             read_cases.append(f"      {tag} => const {variant}(),")
         unknown = self.unknown_union(value)

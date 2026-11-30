@@ -92,7 +92,7 @@ test "a strided event batch with an unknown payload arm decodes without loss" {
             // The batch lends its text rather than a copy.
             try testing.expectEqual(@as([*]const u8, messages), events[0].message.ptr);
             try testing.expectEqual(maplibre.RuntimeEventType.map_style_loaded, events[1].type);
-            try testing.expect(events[1].payload == .empty);
+            try testing.expect(events[1].payload == .none);
             try testing.expectEqualStrings("loaded", events[1].message);
         }
     };

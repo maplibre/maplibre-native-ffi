@@ -10158,6 +10158,70 @@ void maplibre_native_ffi_gesture_delta_to_native(
 }
 
 G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureFling, maplibre_native_ffi_gesture_fling,
+  maplibre_native_ffi_gesture_fling_copy, maplibre_native_ffi_gesture_fling_free
+)
+
+MaplibreNativeFfiGestureFling* maplibre_native_ffi_gesture_fling_copy(
+  const MaplibreNativeFfiGestureFling* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_fling_free(
+  MaplibreNativeFfiGestureFling* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiGestureFling) == sizeof(mln_gesture_fling)
+);
+SAME_MEMBER(MaplibreNativeFfiGestureFling, mln_gesture_fling, position);
+SAME_MEMBER(MaplibreNativeFfiGestureFling, mln_gesture_fling, pan);
+SAME_MEMBER(MaplibreNativeFfiGestureFling, mln_gesture_fling, zoom);
+SAME_MEMBER(MaplibreNativeFfiGestureFling, mln_gesture_fling, bearing);
+SAME_MEMBER(MaplibreNativeFfiGestureFling, mln_gesture_fling, pitch);
+
+void maplibre_native_ffi_gesture_fling_to_native(
+  const MaplibreNativeFfiGestureFling* self, mln_gesture_fling* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureDeltaEnd, maplibre_native_ffi_gesture_delta_end,
+  maplibre_native_ffi_gesture_delta_end_copy,
+  maplibre_native_ffi_gesture_delta_end_free
+)
+
+MaplibreNativeFfiGestureDeltaEnd* maplibre_native_ffi_gesture_delta_end_copy(
+  const MaplibreNativeFfiGestureDeltaEnd* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_delta_end_free(
+  MaplibreNativeFfiGestureDeltaEnd* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_gesture_delta_end_to_native(
+  const MaplibreNativeFfiGestureDeltaEnd* self, mln_gesture_delta_end* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->has_fling = (self->has_fling) != FALSE;
+  maplibre_native_ffi_gesture_fling_to_native(&self->fling, &out->fling, call);
+}
+
+G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiGestureTap, maplibre_native_ffi_gesture_tap,
   maplibre_native_ffi_gesture_tap_copy, maplibre_native_ffi_gesture_tap_free
 )
@@ -10460,40 +10524,6 @@ void maplibre_native_ffi_gesture_pointer_to_native(
   memcpy(out, self, sizeof *out);
 }
 
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiGesturePinch, maplibre_native_ffi_gesture_pinch,
-  maplibre_native_ffi_gesture_pinch_copy, maplibre_native_ffi_gesture_pinch_free
-)
-
-MaplibreNativeFfiGesturePinch* maplibre_native_ffi_gesture_pinch_copy(
-  const MaplibreNativeFfiGesturePinch* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
-}
-
-void maplibre_native_ffi_gesture_pinch_free(
-  MaplibreNativeFfiGesturePinch* self
-) {
-  g_free(self);
-}
-
-G_STATIC_ASSERT(
-  sizeof(MaplibreNativeFfiGesturePinch) == sizeof(mln_gesture_pinch)
-);
-SAME_MEMBER(MaplibreNativeFfiGesturePinch, mln_gesture_pinch, center);
-SAME_MEMBER(MaplibreNativeFfiGesturePinch, mln_gesture_pinch, scale);
-SAME_MEMBER(MaplibreNativeFfiGesturePinch, mln_gesture_pinch, rotation);
-SAME_MEMBER(MaplibreNativeFfiGesturePinch, mln_gesture_pinch, phase);
-
-void maplibre_native_ffi_gesture_pinch_to_native(
-  const MaplibreNativeFfiGesturePinch* self, mln_gesture_pinch* out,
-  MaplibreNativeFfiCall* call
-) {
-  (void)call;
-  memcpy(out, self, sizeof *out);
-}
-
 struct _MaplibreNativeFfiGestureInput {
   gint64 tag;
   MaplibreNativeFfiGesturePointerDown pointer_down;
@@ -10502,7 +10532,7 @@ struct _MaplibreNativeFfiGestureInput {
   MaplibreNativeFfiGesturePointer pointer_cancel;
   MaplibreNativeFfiGestureMode modes;
   MaplibreNativeFfiGestureDelta delta;
-  MaplibreNativeFfiGesturePinch pinch;
+  MaplibreNativeFfiGestureDeltaEnd delta_end;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -10689,30 +10719,46 @@ MaplibreNativeFfiGestureDelta* maplibre_native_ffi_gesture_input_get_delta(
   return (MaplibreNativeFfiGestureDelta*)&self->delta;
 }
 
-MaplibreNativeFfiGestureInput* maplibre_native_ffi_gesture_input_new_pinch(
-  const MaplibreNativeFfiGesturePinch* value
+MaplibreNativeFfiGestureInput* maplibre_native_ffi_gesture_input_new_delta_end(
+  const MaplibreNativeFfiGestureDeltaEnd* value
 ) {
   g_return_val_if_fail(value != NULL, NULL);
   MaplibreNativeFfiGestureInput* self =
     g_new0(MaplibreNativeFfiGestureInput, 1);
-  self->tag = MLN_GESTURE_INPUT_PINCH;
-  self->pinch = *value;
+  self->tag = MLN_GESTURE_INPUT_DELTA_END;
+  self->delta_end = *value;
   return self;
 }
 
-gboolean maplibre_native_ffi_gesture_input_is_pinch(
+gboolean maplibre_native_ffi_gesture_input_is_delta_end(
   const MaplibreNativeFfiGestureInput* self
 ) {
   g_return_val_if_fail(self != NULL, FALSE);
-  return self->tag == MLN_GESTURE_INPUT_PINCH;
+  return self->tag == MLN_GESTURE_INPUT_DELTA_END;
 }
 
-MaplibreNativeFfiGesturePinch* maplibre_native_ffi_gesture_input_get_pinch(
+MaplibreNativeFfiGestureDeltaEnd*
+maplibre_native_ffi_gesture_input_get_delta_end(
   const MaplibreNativeFfiGestureInput* self
 ) {
   g_return_val_if_fail(self != NULL, NULL);
-  g_return_val_if_fail(self->tag == MLN_GESTURE_INPUT_PINCH, NULL);
-  return (MaplibreNativeFfiGesturePinch*)&self->pinch;
+  g_return_val_if_fail(self->tag == MLN_GESTURE_INPUT_DELTA_END, NULL);
+  return (MaplibreNativeFfiGestureDeltaEnd*)&self->delta_end;
+}
+
+MaplibreNativeFfiGestureInput*
+maplibre_native_ffi_gesture_input_new_delta_cancel(void) {
+  MaplibreNativeFfiGestureInput* self =
+    g_new0(MaplibreNativeFfiGestureInput, 1);
+  self->tag = MLN_GESTURE_INPUT_DELTA_CANCEL;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gesture_input_is_delta_cancel(
+  const MaplibreNativeFfiGestureInput* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GESTURE_INPUT_DELTA_CANCEL;
 }
 
 void maplibre_native_ffi_gesture_input_to_native(
@@ -10752,9 +10798,9 @@ void maplibre_native_ffi_gesture_input_to_native(
         &self->delta, &data->delta, call
       );
       break;
-    case MLN_GESTURE_INPUT_PINCH:
-      maplibre_native_ffi_gesture_pinch_to_native(
-        &self->pinch, &data->pinch, call
+    case MLN_GESTURE_INPUT_DELTA_END:
+      maplibre_native_ffi_gesture_delta_end_to_native(
+        &self->delta_end, &data->delta_end, call
       );
       break;
     default:
@@ -11004,6 +11050,8 @@ struct _MaplibreNativeFfiGestureOptions {
   MaplibreNativeFfiGestureAxisOptions* zoom;
   MaplibreNativeFfiGestureAxisOptions* bearing;
   MaplibreNativeFfiGestureAxisOptions* pitch;
+  gdouble tap_drag_zoom;
+  MaplibreNativeFfiGestureTapDragAnchor tap_drag_anchor;
 };
 
 enum {
@@ -11014,6 +11062,8 @@ enum {
   GESTURE_OPTIONS_PROP_ZOOM,
   GESTURE_OPTIONS_PROP_BEARING,
   GESTURE_OPTIONS_PROP_PITCH,
+  GESTURE_OPTIONS_PROP_TAP_DRAG_ZOOM,
+  GESTURE_OPTIONS_PROP_TAP_DRAG_ANCHOR,
   GESTURE_OPTIONS_N_PROPERTIES
 };
 
@@ -11059,6 +11109,12 @@ static void maplibre_native_ffi_gesture_options_get_property(
     case GESTURE_OPTIONS_PROP_PITCH:
       g_value_set_object(value, self->pitch);
       break;
+    case GESTURE_OPTIONS_PROP_TAP_DRAG_ZOOM:
+      g_value_set_double(value, self->tap_drag_zoom);
+      break;
+    case GESTURE_OPTIONS_PROP_TAP_DRAG_ANCHOR:
+      g_value_set_enum(value, self->tap_drag_anchor);
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -11100,6 +11156,16 @@ static void maplibre_native_ffi_gesture_options_set_property(
         self, g_value_get_object(value)
       );
       break;
+    case GESTURE_OPTIONS_PROP_TAP_DRAG_ZOOM:
+      maplibre_native_ffi_gesture_options_set_tap_drag_zoom(
+        self, g_value_get_double(value)
+      );
+      break;
+    case GESTURE_OPTIONS_PROP_TAP_DRAG_ANCHOR:
+      maplibre_native_ffi_gesture_options_set_tap_drag_anchor(
+        self, g_value_get_enum(value)
+      );
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -11137,6 +11203,15 @@ static void maplibre_native_ffi_gesture_options_class_init(
     "pitch", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_AXIS_OPTIONS,
     PROPERTY_FLAGS
   );
+  gesture_options_properties[GESTURE_OPTIONS_PROP_TAP_DRAG_ZOOM] =
+    g_param_spec_double(
+      "tap-drag-zoom", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
+    );
+  gesture_options_properties[GESTURE_OPTIONS_PROP_TAP_DRAG_ANCHOR] =
+    g_param_spec_enum(
+      "tap-drag-anchor", NULL, NULL,
+      MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_TAP_DRAG_ANCHOR, 0, PROPERTY_FLAGS
+    );
   g_object_class_install_properties(
     object_class, GESTURE_OPTIONS_N_PROPERTIES, gesture_options_properties
   );
@@ -11301,6 +11376,69 @@ void maplibre_native_ffi_gesture_options_set_pitch(
   );
 }
 
+gdouble maplibre_native_ffi_gesture_options_get_tap_drag_zoom(
+  MaplibreNativeFfiGestureOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_OPTIONS(self), 0);
+  return self->tap_drag_zoom;
+}
+
+gboolean maplibre_native_ffi_gesture_options_has_tap_drag_zoom(
+  MaplibreNativeFfiGestureOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_OPTIONS(self), FALSE);
+  return (self->fields & MLN_GESTURE_OPTION_TAP_DRAG_ZOOM) != 0;
+}
+
+void maplibre_native_ffi_gesture_options_set_tap_drag_zoom(
+  MaplibreNativeFfiGestureOptions* self, gdouble value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_OPTIONS(self));
+  gboolean was_set = (self->fields & MLN_GESTURE_OPTION_TAP_DRAG_ZOOM) != 0;
+  gboolean changed = self->tap_drag_zoom != value;
+  self->tap_drag_zoom = value;
+  self->fields |= MLN_GESTURE_OPTION_TAP_DRAG_ZOOM;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      gesture_options_properties[GESTURE_OPTIONS_PROP_TAP_DRAG_ZOOM]
+    );
+}
+
+MaplibreNativeFfiGestureTapDragAnchor
+maplibre_native_ffi_gesture_options_get_tap_drag_anchor(
+  MaplibreNativeFfiGestureOptions* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_GESTURE_OPTIONS(self),
+    (MaplibreNativeFfiGestureTapDragAnchor)0
+  );
+  return self->tap_drag_anchor;
+}
+
+gboolean maplibre_native_ffi_gesture_options_has_tap_drag_anchor(
+  MaplibreNativeFfiGestureOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_OPTIONS(self), FALSE);
+  return (self->fields & MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR) != 0;
+}
+
+void maplibre_native_ffi_gesture_options_set_tap_drag_anchor(
+  MaplibreNativeFfiGestureOptions* self,
+  MaplibreNativeFfiGestureTapDragAnchor value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_OPTIONS(self));
+  gboolean was_set = (self->fields & MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR) != 0;
+  gboolean changed = self->tap_drag_anchor != value;
+  self->tap_drag_anchor = value;
+  self->fields |= MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      gesture_options_properties[GESTURE_OPTIONS_PROP_TAP_DRAG_ANCHOR]
+    );
+}
+
 void maplibre_native_ffi_gesture_options_to_native(
   const MaplibreNativeFfiGestureOptions* self, mln_gesture_options* out,
   MaplibreNativeFfiCall* call
@@ -11326,6 +11464,8 @@ void maplibre_native_ffi_gesture_options_to_native(
     maplibre_native_ffi_gesture_axis_options_to_native(
       self->pitch, &out->pitch, call
     );
+  out->tap_drag_zoom = (double)(self->tap_drag_zoom);
+  out->tap_drag_anchor = (mln_gesture_tap_drag_anchor)(self->tap_drag_anchor);
 }
 
 G_DEFINE_BOXED_TYPE(
@@ -23928,6 +24068,10 @@ SAME_MEMBER(
 SAME_MEMBER(
   MaplibreNativeFfiRuntimeEventCameraChange, mln_runtime_event_camera_change,
   source
+);
+SAME_MEMBER(
+  MaplibreNativeFfiRuntimeEventCameraChange, mln_runtime_event_camera_change,
+  parts
 );
 
 void maplibre_native_ffi_runtime_event_camera_change_read(

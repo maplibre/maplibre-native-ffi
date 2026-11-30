@@ -139,32 +139,30 @@ fn touch(self: *Gestures, finger: *const c.SDL_TouchFingerEvent) void {
     }
 }
 
-/// A touchpad's pinch zooms about the pointer.
+/// A touchpad's pinch zooms about the pointer, and glides on at the speed of
+/// its last updates when it ends.
 fn pinch(self: *Gestures, event: *const c.SDL_PinchFingerEvent) void {
-    var x: f32 = 0;
-    var y: f32 = 0;
-    _ = c.SDL_GetMouseState(&x, &y);
-    // SDL passes on Wayland's scale since the pinch began, where other
-    // platforms report the change since the last update.
-    var scale: f32 = 1;
-    if (event.type == c.SDL_EVENT_PINCH_BEGIN) self.pinch_scale = 1;
-    if (event.type == c.SDL_EVENT_PINCH_UPDATE) {
-        scale = event.scale;
-        const driver = c.SDL_GetCurrentVideoDriver();
-        if (driver != null and std.mem.eql(u8, std.mem.span(driver), "wayland")) {
-            scale = event.scale / self.pinch_scale;
-            self.pinch_scale = event.scale;
-        }
-    }
-    self.input(event.timestamp, .{ .pinch = .{
-        .center = self.point(x, y),
-        .scale = scale,
-        .phase = switch (event.type) {
-            c.SDL_EVENT_PINCH_BEGIN => .begin,
-            c.SDL_EVENT_PINCH_UPDATE => .update,
-            else => .end,
+    switch (event.type) {
+        c.SDL_EVENT_PINCH_BEGIN => self.pinch_scale = 1,
+        c.SDL_EVENT_PINCH_UPDATE => {
+            var x: f32 = 0;
+            var y: f32 = 0;
+            _ = c.SDL_GetMouseState(&x, &y);
+            // SDL passes on Wayland's scale since the pinch began, where other
+            // platforms report the change since the last update.
+            var scale = event.scale;
+            const driver = c.SDL_GetCurrentVideoDriver();
+            if (driver != null and std.mem.eql(u8, std.mem.span(driver), "wayland")) {
+                scale = event.scale / self.pinch_scale;
+                self.pinch_scale = event.scale;
+            }
+            self.input(event.timestamp, .{ .delta = .{
+                .position = self.point(x, y),
+                .zoom = std.math.log2(@as(f64, scale)),
+            } });
         },
-    } });
+        else => self.input(event.timestamp, .{ .delta_end = .{} }),
+    }
 }
 
 /// Held Ctrl rotates and pitches on a drag, and held Shift zooms out on a

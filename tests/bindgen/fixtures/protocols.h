@@ -449,11 +449,13 @@ mln_status mln_map_event(
 #ifdef MLN_PROTOCOL_VALUE_UNION
 // A tagged union whose variants are text and plain numbers rather than
 // records, embedded by value in a masked member of a record that a caller
-// passes by pointer.
+// passes by pointer. Its empty variant names a value that a caller submits,
+// so it is neither absent nor a default.
 typedef enum mln_key_type : uint32_t {
   MLN_KEY_TEXT = 1,
   MLN_KEY_COUNT = 2,
-  MLN_KEY_RATIO = 3
+  MLN_KEY_RATIO = 3,
+  MLN_KEY_ANY = 4
 } mln_key_type;
 typedef union mln_key_data {
   mln_buffer_view text BIND("variant=MLN_KEY_TEXT");
@@ -462,7 +464,7 @@ typedef union mln_key_data {
 } mln_key_data;
 typedef struct mln_key {
   mln_key_type type;
-  mln_key_data data BIND("tag=type");
+  mln_key_data data BIND("tag=type;empty_variant=MLN_KEY_ANY");
 } mln_key;
 typedef enum BIND("kind=bitmask") mln_lookup_field : uint32_t {
   MLN_LOOKUP_KEY = 1

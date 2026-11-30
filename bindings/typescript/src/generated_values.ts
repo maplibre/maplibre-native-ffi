@@ -249,6 +249,29 @@ export type CameraChangeMode =
   | (number & {});
 
 /**
+ * A part of the camera that a gesture moves, as `GestureOptions` names it.
+ *
+ * A part that a limit holds, such as the zoom at its maximum, still reports
+ * that the gesture moves it. A zoom, a rotation, or a tilt about a screen point
+ * also moves the center to keep the point in place, but reports only its own
+ * part.
+ *
+ * See `mln_camera_change_part_flag` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+export const CameraChangePartFlag = {
+  /**
+   * The center moves with the map's content, as a drag moves it.
+   */
+  pan: 1,
+  zoom: 2,
+  bearing: 4,
+  pitch: 8,
+} as const;
+/** A bitwise OR of CameraChangePartFlag flags. */
+export type CameraChangePartFlag = number;
+
+/**
  * What moved the camera.
  *
  * See `mln_camera_change_source` in the
@@ -1399,15 +1422,19 @@ export interface GestureAxisOptions {
 
 /**
  * Camera movement from anything but a pointer, such as a wheel, a trackpad
- * scroll, a dial, a crown, keys, or buttons, which the host converts into
- * camera units. Zooms and turns hold `position` in place.
+ * scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the platform
+ * recognized, which the host converts into camera units. Zooms and turns hold
+ * `position` in place. A platform pinch that scales by `s` and turns its
+ * fingers `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r`
+ * around its center.
  *
- * A continuous delta, such as a trackpad scroll, applies at once. A discrete
- * one, such as a wheel detent or a key press, eases, and a quick run of them
- * merges into one ease that speeds up. Deltas are one gesture until they idle.
- * The recommended amounts are a third of a level per wheel detent, 1/300 of a
- * level per pixel of trackpad scrolling, and, for keys, 100 logical pixels of
- * pan, a level of zoom, 15 degrees of bearing, and 10 of pitch.
+ * A continuous delta, such as a trackpad scroll or a platform pinch, applies at
+ * once. A discrete one, such as a wheel detent or a key press, eases, and a
+ * quick run of them merges into one ease that speeds up. During a pointer
+ * gesture they join it, and a pointer that goes down takes over from them. The
+ * recommended amounts are a third of a level per wheel detent, 1/300 of a level
+ * per pixel of trackpad scrolling, and, for keys, 100 logical pixels of pan, a
+ * level of zoom, 15 degrees of bearing, and 10 of pitch.
  *
  * See `mln_gesture_delta` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1434,6 +1461,25 @@ export interface GestureDelta {
 }
 
 /**
+ * The platform ended the deltas under way, as when the fingers of a pinch or a
+ * pan it recognized lift. They glide on at `fling`, or without one at the speed
+ * their continuous deltas had over their last 100 ms, by the options' momentum.
+ * With no deltas under way, a fling starts and releases a gesture of its own,
+ * such as an Android Auto fling. Discrete deltas still easing finish their
+ * ease. During a pointer gesture it does nothing.
+ *
+ * See `mln_gesture_delta_end` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureDeltaEnd {
+  /**
+   * Whether `fling` holds the platform's speeds.
+   */
+  hasFling?: boolean;
+  fling?: GestureFling;
+}
+
+/**
  * What a gesture means beyond moving the camera. Double taps and two-finger
  * taps also zoom, as the options say.
  *
@@ -1453,6 +1499,33 @@ export type GestureEvent =
     };
 
 /**
+ * The speeds of a release that the platform measured, per second in
+ * `GestureDelta`'s units. Zooms and turns hold `position` in place.
+ *
+ * See `mln_gesture_fling` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureFling {
+  position?: ScreenPoint;
+  /**
+   * Logical pixels per second that the map's content moves on the screen.
+   */
+  pan?: ScreenPoint;
+  /**
+   * Zoom levels per second.
+   */
+  zoom?: number;
+  /**
+   * Degrees per second of bearing, clockwise.
+   */
+  bearing?: number;
+  /**
+   * Degrees per second of pitch.
+   */
+  pitch?: number;
+}
+
+/**
  * One input, in logical pixels from the map's top-left corner.
  *
  * When the view loses focus, the host cancels the pointers it sent and sends
@@ -1468,7 +1541,8 @@ export type GestureInput =
   | { readonly kind: "pointerCancel"; readonly value: GesturePointer }
   | { readonly kind: "modes"; readonly value: GestureMode }
   | { readonly kind: "delta"; readonly value: GestureDelta }
-  | { readonly kind: "pinch"; readonly value: GesturePinch };
+  | { readonly kind: "deltaEnd"; readonly value: GestureDeltaEnd }
+  | { readonly kind: "deltaCancel" };
 
 /**
  * What a one-pointer drag or a double tap does instead of its default, from the
@@ -1581,7 +1655,9 @@ export interface GestureNotchEvent {
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
  *   snap, when on, settles flat within 7 degrees.
  *
- * Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out.
+ * Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
+ * touch's double-tap drag zooms in a level every 128 logical pixels down,
+ * around the camera's center.
  *
  * See `mln_gesture_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1601,6 +1677,12 @@ export interface GestureOptions {
   zoom?: GestureAxisOptions;
   bearing?: GestureAxisOptions;
   pitch?: GestureAxisOptions;
+  /**
+   * Zoom levels per logical pixel that a touch's double-tap drag zooms in as it
+   * moves down; negative zooms in as it moves up. Finite.
+   */
+  tapDragZoom?: number;
+  tapDragAnchor?: GestureTapDragAnchor;
 }
 
 /**
@@ -1619,22 +1701,6 @@ export interface GesturePanOptions {
    */
   glides?: boolean;
   momentum?: MomentumDecay;
-}
-
-/**
- * A pinch the platform recognized, such as a macOS trackpad's magnify and
- * rotate or a browser's Ctrl+wheel. Each update zooms by `scale` (above 1 zooms
- * in) and turns `rotation` degrees clockwise on the screen since the last,
- * around `center`. It glides on when it ends, as a touch pinch does.
- *
- * See `mln_gesture_pinch` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface GesturePinch {
-  center?: ScreenPoint;
-  scale?: number;
-  rotation?: number;
-  phase?: PinchPhase;
 }
 
 /**
@@ -1707,6 +1773,27 @@ export interface GestureTap {
   readonly id: number;
   readonly position: ScreenPoint;
 }
+
+/**
+ * The point that a touch's double-tap drag zooms around.
+ *
+ * See `mln_gesture_tap_drag_anchor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export const GestureTapDragAnchor = {
+  /**
+   * The camera's center, which the viewport's padding offsets.
+   */
+  center: 0,
+  /**
+   * Where the second tap pressed.
+   */
+  press: 1,
+} as const;
+/** One of the GestureTapDragAnchor values, or a value this binding does not know. */
+export type GestureTapDragAnchor =
+  | (typeof GestureTapDragAnchor)[keyof typeof GestureTapDragAnchor]
+  | (number & {});
 
 /**
  * What a GPU device can do.
@@ -3146,30 +3233,6 @@ export interface OpenGlTextureFrame {
 }
 
 /**
- * Where a platform-recognized pinch is.
- *
- * See `mln_pinch_phase` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export const PinchPhase = {
-  begin: 0,
-  update: 1,
-  /**
-   * The fingers lifted: the pinch glides on.
-   */
-  end: 2,
-  /**
-   * The platform took the pinch away: nothing continues, and the camera's
-   * animations stop.
-   */
-  cancel: 3,
-} as const;
-/** One of the PinchPhase values, or a value this binding does not know. */
-export type PinchPhase =
-  | (typeof PinchPhase)[keyof typeof PinchPhase]
-  | (number & {});
-
-/**
  * What kind of device a pointer is.
  *
  * See `mln_pointer_kind` in the
@@ -4242,6 +4305,11 @@ export interface RuntimeEvent {
 export interface RuntimeEventCameraChange {
   readonly mode: CameraChangeMode;
   readonly source: CameraChangeSource;
+  /**
+   * The parts of the camera that a gesture or its momentum moves. Empty for
+   * `CameraChangeSource.command`.
+   */
+  readonly parts: CameraChangePartFlag;
 }
 
 /**

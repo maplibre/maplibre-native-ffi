@@ -13,7 +13,9 @@
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureAxis.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureAxisOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureDelta.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Gesture/GestureDeltaEnd.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureEvent.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Gesture/GestureFling.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureInput.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureMode.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureNextTick.g.cs linguist-generated=true
@@ -21,17 +23,16 @@
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureNotchEvent.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GesturePanOptions.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/Gesture/GesturePinch.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GesturePointer.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GesturePointerDown.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureRecognizerHandle.Operations.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureResult.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureTap.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Gesture/GestureTapDragAnchor.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/MaplibreNative.Constants.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/MomentumDecay.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/MomentumDecayModel.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/MomentumSnap.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/Gesture/PinchPhase.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/PointerKind.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GlobalUsings.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GpuDevice/D3d12DeviceDescriptor.g.cs linguist-generated=true
@@ -180,6 +181,7 @@
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/XlibWindowTarget.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/CacheDatabaseOperation.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/CameraChangeMode.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Runtime/CameraChangePartFlag.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/CameraChangeSource.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/HttpHeader.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/HttpHeaderRule.g.cs linguist-generated=true

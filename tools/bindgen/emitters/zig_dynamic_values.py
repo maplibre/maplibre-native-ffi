@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from ..model import Unsupported
-from ..semantic import required_callbacks
+from ..semantic import empty_variant_name, required_callbacks
 from .zig import doc, identifier
 from .zig_values import field_default
 
@@ -257,8 +257,8 @@ def variant(values, union, owner, source, context, borrowed=False):
         f"c.{field.presence.variant} => .{{ .{identifier(field.name)} = {decode(values, field.value, source + '.' + identifier(field.name), context, borrowed)} }}"
         for field in union.fields
     )
-    if union.empty_variant:
-        cases += f", c.{union.empty_variant[0]} => .empty"
+    if (empty := empty_variant_name(union)) is not None:
+        cases += f", c.{union.empty_variant[0]} => .{identifier(empty)}"
     unknown = (
         "else => |tag| .{ .unknown = @intCast(tag) }"
         if owner.native in values.bound.returned
@@ -274,8 +274,8 @@ def submit(values, union, owner, source, place):
         f".{identifier(member.name)} => |item| {{ {tag} = c.{member.presence.variant}; {place}.{identifier(member.name)} = {encode(values, member.value, 'item')}; }},"
         for member in union.fields
     ]
-    if union.empty_variant:
-        cases.append(f".empty => {tag} = c.{union.empty_variant[0]},")
+    if (empty := empty_variant_name(union)) is not None:
+        cases.append(f".{identifier(empty)} => {tag} = c.{union.empty_variant[0]},")
     if owner.native in values.bound.returned:
         cases.append(".unknown => return error.InvalidArgument,")
     return f"        switch ({source}) {{ {' '.join(cases)} }}"

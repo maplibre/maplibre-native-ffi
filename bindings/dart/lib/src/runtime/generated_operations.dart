@@ -643,6 +643,14 @@ Pointer<raw.mln_gesture_options> _writeGestureOptions(
   result.ref.zoom = _writeGestureAxisOptions(value.zoom, arena).ref;
   result.ref.bearing = _writeGestureAxisOptions(value.bearing, arena).ref;
   result.ref.pitch = _writeGestureAxisOptions(value.pitch, arena).ref;
+  if (value.tapDragZoom != null) {
+    result.ref.fields |= raw.MLN_GESTURE_OPTION_TAP_DRAG_ZOOM;
+    result.ref.tap_drag_zoom = value.tapDragZoom!;
+  }
+  if (value.tapDragAnchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR;
+    result.ref.tap_drag_anchor = value.tapDragAnchor!.rawValue;
+  }
   return result;
 }
 
@@ -685,16 +693,28 @@ Pointer<raw.mln_gesture_delta> _writeGestureDelta(
   return result;
 }
 
-Pointer<raw.mln_gesture_pinch> _writeGesturePinch(
-  GesturePinch value,
+Pointer<raw.mln_gesture_fling> _writeGestureFling(
+  GestureFling value,
   Allocator arena, {
-  Pointer<raw.mln_gesture_pinch>? into,
+  Pointer<raw.mln_gesture_fling>? into,
 }) {
-  final result = into ?? arena<raw.mln_gesture_pinch>();
-  result.ref.center = _writeScreenPoint(value.center, arena).ref;
-  result.ref.scale = value.scale;
-  result.ref.rotation = value.rotation;
-  result.ref.phase = value.phase.rawValue;
+  final result = into ?? arena<raw.mln_gesture_fling>();
+  result.ref.position = _writeScreenPoint(value.position, arena).ref;
+  result.ref.pan = _writeScreenPoint(value.pan, arena).ref;
+  result.ref.zoom = value.zoom;
+  result.ref.bearing = value.bearing;
+  result.ref.pitch = value.pitch;
+  return result;
+}
+
+Pointer<raw.mln_gesture_delta_end> _writeGestureDeltaEnd(
+  GestureDeltaEnd value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_delta_end>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_delta_end>();
+  result.ref.has_fling = value.hasFling;
+  result.ref.fling = _writeGestureFling(value.fling, arena).ref;
   return result;
 }
 
@@ -733,9 +753,11 @@ Pointer<raw.mln_gesture_input> _writeGestureInput(
     case GestureInputDelta():
       result.ref.type = 6;
       result.ref.data.delta = _writeGestureDelta(value.value, arena).ref;
-    case GestureInputPinch():
+    case GestureInputDeltaEnd():
       result.ref.type = 7;
-      result.ref.data.pinch = _writeGesturePinch(value.value, arena).ref;
+      result.ref.data.delta_end = _writeGestureDeltaEnd(value.value, arena).ref;
+    case GestureInputDeltaCancel():
+      result.ref.type = 8;
   }
   return result;
 }
@@ -3207,6 +3229,7 @@ RuntimeEventCameraChange _readRuntimeEventCameraChange(
 ) => RuntimeEventCameraChange(
   mode: CameraChangeMode.fromRawValue(source.mode),
   source: CameraChangeSource.fromRawValue(source.source),
+  parts: CameraChangePartFlag.fromRawValue(source.parts),
 );
 
 RuntimeEventLoadingFailed _readRuntimeEventLoadingFailed(
