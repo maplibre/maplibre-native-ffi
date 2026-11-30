@@ -435,6 +435,12 @@ runs:
         # is the only part of that key this action exposes, so a patch bump is
         # what retires the entry.
         vulkan_version: 1.4.363.0
+        # The cache stores a folder outside the workspace by its path from the
+        # workspace, and runners don't keep the workspace on one drive, so the
+        # action's default of C:\VulkanSDK can restore to another drive's root
+        # where the action never looks. The runner's temp folder stays the
+        # same path from the workspace.
+        destination: ${{ runner.temp }}/VulkanSDK
         cache: true
         stripdown: true
         # The SDK alone carries vulkan-1.lib but not the loader it imports, so
