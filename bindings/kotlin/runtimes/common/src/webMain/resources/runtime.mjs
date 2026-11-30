@@ -1,4 +1,4 @@
-// The module object that the Kotlin/Wasm binding calls, over the browser
+// The module object that the Kotlin browser binding calls, over the browser
 // package's entry (`index.js`), which re-exports its wasm-bindgen bindings.
 //
 // The binding reaches the object through a `Symbol.for` global and calls the

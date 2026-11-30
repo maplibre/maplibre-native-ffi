@@ -343,37 +343,47 @@ if (runtime == MaplibreRuntime.NATIVE) {
   configureAndroidRuntimePublication()
 }
 
-if ("wasmJs" in extensions.getByType<KotlinMultiplatformExtension>().targets.names) {
+// The browser targets that the runtime builds for, by the suffix of their tasks and of their Maven
+// modules.
+val browserTargets =
+  mapOf("js" to ("Js" to "js"), "wasmJs" to ("Wasm" to "wasm-js")).filterKeys {
+    it in extensions.getByType<KotlinMultiplatformExtension>().targets.names
+  }
+
+if (browserTargets.isNotEmpty()) {
   // The browser package of the web preset, which the runtime's index.mjs imports beside it.
   val install = nativeInstall("web-wasm32", requireNotNull(runtime.webBackend))
   val verifyLocalBuild = registerLocalBuildVerification("verifyWasmLocalBuild", install)
   val share = install.prefix?.resolve("share/maplibre-native-c")
   val packageDirectory = share?.resolve("web")
-  val sbom = share?.let {
-    runtimeSbom("Wasm", "$mavenArtifact-wasm-js", listOf(it.resolve("sbom.cdx.json")))
-  }
-  extensions.configure<KotlinMultiplatformExtension> {
-    sourceSets.getByName("wasmJsMain") {
-      resources.srcDir(runtimeInteropDirectory.dir("src/wasmJsMain/resources"))
-      packageDirectory?.let(resources::srcDir)
-    }
-  }
   val packageProperties = mapOf("version" to mavenVersion, "backend" to runtime.id)
-  tasks.named<Copy>("wasmJsProcessResources") {
-    dependsOn(verifyLocalBuild)
-    sbom?.let { from(it) { into("resources/sbom") } }
-    filesMatching("package.json") {
-      // Different backend versions keep KGP's generated npm packages distinct.
-      expand(packageProperties)
+  browserTargets.forEach { (target, names) ->
+    val (suffix, module) = names
+    val sbom = share?.let {
+      runtimeSbom(suffix, "$mavenArtifact-$module", listOf(it.resolve("sbom.cdx.json")))
     }
-    from(rootProject.file("LICENSE")) { into("META-INF") }
-    share?.let {
-      from(it.resolve("licenses")) { into("META-INF/licenses/maplibre-native-c") }
+    extensions.configure<KotlinMultiplatformExtension> {
+      sourceSets.getByName("${target}Main") {
+        resources.srcDir(runtimeInteropDirectory.dir("src/webMain/resources"))
+        packageDirectory?.let(resources::srcDir)
+      }
     }
-    doFirst {
-      for (name in listOf("index.js", "maplibre_native_c.js", "maplibre_native_c_bg.wasm")) {
-        check(packageDirectory?.resolve(name)?.isFile == true) {
-          "Missing browser package $name in $packageDirectory; build a web preset"
+    tasks.named<Copy>("${target}ProcessResources") {
+      dependsOn(verifyLocalBuild)
+      sbom?.let { from(it) { into("resources/sbom") } }
+      filesMatching("package.json") {
+        // Different backend versions keep KGP's generated npm packages distinct.
+        expand(packageProperties)
+      }
+      from(rootProject.file("LICENSE")) { into("META-INF") }
+      share?.let {
+        from(it.resolve("licenses")) { into("META-INF/licenses/maplibre-native-c") }
+      }
+      doFirst {
+        for (name in listOf("index.js", "maplibre_native_c.js", "maplibre_native_c_bg.wasm")) {
+          check(packageDirectory?.resolve(name)?.isFile == true) {
+            "Missing browser package $name in $packageDirectory; build a web preset"
+          }
         }
       }
     }
@@ -429,6 +439,7 @@ canonicalizeKmpRootMetadata(
         }
 
       MaplibreRuntime.WEBGL,
-      MaplibreRuntime.WEBGPU -> mapOf("wasmJs" to "$mavenArtifact-wasm-js")
+      MaplibreRuntime.WEBGPU ->
+        browserTargets.mapValues { (_, names) -> "$mavenArtifact-${names.second}" }
     },
 )

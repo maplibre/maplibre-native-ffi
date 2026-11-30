@@ -56,9 +56,11 @@ ROOT_TARGET_MODULES = {
         "macosX64": "maplibre-native-ffi-runtime-macosx64",
     },
     "maplibre-native-ffi-runtime-webgl": {
+        "js": "maplibre-native-ffi-runtime-webgl-js",
         "wasmJs": "maplibre-native-ffi-runtime-webgl-wasm-js",
     },
     "maplibre-native-ffi-runtime-webgpu": {
+        "js": "maplibre-native-ffi-runtime-webgpu-js",
         "wasmJs": "maplibre-native-ffi-runtime-webgpu-wasm-js",
     },
 }
@@ -489,10 +491,15 @@ def verify_native(root: pathlib.Path) -> None:
                     raise SystemExit(f"{interop} is missing {expected}")
 
 
-def verify_wasm(root: pathlib.Path) -> None:
-    one(module_files(root, "maplibre-native-ffi-wasm-js", ".klib"), "binding KLIB")
+def verify_browser(root: pathlib.Path) -> None:
+    for target in ("js", "wasm-js"):
+        verify_browser_target(root, target)
+
+
+def verify_browser_target(root: pathlib.Path, target: str) -> None:
+    one(module_files(root, f"maplibre-native-ffi-{target}", ".klib"), "binding KLIB")
     for backend in ("webgl", "webgpu"):
-        module = f"maplibre-native-ffi-runtime-{backend}-wasm-js"
+        module = f"maplibre-native-ffi-runtime-{backend}-{target}"
         runtime = one(module_files(root, module, ".klib"), f"{backend} runtime KLIB")
         with zipfile.ZipFile(runtime) as archive:
             verify_sbom(archive, "resources/sbom/maplibre-native-ffi.cdx.json")
@@ -527,7 +534,7 @@ def verify_wasm(root: pathlib.Path) -> None:
                 raise SystemExit(f"{runtime} contains test fixtures")
 
 
-def verify_wasm_consumer(root: pathlib.Path) -> None:
+def verify_browser_consumer(root: pathlib.Path) -> None:
     pom = one(module_files(root, "maplibre-native-ffi", ".pom"), "binding POM")
     version = required_pom_text(pom, element_tree.parse(pom).getroot(), "m:version")
     chromium = subprocess.check_output(
@@ -538,7 +545,8 @@ def verify_wasm_consumer(root: pathlib.Path) -> None:
             [
                 ROOT / "gradlew",
                 "--project-dir",
-                ROOT / "tests/distribution/kotlin-wasm",
+                ROOT / "tests/distribution/kotlin-web",
+                "jsBrowserTest",
                 "wasmJsBrowserTest",
                 f"-Pmaplibre.repository={root.resolve().as_uri()}",
                 f"-Pmaplibre.version={version}",
@@ -571,8 +579,8 @@ def main() -> int:
     verify_jvm(root)
     verify_jvm_consumer(root)
     verify_native(root)
-    verify_wasm(root)
-    verify_wasm_consumer(root)
+    verify_browser(root)
+    verify_browser_consumer(root)
     return 0
 
 

@@ -73,12 +73,34 @@ jvmMain.dependencies {
 The binding calls native code through Java's foreign function API, so start the
 JVM with `--enable-native-access=ALL-UNNAMED`.
 
-## Wasm
+## Browser
 
-Add `maplibre-native-ffi-runtime-webgpu` to `wasmJsMain` to render with WebGPU,
-or `maplibre-native-ffi-runtime-webgl` to render with WebGL 2. Before you use
-the binding, call `loadWasmModule()` and wait for it, on the thread that runs
-your Kotlin: a Web Worker, as the
+The binding runs in the browser on Kotlin/JS and Kotlin/Wasm. Add
+`maplibre-native-ffi-runtime-webgpu` to `webMain` to render with WebGPU, or
+`maplibre-native-ffi-runtime-webgl` to render with WebGL 2. The binding imports
+its runtime as an ES module, so a Kotlin/JS target needs `useEsModules()`:
+
+```kotlin title="build.gradle.kts"
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+
+kotlin {
+  js {
+    useEsModules()
+    browser()
+  }
+  @OptIn(ExperimentalWasmDsl::class)
+  wasmJs { browser() }
+
+  sourceSets {
+    webMain.dependencies {
+      implementation("org.maplibre.nativeffi:maplibre-native-ffi-runtime-webgpu:{{version}}")
+    }
+  }
+}
+```
+
+Before you use the binding, call `loadWasmModule()` and wait for it, on the
+thread that runs your Kotlin: a Web Worker, as the
 [web requirements](/maplibre-native-ffi/install/#web) suggest, or the page. Lend
 the module your canvas and other JavaScript objects as `WebObject`s, whose
 handles the descriptors take.

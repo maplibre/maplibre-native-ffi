@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Stages a web preset's browser package with the runtime's module object
-# (runtimes/common/src/wasmJsMain/resources) for the Kotlin/Wasm suite, and
+# (runtimes/common/src/webMain/resources) for the browser suites, and
 # prints the directory. test-runtime.mjs stands in for the runtime's index.mjs:
 # it loads the package from the directory that Karma serves, so that webpack
 # leaves the package, whose tile worker script and shaper module load by URLs
@@ -19,7 +19,7 @@ fi
 rm -rf "$staging"
 mkdir -p "$staging"
 cp -R "$package/." "$staging/"
-cp bindings/kotlin/runtimes/common/src/wasmJsMain/resources/runtime.mjs "$staging/"
+cp bindings/kotlin/runtimes/common/src/webMain/resources/runtime.mjs "$staging/"
 cat > "$staging/test-runtime.mjs" <<SCRIPT
 import { instantiateFrom } from "./runtime.mjs";
 

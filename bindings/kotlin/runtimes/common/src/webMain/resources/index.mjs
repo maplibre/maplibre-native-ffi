@@ -1,4 +1,4 @@
-// The Kotlin/Wasm binding's runtime: the browser package of one render
+// The Kotlin browser binding's runtime: the browser package of one render
 // backend, which a bundler takes in through this import of the package's
 // entry (index.js), and the module object over it (runtime.mjs).
 
