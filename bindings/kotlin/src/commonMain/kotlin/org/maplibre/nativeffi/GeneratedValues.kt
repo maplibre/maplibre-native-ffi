@@ -3999,47 +3999,6 @@ public class UrlMatchFlag(@get:JvmName("getRawValue") public val rawValue: UInt)
 }
 
 /**
- * The vertical direction of the image that the map renders.
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_viewport_mode` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-public class ViewportMode(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      0u -> "DEFAULT"
-      1u -> "FLIPPED_Y"
-      else -> "ViewportMode($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean = other is ViewportMode && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    @JvmField public val DEFAULT: ViewportMode = ViewportMode(DEFAULT_VALUE)
-    /** The `rawValue` of [DEFAULT]. */
-    public const val DEFAULT_VALUE: UInt = 0u
-    /** Renders the image upside down. */
-    @JvmField public val FLIPPED_Y: ViewportMode = ViewportMode(FLIPPED_Y_VALUE)
-    /** The `rawValue` of [FLIPPED_Y]. */
-    public const val FLIPPED_Y_VALUE: UInt = 1u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): ViewportMode =
-      when (rawValue) {
-        DEFAULT_VALUE -> DEFAULT
-        FLIPPED_Y_VALUE -> FLIPPED_Y
-        else -> ViewportMode(rawValue)
-      }
-  }
-}
-
-/**
  * The queue family that a borrowed image goes to after each frame.
  *
  * With `VulkanImageOwner.EXTERNAL` or `VulkanImageOwner.FOREIGN`, acquire the image on your side
@@ -4958,7 +4917,6 @@ public data class ProjectionMode(
 public data class MapViewport(
   public val northOrientation: NorthOrientation = NorthOrientation.UP,
   public val constrainMode: ConstrainMode = ConstrainMode.NONE,
-  public val viewportMode: ViewportMode = ViewportMode.DEFAULT,
   public val frustumOffset: EdgeInsets = EdgeInsets(),
   public val centerClampedToGround: Boolean = false,
   public val globeFreeBearing: Boolean = false,
@@ -4970,10 +4928,6 @@ public data class MapViewport(
   @PublishedApi
   internal fun withConstrainMode(constrainMode: ConstrainMode): MapViewport =
     copy(constrainMode = constrainMode)
-
-  @PublishedApi
-  internal fun withViewportMode(viewportMode: ViewportMode): MapViewport =
-    copy(viewportMode = viewportMode)
 
   @PublishedApi
   internal fun withFrustumOffset(frustumOffset: EdgeInsets): MapViewport =
@@ -5104,6 +5058,11 @@ public data class Mat4(
  * both into the copies of the world beside the first. y runs from 0 at the north edge of the
  * Mercator world, about 85.05° north, to 1 at its south edge. z is the altitude in meters above sea
  * level, at the scale of the heights of the map's 3D layers, and the map draws its ground at 0.
+ *
+ * When the frame drew the map in a registered projection, such as `identity`, x and y are that
+ * projection's instead, and the world has no copies: (0, 0) is the top-left corner of the
+ * projection's tile 0/0/0, and (1, 1) its bottom-right corner. For `identity`, the tile spans -90°
+ * to 90° of longitude and of latitude.
  *
  * `matrix` takes a world point to the clip coordinates where the frame drew it, with the camera's
  * padding, roll, field of view, and center altitude, and the map's viewport and projection mode.
@@ -8043,20 +8002,37 @@ public data class RenderSessionAttachOptions(
 /**
  * Options for finding the camera that fits an area.
  *
+ * The area fits inside the view inset by the camera's padding and by `margin`. Together, the left
+ * and right insets must add up to less than the map's width, and the top and bottom to less than
+ * its height.
+ *
  * See `mln_camera_fit_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 public data class CameraFitOptions(
   /**
-   * Space to leave between the area and each edge of the map. The left and right insets must add up
-   * to less than the map's width, and the top and bottom to less than its height.
+   * Space to leave between the area and each edge of the padded view, 0 by default. An uneven
+   * margin moves the area off the camera's center.
+   */
+  public val margin: EdgeInsets? = null,
+  /**
+   * The camera's padding. Without it, the camera keeps the padding that the map's camera animations
+   * head for, or else the map's padding.
    */
   public val padding: EdgeInsets? = null,
-  /** The rotation from north, in degrees. */
+  /** The rotation from north, in degrees. Without it, the map's. */
   public val bearing: Double? = null,
-  /** The tilt toward the horizon, in degrees. */
+  /** The tilt toward the horizon, in degrees. Without it, the map's. */
   public val pitch: Double? = null,
+  /**
+   * The highest zoom that the fit may choose, as for an area too small to fill the view. Without
+   * it, the map's maximum zoom.
+   */
+  public val maxZoom: Double? = null,
 ) {
+  @PublishedApi
+  internal fun withMargin(margin: EdgeInsets): CameraFitOptions = copy(margin = margin)
+
   @PublishedApi
   internal fun withPadding(padding: EdgeInsets): CameraFitOptions = copy(padding = padding)
 
@@ -8064,6 +8040,9 @@ public data class CameraFitOptions(
   internal fun withBearing(bearing: Double): CameraFitOptions = copy(bearing = bearing)
 
   @PublishedApi internal fun withPitch(pitch: Double): CameraFitOptions = copy(pitch = pitch)
+
+  @PublishedApi
+  internal fun withMaxZoom(maxZoom: Double): CameraFitOptions = copy(maxZoom = maxZoom)
 
   public companion object {
     /**
@@ -8103,7 +8082,9 @@ public data class LatLngBounds(
  * A camera change that fits an area, for `MapHandle.fitCameraToLatLngBounds()` and the other fit
  * commands.
  *
- * A jump uses only the end handler of `animation`, as in `CameraUpdate`.
+ * Animations of the padding, bearing, and pitch that `fit` doesn't set keep running, unless the
+ * change's center stops them, as `CameraTransitionOutcome.REPLACED` describes. A jump uses only the
+ * end handler of `animation`, as in `CameraUpdate`.
  *
  * See `mln_camera_fit_update` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -8713,9 +8694,13 @@ public data class BoundOptions(
  */
 public data class FreeCameraOptions(
   /**
-   * The camera's position in Web Mercator units, where the world is 1 wide, (0,
-   * 0) is its northwest corner, and (1, 1) is its southeast corner. `z` is the altitude in the same
-   *    units.
+   * The camera's position in the map's world, which is 1 wide: (0, 0) is its northwest corner and
+   * (1, 1) its southeast corner. `z` is the altitude in the same units.
+   *
+   * On a Mercator map these are Web Mercator units. When the map's style projection is a registered
+   * one, such as `identity`, they are that projection's, as a frame's world coordinates are: (0, 0)
+   * is the top-left corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and `z` counts the
+   * projection's units as meters.
    */
   public val position: Vec3? = null,
   /** The camera's rotation from looking straight down with north at the top of the screen. */
@@ -8896,7 +8881,6 @@ public data class MapTileOptions(
 public data class MapViewportOptions(
   public val northOrientation: NorthOrientation? = null,
   public val constrainMode: ConstrainMode? = null,
-  public val viewportMode: ViewportMode? = null,
   public val frustumOffset: EdgeInsets? = null,
   /**
    * Whether the camera's center stands on the terrain, in place of the center altitude it's given,
@@ -8916,10 +8900,6 @@ public data class MapViewportOptions(
   @PublishedApi
   internal fun withConstrainMode(constrainMode: ConstrainMode): MapViewportOptions =
     copy(constrainMode = constrainMode)
-
-  @PublishedApi
-  internal fun withViewportMode(viewportMode: ViewportMode): MapViewportOptions =
-    copy(viewportMode = viewportMode)
 
   @PublishedApi
   internal fun withFrustumOffset(frustumOffset: EdgeInsets): MapViewportOptions =

@@ -321,7 +321,6 @@ Pointer<raw.mln_map_viewport> _writeMapViewport(
   final result = into ?? arena<raw.mln_map_viewport>();
   result.ref.north_orientation = value.northOrientation.rawValue;
   result.ref.constrain_mode = value.constrainMode.rawValue;
-  result.ref.viewport_mode = value.viewportMode.rawValue;
   result.ref.frustum_offset = _writeEdgeInsets(value.frustumOffset, arena).ref;
   result.ref.center_clamped_to_ground = value.centerClampedToGround;
   result.ref.globe_free_bearing = value.globeFreeBearing;
@@ -331,7 +330,6 @@ Pointer<raw.mln_map_viewport> _writeMapViewport(
 MapViewport _readMapViewport(raw.mln_map_viewport source) => MapViewport(
   northOrientation: NorthOrientation.fromRawValue(source.north_orientation),
   constrainMode: ConstrainMode.fromRawValue(source.constrain_mode),
-  viewportMode: ViewportMode.fromRawValue(source.viewport_mode),
   frustumOffset: _readEdgeInsets(source.frustum_offset),
   centerClampedToGround: source.center_clamped_to_ground,
   globeFreeBearing: source.globe_free_bearing,
@@ -2140,6 +2138,10 @@ Pointer<raw.mln_camera_fit_options> _writeCameraFitOptions(
 }) {
   final result = into ?? arena<raw.mln_camera_fit_options>();
   result.ref.size = sizeOf<raw.mln_camera_fit_options>();
+  if (value.margin != null) {
+    result.ref.fields |= raw.MLN_CAMERA_FIT_OPTION_MARGIN;
+    result.ref.margin = _writeEdgeInsets(value.margin!, arena).ref;
+  }
   if (value.padding != null) {
     result.ref.fields |= raw.MLN_CAMERA_FIT_OPTION_PADDING;
     result.ref.padding = _writeEdgeInsets(value.padding!, arena).ref;
@@ -2151,6 +2153,10 @@ Pointer<raw.mln_camera_fit_options> _writeCameraFitOptions(
   if (value.pitch != null) {
     result.ref.fields |= raw.MLN_CAMERA_FIT_OPTION_PITCH;
     result.ref.pitch = value.pitch!;
+  }
+  if (value.maxZoom != null) {
+    result.ref.fields |= raw.MLN_CAMERA_FIT_OPTION_MAX_ZOOM;
+    result.ref.max_zoom = value.maxZoom!;
   }
   return result;
 }
@@ -2666,10 +2672,6 @@ Pointer<raw.mln_map_viewport_options> _writeMapViewportOptions(
   if (value.constrainMode != null) {
     result.ref.fields |= raw.MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE;
     result.ref.constrain_mode = value.constrainMode!.rawValue;
-  }
-  if (value.viewportMode != null) {
-    result.ref.fields |= raw.MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE;
-    result.ref.viewport_mode = value.viewportMode!.rawValue;
   }
   if (value.frustumOffset != null) {
     result.ref.fields |= raw.MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET;
@@ -3989,8 +3991,16 @@ void setLogCallback(LogHandler handler) {
 /// Computes the size in pixels of a target with a logical size and scale
 /// factor.
 ///
+/// This is the size at which the library draws a surface or exported target
+/// of `extent`. A dimension is zero for a target too small to cover a pixel,
+/// which the library draws no frames into.
+///
 /// See `mln_logical_extent_physical_size` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+///
+/// Errors:
+///
+/// - `Status.invalidArgument` when the scaled size doesn't fit in `uint32_t`.
 (int, int) logicalExtentPhysicalSize(LogicalExtent extent) =>
     withNativeArena((arena) {
       ensureAbiVersion();
@@ -5967,16 +5977,15 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Computes a camera that fits a GeoJSON geometry in the map's view.
   ///
   /// `geometry` is a GeoJSON geometry object with at least one coordinate, not
-  /// a feature. The camera keeps the map's bearing and pitch unless
-  /// `fitOptions` sets them, and its zoom stays within the map's zoom limits.
+  /// a feature. The camera is as `MapHandle.cameraForLatLngBounds()` describes.
   ///
   /// See `mln_map_camera_for_geometry` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `fitOptions` leaves no room
-  ///   for the area.
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
+  ///   the area.
   Future<CameraOptions> cameraForGeometry(
     Object? geometry, {
     CameraFitOptions? fitOptions,
@@ -5993,16 +6002,17 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
 
   /// Computes a camera that fits `bounds` in the map's view.
   ///
-  /// The camera keeps the map's bearing and pitch unless `fitOptions` sets
-  /// them, and its zoom stays within the map's zoom limits.
+  /// The camera sets the center, zoom, padding, bearing, and pitch, so moving
+  /// to it shows the view that it fits. Its zoom stays within the map's zoom
+  /// limits.
   ///
   /// See `mln_map_camera_for_lat_lng_bounds` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `fitOptions` leaves no room
-  ///   for the area.
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
+  ///   the area.
   Future<CameraOptions> cameraForLatLngBounds(
     LatLngBounds bounds, {
     CameraFitOptions? fitOptions,
@@ -6019,17 +6029,16 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
 
   /// Computes a camera that fits `coordinates` in the map's view.
   ///
-  /// `coordinates` must not be empty. The camera keeps the map's bearing and
-  /// pitch unless `fitOptions` sets them, and its zoom stays within the map's
-  /// zoom limits.
+  /// `coordinates` must not be empty. The camera is as
+  /// `MapHandle.cameraForLatLngBounds()` describes.
   ///
   /// See `mln_map_camera_for_lat_lngs` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `fitOptions` leaves no room
-  ///   for the area.
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
+  ///   the area.
   Future<CameraOptions> cameraForLatLngs(
     List<LatLng> coordinates, {
     CameraFitOptions? fitOptions,
@@ -6128,7 +6137,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `update` leaves no room for
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
   ///   the area. The camera doesn't move.
   Future<CommandCompletion> fitCameraToGeometry(
     Object? geometry,
@@ -6158,7 +6167,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `update` leaves no room for
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
   ///   the area. The camera doesn't move.
   Future<CommandCompletion> fitCameraToLatLngBounds(
     LatLngBounds bounds,
@@ -6189,7 +6198,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding in `update` leaves no room for
+  /// - `Status.invalidArgument` when the padding and margin leave no room for
   ///   the area. The camera doesn't move.
   Future<CommandCompletion> fitCameraToLatLngs(
     List<LatLng> coordinates,
@@ -6647,6 +6656,10 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// the map's current view. Over terrain, coordinates convert on the ground
   /// that the map drew. The projection doesn't follow the map, so create a new
   /// one after the map's view or terrain changes.
+  ///
+  /// When the map's style projection is a registered one, such as `identity`,
+  /// coordinates convert in it for any `view`, even one from before the style
+  /// projection changed: a view doesn't record a registered projection.
   ///
   /// See `mln_map_projection_create` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -7690,6 +7703,14 @@ final class MapProjectionHandle implements Finalizable {
   /// projection's zoom.
   ///
   /// The result ignores the camera's pitch.
+  ///
+  /// When the map's style projection is a registered one, such as `identity`, a
+  /// pixel can cover more meters in one direction than in another. The result
+  /// is then the meters that a pixel covers from left to right on the screen,
+  /// at `latitude` on the longitude of the camera's center, as MapLibre GL JS's
+  /// \[geolocate
+  /// control\](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
+  /// measures them.
   ///
   /// See `mln_map_projection_meters_per_pixel_at_latitude` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).

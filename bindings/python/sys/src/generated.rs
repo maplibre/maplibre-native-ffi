@@ -41,9 +41,11 @@ pub const MLN_CAMERA_DELTA_BEARING: mln_camera_delta_field = 4;
 pub const MLN_CAMERA_DELTA_PITCH: mln_camera_delta_field = 8;
 pub const MLN_CAMERA_DELTA_ANCHOR: mln_camera_delta_field = 16;
 pub type mln_camera_fit_option_field = u32;
-pub const MLN_CAMERA_FIT_OPTION_PADDING: mln_camera_fit_option_field = 1;
-pub const MLN_CAMERA_FIT_OPTION_BEARING: mln_camera_fit_option_field = 2;
-pub const MLN_CAMERA_FIT_OPTION_PITCH: mln_camera_fit_option_field = 4;
+pub const MLN_CAMERA_FIT_OPTION_MARGIN: mln_camera_fit_option_field = 1;
+pub const MLN_CAMERA_FIT_OPTION_PADDING: mln_camera_fit_option_field = 2;
+pub const MLN_CAMERA_FIT_OPTION_BEARING: mln_camera_fit_option_field = 4;
+pub const MLN_CAMERA_FIT_OPTION_PITCH: mln_camera_fit_option_field = 8;
+pub const MLN_CAMERA_FIT_OPTION_MAX_ZOOM: mln_camera_fit_option_field = 16;
 pub type mln_camera_option_field = u32;
 pub const MLN_CAMERA_OPTION_CENTER: mln_camera_option_field = 1;
 pub const MLN_CAMERA_OPTION_ZOOM: mln_camera_option_field = 2;
@@ -243,10 +245,9 @@ pub const MLN_MAP_TILE_OPTION_LOD_MODE: mln_map_tile_option_field = 32;
 pub type mln_map_viewport_option_field = u32;
 pub const MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION: mln_map_viewport_option_field = 1;
 pub const MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE: mln_map_viewport_option_field = 2;
-pub const MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE: mln_map_viewport_option_field = 4;
-pub const MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET: mln_map_viewport_option_field = 8;
-pub const MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND: mln_map_viewport_option_field = 16;
-pub const MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING: mln_map_viewport_option_field = 32;
+pub const MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET: mln_map_viewport_option_field = 4;
+pub const MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND: mln_map_viewport_option_field = 8;
+pub const MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING: mln_map_viewport_option_field = 16;
 pub type mln_momentum_decay_field = u32;
 pub const MLN_MOMENTUM_DECAY_MODEL: mln_momentum_decay_field = 1;
 pub const MLN_MOMENTUM_DECAY_HALF_LIFE_MS: mln_momentum_decay_field = 2;
@@ -620,9 +621,6 @@ pub const MLN_TILE_OPERATION_CANCELLED: mln_tile_operation = 7;
 pub const MLN_TILE_OPERATION_NULL: mln_tile_operation = 8;
 pub type mln_url_match_flag = u32;
 pub const MLN_URL_MATCH_GLOB: mln_url_match_flag = 1;
-pub type mln_viewport_mode = u32;
-pub const MLN_VIEWPORT_MODE_DEFAULT: mln_viewport_mode = 0;
-pub const MLN_VIEWPORT_MODE_FLIPPED_Y: mln_viewport_mode = 1;
 pub type mln_vulkan_image_owner = u32;
 pub const MLN_VULKAN_IMAGE_OWNER_GRAPHICS_QUEUE: mln_vulkan_image_owner = 0;
 pub const MLN_VULKAN_IMAGE_OWNER_EXTERNAL: mln_vulkan_image_owner = 1;
@@ -711,9 +709,11 @@ pub struct mln_camera_delta {
 pub struct mln_camera_fit_options {
     pub size: u32,
     pub fields: mln_camera_fit_option_fields,
+    pub margin: mln_edge_insets,
     pub padding: mln_edge_insets,
     pub bearing: f64,
     pub pitch: f64,
+    pub max_zoom: f64,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1453,7 +1453,6 @@ pub struct mln_map_view {
 pub struct mln_map_viewport {
     pub north_orientation: mln_north_orientation,
     pub constrain_mode: mln_constrain_mode,
-    pub viewport_mode: mln_viewport_mode,
     pub frustum_offset: mln_edge_insets,
     pub center_clamped_to_ground: bool,
     pub globe_free_bearing: bool,
@@ -1465,7 +1464,6 @@ pub struct mln_map_viewport_options {
     pub fields: mln_map_viewport_option_fields,
     pub north_orientation: mln_north_orientation,
     pub constrain_mode: mln_constrain_mode,
-    pub viewport_mode: mln_viewport_mode,
     pub frustum_offset: mln_edge_insets,
     pub center_clamped_to_ground: bool,
     pub globe_free_bearing: bool,

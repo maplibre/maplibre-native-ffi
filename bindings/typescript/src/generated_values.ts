@@ -309,31 +309,47 @@ export interface CameraDelta {
 /**
  * Options for finding the camera that fits an area.
  *
+ * The area fits inside the view inset by the camera's padding and by `margin`.
+ * Together, the left and right insets must add up to less than the map's width,
+ * and the top and bottom to less than its height.
+ *
  * See `mln_camera_fit_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 export interface CameraFitOptions {
   /**
-   * Space to leave between the area and each edge of the map. The left and
-   * right insets must add up to less than the map's width, and the top and
-   * bottom to less than its height.
+   * Space to leave between the area and each edge of the padded view, 0 by
+   * default. An uneven margin moves the area off the camera's center.
+   */
+  margin?: EdgeInsets;
+  /**
+   * The camera's padding. Without it, the camera keeps the padding that the
+   * map's camera animations head for, or else the map's padding.
    */
   padding?: EdgeInsets;
   /**
-   * The rotation from north, in degrees.
+   * The rotation from north, in degrees. Without it, the map's.
    */
   bearing?: number;
   /**
-   * The tilt toward the horizon, in degrees.
+   * The tilt toward the horizon, in degrees. Without it, the map's.
    */
   pitch?: number;
+  /**
+   * The highest zoom that the fit may choose, as for an area too small to fill
+   * the view. Without it, the map's maximum zoom.
+   */
+  maxZoom?: number;
 }
 
 /**
  * A camera change that fits an area, for `MapHandle.fitCameraToLatLngBounds()`
  * and the other fit commands.
  *
- * A jump uses only the end handler of `animation`, as in `CameraUpdate`.
+ * Animations of the padding, bearing, and pitch that `fit` doesn't set keep
+ * running, unless the change's center stops them, as
+ * `CameraTransitionOutcome.replaced` describes. A jump uses only the end
+ * handler of `animation`, as in `CameraUpdate`.
  *
  * See `mln_camera_fit_update` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -1205,6 +1221,12 @@ export interface FramePacingOptions {
  * its south edge. z is the altitude in meters above sea level, at the scale of
  * the heights of the map's 3D layers, and the map draws its ground at 0.
  *
+ * When the frame drew the map in a registered projection, such as `identity`, x
+ * and y are that projection's instead, and the world has no copies: (0, 0) is
+ * the top-left corner of the projection's tile 0/0/0, and (1, 1) its
+ * bottom-right corner. For `identity`, the tile spans -90° to 90° of longitude
+ * and of latitude.
+ *
  * `matrix` takes a world point to the clip coordinates where the frame drew it,
  * with the camera's padding, roll, field of view, and center altitude, and the
  * map's viewport and projection mode. Clip y points up, as the map draws with
@@ -1281,9 +1303,15 @@ export interface FreeCamera {
  */
 export interface FreeCameraOptions {
   /**
-   * The camera's position in Web Mercator units, where the world is 1 wide, (0,
-   * 0) is its northwest corner, and (1, 1) is its southeast corner. `z` is the
-   * altitude in the same units.
+   * The camera's position in the map's world, which is 1 wide: (0, 0) is its
+   * northwest corner and (1, 1) its southeast corner. `z` is the altitude in
+   * the same units.
+   *
+   * On a Mercator map these are Web Mercator units. When the map's style
+   * projection is a registered one, such as `identity`, they are that
+   * projection's, as a frame's world coordinates are: (0, 0) is the top-left
+   * corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and `z` counts
+   * the projection's units as meters.
    */
   position?: Vec3;
   /**
@@ -2413,7 +2441,6 @@ export interface MapView {
 export interface MapViewport {
   northOrientation: NorthOrientation;
   constrainMode: ConstrainMode;
-  viewportMode: ViewportMode;
   frustumOffset: EdgeInsets;
   centerClampedToGround: boolean;
   globeFreeBearing: boolean;
@@ -2428,7 +2455,6 @@ export interface MapViewport {
 export interface MapViewportOptions {
   northOrientation?: NorthOrientation;
   constrainMode?: ConstrainMode;
-  viewportMode?: ViewportMode;
   frustumOffset?: EdgeInsets;
   /**
    * Whether the camera's center stands on the terrain, in place of the center
@@ -5184,24 +5210,6 @@ export interface Vec4 {
   readonly z: number;
   readonly w: number;
 }
-
-/**
- * The vertical direction of the image that the map renders.
- *
- * See `mln_viewport_mode` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export const ViewportMode = {
-  default: 0,
-  /**
-   * Renders the image upside down.
-   */
-  flippedY: 1,
-} as const;
-/** One of the ViewportMode values, or a value this binding does not know. */
-export type ViewportMode =
-  | (typeof ViewportMode)[keyof typeof ViewportMode]
-  | (number & {});
 
 /**
  * A Vulkan image of a borrowed ring.

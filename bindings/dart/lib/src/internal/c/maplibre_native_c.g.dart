@@ -238,11 +238,14 @@ final class mln_camera_fit_options extends Struct {
   external int size;
   @Uint32()
   external int fields;
+  external mln_edge_insets margin;
   external mln_edge_insets padding;
   @Double()
   external double bearing;
   @Double()
   external double pitch;
+  @Double()
+  external double max_zoom;
 }
 
 final class mln_camera_fit_update extends Struct {
@@ -1161,8 +1164,6 @@ final class mln_map_viewport extends Struct {
   external int north_orientation;
   @Uint32()
   external int constrain_mode;
-  @Uint32()
-  external int viewport_mode;
   external mln_edge_insets frustum_offset;
   @Bool()
   external bool center_clamped_to_ground;
@@ -1179,8 +1180,6 @@ final class mln_map_viewport_options extends Struct {
   external int north_orientation;
   @Uint32()
   external int constrain_mode;
-  @Uint32()
-  external int viewport_mode;
   external mln_edge_insets frustum_offset;
   @Bool()
   external bool center_clamped_to_ground;
@@ -2476,9 +2475,11 @@ const MLN_CAMERA_DELTA_PITCH = 8;
 const MLN_CAMERA_DELTA_ANCHOR = 16;
 
 // mln_camera_fit_option_field
-const MLN_CAMERA_FIT_OPTION_PADDING = 1;
-const MLN_CAMERA_FIT_OPTION_BEARING = 2;
-const MLN_CAMERA_FIT_OPTION_PITCH = 4;
+const MLN_CAMERA_FIT_OPTION_MARGIN = 1;
+const MLN_CAMERA_FIT_OPTION_PADDING = 2;
+const MLN_CAMERA_FIT_OPTION_BEARING = 4;
+const MLN_CAMERA_FIT_OPTION_PITCH = 8;
+const MLN_CAMERA_FIT_OPTION_MAX_ZOOM = 16;
 
 // mln_camera_option_field
 const MLN_CAMERA_OPTION_CENTER = 1;
@@ -2714,10 +2715,9 @@ const MLN_MAP_TILE_OPTION_LOD_MODE = 32;
 // mln_map_viewport_option_field
 const MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION = 1;
 const MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE = 2;
-const MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE = 4;
-const MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET = 8;
-const MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND = 16;
-const MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING = 32;
+const MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET = 4;
+const MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND = 8;
+const MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING = 16;
 
 // mln_momentum_decay_field
 const MLN_MOMENTUM_DECAY_MODEL = 1;
@@ -3147,10 +3147,6 @@ const MLN_TILE_OPERATION_NULL = 8;
 
 // mln_url_match_flag
 const MLN_URL_MATCH_GLOB = 1;
-
-// mln_viewport_mode
-const MLN_VIEWPORT_MODE_DEFAULT = 0;
-const MLN_VIEWPORT_MODE_FLIPPED_Y = 1;
 
 // mln_vulkan_image_owner
 const MLN_VULKAN_IMAGE_OWNER_GRAPHICS_QUEUE = 0;

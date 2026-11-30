@@ -1477,17 +1477,6 @@ class UrlMatchFlag(IntFlag):
     GLOB = 1
 
 
-class ViewportMode(UnknownIntEnum):
-    """The vertical direction of the image that the map renders.
-
-    See `mln_viewport_mode` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-    """
-
-    DEFAULT = 0
-    FLIPPED_Y = 1
-
-
 class VulkanImageOwner(UnknownIntEnum):
     """The queue family that a borrowed image goes to after each frame.
 
@@ -1792,28 +1781,43 @@ class CameraDelta:
 class CameraFitOptions:
     """Options for finding the camera that fits an area.
 
+    The area fits inside the view inset by the camera's padding and by
+    `margin`. Together, the left and right insets must add up to less than
+    the map's width, and the top and bottom to less than its height.
+
     See `mln_camera_fit_options` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     """
 
+    margin: EdgeInsets | None = None
+    """Space to leave between the area and each edge of the padded view, 0 by
+    default. An uneven margin moves the area off the camera's center.
+    """
+
     padding: EdgeInsets | None = None
-    """Space to leave between the area and each edge of the map. The left and
-    right insets must add up to less than the map's width, and the top and
-    bottom to less than its height.
+    """The camera's padding. Without it, the camera keeps the padding that the
+    map's camera animations head for, or else the map's padding.
     """
 
     bearing: float | None = None
-    """The rotation from north, in degrees."""
+    """The rotation from north, in degrees. Without it, the map's."""
 
     pitch: float | None = None
-    """The tilt toward the horizon, in degrees."""
+    """The tilt toward the horizon, in degrees. Without it, the map's."""
+
+    max_zoom: float | None = None
+    """The highest zoom that the fit may choose, as for an area too small to
+    fill the view. Without it, the map's maximum zoom.
+    """
 
     @classmethod
     def _from_native(cls, raw):
         return cls(
+            margin=_maybe(EdgeInsets._from_native, raw["margin"]),
             padding=_maybe(EdgeInsets._from_native, raw["padding"]),
             bearing=raw["bearing"],
             pitch=raw["pitch"],
+            max_zoom=raw["max_zoom"],
         )
 
 
@@ -1822,7 +1826,10 @@ class CameraFitUpdate:
     """A camera change that fits an area, for
     `MapHandle.fit_camera_to_lat_lng_bounds()` and the other fit commands.
 
-    A jump uses only the end handler of `animation`, as in `CameraUpdate`.
+    Animations of the padding, bearing, and pitch that `fit` doesn't set keep
+    running, unless the change's center stops them, as
+    `CameraTransitionOutcome.REPLACED` describes. A jump uses only the end
+    handler of `animation`, as in `CameraUpdate`.
 
     See `mln_camera_fit_update` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2739,6 +2746,12 @@ class FrameProjection:
     sea level, at the scale of the heights of the map's 3D layers, and the
     map draws its ground at 0.
 
+    When the frame drew the map in a registered projection, such as
+    `identity`, x and y are that projection's instead, and the world has no
+    copies: (0, 0) is the top-left corner of the projection's tile 0/0/0, and
+    (1, 1) its bottom-right corner. For `identity`, the tile spans -90° to
+    90° of longitude and of latitude.
+
     `matrix` takes a world point to the clip coordinates where the frame drew
     it, with the camera's padding, roll, field of view, and center altitude,
     and the map's viewport and projection mode. Clip y points up, as the map
@@ -2838,9 +2851,15 @@ class FreeCameraOptions:
     """
 
     position: Vec3 | None = None
-    """The camera's position in Web Mercator units, where the world is 1 wide,
-    (0, 0) is its northwest corner, and (1, 1) is its southeast corner. `z`
-    is the altitude in the same units.
+    """The camera's position in the map's world, which is 1 wide: (0, 0) is its
+    northwest corner and (1, 1) its southeast corner. `z` is the altitude in
+    the same units.
+
+    On a Mercator map these are Web Mercator units. When the map's style
+    projection is a registered one, such as `identity`, they are that
+    projection's, as a frame's world coordinates are: (0, 0) is the top-left
+    corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and `z`
+    counts the projection's units as meters.
     """
 
     orientation: Quaternion | None = None
@@ -4012,8 +4031,6 @@ class MapViewport:
 
     constrain_mode: ConstrainMode = ConstrainMode.NONE
 
-    viewport_mode: ViewportMode = ViewportMode.DEFAULT
-
     frustum_offset: EdgeInsets = field(default_factory=lambda: EdgeInsets())
 
     center_clamped_to_ground: bool = False
@@ -4025,7 +4042,6 @@ class MapViewport:
         return cls(
             north_orientation=NorthOrientation(raw["north_orientation"]),
             constrain_mode=ConstrainMode(raw["constrain_mode"]),
-            viewport_mode=ViewportMode(raw["viewport_mode"]),
             frustum_offset=EdgeInsets._from_native(raw["frustum_offset"]),
             center_clamped_to_ground=raw["center_clamped_to_ground"],
             globe_free_bearing=raw["globe_free_bearing"],
@@ -4043,8 +4059,6 @@ class MapViewportOptions:
     north_orientation: NorthOrientation | None = None
 
     constrain_mode: ConstrainMode | None = None
-
-    viewport_mode: ViewportMode | None = None
 
     frustum_offset: EdgeInsets | None = None
 
@@ -4064,7 +4078,6 @@ class MapViewportOptions:
         return cls(
             north_orientation=_maybe(NorthOrientation, raw["north_orientation"]),
             constrain_mode=_maybe(ConstrainMode, raw["constrain_mode"]),
-            viewport_mode=_maybe(ViewportMode, raw["viewport_mode"]),
             frustum_offset=_maybe(EdgeInsets._from_native, raw["frustum_offset"]),
             center_clamped_to_ground=raw["center_clamped_to_ground"],
             globe_free_bearing=raw["globe_free_bearing"],

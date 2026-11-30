@@ -396,15 +396,14 @@ private constructor(
    * Computes a camera that fits a GeoJSON geometry in the map's view.
    *
    * `geometry` is a GeoJSON geometry object with at least one coordinate, not a feature. The camera
-   * keeps the map's bearing and pitch unless `fitOptions` sets them, and its zoom stays within the
-   * map's zoom limits.
+   * is as `MapHandle.cameraForLatLngBounds()` describes.
    *
    * See `mln_map_camera_for_geometry` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when the padding in `fitOptions` leaves no room for the area.
+   * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area.
    */
   public fun cameraForGeometry(
     geometry: String,
@@ -425,15 +424,15 @@ private constructor(
   /**
    * Computes a camera that fits `bounds` in the map's view.
    *
-   * The camera keeps the map's bearing and pitch unless `fitOptions` sets them, and its zoom stays
-   * within the map's zoom limits.
+   * The camera sets the center, zoom, padding, bearing, and pitch, so moving to it shows the view
+   * that it fits. Its zoom stays within the map's zoom limits.
    *
    * See `mln_map_camera_for_lat_lng_bounds` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when the padding in `fitOptions` leaves no room for the area.
+   * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area.
    */
   public fun cameraForLatLngBounds(
     bounds: LatLngBounds,
@@ -454,15 +453,15 @@ private constructor(
   /**
    * Computes a camera that fits `coordinates` in the map's view.
    *
-   * `coordinates` must not be empty. The camera keeps the map's bearing and pitch unless
-   * `fitOptions` sets them, and its zoom stays within the map's zoom limits.
+   * `coordinates` must not be empty. The camera is as `MapHandle.cameraForLatLngBounds()`
+   * describes.
    *
    * See `mln_map_camera_for_lat_lngs` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when the padding in `fitOptions` leaves no room for the area.
+   * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area.
    */
   public fun cameraForLatLngs(
     coordinates: List<LatLng>,
@@ -561,8 +560,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when the padding in `update` leaves no room for the area. The
-   *   camera doesn't move.
+   * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area. The camera
+   *   doesn't move.
    */
   public fun fitCameraToGeometry(
     geometry: String,
@@ -592,8 +591,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when the padding in `update` leaves no room for the area. The
-   *   camera doesn't move.
+   * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area. The camera
+   *   doesn't move.
    */
   public fun fitCameraToLatLngBounds(
     bounds: LatLngBounds,
@@ -623,8 +622,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when the padding in `update` leaves no room for the area. The
-   *   camera doesn't move.
+   * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area. The camera
+   *   doesn't move.
    */
   public fun fitCameraToLatLngs(
     coordinates: List<LatLng>,
@@ -749,7 +748,7 @@ private constructor(
    */
   public fun getSnapshot(): MapSnapshot =
     nativeCall(this, binding) {
-      val out = sized(w(440, 440, 400), w(8, 8, 4))
+      val out = sized(w(432, 432, 396), w(8, 8, 4))
       check(C.mln_map_get_snapshot(handle, out, diagnostic))
       readMapSnapshot(out)
     }
@@ -1165,6 +1164,10 @@ private constructor(
    * `view` is the view to convert for, such as a frame result's, or null for the map's current
    * view. Over terrain, coordinates convert on the ground that the map drew. The projection doesn't
    * follow the map, so create a new one after the map's view or terrain changes.
+   *
+   * When the map's style projection is a registered one, such as `identity`, coordinates convert in
+   * it for any `view`, even one from before the style projection changed: a view doesn't record a
+   * registered projection.
    *
    * See `mln_map_projection_create` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).

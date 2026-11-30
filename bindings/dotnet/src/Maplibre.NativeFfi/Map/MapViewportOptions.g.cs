@@ -13,7 +13,6 @@ public sealed record MapViewportOptions
 {
     public NorthOrientation? NorthOrientation { get; init; }
     public ConstrainMode? ConstrainMode { get; init; }
-    public ViewportMode? ViewportMode { get; init; }
     public EdgeInsets? FrustumOffset { get; init; }
 
     /// <summary>

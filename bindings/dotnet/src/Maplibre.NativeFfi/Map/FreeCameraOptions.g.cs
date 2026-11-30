@@ -12,10 +12,17 @@ namespace Maplibre.NativeFfi;
 public sealed record FreeCameraOptions
 {
     /// <summary>
-    /// The camera's position in Web Mercator units, where the world is 1 wide,
-    /// (0, 0) is its northwest corner, and (1, 1) is its southeast corner.
-    /// <c>z</c> is the altitude in the same units.
+    /// The camera's position in the map's world, which is 1 wide: (0, 0) is its
+    /// northwest corner and (1, 1) its southeast corner. <c>z</c> is the
+    /// altitude in the same units.
     /// </summary>
+    /// <remarks>
+    /// On a Mercator map these are Web Mercator units. When the map's style
+    /// projection is a registered one, such as <c>identity</c>, they are that
+    /// projection's, as a frame's world coordinates are: (0, 0) is the top-left
+    /// corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and
+    /// <c>z</c> counts the projection's units as meters.
+    /// </remarks>
     public Vec3? Position { get; init; }
 
     /// <summary>

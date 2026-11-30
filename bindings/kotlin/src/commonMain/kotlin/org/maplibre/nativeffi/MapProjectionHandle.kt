@@ -173,6 +173,13 @@ private constructor(
    *
    * The result ignores the camera's pitch.
    *
+   * When the map's style projection is a registered one, such as `identity`, a pixel can cover more
+   * meters in one direction than in another. The result is then the meters that a pixel covers from
+   * left to right on the screen, at `latitude` on the longitude of the camera's center, as MapLibre
+   * GL JS's &#91;geolocate
+   * control&#93;(https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
+   * measures them.
+   *
    * See `mln_map_projection_meters_per_pixel_at_latitude` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
    */

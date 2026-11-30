@@ -1832,11 +1832,6 @@ napi_value mln_ts_read_map_viewport(
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "viewportMode",
-        mln_ts_number(env, (double)(source->viewport_mode))
-      ))
-    return NULL;
-  if (!mln_ts_set(
         env, result, "frustumOffset",
         mln_ts_read_edge_insets(
           env, &(source->frustum_offset), sizeof(source->frustum_offset)
@@ -4048,6 +4043,15 @@ bool mln_ts_write_camera_fit_options(
   napi_value member;
   char child[256];
   (void)child;
+  if (!mln_ts_member(call, value, "margin", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "margin");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->margin, 0, sizeof out->margin);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_edge_insets(call, member, &out->margin, child))
+      return false;
+    out->fields |= MLN_CAMERA_FIT_OPTION_MARGIN;
+  }
   if (!mln_ts_member(call, value, "padding", &member)) return false;
   mln_ts_path(child, sizeof child, path, "padding");
   if (!mln_ts_is_absent(call, member)) {
@@ -4076,6 +4080,16 @@ bool mln_ts_write_camera_fit_options(
       out->pitch = (double)number;
     }
     out->fields |= MLN_CAMERA_FIT_OPTION_PITCH;
+  }
+  if (!mln_ts_member(call, value, "maxZoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "maxZoom");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->max_zoom = (double)number;
+    }
+    out->fields |= MLN_CAMERA_FIT_OPTION_MAX_ZOOM;
   }
   return true;
 }
@@ -6546,14 +6560,6 @@ bool mln_ts_write_map_viewport(
       return false;
     out->constrain_mode = (mln_constrain_mode)number;
   }
-  if (!mln_ts_member(call, value, "viewportMode", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "viewportMode");
-  {
-    int64_t number = 0;
-    if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-      return false;
-    out->viewport_mode = (mln_viewport_mode)number;
-  }
   if (!mln_ts_member(call, value, "frustumOffset", &member)) return false;
   mln_ts_path(child, sizeof child, path, "frustumOffset");
   memset(&out->frustum_offset, 0, sizeof out->frustum_offset);
@@ -6606,17 +6612,6 @@ bool mln_ts_write_map_viewport_options(
       out->constrain_mode = (mln_constrain_mode)number;
     }
     out->fields |= MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE;
-  }
-  if (!mln_ts_member(call, value, "viewportMode", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "viewportMode");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      int64_t number = 0;
-      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-        return false;
-      out->viewport_mode = (mln_viewport_mode)number;
-    }
-    out->fields |= MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE;
   }
   if (!mln_ts_member(call, value, "frustumOffset", &member)) return false;
   mln_ts_path(child, sizeof child, path, "frustumOffset");

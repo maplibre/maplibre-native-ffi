@@ -106,7 +106,6 @@
 /dotnet/src/Maplibre.NativeFfi/Map/UnitBezier.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Map/Vec3.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Map/Vec4.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/Map/ViewportMode.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Projection/MapProjectionCameraResult.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Projection/MapProjectionHandle.Operations.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Projection/MapProjectionTerrainElevationResult.g.cs linguist-generated=true

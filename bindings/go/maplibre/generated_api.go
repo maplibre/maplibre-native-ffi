@@ -1987,29 +1987,6 @@ func (value URLMatchFlag) String() string {
 	return bindingFlagString(uint64(value), []bindingFlag{{1, "URLMatchFlagGlob"}})
 }
 
-// ViewportMode corresponds to mln_viewport_mode. The vertical direction of the
-// image that the map renders.
-//
-// See mln_viewport_mode in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
-type ViewportMode uint32
-
-const (
-	ViewportModeDefault ViewportMode = ViewportMode(C.MLN_VIEWPORT_MODE_DEFAULT)
-	// Renders the image upside down.
-	ViewportModeFlippedY ViewportMode = ViewportMode(C.MLN_VIEWPORT_MODE_FLIPPED_Y)
-)
-
-func (value ViewportMode) String() string {
-	switch value {
-	case 0:
-		return "ViewportModeDefault"
-	case 1:
-		return "ViewportModeFlippedY"
-	}
-	return fmt.Sprintf("ViewportMode(%d)", value)
-}
-
 // VulkanImageOwner corresponds to mln_vulkan_image_owner. The queue family that
 // a borrowed image goes to after each frame.
 //
@@ -2833,26 +2810,37 @@ func nativeCameraDelta(input CameraDelta, arena *bindingArena) C.mln_camera_delt
 // CameraFitOptions corresponds to mln_camera_fit_options. Options for finding
 // the camera that fits an area.
 //
+// The area fits inside the view inset by the camera's padding and by margin.
+// Together, the left and right insets must add up to less than the map's width,
+// and the top and bottom to less than its height.
+//
 // See mln_camera_fit_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 type CameraFitOptions struct {
-	// Space to leave between the area and each edge of the map. The left and right
-	// insets must add up to less than the map's width, and the top and bottom to
-	// less than its height.
+	// Space to leave between the area and each edge of the padded view, 0 by
+	// default. An uneven margin moves the area off the camera's center.
+	Margin *EdgeInsets
+	// The camera's padding. Without it, the camera keeps the padding that the map's
+	// camera animations head for, or else the map's padding.
 	Padding *EdgeInsets
-	// The rotation from north, in degrees.
+	// The rotation from north, in degrees. Without it, the map's.
 	Bearing *float64
-	// The tilt toward the horizon, in degrees.
+	// The tilt toward the horizon, in degrees. Without it, the map's.
 	Pitch *float64
+	// The highest zoom that the fit may choose, as for an area too small to fill
+	// the view. Without it, the map's maximum zoom.
+	MaxZoom *float64
 }
 
 func nativeCameraFitOptions(input CameraFitOptions, arena *bindingArena) C.mln_camera_fit_options {
 	raw := C.mln_camera_fit_options{}
 	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
 	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_MARGIN, &raw.margin, input.Margin, arena, nativeEdgeInsets)
 	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_PADDING, &raw.padding, input.Padding, arena, nativeEdgeInsets)
 	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_BEARING, &raw.bearing, input.Bearing, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_PITCH, &raw.pitch, input.Pitch, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_MAX_ZOOM, &raw.max_zoom, input.MaxZoom, arena, bindingNumber[float64, C.double])
 	return raw
 }
 
@@ -2860,7 +2848,10 @@ func nativeCameraFitOptions(input CameraFitOptions, arena *bindingArena) C.mln_c
 // fits an area, for MapHandle.FitCameraToLatLngBounds() and the other fit
 // commands.
 //
-// A jump uses only the end handler of animation, as in CameraUpdate.
+// Animations of the padding, bearing, and pitch that fit doesn't set keep
+// running, unless the change's center stops them, as
+// CameraTransitionOutcomeReplaced describes. A jump uses only the end handler
+// of animation, as in CameraUpdate.
 //
 // See mln_camera_fit_update in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
@@ -3909,6 +3900,12 @@ func nativeFramePacingOptions(input FramePacingOptions, arena *bindingArena) C.m
 // its south edge. z is the altitude in meters above sea level, at the scale of
 // the heights of the map's 3D layers, and the map draws its ground at 0.
 //
+// When the frame drew the map in a registered projection, such as identity, x
+// and y are that projection's instead, and the world has no copies: (0, 0) is
+// the top-left corner of the projection's tile 0/0/0, and (1, 1) its
+// bottom-right corner. For identity, the tile spans -90° to 90° of longitude
+// and of latitude.
+//
 // matrix takes a world point to the clip coordinates where the frame drew it,
 // with the camera's padding, roll, field of view, and center altitude, and the
 // map's viewport and projection mode. Clip y points up, as the map draws with
@@ -3990,9 +3987,15 @@ func copyFreeCamera(raw C.mln_free_camera) FreeCamera {
 // See mln_free_camera_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 type FreeCameraOptions struct {
-	// The camera's position in Web Mercator units, where the world is 1 wide, (0,
-	// 0) is its northwest corner, and (1, 1) is its southeast corner. z is the
-	// altitude in the same units.
+	// The camera's position in the map's world, which is 1 wide: (0, 0) is its
+	// northwest corner and (1, 1) its southeast corner. z is the altitude in the
+	// same units.
+	//
+	// On a Mercator map these are Web Mercator units. When the map's style
+	// projection is a registered one, such as identity, they are that projection's,
+	// as a frame's world coordinates are: (0, 0) is the top-left corner of its tile
+	// 0/0/0, (1, 1) is its bottom-right corner, and z counts the projection's units
+	// as meters.
 	Position *Vec3
 	// The camera's rotation from looking straight down with north at the top of the
 	// screen.
@@ -5124,7 +5127,6 @@ func nativeMapView(input MapView, arena *bindingArena) C.mln_map_view {
 type MapViewport struct {
 	NorthOrientation      NorthOrientation
 	ConstrainMode         ConstrainMode
-	ViewportMode          ViewportMode
 	FrustumOffset         EdgeInsets
 	CenterClampedToGround bool
 	GlobeFreeBearing      bool
@@ -5134,7 +5136,6 @@ func copyMapViewport(raw C.mln_map_viewport) MapViewport {
 	var result MapViewport
 	result.NorthOrientation = NorthOrientation(raw.north_orientation)
 	result.ConstrainMode = ConstrainMode(raw.constrain_mode)
-	result.ViewportMode = ViewportMode(raw.viewport_mode)
 	result.FrustumOffset = copyEdgeInsets(raw.frustum_offset)
 	result.CenterClampedToGround = bool(raw.center_clamped_to_ground)
 	result.GlobeFreeBearing = bool(raw.globe_free_bearing)
@@ -5145,7 +5146,6 @@ func nativeMapViewport(input MapViewport, arena *bindingArena) C.mln_map_viewpor
 	raw := C.mln_map_viewport{}
 	raw.north_orientation = C.mln_north_orientation(input.NorthOrientation)
 	raw.constrain_mode = C.mln_constrain_mode(input.ConstrainMode)
-	raw.viewport_mode = C.mln_viewport_mode(input.ViewportMode)
 	raw.frustum_offset = nativeEdgeInsets(input.FrustumOffset, arena)
 	raw.center_clamped_to_ground = C.bool(input.CenterClampedToGround)
 	raw.globe_free_bearing = C.bool(input.GlobeFreeBearing)
@@ -5160,7 +5160,6 @@ func nativeMapViewport(input MapViewport, arena *bindingArena) C.mln_map_viewpor
 type MapViewportOptions struct {
 	NorthOrientation *NorthOrientation
 	ConstrainMode    *ConstrainMode
-	ViewportMode     *ViewportMode
 	FrustumOffset    *EdgeInsets
 	// Whether the camera's center stands on the terrain, in place of the center
 	// altitude it's given, the style's included. On by default.
@@ -5176,7 +5175,6 @@ func nativeMapViewportOptions(input MapViewportOptions, arena *bindingArena) C.m
 	raw.fields = 0
 	bindingMasked(&raw.fields, C.MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION, &raw.north_orientation, input.NorthOrientation, arena, bindingNumber[NorthOrientation, C.mln_north_orientation])
 	bindingMasked(&raw.fields, C.MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE, &raw.constrain_mode, input.ConstrainMode, arena, bindingNumber[ConstrainMode, C.mln_constrain_mode])
-	bindingMasked(&raw.fields, C.MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE, &raw.viewport_mode, input.ViewportMode, arena, bindingNumber[ViewportMode, C.mln_viewport_mode])
 	bindingMasked(&raw.fields, C.MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET, &raw.frustum_offset, input.FrustumOffset, arena, nativeEdgeInsets)
 	bindingMasked(&raw.fields, C.MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND, &raw.center_clamped_to_ground, input.CenterClampedToGround, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING, &raw.globe_free_bearing, input.GlobeFreeBearing, arena, bindingBool[bool, C.bool])
@@ -9531,8 +9529,15 @@ func SetLogCallback(handler LogHandler) error {
 // LogicalExtentPhysicalSize computes the size in pixels of a target with a
 // logical size and scale factor.
 //
+// This is the size at which the library draws a surface or exported target of
+// extent. A dimension is zero for a target too small to cover a pixel, which
+// the library draws no frames into.
+//
 // See mln_logical_extent_physical_size in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
+//
+// Errors:
+//   - StatusInvalidArgument when the scaled size doesn't fit in uint32_t.
 func LogicalExtentPhysicalSize(extent LogicalExtent) (width uint32, height uint32, err error) {
 	var outWidth C.uint32_t
 	var outHeight C.uint32_t
@@ -9771,15 +9776,14 @@ func (receiver *MapHandle) BeginCommandGroup() (*Future[CommandCompletion], erro
 // view.
 //
 // geometry is a GeoJSON geometry object with at least one coordinate, not a
-// feature. The camera keeps the map's bearing and pitch unless fitOptions sets
-// them, and its zoom stays within the map's zoom limits.
+// feature. The camera is as MapHandle.CameraForLatLngBounds() describes.
 //
 // See mln_map_camera_for_geometry in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when the padding in fitOptions leaves no room for
-//     the area.
+//   - StatusInvalidArgument when the padding and margin leave no room for the
+//     area.
 func (receiver *MapHandle) CameraForGeometry(geometry string, fitOptions *CameraFitOptions) (*Future[CameraOptions], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_camera_for_geometry(C.mln_map(raw), bindingView(geometry, arena), bindingStoreOptional(fitOptions, arena, nativeCameraFitOptions), completion, diagnostic))
@@ -9788,15 +9792,15 @@ func (receiver *MapHandle) CameraForGeometry(geometry string, fitOptions *Camera
 
 // CameraForLatLngBounds computes a camera that fits bounds in the map's view.
 //
-// The camera keeps the map's bearing and pitch unless fitOptions sets them, and
-// its zoom stays within the map's zoom limits.
+// The camera sets the center, zoom, padding, bearing, and pitch, so moving to
+// it shows the view that it fits. Its zoom stays within the map's zoom limits.
 //
 // See mln_map_camera_for_lat_lng_bounds in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when the padding in fitOptions leaves no room for
-//     the area.
+//   - StatusInvalidArgument when the padding and margin leave no room for the
+//     area.
 func (receiver *MapHandle) CameraForLatLngBounds(bounds LatLngBounds, fitOptions *CameraFitOptions) (*Future[CameraOptions], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_camera_for_lat_lng_bounds(C.mln_map(raw), nativeLatLngBounds(bounds, arena), bindingStoreOptional(fitOptions, arena, nativeCameraFitOptions), completion, diagnostic))
@@ -9805,15 +9809,15 @@ func (receiver *MapHandle) CameraForLatLngBounds(bounds LatLngBounds, fitOptions
 
 // CameraForLatLngs computes a camera that fits coordinates in the map's view.
 //
-// coordinates must not be empty. The camera keeps the map's bearing and pitch
-// unless fitOptions sets them, and its zoom stays within the map's zoom limits.
+// coordinates must not be empty. The camera is as
+// MapHandle.CameraForLatLngBounds() describes.
 //
 // See mln_map_camera_for_lat_lngs in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when the padding in fitOptions leaves no room for
-//     the area.
+//   - StatusInvalidArgument when the padding and margin leave no room for the
+//     area.
 func (receiver *MapHandle) CameraForLatLngs(coordinates []LatLng, fitOptions *CameraFitOptions) (*Future[CameraOptions], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_camera_for_lat_lngs(C.mln_map(raw), bindingArray(coordinates, arena, nativeLatLng), bindingCount[C.size_t](len(coordinates)), bindingStoreOptional(fitOptions, arena, nativeCameraFitOptions), completion, diagnostic))
@@ -9879,7 +9883,7 @@ func (receiver *MapHandle) EndCommandGroup() (*Future[CommandCompletion], error)
 // https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when the padding in update leaves no room for the
+//   - StatusInvalidArgument when the padding and margin leave no room for the
 //     area. The camera doesn't move.
 func (receiver *MapHandle) FitCameraToGeometry(geometry string, update CameraFitUpdate) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -9898,7 +9902,7 @@ func (receiver *MapHandle) FitCameraToGeometry(geometry string, update CameraFit
 // https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when the padding in update leaves no room for the
+//   - StatusInvalidArgument when the padding and margin leave no room for the
 //     area. The camera doesn't move.
 func (receiver *MapHandle) FitCameraToLatLngBounds(bounds LatLngBounds, update CameraFitUpdate) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -9918,7 +9922,7 @@ func (receiver *MapHandle) FitCameraToLatLngBounds(bounds LatLngBounds, update C
 // https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when the padding in update leaves no room for the
+//   - StatusInvalidArgument when the padding and margin leave no room for the
 //     area. The camera doesn't move.
 func (receiver *MapHandle) FitCameraToLatLngs(coordinates []LatLng, update CameraFitUpdate) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10262,6 +10266,10 @@ func (receiver *MapHandle) MoveStyleLayer(layerID string, beforeLayerID string) 
 // map drew. The projection doesn't follow the map, so create a new one after
 // the map's view or terrain changes.
 //
+// When the map's style projection is a registered one, such as identity,
+// coordinates convert in it for any view, even one from before the style
+// projection changed: a view doesn't record a registered projection.
+//
 // See mln_map_projection_create in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html
 //
@@ -10402,6 +10410,14 @@ func (receiver *MapProjectionHandle) LatLngsForPixelsUnwrapped(points []ScreenPo
 // latitude, at the projection's zoom.
 //
 // The result ignores the camera's pitch.
+//
+// When the map's style projection is a registered one, such as identity, a
+// pixel can cover more meters in one direction than in another. The result is
+// then the meters that a pixel covers from left to right on the screen, at
+// latitude on the longitude of the camera's center, as MapLibre GL JS's
+// [geolocate
+// control](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
+// measures them.
 //
 // See mln_map_projection_meters_per_pixel_at_latitude in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html

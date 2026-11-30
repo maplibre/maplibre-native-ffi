@@ -12,8 +12,16 @@ public static unsafe partial class MaplibreNative
     /// factor.
     /// </summary>
     /// <remarks>
-    /// See <c>mln_logical_extent_physical_size</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
+    /// <para>This is the size at which the library draws a surface or exported
+    /// target of <c>extent</c>. A dimension is zero for a target too small to
+    /// cover a pixel, which the library draws no frames into.</para>
+    /// <para>See <c>mln_logical_extent_physical_size</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when the scaled size
+    /// doesn't fit in <c>uint32_t</c>.</description></item>
+    /// </list>
     /// </remarks>
     public static (uint Width, uint Height) LogicalExtentPhysicalSize(LogicalExtent extent)
     {

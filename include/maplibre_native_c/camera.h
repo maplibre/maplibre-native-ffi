@@ -117,12 +117,12 @@ MLN_API mln_status mln_map_get_camera(
 /**
  * Computes a camera that fits `bounds` in the map's view.
  *
- * The camera keeps the map's bearing and pitch unless `fit_options` sets them,
- * and its zoom stays within the map's zoom limits.
+ * The camera sets the center, zoom, padding, bearing, and pitch, so moving to
+ * it shows the view that it fits. Its zoom stays within the map's zoom limits.
  *
  * Completes with:
- * - MLN_STATUS_INVALID_ARGUMENT when the padding in `fit_options` leaves no
- *   room for the area.
+ * - MLN_STATUS_INVALID_ARGUMENT when the padding and margin leave no room for
+ *   the area.
  */
 MLN_BINDING("execution=query;result=mln_camera_options")
 MLN_API mln_status mln_map_camera_for_lat_lng_bounds(
@@ -134,13 +134,12 @@ MLN_API mln_status mln_map_camera_for_lat_lng_bounds(
 /**
  * Computes a camera that fits `coordinates` in the map's view.
  *
- * `coordinates` must not be empty. The camera keeps the map's bearing and pitch
- * unless `fit_options` sets them, and its zoom stays within the map's zoom
- * limits.
+ * `coordinates` must not be empty. The camera is as
+ * mln_map_camera_for_lat_lng_bounds() describes.
  *
  * Completes with:
- * - MLN_STATUS_INVALID_ARGUMENT when the padding in `fit_options` leaves no
- *   room for the area.
+ * - MLN_STATUS_INVALID_ARGUMENT when the padding and margin leave no room for
+ *   the area.
  */
 MLN_BINDING("execution=query;result=mln_camera_options")
 MLN_API mln_status mln_map_camera_for_lat_lngs(
@@ -155,12 +154,11 @@ MLN_API mln_status mln_map_camera_for_lat_lngs(
  * Computes a camera that fits a GeoJSON geometry in the map's view.
  *
  * `geometry` is a GeoJSON geometry object with at least one coordinate, not a
- * feature. The camera keeps the map's bearing and pitch unless `fit_options`
- * sets them, and its zoom stays within the map's zoom limits.
+ * feature. The camera is as mln_map_camera_for_lat_lng_bounds() describes.
  *
  * Completes with:
- * - MLN_STATUS_INVALID_ARGUMENT when the padding in `fit_options` leaves no
- *   room for the area.
+ * - MLN_STATUS_INVALID_ARGUMENT when the padding and margin leave no room for
+ *   the area.
  */
 MLN_BINDING("execution=query;result=mln_camera_options")
 MLN_API mln_status mln_map_camera_for_geometry(
@@ -200,7 +198,7 @@ MLN_API mln_status mln_camera_for_tile(
  * map applies the change, before an animation ends.
  *
  * Completes with:
- * - MLN_STATUS_INVALID_ARGUMENT when the padding in `update` leaves no room for
+ * - MLN_STATUS_INVALID_ARGUMENT when the padding and margin leave no room for
  *   the area. The camera doesn't move.
  */
 MLN_BINDING("execution=command")
@@ -219,7 +217,7 @@ MLN_API mln_status mln_map_fit_camera_to_lat_lng_bounds(
  * animation ends.
  *
  * Completes with:
- * - MLN_STATUS_INVALID_ARGUMENT when the padding in `update` leaves no room for
+ * - MLN_STATUS_INVALID_ARGUMENT when the padding and margin leave no room for
  *   the area. The camera doesn't move.
  */
 MLN_BINDING("execution=command")
@@ -240,7 +238,7 @@ MLN_API mln_status mln_map_fit_camera_to_lat_lngs(
  * map applies the change, before an animation ends.
  *
  * Completes with:
- * - MLN_STATUS_INVALID_ARGUMENT when the padding in `update` leaves no room for
+ * - MLN_STATUS_INVALID_ARGUMENT when the padding and margin leave no room for
  *   the area. The camera doesn't move.
  */
 MLN_BINDING("execution=command")

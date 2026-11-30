@@ -842,49 +842,47 @@ pub const Map = struct {
     /// Computes a camera that fits a GeoJSON geometry in the map's view.
     ///
     /// `geometry` is a GeoJSON geometry object with at least one coordinate, not a
-    /// feature. The camera keeps the map's bearing and pitch unless `fit_options`
-    /// sets them, and its zoom stays within the map's zoom limits.
+    /// feature. The camera is as `Map.cameraForLatLngBounds()` describes.
     ///
     /// See `mln_map_camera_for_geometry` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when the padding in `fit_options` leaves no room
-    ///   for the area.
+    /// - `error.InvalidArgument` when the padding and margin leave no room for the
+    ///   area.
     pub fn cameraForGeometry(self: Map, geometry: []const u8, fit_options: ?CameraFitOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(CameraOptions) {
         return call.submit("mln_map_camera_for_geometry", .handle, self, call.value(CameraOptions, c.mln_camera_options), null, diagnostic, .{ geometry, fit_options });
     }
 
     /// Computes a camera that fits `bounds` in the map's view.
     ///
-    /// The camera keeps the map's bearing and pitch unless `fit_options` sets them,
-    /// and its zoom stays within the map's zoom limits.
+    /// The camera sets the center, zoom, padding, bearing, and pitch, so moving to
+    /// it shows the view that it fits. Its zoom stays within the map's zoom limits.
     ///
     /// See `mln_map_camera_for_lat_lng_bounds` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when the padding in `fit_options` leaves no room
-    ///   for the area.
+    /// - `error.InvalidArgument` when the padding and margin leave no room for the
+    ///   area.
     pub fn cameraForLatLngBounds(self: Map, bounds: LatLngBounds, fit_options: ?CameraFitOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(CameraOptions) {
         return call.submit("mln_map_camera_for_lat_lng_bounds", .handle, self, call.value(CameraOptions, c.mln_camera_options), null, diagnostic, .{ bounds, fit_options });
     }
 
     /// Computes a camera that fits `coordinates` in the map's view.
     ///
-    /// `coordinates` must not be empty. The camera keeps the map's bearing and
-    /// pitch unless `fit_options` sets them, and its zoom stays within the map's
-    /// zoom limits.
+    /// `coordinates` must not be empty. The camera is as
+    /// `Map.cameraForLatLngBounds()` describes.
     ///
     /// See `mln_map_camera_for_lat_lngs` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when the padding in `fit_options` leaves no room
-    ///   for the area.
+    /// - `error.InvalidArgument` when the padding and margin leave no room for the
+    ///   area.
     pub fn cameraForLatLngs(self: Map, allocator: std.mem.Allocator, coordinates: []const LatLng, fit_options: ?CameraFitOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(CameraOptions) {
         return call.submit("mln_map_camera_for_lat_lngs", .handle, self, call.value(CameraOptions, c.mln_camera_options), allocator, diagnostic, .{ coordinates, coordinates.len, fit_options });
     }
@@ -954,8 +952,8 @@ pub const Map = struct {
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when the padding in `update` leaves no room for
-    ///   the area. The camera doesn't move.
+    /// - `error.InvalidArgument` when the padding and margin leave no room for the
+    ///   area. The camera doesn't move.
     pub fn fitCameraToGeometry(self: Map, geometry: []const u8, update: CameraFitUpdate, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_fit_camera_to_geometry", .handle, self, call.command, null, diagnostic, .{ geometry, update });
     }
@@ -972,8 +970,8 @@ pub const Map = struct {
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when the padding in `update` leaves no room for
-    ///   the area. The camera doesn't move.
+    /// - `error.InvalidArgument` when the padding and margin leave no room for the
+    ///   area. The camera doesn't move.
     pub fn fitCameraToLatLngBounds(self: Map, bounds: LatLngBounds, update: CameraFitUpdate, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_fit_camera_to_lat_lng_bounds", .handle, self, call.command, null, diagnostic, .{ bounds, update });
     }
@@ -991,8 +989,8 @@ pub const Map = struct {
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when the padding in `update` leaves no room for
-    ///   the area. The camera doesn't move.
+    /// - `error.InvalidArgument` when the padding and margin leave no room for the
+    ///   area. The camera doesn't move.
     pub fn fitCameraToLatLngs(self: Map, allocator: std.mem.Allocator, coordinates: []const LatLng, update: CameraFitUpdate, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_fit_camera_to_lat_lngs", .handle, self, call.command, allocator, diagnostic, .{ coordinates, coordinates.len, update });
     }
@@ -1290,6 +1288,10 @@ pub const Map = struct {
     /// map's current view. Over terrain, coordinates convert on the ground that the
     /// map drew. The projection doesn't follow the map, so create a new one after
     /// the map's view or terrain changes.
+    ///
+    /// When the map's style projection is a registered one, such as `identity`,
+    /// coordinates convert in it for any `view`, even one from before the style
+    /// projection changed: a view doesn't record a registered projection.
     ///
     /// See `mln_map_projection_create` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -1945,6 +1947,14 @@ pub const MapProjection = struct {
     /// projection's zoom.
     ///
     /// The result ignores the camera's pitch.
+    ///
+    /// When the map's style projection is a registered one, such as `identity`, a
+    /// pixel can cover more meters in one direction than in another. The result is
+    /// then the meters that a pixel covers from left to right on the screen, at
+    /// `latitude` on the longitude of the camera's center, as MapLibre GL JS's
+    /// \[geolocate
+    /// control\](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
+    /// measures them.
     ///
     /// See `mln_map_projection_meters_per_pixel_at_latitude` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -3432,31 +3442,44 @@ pub const CameraDelta = struct {
 
 /// Options for finding the camera that fits an area.
 ///
+/// The area fits inside the view inset by the camera's padding and by `margin`.
+/// Together, the left and right insets must add up to less than the map's
+/// width, and the top and bottom to less than its height.
+///
 /// See `mln_camera_fit_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const CameraFitOptions = struct {
-    /// Space to leave between the area and each edge of the map. The left and
-    /// right insets must add up to less than the map's width, and the top and
-    /// bottom to less than its height.
+    /// Space to leave between the area and each edge of the padded view, 0 by
+    /// default. An uneven margin moves the area off the camera's center.
+    margin: ?EdgeInsets = null,
+    /// The camera's padding. Without it, the camera keeps the padding that the
+    /// map's camera animations head for, or else the map's padding.
     padding: ?EdgeInsets = null,
-    /// The rotation from north, in degrees.
+    /// The rotation from north, in degrees. Without it, the map's.
     bearing: ?f64 = null,
-    /// The tilt toward the horizon, in degrees.
+    /// The tilt toward the horizon, in degrees. Without it, the map's.
     pitch: ?f64 = null,
+    /// The highest zoom that the fit may choose, as for an area too small to
+    /// fill the view. Without it, the map's maximum zoom.
+    max_zoom: ?f64 = null,
     pub fn toNative(self: CameraFitOptions) c.mln_camera_fit_options {
         var raw = std.mem.zeroes(c.mln_camera_fit_options);
         raw.fields = 0;
         raw.size = @sizeOf(c.mln_camera_fit_options);
+        marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_MARGIN, &raw.margin, self.margin);
         marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_PADDING, &raw.padding, self.padding);
         marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_BEARING, &raw.bearing, self.bearing);
         marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_PITCH, &raw.pitch, self.pitch);
+        marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_MAX_ZOOM, &raw.max_zoom, self.max_zoom);
         return raw;
     }
     pub fn fromNative(raw: c.mln_camera_fit_options) CameraFitOptions {
         return .{
+            .margin = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_MARGIN != 0) EdgeInsets.fromNative(raw.margin) else null,
             .padding = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_PADDING != 0) EdgeInsets.fromNative(raw.padding) else null,
             .bearing = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_BEARING != 0) raw.bearing else null,
             .pitch = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_PITCH != 0) raw.pitch else null,
+            .max_zoom = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_MAX_ZOOM != 0) raw.max_zoom else null,
         };
     }
 };
@@ -3464,7 +3487,10 @@ pub const CameraFitOptions = struct {
 /// A camera change that fits an area, for `Map.fitCameraToLatLngBounds()` and
 /// the other fit commands.
 ///
-/// A jump uses only the end handler of `animation`, as in `CameraUpdate`.
+/// Animations of the padding, bearing, and pitch that `fit` doesn't set keep
+/// running, unless the change's center stops them, as
+/// `CameraTransitionOutcome.replaced` describes. A jump uses only the end
+/// handler of `animation`, as in `CameraUpdate`.
 ///
 /// See `mln_camera_fit_update` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -4941,6 +4967,12 @@ pub const FramePacingOptions = struct {
 /// scale of the heights of the map's 3D layers, and the map draws its ground at
 /// 0.
 ///
+/// When the frame drew the map in a registered projection, such as `identity`,
+/// x and y are that projection's instead, and the world has no copies: (0, 0)
+/// is the top-left corner of the projection's tile 0/0/0, and (1, 1) its
+/// bottom-right corner. For `identity`, the tile spans -90° to 90° of longitude
+/// and of latitude.
+///
 /// `matrix` takes a world point to the clip coordinates where the frame drew
 /// it, with the camera's padding, roll, field of view, and center altitude, and
 /// the map's viewport and projection mode. Clip y points up, as the map draws
@@ -5021,9 +5053,15 @@ pub const FreeCamera = struct {
 /// See `mln_free_camera_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const FreeCameraOptions = struct {
-    /// The camera's position in Web Mercator units, where the world is 1 wide,
-    /// (0, 0) is its northwest corner, and (1, 1) is its southeast corner. `z`
-    /// is the altitude in the same units.
+    /// The camera's position in the map's world, which is 1 wide: (0, 0) is its
+    /// northwest corner and (1, 1) its southeast corner. `z` is the altitude in
+    /// the same units.
+    ///
+    /// On a Mercator map these are Web Mercator units. When the map's style
+    /// projection is a registered one, such as `identity`, they are that
+    /// projection's, as a frame's world coordinates are: (0, 0) is the top-left
+    /// corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and `z`
+    /// counts the projection's units as meters.
     position: ?Vec3 = null,
     /// The camera's rotation from looking straight down with north at the top
     /// of the screen.
@@ -6594,7 +6632,6 @@ pub const MapView = struct {
 pub const MapViewport = struct {
     north_orientation: NorthOrientation = .up,
     constrain_mode: ConstrainMode = .none,
-    viewport_mode: ViewportMode = .default,
     frustum_offset: EdgeInsets = .{},
     center_clamped_to_ground: bool = false,
     globe_free_bearing: bool = false,
@@ -6602,7 +6639,6 @@ pub const MapViewport = struct {
         var raw = std.mem.zeroes(c.mln_map_viewport);
         raw.north_orientation = self.north_orientation.toNative();
         raw.constrain_mode = self.constrain_mode.toNative();
-        raw.viewport_mode = self.viewport_mode.toNative();
         raw.frustum_offset = self.frustum_offset.toNative();
         raw.center_clamped_to_ground = self.center_clamped_to_ground;
         raw.globe_free_bearing = self.globe_free_bearing;
@@ -6612,7 +6648,6 @@ pub const MapViewport = struct {
         return .{
             .north_orientation = NorthOrientation.fromNative(raw.north_orientation),
             .constrain_mode = ConstrainMode.fromNative(raw.constrain_mode),
-            .viewport_mode = ViewportMode.fromNative(raw.viewport_mode),
             .frustum_offset = EdgeInsets.fromNative(raw.frustum_offset),
             .center_clamped_to_ground = raw.center_clamped_to_ground,
             .globe_free_bearing = raw.globe_free_bearing,
@@ -6627,7 +6662,6 @@ pub const MapViewport = struct {
 pub const MapViewportOptions = struct {
     north_orientation: ?NorthOrientation = null,
     constrain_mode: ?ConstrainMode = null,
-    viewport_mode: ?ViewportMode = null,
     frustum_offset: ?EdgeInsets = null,
     /// Whether the camera's center stands on the terrain, in place of the
     /// center altitude it's given, the style's included. On by default.
@@ -6642,7 +6676,6 @@ pub const MapViewportOptions = struct {
         raw.size = @sizeOf(c.mln_map_viewport_options);
         marshal.present(&raw.fields, c.MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION, &raw.north_orientation, self.north_orientation);
         marshal.present(&raw.fields, c.MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE, &raw.constrain_mode, self.constrain_mode);
-        marshal.present(&raw.fields, c.MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE, &raw.viewport_mode, self.viewport_mode);
         marshal.present(&raw.fields, c.MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET, &raw.frustum_offset, self.frustum_offset);
         marshal.present(&raw.fields, c.MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND, &raw.center_clamped_to_ground, self.center_clamped_to_ground);
         marshal.present(&raw.fields, c.MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING, &raw.globe_free_bearing, self.globe_free_bearing);
@@ -6652,7 +6685,6 @@ pub const MapViewportOptions = struct {
         return .{
             .north_orientation = if (raw.fields & c.MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION != 0) NorthOrientation.fromNative(raw.north_orientation) else null,
             .constrain_mode = if (raw.fields & c.MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE != 0) ConstrainMode.fromNative(raw.constrain_mode) else null,
-            .viewport_mode = if (raw.fields & c.MLN_MAP_VIEWPORT_OPTION_VIEWPORT_MODE != 0) ViewportMode.fromNative(raw.viewport_mode) else null,
             .frustum_offset = if (raw.fields & c.MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET != 0) EdgeInsets.fromNative(raw.frustum_offset) else null,
             .center_clamped_to_ground = if (raw.fields & c.MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND != 0) raw.center_clamped_to_ground else null,
             .globe_free_bearing = if (raw.fields & c.MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING != 0) raw.globe_free_bearing else null,
@@ -10366,19 +10398,6 @@ pub const Vec4 = struct {
     }
 };
 
-/// The vertical direction of the image that the map renders.
-///
-/// See `mln_viewport_mode` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-pub const ViewportMode = enum(u32) {
-    default = 0,
-    /// Renders the image upside down.
-    flipped_y = 1,
-    _,
-    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
-    pub const toNative = marshal.EnumMethods(@This()).toNative;
-};
-
 /// A Vulkan image of a borrowed ring.
 ///
 /// See `mln_vulkan_borrowed_texture` in the
@@ -11223,8 +11242,16 @@ pub fn setLogCallback(handler: LogHandler, diagnostic: ?*diagnostics.Diagnostic)
 /// Computes the size in pixels of a target with a logical size and scale
 /// factor.
 ///
+/// This is the size at which the library draws a surface or exported target of
+/// `extent`. A dimension is zero for a target too small to cover a pixel, which
+/// the library draws no frames into.
+///
 /// See `mln_logical_extent_physical_size` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+///
+/// Errors:
+///
+/// - `error.InvalidArgument` when the scaled size doesn't fit in `uint32_t`.
 pub fn logicalExtentPhysicalSize(extent: LogicalExtent, diagnostic: ?*diagnostics.Diagnostic) status.Error!LogicalExtentPhysicalSizeResult {
     const out = try call.invoke("mln_logical_extent_physical_size", .none, {}, null, diagnostic, .{ extent, call.out(u32), call.out(u32) });
     return .{ .width = out[0], .height = out[1] };

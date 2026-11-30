@@ -242,6 +242,13 @@ public sealed unsafe partial class MapProjectionHandle : IDisposable, INativeOwn
     /// </summary>
     /// <remarks>
     /// <para>The result ignores the camera's pitch.</para>
+    /// <para>When the map's style projection is a registered one, such as
+    /// <c>identity</c>, a pixel can cover more meters in one direction than in
+    /// another. The result is then the meters that a pixel covers from left to
+    /// right on the screen, at <c>latitude</c> on the longitude of the camera's
+    /// center, as MapLibre GL JS's [geolocate
+    /// control](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
+    /// measures them.</para>
     /// <para>See <c>mln_map_projection_meters_per_pixel_at_latitude</c> in the
     /// <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.</para>
