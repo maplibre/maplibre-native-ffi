@@ -14,7 +14,7 @@ import kotlin.jvm.JvmStatic
  * The command's [Completion] completes inside its native completion, after the runtime event
  * handler has returned from the events the command raised, so what its completion runs, such as a
  * Java stage, starts there too: on a native thread on a threaded target, and in the page's dispatch
- * of the delivery queue on Kotlin/Wasm. A host that forwards events and completion handlers through
+ * of the delivery queue in the browser. A host that forwards events and completion handlers through
  * one FIFO queue keeps native order.
  */
 public data class CommandCompletion(

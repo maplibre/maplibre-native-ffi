@@ -5,7 +5,7 @@ import org.maplibre.nativeffi.CallbackException
 /**
  * Hands [failure] to the platform's handler for an exception that no caller can receive: the
  * current thread's uncaught exception handler on the JVM, the log on Android, the unhandled
- * exception hook on Kotlin/Native, and the page's `reportError` on Kotlin/Wasm. None of them ends
+ * exception hook on Kotlin/Native, and the page's `reportError` in the browser. None of them ends
  * the process.
  */
 internal expect fun platformReportUncaught(failure: Throwable)

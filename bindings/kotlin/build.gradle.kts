@@ -76,8 +76,13 @@ kotlin {
   macosX64()
   mingwX64()
 
-  // The browser target calls the raw C exports of the browser package that a web preset builds, on
+  // The browser targets call the raw C exports of the browser package that a web preset builds, on
   // the thread that loads it, which never blocks. Karma serves that package; see karma.config.d.
+  // The binding imports the runtime package as an ES module, which UMD output rejects.
+  js {
+    useEsModules()
+    browser { testTask { useKarma { useChromeHeadless() } } }
+  }
   @OptIn(ExperimentalWasmDsl::class)
   wasmJs { browser { testTask { useKarma { useChromeHeadless() } } } }
 
@@ -381,6 +386,7 @@ canonicalizeKmpRootMetadata(
       "linuxX64" to "$mavenArtifact-linuxx64",
       "macosArm64" to "$mavenArtifact-macosarm64",
       "macosX64" to "$mavenArtifact-macosx64",
+      "js" to "$mavenArtifact-js",
       "wasmJs" to "$mavenArtifact-wasm-js",
     ),
 )
@@ -476,37 +482,39 @@ tasks.register<Sync>("jvmDeviceTestClasspath") {
   from(test.output.allOutputs) { into("classes") }
 }
 
-// The wasm suite runs in headless Chromium against the browser package of a web preset. The mise
-// test:wasm task passes the directory that holds the package and the runtime's module object, its
-// render backend, and the Chromium to run. The canary run selects only HarnessCanaryTest, which
-// fails on purpose; every other run leaves it out.
+// The browser suites run in headless Chromium against the browser package of a web preset. The mise
+// test:web task passes the directory that holds the package and the runtime's module
+// object, its render backend, and the Chromium to run. The canary run selects only
+// HarnessCanaryTest, which fails on purpose; every other run leaves it out.
 val wasmModuleDir = providers.gradleProperty("maplibre.wasm.moduleDir")
 val wasmRenderBackend = providers.gradleProperty("maplibre.wasm.renderBackend")
 val wasmChromium = providers.gradleProperty("maplibre.wasm.chromium")
 val wasmCanary =
   providers.gradleProperty("maplibre.wasm.canary").map(String::toBoolean).getOrElse(false)
 
-tasks.named<KotlinJsTest>("wasmJsBrowserTest") {
-  val moduleDir = wasmModuleDir.orNull?.let(rootProject::file)
-  if (moduleDir != null) {
-    environment("MLN_KOTLIN_WASM_MODULE_DIR", moduleDir.absolutePath)
-    inputs.dir(moduleDir).withPropertyName("maplibreWasmModule")
-  }
-  val renderBackend = wasmRenderBackend.orNull
-  renderBackend?.let { environment("MLN_KOTLIN_WASM_RENDER_BACKEND", it) }
-  wasmChromium.orNull?.let { environment("CHROME_BIN", it) }
-  val configured = moduleDir != null && renderBackend != null && wasmChromium.isPresent
-  doFirst {
-    if (!configured) {
-      throw GradleException(
-        "wasmJsBrowserTest needs -Pmaplibre.wasm.moduleDir, -Pmaplibre.wasm.renderBackend, and " +
-          "-Pmaplibre.wasm.chromium; run it through mise run //bindings/kotlin:test:wasm",
-      )
+listOf("jsBrowserTest", "wasmJsBrowserTest").forEach { testTask ->
+  tasks.named<KotlinJsTest>(testTask) {
+    val moduleDir = wasmModuleDir.orNull?.let(rootProject::file)
+    if (moduleDir != null) {
+      environment("MLN_KOTLIN_WASM_MODULE_DIR", moduleDir.absolutePath)
+      inputs.dir(moduleDir).withPropertyName("maplibreWasmModule")
     }
-  }
-  filter.apply {
-    if (wasmCanary) includeTestsMatching("org.maplibre.nativeffi.browser.HarnessCanaryTest")
-    else excludeTestsMatching("org.maplibre.nativeffi.browser.HarnessCanaryTest")
+    val renderBackend = wasmRenderBackend.orNull
+    renderBackend?.let { environment("MLN_KOTLIN_WASM_RENDER_BACKEND", it) }
+    wasmChromium.orNull?.let { environment("CHROME_BIN", it) }
+    val configured = moduleDir != null && renderBackend != null && wasmChromium.isPresent
+    doFirst {
+      if (!configured) {
+        throw GradleException(
+          "$testTask needs -Pmaplibre.wasm.moduleDir, -Pmaplibre.wasm.renderBackend, and " +
+            "-Pmaplibre.wasm.chromium; run it through mise run //bindings/kotlin:test:web",
+        )
+      }
+    }
+    filter.apply {
+      if (wasmCanary) includeTestsMatching("org.maplibre.nativeffi.browser.HarnessCanaryTest")
+      else excludeTestsMatching("org.maplibre.nativeffi.browser.HarnessCanaryTest")
+    }
   }
 }
 

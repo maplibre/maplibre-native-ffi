@@ -70,10 +70,10 @@ with: a wasm-bindgen module for `wasm32-unknown-unknown`, built with mln-rs's
 own `c-web:build` task script. Their tools come with `-E web`:
 `mise -E web run build web-wasm32-webgpu` installs the package under
 `share/maplibre-native-c/web`, and
-`mise -E web run //bindings/kotlin:test:wasm <preset>` runs the Kotlin/Wasm
-suite against it. The module runs on the thread that loads it, with no threads
-of its own and no cross-origin isolation, and starts Web Workers for its tile
-work.
+`mise -E web run //bindings/kotlin:test:web <preset>` runs the Kotlin/JS and
+Kotlin/Wasm suites against it. The module runs on the thread that loads it, with
+no threads of its own and no cross-origin isolation, and starts Web Workers for
+its tile work.
 
 The TypeScript binding compiles its Node-API C with the library into a browser
 module of its own (`bindings/typescript/web`), over a Node-API that it

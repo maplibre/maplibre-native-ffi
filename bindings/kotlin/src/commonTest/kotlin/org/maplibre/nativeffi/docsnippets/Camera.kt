@@ -111,7 +111,7 @@ private suspend fun camera(map: MapHandle) {
         AnimationOptions(
           durationMs = 3000.0,
           // Runs after the animation ends, on a library thread, or on
-          // the page in Kotlin/Wasm.
+          // the page in the browser.
           endHandler =
             CameraTransitionHandler { end ->
               flyEnded(

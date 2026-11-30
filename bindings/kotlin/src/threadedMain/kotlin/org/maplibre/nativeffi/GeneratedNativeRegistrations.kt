@@ -16,7 +16,7 @@ import org.maplibre.nativeffi.internal.callback.NativeRegistration
  * `releaseUserData` before the call returns or throws. A later call that carries the registration
  * throws an `IllegalStateException` before it calls native code.
  *
- * Only the JVM, Android, and Kotlin/Native declare this function, because a Kotlin/Wasm page has no
+ * Only the JVM, Android, and Kotlin/Native declare this function, because a browser page has no
  * native functions of its own.
  *
  * See `mln_queue_lock` in the
@@ -46,7 +46,7 @@ public fun QueueLock.Companion.native(
  * `releaseUserData` before the call returns or throws. A later call that carries the registration
  * throws an `IllegalStateException` before it calls native code.
  *
- * Only the JVM, Android, and Kotlin/Native declare this function, because a Kotlin/Wasm page has no
+ * Only the JVM, Android, and Kotlin/Native declare this function, because a browser page has no
  * native functions of its own.
  *
  * See `mln_custom_layer_host` in the
@@ -78,7 +78,7 @@ public fun CustomLayerHost.Companion.native(
  * `releaseUserData` before the call returns or throws. A later call that carries the registration
  * throws an `IllegalStateException` before it calls native code.
  *
- * Only the JVM, Android, and Kotlin/Native declare this function, because a Kotlin/Wasm page has no
+ * Only the JVM, Android, and Kotlin/Native declare this function, because a browser page has no
  * native functions of its own.
  *
  * See `mln_wake` in the

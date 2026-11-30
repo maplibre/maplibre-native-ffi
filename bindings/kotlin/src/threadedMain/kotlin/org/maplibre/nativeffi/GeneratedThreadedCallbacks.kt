@@ -14,8 +14,8 @@ import org.maplibre.nativeffi.internal.lifecycle.*
 import org.maplibre.nativeffi.internal.memory.*
 
 /**
- * Headers to add to HTTP requests, for `RuntimeHandle.setHttpHeaderTransform()`. Kotlin/Wasm takes
- * `HttpHeaderTransformRules` in its place.
+ * Headers to add to HTTP requests, for `RuntimeHandle.setHttpHeaderTransform()`. Kotlin/JS and
+ * Kotlin/Wasm take `HttpHeaderTransformRules` in its place.
  *
  * Set either `callback` or `rules`, not both.
  *

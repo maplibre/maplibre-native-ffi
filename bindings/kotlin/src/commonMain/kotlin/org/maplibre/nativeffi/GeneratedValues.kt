@@ -10836,8 +10836,8 @@ private constructor(
  * Locks or unlocks the Vulkan queue that you share with the render sessions of a GPU device.
  *
  * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads and relies
- * on its work being done when it returns. Kotlin/Wasm cannot run Kotlin on a native thread, so it
- * refuses a registration that sets one.
+ * on its work being done when it returns. A browser page cannot run Kotlin on a native thread, so
+ * it refuses a registration that sets one.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -10884,8 +10884,8 @@ public data class LogHandler(
 /**
  * Receives a log message.
  *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. On
- * Kotlin/Wasm, the page calls it when it dispatches the binding's delivery queue.
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -10975,8 +10975,8 @@ public data class CustomGeometrySourceOptions(
  * If it fails to load, report that with `MapHandle.setCustomGeometrySourceTileError()` or
  * `MapHandle.setCustomVectorSourceTileError()`.
  *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. On
- * Kotlin/Wasm, the page calls it when it dispatches the binding's delivery queue.
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -10992,8 +10992,8 @@ public fun interface CustomSourceFetchTileCallback {
  *
  * `map` and `sourceId` name the source.
  *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. On
- * Kotlin/Wasm, the page calls it when it dispatches the binding's delivery queue.
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -11068,8 +11068,8 @@ private constructor(
  * callback.
  *
  * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads and relies
- * on its work being done when it returns. Kotlin/Wasm cannot run Kotlin on a native thread, so it
- * refuses a registration that sets one.
+ * on its work being done when it returns. A browser page cannot run Kotlin on a native thread, so
+ * it refuses a registration that sets one.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -11089,8 +11089,8 @@ public fun interface CustomLayerPrerenderCallback {
  * to depth-test against the map's 3D layers.
  *
  * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads and relies
- * on its work being done when it returns. Kotlin/Wasm cannot run Kotlin on a native thread, so it
- * refuses a registration that sets one.
+ * on its work being done when it returns. A browser page cannot run Kotlin on a native thread, so
+ * it refuses a registration that sets one.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -11115,8 +11115,8 @@ public fun interface CustomLayerRenderCallback {
  * backend.
  *
  * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads and relies
- * on its work being done when it returns. Kotlin/Wasm cannot run Kotlin on a native thread, so it
- * refuses a registration that sets one.
+ * on its work being done when it returns. A browser page cannot run Kotlin on a native thread, so
+ * it refuses a registration that sets one.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -11192,8 +11192,8 @@ public data class CameraTransitionHandler(
 /**
  * Receives the end of a camera change.
  *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. On
- * Kotlin/Wasm, the page calls it when it dispatches the binding's delivery queue.
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -11246,8 +11246,8 @@ private constructor(
  *
  * One call can stand for several pieces of ready work, so take all of it each time.
  *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. On
- * Kotlin/Wasm, the page calls it when it dispatches the binding's delivery queue.
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -11273,8 +11273,8 @@ public data class ResourceRequestCancelHandler(
  *
  * The request no longer accepts an answer, so stop working on it and release it.
  *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. On
- * Kotlin/Wasm, the page calls it when it dispatches the binding's delivery queue.
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -11298,8 +11298,8 @@ public data class RuntimeEventHandler(
 /**
  * Receives a batch of events.
  *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. On
- * Kotlin/Wasm, the page calls it when it dispatches the binding's delivery queue.
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -11343,8 +11343,8 @@ public data class ResourceProvider(
  * `ResourceRequestHandle.passThrough()`. Either can come now or later, from any thread. A request
  * released without an answer fails.
  *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. On
- * Kotlin/Wasm, the page calls it when it dispatches the binding's delivery queue.
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
@@ -11395,8 +11395,8 @@ public data class ResourceTransform(
  * `ResourceTransformRequestHandle.fail()`. To keep `url`, complete with it. Releasing `request`
  * without an answer fails the request. You can answer now or later, from any thread.
  *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. On
- * Kotlin/Wasm, the page calls it when it dispatches the binding's delivery queue.
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
  *
  * If it throws, the binding reports it as a `CallbackException`.
  *
