@@ -156,7 +156,8 @@ def upcall_typedef(site):
 # extern's argument, and the Kotlin expressions that convert a common carrier to
 # it and back. Integers of 32 bits or fewer cross as a Number, 64-bit ones as a
 # BigInt, and pointers and sizes as a 32-bit word that Carriers.kt narrows with
-# a check.
+# a check. A 64-bit integer converts to a `JsBigInt` through Carriers.kt,
+# because only Kotlin/Wasm passes a `Long` to JavaScript as a BigInt.
 WASM = {
     "bool": ("Int", "if ({}) 1 else 0", "{} != 0"),
     "i8": ("Int", "{}.toInt()", "{}.toByte()"),
@@ -165,8 +166,8 @@ WASM = {
     "u16": ("Int", "{}.toInt()", "{}.toShort()"),
     "i32": ("Int", "{}", "{}"),
     "u32": ("Int", "{}", "{}"),
-    "i64": ("Long", "{}", "{}"),
-    "u64": ("Long", "{}", "{}"),
+    "i64": ("JsBigInt", "bigInt({})", "long({})"),
+    "u64": ("JsBigInt", "bigInt({})", "long({})"),
     "size": ("Int", "word({})", "unsignedWord({})"),
     "ssize": ("Int", "signedWord({})", "{}.toLong()"),
     "f32": ("Float", "{}", "{}"),
@@ -234,7 +235,7 @@ class Signature:
 
     @property
     def wrapper(self):
-        """The C wrapper that the wasm extern of this function calls."""
+        """The C wrapper that the web extern of this function calls."""
         return f"mln_kw_{self.function}"
 
     @property
@@ -796,8 +797,8 @@ class NativeShims:
         """The primitive that carries [kind] across wasm32: a record crosses by address."""
         return POINTER if isinstance(kind, Record) else kind
 
-    def wasm(self):
-        """The Kotlin/Wasm externs, which call the raw C exports of the browser
+    def web(self):
+        """The browser targets' externs, which call the raw C exports of the browser
         package's module, the function pointers of the module's upcall
         trampolines, and the dispatch that runs each upcall site.
 
@@ -844,7 +845,7 @@ class NativeShims:
             else:
                 getter = (
                     "throw MaplibreException(Status.UNSUPPORTED, "
-                    f'"{site.name} needs Kotlin on a native thread, which Kotlin/Wasm cannot run")'
+                    f'"{site.name} needs Kotlin on a native thread, which the browser cannot run")'
                 )
             stubs.append(f"  actual val {site.name}: Long\n    get() = {getter}")
         for site in self.dispatched:
@@ -953,7 +954,8 @@ class NativeShims:
             + '\n      else -> error("the browser module called an unknown upcall $name")\n'
             + "    }\n  }\n}\n\n"
             + 'private fun argInt(values: JsAny, index: Int): Int = js("values[index] | 0")\n\n'
-            + "private fun argLong(values: JsAny, index: Int): Long =\n"
+            + "private fun argLong(values: JsAny, index: Int): Long = long(argBigInt(values, index))\n\n"
+            + "private fun argBigInt(values: JsAny, index: Int): JsBigInt =\n"
             + '  js("BigInt.asIntN(64, BigInt(values[index]))")\n\n'
             + 'private fun argDouble(values: JsAny, index: Int): Double = js("+values[index]")\n\n'
             + 'private fun argBool(values: JsAny, index: Int): Boolean = js("!!values[index]")\n'

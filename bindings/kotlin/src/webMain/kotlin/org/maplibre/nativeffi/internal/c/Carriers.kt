@@ -19,3 +19,9 @@ internal fun signedWord(value: Long): Int {
 
 /** A pointer or `size_t` that wasm32 returned. */
 internal fun unsignedWord(word: Int): Long = word.toUInt().toLong()
+
+/** [value], a 64-bit integer, as the BigInt that wasm32 passes. */
+@OptIn(ExperimentalWasmJsInterop::class) internal expect fun bigInt(value: Long): JsBigInt
+
+/** A 64-bit integer that wasm32 returned as a BigInt. */
+@OptIn(ExperimentalWasmJsInterop::class) internal expect fun long(value: JsBigInt): Long

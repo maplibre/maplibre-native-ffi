@@ -4,11 +4,11 @@ The common source set holds every generated value, codec, owner, and operation
 that behaves the same on every target. A split callback registration has a form
 per target instead (see kotlin_callbacks): the threadedMain source set holds the
 forms that answer native on a MapLibre thread, with their scoped responses, and
-wasmJsMain holds the forms that the page serves. The threadedMain source set
-also holds the factories of native registrations. Each declares the operations
-that take its forms as extensions. The JVM, Kotlin/Native, Android, and wasm
-source sets also hold the declarations of the C functions and upcall stubs that
-the shared code uses (see kotlin_native).
+webMain holds the forms that the page serves. The threadedMain source set also
+holds the factories of native registrations. Each declares the operations that
+take its forms as extensions. The JVM, Kotlin/Native, Android, and web source
+sets also hold the declarations of the C functions and upcall stubs that the
+shared code uses (see kotlin_native).
 """
 
 import re
@@ -51,22 +51,23 @@ SPLIT = {
         "GeneratedThreadedCallbacks",
     ),
     kotlin_callbacks.ASYNC: (
-        "src/wasmJsMain/kotlin/org/maplibre/nativeffi",
-        "GeneratedWasmCallbacks",
+        "src/webMain/kotlin/org/maplibre/nativeffi",
+        "GeneratedWebCallbacks",
     ),
 }
 PLATFORMS = {
     "jvmMain": "jvm",
     "nativeMain": "native",
     "androidMain": "android",
-    "wasmJsMain": "wasm",
+    "webMain": "web",
 }
 # The source sets of the default hierarchy that hold others, and the platforms
 # of the targets that each remaining source set compiles for. An operation that
 # serves only some platforms goes in the fewest source sets that compile for
 # exactly the targets that serve it.
 SOURCE_SET_CHILDREN = {
-    "commonMain": ("threadedMain", "wasmJsMain"),
+    "commonMain": ("threadedMain", "webMain"),
+    "webMain": ("wasmJsMain",),
     "threadedMain": ("jvmAndroidMain", "nativeMain"),
     "jvmAndroidMain": ("jvmMain", "androidMain"),
     "nativeMain": ("androidNativeMain", "appleMain", "linuxMain", "mingwMain"),
@@ -142,13 +143,18 @@ def placement(plan) -> list[str] | None:
     return None if platforms is None else source_sets(platforms)
 
 
+def web_source_set(source_set: str) -> bool:
+    """Whether only browser targets compile `source_set`."""
+    return source_set == "webMain" or source_set in SOURCE_SET_CHILDREN["webMain"]
+
+
 def java_placement(plan) -> bool:
     """Whether every source set of [plan] can declare the forms that Java calls.
 
-    Kotlin/Wasm's source set can't name `kotlin.jvm` annotations, which are
+    The browser source sets can't name `kotlin.jvm` annotations, which are
     optional expectations.
     """
-    return "wasmJsMain" not in (placement(plan) or [])
+    return not any(map(web_source_set, placement(plan) or []))
 
 
 # The C functions that handwritten functions own, on the targets that can call
@@ -685,8 +691,6 @@ def lower(api: Api | BoundApi) -> Lowered:
         if platform == "android":
             files, jni = shims.android()
             outputs[JNI] = jni
-        elif platform == "wasm":
-            files = shims.wasm()
         else:
             files = getattr(shims, platform)()
         for file, source in files.items():

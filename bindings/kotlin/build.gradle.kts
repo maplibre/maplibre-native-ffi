@@ -83,8 +83,9 @@ kotlin {
 
   // threadedMain holds the code of the targets whose threads may block and whose native threads
   // may call Kotlin directly: the JVM, Android, and Kotlin/Native. jvmAndroidMain holds the code
-  // the JVM and Android share through java.lang.ref and java.util.concurrent. The wasm target
-  // joins only common.
+  // the JVM and Android share through java.lang.ref and java.util.concurrent. webMain, from the
+  // default template, holds the code of the browser targets, which call the module through
+  // JavaScript on the one thread that loads it.
   applyDefaultHierarchyTemplate {
     common {
       group("threaded") {

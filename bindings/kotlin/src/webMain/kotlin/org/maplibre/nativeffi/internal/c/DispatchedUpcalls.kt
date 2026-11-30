@@ -100,7 +100,9 @@ internal object DispatchedUpcalls {
 
 private fun argInt(values: JsAny, index: Int): Int = js("values[index] | 0")
 
-private fun argLong(values: JsAny, index: Int): Long =
+private fun argLong(values: JsAny, index: Int): Long = long(argBigInt(values, index))
+
+private fun argBigInt(values: JsAny, index: Int): JsBigInt =
   js("BigInt.asIntN(64, BigInt(values[index]))")
 
 private fun argDouble(values: JsAny, index: Int): Double = js("+values[index]")
