@@ -3,8 +3,11 @@ package org.maplibre.nativeffi.gradle
 import groovy.json.JsonSlurper
 import java.io.File
 
-/** Libraries that every link of an Apple or Linux target gets without naming them. */
-private val implicitLinkLibraries = setOf("System", "c", "m")
+/**
+ * Libraries that every Kotlin/Native link gets without naming them: the C library, and the compiler
+ * runtimes that the toolchain's driver adds, `gcc_s` on Linux and `unwind` on Android.
+ */
+private val implicitLinkLibraries = setOf("System", "c", "m", "gcc_s", "unwind")
 
 /**
  * Fails when [definition]'s `linkerOpts` miss a library or framework that the static archive needs,
