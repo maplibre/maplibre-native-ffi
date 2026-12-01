@@ -45,7 +45,9 @@ loader, and [ANGLE](https://chromium.googlesource.com/angle/angle)'s
 MoltenVK on the dynamic linker's search path, in Homebrew, or in `VULKAN_SDK`.
 It finds ANGLE at the path in `MLN_EGL_LIBRARY`, or the copy that your app
 loaded, or on the dynamic linker's search path. Without them, a device that you
-create or wrap for Vulkan or OpenGL fails as unsupported.
+create or wrap for Vulkan or OpenGL fails as unsupported. Ship MoltenVK behind
+the Vulkan loader: without it, threads that create Vulkan instances at once can
+race.
 
 In a browser, a package carries one backend, so that a page downloads only the
 one it draws with: WebGPU, the default, or WebGL 2.
