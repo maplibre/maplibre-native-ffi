@@ -30,10 +30,9 @@ unset mln_ffi_test_descriptor
 
 # A macOS host supplies ANGLE and MoltenVK itself, and the package carries
 # neither, so the suites point the library and tests/graphics at copies kept
-# for tests alone. The ARM64 suites draw through Homebrew's Vulkan loader and
-# MoltenVK (.config/mise.macos.toml). The x64 suites run under Rosetta, which
-# can't load those, so they load a universal MoltenVK directly, as the library
-# does when it finds no loader.
+# for tests alone. The ARM64 Vulkan suites draw through Homebrew's Vulkan loader
+# and MoltenVK (.config/mise.macos.toml). The x64 ones don't run
+# (docs/support-gaps.toml).
 case "$1-$MLN_FFI_TEST_BACKEND" in
   macos-*-opengl)
     MLN_EGL_LIBRARY="$("$MISE_MONOREPO_ROOT/tools/deps/fetch-macos-graphics" angle "${1#macos-}")/libEGL.dylib"
@@ -44,9 +43,5 @@ case "$1-$MLN_FFI_TEST_BACKEND" in
     export MLN_FFI_VULKAN_LOADER_DIR="$homebrew/opt/vulkan-loader/lib"
     export VK_DRIVER_FILES="$homebrew/opt/molten-vk/etc/vulkan/icd.d/MoltenVK_icd.json"
     unset homebrew
-    ;;
-  macos-x64-vulkan)
-    VULKAN_SDK=$("$MISE_MONOREPO_ROOT/tools/deps/fetch-macos-graphics" moltenvk x64)
-    export VULKAN_SDK MLN_FFI_VULKAN_LOADER_DIR="$VULKAN_SDK/lib"
     ;;
 esac

@@ -195,13 +195,13 @@ status = "path-known"
 reason = "The macOS x64 suites run under Rosetta on ARM64 runners, whose Homebrew GLib and GJS are ARM64 only."
 
 [[entry]]
-bindings = ["swift"]
+bindings = ["c"]
 platforms = ["macos"]
 archs = ["x64"]
 backends = ["vulkan"]
 operations = ["test"]
 status = "path-known"
-reason = "The macOS x64 suites run under Rosetta, with no x86_64 Vulkan loader, so they load MoltenVK directly, and instances that threads create through it at once race: lookups of its functions come back null. Swift's suite runs its tests in parallel. A universal Vulkan loader in front of MoltenVK serializes them."
+reason = "The macOS x64 suites run under Rosetta on ARM64 runners, whose Homebrew Vulkan loader is ARM64 only. They would need a Vulkan loader built for x64 in front of a universal MoltenVK, since MoltenVK alone races when threads create instances at once."
 
 [[entry]]
 bindings = ["gobject"]
