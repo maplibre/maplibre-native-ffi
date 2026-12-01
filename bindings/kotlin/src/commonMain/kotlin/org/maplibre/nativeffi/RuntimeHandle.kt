@@ -148,14 +148,14 @@ private constructor(
     }
 
   /**
-   * Deletes the offline region `region_id` from the runtime's cache file.
+   * Deletes the offline region `regionId` from the runtime's cache file.
    *
    * See `mln_runtime_delete_offline_region` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the cache file has no region `region_id`.
+   * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun deleteOfflineRegion(regionId: Long): Completion<Unit> =
     nativeUnit(this, binding) {
@@ -174,7 +174,7 @@ private constructor(
     nativeClose(this, binding) { check(C.mln_runtime_dispose(handle, diagnostic)) }
 
   /**
-   * Reads the offline region `region_id`.
+   * Reads the offline region `regionId`.
    *
    * The result is null when the cache file has no region with that ID.
    *
@@ -194,14 +194,14 @@ private constructor(
     }
 
   /**
-   * Reads how long the resources of the offline region `region_id` stay usable.
+   * Reads how long the resources of the offline region `regionId` stay usable.
    *
    * See `mln_runtime_get_offline_region_expiry` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the cache file has no region `region_id`.
+   * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun getOfflineRegionExpiry(regionId: Long): Completion<OfflineRegionExpiry> =
     nativeSubmit(
@@ -213,7 +213,7 @@ private constructor(
     }
 
   /**
-   * Reads the download progress of the offline region `region_id`.
+   * Reads the download progress of the offline region `regionId`.
    *
    * While the download is active, the counts cover what it has visited. Once it's inactive, they
    * cover every resource the region holds, including those that only earlier versions of its style
@@ -224,7 +224,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the cache file has no region `region_id`.
+   * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun getOfflineRegionStatus(regionId: Long): Completion<OfflineRegionStatus> =
     nativeSubmit(
@@ -236,7 +236,7 @@ private constructor(
     }
 
   /**
-   * Makes each resource of the offline region `region_id` stale, so maps check it with the server
+   * Makes each resource of the offline region `regionId` stale, so maps check it with the server
    * when they next use it.
    *
    * The region keeps its resources, and maps show them while they check them, except those that the
@@ -250,7 +250,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the cache file has no region `region_id`.
+   * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun invalidateOfflineRegion(regionId: Long): Completion<Unit> =
     nativeUnit(this, binding) {
@@ -292,7 +292,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when `side_database_path` isn't a readable database file.
+   * - `Status.INVALID_ARGUMENT` when `sideDatabasePath` isn't a readable database file.
    */
   public fun mergeOfflineRegions(sideDatabasePath: String): Completion<List<OfflineRegionInfo>> =
     nativeSubmit(
@@ -381,7 +381,7 @@ private constructor(
     }
 
   /**
-   * Starts or pauses the download of the offline region `region_id`.
+   * Starts or pauses the download of the offline region `regionId`.
    *
    * A download fetches the resources that the region lacks, and checks those that are stale with
    * the server, keeping each stored copy until its refresh arrives. Setting the state that the
@@ -392,7 +392,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the cache file has no region `region_id`.
+   * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun setOfflineRegionDownloadState(
     regionId: Long,
@@ -412,7 +412,7 @@ private constructor(
 
   /**
    * Selects the events that the runtime reports about the download of the offline region
-   * `region_id`.
+   * `regionId`.
    *
    * `events` holds bits of `RuntimeEventFlag.ALL_RUNTIME_EVENTS` and replaces the region's previous
    * selection. `RuntimeEventFlag.NONE` stops the region's events.
@@ -422,7 +422,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the cache file has no region `region_id`.
+   * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun setOfflineRegionObserved(regionId: Long, events: RuntimeEventFlag): Completion<Unit> =
     nativeUnit(this, binding) {
@@ -480,14 +480,14 @@ private constructor(
     }
 
   /**
-   * Replaces the metadata of the offline region `region_id`.
+   * Replaces the metadata of the offline region `regionId`.
    *
    * See `mln_runtime_update_offline_region_metadata` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the cache file has no region `region_id`.
+   * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun updateOfflineRegionMetadata(
     regionId: Long,

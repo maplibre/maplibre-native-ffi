@@ -5,6 +5,7 @@
 import {
   type GestureInput,
   GestureNextTick,
+  GesturePointerFlag,
   type GestureRecognizerHandle,
   type GestureResult,
   PointerKind,
@@ -55,7 +56,17 @@ export function mapGestures(
       };
       const input: GestureInput =
         kind === "pointerDown"
-          ? { kind, value: { ...pointer, kind: PointerKind.touch } }
+          ? {
+              kind,
+              value: {
+                ...pointer,
+                kind: PointerKind.touch,
+                // Touches pinch, and a held second tap zooms.
+                flags:
+                  GesturePointerFlag.allowPinch |
+                  GesturePointerFlag.allowTapDrag,
+              },
+            }
           : { kind, value: pointer };
       scheduleTick(current.handle(input, time));
     }

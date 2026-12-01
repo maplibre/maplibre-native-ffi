@@ -6,7 +6,7 @@ namespace Maplibre.NativeFfi;
 /// Asks for the data of a tile in a custom source.
 /// </summary>
 /// <remarks>
-/// <para><c>map</c> and <c>source_id</c> name the source that asks. Return
+/// <para><c>map</c> and <c>sourceId</c> name the source that asks. Return
 /// quickly. Once the data is ready, pass it to
 /// <c>MapHandle.SetCustomGeometrySourceTileDataAsync()</c> or
 /// <c>MapHandle.SetCustomVectorSourceTileDataAsync()</c>. If it fails to load,

@@ -5607,8 +5607,6 @@ maplibre_native_ffi_runtime_set_event_handler_finish(
  * its headers. In a browser, serve the requests with
  * `maplibre_native_ffi_runtime_set_resource_provider_async()` instead.
  *
- * Runs on a library thread.
- *
  * See `mln_runtime_set_http_header_transform` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  *
@@ -6064,9 +6062,7 @@ gboolean maplibre_native_ffi_set_log_async_severity_mask(
  *
  * The callback replaces the one set before.
  *
- * Runs on the thread that logged the message, or on a background thread for the
- * severities that `maplibre_native_ffi_set_log_async_severity_mask()` selects.
- * The callback can't call the library.
+ * Runs on the thread-default main context of the thread that started the call.
  *
  * See `mln_log_set_callback` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).

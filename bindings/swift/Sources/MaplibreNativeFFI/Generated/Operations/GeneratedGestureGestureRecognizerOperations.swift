@@ -4,8 +4,8 @@ internal import MaplibreNativeC
 import Foundation
 
 public extension GestureRecognizerHandle {
-  /// Handles one input at `time_ms`, in milliseconds on any clock that only
-  /// goes forward, the same for every input and frame.
+  /// Handles one input at `timeMs`, in milliseconds on any clock that only goes
+  /// forward, the same for every input and frame.
   ///
   /// See `mln_gesture_recognizer_handle` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -56,7 +56,7 @@ public extension GestureRecognizerHandle {
   }
 
   /// Times long presses, steps the eases of discrete deltas, ends deltas once
-  /// they idle, and samples the camera for notches, at `time_ms` on the inputs'
+  /// they idle, and samples the camera for notches, at `timeMs` on the inputs'
   /// clock. Call it when the last result's `next_tick` says: on the next
   /// display frame, or at its time with a frame or a timer. A tick at any other
   /// time does no harm.

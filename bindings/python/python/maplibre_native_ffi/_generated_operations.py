@@ -3170,8 +3170,6 @@ class _RuntimeHandleOperations(GeneratedOperations):
         origin drops its headers. In a browser, serve the requests with
         `RuntimeHandle.set_resource_provider()` instead.
 
-        Runs on a library thread.
-
         See `mln_runtime_set_http_header_transform` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
 
@@ -3429,9 +3427,8 @@ def set_log_callback(handler: LogHandler) -> None:
 
     The callback replaces the one set before.
 
-    Runs on the thread that logged the message, or on a background thread
-    for the severities that `set_log_async_severity_mask()` selects. The
-    callback can't call the library.
+    The callback runs on the binding's dispatcher thread, after native
+    queues the call.
 
     See `mln_log_set_callback` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -4303,8 +4300,6 @@ class RuntimeHandleDiscarding:
         The transform replaces the one set before. A redirect to another
         origin drops its headers. In a browser, serve the requests with
         `RuntimeHandle.set_resource_provider()` instead.
-
-        Runs on a library thread.
 
         See `mln_runtime_set_http_header_transform` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).

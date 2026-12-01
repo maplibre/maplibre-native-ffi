@@ -576,7 +576,7 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// Gives an acquired frame back to the session once you're done reading it.
     /// </summary>
     /// <remarks>
-    /// <para><c>consumer_completion</c> says when your GPU work on the texture,
+    /// <para><c>consumerCompletion</c> says when your GPU work on the texture,
     /// and on its depth texture, finishes. Pass <c>GpuSyncKind.CpuComplete</c>
     /// when that work has already finished. The session waits for that point
     /// before it renders into the textures again. If that wait fails, such as
@@ -588,7 +588,7 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// <list type="bullet">
     /// <item><description><c>Status.Unsupported</c> when
     /// <c>RenderSessionCapabilities.ConsumerSyncKinds</c> lacks the kind of
-    /// <c>consumer_completion</c>.</description></item>
+    /// <c>consumerCompletion</c>.</description></item>
     /// </list>
     /// </remarks>
     public void Release(GpuSync consumerCompletion)

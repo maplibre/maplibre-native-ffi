@@ -6,7 +6,7 @@ import Foundation
 public extension RenderSessionHandle {
   /// Reads the children of a cluster in a clustered GeoJSON source.
   ///
-  /// `cluster_id` is the "cluster_id" property of a cluster feature. The result
+  /// `clusterId` is the "cluster_id" property of a cluster feature. The result
   /// is a GeoJSON feature collection of the clusters and points that the
   /// cluster splits into at the next zoom level.
   ///
@@ -25,7 +25,7 @@ public extension RenderSessionHandle {
   /// Errors:
   ///
   /// - `Status.notFound` when the session's most recent render attempt had no
-  ///   source named `source_id`, or the source has no cluster `cluster_id`.
+  ///   source named `sourceId`, or the source has no cluster `clusterId`.
   /// - `Status.invalidArgument` when the source isn't a GeoJSON source with
   ///   clustering turned on.
   func getClusterChildren(
@@ -48,7 +48,7 @@ public extension RenderSessionHandle {
   /// Reads the zoom level at which a cluster of a clustered GeoJSON source
   /// splits.
   ///
-  /// `cluster_id` is the "cluster_id" property of a cluster feature. At the
+  /// `clusterId` is the "cluster_id" property of a cluster feature. At the
   /// result's zoom level, the cluster splits into two or more clusters or
   /// points.
   ///
@@ -61,7 +61,7 @@ public extension RenderSessionHandle {
   /// Errors:
   ///
   /// - `Status.notFound` when the session's most recent render attempt had no
-  ///   source named `source_id`, or the source has no cluster `cluster_id`.
+  ///   source named `sourceId`, or the source has no cluster `clusterId`.
   /// - `Status.invalidArgument` when the source isn't a GeoJSON source with
   ///   clustering turned on.
   func getClusterExpansionZoom(
@@ -85,7 +85,7 @@ public extension RenderSessionHandle {
 
   /// Reads the points in a cluster of a clustered GeoJSON source.
   ///
-  /// `cluster_id` is the "cluster_id" property of a cluster feature. The result
+  /// `clusterId` is the "cluster_id" property of a cluster feature. The result
   /// is a GeoJSON feature collection of the original point features. It skips
   /// the first `offset` points and then holds up to `limit` of them, so a
   /// `limit` of 0 gives an empty collection.
@@ -99,7 +99,7 @@ public extension RenderSessionHandle {
   /// Errors:
   ///
   /// - `Status.notFound` when the session's most recent render attempt had no
-  ///   source named `source_id`, or the source has no cluster `cluster_id`.
+  ///   source named `sourceId`, or the source has no cluster `clusterId`.
   /// - `Status.invalidArgument` when the source isn't a GeoJSON source with
   ///   clustering turned on.
   func getClusterLeaves(
@@ -150,7 +150,7 @@ public extension RenderSessionHandle {
     }
   }
 
-  /// Finds the features of the source named `source_id`.
+  /// Finds the features of the source named `sourceId`.
   ///
   /// The query covers only the tiles that the source has loaded for the current
   /// view. A source loads tiles only while a visible layer uses it.

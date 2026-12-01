@@ -12,7 +12,7 @@ public static unsafe partial class MaplibreNative
     /// </summary>
     /// <remarks>
     /// <para>Jump a map in <c>MapMode.Tile</c> to the camera to render
-    /// <c>tile</c>, where <c>logical_size</c> is the map's size. The camera
+    /// <c>tile</c>, where <c>logicalSize</c> is the map's size. The camera
     /// centers the tile, zooms until the tile fills the map, and looks straight
     /// down with north up and no padding. The map keeps its camera within its
     /// zoom limits, so for a deep tile, raise the maximum zoom past the
@@ -21,9 +21,9 @@ public static unsafe partial class MaplibreNative
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when
-    /// <c>logical_size</c> isn't square, or is wider than 512 pixels. For
-    /// denser tiles, raise the map's scale factor instead.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when <c>logicalSize</c>
+    /// isn't square, or is wider than 512 pixels. For denser tiles, raise the
+    /// map's scale factor instead.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when <c>tile.x</c> or
     /// <c>tile.y</c> isn't less than 2 to the power <c>tile.z</c>, or when the
     /// tile can't fill the map at a zoom from 0 to 25.5, as for tile 0/0/0 on a

@@ -2365,10 +2365,6 @@ export interface HttpHeaderRule {
  * Headers to add to HTTP requests, for
  * `RuntimeHandle.setHttpHeaderTransform()`.
  *
- * Set either `callback` or `rules`, not both.
- *
- * Runs on a library thread.
- *
  * See `mln_http_header_transform` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
@@ -2476,9 +2472,8 @@ export type LogEvent = (typeof LogEvent)[keyof typeof LogEvent] | (number & {});
 /**
  * A log callback, for `setLogCallback()`.
  *
- * Runs on the thread that logged the message, or on a background thread for the
- * severities that `setLogAsyncSeverityMask()` selects. The callback can't call
- * the library.
+ * The callback runs asynchronously on the JavaScript thread that registered it,
+ * after native queues the call.
  *
  * See `mln_log_handler` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -5810,8 +5805,8 @@ export interface VulkanTextureFrame {
 /**
  * A callback that tells the caller when work is ready.
  *
- * Can run on any thread, including the caller's own thread during a library
- * call. Return quickly and don't block.
+ * The callback runs asynchronously on the JavaScript thread that registered it,
+ * after native queues the call.
  *
  * See `mln_wake` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).

@@ -141,7 +141,7 @@ public extension MapHandle {
   }
 
   /// Stops the running camera animations whose animation options set
-  /// `transition_id`.
+  /// `transitionId`.
   ///
   /// Other animations keep running. The end handler of each stopped animation
   /// reports `CameraTransitionOutcome.cancelled`.

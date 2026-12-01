@@ -3986,10 +3986,6 @@ class HttpHeaderTransform:
     """Headers to add to HTTP requests, for
     `RuntimeHandle.set_http_header_transform()`.
 
-    Set either `callback` or `rules`, not both.
-
-    Runs on a library thread.
-
     See `mln_http_header_transform` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
     """
@@ -4113,9 +4109,8 @@ class LatLngBounds:
 class LogHandler:
     """A log callback, for `set_log_callback()`.
 
-    Runs on the thread that logged the message, or on a background thread for
-    the severities that `set_log_async_severity_mask()` selects. The callback
-    can't call the library.
+    The callback runs on the binding's dispatcher thread, after native queues
+    the call.
 
     See `mln_log_handler` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -7424,8 +7419,8 @@ class VulkanTextureFrame:
 class Wake:
     """A callback that tells the caller when work is ready.
 
-    Can run on any thread, including the caller's own thread during a library
-    call. Return quickly and don't block.
+    The callback runs on the binding's dispatcher thread, after native queues
+    the call.
 
     See `mln_wake` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).
@@ -7837,9 +7832,8 @@ class CustomSourceFetchTileCallback(Protocol):
 class LogCallback(Protocol):
     """Receives a log message.
 
-    Runs on the thread that logged the message, or on a background thread for
-    the severities that `set_log_async_severity_mask()` selects. The callback
-    can't call the library.
+    The callback runs on the binding's dispatcher thread, after native queues
+    the call.
 
     See `mln_log_callback` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -7914,8 +7908,8 @@ class WakeCallback(Protocol):
     One call can stand for several pieces of ready work, so take all of it
     each time.
 
-    Can run on any thread, including the caller's own thread during a library
-    call. Return quickly and don't block.
+    The callback runs on the binding's dispatcher thread, after native queues
+    the call.
 
     See `mln_wake_callback` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).

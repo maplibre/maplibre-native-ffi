@@ -12,7 +12,7 @@ public static unsafe partial class MaplibreNative
     /// Android.
     /// </summary>
     /// <remarks>
-    /// <para>Call it before creating a runtime. <c>jni_env</c> is the calling
+    /// <para>Call it before creating a runtime. <c>jniEnv</c> is the calling
     /// thread's <c>JNIEnv*</c>, and <c>context</c> is an Android
     /// <c>Context</c>, such as the application.</para>
     /// <para>See <c>mln_android_init</c> in the <see

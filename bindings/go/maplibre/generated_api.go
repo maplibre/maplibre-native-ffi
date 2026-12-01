@@ -9658,7 +9658,7 @@ func (receiver *AcquiredFrameHandle) WithVulkanTexture(callback func(VulkanTextu
 // Release gives an acquired frame back to the session once you're done reading
 // it.
 //
-// consumer_completion says when your GPU work on the texture, and on its depth
+// consumerCompletion says when your GPU work on the texture, and on its depth
 // texture, finishes. Pass GPUSyncKindCPUComplete when that work has already
 // finished. The session waits for that point before it renders into the
 // textures again. If that wait fails, such as for an OpenGL fence outside the
@@ -9669,7 +9669,7 @@ func (receiver *AcquiredFrameHandle) WithVulkanTexture(callback func(VulkanTextu
 //
 // Errors:
 //   - StatusUnsupported when RenderSessionCapabilities.ConsumerSyncKinds lacks
-//     the kind of consumer_completion.
+//     the kind of consumerCompletion.
 func (receiver *AcquiredFrameHandle) Release(consumerCompletion GPUSync) error {
 	return bindingDo(bindingClosing(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_acquired_frame_release(C.mln_acquired_frame(raw), bindingStore(nativeGPUSync(consumerCompletion, arena), arena), diagnostic))
@@ -9689,7 +9689,7 @@ func CVersion() uint32 {
 // CameraForTile computes the camera that shows exactly one tile on a square
 // map.
 //
-// Jump a map in MapModeTile to the camera to render tile, where logical_size is
+// Jump a map in MapModeTile to the camera to render tile, where logicalSize is
 // the map's size. The camera centers the tile, zooms until the tile fills the
 // map, and looks straight down with north up and no padding. The map keeps its
 // camera within its zoom limits, so for a deep tile, raise the maximum zoom
@@ -9699,8 +9699,8 @@ func CVersion() uint32 {
 // https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when logical_size isn't square, or is wider than
-//     512 pixels. For denser tiles, raise the map's scale factor instead.
+//   - StatusInvalidArgument when logicalSize isn't square, or is wider than 512
+//     pixels. For denser tiles, raise the map's scale factor instead.
 //   - StatusInvalidArgument when tile.x or tile.y isn't less than 2 to the
 //     power tile.z, or when the tile can't fill the map at a zoom from 0 to
 //     25.5, as for tile 0/0/0 on a 256-pixel map.
@@ -9714,7 +9714,8 @@ func CameraForTile(tile CanonicalTileID, logicalSize LogicalSize) (CameraOptions
 	})
 }
 
-// GestureRecognizerCreate creates a gesture recognizer that moves map's camera.
+// GestureRecognizerCreate creates a gesture recognizer that moves map_'s
+// camera.
 //
 // Its moves go to the map as camera commands, which apply asynchronously, and
 // the map's snapshot and camera events report them as gestures. After the map
@@ -9735,7 +9736,7 @@ func (receiver *MapHandle) GestureRecognizerCreate(options *GestureOptions) (*Ge
 	})
 }
 
-// Handle handles one input at time_ms, in milliseconds on any clock that only
+// Handle handles one input at timeMs, in milliseconds on any clock that only
 // goes forward, the same for every input and frame.
 //
 // See mln_gesture_recognizer_handle in the C API reference:
@@ -9779,7 +9780,7 @@ func (receiver *GestureRecognizerHandle) SetOptions(options GestureOptions) erro
 }
 
 // Tick times long presses, steps the eases of discrete deltas, ends deltas once
-// they idle, and samples the camera for notches, at time_ms on the inputs'
+// they idle, and samples the camera for notches, at timeMs on the inputs'
 // clock. Call it when the last result's next_tick says: on the next display
 // frame, or at its time with a frame or a timer. A tick at any other time does
 // no harm.
@@ -10052,7 +10053,7 @@ func LogicalExtentPhysicalSize(extent LogicalExtent) (width uint32, height uint3
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusAlreadyExists when the style already has a source named source_id.
+//   - StatusAlreadyExists when the style already has a source named sourceID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddCustomGeometrySource(sourceID string, options CustomGeometrySourceOptions) (*Future[CommandCompletion], error) {
@@ -10064,9 +10065,9 @@ func (receiver *MapHandle) AddCustomGeometrySource(sourceID string, options Cust
 // AddCustomLayer adds a layer that draws with your own GPU commands, through
 // host.
 //
-// The layer goes below the layer named before_layer_id, or above every layer
-// when before_layer_id is empty. Its type is custom, and it takes the
-// visibility, minzoom, and maxzoom properties, but no paint properties.
+// The layer goes below the layer named beforeLayerID, or above every layer when
+// beforeLayerID is empty. Its type is custom, and it takes the visibility,
+// minzoom, and maxzoom properties, but no paint properties.
 // MapHandle.RemoveStyleLayer() removes it.
 //
 // Runs on the thread that runs the session's graphics work: a library thread,
@@ -10079,8 +10080,8 @@ func (receiver *MapHandle) AddCustomGeometrySource(sourceID string, options Cust
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named before_layer_id.
-//   - StatusAlreadyExists when the style already has a layer named layer_id.
+//   - StatusNotFound when the style has no layer named beforeLayerID.
+//   - StatusAlreadyExists when the style already has a layer named layerID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddCustomLayer(layerID string, beforeLayerID string, host CustomLayerHost) (*Future[CommandCompletion], error) {
@@ -10095,7 +10096,7 @@ func (receiver *MapHandle) AddCustomLayer(layerID string, beforeLayerID string, 
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusAlreadyExists when the style already has a source named source_id.
+//   - StatusAlreadyExists when the style already has a source named sourceID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddCustomVectorSource(sourceID string, options CustomVectorSourceOptions) (*Future[CommandCompletion], error) {
@@ -10119,7 +10120,7 @@ func (receiver *MapHandle) AddCustomVectorSource(sourceID string, options Custom
 //
 // Errors:
 //   - StatusInvalidArgument when an option in options is out of range.
-//   - StatusAlreadyExists when the style already has a source named source_id.
+//   - StatusAlreadyExists when the style already has a source named sourceID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddGeoJSONSource(sourceID string, options *GeoJSONSourceOptions, attribution string) (*Future[CommandCompletion], error) {
@@ -10136,7 +10137,7 @@ func (receiver *MapHandle) AddGeoJSONSource(sourceID string, options *GeoJSONSou
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusAlreadyExists when the style already has a source named source_id.
+//   - StatusAlreadyExists when the style already has a source named sourceID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddImageSourceImage(sourceID string, coordinates []LatLng, image PremultipliedRgba8Image) (*Future[CommandCompletion], error) {
@@ -10147,15 +10148,15 @@ func (receiver *MapHandle) AddImageSourceImage(sourceID string, coordinates []La
 
 // AddStyleLayerJSON adds a layer to the map's style.
 //
-// layer_json is a [layer](https://maplibre.org/maplibre-style-spec/layers/)
-// object. The layer goes below the layer named before_layer_id, or above every
-// layer when before_layer_id is empty.
+// layerJSON is a [layer](https://maplibre.org/maplibre-style-spec/layers/)
+// object. The layer goes below the layer named beforeLayerID, or above every
+// layer when beforeLayerID is empty.
 //
 // See mln_map_add_style_layer_json in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named before_layer_id, or no
+//   - StatusNotFound when the style has no layer named beforeLayerID, or no
 //     source with the ID that the layer uses.
 //   - StatusAlreadyExists when the style already has a layer with the new
 //     layer's ID.
@@ -10169,14 +10170,14 @@ func (receiver *MapHandle) AddStyleLayerJSON(layerJSON string, beforeLayerID str
 
 // AddStyleSourceJSON adds a source to the map's style.
 //
-// source_json is a [source](https://maplibre.org/maplibre-style-spec/sources/)
+// sourceJSON is a [source](https://maplibre.org/maplibre-style-spec/sources/)
 // object.
 //
 // See mln_map_add_style_source_json in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusAlreadyExists when the style already has a source named source_id.
+//   - StatusAlreadyExists when the style already has a source named sourceID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddStyleSourceJSON(sourceID string, sourceJSON string) (*Future[CommandCompletion], error) {
@@ -10328,7 +10329,7 @@ func (receiver *MapHandle) CancelCameraTransitions() (*Future[CommandCompletion]
 }
 
 // CancelCameraTransitionsWithID stops the running camera animations whose
-// animation options set transition_id.
+// animation options set transitionID.
 //
 // Other animations keep running. The end handler of each stopped animation
 // reports CameraTransitionOutcomeCancelled.
@@ -10462,8 +10463,8 @@ func (receiver *MapHandle) GetGlobalState() (*Future[string], error) {
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't an image
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't an image
 //     source.
 func (receiver *MapHandle) GetImageSourceCoordinates(sourceID string) (*Future[[]LatLng], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10506,7 +10507,7 @@ func (receiver *MapHandle) Snapshot() (MapSnapshot, error) {
 
 // GetStyleImage reads an image of the map's style.
 //
-// Completes with no value when the style has no image named image_id.
+// Completes with no value when the style has no image named imageID.
 //
 // See mln_map_get_style_image in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -10518,7 +10519,7 @@ func (receiver *MapHandle) GetStyleImage(imageID string) (*Future[*StyleImageInf
 
 // GetStyleLayer reads a layer of the map's style.
 //
-// Completes with no value when the style has no layer named layer_id.
+// Completes with no value when the style has no layer named layerID.
 //
 // See mln_map_get_style_layer in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -10531,7 +10532,7 @@ func (receiver *MapHandle) GetStyleLayer(layerID string) (*Future[*StyleLayerInf
 // GetStyleLayerJSON reads a layer of the map's style as a
 // [layer](https://maplibre.org/maplibre-style-spec/layers/) object.
 //
-// Completes with no value when the style has no layer named layer_id.
+// Completes with no value when the style has no layer named layerID.
 //
 // See mln_map_get_style_layer_json in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -10552,7 +10553,7 @@ func (receiver *MapHandle) GetStyleLayerJSON(layerID string) (*Future[string], e
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named layer_id.
+//   - StatusNotFound when the style has no layer named layerID.
 func (receiver *MapHandle) GetStyleLayerProperty(layerID string, propertyName string) (*Future[string], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_get_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), completion, diagnostic))
@@ -10573,7 +10574,7 @@ func (receiver *MapHandle) GetStyleLayerProperty(layerID string, propertyName st
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when property_name isn't a root property, or is
+//   - StatusInvalidArgument when propertyName isn't a root property, or is
 //     sources or layers.
 func (receiver *MapHandle) GetStyleRootProperty(propertyName string) (*Future[string], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10586,7 +10587,7 @@ func (receiver *MapHandle) GetStyleRootProperty(propertyName string) (*Future[st
 // A tile source with a url has an empty attribution until its TileJSON loads,
 // which raises RuntimeEventTypeMapSourceChanged.
 //
-// Completes with no value when the style has no source named source_id.
+// Completes with no value when the style has no source named sourceID.
 //
 // See mln_map_get_style_source in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -10625,8 +10626,8 @@ func (receiver *MapHandle) GetStyleURL() (*Future[string], error) {
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a custom
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a custom
 //     geometry source.
 func (receiver *MapHandle) InvalidateCustomGeometrySourceRegion(sourceID string, bounds LatLngBounds) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10641,8 +10642,8 @@ func (receiver *MapHandle) InvalidateCustomGeometrySourceRegion(sourceID string,
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a custom
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a custom
 //     geometry source.
 func (receiver *MapHandle) InvalidateCustomGeometrySourceTile(sourceID string, tileID CanonicalTileID) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10657,8 +10658,8 @@ func (receiver *MapHandle) InvalidateCustomGeometrySourceTile(sourceID string, t
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a custom
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a custom
 //     vector source.
 func (receiver *MapHandle) InvalidateCustomVectorSourceRegion(sourceID string, bounds LatLngBounds) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10673,8 +10674,8 @@ func (receiver *MapHandle) InvalidateCustomVectorSourceRegion(sourceID string, b
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a custom
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a custom
 //     vector source.
 func (receiver *MapHandle) InvalidateCustomVectorSourceTile(sourceID string, tileID CanonicalTileID) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10717,14 +10718,14 @@ func (receiver *MapHandle) ListStyleSources() (*Future[[]StyleSourceInfo], error
 }
 
 // MoveStyleLayer moves a layer of the map's style below the layer named
-// before_layer_id, or above every layer when before_layer_id is empty.
+// beforeLayerID, or above every layer when beforeLayerID is empty.
 //
 // See mln_map_move_style_layer in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named layer_id or
-//     before_layer_id.
+//   - StatusNotFound when the style has no layer named layerID or
+//     beforeLayerID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) MoveStyleLayer(layerID string, beforeLayerID string) (*Future[CommandCompletion], error) {
@@ -10991,7 +10992,7 @@ func (receiver *MapHandle) RemoveFeatureState(selector FeatureStateSelector) (*F
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no image named image_id.
+//   - StatusNotFound when the style has no image named imageID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) RemoveStyleImage(imageID string) (*Future[CommandCompletion], error) {
@@ -11006,7 +11007,7 @@ func (receiver *MapHandle) RemoveStyleImage(imageID string) (*Future[CommandComp
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named layer_id.
+//   - StatusNotFound when the style has no layer named layerID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) RemoveStyleLayer(layerID string) (*Future[CommandCompletion], error) {
@@ -11021,7 +11022,7 @@ func (receiver *MapHandle) RemoveStyleLayer(layerID string) (*Future[CommandComp
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
+//   - StatusNotFound when the style has no source named sourceID.
 //   - StatusInvalidState when a layer still uses the source, or while the style
 //     isn't loaded, as MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) RemoveStyleSource(sourceID string) (*Future[CommandCompletion], error) {
@@ -11119,8 +11120,8 @@ func (receiver *MapHandle) SetBounds(options BoundOptions) (*Future[CommandCompl
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a custom
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a custom
 //     geometry source.
 func (receiver *MapHandle) SetCustomGeometrySourceTileData(sourceID string, tileID CanonicalTileID, data string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -11135,8 +11136,8 @@ func (receiver *MapHandle) SetCustomGeometrySourceTileData(sourceID string, tile
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a custom
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a custom
 //     geometry source.
 func (receiver *MapHandle) SetCustomGeometrySourceTileError(sourceID string, tileID CanonicalTileID, message string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -11154,8 +11155,8 @@ func (receiver *MapHandle) SetCustomGeometrySourceTileError(sourceID string, til
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a custom
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a custom
 //     vector source.
 func (receiver *MapHandle) SetCustomVectorSourceTileData(sourceID string, tileID CanonicalTileID, encoding StyleVectorTileEncoding, data []byte) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -11170,8 +11171,8 @@ func (receiver *MapHandle) SetCustomVectorSourceTileData(sourceID string, tileID
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a custom
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a custom
 //     vector source.
 func (receiver *MapHandle) SetCustomVectorSourceTileError(sourceID string, tileID CanonicalTileID, message string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -11241,8 +11242,8 @@ func (receiver *MapHandle) SetFreeCameraOptions(options FreeCameraOptions) (*Fut
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a GeoJSON
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a GeoJSON
 //     source, when data isn't valid GeoJSON, or when the source clusters and
 //     data isn't a feature collection of points. The source keeps its data.
 //   - StatusCancelled when newer data for the source replaces data while it
@@ -11267,8 +11268,8 @@ func (receiver *MapHandle) SetGeoJSONSourceData(sourceID string, data string) (*
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a GeoJSON
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a GeoJSON
 //     source.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
@@ -11284,8 +11285,8 @@ func (receiver *MapHandle) SetGeoJSONSourceSynchronousTiling(sourceID string, en
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't a GeoJSON
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a GeoJSON
 //     source.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
@@ -11318,8 +11319,8 @@ func (receiver *MapHandle) SetGlobalStateProperty(propertyName string, value str
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't an image
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't an image
 //     source.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
@@ -11335,8 +11336,8 @@ func (receiver *MapHandle) SetImageSourceCoordinates(sourceID string, coordinate
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't an image
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't an image
 //     source.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
@@ -11352,8 +11353,8 @@ func (receiver *MapHandle) SetImageSourceImage(sourceID string, image Premultipl
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
-//   - StatusInvalidArgument when the source named source_id isn't an image
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't an image
 //     source.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
@@ -11377,7 +11378,7 @@ func (receiver *MapHandle) SetProjectionMode(options ProjectionModeOptions) (*Fu
 }
 
 // SetStyleImage adds an image to the map's style, or replaces the image named
-// image_id.
+// imageID.
 //
 // See mln_map_set_style_image in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -11411,7 +11412,7 @@ func (receiver *MapHandle) SetStyleJSON(json string) (*Future[CommandCompletion]
 
 // SetStyleLayerProperty sets a property of a layer in the map's style.
 //
-// property_name is one of the layer's layout or paint
+// propertyName is one of the layer's layout or paint
 // [properties](https://maplibre.org/maplibre-style-spec/layers/), filter,
 // minzoom, maxzoom, source, or source-layer, or an extension's member, named
 // <namespace>:<name>. A null value resets any of these but source and
@@ -11421,7 +11422,7 @@ func (receiver *MapHandle) SetStyleJSON(json string) (*Future[CommandCompletion]
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named layer_id.
+//   - StatusNotFound when the style has no layer named layerID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName string, value string) (*Future[CommandCompletion], error) {
@@ -11434,7 +11435,7 @@ func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName st
 // property](https://maplibre.org/maplibre-style-spec/root/) of the map's style,
 // such as light, sky, projection, or terrain, without reloading the style.
 //
-// property_name is a root property other than sources and layers, which the
+// propertyName is a root property other than sources and layers, which the
 // source and layer calls change, or an extension's member, named
 // <namespace>:<name>. A null value resets the property to its default, as if
 // the style didn't set it.
@@ -11443,8 +11444,8 @@ func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName st
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when property_name isn't a root property, is
-//     sources or layers, or when value isn't a valid value for it.
+//   - StatusInvalidArgument when propertyName isn't a root property, is sources
+//     or layers, or when value isn't a valid value for it.
 //   - StatusUnsupported when the library can't change the property while the
 //     style is loaded. Load a style that sets it instead.
 //   - StatusInvalidState while the style isn't loaded, as
@@ -11463,7 +11464,7 @@ func (receiver *MapHandle) SetStyleRootProperty(propertyName string, value strin
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named source_id.
+//   - StatusNotFound when the style has no source named sourceID.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) SetStyleSourceVolatile(sourceID string, isVolatile bool) (*Future[CommandCompletion], error) {
@@ -11804,7 +11805,7 @@ func (receiver *RenderSessionHandle) Capabilities() (RenderSessionCapabilities, 
 // GetClusterChildren reads the children of a cluster in a clustered GeoJSON
 // source.
 //
-// cluster_id is the "cluster_id" property of a cluster feature. The result is a
+// clusterID is the "cluster_id" property of a cluster feature. The result is a
 // GeoJSON feature collection of the clusters and points that the cluster splits
 // into at the next zoom level.
 //
@@ -11822,7 +11823,7 @@ func (receiver *RenderSessionHandle) Capabilities() (RenderSessionCapabilities, 
 //
 // Errors:
 //   - StatusNotFound when the session's most recent render attempt had no
-//     source named source_id, or the source has no cluster cluster_id.
+//     source named sourceID, or the source has no cluster clusterID.
 //   - StatusInvalidArgument when the source isn't a GeoJSON source with
 //     clustering turned on.
 func (receiver *RenderSessionHandle) GetClusterChildren(sourceID string, clusterID uint32) (*Future[string], error) {
@@ -11834,7 +11835,7 @@ func (receiver *RenderSessionHandle) GetClusterChildren(sourceID string, cluster
 // GetClusterExpansionZoom reads the zoom level at which a cluster of a
 // clustered GeoJSON source splits.
 //
-// cluster_id is the "cluster_id" property of a cluster feature. At the result's
+// clusterID is the "cluster_id" property of a cluster feature. At the result's
 // zoom level, the cluster splits into two or more clusters or points.
 //
 // A cluster ID can go out of date as RenderSessionHandle.GetClusterChildren()
@@ -11845,7 +11846,7 @@ func (receiver *RenderSessionHandle) GetClusterChildren(sourceID string, cluster
 //
 // Errors:
 //   - StatusNotFound when the session's most recent render attempt had no
-//     source named source_id, or the source has no cluster cluster_id.
+//     source named sourceID, or the source has no cluster clusterID.
 //   - StatusInvalidArgument when the source isn't a GeoJSON source with
 //     clustering turned on.
 func (receiver *RenderSessionHandle) GetClusterExpansionZoom(sourceID string, clusterID uint32) (*Future[uint32], error) {
@@ -11856,7 +11857,7 @@ func (receiver *RenderSessionHandle) GetClusterExpansionZoom(sourceID string, cl
 
 // GetClusterLeaves reads the points in a cluster of a clustered GeoJSON source.
 //
-// cluster_id is the "cluster_id" property of a cluster feature. The result is a
+// clusterID is the "cluster_id" property of a cluster feature. The result is a
 // GeoJSON feature collection of the original point features. It skips the first
 // offset points and then holds up to limit of them, so a limit of 0 gives an
 // empty collection.
@@ -11869,7 +11870,7 @@ func (receiver *RenderSessionHandle) GetClusterExpansionZoom(sourceID string, cl
 //
 // Errors:
 //   - StatusNotFound when the session's most recent render attempt had no
-//     source named source_id, or the source has no cluster cluster_id.
+//     source named sourceID, or the source has no cluster clusterID.
 //   - StatusInvalidArgument when the source isn't a GeoJSON source with
 //     clustering turned on.
 func (receiver *RenderSessionHandle) GetClusterLeaves(sourceID string, clusterID uint32, limit uint32, offset uint32) (*Future[string], error) {
@@ -11925,7 +11926,7 @@ func (receiver *RenderSessionHandle) QueryRenderedFeatures(geometry RenderedQuer
 	}, completionListOf(copyRenderedFeature))
 }
 
-// QuerySourceFeatures finds the features of the source named source_id.
+// QuerySourceFeatures finds the features of the source named sourceID.
 //
 // The query covers only the tiles that the source has loaded for the current
 // view. A source loads tiles only while a visible layer uses it.
@@ -12410,21 +12411,21 @@ func (receiver *RuntimeHandle) CreateOfflineRegion(definition OfflineRegionDefin
 	}, completionOf(copyOfflineRegionInfo))
 }
 
-// DeleteOfflineRegion deletes the offline region region_id from the runtime's
+// DeleteOfflineRegion deletes the offline region regionID from the runtime's
 // cache file.
 //
 // See mln_runtime_delete_offline_region in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region region_id.
+//   - StatusNotFound when the cache file has no region regionID.
 func (receiver *RuntimeHandle) DeleteOfflineRegion(regionID int64) (*Future[struct{}], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_delete_offline_region(C.mln_runtime(raw), C.mln_offline_region_id(regionID), completion, diagnostic))
 	}, completionUnit)
 }
 
-// GetOfflineRegion reads the offline region region_id.
+// GetOfflineRegion reads the offline region regionID.
 //
 // The result is null when the cache file has no region with that ID.
 //
@@ -12437,13 +12438,13 @@ func (receiver *RuntimeHandle) GetOfflineRegion(regionID int64) (*Future[*Offlin
 }
 
 // GetOfflineRegionExpiry reads how long the resources of the offline region
-// region_id stay usable.
+// regionID stay usable.
 //
 // See mln_runtime_get_offline_region_expiry in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region region_id.
+//   - StatusNotFound when the cache file has no region regionID.
 func (receiver *RuntimeHandle) GetOfflineRegionExpiry(regionID int64) (*Future[OfflineRegionExpiry], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_get_offline_region_expiry(C.mln_runtime(raw), C.mln_offline_region_id(regionID), completion, diagnostic))
@@ -12451,7 +12452,7 @@ func (receiver *RuntimeHandle) GetOfflineRegionExpiry(regionID int64) (*Future[O
 }
 
 // GetOfflineRegionStatus reads the download progress of the offline region
-// region_id.
+// regionID.
 //
 // While the download is active, the counts cover what it has visited. Once it's
 // inactive, they cover every resource the region holds, including those that
@@ -12462,14 +12463,14 @@ func (receiver *RuntimeHandle) GetOfflineRegionExpiry(regionID int64) (*Future[O
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region region_id.
+//   - StatusNotFound when the cache file has no region regionID.
 func (receiver *RuntimeHandle) GetOfflineRegionStatus(regionID int64) (*Future[OfflineRegionStatus], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_get_offline_region_status(C.mln_runtime(raw), C.mln_offline_region_id(regionID), completion, diagnostic))
 	}, completionOf(copyOfflineRegionStatus))
 }
 
-// InvalidateOfflineRegion makes each resource of the offline region region_id
+// InvalidateOfflineRegion makes each resource of the offline region regionID
 // stale, so maps check it with the server when they next use it.
 //
 // The region keeps its resources, and maps show them while they check them,
@@ -12483,7 +12484,7 @@ func (receiver *RuntimeHandle) GetOfflineRegionStatus(regionID int64) (*Future[O
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region region_id.
+//   - StatusNotFound when the cache file has no region regionID.
 func (receiver *RuntimeHandle) InvalidateOfflineRegion(regionID int64) (*Future[struct{}], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_invalidate_offline_region(C.mln_runtime(raw), C.mln_offline_region_id(regionID), completion, diagnostic))
@@ -12511,7 +12512,7 @@ func (receiver *RuntimeHandle) ListOfflineRegions() (*Future[[]OfflineRegionInfo
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when side_database_path isn't a readable database
+//   - StatusInvalidArgument when sideDatabasePath isn't a readable database
 //     file.
 func (receiver *RuntimeHandle) MergeOfflineRegions(sideDatabasePath string) (*Future[[]OfflineRegionInfo], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -12587,7 +12588,7 @@ func (receiver *RuntimeHandle) SetMaximumAmbientCacheSize(size uint64) (*Future[
 }
 
 // SetOfflineRegionDownloadState starts or pauses the download of the offline
-// region region_id.
+// region regionID.
 //
 // A download fetches the resources that the region lacks, and checks those that
 // are stale with the server, keeping each stored copy until its refresh
@@ -12598,7 +12599,7 @@ func (receiver *RuntimeHandle) SetMaximumAmbientCacheSize(size uint64) (*Future[
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region region_id.
+//   - StatusNotFound when the cache file has no region regionID.
 func (receiver *RuntimeHandle) SetOfflineRegionDownloadState(regionID int64, state OfflineRegionDownloadState) (*Future[struct{}], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_set_offline_region_download_state(C.mln_runtime(raw), C.mln_offline_region_id(regionID), C.mln_offline_region_download_state(state), completion, diagnostic))
@@ -12606,7 +12607,7 @@ func (receiver *RuntimeHandle) SetOfflineRegionDownloadState(regionID int64, sta
 }
 
 // SetOfflineRegionObserved selects the events that the runtime reports about
-// the download of the offline region region_id.
+// the download of the offline region regionID.
 //
 // events holds bits of RuntimeEventFlagAllRuntimeEvents and replaces the
 // region's previous selection. RuntimeEventFlagNone stops the region's events.
@@ -12615,7 +12616,7 @@ func (receiver *RuntimeHandle) SetOfflineRegionDownloadState(regionID int64, sta
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region region_id.
+//   - StatusNotFound when the cache file has no region regionID.
 func (receiver *RuntimeHandle) SetOfflineRegionObserved(regionID int64, events RuntimeEventFlag) (*Future[struct{}], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_set_offline_region_observed(C.mln_runtime(raw), C.mln_offline_region_id(regionID), C.mln_runtime_event_flags(events), completion, diagnostic))
@@ -12649,13 +12650,13 @@ func (receiver *RuntimeHandle) SetResourceTransform(transform ResourceTransform)
 }
 
 // UpdateOfflineRegionMetadata replaces the metadata of the offline region
-// region_id.
+// regionID.
 //
 // See mln_runtime_update_offline_region_metadata in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region region_id.
+//   - StatusNotFound when the cache file has no region regionID.
 func (receiver *RuntimeHandle) UpdateOfflineRegionMetadata(regionID int64, metadata []byte) (*Future[OfflineRegionInfo], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_update_offline_region_metadata(C.mln_runtime(raw), C.mln_offline_region_id(regionID), (*C.uint8_t)(arena.bytes(metadata)), bindingCount[C.size_t](len(metadata)), completion, diagnostic))

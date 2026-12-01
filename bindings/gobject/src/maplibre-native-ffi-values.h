@@ -2286,9 +2286,7 @@ typedef void (*MaplibreNativeFfiCustomSourceFetchTileCallback)(
  *
  * Receives a log message.
  *
- * Runs on the thread that logged the message, or on a background thread for the
- * severities that `maplibre_native_ffi_set_log_async_severity_mask()` selects.
- * The callback can't call the library.
+ * Runs on the thread-default main context of the thread that started the call.
  *
  * See `mln_log_callback` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -2395,8 +2393,7 @@ typedef void (*MaplibreNativeFfiRuntimeEventCallback)(
  * One call can stand for several pieces of ready work, so take all of it each
  * time.
  *
- * Can run on any thread, including the caller's own thread during a library
- * call. Return quickly and don't block.
+ * Runs on the thread-default main context of the thread that started the call.
  *
  * See `mln_wake_callback` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).
@@ -12817,10 +12814,6 @@ void maplibre_native_ffi_http_header_rule_set_headers(
  * Headers to add to HTTP requests, for
  * `maplibre_native_ffi_runtime_set_http_header_transform_async()`.
  *
- * Set either `callback` or `rules`, not both.
- *
- * Runs on a library thread.
- *
  * See `mln_http_header_transform` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
@@ -13051,9 +13044,7 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  *
  * A log callback, for `maplibre_native_ffi_set_log_callback()`.
  *
- * Runs on the thread that logged the message, or on a background thread for the
- * severities that `maplibre_native_ffi_set_log_async_severity_mask()` selects.
- * The callback can't call the library.
+ * Runs on the thread-default main context of the thread that started the call.
  *
  * See `mln_log_handler` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -13103,9 +13094,7 @@ void maplibre_native_ffi_log_handler_set_platform_severities(
  *
  * Receives a log message.
  *
- * Runs on the thread that logged the message, or on a background thread for the
- * severities that `maplibre_native_ffi_set_log_async_severity_mask()` selects.
- * The callback can't call the library.
+ * Runs on the thread-default main context of the thread that started the call.
  *
  * See `mln_log_callback` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -16324,8 +16313,7 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  *
  * A callback that tells the caller when work is ready.
  *
- * Can run on any thread, including the caller's own thread during a library
- * call. Return quickly and don't block.
+ * Runs on the thread-default main context of the thread that started the call.
  *
  * See `mln_wake` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).

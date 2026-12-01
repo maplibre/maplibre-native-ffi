@@ -5201,9 +5201,8 @@ final class ProjectedMeters extends _Value {
 
 /// Receives a log message.
 ///
-/// Runs on the thread that logged the message, or on a background thread for
-/// the severities that `setLogAsyncSeverityMask()` selects. The callback can't
-/// call the library.
+/// The callback runs asynchronously in the isolate and zone that registered it,
+/// after native queues the call.
 ///
 /// See `mln_log_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -5217,9 +5216,8 @@ typedef LogCallback =
 
 /// A log callback, for `setLogCallback()`.
 ///
-/// Runs on the thread that logged the message, or on a background thread for
-/// the severities that `setLogAsyncSeverityMask()` selects. The callback can't
-/// call the library.
+/// The callback runs asynchronously in the isolate and zone that registered it,
+/// after native queues the call.
 ///
 /// See `mln_log_handler` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -5238,7 +5236,7 @@ final class LogHandler {
 
 /// Asks for the data of a tile in a custom source.
 ///
-/// `map` and `source_id` name the source that asks. Return quickly. Once the
+/// `map` and `sourceId` name the source that asks. Return quickly. Once the
 /// data is ready, pass it to `MapHandle.setCustomGeometrySourceTileData()` or
 /// `MapHandle.setCustomVectorSourceTileData()`. If it fails to load, report
 /// that with `MapHandle.setCustomGeometrySourceTileError()` or
@@ -5251,7 +5249,7 @@ typedef CustomSourceFetchTileCallback =
 
 /// Reports that a custom source no longer needs a tile.
 ///
-/// `map` and `source_id` name the source.
+/// `map` and `sourceId` name the source.
 ///
 /// See `mln_custom_source_cancel_tile_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -7077,8 +7075,8 @@ final class RenderTargetWebGlBorrowedTextures extends RenderTarget {
 /// One call can stand for several pieces of ready work, so take all of it each
 /// time.
 ///
-/// Can run on any thread, including the caller's own thread during a library
-/// call. Return quickly and don't block.
+/// The callback runs asynchronously in the isolate and zone that registered it,
+/// after native queues the call.
 ///
 /// See `mln_wake_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).
@@ -7086,8 +7084,8 @@ typedef WakeCallback = void Function();
 
 /// A callback that tells the caller when work is ready.
 ///
-/// Can run on any thread, including the caller's own thread during a library
-/// call. Return quickly and don't block.
+/// The callback runs asynchronously in the isolate and zone that registered it,
+/// after native queues the call.
 ///
 /// See `mln_wake` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).
@@ -9952,10 +9950,6 @@ final class HttpHeaderRule extends _Value {
 
 /// Headers to add to HTTP requests, for
 /// `RuntimeHandle.setHttpHeaderTransform()`.
-///
-/// Set either `callback` or `rules`, not both.
-///
-/// Runs on a library thread.
 ///
 /// See `mln_http_header_transform` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).

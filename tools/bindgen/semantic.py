@@ -738,25 +738,7 @@ class BoundApi:
     def symbols(self, binding: str, build) -> Symbol:
         """The symbol resolver of `binding`, which `build(self)` makes once."""
         if binding not in self._symbols:
-            built = build(self)
-            enums = self.source.enums_by_name
-
-            def symbol(native: str) -> str | None:
-                resolved = built(native)
-                if resolved is not None:
-                    return resolved
-                # A bitmask's set typedef names its flags, which a binding
-                # spells as the enum.
-                flag = enums.get(native.removesuffix("s"))
-                if (
-                    native.endswith("s")
-                    and flag is not None
-                    and flag.metadata.get("kind") == "bitmask"
-                ):
-                    return built(flag.name)
-                return None
-
-            self._symbols[binding] = symbol
+            self._symbols[binding] = build(self)
         return self._symbols[binding]
 
     @functools.cached_property

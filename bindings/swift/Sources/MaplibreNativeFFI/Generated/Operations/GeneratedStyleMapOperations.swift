@@ -12,7 +12,7 @@ public extension MapHandle {
   /// Errors:
   ///
   /// - `Status.alreadyExists` when the style already has a source named
-  ///   `source_id`.
+  ///   `sourceId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -33,9 +33,9 @@ public extension MapHandle {
 
   /// Adds a layer that draws with your own GPU commands, through `host`.
   ///
-  /// The layer goes below the layer named `before_layer_id`, or above every
-  /// layer when `before_layer_id` is empty. Its type is `custom`, and it takes
-  /// the `visibility`, `minzoom`, and `maxzoom` properties, but no paint
+  /// The layer goes below the layer named `beforeLayerId`, or above every layer
+  /// when `beforeLayerId` is empty. Its type is `custom`, and it takes the
+  /// `visibility`, `minzoom`, and `maxzoom` properties, but no paint
   /// properties. `MapHandle.removeStyleLayer()` removes it.
   ///
   /// Runs on the thread that runs the session's graphics work: a library
@@ -50,9 +50,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `before_layer_id`.
+  /// - `Status.notFound` when the style has no layer named `beforeLayerId`.
   /// - `Status.alreadyExists` when the style already has a layer named
-  ///   `layer_id`.
+  ///   `layerId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -81,7 +81,7 @@ public extension MapHandle {
   /// Errors:
   ///
   /// - `Status.alreadyExists` when the style already has a source named
-  ///   `source_id`.
+  ///   `sourceId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -117,7 +117,7 @@ public extension MapHandle {
   ///
   /// - `Status.invalidArgument` when an option in `options` is out of range.
   /// - `Status.alreadyExists` when the style already has a source named
-  ///   `source_id`.
+  ///   `sourceId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -148,7 +148,7 @@ public extension MapHandle {
   /// Errors:
   ///
   /// - `Status.alreadyExists` when the style already has a source named
-  ///   `source_id`.
+  ///   `sourceId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -172,18 +172,18 @@ public extension MapHandle {
 
   /// Adds a layer to the map's style.
   ///
-  /// `layer_json` is a
+  /// `layerJson` is a
   /// \[layer\](https://maplibre.org/maplibre-style-spec/layers/) object. The
-  /// layer goes below the layer named `before_layer_id`, or above every layer
-  /// when `before_layer_id` is empty.
+  /// layer goes below the layer named `beforeLayerId`, or above every layer
+  /// when `beforeLayerId` is empty.
   ///
   /// See `mln_map_add_style_layer_json` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `before_layer_id`,
-  ///   or no source with the ID that the layer uses.
+  /// - `Status.notFound` when the style has no layer named `beforeLayerId`, or
+  ///   no source with the ID that the layer uses.
   /// - `Status.alreadyExists` when the style already has a layer with the new
   ///   layer's ID.
   /// - `Status.invalidState` while the style isn't loaded, as
@@ -206,7 +206,7 @@ public extension MapHandle {
 
   /// Adds a source to the map's style.
   ///
-  /// `source_json` is a
+  /// `sourceJson` is a
   /// \[source\](https://maplibre.org/maplibre-style-spec/sources/) object.
   ///
   /// See `mln_map_add_style_source_json` in the
@@ -215,7 +215,7 @@ public extension MapHandle {
   /// Errors:
   ///
   /// - `Status.alreadyExists` when the style already has a source named
-  ///   `source_id`.
+  ///   `sourceId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -255,9 +255,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't an
-  ///   image source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
+  ///   source.
   func getImageSourceCoordinates(_ bindingArg0: String) async throws
     -> [LatLng]
   {
@@ -277,7 +277,7 @@ public extension MapHandle {
 
   /// Reads an image of the map's style.
   ///
-  /// Completes with no value when the style has no image named `image_id`.
+  /// Completes with no value when the style has no image named `imageId`.
   ///
   /// See `mln_map_get_style_image` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -302,7 +302,7 @@ public extension MapHandle {
 
   /// Reads a layer of the map's style.
   ///
-  /// Completes with no value when the style has no layer named `layer_id`.
+  /// Completes with no value when the style has no layer named `layerId`.
   ///
   /// See `mln_map_get_style_layer` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -328,7 +328,7 @@ public extension MapHandle {
   /// Reads a layer of the map's style as a
   /// \[layer\](https://maplibre.org/maplibre-style-spec/layers/) object.
   ///
-  /// Completes with no value when the style has no layer named `layer_id`.
+  /// Completes with no value when the style has no layer named `layerId`.
   ///
   /// See `mln_map_get_style_layer_json` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -360,7 +360,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `layer_id`.
+  /// - `Status.notFound` when the style has no layer named `layerId`.
   func getStyleLayerProperty(
     _ bindingArg0: String,
     propertyName bindingArg1: String
@@ -398,7 +398,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when `property_name` isn't a root property, or
+  /// - `Status.invalidArgument` when `propertyName` isn't a root property, or
   ///   is `sources` or `layers`.
   func getStyleRootProperty(_ bindingArg0: String) async throws -> String? {
     try await nativeStart(convert: { result in
@@ -423,7 +423,7 @@ public extension MapHandle {
   /// A tile source with a `url` has an empty attribution until its TileJSON
   /// loads, which raises `RuntimeEventType.mapSourceChanged`.
   ///
-  /// Completes with no value when the style has no source named `source_id`.
+  /// Completes with no value when the style has no source named `sourceId`.
   ///
   /// See `mln_map_get_style_source` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -470,9 +470,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
-  ///   custom geometry source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+  ///   geometry source.
   @discardableResult
   func invalidateCustomGeometrySourceRegion(
     _ bindingArg0: String,
@@ -496,9 +496,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
-  ///   custom geometry source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+  ///   geometry source.
   @discardableResult
   func invalidateCustomGeometrySourceTile(
     _ bindingArg0: String,
@@ -523,9 +523,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
-  ///   custom vector source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+  ///   vector source.
   @discardableResult
   func invalidateCustomVectorSourceRegion(
     _ bindingArg0: String,
@@ -549,9 +549,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
-  ///   custom vector source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+  ///   vector source.
   @discardableResult
   func invalidateCustomVectorSourceTile(
     _ bindingArg0: String,
@@ -600,16 +600,16 @@ public extension MapHandle {
     ) }
   }
 
-  /// Moves a layer of the map's style below the layer named `before_layer_id`,
-  /// or above every layer when `before_layer_id` is empty.
+  /// Moves a layer of the map's style below the layer named `beforeLayerId`, or
+  /// above every layer when `beforeLayerId` is empty.
   ///
   /// See `mln_map_move_style_layer` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `layer_id` or
-  ///   `before_layer_id`.
+  /// - `Status.notFound` when the style has no layer named `layerId` or
+  ///   `beforeLayerId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -635,7 +635,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no image named `image_id`.
+  /// - `Status.notFound` when the style has no image named `imageId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -659,7 +659,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `layer_id`.
+  /// - `Status.notFound` when the style has no layer named `layerId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -683,7 +683,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
   /// - `Status.invalidState` when a layer still uses the source, or while the
   ///   style isn't loaded, as `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -710,9 +710,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
-  ///   custom geometry source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+  ///   geometry source.
   @discardableResult
   func setCustomGeometrySourceTileData(
     _ bindingArg0: String,
@@ -738,9 +738,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
-  ///   custom geometry source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+  ///   geometry source.
   @discardableResult
   func setCustomGeometrySourceTileError(
     _ bindingArg0: String,
@@ -769,9 +769,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
-  ///   custom vector source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+  ///   vector source.
   @discardableResult
   func setCustomVectorSourceTileData(
     _ bindingArg0: String,
@@ -799,9 +799,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
-  ///   custom vector source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+  ///   vector source.
   @discardableResult
   func setCustomVectorSourceTileError(
     _ bindingArg0: String,
@@ -838,8 +838,8 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a
   ///   GeoJSON source, when `data` isn't valid GeoJSON, or when the source
   ///   clusters and `data` isn't a feature collection of points. The source
   ///   keeps its data.
@@ -875,8 +875,8 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a
   ///   GeoJSON source.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
@@ -903,8 +903,8 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a
   ///   GeoJSON source.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
@@ -960,9 +960,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't an
-  ///   image source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
+  ///   source.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -989,9 +989,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't an
-  ///   image source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
+  ///   source.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -1017,9 +1017,9 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
-  /// - `Status.invalidArgument` when the source named `source_id` isn't an
-  ///   image source.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
+  ///   source.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -1038,7 +1038,7 @@ public extension MapHandle {
     }
   }
 
-  /// Adds an image to the map's style, or replaces the image named `image_id`.
+  /// Adds an image to the map's style, or replaces the image named `imageId`.
   ///
   /// See `mln_map_set_style_image` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1067,7 +1067,7 @@ public extension MapHandle {
 
   /// Sets a property of a layer in the map's style.
   ///
-  /// `property_name` is one of the layer's layout or paint
+  /// `propertyName` is one of the layer's layout or paint
   /// \[properties\](https://maplibre.org/maplibre-style-spec/layers/),
   /// `filter`, `minzoom`, `maxzoom`, `source`, or `source-layer`, or an
   /// extension's member, named `<namespace>:<name>`. A null `value` resets any
@@ -1078,7 +1078,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `layer_id`.
+  /// - `Status.notFound` when the style has no layer named `layerId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult
@@ -1103,8 +1103,8 @@ public extension MapHandle {
   /// of the map's style, such as `light`, `sky`, `projection`, or `terrain`,
   /// without reloading the style.
   ///
-  /// `property_name` is a root property other than `sources` and `layers`,
-  /// which the source and layer calls change, or an extension's member, named
+  /// `propertyName` is a root property other than `sources` and `layers`, which
+  /// the source and layer calls change, or an extension's member, named
   /// `<namespace>:<name>`. A null `value` resets the property to its default,
   /// as if the style didn't set it.
   ///
@@ -1113,7 +1113,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when `property_name` isn't a root property, is
+  /// - `Status.invalidArgument` when `propertyName` isn't a root property, is
   ///   `sources` or `layers`, or when `value` isn't a valid value for it.
   /// - `Status.unsupported` when the library can't change the property while
   ///   the style is loaded. Load a style that sets it instead.
@@ -1145,7 +1145,7 @@ public extension MapHandle {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   @discardableResult

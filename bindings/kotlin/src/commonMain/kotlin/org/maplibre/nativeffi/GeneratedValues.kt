@@ -11769,7 +11769,7 @@ public data class CustomGeometrySourceOptions(
 /**
  * Asks for the data of a tile in a custom source.
  *
- * `map` and `source_id` name the source that asks. Return quickly. Once the data is ready, pass it
+ * `map` and `sourceId` name the source that asks. Return quickly. Once the data is ready, pass it
  * to `MapHandle.setCustomGeometrySourceTileData()` or `MapHandle.setCustomVectorSourceTileData()`.
  * If it fails to load, report that with `MapHandle.setCustomGeometrySourceTileError()` or
  * `MapHandle.setCustomVectorSourceTileError()`.
@@ -11789,7 +11789,7 @@ public fun interface CustomSourceFetchTileCallback {
 /**
  * Reports that a custom source no longer needs a tile.
  *
- * `map` and `source_id` name the source.
+ * `map` and `sourceId` name the source.
  *
  * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
  * browser, the page calls it when it dispatches the binding's delivery queue.

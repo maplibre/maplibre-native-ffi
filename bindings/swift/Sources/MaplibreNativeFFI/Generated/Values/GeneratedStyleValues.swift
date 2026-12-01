@@ -503,7 +503,7 @@ public typealias CustomLayerSessionEndCallback = @Sendable () -> Void
 
 /// Reports that a custom source no longer needs a tile.
 ///
-/// `map` and `source_id` name the source.
+/// `map` and `sourceId` name the source.
 ///
 /// See `mln_custom_source_cancel_tile_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -515,7 +515,7 @@ public typealias CustomSourceCancelTileCallback = @Sendable (
 
 /// Asks for the data of a tile in a custom source.
 ///
-/// `map` and `source_id` name the source that asks. Return quickly. Once the
+/// `map` and `sourceId` name the source that asks. Return quickly. Once the
 /// data is ready, pass it to `MapHandle.setCustomGeometrySourceTileData()` or
 /// `MapHandle.setCustomVectorSourceTileData()`. If it fails to load, report
 /// that with `MapHandle.setCustomGeometrySourceTileError()` or
