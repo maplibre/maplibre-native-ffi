@@ -27,3 +27,21 @@ elif ! jq -e --arg backend "$MLN_FFI_TEST_BACKEND" '.backends | index($backend)'
 fi
 export MLN_FFI_TEST_BACKEND
 unset mln_ffi_test_descriptor
+
+# A macOS host supplies ANGLE and MoltenVK itself, and the package carries
+# neither, so the suites point the library and tests/graphics at copies kept
+# for tests alone. The ARM64 Vulkan suites draw through Homebrew's Vulkan loader
+# and MoltenVK (.config/mise.macos.toml). The x64 ones don't run
+# (docs/support-gaps.toml).
+case "$1-$MLN_FFI_TEST_BACKEND" in
+  macos-*-opengl)
+    MLN_EGL_LIBRARY="$("$MISE_MONOREPO_ROOT/tools/deps/fetch-macos-graphics" angle "${1#macos-}")/libEGL.dylib"
+    export MLN_EGL_LIBRARY
+    ;;
+  macos-arm64-vulkan)
+    homebrew=${HOMEBREW_PREFIX:-/opt/homebrew}
+    export MLN_FFI_VULKAN_LOADER_DIR="$homebrew/opt/vulkan-loader/lib"
+    export VK_DRIVER_FILES="$homebrew/opt/molten-vk/etc/vulkan/icd.d/MoltenVK_icd.json"
+    unset homebrew
+    ;;
+esac

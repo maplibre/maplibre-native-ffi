@@ -195,6 +195,15 @@ status = "path-known"
 reason = "The macOS x64 suites run under Rosetta on ARM64 runners, whose Homebrew GLib and GJS are ARM64 only."
 
 [[entry]]
+bindings = ["c"]
+platforms = ["macos"]
+archs = ["x64"]
+backends = ["vulkan"]
+operations = ["test"]
+status = "path-known"
+reason = "The macOS x64 suites run under Rosetta on ARM64 runners, whose Homebrew Vulkan loader is ARM64 only. They would need a Vulkan loader built for x64 in front of a universal MoltenVK, since MoltenVK alone races when threads create instances at once."
+
+[[entry]]
 bindings = ["gobject"]
 platforms = ["linux-musl", "freebsd"]
 archs = ["x64", "arm64"]
@@ -218,15 +227,6 @@ status = "blocked"
 reason = "Debian and Alpine's Java 25 Zero/libffi runtimes pass 76 of 77 binding tests under QEMU, but hang when a render-completion callback exits the JVM. Their shutdown stack traces omit the callback frames that the binding uses to avoid deadlocking session abandonment."
 
 # No supported toolchain or ABI.
-
-[[entry]]
-bindings = ["c"]
-platforms = ["macos"]
-archs = ["arm64"]
-backends = ["vulkan", "opengl"]
-status = "blocked"
-reason = "mln-rs draws with Metal alone on Apple platforms. It has no path through MoltenVK for Vulkan or ANGLE for OpenGL."
-link = "https://github.com/maplibre/mln-rs"
 
 [[entry]]
 bindings = ["gobject"]

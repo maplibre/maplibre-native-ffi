@@ -327,30 +327,32 @@ ci:
           then: apply
     macos:
       covers: >-
-        macOS ARM64 with Metal. Runs the desktop binding suites, including
-        Swift. Catches Apple Clang, Apple SDK, Metal, and macOS packaging
-        problems. Platform-independent code that Linux x64 tests doesn't need
-        it.
+        macOS ARM64 with Metal, Vulkan (MoltenVK), and OpenGL (ANGLE). Runs the
+        desktop binding suites, including Swift. Catches Apple Clang, Apple SDK,
+        Metal, MoltenVK, ANGLE, and macOS packaging problems.
+        Platform-independent code that Linux x64 tests doesn't need it.
       rules:
         - if:
             files:
               # The GObject library's suite runs only on Linux and macOS.
               - bindings/gobject/**
               - bindings/kotlin/src/macosTest/**
+              - tools/deps/fetch-macos-graphics
               - third_party/mln-rs
           then: apply
     macos-x64:
       covers: >-
-        macOS x64 with Metal, built for x86_64 and running macOS ARM64's suites
-        under Rosetta on the same ARM runners. Catches only what differs by CPU
-        architecture on macOS: architecture conditionals in code or build logic,
-        a tool or dependency fetched per architecture, and the Rosetta setup and
-        the build logic that runs x64 tests under it. macOS platform, renderer,
-        and binding changes that macOS ARM64 already builds and tests don't need
-        it.
+        macOS x64 with Metal, Vulkan, and OpenGL, built for x86_64 and running
+        macOS ARM64's suites under Rosetta on the same ARM runners. Catches only
+        what differs by CPU architecture on macOS: architecture conditionals in
+        code or build logic, a tool or dependency fetched per architecture, and
+        the Rosetta setup and the build logic that runs x64 tests under it.
+        macOS platform, renderer, and binding changes that macOS ARM64 already
+        builds and tests don't need it.
       rules:
         - if:
             files:
+              - tools/deps/fetch-macos-graphics
               - third_party/mln-rs
           then: apply
     ios:
