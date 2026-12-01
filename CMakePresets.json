@@ -220,7 +220,7 @@
         "MLN_FFI_TARGET_PLATFORM": "macos-arm64",
         "MLN_FFI_ZIG_TARGET": "aarch64-macos",
         "MLN_FFI_RUST_TARGET": "aarch64-apple-darwin",
-        "MLN_FFI_RENDER_BACKENDS": "metal"
+        "MLN_FFI_RENDER_BACKENDS": "metal;vulkan;opengl"
       },
       "vendor": {
         "maplibre-native-ffi": {

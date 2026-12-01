@@ -364,8 +364,8 @@ class PresetTest(unittest.TestCase):
                 },
                 "windows-x64": ("vulkan", "d3d12", "opengl"),
                 "windows-arm64": ("vulkan", "d3d12", "opengl"),
-                "macos-arm64": ("metal",),
-                "macos-x64": ("metal",),
+                "macos-arm64": ("metal", "vulkan", "opengl"),
+                "macos-x64": ("metal", "vulkan", "opengl"),
             },
         )
         self.assertEqual(

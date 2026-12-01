@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Usage: fetch-macos-graphics angle|moltenvk arm64|x64
+#
+# Downloads a graphics runtime that a macOS host supplies itself, which the
+# package neither bundles nor installs, into the user cache for the test
+# suites, and prints its directory. ANGLE is the prebuilt build that mln-rs
+# tests with, from kivy/angle-builder, with libEGL.dylib and libGLESv2.dylib at
+# the top. MoltenVK is Khronos's universal release, as lib/libMoltenVK.dylib,
+# for the x64 suites, which run under Rosetta beside Homebrew's ARM64 Vulkan.
+set -euo pipefail
+
+what=${1:?fetch-macos-graphics needs angle or moltenvk}
+arch=${2:?fetch-macos-graphics needs arm64 or x64}
+case "$what-$arch" in
+  angle-arm64)
+    version=chromium-7151_rev1
+    sha256=fea89ee72ebb3426ef8fd5ec90db463f9b06beb74ea858a1091bcef5a2e99b73
+    ;;
+  angle-x64)
+    version=chromium-7151_rev1
+    sha256=456bd24f539119e2f5781c91f1061321d648b5f6e6e0cabca835283d2841dd43
+    ;;
+  moltenvk-arm64 | moltenvk-x64)
+    version=1.4.2
+    sha256=f95765a6229cb7b915990a2890ce12ebe36a730b021545d3d52ae69ce4c4024e
+    arch=universal
+    ;;
+  *)
+    echo "fetch-macos-graphics: unknown runtime $what for $arch" >&2
+    exit 2
+    ;;
+esac
+case "$what" in
+  angle) url="https://github.com/kivy/angle-builder/releases/download/$version/angle-macos-$arch.tar.gz" ;;
+  moltenvk) url="https://github.com/KhronosGroup/MoltenVK/releases/download/v$version/MoltenVK-macos.tar" ;;
+esac
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/maplibre-native-ffi"
+dest="$cache/$what-$version-$arch"
+if [[ -f "$dest/.complete" ]]; then
+  echo "$dest"
+  exit 0
+fi
+
+mkdir -p "$cache"
+staging=$(mktemp -d "$cache/.$what.XXXXXX")
+trap 'rm -rf "$staging"' EXIT
+archive="$staging/archive"
+curl -fsSL --retry 3 "$url" -o "$archive"
+actual=$(shasum -a 256 "$archive" | awk '{print $1}')
+if [[ "$actual" != "$sha256" ]]; then
+  echo "fetch-macos-graphics: $url has SHA-256 $actual, not $sha256" >&2
+  exit 1
+fi
+
+out="$staging/out"
+mkdir "$out"
+case "$what" in
+  angle)
+    tar -xzf "$archive" -C "$out"
+    for library in libEGL libGLESv2; do
+      install_name_tool -id "@rpath/$library.dylib" "$out/$library.dylib"
+      codesign --force --sign - "$out/$library.dylib" 2>/dev/null
+    done
+    ;;
+  moltenvk)
+    tar -xf "$archive" -C "$staging" MoltenVK/LICENSE MoltenVK/MoltenVK/dynamic/dylib/macOS
+    mkdir "$out/lib"
+    mv "$staging/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib" "$out/lib/"
+    mv "$staging/MoltenVK/LICENSE" "$out/"
+    ;;
+esac
+touch "$out/.complete"
+
+# A rename onto a directory that another run already completed fails, and that
+# copy serves as well.
+perl -e 'rename($ARGV[0], $ARGV[1]) or $!{ENOTEMPTY} or $!{EEXIST} or die "$ARGV[1]: $!\n"' "$out" "$dest"
+echo "$dest"

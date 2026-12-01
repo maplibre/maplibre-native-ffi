@@ -39,10 +39,18 @@ function(mln_ffi_configure_options)
   if("metal" IN_LIST backends AND NOT APPLE)
     message(FATAL_ERROR "Metal builds require an Apple platform")
   endif()
-  # mln-rs draws with Metal alone on Apple platforms. A web preset configured on
-  # a Mac has no toolchain of its own, so CMake reports the host as APPLE.
-  if(APPLE AND NOT MLN_FFI_WEB AND NOT backends STREQUAL "metal")
-    message(FATAL_ERROR "Apple builds carry the Metal backend alone")
+  # mln-rs has Vulkan, through MoltenVK, and OpenGL, through ANGLE, on macOS
+  # alone among Apple platforms. Mac Catalyst builds for iOS. A web preset
+  # configured on a Mac has no toolchain of its own, so CMake reports the host
+  # as APPLE.
+  if(APPLE AND NOT MLN_FFI_WEB AND NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    foreach(backend vulkan opengl)
+      if(backend IN_LIST backends)
+        message(
+          FATAL_ERROR
+            "Only macOS carries the ${backend} backend among Apple platforms")
+      endif()
+    endforeach()
   endif()
   if("d3d12" IN_LIST backends AND (NOT WIN32 OR MLN_FFI_WEB))
     message(FATAL_ERROR "D3D12 builds require Windows")

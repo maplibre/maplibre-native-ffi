@@ -289,7 +289,8 @@ internal object NativeLibrary {
           "EGL.dll",
           "GLESv2.dll",
         )
-      osName.contains("mac") -> emptyList()
+      osName.contains("mac") ->
+        listOf("libvulkan.1.dylib", "libvulkan.dylib", "libEGL.dylib", "libGLESv2.dylib")
       else ->
         listOf(
           "libvulkan.so.1",

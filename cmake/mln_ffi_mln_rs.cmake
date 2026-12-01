@@ -6,9 +6,9 @@
 # package has always had, so the CMake package, pkg-config, the artifact
 # descriptor, and the bindings see no difference.
 #
-# Each preset builds the crate with the Cargo features of the render backends
-# that its platform carries, and no others, so the library reports exactly those
-# backends as supported.
+# A native preset builds the crate with its default features, every native
+# render backend, and the crate builds the ones that the target has. A web
+# preset picks one backend (mln_ffi_web.cmake).
 
 set(MLN_FFI_MLN_RS_DIR "${PROJECT_SOURCE_DIR}/third_party/mln-rs")
 set(MLN_FFI_LIBRARY_NAME maplibre-native-c)
@@ -165,25 +165,6 @@ esac
     "exec '${linker}' \"$@\"\n")
   file(CHMOD "${shim}" PERMISSIONS ${MLN_FFI_SHIM_PERMISSIONS})
   set(${out_var} "${shim}" PARENT_SCOPE)
-endfunction()
-
-# The Cargo features of mln-rs-c that build the preset's backends.
-function(mln_ffi_native_features out_var)
-  set(features)
-  foreach(backend IN LISTS MLN_FFI_RENDER_BACKENDS)
-    if(backend STREQUAL "metal")
-      list(APPEND features metal)
-    elseif(backend STREQUAL "vulkan")
-      list(APPEND features vulkan)
-    elseif(backend STREQUAL "d3d12")
-      list(APPEND features d3d12)
-    elseif(backend STREQUAL "opengl")
-      list(APPEND features gl)
-    else()
-      message(FATAL_ERROR "No mln-rs-c feature builds the ${backend} backend")
-    endif()
-  endforeach()
-  set(${out_var} ${features} PARENT_SCOPE)
 endfunction()
 
 # The environment and rustc arguments that build the crate for this preset.
@@ -507,9 +488,6 @@ function(mln_ffi_add_c_api_library target)
   endif()
   set(MLN_FFI_CARGO_TARGET_DIR "${PROJECT_SOURCE_DIR}/build/cargo"
       CACHE PATH "Cargo target directory for mln-rs")
-  mln_ffi_native_features(features)
-  list(JOIN features "," feature_list)
-  set(feature_arguments --no-default-features --features "${feature_list}")
   set(MLN_FFI_CARGO_BUILD_DIR "${MLN_FFI_CARGO_TARGET_DIR}")
 
   get_target_property(shared_supported mln_ffi_platform_dependencies
@@ -550,7 +528,6 @@ function(mln_ffi_add_c_api_library target)
       "${MLN_FFI_MLN_RS_DIR}/Cargo.toml"
       --package
       mln-rs-c
-      ${feature_arguments}
       --lib
       --crate-type
       ${crate_types}
@@ -684,13 +661,13 @@ function(mln_ffi_add_c_api_library target)
       MLN_FFI_NATIVE_LIBRARIES_FILE
       "${native_libraries}")
 
-  mln_ffi_add_mln_rs_components(${target} FEATURES ${features})
+  mln_ffi_add_mln_rs_components(${target})
 endfunction()
 
 # The components that the library carries: mln-rs, the Rust
 # crates that Cargo builds into it, as cargo-about lists them, and the Rust
 # standard library. FEATURES names the crate's features for a build without its
-# default ones, as each preset builds.
+# default ones, as each web preset builds.
 function(mln_ffi_add_mln_rs_components target)
   cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "FEATURES")
   set(feature_arguments)

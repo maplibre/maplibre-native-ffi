@@ -13,6 +13,10 @@ function(mln_ffi_configure_opengl_dependencies target)
         ${target}
         SYSTEM
         INTERFACE "${MLN_FFI_EGL_INCLUDE_DIRS}")
+    elseif(APPLE)
+      # macOS has EGL only through ANGLE, which the host supplies and the
+      # library loads at run time (MLN_EGL_LIBRARY), so the build needs none.
+      target_link_libraries(${target} INTERFACE ${CMAKE_DL_LIBS})
     elseif(CMAKE_SYSTEM_NAME MATCHES "^(Android|OHOS)$")
       find_library(MLN_FFI_EGL_LIBRARY NAMES EGL REQUIRED)
       find_library(MLN_FFI_GLES_LIBRARY NAMES GLESv3 REQUIRED)

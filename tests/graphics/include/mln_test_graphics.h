@@ -9,7 +9,9 @@
 //
 // The library loads each graphics API at run time and links none, so a caller
 // can load it from any language over its C ABI. MLN_FFI_VULKAN_LOADER_DIR names
-// the directory of the Vulkan loader to use ahead of the default search.
+// the directory of the Vulkan loader to use ahead of the default search. On
+// macOS, MLN_EGL_LIBRARY names ANGLE's libEGL.dylib, as it does for the
+// library, so that both load the same copy.
 //
 // A graphics object and everything created from it belong to one thread at a
 // time. Destroy textures and surfaces before the graphics object that created
