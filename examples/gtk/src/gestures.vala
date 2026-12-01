@@ -98,6 +98,7 @@ namespace Example {
 					id: touch_id (event.get_event_sequence ()),
 					kind: PointerKind.TOUCH,
 					position: position (event),
+					drag_action: GestureDragAction.PAN,
 					// Touches pinch, and a held second tap zooms.
 					flags: GesturePointerFlag.ALLOW_PINCH | GesturePointerFlag.ALLOW_TAP_DRAG,
 				}));
@@ -180,7 +181,8 @@ namespace Example {
 		}
 
 		private bool on_key (uint keyval, uint keycode, Gdk.ModifierType state) {
-			GestureDelta delta = { discrete: true };
+			GestureDelta delta = {};
+			delta.discrete = true;
 			switch (keyval) {
 			case Gdk.Key.Left:
 				delta.pan = { x: 100, y: 0 };

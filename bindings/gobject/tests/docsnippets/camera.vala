@@ -29,6 +29,7 @@ namespace CameraSnippets {
 			id: id,
 			kind: PointerKind.TOUCH,
 			position: position,
+			drag_action: GestureDragAction.PAN,
 			flags: GesturePointerFlag.ALLOW_PINCH | GesturePointerFlag.ALLOW_TAP_DRAG,
 		});
 		schedule_tick (recognizer.handle (input, time_ms));
