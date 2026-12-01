@@ -37,7 +37,7 @@ mkdir -p "$cache"
 staging=$(mktemp -d "$cache/.$what.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
 archive="$staging/archive"
-curl -fsSL --retry 3 "$url" -o "$archive"
+curl -fsSL --retry 5 --retry-all-errors "$url" -o "$archive"
 actual=$(shasum -a 256 "$archive" | awk '{print $1}')
 if [[ "$actual" != "$sha256" ]]; then
   echo "fetch-macos-graphics: $url has SHA-256 $actual, not $sha256" >&2
