@@ -1073,6 +1073,20 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static mln_gesture_axes NativeGestureAxes(GestureAxes value, NativeCallScope scope)
+    {
+        Required(value.Pan, "GestureAxes.Pan must not be null.");
+        Required(value.Zoom, "GestureAxes.Zoom must not be null.");
+        Required(value.Bearing, "GestureAxes.Bearing must not be null.");
+        Required(value.Pitch, "GestureAxes.Pitch must not be null.");
+        var native = new mln_gesture_axes();
+        native.pan = NativeGesturePanOptions(value.Pan);
+        native.zoom = NativeGestureAxisOptions(value.Zoom, scope);
+        native.bearing = NativeGestureAxisOptions(value.Bearing, scope);
+        native.pitch = NativeGestureAxisOptions(value.Pitch, scope);
+        return native;
+    }
+
     internal static mln_gesture_axis_options NativeGestureAxisOptions(
         GestureAxisOptions value,
         NativeCallScope scope
@@ -1122,10 +1136,53 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static mln_gesture_behavior_options NativeGestureBehaviorOptions(
+        GestureBehaviorOptions value
+    )
+    {
+        Required(value.Drag, "GestureBehaviorOptions.Drag must not be null.");
+        Required(value.Pinch, "GestureBehaviorOptions.Pinch must not be null.");
+        Required(value.TapDrag, "GestureBehaviorOptions.TapDrag must not be null.");
+        Required(value.DoubleTap, "GestureBehaviorOptions.DoubleTap must not be null.");
+        Required(value.TwoFingerTap, "GestureBehaviorOptions.TwoFingerTap must not be null.");
+        Required(value.BoxZoom, "GestureBehaviorOptions.BoxZoom must not be null.");
+        Required(value.Deltas, "GestureBehaviorOptions.Deltas must not be null.");
+        var native = new mln_gesture_behavior_options();
+        native.drag = NativeGestureDragOptions(value.Drag);
+        native.pinch = NativeGesturePinchOptions(value.Pinch);
+        native.tap_drag = NativeGestureTapDragOptions(value.TapDrag);
+        native.double_tap = NativeGestureTapZoomOptions(value.DoubleTap);
+        native.two_finger_tap = NativeGestureTapZoomOptions(value.TwoFingerTap);
+        native.box_zoom = NativeGestureBoxZoomOptions(value.BoxZoom);
+        native.deltas = NativeGestureDeltaOptions(value.Deltas);
+        return native;
+    }
+
+    internal static mln_gesture_box_zoom_options NativeGestureBoxZoomOptions(
+        GestureBoxZoomOptions value
+    )
+    {
+        var native = new mln_gesture_box_zoom_options();
+        native.fields = 0;
+        native.fields |= Put(
+            value.Enabled,
+            ref native.enabled,
+            MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.DurationMs,
+            ref native.duration_ms,
+            MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS
+        );
+        return native;
+    }
+
     internal static mln_gesture_delta NativeGestureDelta(GestureDelta value)
     {
         var native = new mln_gesture_delta();
-        native.position = NativeScreenPoint(value.Position);
+        native.has_anchor = (byte)(value.HasAnchor ? 1 : 0);
+        native.anchor = NativeScreenPoint(value.Anchor);
         native.discrete = (byte)(value.Discrete ? 1 : 0);
         native.pan = NativeScreenPoint(value.Pan);
         native.zoom = value.Zoom;
@@ -1139,6 +1196,53 @@ internal static unsafe class GeneratedValues
         var native = new mln_gesture_delta_end();
         native.has_fling = (byte)(value.HasFling ? 1 : 0);
         native.fling = NativeGestureFling(value.Fling);
+        return native;
+    }
+
+    internal static mln_gesture_delta_options NativeGestureDeltaOptions(GestureDeltaOptions value)
+    {
+        var native = new mln_gesture_delta_options();
+        native.fields = 0;
+        native.fields |= Put(
+            value.StepDurationMs,
+            ref native.step_duration_ms,
+            MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS
+        );
+        native.fields |= Put(
+            value.MaxStepZoom,
+            ref native.max_step_zoom,
+            MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM
+        );
+        native.fields |= Put(value.IdleMs, ref native.idle_ms, MLN_GESTURE_DELTA_OPTION_IDLE_MS);
+        return native;
+    }
+
+    internal static mln_gesture_drag_options NativeGestureDragOptions(GestureDragOptions value)
+    {
+        var native = new mln_gesture_drag_options();
+        native.fields = 0;
+        native.fields |= Put(
+            value.Pan,
+            ref native.pan,
+            MLN_GESTURE_DRAG_OPTION_PAN,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.RotateBearingPerPx,
+            ref native.rotate_bearing_per_px,
+            MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX
+        );
+        native.fields |= Put(
+            value.RotatePitchPerPx,
+            ref native.rotate_pitch_per_px,
+            MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX
+        );
+        native.fields |= Put(
+            value.RotateAnchor,
+            ref native.rotate_anchor,
+            MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR,
+            static present => (mln_gesture_anchor)present
+        );
         return native;
     }
 
@@ -1159,6 +1263,9 @@ internal static unsafe class GeneratedValues
             mln_gesture_event_type.MLN_GESTURE_EVENT_LONG_PRESS => new GestureEvent.LongPress(
                 CopyGestureTap(value.data.long_press)
             ),
+            mln_gesture_event_type.MLN_GESTURE_EVENT_SINGLE_TAP => new GestureEvent.SingleTap(
+                CopyGestureTap(value.data.single_tap)
+            ),
             _ => new GestureEvent.Unknown(
                 (uint)value.type,
                 NativeCallScope.CopyValueBytes(value.data)
@@ -1168,7 +1275,8 @@ internal static unsafe class GeneratedValues
     internal static mln_gesture_fling NativeGestureFling(GestureFling value)
     {
         var native = new mln_gesture_fling();
-        native.position = NativeScreenPoint(value.Position);
+        native.has_anchor = (byte)(value.HasAnchor ? 1 : 0);
+        native.anchor = NativeScreenPoint(value.Anchor);
         native.pan = NativeScreenPoint(value.Pan);
         native.zoom = value.Zoom;
         native.bearing = value.Bearing;
@@ -1219,6 +1327,49 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static mln_gesture_metrics NativeGestureMetrics(GestureMetrics value)
+    {
+        var native = new mln_gesture_metrics();
+        native.fields = 0;
+        native.fields |= Put(value.TouchSlop, ref native.touch_slop, MLN_GESTURE_METRIC_TOUCH_SLOP);
+        native.fields |= Put(
+            value.PointerSlop,
+            ref native.pointer_slop,
+            MLN_GESTURE_METRIC_POINTER_SLOP
+        );
+        native.fields |= Put(
+            value.DoubleTapSlop,
+            ref native.double_tap_slop,
+            MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP
+        );
+        native.fields |= Put(
+            value.DoubleTapIntervalMs,
+            ref native.double_tap_interval_ms,
+            MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS
+        );
+        native.fields |= Put(
+            value.LongPressMs,
+            ref native.long_press_ms,
+            MLN_GESTURE_METRIC_LONG_PRESS_MS
+        );
+        native.fields |= Put(
+            value.PinchZoomThreshold,
+            ref native.pinch_zoom_threshold,
+            MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD
+        );
+        native.fields |= Put(
+            value.PinchRotateThreshold,
+            ref native.pinch_rotate_threshold,
+            MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD
+        );
+        native.fields |= Put(
+            value.PinchPitchSlop,
+            ref native.pinch_pitch_slop,
+            MLN_GESTURE_METRIC_PINCH_PITCH_SLOP
+        );
+        return native;
+    }
+
     internal static mln_gesture_notch NativeGestureNotch(GestureNotch value)
     {
         var native = new mln_gesture_notch();
@@ -1236,38 +1387,12 @@ internal static unsafe class GeneratedValues
         NativeCallScope scope
     )
     {
-        Required(value.Pan, "GestureOptions.Pan must not be null.");
-        Required(value.Zoom, "GestureOptions.Zoom must not be null.");
-        Required(value.Bearing, "GestureOptions.Bearing must not be null.");
-        Required(value.Pitch, "GestureOptions.Pitch must not be null.");
+        Required(value.Metrics, "GestureOptions.Metrics must not be null.");
         var native = new mln_gesture_options();
-        native.fields = 0;
         native.size = (uint)sizeof(mln_gesture_options);
-        native.fields |= Put(
-            value.DoubleTapZoom,
-            ref native.double_tap_zoom,
-            MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM
-        );
-        native.fields |= Put(
-            value.TwoFingerTapZoom,
-            ref native.two_finger_tap_zoom,
-            MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM
-        );
-        native.pan = NativeGesturePanOptions(value.Pan);
-        native.zoom = NativeGestureAxisOptions(value.Zoom, scope);
-        native.bearing = NativeGestureAxisOptions(value.Bearing, scope);
-        native.pitch = NativeGestureAxisOptions(value.Pitch, scope);
-        native.fields |= Put(
-            value.TapDragZoom,
-            ref native.tap_drag_zoom,
-            MLN_GESTURE_OPTION_TAP_DRAG_ZOOM
-        );
-        native.fields |= Put(
-            value.TapDragAnchor,
-            ref native.tap_drag_anchor,
-            MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR,
-            static present => (mln_gesture_tap_drag_anchor)present
-        );
+        native.axes = NativeGestureAxes(value.Axes, scope);
+        native.gestures = NativeGestureBehaviorOptions(value.Gestures);
+        native.metrics = NativeGestureMetrics(value.Metrics);
         return native;
     }
 
@@ -1296,6 +1421,60 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static mln_gesture_pinch_options NativeGesturePinchOptions(GesturePinchOptions value)
+    {
+        var native = new mln_gesture_pinch_options();
+        native.fields = 0;
+        native.fields |= Put(
+            value.Pan,
+            ref native.pan,
+            MLN_GESTURE_PINCH_OPTION_PAN,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.Zoom,
+            ref native.zoom,
+            MLN_GESTURE_PINCH_OPTION_ZOOM,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.Rotate,
+            ref native.rotate,
+            MLN_GESTURE_PINCH_OPTION_ROTATE,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.Pitch,
+            ref native.pitch,
+            MLN_GESTURE_PINCH_OPTION_PITCH,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.RotateDuringZoom,
+            ref native.rotate_during_zoom,
+            MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.ZoomAnchor,
+            ref native.zoom_anchor,
+            MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR,
+            static present => (mln_gesture_anchor)present
+        );
+        native.fields |= Put(
+            value.RotateAnchor,
+            ref native.rotate_anchor,
+            MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR,
+            static present => (mln_gesture_anchor)present
+        );
+        native.fields |= Put(
+            value.PitchPerPx,
+            ref native.pitch_per_px,
+            MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX
+        );
+        return native;
+    }
+
     internal static mln_gesture_pointer NativeGesturePointer(GesturePointer value)
     {
         var native = new mln_gesture_pointer();
@@ -1310,7 +1489,8 @@ internal static unsafe class GeneratedValues
         native.id = value.Id;
         native.kind = (mln_pointer_kind)value.Kind;
         native.position = NativeScreenPoint(value.Position);
-        native.modes = (uint)value.Modes;
+        native.drag_action = (mln_gesture_drag_action)value.DragAction;
+        native.flags = (uint)value.Flags;
         return native;
     }
 
@@ -1337,6 +1517,58 @@ internal static unsafe class GeneratedValues
 
     internal static GestureTap CopyGestureTap(mln_gesture_tap value) =>
         new(value.id, CopyScreenPoint(value.position));
+
+    internal static mln_gesture_tap_drag_options NativeGestureTapDragOptions(
+        GestureTapDragOptions value
+    )
+    {
+        var native = new mln_gesture_tap_drag_options();
+        native.fields = 0;
+        native.fields |= Put(
+            value.Enabled,
+            ref native.enabled,
+            MLN_GESTURE_TAP_DRAG_OPTION_ENABLED,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.ZoomPerPx,
+            ref native.zoom_per_px,
+            MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX
+        );
+        native.fields |= Put(
+            value.Anchor,
+            ref native.anchor,
+            MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR,
+            static present => (mln_gesture_anchor)present
+        );
+        return native;
+    }
+
+    internal static mln_gesture_tap_zoom_options NativeGestureTapZoomOptions(
+        GestureTapZoomOptions value
+    )
+    {
+        var native = new mln_gesture_tap_zoom_options();
+        native.fields = 0;
+        native.fields |= Put(
+            value.Enabled,
+            ref native.enabled,
+            MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.ZoomLevels,
+            ref native.zoom_levels,
+            MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS
+        );
+        native.fields |= Put(
+            value.Anchor,
+            ref native.anchor,
+            MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR,
+            static present => (mln_gesture_anchor)present
+        );
+        return native;
+    }
 
     internal static GpuDeviceCapabilities CopyGpuDeviceCapabilities(
         mln_gpu_device_capabilities value
@@ -2537,6 +2769,14 @@ internal static unsafe class GeneratedValues
                 native.kind = mln_render_target_kind.MLN_RENDER_TARGET_KIND_D3D12_COMPOSITION;
                 native.data.d3d12_composition = NativeD3d12CompositionTarget(selected.Value);
                 break;
+            case RenderTarget.WebGlBorrowedTextures selected:
+                native.kind =
+                    mln_render_target_kind.MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES;
+                native.data.web_gl_borrowed_textures = NativeWebGlBorrowedTexturesTarget(
+                    selected.Value,
+                    scope
+                );
+                break;
             default:
                 throw new ArgumentException("A union variant is required.", nameof(value));
         }
@@ -3355,6 +3595,9 @@ internal static unsafe class GeneratedValues
             )
                 ? value.enable_placement_transitions != 0
                 : null,
+            Easing = value.fields.HasFlag(MLN_STYLE_TRANSITION_OPTION_EASING)
+                ? CopyUnitBezier(value.easing)
+                : null,
         };
 
     internal static mln_style_transition_options NativeStyleTransitionOptions(
@@ -3375,6 +3618,12 @@ internal static unsafe class GeneratedValues
             ref native.enable_placement_transitions,
             MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS,
             static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.Easing,
+            ref native.easing,
+            MLN_STYLE_TRANSITION_OPTION_EASING,
+            NativeUnitBezier
         );
         return native;
     }
@@ -3399,6 +3648,9 @@ internal static unsafe class GeneratedValues
             value.canonical_x,
             value.canonical_y
         );
+
+    internal static UnitBezier CopyUnitBezier(mln_unit_bezier value) =>
+        new(value.x1, value.y1, value.x2, value.y2);
 
     internal static mln_unit_bezier NativeUnitBezier(UnitBezier value)
     {
@@ -3630,6 +3882,37 @@ internal static unsafe class GeneratedValues
         native.logical_size = NativeLogicalSize(value.LogicalSize);
         native.canvas = value.Canvas;
         native.format = scope.Utf8(value.Format);
+        return native;
+    }
+
+    internal static mln_web_gl_borrowed_texture NativeWebGlBorrowedTexture(
+        WebGlBorrowedTexture value
+    )
+    {
+        var native = new mln_web_gl_borrowed_texture();
+        native.texture = value.Texture;
+        return native;
+    }
+
+    internal static mln_web_gl_borrowed_textures_target NativeWebGlBorrowedTexturesTarget(
+        WebGlBorrowedTexturesTarget value,
+        NativeCallScope scope
+    )
+    {
+        var native = new mln_web_gl_borrowed_textures_target();
+        native.logical_size = NativeLogicalSize(value.LogicalSize);
+        native.physical_width = value.PhysicalWidth;
+        native.physical_height = value.PhysicalHeight;
+        native.textures = scope.Array<mln_web_gl_borrowed_texture, WebGlBorrowedTexture>(
+            value.TexturesStorage.Items,
+            static (item, scope) => NativeWebGlBorrowedTexture(item)
+        );
+        native.texture_count = checked((nuint)value.TexturesStorage.Items.Length);
+        native.depth_textures = scope.Array<mln_web_gl_borrowed_texture, WebGlBorrowedTexture>(
+            value.DepthTexturesStorage.Items,
+            static (item, scope) => NativeWebGlBorrowedTexture(item)
+        );
+        native.depth_texture_count = checked((nuint)value.DepthTexturesStorage.Items.Length);
         return native;
     }
 

@@ -177,7 +177,7 @@ import SwiftUI
     }
 
     override func mouseDown(with event: NSEvent) {
-      gestures.mouseDown(event, modes: [])
+      gestures.mouseDown(event, dragAction: .pan)
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -189,7 +189,7 @@ import SwiftUI
     }
 
     override func rightMouseDown(with event: NSEvent) {
-      gestures.mouseDown(event, modes: .rotate)
+      gestures.mouseDown(event, dragAction: .rotate)
     }
 
     override func rightMouseDragged(with event: NSEvent) {

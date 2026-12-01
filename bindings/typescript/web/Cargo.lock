@@ -1566,10 +1566,8 @@ dependencies = [
  "mln-rs-gfx",
  "mln-rs-gl",
  "mln-rs-location-puck",
- "mln-rs-mtl",
  "mln-rs-runtime",
  "mln-rs-style",
- "objc2",
  "parking_lot",
  "raw-window-handle",
  "serde_json",
@@ -1690,24 +1688,6 @@ dependencies = [
  "mln-rs-geometry",
  "mln-rs-gfx",
  "mln-rs-style",
-]
-
-[[package]]
-name = "mln-rs-mtl"
-version = "0.0.21"
-dependencies = [
- "block2",
- "bytemuck",
- "mln-rs-gfx",
- "objc2",
- "objc2-core-foundation",
- "objc2-foundation",
- "objc2-io-surface",
- "objc2-metal",
- "objc2-quartz-core",
- "parking_lot",
- "raw-window-metal",
- "tracing",
 ]
 
 [[package]]
@@ -2044,7 +2024,6 @@ dependencies = [
  "block2",
  "objc2",
  "objc2-foundation",
- "objc2-io-surface",
 ]
 
 [[package]]

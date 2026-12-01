@@ -365,7 +365,7 @@ public sealed unsafe partial class RenderSessionHandle
     /// Reads the children of a cluster in a clustered GeoJSON source.
     /// </summary>
     /// <remarks>
-    /// <para><c>clusterId</c> is the "cluster_id" property of a cluster
+    /// <para><c>cluster_id</c> is the "cluster_id" property of a cluster
     /// feature. The result is a GeoJSON feature collection of the clusters and
     /// points that the cluster splits into at the next zoom level.</para>
     /// <para>The query reads the source's data from the session's most recent
@@ -381,8 +381,8 @@ public sealed unsafe partial class RenderSessionHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the session's most recent
-    /// render attempt had no source named <c>sourceId</c>, or the source has no
-    /// cluster <c>clusterId</c>.</description></item>
+    /// render attempt had no source named <c>source_id</c>, or the source has
+    /// no cluster <c>cluster_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source isn't a
     /// GeoJSON source with clustering turned on.</description></item>
     /// </list>
@@ -414,7 +414,7 @@ public sealed unsafe partial class RenderSessionHandle
     /// splits.
     /// </summary>
     /// <remarks>
-    /// <para><c>clusterId</c> is the "cluster_id" property of a cluster
+    /// <para><c>cluster_id</c> is the "cluster_id" property of a cluster
     /// feature. At the result's zoom level, the cluster splits into two or more
     /// clusters or points.</para>
     /// <para>A cluster ID can go out of date as
@@ -425,8 +425,8 @@ public sealed unsafe partial class RenderSessionHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the session's most recent
-    /// render attempt had no source named <c>sourceId</c>, or the source has no
-    /// cluster <c>clusterId</c>.</description></item>
+    /// render attempt had no source named <c>source_id</c>, or the source has
+    /// no cluster <c>cluster_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source isn't a
     /// GeoJSON source with clustering turned on.</description></item>
     /// </list>
@@ -453,7 +453,7 @@ public sealed unsafe partial class RenderSessionHandle
     /// Reads the points in a cluster of a clustered GeoJSON source.
     /// </summary>
     /// <remarks>
-    /// <para><c>clusterId</c> is the "cluster_id" property of a cluster
+    /// <para><c>cluster_id</c> is the "cluster_id" property of a cluster
     /// feature. The result is a GeoJSON feature collection of the original
     /// point features. It skips the first <c>offset</c> points and then holds
     /// up to <c>limit</c> of them, so a <c>limit</c> of 0 gives an empty
@@ -465,8 +465,8 @@ public sealed unsafe partial class RenderSessionHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the session's most recent
-    /// render attempt had no source named <c>sourceId</c>, or the source has no
-    /// cluster <c>clusterId</c>.</description></item>
+    /// render attempt had no source named <c>source_id</c>, or the source has
+    /// no cluster <c>cluster_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source isn't a
     /// GeoJSON source with clustering turned on.</description></item>
     /// </list>
@@ -596,7 +596,7 @@ public sealed unsafe partial class RenderSessionHandle
     }
 
     /// <summary>
-    /// Finds the features of the source named <c>sourceId</c>.
+    /// Finds the features of the source named <c>source_id</c>.
     /// </summary>
     /// <remarks>
     /// <para>The query covers only the tiles that the source has loaded for the

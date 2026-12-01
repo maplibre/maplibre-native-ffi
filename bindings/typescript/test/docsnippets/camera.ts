@@ -5,6 +5,7 @@ import {
   type Camera,
   CameraTransitionOutcome,
   CameraUpdateMode,
+  GesturePointerFlag,
   type GestureRecognizerHandle,
   type GestureResult,
   type MapHandle,
@@ -35,7 +36,14 @@ function pointerDown(
   const result = recognizer.handle(
     {
       kind: "pointerDown",
-      value: { id, kind: PointerKind.touch, position },
+      value: {
+        id,
+        kind: PointerKind.touch,
+        position,
+        flags:
+          GesturePointerFlag.allowPinch |
+          GesturePointerFlag.allowTapDrag,
+      },
     },
     timeMs,
   );

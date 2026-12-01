@@ -421,6 +421,9 @@ napi_value mln_ts_read_texture_readback_result(
 napi_value mln_ts_read_tile_id(
   napi_env env, const mln_tile_id* source, size_t size
 );
+napi_value mln_ts_read_unit_bezier(
+  napi_env env, const mln_unit_bezier* source, size_t size
+);
 napi_value mln_ts_read_vec3(napi_env env, const mln_vec3* source, size_t size);
 napi_value mln_ts_read_vec4(napi_env env, const mln_vec4* source, size_t size);
 napi_value mln_ts_read_vulkan_context_descriptor(
@@ -428,6 +431,9 @@ napi_value mln_ts_read_vulkan_context_descriptor(
 );
 napi_value mln_ts_read_vulkan_texture_frame(
   napi_env env, const mln_vulkan_texture_frame* source, size_t size
+);
+napi_value mln_ts_read_web_gl_texture_frame(
+  napi_env env, const mln_web_gl_texture_frame* source, size_t size
 );
 napi_value mln_ts_read_web_gpu_texture_frame(
   napi_env env, const mln_web_gpu_texture_frame* source, size_t size
@@ -531,8 +537,19 @@ bool mln_ts_write_geo_json_source_options(
   mln_ts_call* call, napi_value value, mln_geo_json_source_options* out,
   const char* path
 );
+bool mln_ts_write_gesture_axes(
+  mln_ts_call* call, napi_value value, mln_gesture_axes* out, const char* path
+);
 bool mln_ts_write_gesture_axis_options(
   mln_ts_call* call, napi_value value, mln_gesture_axis_options* out,
+  const char* path
+);
+bool mln_ts_write_gesture_behavior_options(
+  mln_ts_call* call, napi_value value, mln_gesture_behavior_options* out,
+  const char* path
+);
+bool mln_ts_write_gesture_box_zoom_options(
+  mln_ts_call* call, napi_value value, mln_gesture_box_zoom_options* out,
   const char* path
 );
 bool mln_ts_write_gesture_delta(
@@ -542,11 +559,23 @@ bool mln_ts_write_gesture_delta_end(
   mln_ts_call* call, napi_value value, mln_gesture_delta_end* out,
   const char* path
 );
+bool mln_ts_write_gesture_delta_options(
+  mln_ts_call* call, napi_value value, mln_gesture_delta_options* out,
+  const char* path
+);
+bool mln_ts_write_gesture_drag_options(
+  mln_ts_call* call, napi_value value, mln_gesture_drag_options* out,
+  const char* path
+);
 bool mln_ts_write_gesture_fling(
   mln_ts_call* call, napi_value value, mln_gesture_fling* out, const char* path
 );
 bool mln_ts_write_gesture_input(
   mln_ts_call* call, napi_value value, mln_gesture_input* out, const char* path
+);
+bool mln_ts_write_gesture_metrics(
+  mln_ts_call* call, napi_value value, mln_gesture_metrics* out,
+  const char* path
 );
 bool mln_ts_write_gesture_notch(
   mln_ts_call* call, napi_value value, mln_gesture_notch* out, const char* path
@@ -559,12 +588,24 @@ bool mln_ts_write_gesture_pan_options(
   mln_ts_call* call, napi_value value, mln_gesture_pan_options* out,
   const char* path
 );
+bool mln_ts_write_gesture_pinch_options(
+  mln_ts_call* call, napi_value value, mln_gesture_pinch_options* out,
+  const char* path
+);
 bool mln_ts_write_gesture_pointer(
   mln_ts_call* call, napi_value value, mln_gesture_pointer* out,
   const char* path
 );
 bool mln_ts_write_gesture_pointer_down(
   mln_ts_call* call, napi_value value, mln_gesture_pointer_down* out,
+  const char* path
+);
+bool mln_ts_write_gesture_tap_drag_options(
+  mln_ts_call* call, napi_value value, mln_gesture_tap_drag_options* out,
+  const char* path
+);
+bool mln_ts_write_gesture_tap_zoom_options(
+  mln_ts_call* call, napi_value value, mln_gesture_tap_zoom_options* out,
   const char* path
 );
 bool mln_ts_write_gpu_device_options(
@@ -656,6 +697,10 @@ bool mln_ts_write_list_url_query_parameter(
 bool mln_ts_write_list_vulkan_borrowed_texture(
   mln_ts_call* call, napi_value value, size_t maximum,
   mln_vulkan_borrowed_texture** out, size_t* out_count, const char* path
+);
+bool mln_ts_write_list_web_gl_borrowed_texture(
+  mln_ts_call* call, napi_value value, size_t maximum,
+  mln_web_gl_borrowed_texture** out, size_t* out_count, const char* path
 );
 bool mln_ts_write_list_web_gpu_borrowed_texture(
   mln_ts_call* call, napi_value value, size_t maximum,
@@ -891,6 +936,14 @@ bool mln_ts_write_wayland_surface_target(
 );
 bool mln_ts_write_web_canvas_target(
   mln_ts_call* call, napi_value value, mln_web_canvas_target* out,
+  const char* path
+);
+bool mln_ts_write_web_gl_borrowed_texture(
+  mln_ts_call* call, napi_value value, mln_web_gl_borrowed_texture* out,
+  const char* path
+);
+bool mln_ts_write_web_gl_borrowed_textures_target(
+  mln_ts_call* call, napi_value value, mln_web_gl_borrowed_textures_target* out,
   const char* path
 );
 bool mln_ts_write_web_gl_context_descriptor(

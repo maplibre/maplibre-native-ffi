@@ -1015,10 +1015,10 @@ public struct RenderSessionAttachOptions: Sendable {
   ///   DirectComposition visual, or an exported ring.
   /// - `RenderDriverKind.callerGraphicsThread` for a XAML `SwapChainPanel`, on
   ///   the panel's UI thread.
-  /// - Either one for a web canvas. In a browser both run on the thread that
-  ///   loaded the library: `RenderDriverKind.coreWorker` in the library's own
-  ///   tasks, and `RenderDriverKind.callerGraphicsThread` when you service the
-  ///   session.
+  /// - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a
+  ///   browser both run on the thread that loaded the library:
+  ///   `RenderDriverKind.coreWorker` in the library's own tasks, and
+  ///   `RenderDriverKind.callerGraphicsThread` when you service the session.
   /// - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
   ///   borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
   ///   drive these on `RenderDriverKind.coreWorker` only, and fails an attach
@@ -1187,6 +1187,7 @@ public enum RenderTarget: Equatable, Hashable, Sendable {
   case webCanvas(WebCanvasTarget)
   case d3d12BorrowedTextures(D3d12BorrowedTexturesTarget)
   case d3d12Composition(D3d12CompositionTarget)
+  case webGlBorrowedTextures(WebGlBorrowedTexturesTarget)
   func nativeValue(arena: NativeInputArena) throws -> mln_render_target {
     var raw = mln_render_target()
     raw.size = UInt32(MemoryLayout<mln_render_target>.size)
@@ -1240,6 +1241,9 @@ public enum RenderTarget: Equatable, Hashable, Sendable {
     case let .d3d12Composition(item): raw
       .kind = MLN_RENDER_TARGET_KIND_D3D12_COMPOSITION; raw.data
       .d3d12_composition = item.nativeValue()
+    case let .webGlBorrowedTextures(item): raw
+      .kind = MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES; raw.data
+      .web_gl_borrowed_textures = try item.nativeValue(arena: arena)
     }
     return raw
   }
@@ -1280,6 +1284,8 @@ public struct RenderTargetKindFlag: OptionSet, NativeOpenValue, Equatable,
     .init(rawValue: 131_072)
   public static let d3d12Composition: RenderTargetKindFlag =
     .init(rawValue: 262_144)
+  public static let webGlBorrowedTextures: RenderTargetKindFlag =
+    .init(rawValue: 524_288)
 }
 
 /// A Vulkan image of a borrowed ring.
@@ -1612,6 +1618,80 @@ public struct WebCanvasTarget: Equatable, Hashable, Sendable {
     raw.logical_size = logicalSize.nativeValue()
     raw.canvas = canvas
     raw.format = arena.view(format)
+    return raw
+  }
+}
+
+/// A WebGL2 texture of a borrowed ring.
+///
+/// See `mln_web_gl_borrowed_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct WebGlBorrowedTexture: Equatable, Hashable, Sendable {
+  /// Your `WebGLTexture`.
+  public var texture: UInt32
+  public init(texture: UInt32) {
+    self.texture = texture
+  }
+
+  init(raw: mln_web_gl_borrowed_texture) {
+    texture = raw.texture
+  }
+
+  func nativeValue() -> mln_web_gl_borrowed_texture {
+    var raw = mln_web_gl_borrowed_texture()
+    raw.texture = texture
+    return raw
+  }
+}
+
+/// A ring of your WebGL2 textures to render into, on an OpenGL device that
+/// `GpuDeviceHandle.wrapOpenGl()` made from your `WebGL2RenderingContext`.
+///
+/// `physical_width` and `physical_height` give the textures' size in pixels,
+/// which is usually `logical_size` times the map's scale factor. Each texture
+/// must be a `GL_TEXTURE_2D` texture of your context with `RGBA8` storage of
+/// that size. The ring holds up to `textureRingMaxDepth` distinct textures.
+///
+/// Give the ring `depth_textures` to draw into each frame depth-tested against
+/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// index, or none. Each frame clears the one at its slot, and renders the map's
+/// depth and stencil into it. They must be distinct `GL_TEXTURE_2D` textures of
+/// your context, with storage of the size of `textures` in a format of
+/// `GpuDeviceCapabilities.depthStencilFormats`.
+///
+/// See `mln_web_gl_borrowed_textures_target` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct WebGlBorrowedTexturesTarget: Equatable, Hashable, Sendable {
+  public var logicalSize: LogicalSize
+  public var physicalWidth: UInt32
+  public var physicalHeight: UInt32
+  public var textures: [WebGlBorrowedTexture]
+  public var depthTextures: [WebGlBorrowedTexture]
+  public init(
+    logicalSize: LogicalSize,
+    physicalWidth: UInt32,
+    physicalHeight: UInt32,
+    textures: [WebGlBorrowedTexture],
+    depthTextures: [WebGlBorrowedTexture] = []
+  ) {
+    self.logicalSize = logicalSize
+    self.physicalWidth = physicalWidth
+    self.physicalHeight = physicalHeight
+    self.textures = textures
+    self.depthTextures = depthTextures
+  }
+
+  func nativeValue(arena: NativeInputArena) throws
+    -> mln_web_gl_borrowed_textures_target
+  {
+    var raw = mln_web_gl_borrowed_textures_target()
+    raw.logical_size = logicalSize.nativeValue()
+    raw.physical_width = physicalWidth
+    raw.physical_height = physicalHeight
+    raw.textures = arena.array(textures.map { $0.nativeValue() })
+    raw.texture_count = try NativeInputArena.count(textures.count)
+    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
+    raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
     return raw
   }
 }

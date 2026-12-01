@@ -96,6 +96,7 @@ import type {
   VulkanDeviceDescriptor,
   VulkanTextureFrame,
   Wake,
+  WebGlTextureFrame,
   WebGpuContextDescriptor,
   WebGpuTextureFrame,
 } from "./generated_values.ts";
@@ -145,17 +146,17 @@ export function cVersion(): number {
  * Computes the camera that shows exactly one tile on a square map.
  *
  * Jump a map in `MapMode.tile` to the camera to render `tile`, where
- * `logicalSize` is the map's size. The camera centers the tile, zooms until the
- * tile fills the map, and looks straight down with north up and no padding. The
- * map keeps its camera within its zoom limits, so for a deep tile, raise the
- * maximum zoom past the camera's with `MapHandle.setBounds()`.
+ * `logical_size` is the map's size. The camera centers the tile, zooms until
+ * the tile fills the map, and looks straight down with north up and no padding.
+ * The map keeps its camera within its zoom limits, so for a deep tile, raise
+ * the maximum zoom past the camera's with `MapHandle.setBounds()`.
  *
  * See `mln_camera_for_tile` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
  *
  * Errors:
  *
- * - `Status.invalidArgument` when `logicalSize` isn't square, or is wider than
+ * - `Status.invalidArgument` when `logical_size` isn't square, or is wider than
  *   512 pixels. For denser tiles, raise the map's scale factor instead.
  * - `Status.invalidArgument` when `tile.x` or `tile.y` isn't less than 2 to the
  *   power `tile.z`, or when the tile can't fill the map at a zoom from 0 to
@@ -191,7 +192,7 @@ export function getNetworkStatus(): NetworkStatus {
 /**
  * Gives the library the Java VM and the app context that it needs on Android.
  *
- * Call it before creating a runtime. `jniEnv` is the calling thread's
+ * Call it before creating a runtime. `jni_env` is the calling thread's
  * `JNIEnv*`, and `context` is an Android `Context`, such as the application.
  *
  * See `mln_android_init` in the
@@ -270,8 +271,9 @@ export function setLogAsyncSeverityMask(mask: LogSeverityFlag): void {
  *
  * The callback replaces the one set before.
  *
- * The callback runs asynchronously on the JavaScript thread that registered it,
- * after native queues the call.
+ * Runs on the thread that logged the message, or on a background thread for the
+ * severities that `setLogAsyncSeverityMask()` selects. The callback can't call
+ * the library.
  *
  * See `mln_log_set_callback` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -400,7 +402,7 @@ export class AcquiredFrameHandle extends Owner {
   /**
    * Gives an acquired frame back to the session once you're done reading it.
    *
-   * `consumerCompletion` says when your GPU work on the texture, and on its
+   * `consumer_completion` says when your GPU work on the texture, and on its
    * depth texture, finishes. Pass `GpuSyncKind.cpuComplete` when that work has
    * already finished. The session waits for that point before it renders into
    * the textures again. If that wait fails, such as for an OpenGL fence outside
@@ -412,7 +414,7 @@ export class AcquiredFrameHandle extends Owner {
    * Errors:
    *
    * - `Status.unsupported` when `RenderSessionCapabilities.consumerSyncKinds`
-   *   lacks the kind of `consumerCompletion`.
+   *   lacks the kind of `consumer_completion`.
    */
   release(consumerCompletion: GpuSync): void {
     closeSync(this, (handle, token) =>
@@ -779,6 +781,35 @@ export class AcquiredFrameHandle extends Owner {
   }
 
   /**
+   * Gets the WebGL2 texture of an acquired frame.
+   *
+   * See `mln_acquired_frame_get_web_gl_texture` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.unsupported` when the frame isn't of a WebGL2 device.
+   * - `Status.targetLost` when the session failed, or you detached, abandoned,
+   *   or disposed it.
+   */
+  withWebGlTexture<T>(use: (view: ScopedWebGlTextureFrame) => T): T {
+    return new ViewScope(
+      ADOPT,
+      this,
+      (handle) => native.mln_acquired_frame_view_begin(handle),
+      (scope) => native.mln_acquired_frame_view_end(scope),
+    ).use((scope) =>
+      use(
+        new ScopedWebGlTextureFrame(
+          ADOPT,
+          scope,
+          native.mln_acquired_frame_get_web_gl_texture(this.id),
+        ),
+      ),
+    );
+  }
+
+  /**
    * Gets the WebGPU texture of an acquired frame.
    *
    * See `mln_acquired_frame_get_web_gpu_texture` in the
@@ -835,7 +866,7 @@ export class GestureRecognizerHandle extends Owner {
   declare [Symbol.dispose]: () => void;
 
   /**
-   * Handles one input at `timeMs`, in milliseconds on any clock that only goes
+   * Handles one input at `time_ms`, in milliseconds on any clock that only goes
    * forward, the same for every input and frame.
    *
    * See `mln_gesture_recognizer_handle` in the
@@ -877,7 +908,7 @@ export class GestureRecognizerHandle extends Owner {
 
   /**
    * Times long presses, steps the eases of discrete deltas, ends deltas once
-   * they idle, and samples the camera for notches, at `timeMs` on the inputs'
+   * they idle, and samples the camera for notches, at `time_ms` on the inputs'
    * clock. Call it when the last result's `next_tick` says: on the next display
    * frame, or at its time with a frame or a timer. A tick at any other time
    * does no harm.
@@ -1076,6 +1107,7 @@ export class GpuDeviceHandle extends Owner {
    * surfaces. A device that the library creates is a share group of its own.
    *
    * WebGL has no share groups: a WebGL device is your context. Its sessions
+   * render into a borrowed ring of your `WebGLTexture`s in that context, or
    * present to a web canvas target whose canvas is the context's own, and take
    * turns in the context. The library resets the context's state that it tracks
    * at the start of each frame, and leaves it undefined after.
@@ -1211,7 +1243,7 @@ export class MapHandle extends Owner {
    * Errors:
    *
    * - `Status.alreadyExists` when the style already has a source named
-   *   `sourceId`.
+   *   `source_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -1235,10 +1267,10 @@ export class MapHandle extends Owner {
   /**
    * Adds a layer that draws with your own GPU commands, through `host`.
    *
-   * The layer goes below the layer named `beforeLayerId`, or above every layer
-   * when `beforeLayerId` is empty. Its type is `custom`, and it takes the
-   * `visibility`, `minzoom`, and `maxzoom` properties, but no paint properties.
-   * `MapHandle.removeStyleLayer()` removes it.
+   * The layer goes below the layer named `before_layer_id`, or above every
+   * layer when `before_layer_id` is empty. Its type is `custom`, and it takes
+   * the `visibility`, `minzoom`, and `maxzoom` properties, but no paint
+   * properties. `MapHandle.removeStyleLayer()` removes it.
    *
    * Runs on the thread that runs the session's graphics work: a library thread,
    * or yours with `RenderDriverKind.callerGraphicsThread`. It can't call the
@@ -1251,9 +1283,9 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no layer named `beforeLayerId`.
+   * - `Status.notFound` when the style has no layer named `before_layer_id`.
    * - `Status.alreadyExists` when the style already has a layer named
-   *   `layerId`.
+   *   `layer_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -1285,7 +1317,7 @@ export class MapHandle extends Owner {
    * Errors:
    *
    * - `Status.alreadyExists` when the style already has a source named
-   *   `sourceId`.
+   *   `source_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -1324,7 +1356,7 @@ export class MapHandle extends Owner {
    *
    * - `Status.invalidArgument` when an option in `options` is out of range.
    * - `Status.alreadyExists` when the style already has a source named
-   *   `sourceId`.
+   *   `source_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -1355,7 +1387,7 @@ export class MapHandle extends Owner {
    * Errors:
    *
    * - `Status.alreadyExists` when the style already has a source named
-   *   `sourceId`.
+   *   `source_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -1378,17 +1410,17 @@ export class MapHandle extends Owner {
   /**
    * Adds a layer to the map's style.
    *
-   * `layerJson` is a
+   * `layer_json` is a
    * &#91;layer&#93;(https://maplibre.org/maplibre-style-spec/layers/) object.
-   * The layer goes below the layer named `beforeLayerId`, or above every layer
-   * when `beforeLayerId` is empty.
+   * The layer goes below the layer named `before_layer_id`, or above every
+   * layer when `before_layer_id` is empty.
    *
    * See `mln_map_add_style_layer_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no layer named `beforeLayerId`, or
+   * - `Status.notFound` when the style has no layer named `before_layer_id`, or
    *   no source with the ID that the layer uses.
    * - `Status.alreadyExists` when the style already has a layer with the new
    *   layer's ID.
@@ -1412,7 +1444,7 @@ export class MapHandle extends Owner {
   /**
    * Adds a source to the map's style.
    *
-   * `sourceJson` is a
+   * `source_json` is a
    * &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
    *
    * See `mln_map_add_style_source_json` in the
@@ -1421,7 +1453,7 @@ export class MapHandle extends Owner {
    * Errors:
    *
    * - `Status.alreadyExists` when the style already has a source named
-   *   `sourceId`.
+   *   `source_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -1644,7 +1676,7 @@ export class MapHandle extends Owner {
 
   /**
    * Stops the running camera animations whose animation options set
-   * `transitionId`.
+   * `transition_id`.
    *
    * Other animations keep running. The end handler of each stopped animation
    * reports `CameraTransitionOutcome.cancelled`.
@@ -1876,8 +1908,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't an image
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't an image
    *   source.
    */
   getImageSourceCoordinates(sourceId: string): Promise<readonly LatLng[]> {
@@ -1925,7 +1957,7 @@ export class MapHandle extends Owner {
   /**
    * Reads an image of the map's style.
    *
-   * Completes with no value when the style has no image named `imageId`.
+   * Completes with no value when the style has no image named `image_id`.
    *
    * See `mln_map_get_style_image` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1939,7 +1971,7 @@ export class MapHandle extends Owner {
   /**
    * Reads a layer of the map's style.
    *
-   * Completes with no value when the style has no layer named `layerId`.
+   * Completes with no value when the style has no layer named `layer_id`.
    *
    * See `mln_map_get_style_layer` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1954,7 +1986,7 @@ export class MapHandle extends Owner {
    * Reads a layer of the map's style as a
    * &#91;layer&#93;(https://maplibre.org/maplibre-style-spec/layers/) object.
    *
-   * Completes with no value when the style has no layer named `layerId`.
+   * Completes with no value when the style has no layer named `layer_id`.
    *
    * See `mln_map_get_style_layer_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1969,7 +2001,7 @@ export class MapHandle extends Owner {
    * Reads a property of a layer in the map's style.
    *
    * The value can differ in form from the value that was set: a color set as
-   * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+   * `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
    *
    * Completes with no value when the layer doesn't set the property.
    *
@@ -1978,7 +2010,7 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no layer named `layerId`.
+   * - `Status.notFound` when the style has no layer named `layer_id`.
    */
   getStyleLayerProperty(
     layerId: string,
@@ -1995,33 +2027,12 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Reads a property of the light of the map's style.
-   *
-   * The value can differ in form from the value that was set: a color set as
-   * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
-   *
-   * Completes with no value when the light doesn't set the property.
-   *
-   * See `mln_map_get_style_light_property` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  getStyleLightProperty(propertyName: string): Promise<unknown> {
-    return query<unknown>((completion) =>
-      native.mln_map_get_style_light_property(
-        this.id,
-        propertyName,
-        completion,
-      ),
-    );
-  }
-
-  /**
    * Reads a &#91;root
    * property&#93;(https://maplibre.org/maplibre-style-spec/root/) of the map's
    * style.
    *
    * The value can differ in form from the value that was set: a color set as
-   * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+   * `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
    *
    * Completes with no value when neither the style nor the library sets the
    * property. The library can give a property a value of its own, such as a
@@ -2032,8 +2043,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.invalidArgument` when `propertyName` isn't a root property, or is
-   *   `sources` or `layers`.
+   * - `Status.invalidArgument` when `property_name` isn't a root property, or
+   *   is `sources` or `layers`.
    */
   getStyleRootProperty(propertyName: string): Promise<unknown> {
     return query<unknown>((completion) =>
@@ -2047,7 +2058,7 @@ export class MapHandle extends Owner {
    * A tile source with a `url` has an empty attribution until its TileJSON
    * loads, which raises `RuntimeEventType.mapSourceChanged`.
    *
-   * Completes with no value when the style has no source named `sourceId`.
+   * Completes with no value when the style has no source named `source_id`.
    *
    * See `mln_map_get_style_source` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -2093,8 +2104,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a custom
    *   geometry source.
    */
   invalidateCustomGeometrySourceRegion(
@@ -2119,8 +2130,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a custom
    *   geometry source.
    */
   invalidateCustomGeometrySourceTile(
@@ -2146,8 +2157,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a custom
    *   vector source.
    */
   invalidateCustomVectorSourceRegion(
@@ -2172,8 +2183,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a custom
    *   vector source.
    */
   invalidateCustomVectorSourceTile(
@@ -2231,16 +2242,16 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Moves a layer of the map's style below the layer named `beforeLayerId`, or
-   * above every layer when `beforeLayerId` is empty.
+   * Moves a layer of the map's style below the layer named `before_layer_id`,
+   * or above every layer when `before_layer_id` is empty.
    *
    * See `mln_map_move_style_layer` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no layer named `layerId` or
-   *   `beforeLayerId`.
+   * - `Status.notFound` when the style has no layer named `layer_id` or
+   *   `before_layer_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -2278,8 +2289,6 @@ export class MapHandle extends Owner {
    *
    * - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
    *   `Status.ok`.
-   * - `Status.unsupported` when the view's style projection draws a globe and
-   *   the library can't project one.
    */
   projectionCreate(view?: MapView): MapProjectionHandle {
     const handle = native.mln_map_projection_create(this.id, view);
@@ -2328,7 +2337,7 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no image named `imageId`.
+   * - `Status.notFound` when the style has no image named `image_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -2346,7 +2355,7 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no layer named `layerId`.
+   * - `Status.notFound` when the style has no layer named `layer_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -2364,7 +2373,7 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
+   * - `Status.notFound` when the style has no source named `source_id`.
    * - `Status.invalidState` when a layer still uses the source, or while the
    *   style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
@@ -2474,8 +2483,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a custom
    *   geometry source.
    */
   setCustomGeometrySourceTileData(
@@ -2502,8 +2511,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a custom
    *   geometry source.
    */
   setCustomGeometrySourceTileError(
@@ -2533,8 +2542,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a custom
    *   vector source.
    */
   setCustomVectorSourceTileData(
@@ -2563,8 +2572,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a custom
    *   vector source.
    */
   setCustomVectorSourceTileError(
@@ -2656,10 +2665,11 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a GeoJSON
-   *   source, when `data` isn't valid GeoJSON, or when the source clusters and
-   *   `data` isn't a feature collection of points. The source keeps its data.
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a
+   *   GeoJSON source, when `data` isn't valid GeoJSON, or when the source
+   *   clusters and `data` isn't a feature collection of points. The source
+   *   keeps its data.
    * - `Status.cancelled` when newer data for the source replaces `data` while
    *   it waits, or when the source's URL, its removal, a style load, or the
    *   map's release replaces the source's data before `data` is ready.
@@ -2692,9 +2702,9 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a GeoJSON
-   *   source.
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a
+   *   GeoJSON source.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -2720,9 +2730,9 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a GeoJSON
-   *   source.
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't a
+   *   GeoJSON source.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -2777,8 +2787,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't an image
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't an image
    *   source.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
@@ -2805,8 +2815,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't an image
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't an image
    *   source.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
@@ -2833,8 +2843,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't an image
+   * - `Status.notFound` when the style has no source named `source_id`.
+   * - `Status.invalidArgument` when the source named `source_id` isn't an image
    *   source.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
@@ -2863,7 +2873,7 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Adds an image to the map's style, or replaces the image named `imageId`.
+   * Adds an image to the map's style, or replaces the image named `image_id`.
    *
    * See `mln_map_set_style_image` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -2913,7 +2923,7 @@ export class MapHandle extends Owner {
   /**
    * Sets a property of a layer in the map's style.
    *
-   * `propertyName` is one of the layer's layout or paint
+   * `property_name` is one of the layer's layout or paint
    * &#91;properties&#93;(https://maplibre.org/maplibre-style-spec/layers/),
    * `filter`, `minzoom`, `maxzoom`, `source`, or `source-layer`, or an
    * extension's member, named `<namespace>:<name>`. A null `value` resets any
@@ -2924,7 +2934,7 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no layer named `layerId`.
+   * - `Status.notFound` when the style has no layer named `layer_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -2945,37 +2955,12 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Sets a property of the light of the map's style.
-   *
-   * See `mln_map_set_style_light_property` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  setStyleLightProperty(
-    propertyName: string,
-    value: unknown,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_style_light_property(
-        this.id,
-        propertyName,
-        value,
-        completion,
-      ),
-    );
-  }
-
-  /**
    * Sets a &#91;root
    * property&#93;(https://maplibre.org/maplibre-style-spec/root/) of the map's
    * style, such as `light`, `sky`, `projection`, or `terrain`, without
    * reloading the style.
    *
-   * `propertyName` is a root property other than `sources` and `layers`, which
+   * `property_name` is a root property other than `sources` and `layers`, which
    * the source and layer calls change, or an extension's member, named
    * `<namespace>:<name>`. A null `value` resets the property to its default, as
    * if the style didn't set it.
@@ -2985,7 +2970,7 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.invalidArgument` when `propertyName` isn't a root property, is
+   * - `Status.invalidArgument` when `property_name` isn't a root property, is
    *   `sources` or `layers`, or when `value` isn't a valid value for it.
    * - `Status.unsupported` when the library can't change the property while the
    *   style is loaded. Load a style that sets it instead.
@@ -3017,7 +3002,7 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
+   * - `Status.notFound` when the style has no source named `source_id`.
    * - `Status.invalidState` while the style isn't loaded, as
    *   `MapHandle.setStyleUrl()` describes.
    */
@@ -3175,10 +3160,10 @@ export class MapHandleDiscarding {
   /**
    * Adds a layer that draws with your own GPU commands, through `host`.
    *
-   * The layer goes below the layer named `beforeLayerId`, or above every layer
-   * when `beforeLayerId` is empty. Its type is `custom`, and it takes the
-   * `visibility`, `minzoom`, and `maxzoom` properties, but no paint properties.
-   * `MapHandle.removeStyleLayer()` removes it.
+   * The layer goes below the layer named `before_layer_id`, or above every
+   * layer when `before_layer_id` is empty. Its type is `custom`, and it takes
+   * the `visibility`, `minzoom`, and `maxzoom` properties, but no paint
+   * properties. `MapHandle.removeStyleLayer()` removes it.
    *
    * Runs on the thread that runs the session's graphics work: a library thread,
    * or yours with `RenderDriverKind.callerGraphicsThread`. It can't call the
@@ -3284,10 +3269,10 @@ export class MapHandleDiscarding {
   /**
    * Adds a layer to the map's style.
    *
-   * `layerJson` is a
+   * `layer_json` is a
    * &#91;layer&#93;(https://maplibre.org/maplibre-style-spec/layers/) object.
-   * The layer goes below the layer named `beforeLayerId`, or above every layer
-   * when `beforeLayerId` is empty.
+   * The layer goes below the layer named `before_layer_id`, or above every
+   * layer when `before_layer_id` is empty.
    *
    * See `mln_map_add_style_layer_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -3304,7 +3289,7 @@ export class MapHandleDiscarding {
   /**
    * Adds a source to the map's style.
    *
-   * `sourceJson` is a
+   * `source_json` is a
    * &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
    *
    * See `mln_map_add_style_source_json` in the
@@ -3371,7 +3356,7 @@ export class MapHandleDiscarding {
 
   /**
    * Stops the running camera animations whose animation options set
-   * `transitionId`.
+   * `transition_id`.
    *
    * Other animations keep running. The end handler of each stopped animation
    * reports `CameraTransitionOutcome.cancelled`.
@@ -3556,8 +3541,8 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Moves a layer of the map's style below the layer named `beforeLayerId`, or
-   * above every layer when `beforeLayerId` is empty.
+   * Moves a layer of the map's style below the layer named `before_layer_id`,
+   * or above every layer when `before_layer_id` is empty.
    *
    * See `mln_map_move_style_layer` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -3931,7 +3916,7 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Adds an image to the map's style, or replaces the image named `imageId`.
+   * Adds an image to the map's style, or replaces the image named `image_id`.
    *
    * See `mln_map_set_style_image` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -3967,7 +3952,7 @@ export class MapHandleDiscarding {
   /**
    * Sets a property of a layer in the map's style.
    *
-   * `propertyName` is one of the layer's layout or paint
+   * `property_name` is one of the layer's layout or paint
    * &#91;properties&#93;(https://maplibre.org/maplibre-style-spec/layers/),
    * `filter`, `minzoom`, `maxzoom`, `source`, or `source-layer`, or an
    * extension's member, named `<namespace>:<name>`. A null `value` resets any
@@ -3991,27 +3976,12 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Sets a property of the light of the map's style.
-   *
-   * See `mln_map_set_style_light_property` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  setStyleLightProperty(propertyName: string, value: unknown): void {
-    native.mln_map_set_style_light_property(
-      this.#owner.id,
-      propertyName,
-      value,
-      undefined,
-    );
-  }
-
-  /**
    * Sets a &#91;root
    * property&#93;(https://maplibre.org/maplibre-style-spec/root/) of the map's
    * style, such as `light`, `sky`, `projection`, or `terrain`, without
    * reloading the style.
    *
-   * `propertyName` is a root property other than `sources` and `layers`, which
+   * `property_name` is a root property other than `sources` and `layers`, which
    * the source and layer calls change, or an extension's member, named
    * `<namespace>:<name>`. A null `value` resets the property to its default, as
    * if the style didn't set it.
@@ -4243,10 +4213,8 @@ export class MapProjectionHandle extends Owner {
    * When the map's style projection is a registered one, such as `identity`, a
    * pixel can cover more meters in one direction than in another. The result is
    * then the meters that a pixel covers from left to right on the screen, at
-   * `latitude` on the longitude of the camera's center, as MapLibre GL JS's
-   * &#91;geolocate
-   * control&#93;(https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
-   * measures them.
+   * `latitude` on the longitude of the camera's center, which a scale bar or an
+   * accuracy circle there measures with.
    *
    * See `mln_map_projection_meters_per_pixel_at_latitude` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -4571,7 +4539,7 @@ export class RenderSessionHandle extends Owner {
   /**
    * Reads the children of a cluster in a clustered GeoJSON source.
    *
-   * `clusterId` is the "cluster_id" property of a cluster feature. The result
+   * `cluster_id` is the "cluster_id" property of a cluster feature. The result
    * is a GeoJSON feature collection of the clusters and points that the cluster
    * splits into at the next zoom level.
    *
@@ -4590,7 +4558,7 @@ export class RenderSessionHandle extends Owner {
    * Errors:
    *
    * - `Status.notFound` when the session's most recent render attempt had no
-   *   source named `sourceId`, or the source has no cluster `clusterId`.
+   *   source named `source_id`, or the source has no cluster `cluster_id`.
    * - `Status.invalidArgument` when the source isn't a GeoJSON source with
    *   clustering turned on.
    */
@@ -4609,7 +4577,7 @@ export class RenderSessionHandle extends Owner {
    * Reads the zoom level at which a cluster of a clustered GeoJSON source
    * splits.
    *
-   * `clusterId` is the "cluster_id" property of a cluster feature. At the
+   * `cluster_id` is the "cluster_id" property of a cluster feature. At the
    * result's zoom level, the cluster splits into two or more clusters or
    * points.
    *
@@ -4622,7 +4590,7 @@ export class RenderSessionHandle extends Owner {
    * Errors:
    *
    * - `Status.notFound` when the session's most recent render attempt had no
-   *   source named `sourceId`, or the source has no cluster `clusterId`.
+   *   source named `source_id`, or the source has no cluster `cluster_id`.
    * - `Status.invalidArgument` when the source isn't a GeoJSON source with
    *   clustering turned on.
    */
@@ -4643,7 +4611,7 @@ export class RenderSessionHandle extends Owner {
   /**
    * Reads the points in a cluster of a clustered GeoJSON source.
    *
-   * `clusterId` is the "cluster_id" property of a cluster feature. The result
+   * `cluster_id` is the "cluster_id" property of a cluster feature. The result
    * is a GeoJSON feature collection of the original point features. It skips
    * the first `offset` points and then holds up to `limit` of them, so a
    * `limit` of 0 gives an empty collection.
@@ -4657,7 +4625,7 @@ export class RenderSessionHandle extends Owner {
    * Errors:
    *
    * - `Status.notFound` when the session's most recent render attempt had no
-   *   source named `sourceId`, or the source has no cluster `clusterId`.
+   *   source named `source_id`, or the source has no cluster `cluster_id`.
    * - `Status.invalidArgument` when the source isn't a GeoJSON source with
    *   clustering turned on.
    */
@@ -4728,7 +4696,7 @@ export class RenderSessionHandle extends Owner {
   }
 
   /**
-   * Finds the features of the source named `sourceId`.
+   * Finds the features of the source named `source_id`.
    *
    * The query covers only the tiles that the source has loaded for the current
    * view. A source loads tiles only while a visible layer uses it.
@@ -5414,14 +5382,14 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Deletes the offline region `regionId` from the runtime's cache file.
+   * Deletes the offline region `region_id` from the runtime's cache file.
    *
    * See `mln_runtime_delete_offline_region` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.notFound` when the cache file has no region `regionId`.
+   * - `Status.notFound` when the cache file has no region `region_id`.
    */
   deleteOfflineRegion(regionId: bigint): Promise<void> {
     return run((completion) =>
@@ -5444,7 +5412,7 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Reads the offline region `regionId`.
+   * Reads the offline region `region_id`.
    *
    * The result is null when the cache file has no region with that ID.
    *
@@ -5458,14 +5426,14 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Reads how long the resources of the offline region `regionId` stay usable.
+   * Reads how long the resources of the offline region `region_id` stay usable.
    *
    * See `mln_runtime_get_offline_region_expiry` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.notFound` when the cache file has no region `regionId`.
+   * - `Status.notFound` when the cache file has no region `region_id`.
    */
   getOfflineRegionExpiry(regionId: bigint): Promise<OfflineRegionExpiry> {
     return query<OfflineRegionExpiry>((completion) =>
@@ -5478,7 +5446,7 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Reads the download progress of the offline region `regionId`.
+   * Reads the download progress of the offline region `region_id`.
    *
    * While the download is active, the counts cover what it has visited. Once
    * it's inactive, they cover every resource the region holds, including those
@@ -5490,7 +5458,7 @@ export class RuntimeHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the cache file has no region `regionId`.
+   * - `Status.notFound` when the cache file has no region `region_id`.
    */
   getOfflineRegionStatus(regionId: bigint): Promise<OfflineRegionStatus> {
     return query<OfflineRegionStatus>((completion) =>
@@ -5503,7 +5471,7 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Makes each resource of the offline region `regionId` stale, so maps check
+   * Makes each resource of the offline region `region_id` stale, so maps check
    * it with the server when they next use it.
    *
    * The region keeps its resources, and maps show them while they check them,
@@ -5519,7 +5487,7 @@ export class RuntimeHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the cache file has no region `regionId`.
+   * - `Status.notFound` when the cache file has no region `region_id`.
    */
   invalidateOfflineRegion(regionId: bigint): Promise<void> {
     return run((completion) =>
@@ -5556,7 +5524,7 @@ export class RuntimeHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.invalidArgument` when `sideDatabasePath` isn't a readable
+   * - `Status.invalidArgument` when `side_database_path` isn't a readable
    *   database file.
    */
   mergeOfflineRegions(
@@ -5627,6 +5595,8 @@ export class RuntimeHandle extends Owner {
    * drops its headers. In a browser, serve the requests with
    * `RuntimeHandle.setResourceProvider()` instead.
    *
+   * Runs on a library thread.
+   *
    * See `mln_runtime_set_http_header_transform` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    *
@@ -5669,7 +5639,7 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Starts or pauses the download of the offline region `regionId`.
+   * Starts or pauses the download of the offline region `region_id`.
    *
    * A download fetches the resources that the region lacks, and checks those
    * that are stale with the server, keeping each stored copy until its refresh
@@ -5681,7 +5651,7 @@ export class RuntimeHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the cache file has no region `regionId`.
+   * - `Status.notFound` when the cache file has no region `region_id`.
    */
   setOfflineRegionDownloadState(
     regionId: bigint,
@@ -5699,7 +5669,7 @@ export class RuntimeHandle extends Owner {
 
   /**
    * Selects the events that the runtime reports about the download of the
-   * offline region `regionId`.
+   * offline region `region_id`.
    *
    * `events` holds bits of `RuntimeEventFlag.allRuntimeEvents` and replaces the
    * region's previous selection. `RuntimeEventFlag.none` stops the region's
@@ -5710,7 +5680,7 @@ export class RuntimeHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.notFound` when the cache file has no region `regionId`.
+   * - `Status.notFound` when the cache file has no region `region_id`.
    */
   setOfflineRegionObserved(
     regionId: bigint,
@@ -5769,14 +5739,14 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Replaces the metadata of the offline region `regionId`.
+   * Replaces the metadata of the offline region `region_id`.
    *
    * See `mln_runtime_update_offline_region_metadata` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.notFound` when the cache file has no region `regionId`.
+   * - `Status.notFound` when the cache file has no region `region_id`.
    */
   updateOfflineRegionMetadata(
     regionId: bigint,
@@ -5874,6 +5844,8 @@ export class RuntimeHandleDiscarding {
    * The transform replaces the one set before. A redirect to another origin
    * drops its headers. In a browser, serve the requests with
    * `RuntimeHandle.setResourceProvider()` instead.
+   *
+   * Runs on a library thread.
    *
    * See `mln_runtime_set_http_header_transform` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -5988,12 +5960,13 @@ export class StyleExpressionHandle extends Owner {
   /**
    * Evaluates a style expression and writes its result as JSON.
    *
-   * A number in the result that isn't finite becomes null. A color is `["rgba",
-   * r, g, b, a]`, with red, green, and blue from 0 to 255 and alpha from 0 to
-   * 1, each exact only to single precision. Formatted text is a `["format", …]`
-   * expression, an image is `{"name": …, "available": …}`, padding is `[top,
-   * right, bottom, left]`, and a variable anchor offset is `[anchor, [x, y],
-   * …]`.
+   * A number in the result that isn't finite becomes null. An sRGB color is
+   * `["rgba", r, g, b, a]`, with red, green, and blue from 0 to 255 and alpha
+   * from 0 to 1, and a wide-gamut color is `["to-color", "color(display-p3
+   * …)"]`, each exact only to single precision. Formatted text is a `["format",
+   * …]` expression, an image is `{"name": …, "available": …}`, padding is
+   * `[top, right, bottom, left]`, and a variable anchor offset is `[anchor, [x,
+   * y], …]`.
    *
    * See `mln_style_expression_evaluate` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
@@ -6558,6 +6531,55 @@ export class ScopedVulkanTextureFrame {
 
   get depthLayout(): VulkanTextureFrame["depthLayout"] {
     return this.#value.depthLayout;
+  }
+}
+
+/**
+ * A `WebGlTextureFrame` whose native objects stay valid only while the
+ * callback of {@link AcquiredFrameHandle.withWebGlTexture} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export class ScopedWebGlTextureFrame {
+  readonly #value: WebGlTextureFrame;
+  readonly #scope: ViewScope;
+
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, scope: ViewScope, value: WebGlTextureFrame) {
+    checkKey(key);
+    this.#value = value;
+    this.#scope = scope;
+  }
+
+  get width(): WebGlTextureFrame["width"] {
+    return this.#value.width;
+  }
+
+  get height(): WebGlTextureFrame["height"] {
+    return this.#value.height;
+  }
+
+  get scaleFactor(): WebGlTextureFrame["scaleFactor"] {
+    return this.#value.scaleFactor;
+  }
+
+  get slot(): WebGlTextureFrame["slot"] {
+    return this.#value.slot;
+  }
+
+  get texture(): WebGlTextureFrame["texture"] {
+    return this.#scope.active(this.#value).texture;
+  }
+
+  get target(): WebGlTextureFrame["target"] {
+    return this.#value.target;
+  }
+
+  get depthTexture(): WebGlTextureFrame["depthTexture"] {
+    return this.#scope.active(this.#value).depthTexture;
   }
 }
 

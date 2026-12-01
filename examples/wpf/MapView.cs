@@ -85,7 +85,7 @@ internal sealed unsafe partial class MapView : HwndHost
                     MouseId,
                     PointerKind.Mouse,
                     Point(lParam),
-                    message == WM_RBUTTONDOWN ? GestureMode.Rotate : default
+                    message == WM_RBUTTONDOWN ? GestureDragAction.Rotate : GestureDragAction.Pan
                 );
                 break;
             case WM_MOUSEMOVE when pointers.Contains(MouseId):
@@ -111,7 +111,7 @@ internal sealed unsafe partial class MapView : HwndHost
                     PointerId(wParam),
                     KindOf(wParam),
                     FromScreen(window, lParam),
-                    default
+                    GestureDragAction.Pan
                 );
                 break;
             case WM_POINTERUPDATE when pointers.Contains(PointerId(wParam)):
@@ -131,7 +131,8 @@ internal sealed unsafe partial class MapView : HwndHost
                     new GestureInput.Delta(
                         new GestureDelta
                         {
-                            Position = FromScreen(window, lParam),
+                            HasAnchor = true,
+                            Anchor = FromScreen(window, lParam),
                             Discrete = wheel % WHEEL_DELTA == 0,
                             Zoom = wheel / (3.0 * WHEEL_DELTA),
                         }
@@ -159,12 +160,19 @@ internal sealed unsafe partial class MapView : HwndHost
         return base.WndProc(window, message, wParam, lParam, ref handled);
     }
 
-    private bool Down(uint id, PointerKind kind, ScreenPoint position, GestureMode modes)
+    private bool Down(uint id, PointerKind kind, ScreenPoint position, GestureDragAction dragAction)
     {
         UpdateKeyModes();
         pointers.Add(id);
+        // Touches pinch, and a held second tap zooms.
+        var flags =
+            kind == PointerKind.Touch
+                ? GesturePointerFlag.AllowPinch | GesturePointerFlag.AllowTapDrag
+                : default;
         return Input(
-            new GestureInput.PointerDown(new GesturePointerDown(id, kind, position, modes))
+            new GestureInput.PointerDown(
+                new GesturePointerDown(id, kind, position, dragAction, flags)
+            )
         );
     }
 
@@ -216,15 +224,7 @@ internal sealed unsafe partial class MapView : HwndHost
         };
         if (delta is null)
             return false;
-        return Input(
-            new GestureInput.Delta(
-                delta.Value with
-                {
-                    Position = Logical(size.Width / 2, size.Height / 2),
-                    Discrete = true,
-                }
-            )
-        );
+        return Input(new GestureInput.Delta(delta.Value with { Discrete = true }));
     }
 
     // The recognizer's ID for a touch or a pen: its Win32 pointer ID plus one,

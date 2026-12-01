@@ -91,7 +91,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.ALREADY_EXISTS` when the style already has a source named `sourceId`.
+   * - `Status.ALREADY_EXISTS` when the style already has a source named `source_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun addCustomGeometrySource(
@@ -113,9 +113,9 @@ private constructor(
   /**
    * Adds a layer that draws with your own GPU commands, through `host`.
    *
-   * The layer goes below the layer named `beforeLayerId`, or above every layer when `beforeLayerId`
-   * is empty. Its type is `custom`, and it takes the `visibility`, `minzoom`, and `maxzoom`
-   * properties, but no paint properties. `MapHandle.removeStyleLayer()` removes it.
+   * The layer goes below the layer named `before_layer_id`, or above every layer when
+   * `before_layer_id` is empty. Its type is `custom`, and it takes the `visibility`, `minzoom`, and
+   * `maxzoom` properties, but no paint properties. `MapHandle.removeStyleLayer()` removes it.
    *
    * Runs on the thread that runs the session's graphics work: a library thread, or yours with
    * `RenderDriverKind.CALLER_GRAPHICS_THREAD`. It can't call the library.
@@ -128,8 +128,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no layer named `beforeLayerId`.
-   * - `Status.ALREADY_EXISTS` when the style already has a layer named `layerId`.
+   * - `Status.NOT_FOUND` when the style has no layer named `before_layer_id`.
+   * - `Status.ALREADY_EXISTS` when the style already has a layer named `layer_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun addCustomLayer(
@@ -158,7 +158,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.ALREADY_EXISTS` when the style already has a source named `sourceId`.
+   * - `Status.ALREADY_EXISTS` when the style already has a source named `source_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun addCustomVectorSource(
@@ -193,7 +193,7 @@ private constructor(
    * Errors:
    *
    * - `Status.INVALID_ARGUMENT` when an option in `options` is out of range.
-   * - `Status.ALREADY_EXISTS` when the style already has a source named `sourceId`.
+   * - `Status.ALREADY_EXISTS` when the style already has a source named `source_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun addGeoJsonSource(
@@ -224,7 +224,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.ALREADY_EXISTS` when the style already has a source named `sourceId`.
+   * - `Status.ALREADY_EXISTS` when the style already has a source named `source_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun addImageSourceImage(
@@ -249,16 +249,16 @@ private constructor(
   /**
    * Adds a layer to the map's style.
    *
-   * `layerJson` is a &#91;layer&#93;(https://maplibre.org/maplibre-style-spec/layers/) object. The
-   * layer goes below the layer named `beforeLayerId`, or above every layer when `beforeLayerId` is
-   * empty.
+   * `layer_json` is a &#91;layer&#93;(https://maplibre.org/maplibre-style-spec/layers/) object. The
+   * layer goes below the layer named `before_layer_id`, or above every layer when `before_layer_id`
+   * is empty.
    *
    * See `mln_map_add_style_layer_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no layer named `beforeLayerId`, or no source with the
+   * - `Status.NOT_FOUND` when the style has no layer named `before_layer_id`, or no source with the
    *   ID that the layer uses.
    * - `Status.ALREADY_EXISTS` when the style already has a layer with the new layer's ID.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
@@ -282,14 +282,14 @@ private constructor(
   /**
    * Adds a source to the map's style.
    *
-   * `sourceJson` is a &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
+   * `source_json` is a &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
    *
    * See `mln_map_add_style_source_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
-   * - `Status.ALREADY_EXISTS` when the style already has a source named `sourceId`.
+   * - `Status.ALREADY_EXISTS` when the style already has a source named `source_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun addStyleSourceJson(
@@ -494,7 +494,7 @@ private constructor(
     }
 
   /**
-   * Stops the running camera animations whose animation options set `transitionId`.
+   * Stops the running camera animations whose animation options set `transition_id`.
    *
    * Other animations keep running. The end handler of each stopped animation reports
    * `CameraTransitionOutcome.CANCELLED`.
@@ -699,8 +699,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't an image source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't an image source.
    */
   public fun getImageSourceCoordinates(sourceId: String): Completion<List<LatLng>> =
     nativeSubmit(
@@ -756,7 +756,7 @@ private constructor(
   /**
    * Reads an image of the map's style.
    *
-   * Completes with no value when the style has no image named `imageId`.
+   * Completes with no value when the style has no image named `image_id`.
    *
    * See `mln_map_get_style_image` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -776,7 +776,7 @@ private constructor(
   /**
    * Reads a layer of the map's style.
    *
-   * Completes with no value when the style has no layer named `layerId`.
+   * Completes with no value when the style has no layer named `layer_id`.
    *
    * See `mln_map_get_style_layer` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -797,7 +797,7 @@ private constructor(
    * Reads a layer of the map's style as a
    * &#91;layer&#93;(https://maplibre.org/maplibre-style-spec/layers/) object.
    *
-   * Completes with no value when the style has no layer named `layerId`.
+   * Completes with no value when the style has no layer named `layer_id`.
    *
    * See `mln_map_get_style_layer_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -818,7 +818,7 @@ private constructor(
    * Reads a property of a layer in the map's style.
    *
    * The value can differ in form from the value that was set: a color set as `"#ff0000"` reads back
-   * as `["rgba", 255, 0, 0, 1]`.
+   * as `"rgba(255,0,0,1)"`.
    *
    * Completes with no value when the layer doesn't set the property.
    *
@@ -827,7 +827,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no layer named `layerId`.
+   * - `Status.NOT_FOUND` when the style has no layer named `layer_id`.
    */
   public fun getStyleLayerProperty(layerId: String, propertyName: String): Completion<String?> =
     nativeSubmit(
@@ -850,34 +850,11 @@ private constructor(
     }
 
   /**
-   * Reads a property of the light of the map's style.
-   *
-   * The value can differ in form from the value that was set: a color set as `"#ff0000"` reads back
-   * as `["rgba", 255, 0, 0, 1]`.
-   *
-   * Completes with no value when the light doesn't set the property.
-   *
-   * See `mln_map_get_style_light_property` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  public fun getStyleLightProperty(propertyName: String): Completion<String?> =
-    nativeSubmit(
-      this,
-      binding,
-      { result ->
-        if (CompletionBridge.valueCount(result) == 0uL) null
-        else readViewString(CompletionBridge.value(result))
-      },
-    ) {
-      check(C.mln_map_get_style_light_property(handle, view(propertyName), completion, diagnostic))
-    }
-
-  /**
    * Reads a &#91;root property&#93;(https://maplibre.org/maplibre-style-spec/root/) of the map's
    * style.
    *
    * The value can differ in form from the value that was set: a color set as `"#ff0000"` reads back
-   * as `["rgba", 255, 0, 0, 1]`.
+   * as `"rgba(255,0,0,1)"`.
    *
    * Completes with no value when neither the style nor the library sets the property. The library
    * can give a property a value of its own, such as a default `transition`.
@@ -887,7 +864,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when `propertyName` isn't a root property, or is `sources` or
+   * - `Status.INVALID_ARGUMENT` when `property_name` isn't a root property, or is `sources` or
    *   `layers`.
    */
   public fun getStyleRootProperty(propertyName: String): Completion<String?> =
@@ -908,7 +885,7 @@ private constructor(
    * A tile source with a `url` has an empty attribution until its TileJSON loads, which raises
    * `RuntimeEventType.MAP_SOURCE_CHANGED`.
    *
-   * Completes with no value when the style has no source named `sourceId`.
+   * Completes with no value when the style has no source named `source_id`.
    *
    * See `mln_map_get_style_source` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -961,8 +938,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom geometry source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a custom geometry source.
    */
   public fun invalidateCustomGeometrySourceRegion(
     sourceId: String,
@@ -988,8 +965,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom geometry source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a custom geometry source.
    */
   public fun invalidateCustomGeometrySourceTile(
     sourceId: String,
@@ -1015,8 +992,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom vector source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a custom vector source.
    */
   public fun invalidateCustomVectorSourceRegion(
     sourceId: String,
@@ -1042,8 +1019,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom vector source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a custom vector source.
    */
   public fun invalidateCustomVectorSourceTile(
     sourceId: String,
@@ -1131,15 +1108,15 @@ private constructor(
     }
 
   /**
-   * Moves a layer of the map's style below the layer named `beforeLayerId`, or above every layer
-   * when `beforeLayerId` is empty.
+   * Moves a layer of the map's style below the layer named `before_layer_id`, or above every layer
+   * when `before_layer_id` is empty.
    *
    * See `mln_map_move_style_layer` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no layer named `layerId` or `beforeLayerId`.
+   * - `Status.NOT_FOUND` when the style has no layer named `layer_id` or `before_layer_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun moveStyleLayer(
@@ -1175,8 +1152,6 @@ private constructor(
    * Errors:
    *
    * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
-   * - `Status.UNSUPPORTED` when the view's style projection draws a globe and the library can't
-   *   project one.
    */
   public fun projectionCreate(view: MapView? = null): MapProjectionHandle =
     nativeCall(this, binding) {
@@ -1224,7 +1199,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no image named `imageId`.
+   * - `Status.NOT_FOUND` when the style has no image named `image_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun removeStyleImage(imageId: String): Completion<CommandCompletion> =
@@ -1240,7 +1215,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no layer named `layerId`.
+   * - `Status.NOT_FOUND` when the style has no layer named `layer_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun removeStyleLayer(layerId: String): Completion<CommandCompletion> =
@@ -1256,7 +1231,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
    * - `Status.INVALID_STATE` when a layer still uses the source, or while the style isn't loaded,
    *   as `MapHandle.setStyleUrl()` describes.
    */
@@ -1358,8 +1333,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom geometry source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a custom geometry source.
    */
   public fun setCustomGeometrySourceTileData(
     sourceId: String,
@@ -1387,8 +1362,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom geometry source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a custom geometry source.
    */
   public fun setCustomGeometrySourceTileError(
     sourceId: String,
@@ -1419,8 +1394,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom vector source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a custom vector source.
    */
   public fun setCustomVectorSourceTileData(
     sourceId: String,
@@ -1450,8 +1425,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom vector source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a custom vector source.
    */
   public fun setCustomVectorSourceTileError(
     sourceId: String,
@@ -1550,8 +1525,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a GeoJSON source, when
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a GeoJSON source, when
    *   `data` isn't valid GeoJSON, or when the source clusters and `data` isn't a feature collection
    *   of points. The source keeps its data.
    * - `Status.CANCELLED` when newer data for the source replaces `data` while it waits, or when the
@@ -1584,8 +1559,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a GeoJSON source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a GeoJSON source.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun setGeoJsonSourceSynchronousTiling(
@@ -1612,8 +1587,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a GeoJSON source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a GeoJSON source.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun setGeoJsonSourceUrl(sourceId: String, url: String): Completion<CommandCompletion> =
@@ -1666,8 +1641,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't an image source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't an image source.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun setImageSourceCoordinates(
@@ -1695,8 +1670,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't an image source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't an image source.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun setImageSourceImage(
@@ -1723,8 +1698,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't an image source.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
+   * - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't an image source.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun setImageSourceUrl(sourceId: String, url: String): Completion<CommandCompletion> =
@@ -1756,7 +1731,7 @@ private constructor(
     }
 
   /**
-   * Adds an image to the map's style, or replaces the image named `imageId`.
+   * Adds an image to the map's style, or replaces the image named `image_id`.
    *
    * See `mln_map_set_style_image` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1805,7 +1780,7 @@ private constructor(
   /**
    * Sets a property of a layer in the map's style.
    *
-   * `propertyName` is one of the layer's layout or paint
+   * `property_name` is one of the layer's layout or paint
    * &#91;properties&#93;(https://maplibre.org/maplibre-style-spec/layers/), `filter`, `minzoom`,
    * `maxzoom`, `source`, or `source-layer`, or an extension's member, named `<namespace>:<name>`. A
    * null `value` resets any of these but `source` and `source-layer` to its default.
@@ -1815,7 +1790,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no layer named `layerId`.
+   * - `Status.NOT_FOUND` when the style has no layer named `layer_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun setStyleLayerProperty(
@@ -1837,45 +1812,19 @@ private constructor(
     }
 
   /**
-   * Sets a property of the light of the map's style.
-   *
-   * See `mln_map_set_style_light_property` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun setStyleLightProperty(
-    propertyName: String,
-    value: String,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_style_light_property(
-          handle,
-          view(propertyName),
-          view(value),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
    * Sets a &#91;root property&#93;(https://maplibre.org/maplibre-style-spec/root/) of the map's
    * style, such as `light`, `sky`, `projection`, or `terrain`, without reloading the style.
    *
-   * `propertyName` is a root property other than `sources` and `layers`, which the source and layer
-   * calls change, or an extension's member, named `<namespace>:<name>`. A null `value` resets the
-   * property to its default, as if the style didn't set it.
+   * `property_name` is a root property other than `sources` and `layers`, which the source and
+   * layer calls change, or an extension's member, named `<namespace>:<name>`. A null `value` resets
+   * the property to its default, as if the style didn't set it.
    *
    * See `mln_map_set_style_root_property` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when `propertyName` isn't a root property, is `sources` or
+   * - `Status.INVALID_ARGUMENT` when `property_name` isn't a root property, is `sources` or
    *   `layers`, or when `value` isn't a valid value for it.
    * - `Status.UNSUPPORTED` when the library can't change the property while the style is loaded.
    *   Load a style that sets it instead.
@@ -1907,7 +1856,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
+   * - `Status.NOT_FOUND` when the style has no source named `source_id`.
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
    */
   public fun setStyleSourceVolatile(
@@ -2627,20 +2576,6 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
         C.mln_map_set_style_layer_property(
           handle,
           view(layerId),
-          view(propertyName),
-          view(value),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.setStyleLightProperty] without its completion. */
-  public fun setStyleLightProperty(propertyName: String, value: String): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_style_light_property(
-          handle,
           view(propertyName),
           view(value),
           completion,

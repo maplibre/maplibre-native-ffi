@@ -474,6 +474,9 @@ Pointer<raw.mln_unit_bezier> _writeUnitBezier(
   return result;
 }
 
+UnitBezier _readUnitBezier(raw.mln_unit_bezier source) =>
+    UnitBezier(x1: source.x1, y1: source.y1, x2: source.x2, y2: source.y2);
+
 Pointer<raw.mln_momentum_decay> _writeMomentumDecay(
   MomentumDecay value,
   Allocator arena, {
@@ -624,6 +627,228 @@ Pointer<raw.mln_gesture_axis_options> _writeGestureAxisOptions(
   return result;
 }
 
+Pointer<raw.mln_gesture_axes> _writeGestureAxes(
+  GestureAxes value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_axes>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_axes>();
+  result.ref.pan = _writeGesturePanOptions(value.pan, arena).ref;
+  result.ref.zoom = _writeGestureAxisOptions(value.zoom, arena).ref;
+  result.ref.bearing = _writeGestureAxisOptions(value.bearing, arena).ref;
+  result.ref.pitch = _writeGestureAxisOptions(value.pitch, arena).ref;
+  return result;
+}
+
+Pointer<raw.mln_gesture_drag_options> _writeGestureDragOptions(
+  GestureDragOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_drag_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_drag_options>();
+  if (value.pan != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DRAG_OPTION_PAN;
+    result.ref.pan = value.pan!;
+  }
+  if (value.rotateBearingPerPx != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX;
+    result.ref.rotate_bearing_per_px = value.rotateBearingPerPx!;
+  }
+  if (value.rotatePitchPerPx != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX;
+    result.ref.rotate_pitch_per_px = value.rotatePitchPerPx!;
+  }
+  if (value.rotateAnchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR;
+    result.ref.rotate_anchor = value.rotateAnchor!.rawValue;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_pinch_options> _writeGesturePinchOptions(
+  GesturePinchOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_pinch_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_pinch_options>();
+  if (value.pan != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_PAN;
+    result.ref.pan = value.pan!;
+  }
+  if (value.zoom != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_ZOOM;
+    result.ref.zoom = value.zoom!;
+  }
+  if (value.rotate != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_ROTATE;
+    result.ref.rotate = value.rotate!;
+  }
+  if (value.pitch != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_PITCH;
+    result.ref.pitch = value.pitch!;
+  }
+  if (value.rotateDuringZoom != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM;
+    result.ref.rotate_during_zoom = value.rotateDuringZoom!;
+  }
+  if (value.zoomAnchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR;
+    result.ref.zoom_anchor = value.zoomAnchor!.rawValue;
+  }
+  if (value.rotateAnchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR;
+    result.ref.rotate_anchor = value.rotateAnchor!.rawValue;
+  }
+  if (value.pitchPerPx != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX;
+    result.ref.pitch_per_px = value.pitchPerPx!;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_tap_drag_options> _writeGestureTapDragOptions(
+  GestureTapDragOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_tap_drag_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_tap_drag_options>();
+  if (value.enabled != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_DRAG_OPTION_ENABLED;
+    result.ref.enabled = value.enabled!;
+  }
+  if (value.zoomPerPx != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX;
+    result.ref.zoom_per_px = value.zoomPerPx!;
+  }
+  if (value.anchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR;
+    result.ref.anchor = value.anchor!.rawValue;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_tap_zoom_options> _writeGestureTapZoomOptions(
+  GestureTapZoomOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_tap_zoom_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_tap_zoom_options>();
+  if (value.enabled != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED;
+    result.ref.enabled = value.enabled!;
+  }
+  if (value.zoomLevels != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS;
+    result.ref.zoom_levels = value.zoomLevels!;
+  }
+  if (value.anchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR;
+    result.ref.anchor = value.anchor!.rawValue;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_box_zoom_options> _writeGestureBoxZoomOptions(
+  GestureBoxZoomOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_box_zoom_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_box_zoom_options>();
+  if (value.enabled != null) {
+    result.ref.fields |= raw.MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED;
+    result.ref.enabled = value.enabled!;
+  }
+  if (value.durationMs != null) {
+    result.ref.fields |= raw.MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS;
+    result.ref.duration_ms = value.durationMs!;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_delta_options> _writeGestureDeltaOptions(
+  GestureDeltaOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_delta_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_delta_options>();
+  if (value.stepDurationMs != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS;
+    result.ref.step_duration_ms = value.stepDurationMs!;
+  }
+  if (value.maxStepZoom != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM;
+    result.ref.max_step_zoom = value.maxStepZoom!;
+  }
+  if (value.idleMs != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DELTA_OPTION_IDLE_MS;
+    result.ref.idle_ms = value.idleMs!;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_behavior_options> _writeGestureBehaviorOptions(
+  GestureBehaviorOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_behavior_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_behavior_options>();
+  result.ref.drag = _writeGestureDragOptions(value.drag, arena).ref;
+  result.ref.pinch = _writeGesturePinchOptions(value.pinch, arena).ref;
+  result.ref.tap_drag = _writeGestureTapDragOptions(value.tapDrag, arena).ref;
+  result.ref.double_tap = _writeGestureTapZoomOptions(
+    value.doubleTap,
+    arena,
+  ).ref;
+  result.ref.two_finger_tap = _writeGestureTapZoomOptions(
+    value.twoFingerTap,
+    arena,
+  ).ref;
+  result.ref.box_zoom = _writeGestureBoxZoomOptions(value.boxZoom, arena).ref;
+  result.ref.deltas = _writeGestureDeltaOptions(value.deltas, arena).ref;
+  return result;
+}
+
+Pointer<raw.mln_gesture_metrics> _writeGestureMetrics(
+  GestureMetrics value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_metrics>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_metrics>();
+  if (value.touchSlop != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_TOUCH_SLOP;
+    result.ref.touch_slop = value.touchSlop!;
+  }
+  if (value.pointerSlop != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_POINTER_SLOP;
+    result.ref.pointer_slop = value.pointerSlop!;
+  }
+  if (value.doubleTapSlop != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP;
+    result.ref.double_tap_slop = value.doubleTapSlop!;
+  }
+  if (value.doubleTapIntervalMs != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS;
+    result.ref.double_tap_interval_ms = value.doubleTapIntervalMs!;
+  }
+  if (value.longPressMs != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_LONG_PRESS_MS;
+    result.ref.long_press_ms = value.longPressMs!;
+  }
+  if (value.pinchZoomThreshold != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD;
+    result.ref.pinch_zoom_threshold = value.pinchZoomThreshold!;
+  }
+  if (value.pinchRotateThreshold != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD;
+    result.ref.pinch_rotate_threshold = value.pinchRotateThreshold!;
+  }
+  if (value.pinchPitchSlop != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_PINCH_PITCH_SLOP;
+    result.ref.pinch_pitch_slop = value.pinchPitchSlop!;
+  }
+  return result;
+}
+
 Pointer<raw.mln_gesture_options> _writeGestureOptions(
   GestureOptions value,
   Allocator arena, {
@@ -631,26 +856,9 @@ Pointer<raw.mln_gesture_options> _writeGestureOptions(
 }) {
   final result = into ?? arena<raw.mln_gesture_options>();
   result.ref.size = sizeOf<raw.mln_gesture_options>();
-  if (value.doubleTapZoom != null) {
-    result.ref.fields |= raw.MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM;
-    result.ref.double_tap_zoom = value.doubleTapZoom!;
-  }
-  if (value.twoFingerTapZoom != null) {
-    result.ref.fields |= raw.MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM;
-    result.ref.two_finger_tap_zoom = value.twoFingerTapZoom!;
-  }
-  result.ref.pan = _writeGesturePanOptions(value.pan, arena).ref;
-  result.ref.zoom = _writeGestureAxisOptions(value.zoom, arena).ref;
-  result.ref.bearing = _writeGestureAxisOptions(value.bearing, arena).ref;
-  result.ref.pitch = _writeGestureAxisOptions(value.pitch, arena).ref;
-  if (value.tapDragZoom != null) {
-    result.ref.fields |= raw.MLN_GESTURE_OPTION_TAP_DRAG_ZOOM;
-    result.ref.tap_drag_zoom = value.tapDragZoom!;
-  }
-  if (value.tapDragAnchor != null) {
-    result.ref.fields |= raw.MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR;
-    result.ref.tap_drag_anchor = value.tapDragAnchor!.rawValue;
-  }
+  result.ref.axes = _writeGestureAxes(value.axes, arena).ref;
+  result.ref.gestures = _writeGestureBehaviorOptions(value.gestures, arena).ref;
+  result.ref.metrics = _writeGestureMetrics(value.metrics, arena).ref;
   return result;
 }
 
@@ -663,7 +871,8 @@ Pointer<raw.mln_gesture_pointer_down> _writeGesturePointerDown(
   result.ref.id = _nativeInteger(value.id, 0, 4294967295);
   result.ref.kind = value.kind.rawValue;
   result.ref.position = _writeScreenPoint(value.position, arena).ref;
-  result.ref.modes = value.modes.rawValue;
+  result.ref.drag_action = value.dragAction.rawValue;
+  result.ref.flags = value.flags.rawValue;
   return result;
 }
 
@@ -684,7 +893,8 @@ Pointer<raw.mln_gesture_delta> _writeGestureDelta(
   Pointer<raw.mln_gesture_delta>? into,
 }) {
   final result = into ?? arena<raw.mln_gesture_delta>();
-  result.ref.position = _writeScreenPoint(value.position, arena).ref;
+  result.ref.has_anchor = value.hasAnchor;
+  result.ref.anchor = _writeScreenPoint(value.anchor, arena).ref;
   result.ref.discrete = value.discrete;
   result.ref.pan = _writeScreenPoint(value.pan, arena).ref;
   result.ref.zoom = value.zoom;
@@ -699,7 +909,8 @@ Pointer<raw.mln_gesture_fling> _writeGestureFling(
   Pointer<raw.mln_gesture_fling>? into,
 }) {
   final result = into ?? arena<raw.mln_gesture_fling>();
-  result.ref.position = _writeScreenPoint(value.position, arena).ref;
+  result.ref.has_anchor = value.hasAnchor;
+  result.ref.anchor = _writeScreenPoint(value.anchor, arena).ref;
   result.ref.pan = _writeScreenPoint(value.pan, arena).ref;
   result.ref.zoom = value.zoom;
   result.ref.bearing = value.bearing;
@@ -797,6 +1008,7 @@ GestureEvent _readGestureEvent(
   3 => GestureEvent.twoFingerTap(_readGestureTap(source.data.two_finger_tap)),
   4 => GestureEvent.notch(_readGestureNotchEvent(source.data.notch)),
   5 => GestureEvent.longPress(_readGestureTap(source.data.long_press)),
+  6 => GestureEvent.singleTap(_readGestureTap(source.data.single_tap)),
   final tag => GestureEventUnknown(
     tag,
     rawRecord?.call() ??
@@ -1975,6 +2187,59 @@ Pointer<raw.mln_d3d12_composition_target> _writeD3d12CompositionTarget(
   return result;
 }
 
+Pointer<raw.mln_web_gl_borrowed_texture> _writeWebGlBorrowedTexture(
+  WebGlBorrowedTexture value,
+  Allocator arena, {
+  Pointer<raw.mln_web_gl_borrowed_texture>? into,
+}) {
+  final result = into ?? arena<raw.mln_web_gl_borrowed_texture>();
+  result.ref.texture = _nativeInteger(value.texture, 0, 4294967295);
+  return result;
+}
+
+Pointer<raw.mln_web_gl_borrowed_textures_target>
+_writeWebGlBorrowedTexturesTarget(
+  WebGlBorrowedTexturesTarget value,
+  Allocator arena, {
+  Pointer<raw.mln_web_gl_borrowed_textures_target>? into,
+}) {
+  final result = into ?? arena<raw.mln_web_gl_borrowed_textures_target>();
+  result.ref.logical_size = _writeLogicalSize(value.logicalSize, arena).ref;
+  result.ref.physical_width = _nativeInteger(
+    value.physicalWidth,
+    0,
+    4294967295,
+  );
+  result.ref.physical_height = _nativeInteger(
+    value.physicalHeight,
+    0,
+    4294967295,
+  );
+  result.ref.textures = arena<raw.mln_web_gl_borrowed_texture>(
+    value.textures.isEmpty ? 1 : value.textures.length,
+  );
+  result.ref.texture_count = value.textures.length;
+  for (var index = 0; index < value.textures.length; index++) {
+    _writeWebGlBorrowedTexture(
+      value.textures[index],
+      arena,
+      into: result.ref.textures + index,
+    );
+  }
+  result.ref.depth_textures = arena<raw.mln_web_gl_borrowed_texture>(
+    value.depthTextures.isEmpty ? 1 : value.depthTextures.length,
+  );
+  result.ref.depth_texture_count = value.depthTextures.length;
+  for (var index = 0; index < value.depthTextures.length; index++) {
+    _writeWebGlBorrowedTexture(
+      value.depthTextures[index],
+      arena,
+      into: result.ref.depth_textures + index,
+    );
+  }
+  return result;
+}
+
 Pointer<raw.mln_render_target> _writeRenderTarget(
   RenderTarget value,
   Allocator arena, {
@@ -2072,6 +2337,10 @@ Pointer<raw.mln_render_target> _writeRenderTarget(
         value.value,
         arena,
       ).ref;
+    case RenderTargetWebGlBorrowedTextures():
+      result.ref.kind = 20;
+      result.ref.data.web_gl_borrowed_textures =
+          _writeWebGlBorrowedTexturesTarget(value.value, arena).ref;
   }
   return result;
 }
@@ -2476,6 +2745,10 @@ Pointer<raw.mln_style_transition_options> _writeStyleTransitionOptions(
         raw.MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS;
     result.ref.enable_placement_transitions = value.enablePlacementTransitions!;
   }
+  if (value.easing != null) {
+    result.ref.fields |= raw.MLN_STYLE_TRANSITION_OPTION_EASING;
+    result.ref.easing = _writeUnitBezier(value.easing!, arena).ref;
+  }
   return result;
 }
 
@@ -2493,6 +2766,9 @@ StyleTransitionOptions _readStyleTransitionOptions(
               raw.MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS) !=
           0
       ? source.enable_placement_transitions
+      : null,
+  easing: (source.fields & raw.MLN_STYLE_TRANSITION_OPTION_EASING) != 0
+      ? _readUnitBezier(source.easing)
       : null,
 );
 
@@ -3886,7 +4162,7 @@ final _resultint = _CompletionValue(
 /// Gives the library the Java VM and the app context that it needs on
 /// Android.
 ///
-/// Call it before creating a runtime. `jniEnv` is the calling thread's
+/// Call it before creating a runtime. `jni_env` is the calling thread's
 /// `JNIEnv*`, and `context` is an Android `Context`, such as the application.
 ///
 /// See `mln_android_init` in the
@@ -3916,7 +4192,7 @@ int cVersion() {
 /// Computes the camera that shows exactly one tile on a square map.
 ///
 /// Jump a map in `MapMode.tile` to the camera to render `tile`, where
-/// `logicalSize` is the map's size. The camera centers the tile, zooms until
+/// `logical_size` is the map's size. The camera centers the tile, zooms until
 /// the tile fills the map, and looks straight down with north up and no
 /// padding. The map keeps its camera within its zoom limits, so for a deep
 /// tile, raise the maximum zoom past the camera's with
@@ -3927,7 +4203,7 @@ int cVersion() {
 ///
 /// Errors:
 ///
-/// - `Status.invalidArgument` when `logicalSize` isn't square, or is wider
+/// - `Status.invalidArgument` when `logical_size` isn't square, or is wider
 ///   than 512 pixels. For denser tiles, raise the map's scale factor instead.
 /// - `Status.invalidArgument` when `tile.x` or `tile.y` isn't less than 2 to
 ///   the power `tile.z`, or when the tile can't fill the map at a zoom from 0
@@ -3993,8 +4269,9 @@ void setLogAsyncSeverityMask(LogSeverityFlag mask) {
 ///
 /// The callback replaces the one set before.
 ///
-/// The callback runs asynchronously in the isolate and zone that registered
-/// it, after native queues the call.
+/// Runs on the thread that logged the message, or on a background thread for
+/// the severities that `setLogAsyncSeverityMask()` selects. The callback
+/// can't call the library.
 ///
 /// See `mln_log_set_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -4554,7 +4831,7 @@ final class AcquiredFrameHandle implements Finalizable {
 
   /// Gives an acquired frame back to the session once you're done reading it.
   ///
-  /// `consumerCompletion` says when your GPU work on the texture, and on its
+  /// `consumer_completion` says when your GPU work on the texture, and on its
   /// depth texture, finishes. Pass `GpuSyncKind.cpuComplete` when that work has
   /// already finished. The session waits for that point before it renders into
   /// the textures again. If that wait fails, such as for an OpenGL fence
@@ -4566,7 +4843,7 @@ final class AcquiredFrameHandle implements Finalizable {
   /// Errors:
   ///
   /// - `Status.unsupported` when `RenderSessionCapabilities.consumerSyncKinds`
-  ///   lacks the kind of `consumerCompletion`.
+  ///   lacks the kind of `consumer_completion`.
   void release(GpuSync consumerCompletion) => _state.close(
     (handle) => withNativeArena(
       (arena) => raw.mln_acquired_frame_release(
@@ -4605,8 +4882,8 @@ final class GestureRecognizerHandle implements Finalizable {
   String toString() =>
       'GestureRecognizerHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
 
-  /// Handles one input at `timeMs`, in milliseconds on any clock that only goes
-  /// forward, the same for every input and frame.
+  /// Handles one input at `time_ms`, in milliseconds on any clock that only
+  /// goes forward, the same for every input and frame.
   ///
   /// See `mln_gesture_recognizer_handle` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -4658,7 +4935,7 @@ final class GestureRecognizerHandle implements Finalizable {
   });
 
   /// Times long presses, steps the eases of discrete deltas, ends deltas once
-  /// they idle, and samples the camera for notches, at `timeMs` on the inputs'
+  /// they idle, and samples the camera for notches, at `time_ms` on the inputs'
   /// clock. Call it when the last result's `next_tick` says: on the next
   /// display frame, or at its time with a frame or a timer. A tick at any other
   /// time does no harm.
@@ -4915,6 +5192,7 @@ final class GpuDeviceHandle implements Finalizable {
   /// surfaces. A device that the library creates is a share group of its own.
   ///
   /// WebGL has no share groups: a WebGL device is your context. Its sessions
+  /// render into a borrowed ring of your `WebGLTexture`s in that context, or
   /// present to a web canvas target whose canvas is the context's own, and take
   /// turns in the context. The library resets the context's state that it
   /// tracks at the start of each frame, and leaves it undefined after.
@@ -5513,15 +5791,6 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void setStyleLightProperty(String propertyName, Object? value) => _discard(
-    (arena, completion) => raw.mln_map_set_style_light_property(
-      _handle.raw,
-      nativeStringView(propertyName, arena).value,
-      _nativeJsonView(value, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
   void setStyleRootProperty(String propertyName, Object? value) => _discard(
     (arena, completion) => raw.mln_map_set_style_root_property(
       _handle.raw,
@@ -5671,7 +5940,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Errors:
   ///
   /// - `Status.alreadyExists` when the style already has a source named
-  ///   `sourceId`.
+  ///   `source_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> addCustomGeometrySource(
@@ -5694,9 +5963,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
 
   /// Adds a layer that draws with your own GPU commands, through `host`.
   ///
-  /// The layer goes below the layer named `beforeLayerId`, or above every layer
-  /// when `beforeLayerId` is empty. Its type is `custom`, and it takes the
-  /// `visibility`, `minzoom`, and `maxzoom` properties, but no paint
+  /// The layer goes below the layer named `before_layer_id`, or above every
+  /// layer when `before_layer_id` is empty. Its type is `custom`, and it takes
+  /// the `visibility`, `minzoom`, and `maxzoom` properties, but no paint
   /// properties. `MapHandle.removeStyleLayer()` removes it.
   ///
   /// Runs on the thread that runs the session's graphics work: a library
@@ -5710,9 +5979,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `beforeLayerId`.
+  /// - `Status.notFound` when the style has no layer named `before_layer_id`.
   /// - `Status.alreadyExists` when the style already has a layer named
-  ///   `layerId`.
+  ///   `layer_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> addCustomLayer(
@@ -5743,7 +6012,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Errors:
   ///
   /// - `Status.alreadyExists` when the style already has a source named
-  ///   `sourceId`.
+  ///   `source_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> addCustomVectorSource(
@@ -5781,7 +6050,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// - `Status.invalidArgument` when an option in `options` is out of range.
   /// - `Status.alreadyExists` when the style already has a source named
-  ///   `sourceId`.
+  ///   `source_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> addGeoJsonSource(
@@ -5811,7 +6080,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Errors:
   ///
   /// - `Status.alreadyExists` when the style already has a source named
-  ///   `sourceId`.
+  ///   `source_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> addImageSourceImage(
@@ -5838,18 +6107,18 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
 
   /// Adds a layer to the map's style.
   ///
-  /// `layerJson` is a
+  /// `layer_json` is a
   /// \[layer\](https://maplibre.org/maplibre-style-spec/layers/) object. The
-  /// layer goes below the layer named `beforeLayerId`, or above every layer
-  /// when `beforeLayerId` is empty.
+  /// layer goes below the layer named `before_layer_id`, or above every layer
+  /// when `before_layer_id` is empty.
   ///
   /// See `mln_map_add_style_layer_json` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `beforeLayerId`, or
-  ///   no source with the ID that the layer uses.
+  /// - `Status.notFound` when the style has no layer named `before_layer_id`,
+  ///   or no source with the ID that the layer uses.
   /// - `Status.alreadyExists` when the style already has a layer with the new
   ///   layer's ID.
   /// - `Status.invalidState` while the style isn't loaded, as
@@ -5871,7 +6140,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
 
   /// Adds a source to the map's style.
   ///
-  /// `sourceJson` is a
+  /// `source_json` is a
   /// \[source\](https://maplibre.org/maplibre-style-spec/sources/) object.
   ///
   /// See `mln_map_add_style_source_json` in the
@@ -5880,7 +6149,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Errors:
   ///
   /// - `Status.alreadyExists` when the style already has a source named
-  ///   `sourceId`.
+  ///   `source_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> addStyleSourceJson(
@@ -6098,7 +6367,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   );
 
   /// Stops the running camera animations whose animation options set
-  /// `transitionId`.
+  /// `transition_id`.
   ///
   /// Other animations keep running. The end handler of each stopped animation
   /// reports `CameraTransitionOutcome.cancelled`.
@@ -6294,9 +6563,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
-  ///   source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't an
+  ///   image source.
   Future<List<LatLng>> getImageSourceCoordinates(String sourceId) => _queryList(
     _resultLatLng,
     (arena, completion) => raw.mln_map_get_image_source_coordinates(
@@ -6345,7 +6614,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
 
   /// Reads an image of the map's style.
   ///
-  /// Completes with no value when the style has no image named `imageId`.
+  /// Completes with no value when the style has no image named `image_id`.
   ///
   /// See `mln_map_get_style_image` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -6361,7 +6630,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
 
   /// Reads a layer of the map's style.
   ///
-  /// Completes with no value when the style has no layer named `layerId`.
+  /// Completes with no value when the style has no layer named `layer_id`.
   ///
   /// See `mln_map_get_style_layer` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -6378,7 +6647,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Reads a layer of the map's style as a
   /// \[layer\](https://maplibre.org/maplibre-style-spec/layers/) object.
   ///
-  /// Completes with no value when the style has no layer named `layerId`.
+  /// Completes with no value when the style has no layer named `layer_id`.
   ///
   /// See `mln_map_get_style_layer_json` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -6395,7 +6664,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Reads a property of a layer in the map's style.
   ///
   /// The value can differ in form from the value that was set: a color set as
-  /// `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+  /// `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
   ///
   /// Completes with no value when the layer doesn't set the property.
   ///
@@ -6404,7 +6673,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `layerId`.
+  /// - `Status.notFound` when the style has no layer named `layer_id`.
   Future<Object?> getStyleLayerProperty(String layerId, String propertyName) =>
       _queryOptional(
         _resultObjectOrNull,
@@ -6417,30 +6686,11 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         ),
       );
 
-  /// Reads a property of the light of the map's style.
-  ///
-  /// The value can differ in form from the value that was set: a color set as
-  /// `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
-  ///
-  /// Completes with no value when the light doesn't set the property.
-  ///
-  /// See `mln_map_get_style_light_property` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  Future<Object?> getStyleLightProperty(String propertyName) => _queryOptional(
-    _resultObjectOrNull,
-    (arena, completion) => raw.mln_map_get_style_light_property(
-      _handle.raw,
-      nativeStringView(propertyName, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
   /// Reads a \[root property\](https://maplibre.org/maplibre-style-spec/root/)
   /// of the map's style.
   ///
   /// The value can differ in form from the value that was set: a color set as
-  /// `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+  /// `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
   ///
   /// Completes with no value when neither the style nor the library sets the
   /// property. The library can give a property a value of its own, such as a
@@ -6451,7 +6701,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when `propertyName` isn't a root property, or
+  /// - `Status.invalidArgument` when `property_name` isn't a root property, or
   ///   is `sources` or `layers`.
   Future<Object?> getStyleRootProperty(String propertyName) => _queryOptional(
     _resultObjectOrNull,
@@ -6468,7 +6718,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// A tile source with a `url` has an empty attribution until its TileJSON
   /// loads, which raises `RuntimeEventType.mapSourceChanged`.
   ///
-  /// Completes with no value when the style has no source named `sourceId`.
+  /// Completes with no value when the style has no source named `source_id`.
   ///
   /// See `mln_map_get_style_source` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -6515,9 +6765,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   geometry source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  ///   custom geometry source.
   Future<CommandCompletion> invalidateCustomGeometrySourceRegion(
     String sourceId,
     LatLngBounds bounds,
@@ -6538,9 +6788,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   geometry source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  ///   custom geometry source.
   Future<CommandCompletion> invalidateCustomGeometrySourceTile(
     String sourceId,
     CanonicalTileId tileId,
@@ -6562,9 +6812,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   vector source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  ///   custom vector source.
   Future<CommandCompletion> invalidateCustomVectorSourceRegion(
     String sourceId,
     LatLngBounds bounds,
@@ -6585,9 +6835,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   vector source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  ///   custom vector source.
   Future<CommandCompletion> invalidateCustomVectorSourceTile(
     String sourceId,
     CanonicalTileId tileId,
@@ -6645,16 +6895,16 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Moves a layer of the map's style below the layer named `beforeLayerId`, or
-  /// above every layer when `beforeLayerId` is empty.
+  /// Moves a layer of the map's style below the layer named `before_layer_id`,
+  /// or above every layer when `before_layer_id` is empty.
   ///
   /// See `mln_map_move_style_layer` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `layerId` or
-  ///   `beforeLayerId`.
+  /// - `Status.notFound` when the style has no layer named `layer_id` or
+  ///   `before_layer_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> moveStyleLayer(
@@ -6691,8 +6941,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
   ///   `Status.ok`.
-  /// - `Status.unsupported` when the view's style projection draws a globe and
-  ///   the library can't project one.
   MapProjectionHandle projectionCreate({MapView? view}) =>
       withNativeArena((arena) {
         final outProjection = arena<Uint64>();
@@ -6748,7 +6996,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no image named `imageId`.
+  /// - `Status.notFound` when the style has no image named `image_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> removeStyleImage(String imageId) => _command(
@@ -6767,7 +7015,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `layerId`.
+  /// - `Status.notFound` when the style has no layer named `layer_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> removeStyleLayer(String layerId) => _command(
@@ -6786,7 +7034,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.notFound` when the style has no source named `source_id`.
   /// - `Status.invalidState` when a layer still uses the source, or while the
   ///   style isn't loaded, as `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> removeStyleSource(String sourceId) => _command(
@@ -6897,9 +7145,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   geometry source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  ///   custom geometry source.
   Future<CommandCompletion> setCustomGeometrySourceTileData(
     String sourceId,
     CanonicalTileId tileId,
@@ -6922,9 +7170,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   geometry source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  ///   custom geometry source.
   Future<CommandCompletion> setCustomGeometrySourceTileError(
     String sourceId,
     CanonicalTileId tileId,
@@ -6950,9 +7198,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   vector source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  ///   custom vector source.
   Future<CommandCompletion> setCustomVectorSourceTileData(
     String sourceId,
     CanonicalTileId tileId,
@@ -6977,9 +7225,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   vector source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
+  ///   custom vector source.
   Future<CommandCompletion> setCustomVectorSourceTileError(
     String sourceId,
     CanonicalTileId tileId,
@@ -7072,8 +7320,8 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
   ///   GeoJSON source, when `data` isn't valid GeoJSON, or when the source
   ///   clusters and `data` isn't a feature collection of points. The source
   ///   keeps its data.
@@ -7106,8 +7354,8 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
   ///   GeoJSON source.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
@@ -7131,8 +7379,8 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't a
   ///   GeoJSON source.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
@@ -7180,9 +7428,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
-  ///   source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't an
+  ///   image source.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> setImageSourceCoordinates(
@@ -7212,9 +7460,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
-  ///   source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't an
+  ///   image source.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> setImageSourceImage(
@@ -7237,9 +7485,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
-  ///   source.
+  /// - `Status.notFound` when the style has no source named `source_id`.
+  /// - `Status.invalidArgument` when the source named `source_id` isn't an
+  ///   image source.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> setImageSourceUrl(String sourceId, String url) =>
@@ -7270,7 +7518,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         ),
       );
 
-  /// Adds an image to the map's style, or replaces the image named `imageId`.
+  /// Adds an image to the map's style, or replaces the image named `image_id`.
   ///
   /// See `mln_map_set_style_image` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -7318,7 +7566,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
 
   /// Sets a property of a layer in the map's style.
   ///
-  /// `propertyName` is one of the layer's layout or paint
+  /// `property_name` is one of the layer's layout or paint
   /// \[properties\](https://maplibre.org/maplibre-style-spec/layers/),
   /// `filter`, `minzoom`, `maxzoom`, `source`, or `source-layer`, or an
   /// extension's member, named `<namespace>:<name>`. A null `value` resets any
@@ -7329,7 +7577,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no layer named `layerId`.
+  /// - `Status.notFound` when the style has no layer named `layer_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> setStyleLayerProperty(
@@ -7347,34 +7595,12 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Sets a property of the light of the map's style.
-  ///
-  /// See `mln_map_set_style_light_property` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> setStyleLightProperty(
-    String propertyName,
-    Object? value,
-  ) => _command(
-    (arena, completion) => raw.mln_map_set_style_light_property(
-      _handle.raw,
-      nativeStringView(propertyName, arena).value,
-      _nativeJsonView(value, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
   /// Sets a \[root property\](https://maplibre.org/maplibre-style-spec/root/)
   /// of the map's style, such as `light`, `sky`, `projection`, or `terrain`,
   /// without reloading the style.
   ///
-  /// `propertyName` is a root property other than `sources` and `layers`, which
-  /// the source and layer calls change, or an extension's member, named
+  /// `property_name` is a root property other than `sources` and `layers`,
+  /// which the source and layer calls change, or an extension's member, named
   /// `<namespace>:<name>`. A null `value` resets the property to its default,
   /// as if the style didn't set it.
   ///
@@ -7383,7 +7609,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when `propertyName` isn't a root property, is
+  /// - `Status.invalidArgument` when `property_name` isn't a root property, is
   ///   `sources` or `layers`, or when `value` isn't a valid value for it.
   /// - `Status.unsupported` when the library can't change the property while
   ///   the style is loaded. Load a style that sets it instead.
@@ -7412,7 +7638,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.notFound` when the style has no source named `source_id`.
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyleUrl()` describes.
   Future<CommandCompletion> setStyleSourceVolatile(
@@ -7730,10 +7956,8 @@ final class MapProjectionHandle implements Finalizable {
   /// When the map's style projection is a registered one, such as `identity`, a
   /// pixel can cover more meters in one direction than in another. The result
   /// is then the meters that a pixel covers from left to right on the screen,
-  /// at `latitude` on the longitude of the camera's center, as MapLibre GL JS's
-  /// \[geolocate
-  /// control\](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
-  /// measures them.
+  /// at `latitude` on the longitude of the camera's center, which a scale bar
+  /// or an accuracy circle there measures with.
   ///
   /// See `mln_map_projection_meters_per_pixel_at_latitude` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -8130,7 +8354,7 @@ final class RenderSessionHandle implements Finalizable {
 
   /// Reads the children of a cluster in a clustered GeoJSON source.
   ///
-  /// `clusterId` is the "cluster_id" property of a cluster feature. The result
+  /// `cluster_id` is the "cluster_id" property of a cluster feature. The result
   /// is a GeoJSON feature collection of the clusters and points that the
   /// cluster splits into at the next zoom level.
   ///
@@ -8149,7 +8373,7 @@ final class RenderSessionHandle implements Finalizable {
   /// Errors:
   ///
   /// - `Status.notFound` when the session's most recent render attempt had no
-  ///   source named `sourceId`, or the source has no cluster `clusterId`.
+  ///   source named `source_id`, or the source has no cluster `cluster_id`.
   /// - `Status.invalidArgument` when the source isn't a GeoJSON source with
   ///   clustering turned on.
   Future<Object?> getClusterChildren(String sourceId, int clusterId) => _query(
@@ -8166,7 +8390,7 @@ final class RenderSessionHandle implements Finalizable {
   /// Reads the zoom level at which a cluster of a clustered GeoJSON source
   /// splits.
   ///
-  /// `clusterId` is the "cluster_id" property of a cluster feature. At the
+  /// `cluster_id` is the "cluster_id" property of a cluster feature. At the
   /// result's zoom level, the cluster splits into two or more clusters or
   /// points.
   ///
@@ -8179,7 +8403,7 @@ final class RenderSessionHandle implements Finalizable {
   /// Errors:
   ///
   /// - `Status.notFound` when the session's most recent render attempt had no
-  ///   source named `sourceId`, or the source has no cluster `clusterId`.
+  ///   source named `source_id`, or the source has no cluster `cluster_id`.
   /// - `Status.invalidArgument` when the source isn't a GeoJSON source with
   ///   clustering turned on.
   Future<int> getClusterExpansionZoom(String sourceId, int clusterId) => _query(
@@ -8195,7 +8419,7 @@ final class RenderSessionHandle implements Finalizable {
 
   /// Reads the points in a cluster of a clustered GeoJSON source.
   ///
-  /// `clusterId` is the "cluster_id" property of a cluster feature. The result
+  /// `cluster_id` is the "cluster_id" property of a cluster feature. The result
   /// is a GeoJSON feature collection of the original point features. It skips
   /// the first `offset` points and then holds up to `limit` of them, so a
   /// `limit` of 0 gives an empty collection.
@@ -8209,7 +8433,7 @@ final class RenderSessionHandle implements Finalizable {
   /// Errors:
   ///
   /// - `Status.notFound` when the session's most recent render attempt had no
-  ///   source named `sourceId`, or the source has no cluster `clusterId`.
+  ///   source named `source_id`, or the source has no cluster `cluster_id`.
   /// - `Status.invalidArgument` when the source isn't a GeoJSON source with
   ///   clustering turned on.
   Future<Object?> getClusterLeaves(
@@ -8297,7 +8521,7 @@ final class RenderSessionHandle implements Finalizable {
     ),
   );
 
-  /// Finds the features of the source named `sourceId`.
+  /// Finds the features of the source named `source_id`.
   ///
   /// The query covers only the tiles that the source has loaded for the current
   /// view. A source loads tiles only while a visible layer uses it.
@@ -9036,14 +9260,14 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
     );
   });
 
-  /// Deletes the offline region `regionId` from the runtime's cache file.
+  /// Deletes the offline region `region_id` from the runtime's cache file.
   ///
   /// See `mln_runtime_delete_offline_region` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the cache file has no region `regionId`.
+  /// - `Status.notFound` when the cache file has no region `region_id`.
   Future<void> deleteOfflineRegion(int regionId) => _run(
     (arena, completion) => raw.mln_runtime_delete_offline_region(
       _handle.raw,
@@ -9063,7 +9287,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
     (handle) => raw.mln_runtime_dispose(handle.raw, nativeDiagnostic),
   );
 
-  /// Reads the offline region `regionId`.
+  /// Reads the offline region `region_id`.
   ///
   /// The result is null when the cache file has no region with that ID.
   ///
@@ -9079,14 +9303,15 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Reads how long the resources of the offline region `regionId` stay usable.
+  /// Reads how long the resources of the offline region `region_id` stay
+  /// usable.
   ///
   /// See `mln_runtime_get_offline_region_expiry` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the cache file has no region `regionId`.
+  /// - `Status.notFound` when the cache file has no region `region_id`.
   Future<OfflineRegionExpiry> getOfflineRegionExpiry(int regionId) => _query(
     _resultOfflineRegionExpiry,
     (arena, completion) => raw.mln_runtime_get_offline_region_expiry(
@@ -9097,7 +9322,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Reads the download progress of the offline region `regionId`.
+  /// Reads the download progress of the offline region `region_id`.
   ///
   /// While the download is active, the counts cover what it has visited. Once
   /// it's inactive, they cover every resource the region holds, including those
@@ -9109,7 +9334,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the cache file has no region `regionId`.
+  /// - `Status.notFound` when the cache file has no region `region_id`.
   Future<OfflineRegionStatus> getOfflineRegionStatus(int regionId) => _query(
     _resultOfflineRegionStatus,
     (arena, completion) => raw.mln_runtime_get_offline_region_status(
@@ -9120,7 +9345,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Makes each resource of the offline region `regionId` stale, so maps check
+  /// Makes each resource of the offline region `region_id` stale, so maps check
   /// it with the server when they next use it.
   ///
   /// The region keeps its resources, and maps show them while they check them,
@@ -9136,7 +9361,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the cache file has no region `regionId`.
+  /// - `Status.notFound` when the cache file has no region `region_id`.
   Future<void> invalidateOfflineRegion(int regionId) => _run(
     (arena, completion) => raw.mln_runtime_invalidate_offline_region(
       _handle.raw,
@@ -9171,7 +9396,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when `sideDatabasePath` isn't a readable
+  /// - `Status.invalidArgument` when `side_database_path` isn't a readable
   ///   database file.
   Future<List<OfflineRegionInfo>> mergeOfflineRegions(
     String sideDatabasePath,
@@ -9239,6 +9464,8 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   /// drops its headers. In a browser, serve the requests with
   /// `RuntimeHandle.setResourceProvider()` instead.
   ///
+  /// Runs on a library thread.
+  ///
   /// See `mln_runtime_set_http_header_transform` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
   ///
@@ -9275,7 +9502,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Starts or pauses the download of the offline region `regionId`.
+  /// Starts or pauses the download of the offline region `region_id`.
   ///
   /// A download fetches the resources that the region lacks, and checks those
   /// that are stale with the server, keeping each stored copy until its refresh
@@ -9287,7 +9514,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the cache file has no region `regionId`.
+  /// - `Status.notFound` when the cache file has no region `region_id`.
   Future<void> setOfflineRegionDownloadState(
     int regionId,
     OfflineRegionDownloadState state,
@@ -9302,7 +9529,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   );
 
   /// Selects the events that the runtime reports about the download of the
-  /// offline region `regionId`.
+  /// offline region `region_id`.
   ///
   /// `events` holds bits of `RuntimeEventFlag.allRuntimeEvents` and replaces
   /// the region's previous selection. `RuntimeEventFlag.none` stops the
@@ -9313,7 +9540,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the cache file has no region `regionId`.
+  /// - `Status.notFound` when the cache file has no region `region_id`.
   Future<void> setOfflineRegionObserved(
     int regionId,
     RuntimeEventFlag events,
@@ -9371,14 +9598,14 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
         );
       });
 
-  /// Replaces the metadata of the offline region `regionId`.
+  /// Replaces the metadata of the offline region `region_id`.
   ///
   /// See `mln_runtime_update_offline_region_metadata` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the cache file has no region `regionId`.
+  /// - `Status.notFound` when the cache file has no region `region_id`.
   Future<OfflineRegionInfo> updateOfflineRegionMetadata(
     int regionId,
     Uint8List metadata,
@@ -9460,9 +9687,10 @@ final class StyleExpressionHandle implements Finalizable {
 
   /// Evaluates a style expression and writes its result as JSON.
   ///
-  /// A number in the result that isn't finite becomes null. A color is
+  /// A number in the result that isn't finite becomes null. An sRGB color is
   /// `["rgba", r, g, b, a]`, with red, green, and blue from 0 to 255 and alpha
-  /// from 0 to 1, each exact only to single precision. Formatted text is a
+  /// from 0 to 1, and a wide-gamut color is `["to-color", "color(display-p3
+  /// …)"]`, each exact only to single precision. Formatted text is a
   /// `["format", …]` expression, an image is `{"name": …, "available": …}`,
   /// padding is `[top, right, bottom, left]`, and a variable anchor offset is
   /// `[anchor, [x, y], …]`.

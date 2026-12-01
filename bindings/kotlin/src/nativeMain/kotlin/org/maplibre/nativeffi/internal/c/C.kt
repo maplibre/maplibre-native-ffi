@@ -127,6 +127,17 @@ internal actual object C {
       outDiagnostic.toCPointer(),
     )
 
+  actual fun mln_acquired_frame_get_web_gl_texture(
+    frame: Long,
+    outFrame: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_acquired_frame_get_web_gl_texture(
+      frame.toULong(),
+      outFrame.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
   actual fun mln_acquired_frame_get_web_gpu_texture(
     frame: Long,
     outFrame: Long,
@@ -793,19 +804,6 @@ internal actual object C {
     org.maplibre.nativeffi.internal.cinterop.mln_map_get_style_layer_property(
       map.toULong(),
       layerId.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
-      propertyName.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
-      completion.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_map_get_style_light_property(
-    map: Long,
-    propertyName: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_map_get_style_light_property(
-      map.toULong(),
       propertyName.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
       completion.toCPointer(),
       outDiagnostic.toCPointer(),
@@ -1485,21 +1483,6 @@ internal actual object C {
     org.maplibre.nativeffi.internal.cinterop.mln_map_set_style_layer_property(
       map.toULong(),
       layerId.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
-      propertyName.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
-      value.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
-      completion.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_map_set_style_light_property(
-    map: Long,
-    propertyName: Long,
-    value: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_map_set_style_light_property(
-      map.toULong(),
       propertyName.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
       value.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
       completion.toCPointer(),

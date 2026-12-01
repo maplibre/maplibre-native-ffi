@@ -28,7 +28,12 @@ private func pointerDown(
 ) throws {
   let result = try recognizer.handle(
     input: .pointerDown(
-      GesturePointerDown(id: id, kind: .touch, position: position)
+      GesturePointerDown(
+        id: id,
+        kind: .touch,
+        position: position,
+        flags: [.allowPinch, .allowTapDrag]
+      )
     ),
     timeMs: timeMs
   )

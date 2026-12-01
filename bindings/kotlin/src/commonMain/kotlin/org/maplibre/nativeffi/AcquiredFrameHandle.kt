@@ -115,7 +115,7 @@ private constructor(
   /**
    * Gives an acquired frame back to the session once you're done reading it.
    *
-   * `consumerCompletion` says when your GPU work on the texture, and on its depth texture,
+   * `consumer_completion` says when your GPU work on the texture, and on its depth texture,
    * finishes. Pass `GpuSyncKind.CPU_COMPLETE` when that work has already finished. The session
    * waits for that point before it renders into the textures again. If that wait fails, such as for
    * an OpenGL fence outside the session's share group, the session fails.
@@ -126,7 +126,7 @@ private constructor(
    * Errors:
    *
    * - `Status.UNSUPPORTED` when `RenderSessionCapabilities.consumerSyncKinds` lacks the kind of
-   *   `consumerCompletion`.
+   *   `consumer_completion`.
    */
   public fun release(consumerCompletion: GpuSync): Unit =
     nativeClose(this, binding) {

@@ -42,7 +42,7 @@ func (receiver *AcquiredFrameHandle) WithAndroidHardwareBuffer(callback func(And
 // InitAndroid gives the library the Java VM and the app context that it needs
 // on Android.
 //
-// Call it before creating a runtime. jniEnv is the calling thread's JNIEnv*,
+// Call it before creating a runtime. jni_env is the calling thread's JNIEnv*,
 // and context is an Android Context, such as the application.
 //
 // See mln_android_init in the C API reference:

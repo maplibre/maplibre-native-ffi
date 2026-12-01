@@ -516,14 +516,6 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_get_style_light_property(
-        MlnMap map,
-        mln_buffer_view property_name,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_map_get_style_root_property(
         MlnMap map,
         mln_buffer_view property_name,
@@ -949,15 +941,6 @@ internal static unsafe partial class NativeMethods
     internal static partial mln_status mln_map_set_style_layer_property(
         MlnMap map,
         mln_buffer_view layer_id,
-        mln_buffer_view property_name,
-        mln_buffer_view value,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_set_style_light_property(
-        MlnMap map,
         mln_buffer_view property_name,
         mln_buffer_view value,
         mln_completion* completion,

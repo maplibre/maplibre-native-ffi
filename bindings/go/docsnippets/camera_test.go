@@ -31,6 +31,8 @@ func pointerDown(
 	result, err := recognizer.Handle(maplibre.GestureInputPointerDownVariant{
 		Value: maplibre.GesturePointerDown{
 			ID: id, Kind: maplibre.PointerKindTouch, Position: position,
+			Flags: maplibre.GesturePointerFlagAllowPinch |
+				maplibre.GesturePointerFlagAllowTapDrag,
 		},
 	}, timeMs)
 	if err != nil {

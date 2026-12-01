@@ -89,6 +89,13 @@ internal actual object C {
   ): Int =
     mln_kw_mln_acquired_frame_get_vulkan_texture(bigInt(frame), word(outFrame), word(outDiagnostic))
 
+  actual fun mln_acquired_frame_get_web_gl_texture(
+    frame: Long,
+    outFrame: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_acquired_frame_get_web_gl_texture(bigInt(frame), word(outFrame), word(outDiagnostic))
+
   actual fun mln_acquired_frame_get_web_gpu_texture(
     frame: Long,
     outFrame: Long,
@@ -649,19 +656,6 @@ internal actual object C {
     mln_kw_mln_map_get_style_layer_property(
       bigInt(map),
       word(layerId),
-      word(propertyName),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_map_get_style_light_property(
-    map: Long,
-    propertyName: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_get_style_light_property(
-      bigInt(map),
       word(propertyName),
       word(completion),
       word(outDiagnostic),
@@ -1285,21 +1279,6 @@ internal actual object C {
     mln_kw_mln_map_set_style_layer_property(
       bigInt(map),
       word(layerId),
-      word(propertyName),
-      word(value),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_map_set_style_light_property(
-    map: Long,
-    propertyName: Long,
-    value: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_set_style_light_property(
-      bigInt(map),
       word(propertyName),
       word(value),
       word(completion),
@@ -2102,6 +2081,11 @@ private fun mln_kw_mln_acquired_frame_get_vulkan_texture(p0: JsBigInt, p1: Int, 
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_acquired_frame_get_vulkan_texture(p0, p1, p2)",
   )
 
+private fun mln_kw_mln_acquired_frame_get_web_gl_texture(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_acquired_frame_get_web_gl_texture(p0, p1, p2)",
+  )
+
 private fun mln_kw_mln_acquired_frame_get_web_gpu_texture(p0: JsBigInt, p1: Int, p2: Int): Int =
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_acquired_frame_get_web_gpu_texture(p0, p1, p2)",
@@ -2467,11 +2451,6 @@ private fun mln_kw_mln_map_get_style_layer_property(
 ): Int =
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_style_layer_property(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_map_get_style_light_property(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_style_light_property(p0, p1, p2, p3)",
   )
 
 private fun mln_kw_mln_map_get_style_root_property(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
@@ -2866,17 +2845,6 @@ private fun mln_kw_mln_map_set_style_layer_property(
 ): Int =
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_style_layer_property(p0, p1, p2, p3, p4, p5)",
-  )
-
-private fun mln_kw_mln_map_set_style_light_property(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_style_light_property(p0, p1, p2, p3, p4)",
   )
 
 private fun mln_kw_mln_map_set_style_root_property(

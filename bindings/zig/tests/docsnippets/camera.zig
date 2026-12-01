@@ -53,6 +53,7 @@ fn pointerDown(
         .id = id,
         .kind = .touch,
         .position = position,
+        .flags = .{ .allow_pinch = true, .allow_tap_drag = true },
     } }, time_ms);
 }
 

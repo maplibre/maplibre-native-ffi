@@ -239,6 +239,12 @@ G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiMomentumDecay, maplibre_native_ffi_momentum_decay,
   MAPLIBRE_NATIVE_FFI, MOMENTUM_DECAY, GObject
 )
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_PAN_OPTIONS \
+  (maplibre_native_ffi_gesture_pan_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGesturePanOptions, maplibre_native_ffi_gesture_pan_options,
+  MAPLIBRE_NATIVE_FFI, GESTURE_PAN_OPTIONS, GObject
+)
 #define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_SNAP \
   (maplibre_native_ffi_momentum_snap_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -251,13 +257,67 @@ G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiGestureAxisOptions, maplibre_native_ffi_gesture_axis_options,
   MAPLIBRE_NATIVE_FFI, GESTURE_AXIS_OPTIONS, GObject
 )
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_AXES \
+  (maplibre_native_ffi_gesture_axes_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGestureAxes, maplibre_native_ffi_gesture_axes,
+  MAPLIBRE_NATIVE_FFI, GESTURE_AXES, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DRAG_OPTIONS \
+  (maplibre_native_ffi_gesture_drag_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGestureDragOptions, maplibre_native_ffi_gesture_drag_options,
+  MAPLIBRE_NATIVE_FFI, GESTURE_DRAG_OPTIONS, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_PINCH_OPTIONS \
+  (maplibre_native_ffi_gesture_pinch_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGesturePinchOptions,
+  maplibre_native_ffi_gesture_pinch_options, MAPLIBRE_NATIVE_FFI,
+  GESTURE_PINCH_OPTIONS, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_TAP_DRAG_OPTIONS \
+  (maplibre_native_ffi_gesture_tap_drag_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGestureTapDragOptions,
+  maplibre_native_ffi_gesture_tap_drag_options, MAPLIBRE_NATIVE_FFI,
+  GESTURE_TAP_DRAG_OPTIONS, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_TAP_ZOOM_OPTIONS \
+  (maplibre_native_ffi_gesture_tap_zoom_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGestureTapZoomOptions,
+  maplibre_native_ffi_gesture_tap_zoom_options, MAPLIBRE_NATIVE_FFI,
+  GESTURE_TAP_ZOOM_OPTIONS, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_BOX_ZOOM_OPTIONS \
+  (maplibre_native_ffi_gesture_box_zoom_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGestureBoxZoomOptions,
+  maplibre_native_ffi_gesture_box_zoom_options, MAPLIBRE_NATIVE_FFI,
+  GESTURE_BOX_ZOOM_OPTIONS, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DELTA_OPTIONS \
+  (maplibre_native_ffi_gesture_delta_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGestureDeltaOptions,
+  maplibre_native_ffi_gesture_delta_options, MAPLIBRE_NATIVE_FFI,
+  GESTURE_DELTA_OPTIONS, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_BEHAVIOR_OPTIONS \
+  (maplibre_native_ffi_gesture_behavior_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGestureBehaviorOptions,
+  maplibre_native_ffi_gesture_behavior_options, MAPLIBRE_NATIVE_FFI,
+  GESTURE_BEHAVIOR_OPTIONS, GObject
+)
 typedef struct _MaplibreNativeFfiGestureEvent MaplibreNativeFfiGestureEvent;
 typedef struct _MaplibreNativeFfiGestureInput MaplibreNativeFfiGestureInput;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_PAN_OPTIONS \
-  (maplibre_native_ffi_gesture_pan_options_get_type())
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_METRICS \
+  (maplibre_native_ffi_gesture_metrics_get_type())
 G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiGesturePanOptions, maplibre_native_ffi_gesture_pan_options,
-  MAPLIBRE_NATIVE_FFI, GESTURE_PAN_OPTIONS, GObject
+  MaplibreNativeFfiGestureMetrics, maplibre_native_ffi_gesture_metrics,
+  MAPLIBRE_NATIVE_FFI, GESTURE_METRICS, GObject
 )
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_OPTIONS \
   (maplibre_native_ffi_gesture_options_get_type())
@@ -452,6 +512,13 @@ G_DECLARE_FINAL_TYPE(
 G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiWebCanvasTarget, maplibre_native_ffi_web_canvas_target,
   MAPLIBRE_NATIVE_FFI, WEB_CANVAS_TARGET, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GL_BORROWED_TEXTURES_TARGET \
+  (maplibre_native_ffi_web_gl_borrowed_textures_target_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget,
+  maplibre_native_ffi_web_gl_borrowed_textures_target, MAPLIBRE_NATIVE_FFI,
+  WEB_GL_BORROWED_TEXTURES_TARGET, GObject
 )
 typedef struct _MaplibreNativeFfiRenderTarget MaplibreNativeFfiRenderTarget;
 typedef struct _MaplibreNativeFfiRenderedFeature
@@ -1186,7 +1253,9 @@ typedef struct {
 
 /**
  * MaplibreNativeFfiGestureDelta:
- * @position: position
+ * @has_anchor: Whether `anchor` holds a screen point; false anchors at the
+ *   padded camera center.
+ * @anchor: anchor
  * @discrete: discrete
  * @pan: How far the map's content moves on the screen, in logical pixels.
  * @zoom: Zoom levels to add.
@@ -1196,9 +1265,9 @@ typedef struct {
  * Camera movement from anything but a pointer, such as a wheel, a trackpad
  * scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the platform
  * recognized, which the host converts into camera units. Zooms and turns hold
- * `position` in place. A platform pinch that scales by `s` and turns its
- * fingers `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r`
- * around its center.
+ * `anchor` in place when `has_anchor` is true, or the padded camera center when
+ * false. A platform pinch that scales by `s` and turns its fingers `r` degrees
+ * clockwise is a zoom of log2(`s`) and a bearing of -`r` around its center.
  *
  * A continuous delta, such as a trackpad scroll or a platform pinch, applies at
  * once. A discrete one, such as a wheel detent or a key press, eases, and a
@@ -1212,7 +1281,8 @@ typedef struct {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 typedef struct {
-  MaplibreNativeFfiScreenPoint position;
+  gboolean has_anchor;
+  MaplibreNativeFfiScreenPoint anchor;
   gboolean discrete;
   MaplibreNativeFfiScreenPoint pan;
   gdouble zoom;
@@ -1222,21 +1292,24 @@ typedef struct {
 
 /**
  * MaplibreNativeFfiGestureFling:
- * @position: position
+ * @has_anchor: Whether `anchor` holds a screen point; false anchors at the
+ *   padded camera center.
+ * @anchor: anchor
  * @pan: Logical pixels per second that the map's content moves on the screen.
  * @zoom: Zoom levels per second.
  * @bearing: Degrees per second of bearing, clockwise.
  * @pitch: Degrees per second of pitch.
  *
  * The speeds of a release that the platform measured, per second in
- * `MaplibreNativeFfiGestureDelta`'s units. Zooms and turns hold `position` in
- * place.
+ * `MaplibreNativeFfiGestureDelta`'s units. Zooms and turns hold `anchor` in
+ * place when `has_anchor` is true, or the padded camera center when false.
  *
  * See `mln_gesture_fling` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 typedef struct {
-  MaplibreNativeFfiScreenPoint position;
+  gboolean has_anchor;
+  MaplibreNativeFfiScreenPoint anchor;
   MaplibreNativeFfiScreenPoint pan;
   gdouble zoom;
   gdouble bearing;
@@ -1300,7 +1373,8 @@ typedef struct {
  * @id: id
  * @kind: kind
  * @position: position
- * @modes: The modes of the pointer's held buttons.
+ * @drag_action: drag_action
+ * @flags: flags
  *
  * A pointer went down. The host sends no pointer whose buttons mean nothing,
  * such as a mouse's middle button.
@@ -1312,7 +1386,8 @@ typedef struct {
   guint32 id;
   MaplibreNativeFfiPointerKind kind;
   MaplibreNativeFfiScreenPoint position;
-  MaplibreNativeFfiGestureMode modes;
+  MaplibreNativeFfiGestureDragAction drag_action;
+  MaplibreNativeFfiGesturePointerFlag flags;
 } MaplibreNativeFfiGesturePointerDown;
 
 /**
@@ -1853,6 +1928,19 @@ typedef struct {
 } MaplibreNativeFfiWebGpuBorrowedTexture;
 
 /**
+ * MaplibreNativeFfiWebGlBorrowedTexture:
+ * @texture: Your `WebGLTexture`.
+ *
+ * A WebGL2 texture of a borrowed ring.
+ *
+ * See `mln_web_gl_borrowed_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+typedef struct {
+  guint32 texture;
+} MaplibreNativeFfiWebGlBorrowedTexture;
+
+/**
  * MaplibreNativeFfiRenderingStats:
  * @encoding_time_ms: The time that the frame took to encode, in milliseconds.
  * @rendering_time_ms: The time that the frame took to render, in milliseconds.
@@ -2198,7 +2286,9 @@ typedef void (*MaplibreNativeFfiCustomSourceFetchTileCallback)(
  *
  * Receives a log message.
  *
- * Runs on the thread-default main context of the thread that started the call.
+ * Runs on the thread that logged the message, or on a background thread for the
+ * severities that `maplibre_native_ffi_set_log_async_severity_mask()` selects.
+ * The callback can't call the library.
  *
  * See `mln_log_callback` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -2305,7 +2395,8 @@ typedef void (*MaplibreNativeFfiRuntimeEventCallback)(
  * One call can stand for several pieces of ready work, so take all of it each
  * time.
  *
- * Runs on the thread-default main context of the thread that started the call.
+ * Can run on any thread, including the caller's own thread during a library
+ * call. Return quickly and don't block.
  *
  * See `mln_wake_callback` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).
@@ -8883,6 +8974,139 @@ void maplibre_native_ffi_momentum_decay_set_max_distance(
 );
 
 /**
+ * MaplibreNativeFfiGesturePanOptions:
+ *
+ * How gestures move the map's content.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_gesture_pan_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gesture_pan_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGesturePanOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGesturePanOptions* maplibre_native_ffi_gesture_pan_options_new(
+  void
+);
+
+/**
+ * MaplibreNativeFfiGesturePanOptions:enabled: (setter set_enabled) (getter get_enabled)
+ *
+ * Whether gestures pan: drags, two fingers moving together, and deltas.
+ */
+/**
+ * maplibre_native_ffi_gesture_pan_options_get_enabled: (get-property enabled)
+ *
+ * Gets `MaplibreNativeFfiGesturePanOptions:enabled`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_pan_options_get_enabled(
+  MaplibreNativeFfiGesturePanOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pan_options_has_enabled:
+ *
+ * Whether `MaplibreNativeFfiGesturePanOptions:enabled` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pan_options_has_enabled(
+  MaplibreNativeFfiGesturePanOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pan_options_set_enabled: (set-property enabled)
+ *
+ * Sets `MaplibreNativeFfiGesturePanOptions:enabled`.
+ */
+void maplibre_native_ffi_gesture_pan_options_set_enabled(
+  MaplibreNativeFfiGesturePanOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGesturePanOptions:glides: (setter set_glides) (getter get_glides)
+ *
+ * Whether a release glides on.
+ */
+/**
+ * maplibre_native_ffi_gesture_pan_options_get_glides: (get-property glides)
+ *
+ * Gets `MaplibreNativeFfiGesturePanOptions:glides`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_pan_options_get_glides(
+  MaplibreNativeFfiGesturePanOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pan_options_has_glides:
+ *
+ * Whether `MaplibreNativeFfiGesturePanOptions:glides` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pan_options_has_glides(
+  MaplibreNativeFfiGesturePanOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pan_options_set_glides: (set-property glides)
+ *
+ * Sets `MaplibreNativeFfiGesturePanOptions:glides`.
+ */
+void maplibre_native_ffi_gesture_pan_options_set_glides(
+  MaplibreNativeFfiGesturePanOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGesturePanOptions:momentum: (setter set_momentum) (getter get_momentum)
+ *
+ * The `momentum` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_pan_options_get_momentum: (get-property momentum)
+ *
+ * Gets `MaplibreNativeFfiGesturePanOptions:momentum`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiMomentumDecay*
+maplibre_native_ffi_gesture_pan_options_get_momentum(
+  MaplibreNativeFfiGesturePanOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pan_options_has_momentum:
+ *
+ * Whether `MaplibreNativeFfiGesturePanOptions:momentum` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pan_options_has_momentum(
+  MaplibreNativeFfiGesturePanOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pan_options_set_momentum: (set-property momentum)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGesturePanOptions:momentum`.
+ */
+void maplibre_native_ffi_gesture_pan_options_set_momentum(
+  MaplibreNativeFfiGesturePanOptions* self,
+  MaplibreNativeFfiMomentumDecay* value
+);
+
+/**
  * MaplibreNativeFfiMomentumSnap:
  *
  * Where a part settles after a gesture that changed it.
@@ -9324,6 +9548,1314 @@ void maplibre_native_ffi_gesture_axis_options_set_notches(
   const MaplibreNativeFfiGestureNotch* value, gsize value_count
 );
 
+/**
+ * MaplibreNativeFfiGestureAxes:
+ *
+ * Camera-level rules for each part of the camera.
+ *
+ * See `mln_gesture_axes` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gesture_axes_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGestureAxes` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGestureAxes* maplibre_native_ffi_gesture_axes_new(void);
+
+/**
+ * MaplibreNativeFfiGestureAxes:pan: (setter set_pan) (getter get_pan)
+ *
+ * The `pan` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_axes_get_pan: (get-property pan)
+ *
+ * Gets `MaplibreNativeFfiGestureAxes:pan`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGesturePanOptions* maplibre_native_ffi_gesture_axes_get_pan(
+  MaplibreNativeFfiGestureAxes* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_axes_set_pan: (set-property pan)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureAxes:pan`.
+ */
+void maplibre_native_ffi_gesture_axes_set_pan(
+  MaplibreNativeFfiGestureAxes* self, MaplibreNativeFfiGesturePanOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureAxes:zoom: (setter set_zoom) (getter get_zoom)
+ *
+ * The `zoom` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_axes_get_zoom: (get-property zoom)
+ *
+ * Gets `MaplibreNativeFfiGestureAxes:zoom`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureAxisOptions* maplibre_native_ffi_gesture_axes_get_zoom(
+  MaplibreNativeFfiGestureAxes* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_axes_set_zoom: (set-property zoom)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureAxes:zoom`.
+ */
+void maplibre_native_ffi_gesture_axes_set_zoom(
+  MaplibreNativeFfiGestureAxes* self, MaplibreNativeFfiGestureAxisOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureAxes:bearing: (setter set_bearing) (getter get_bearing)
+ *
+ * The `bearing` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_axes_get_bearing: (get-property bearing)
+ *
+ * Gets `MaplibreNativeFfiGestureAxes:bearing`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureAxisOptions*
+maplibre_native_ffi_gesture_axes_get_bearing(
+  MaplibreNativeFfiGestureAxes* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_axes_set_bearing: (set-property bearing)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureAxes:bearing`.
+ */
+void maplibre_native_ffi_gesture_axes_set_bearing(
+  MaplibreNativeFfiGestureAxes* self, MaplibreNativeFfiGestureAxisOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureAxes:pitch: (setter set_pitch) (getter get_pitch)
+ *
+ * The `pitch` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_axes_get_pitch: (get-property pitch)
+ *
+ * Gets `MaplibreNativeFfiGestureAxes:pitch`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureAxisOptions* maplibre_native_ffi_gesture_axes_get_pitch(
+  MaplibreNativeFfiGestureAxes* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_axes_set_pitch: (set-property pitch)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureAxes:pitch`.
+ */
+void maplibre_native_ffi_gesture_axes_set_pitch(
+  MaplibreNativeFfiGestureAxes* self, MaplibreNativeFfiGestureAxisOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureDragOptions:
+ *
+ * How single-pointer drags move the camera.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_gesture_drag_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gesture_drag_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGestureDragOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGestureDragOptions*
+maplibre_native_ffi_gesture_drag_options_new(void);
+
+/**
+ * MaplibreNativeFfiGestureDragOptions:pan: (setter set_pan) (getter get_pan)
+ *
+ * Whether single-pointer pan drags pan the map.
+ */
+/**
+ * maplibre_native_ffi_gesture_drag_options_get_pan: (get-property pan)
+ *
+ * Gets `MaplibreNativeFfiGestureDragOptions:pan`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_drag_options_get_pan(
+  MaplibreNativeFfiGestureDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_drag_options_has_pan:
+ *
+ * Whether `MaplibreNativeFfiGestureDragOptions:pan` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_drag_options_has_pan(
+  MaplibreNativeFfiGestureDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_drag_options_set_pan: (set-property pan)
+ *
+ * Sets `MaplibreNativeFfiGestureDragOptions:pan`.
+ */
+void maplibre_native_ffi_gesture_drag_options_set_pan(
+  MaplibreNativeFfiGestureDragOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGestureDragOptions:rotate-bearing-per-px: (setter set_rotate_bearing_per_px) (getter get_rotate_bearing_per_px)
+ *
+ * Degrees of bearing per logical pixel of rightward rotate drag. Finite.
+ */
+/**
+ * maplibre_native_ffi_gesture_drag_options_get_rotate_bearing_per_px: (get-property rotate-bearing-per-px)
+ *
+ * Gets `MaplibreNativeFfiGestureDragOptions:rotate-bearing-per-px`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_drag_options_get_rotate_bearing_per_px(
+  MaplibreNativeFfiGestureDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_drag_options_has_rotate_bearing_per_px:
+ *
+ * Whether `MaplibreNativeFfiGestureDragOptions:rotate-bearing-per-px` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_drag_options_has_rotate_bearing_per_px(
+  MaplibreNativeFfiGestureDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_drag_options_set_rotate_bearing_per_px: (set-property rotate-bearing-per-px)
+ *
+ * Sets `MaplibreNativeFfiGestureDragOptions:rotate-bearing-per-px`.
+ */
+void maplibre_native_ffi_gesture_drag_options_set_rotate_bearing_per_px(
+  MaplibreNativeFfiGestureDragOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureDragOptions:rotate-pitch-per-px: (setter set_rotate_pitch_per_px) (getter get_rotate_pitch_per_px)
+ *
+ * Degrees of pitch per logical pixel of downward rotate drag; negative tilts up
+ * as the pointer drags up. Finite.
+ */
+/**
+ * maplibre_native_ffi_gesture_drag_options_get_rotate_pitch_per_px: (get-property rotate-pitch-per-px)
+ *
+ * Gets `MaplibreNativeFfiGestureDragOptions:rotate-pitch-per-px`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_drag_options_get_rotate_pitch_per_px(
+  MaplibreNativeFfiGestureDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_drag_options_has_rotate_pitch_per_px:
+ *
+ * Whether `MaplibreNativeFfiGestureDragOptions:rotate-pitch-per-px` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_drag_options_has_rotate_pitch_per_px(
+  MaplibreNativeFfiGestureDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_drag_options_set_rotate_pitch_per_px: (set-property rotate-pitch-per-px)
+ *
+ * Sets `MaplibreNativeFfiGestureDragOptions:rotate-pitch-per-px`.
+ */
+void maplibre_native_ffi_gesture_drag_options_set_rotate_pitch_per_px(
+  MaplibreNativeFfiGestureDragOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureDragOptions:rotate-anchor: (setter set_rotate_anchor) (getter get_rotate_anchor)
+ *
+ * Point held fixed while a rotate drag turns or tilts the map.
+ */
+/**
+ * maplibre_native_ffi_gesture_drag_options_get_rotate_anchor: (get-property rotate-anchor)
+ *
+ * Gets `MaplibreNativeFfiGestureDragOptions:rotate-anchor`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiGestureAnchor
+maplibre_native_ffi_gesture_drag_options_get_rotate_anchor(
+  MaplibreNativeFfiGestureDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_drag_options_has_rotate_anchor:
+ *
+ * Whether `MaplibreNativeFfiGestureDragOptions:rotate-anchor` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_drag_options_has_rotate_anchor(
+  MaplibreNativeFfiGestureDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_drag_options_set_rotate_anchor: (set-property rotate-anchor)
+ *
+ * Sets `MaplibreNativeFfiGestureDragOptions:rotate-anchor`.
+ */
+void maplibre_native_ffi_gesture_drag_options_set_rotate_anchor(
+  MaplibreNativeFfiGestureDragOptions* self,
+  MaplibreNativeFfiGestureAnchor value
+);
+
+/**
+ * MaplibreNativeFfiGesturePinchOptions:
+ *
+ * How two-pointer pinch, twist, and tilt gestures move the camera.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_gesture_pinch_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gesture_pinch_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGesturePinchOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGesturePinchOptions*
+maplibre_native_ffi_gesture_pinch_options_new(void);
+
+/**
+ * MaplibreNativeFfiGesturePinchOptions:pan: (setter set_pan) (getter get_pan)
+ *
+ * Whether two fingers moving together pan the map.
+ */
+/**
+ * maplibre_native_ffi_gesture_pinch_options_get_pan: (get-property pan)
+ *
+ * Gets `MaplibreNativeFfiGesturePinchOptions:pan`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_get_pan(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_has_pan:
+ *
+ * Whether `MaplibreNativeFfiGesturePinchOptions:pan` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_has_pan(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_set_pan: (set-property pan)
+ *
+ * Sets `MaplibreNativeFfiGesturePinchOptions:pan`.
+ */
+void maplibre_native_ffi_gesture_pinch_options_set_pan(
+  MaplibreNativeFfiGesturePinchOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGesturePinchOptions:zoom: (setter set_zoom) (getter get_zoom)
+ *
+ * Whether spreading or closing two fingers zooms the map.
+ */
+/**
+ * maplibre_native_ffi_gesture_pinch_options_get_zoom: (get-property zoom)
+ *
+ * Gets `MaplibreNativeFfiGesturePinchOptions:zoom`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_get_zoom(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_has_zoom:
+ *
+ * Whether `MaplibreNativeFfiGesturePinchOptions:zoom` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_has_zoom(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_set_zoom: (set-property zoom)
+ *
+ * Sets `MaplibreNativeFfiGesturePinchOptions:zoom`.
+ */
+void maplibre_native_ffi_gesture_pinch_options_set_zoom(
+  MaplibreNativeFfiGesturePinchOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGesturePinchOptions:rotate: (setter set_rotate) (getter get_rotate)
+ *
+ * Whether twisting two fingers rotates the map.
+ */
+/**
+ * maplibre_native_ffi_gesture_pinch_options_get_rotate: (get-property rotate)
+ *
+ * Gets `MaplibreNativeFfiGesturePinchOptions:rotate`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_get_rotate(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_has_rotate:
+ *
+ * Whether `MaplibreNativeFfiGesturePinchOptions:rotate` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_has_rotate(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_set_rotate: (set-property rotate)
+ *
+ * Sets `MaplibreNativeFfiGesturePinchOptions:rotate`.
+ */
+void maplibre_native_ffi_gesture_pinch_options_set_rotate(
+  MaplibreNativeFfiGesturePinchOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGesturePinchOptions:pitch: (setter set_pitch) (getter get_pitch)
+ *
+ * Whether dragging two fingers vertically tilts the map.
+ */
+/**
+ * maplibre_native_ffi_gesture_pinch_options_get_pitch: (get-property pitch)
+ *
+ * Gets `MaplibreNativeFfiGesturePinchOptions:pitch`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_get_pitch(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_has_pitch:
+ *
+ * Whether `MaplibreNativeFfiGesturePinchOptions:pitch` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_has_pitch(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_set_pitch: (set-property pitch)
+ *
+ * Sets `MaplibreNativeFfiGesturePinchOptions:pitch`.
+ */
+void maplibre_native_ffi_gesture_pinch_options_set_pitch(
+  MaplibreNativeFfiGesturePinchOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGesturePinchOptions:rotate-during-zoom: (setter set_rotate_during_zoom) (getter get_rotate_during_zoom)
+ *
+ * When false, a pinch does not rotate once it starts zooming.
+ */
+/**
+ * maplibre_native_ffi_gesture_pinch_options_get_rotate_during_zoom: (get-property rotate-during-zoom)
+ *
+ * Gets `MaplibreNativeFfiGesturePinchOptions:rotate-during-zoom`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_get_rotate_during_zoom(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_has_rotate_during_zoom:
+ *
+ * Whether `MaplibreNativeFfiGesturePinchOptions:rotate-during-zoom` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_has_rotate_during_zoom(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_set_rotate_during_zoom: (set-property rotate-during-zoom)
+ *
+ * Sets `MaplibreNativeFfiGesturePinchOptions:rotate-during-zoom`.
+ */
+void maplibre_native_ffi_gesture_pinch_options_set_rotate_during_zoom(
+  MaplibreNativeFfiGesturePinchOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGesturePinchOptions:zoom-anchor: (setter set_zoom_anchor) (getter get_zoom_anchor)
+ *
+ * Point held fixed while a pinch zooms.
+ */
+/**
+ * maplibre_native_ffi_gesture_pinch_options_get_zoom_anchor: (get-property zoom-anchor)
+ *
+ * Gets `MaplibreNativeFfiGesturePinchOptions:zoom-anchor`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiGestureAnchor
+maplibre_native_ffi_gesture_pinch_options_get_zoom_anchor(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_has_zoom_anchor:
+ *
+ * Whether `MaplibreNativeFfiGesturePinchOptions:zoom-anchor` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_has_zoom_anchor(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_set_zoom_anchor: (set-property zoom-anchor)
+ *
+ * Sets `MaplibreNativeFfiGesturePinchOptions:zoom-anchor`.
+ */
+void maplibre_native_ffi_gesture_pinch_options_set_zoom_anchor(
+  MaplibreNativeFfiGesturePinchOptions* self,
+  MaplibreNativeFfiGestureAnchor value
+);
+
+/**
+ * MaplibreNativeFfiGesturePinchOptions:rotate-anchor: (setter set_rotate_anchor) (getter get_rotate_anchor)
+ *
+ * Point held fixed while a pinch rotates.
+ */
+/**
+ * maplibre_native_ffi_gesture_pinch_options_get_rotate_anchor: (get-property rotate-anchor)
+ *
+ * Gets `MaplibreNativeFfiGesturePinchOptions:rotate-anchor`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiGestureAnchor
+maplibre_native_ffi_gesture_pinch_options_get_rotate_anchor(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_has_rotate_anchor:
+ *
+ * Whether `MaplibreNativeFfiGesturePinchOptions:rotate-anchor` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_has_rotate_anchor(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_set_rotate_anchor: (set-property rotate-anchor)
+ *
+ * Sets `MaplibreNativeFfiGesturePinchOptions:rotate-anchor`.
+ */
+void maplibre_native_ffi_gesture_pinch_options_set_rotate_anchor(
+  MaplibreNativeFfiGesturePinchOptions* self,
+  MaplibreNativeFfiGestureAnchor value
+);
+
+/**
+ * MaplibreNativeFfiGesturePinchOptions:pitch-per-px: (setter set_pitch_per_px) (getter get_pitch_per_px)
+ *
+ * Degrees of pitch per logical pixel of downward two-finger drag; negative
+ * tilts up as fingers move up. Finite.
+ */
+/**
+ * maplibre_native_ffi_gesture_pinch_options_get_pitch_per_px: (get-property pitch-per-px)
+ *
+ * Gets `MaplibreNativeFfiGesturePinchOptions:pitch-per-px`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_pinch_options_get_pitch_per_px(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_has_pitch_per_px:
+ *
+ * Whether `MaplibreNativeFfiGesturePinchOptions:pitch-per-px` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_pinch_options_has_pitch_per_px(
+  MaplibreNativeFfiGesturePinchOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_pinch_options_set_pitch_per_px: (set-property pitch-per-px)
+ *
+ * Sets `MaplibreNativeFfiGesturePinchOptions:pitch-per-px`.
+ */
+void maplibre_native_ffi_gesture_pinch_options_set_pitch_per_px(
+  MaplibreNativeFfiGesturePinchOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureTapDragOptions:
+ *
+ * How a double-tap drag (quick zoom) zooms the camera.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_gesture_tap_drag_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gesture_tap_drag_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGestureTapDragOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGestureTapDragOptions*
+maplibre_native_ffi_gesture_tap_drag_options_new(void);
+
+/**
+ * MaplibreNativeFfiGestureTapDragOptions:enabled: (setter set_enabled) (getter get_enabled)
+ *
+ * Whether a held second press after a tap zooms instead of panning.
+ */
+/**
+ * maplibre_native_ffi_gesture_tap_drag_options_get_enabled: (get-property enabled)
+ *
+ * Gets `MaplibreNativeFfiGestureTapDragOptions:enabled`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_tap_drag_options_get_enabled(
+  MaplibreNativeFfiGestureTapDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_drag_options_has_enabled:
+ *
+ * Whether `MaplibreNativeFfiGestureTapDragOptions:enabled` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_tap_drag_options_has_enabled(
+  MaplibreNativeFfiGestureTapDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_drag_options_set_enabled: (set-property enabled)
+ *
+ * Sets `MaplibreNativeFfiGestureTapDragOptions:enabled`.
+ */
+void maplibre_native_ffi_gesture_tap_drag_options_set_enabled(
+  MaplibreNativeFfiGestureTapDragOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGestureTapDragOptions:zoom-per-px: (setter set_zoom_per_px) (getter get_zoom_per_px)
+ *
+ * Zoom levels per logical pixel downward; negative zooms in as the pointer
+ * moves up. Finite.
+ */
+/**
+ * maplibre_native_ffi_gesture_tap_drag_options_get_zoom_per_px: (get-property zoom-per-px)
+ *
+ * Gets `MaplibreNativeFfiGestureTapDragOptions:zoom-per-px`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_tap_drag_options_get_zoom_per_px(
+  MaplibreNativeFfiGestureTapDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_drag_options_has_zoom_per_px:
+ *
+ * Whether `MaplibreNativeFfiGestureTapDragOptions:zoom-per-px` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_tap_drag_options_has_zoom_per_px(
+  MaplibreNativeFfiGestureTapDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_drag_options_set_zoom_per_px: (set-property zoom-per-px)
+ *
+ * Sets `MaplibreNativeFfiGestureTapDragOptions:zoom-per-px`.
+ */
+void maplibre_native_ffi_gesture_tap_drag_options_set_zoom_per_px(
+  MaplibreNativeFfiGestureTapDragOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureTapDragOptions:anchor: (setter set_anchor) (getter get_anchor)
+ *
+ * Point held fixed while zooming.
+ */
+/**
+ * maplibre_native_ffi_gesture_tap_drag_options_get_anchor: (get-property anchor)
+ *
+ * Gets `MaplibreNativeFfiGestureTapDragOptions:anchor`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiGestureAnchor
+maplibre_native_ffi_gesture_tap_drag_options_get_anchor(
+  MaplibreNativeFfiGestureTapDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_drag_options_has_anchor:
+ *
+ * Whether `MaplibreNativeFfiGestureTapDragOptions:anchor` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_tap_drag_options_has_anchor(
+  MaplibreNativeFfiGestureTapDragOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_drag_options_set_anchor: (set-property anchor)
+ *
+ * Sets `MaplibreNativeFfiGestureTapDragOptions:anchor`.
+ */
+void maplibre_native_ffi_gesture_tap_drag_options_set_anchor(
+  MaplibreNativeFfiGestureTapDragOptions* self,
+  MaplibreNativeFfiGestureAnchor value
+);
+
+/**
+ * MaplibreNativeFfiGestureTapZoomOptions:
+ *
+ * How a double tap or two-finger tap zooms the camera.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_gesture_tap_zoom_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gesture_tap_zoom_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGestureTapZoomOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGestureTapZoomOptions*
+maplibre_native_ffi_gesture_tap_zoom_options_new(void);
+
+/**
+ * MaplibreNativeFfiGestureTapZoomOptions:enabled: (setter set_enabled) (getter get_enabled)
+ *
+ * Whether the tap zooms the camera. When false, the tap still reports its event
+ * for the host to handle.
+ */
+/**
+ * maplibre_native_ffi_gesture_tap_zoom_options_get_enabled: (get-property enabled)
+ *
+ * Gets `MaplibreNativeFfiGestureTapZoomOptions:enabled`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_tap_zoom_options_get_enabled(
+  MaplibreNativeFfiGestureTapZoomOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_zoom_options_has_enabled:
+ *
+ * Whether `MaplibreNativeFfiGestureTapZoomOptions:enabled` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_tap_zoom_options_has_enabled(
+  MaplibreNativeFfiGestureTapZoomOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_zoom_options_set_enabled: (set-property enabled)
+ *
+ * Sets `MaplibreNativeFfiGestureTapZoomOptions:enabled`.
+ */
+void maplibre_native_ffi_gesture_tap_zoom_options_set_enabled(
+  MaplibreNativeFfiGestureTapZoomOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGestureTapZoomOptions:zoom-levels: (setter set_zoom_levels) (getter get_zoom_levels)
+ *
+ * Zoom levels added on tap; negative zooms out. Finite.
+ */
+/**
+ * maplibre_native_ffi_gesture_tap_zoom_options_get_zoom_levels: (get-property zoom-levels)
+ *
+ * Gets `MaplibreNativeFfiGestureTapZoomOptions:zoom-levels`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_tap_zoom_options_get_zoom_levels(
+  MaplibreNativeFfiGestureTapZoomOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_zoom_options_has_zoom_levels:
+ *
+ * Whether `MaplibreNativeFfiGestureTapZoomOptions:zoom-levels` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_tap_zoom_options_has_zoom_levels(
+  MaplibreNativeFfiGestureTapZoomOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_zoom_options_set_zoom_levels: (set-property zoom-levels)
+ *
+ * Sets `MaplibreNativeFfiGestureTapZoomOptions:zoom-levels`.
+ */
+void maplibre_native_ffi_gesture_tap_zoom_options_set_zoom_levels(
+  MaplibreNativeFfiGestureTapZoomOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureTapZoomOptions:anchor: (setter set_anchor) (getter get_anchor)
+ *
+ * Point held fixed while zooming.
+ */
+/**
+ * maplibre_native_ffi_gesture_tap_zoom_options_get_anchor: (get-property anchor)
+ *
+ * Gets `MaplibreNativeFfiGestureTapZoomOptions:anchor`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiGestureAnchor
+maplibre_native_ffi_gesture_tap_zoom_options_get_anchor(
+  MaplibreNativeFfiGestureTapZoomOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_zoom_options_has_anchor:
+ *
+ * Whether `MaplibreNativeFfiGestureTapZoomOptions:anchor` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_tap_zoom_options_has_anchor(
+  MaplibreNativeFfiGestureTapZoomOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_tap_zoom_options_set_anchor: (set-property anchor)
+ *
+ * Sets `MaplibreNativeFfiGestureTapZoomOptions:anchor`.
+ */
+void maplibre_native_ffi_gesture_tap_zoom_options_set_anchor(
+  MaplibreNativeFfiGestureTapZoomOptions* self,
+  MaplibreNativeFfiGestureAnchor value
+);
+
+/**
+ * MaplibreNativeFfiGestureBoxZoomOptions:
+ *
+ * How a box-zoom drag zooms the camera.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_gesture_box_zoom_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gesture_box_zoom_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGestureBoxZoomOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGestureBoxZoomOptions*
+maplibre_native_ffi_gesture_box_zoom_options_new(void);
+
+/**
+ * MaplibreNativeFfiGestureBoxZoomOptions:enabled: (setter set_enabled) (getter get_enabled)
+ *
+ * Whether box-zoom drags draw a box and zoom to it on release.
+ */
+/**
+ * maplibre_native_ffi_gesture_box_zoom_options_get_enabled: (get-property enabled)
+ *
+ * Gets `MaplibreNativeFfiGestureBoxZoomOptions:enabled`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_box_zoom_options_get_enabled(
+  MaplibreNativeFfiGestureBoxZoomOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_box_zoom_options_has_enabled:
+ *
+ * Whether `MaplibreNativeFfiGestureBoxZoomOptions:enabled` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_box_zoom_options_has_enabled(
+  MaplibreNativeFfiGestureBoxZoomOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_box_zoom_options_set_enabled: (set-property enabled)
+ *
+ * Sets `MaplibreNativeFfiGestureBoxZoomOptions:enabled`.
+ */
+void maplibre_native_ffi_gesture_box_zoom_options_set_enabled(
+  MaplibreNativeFfiGestureBoxZoomOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiGestureBoxZoomOptions:duration-ms: (setter set_duration_ms) (getter get_duration_ms)
+ *
+ * Ease duration in milliseconds; zero jumps immediately. Not negative.
+ */
+/**
+ * maplibre_native_ffi_gesture_box_zoom_options_get_duration_ms: (get-property duration-ms)
+ *
+ * Gets `MaplibreNativeFfiGestureBoxZoomOptions:duration-ms`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_box_zoom_options_get_duration_ms(
+  MaplibreNativeFfiGestureBoxZoomOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_box_zoom_options_has_duration_ms:
+ *
+ * Whether `MaplibreNativeFfiGestureBoxZoomOptions:duration-ms` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_box_zoom_options_has_duration_ms(
+  MaplibreNativeFfiGestureBoxZoomOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_box_zoom_options_set_duration_ms: (set-property duration-ms)
+ *
+ * Sets `MaplibreNativeFfiGestureBoxZoomOptions:duration-ms`.
+ */
+void maplibre_native_ffi_gesture_box_zoom_options_set_duration_ms(
+  MaplibreNativeFfiGestureBoxZoomOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureDeltaOptions:
+ *
+ * How discrete and continuous deltas ease and idle.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_gesture_delta_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gesture_delta_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGestureDeltaOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGestureDeltaOptions*
+maplibre_native_ffi_gesture_delta_options_new(void);
+
+/**
+ * MaplibreNativeFfiGestureDeltaOptions:step-duration-ms: (setter set_step_duration_ms) (getter get_step_duration_ms)
+ *
+ * Ease duration for discrete deltas in milliseconds; zero applies the full
+ * delta immediately within the zoom range without stepping across frames.
+ */
+/**
+ * maplibre_native_ffi_gesture_delta_options_get_step_duration_ms: (get-property step-duration-ms)
+ *
+ * Gets `MaplibreNativeFfiGestureDeltaOptions:step-duration-ms`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_delta_options_get_step_duration_ms(
+  MaplibreNativeFfiGestureDeltaOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_delta_options_has_step_duration_ms:
+ *
+ * Whether `MaplibreNativeFfiGestureDeltaOptions:step-duration-ms` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_delta_options_has_step_duration_ms(
+  MaplibreNativeFfiGestureDeltaOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_delta_options_set_step_duration_ms: (set-property step-duration-ms)
+ *
+ * Sets `MaplibreNativeFfiGestureDeltaOptions:step-duration-ms`.
+ */
+void maplibre_native_ffi_gesture_delta_options_set_step_duration_ms(
+  MaplibreNativeFfiGestureDeltaOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureDeltaOptions:max-step-zoom: (setter set_max_step_zoom) (getter get_max_step_zoom)
+ *
+ * Maximum zoom levels applied in one step for continuous deltas and eased
+ * discrete steps; not applied to immediate discrete deltas when
+ * `step_duration_ms` is zero. Finite and at least 1e-6.
+ */
+/**
+ * maplibre_native_ffi_gesture_delta_options_get_max_step_zoom: (get-property max-step-zoom)
+ *
+ * Gets `MaplibreNativeFfiGestureDeltaOptions:max-step-zoom`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_delta_options_get_max_step_zoom(
+  MaplibreNativeFfiGestureDeltaOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_delta_options_has_max_step_zoom:
+ *
+ * Whether `MaplibreNativeFfiGestureDeltaOptions:max-step-zoom` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_delta_options_has_max_step_zoom(
+  MaplibreNativeFfiGestureDeltaOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_delta_options_set_max_step_zoom: (set-property max-step-zoom)
+ *
+ * Sets `MaplibreNativeFfiGestureDeltaOptions:max-step-zoom`.
+ */
+void maplibre_native_ffi_gesture_delta_options_set_max_step_zoom(
+  MaplibreNativeFfiGestureDeltaOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureDeltaOptions:idle-ms: (setter set_idle_ms) (getter get_idle_ms)
+ *
+ * Milliseconds after the last delta input and ease before the delta gesture
+ * ends. Not negative.
+ */
+/**
+ * maplibre_native_ffi_gesture_delta_options_get_idle_ms: (get-property idle-ms)
+ *
+ * Gets `MaplibreNativeFfiGestureDeltaOptions:idle-ms`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_delta_options_get_idle_ms(
+  MaplibreNativeFfiGestureDeltaOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_delta_options_has_idle_ms:
+ *
+ * Whether `MaplibreNativeFfiGestureDeltaOptions:idle-ms` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_delta_options_has_idle_ms(
+  MaplibreNativeFfiGestureDeltaOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_delta_options_set_idle_ms: (set-property idle-ms)
+ *
+ * Sets `MaplibreNativeFfiGestureDeltaOptions:idle-ms`.
+ */
+void maplibre_native_ffi_gesture_delta_options_set_idle_ms(
+  MaplibreNativeFfiGestureDeltaOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureBehaviorOptions:
+ *
+ * Per-gesture recognition and mapping rules.
+ *
+ * See `mln_gesture_behavior_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gesture_behavior_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGestureBehaviorOptions` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGestureBehaviorOptions*
+maplibre_native_ffi_gesture_behavior_options_new(void);
+
+/**
+ * MaplibreNativeFfiGestureBehaviorOptions:drag: (setter set_drag) (getter get_drag)
+ *
+ * The `drag` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_behavior_options_get_drag: (get-property drag)
+ *
+ * Gets `MaplibreNativeFfiGestureBehaviorOptions:drag`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureDragOptions*
+maplibre_native_ffi_gesture_behavior_options_get_drag(
+  MaplibreNativeFfiGestureBehaviorOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_behavior_options_set_drag: (set-property drag)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureBehaviorOptions:drag`.
+ */
+void maplibre_native_ffi_gesture_behavior_options_set_drag(
+  MaplibreNativeFfiGestureBehaviorOptions* self,
+  MaplibreNativeFfiGestureDragOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureBehaviorOptions:pinch: (setter set_pinch) (getter get_pinch)
+ *
+ * The `pinch` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_behavior_options_get_pinch: (get-property pinch)
+ *
+ * Gets `MaplibreNativeFfiGestureBehaviorOptions:pinch`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGesturePinchOptions*
+maplibre_native_ffi_gesture_behavior_options_get_pinch(
+  MaplibreNativeFfiGestureBehaviorOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_behavior_options_set_pinch: (set-property pinch)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureBehaviorOptions:pinch`.
+ */
+void maplibre_native_ffi_gesture_behavior_options_set_pinch(
+  MaplibreNativeFfiGestureBehaviorOptions* self,
+  MaplibreNativeFfiGesturePinchOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureBehaviorOptions:tap-drag: (setter set_tap_drag) (getter get_tap_drag)
+ *
+ * The `tap_drag` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_behavior_options_get_tap_drag: (get-property tap-drag)
+ *
+ * Gets `MaplibreNativeFfiGestureBehaviorOptions:tap-drag`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureTapDragOptions*
+maplibre_native_ffi_gesture_behavior_options_get_tap_drag(
+  MaplibreNativeFfiGestureBehaviorOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_behavior_options_set_tap_drag: (set-property tap-drag)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureBehaviorOptions:tap-drag`.
+ */
+void maplibre_native_ffi_gesture_behavior_options_set_tap_drag(
+  MaplibreNativeFfiGestureBehaviorOptions* self,
+  MaplibreNativeFfiGestureTapDragOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureBehaviorOptions:double-tap: (setter set_double_tap) (getter get_double_tap)
+ *
+ * The `double_tap` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_behavior_options_get_double_tap: (get-property double-tap)
+ *
+ * Gets `MaplibreNativeFfiGestureBehaviorOptions:double-tap`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureTapZoomOptions*
+maplibre_native_ffi_gesture_behavior_options_get_double_tap(
+  MaplibreNativeFfiGestureBehaviorOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_behavior_options_set_double_tap: (set-property double-tap)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureBehaviorOptions:double-tap`.
+ */
+void maplibre_native_ffi_gesture_behavior_options_set_double_tap(
+  MaplibreNativeFfiGestureBehaviorOptions* self,
+  MaplibreNativeFfiGestureTapZoomOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureBehaviorOptions:two-finger-tap: (setter set_two_finger_tap) (getter get_two_finger_tap)
+ *
+ * The `two_finger_tap` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_behavior_options_get_two_finger_tap: (get-property two-finger-tap)
+ *
+ * Gets `MaplibreNativeFfiGestureBehaviorOptions:two-finger-tap`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureTapZoomOptions*
+maplibre_native_ffi_gesture_behavior_options_get_two_finger_tap(
+  MaplibreNativeFfiGestureBehaviorOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_behavior_options_set_two_finger_tap: (set-property two-finger-tap)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureBehaviorOptions:two-finger-tap`.
+ */
+void maplibre_native_ffi_gesture_behavior_options_set_two_finger_tap(
+  MaplibreNativeFfiGestureBehaviorOptions* self,
+  MaplibreNativeFfiGestureTapZoomOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureBehaviorOptions:box-zoom: (setter set_box_zoom) (getter get_box_zoom)
+ *
+ * The `box_zoom` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_behavior_options_get_box_zoom: (get-property box-zoom)
+ *
+ * Gets `MaplibreNativeFfiGestureBehaviorOptions:box-zoom`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureBoxZoomOptions*
+maplibre_native_ffi_gesture_behavior_options_get_box_zoom(
+  MaplibreNativeFfiGestureBehaviorOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_behavior_options_set_box_zoom: (set-property box-zoom)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureBehaviorOptions:box-zoom`.
+ */
+void maplibre_native_ffi_gesture_behavior_options_set_box_zoom(
+  MaplibreNativeFfiGestureBehaviorOptions* self,
+  MaplibreNativeFfiGestureBoxZoomOptions* value
+);
+
+/**
+ * MaplibreNativeFfiGestureBehaviorOptions:deltas: (setter set_deltas) (getter get_deltas)
+ *
+ * The `deltas` member.
+ */
+/**
+ * maplibre_native_ffi_gesture_behavior_options_get_deltas: (get-property deltas)
+ *
+ * Gets `MaplibreNativeFfiGestureBehaviorOptions:deltas`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureDeltaOptions*
+maplibre_native_ffi_gesture_behavior_options_get_deltas(
+  MaplibreNativeFfiGestureBehaviorOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_behavior_options_set_deltas: (set-property deltas)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGestureBehaviorOptions:deltas`.
+ */
+void maplibre_native_ffi_gesture_behavior_options_set_deltas(
+  MaplibreNativeFfiGestureBehaviorOptions* self,
+  MaplibreNativeFfiGestureDeltaOptions* value
+);
+
 GType maplibre_native_ffi_gesture_delta_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DELTA \
   (maplibre_native_ffi_gesture_delta_get_type())
@@ -9611,6 +11143,28 @@ gboolean maplibre_native_ffi_gesture_event_is_long_press(
  * Returns: (transfer none): the value
  */
 MaplibreNativeFfiGestureTap* maplibre_native_ffi_gesture_event_get_long_press(
+  const MaplibreNativeFfiGestureEvent* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_event_is_single_tap:
+ *
+ * Whether the value holds `maplibre_native_ffi_gesture_event_get_single_tap`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gesture_event_is_single_tap(
+  const MaplibreNativeFfiGestureEvent* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_event_get_single_tap:
+ *
+ * The `single_tap` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureTap* maplibre_native_ffi_gesture_event_get_single_tap(
   const MaplibreNativeFfiGestureEvent* self
 );
 
@@ -9986,145 +11540,325 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
 )
 
 /**
- * MaplibreNativeFfiGesturePanOptions:
+ * MaplibreNativeFfiGestureMetrics:
  *
- * How gestures move the map's content.
+ * Platform and accessibility metrics: slops, timeouts, and multi-touch
+ * recognition thresholds. Distances are in logical pixels and times in
+ * milliseconds.
  *
  * A member that a `has_` method reports on is unset until its property or
  * setter sets it.
  *
- * See `mln_gesture_pan_options` in the
+ * See `mln_gesture_metrics` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 /**
- * maplibre_native_ffi_gesture_pan_options_new: (constructor)
+ * maplibre_native_ffi_gesture_metrics_new: (constructor)
  *
- * Creates a `MaplibreNativeFfiGesturePanOptions` whose members are zero, empty, or unset.
+ * Creates a `MaplibreNativeFfiGestureMetrics` whose members are zero, empty, or unset.
  *
  * Returns: (transfer full): the new value
  */
-MaplibreNativeFfiGesturePanOptions* maplibre_native_ffi_gesture_pan_options_new(
-  void
-);
+MaplibreNativeFfiGestureMetrics* maplibre_native_ffi_gesture_metrics_new(void);
 
 /**
- * MaplibreNativeFfiGesturePanOptions:enabled: (setter set_enabled) (getter get_enabled)
+ * MaplibreNativeFfiGestureMetrics:touch-slop: (setter set_touch_slop) (getter get_touch_slop)
  *
- * Whether drags, two fingers moving together, and deltas pan.
+ * How far a touch press may move before a drag starts. Not negative.
  */
 /**
- * maplibre_native_ffi_gesture_pan_options_get_enabled: (get-property enabled)
+ * maplibre_native_ffi_gesture_metrics_get_touch_slop: (get-property touch-slop)
  *
- * Gets `MaplibreNativeFfiGesturePanOptions:enabled`.
+ * Gets `MaplibreNativeFfiGestureMetrics:touch-slop`.
  *
  * Returns: the value
  */
-gboolean maplibre_native_ffi_gesture_pan_options_get_enabled(
-  MaplibreNativeFfiGesturePanOptions* self
+gdouble maplibre_native_ffi_gesture_metrics_get_touch_slop(
+  MaplibreNativeFfiGestureMetrics* self
 );
 
 /**
- * maplibre_native_ffi_gesture_pan_options_has_enabled:
+ * maplibre_native_ffi_gesture_metrics_has_touch_slop:
  *
- * Whether `MaplibreNativeFfiGesturePanOptions:enabled` is set.
+ * Whether `MaplibreNativeFfiGestureMetrics:touch-slop` is set.
  *
  * Returns: whether the member is set
  */
-gboolean maplibre_native_ffi_gesture_pan_options_has_enabled(
-  MaplibreNativeFfiGesturePanOptions* self
+gboolean maplibre_native_ffi_gesture_metrics_has_touch_slop(
+  MaplibreNativeFfiGestureMetrics* self
 );
 
 /**
- * maplibre_native_ffi_gesture_pan_options_set_enabled: (set-property enabled)
+ * maplibre_native_ffi_gesture_metrics_set_touch_slop: (set-property touch-slop)
  *
- * Sets `MaplibreNativeFfiGesturePanOptions:enabled`.
+ * Sets `MaplibreNativeFfiGestureMetrics:touch-slop`.
  */
-void maplibre_native_ffi_gesture_pan_options_set_enabled(
-  MaplibreNativeFfiGesturePanOptions* self, gboolean value
+void maplibre_native_ffi_gesture_metrics_set_touch_slop(
+  MaplibreNativeFfiGestureMetrics* self, gdouble value
 );
 
 /**
- * MaplibreNativeFfiGesturePanOptions:glides: (setter set_glides) (getter get_glides)
+ * MaplibreNativeFfiGestureMetrics:pointer-slop: (setter set_pointer_slop) (getter get_pointer_slop)
  *
- * Whether a release glides on.
+ * How far a mouse or pen press may move before a drag starts. Not negative.
  */
 /**
- * maplibre_native_ffi_gesture_pan_options_get_glides: (get-property glides)
+ * maplibre_native_ffi_gesture_metrics_get_pointer_slop: (get-property pointer-slop)
  *
- * Gets `MaplibreNativeFfiGesturePanOptions:glides`.
+ * Gets `MaplibreNativeFfiGestureMetrics:pointer-slop`.
  *
  * Returns: the value
  */
-gboolean maplibre_native_ffi_gesture_pan_options_get_glides(
-  MaplibreNativeFfiGesturePanOptions* self
+gdouble maplibre_native_ffi_gesture_metrics_get_pointer_slop(
+  MaplibreNativeFfiGestureMetrics* self
 );
 
 /**
- * maplibre_native_ffi_gesture_pan_options_has_glides:
+ * maplibre_native_ffi_gesture_metrics_has_pointer_slop:
  *
- * Whether `MaplibreNativeFfiGesturePanOptions:glides` is set.
+ * Whether `MaplibreNativeFfiGestureMetrics:pointer-slop` is set.
  *
  * Returns: whether the member is set
  */
-gboolean maplibre_native_ffi_gesture_pan_options_has_glides(
-  MaplibreNativeFfiGesturePanOptions* self
+gboolean maplibre_native_ffi_gesture_metrics_has_pointer_slop(
+  MaplibreNativeFfiGestureMetrics* self
 );
 
 /**
- * maplibre_native_ffi_gesture_pan_options_set_glides: (set-property glides)
+ * maplibre_native_ffi_gesture_metrics_set_pointer_slop: (set-property pointer-slop)
  *
- * Sets `MaplibreNativeFfiGesturePanOptions:glides`.
+ * Sets `MaplibreNativeFfiGestureMetrics:pointer-slop`.
  */
-void maplibre_native_ffi_gesture_pan_options_set_glides(
-  MaplibreNativeFfiGesturePanOptions* self, gboolean value
+void maplibre_native_ffi_gesture_metrics_set_pointer_slop(
+  MaplibreNativeFfiGestureMetrics* self, gdouble value
 );
 
 /**
- * MaplibreNativeFfiGesturePanOptions:momentum: (setter set_momentum) (getter get_momentum)
+ * MaplibreNativeFfiGestureMetrics:double-tap-slop: (setter set_double_tap_slop) (getter get_double_tap_slop)
  *
- * The `momentum` member.
+ * Maximum distance between taps of a double tap or travel of a two-finger tap.
  */
 /**
- * maplibre_native_ffi_gesture_pan_options_get_momentum: (get-property momentum)
+ * maplibre_native_ffi_gesture_metrics_get_double_tap_slop: (get-property double-tap-slop)
  *
- * Gets `MaplibreNativeFfiGesturePanOptions:momentum`.
+ * Gets `MaplibreNativeFfiGestureMetrics:double-tap-slop`.
  *
- * Returns: (transfer none): the value
+ * Returns: the value
  */
-MaplibreNativeFfiMomentumDecay*
-maplibre_native_ffi_gesture_pan_options_get_momentum(
-  MaplibreNativeFfiGesturePanOptions* self
+gdouble maplibre_native_ffi_gesture_metrics_get_double_tap_slop(
+  MaplibreNativeFfiGestureMetrics* self
 );
 
 /**
- * maplibre_native_ffi_gesture_pan_options_has_momentum:
+ * maplibre_native_ffi_gesture_metrics_has_double_tap_slop:
  *
- * Whether `MaplibreNativeFfiGesturePanOptions:momentum` is set.
+ * Whether `MaplibreNativeFfiGestureMetrics:double-tap-slop` is set.
  *
  * Returns: whether the member is set
  */
-gboolean maplibre_native_ffi_gesture_pan_options_has_momentum(
-  MaplibreNativeFfiGesturePanOptions* self
+gboolean maplibre_native_ffi_gesture_metrics_has_double_tap_slop(
+  MaplibreNativeFfiGestureMetrics* self
 );
 
 /**
- * maplibre_native_ffi_gesture_pan_options_set_momentum: (set-property momentum)
- * @value: the value
+ * maplibre_native_ffi_gesture_metrics_set_double_tap_slop: (set-property double-tap-slop)
  *
- * Sets `MaplibreNativeFfiGesturePanOptions:momentum`.
+ * Sets `MaplibreNativeFfiGestureMetrics:double-tap-slop`.
  */
-void maplibre_native_ffi_gesture_pan_options_set_momentum(
-  MaplibreNativeFfiGesturePanOptions* self,
-  MaplibreNativeFfiMomentumDecay* value
+void maplibre_native_ffi_gesture_metrics_set_double_tap_slop(
+  MaplibreNativeFfiGestureMetrics* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureMetrics:double-tap-interval-ms: (setter set_double_tap_interval_ms) (getter get_double_tap_interval_ms)
+ *
+ * Maximum time between the two taps of a double tap or fingers of a two-finger
+ * tap.
+ */
+/**
+ * maplibre_native_ffi_gesture_metrics_get_double_tap_interval_ms: (get-property double-tap-interval-ms)
+ *
+ * Gets `MaplibreNativeFfiGestureMetrics:double-tap-interval-ms`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_metrics_get_double_tap_interval_ms(
+  MaplibreNativeFfiGestureMetrics* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_metrics_has_double_tap_interval_ms:
+ *
+ * Whether `MaplibreNativeFfiGestureMetrics:double-tap-interval-ms` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_metrics_has_double_tap_interval_ms(
+  MaplibreNativeFfiGestureMetrics* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_metrics_set_double_tap_interval_ms: (set-property double-tap-interval-ms)
+ *
+ * Sets `MaplibreNativeFfiGestureMetrics:double-tap-interval-ms`.
+ */
+void maplibre_native_ffi_gesture_metrics_set_double_tap_interval_ms(
+  MaplibreNativeFfiGestureMetrics* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureMetrics:long-press-ms: (setter set_long_press_ms) (getter get_long_press_ms)
+ *
+ * How long a press stays still to become a long press. Positive.
+ */
+/**
+ * maplibre_native_ffi_gesture_metrics_get_long_press_ms: (get-property long-press-ms)
+ *
+ * Gets `MaplibreNativeFfiGestureMetrics:long-press-ms`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_metrics_get_long_press_ms(
+  MaplibreNativeFfiGestureMetrics* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_metrics_has_long_press_ms:
+ *
+ * Whether `MaplibreNativeFfiGestureMetrics:long-press-ms` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_metrics_has_long_press_ms(
+  MaplibreNativeFfiGestureMetrics* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_metrics_set_long_press_ms: (set-property long-press-ms)
+ *
+ * Sets `MaplibreNativeFfiGestureMetrics:long-press-ms`.
+ */
+void maplibre_native_ffi_gesture_metrics_set_long_press_ms(
+  MaplibreNativeFfiGestureMetrics* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureMetrics:pinch-zoom-threshold: (setter set_pinch_zoom_threshold) (getter get_pinch_zoom_threshold)
+ *
+ * Zoom levels a pinch spreads or closes before zooming starts. Not negative.
+ */
+/**
+ * maplibre_native_ffi_gesture_metrics_get_pinch_zoom_threshold: (get-property pinch-zoom-threshold)
+ *
+ * Gets `MaplibreNativeFfiGestureMetrics:pinch-zoom-threshold`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_metrics_get_pinch_zoom_threshold(
+  MaplibreNativeFfiGestureMetrics* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_metrics_has_pinch_zoom_threshold:
+ *
+ * Whether `MaplibreNativeFfiGestureMetrics:pinch-zoom-threshold` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_metrics_has_pinch_zoom_threshold(
+  MaplibreNativeFfiGestureMetrics* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_metrics_set_pinch_zoom_threshold: (set-property pinch-zoom-threshold)
+ *
+ * Sets `MaplibreNativeFfiGestureMetrics:pinch-zoom-threshold`.
+ */
+void maplibre_native_ffi_gesture_metrics_set_pinch_zoom_threshold(
+  MaplibreNativeFfiGestureMetrics* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureMetrics:pinch-rotate-threshold: (setter set_pinch_rotate_threshold) (getter get_pinch_rotate_threshold)
+ *
+ * Arc pixels a twist travels before rotating starts. Not negative.
+ */
+/**
+ * maplibre_native_ffi_gesture_metrics_get_pinch_rotate_threshold: (get-property pinch-rotate-threshold)
+ *
+ * Gets `MaplibreNativeFfiGestureMetrics:pinch-rotate-threshold`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_metrics_get_pinch_rotate_threshold(
+  MaplibreNativeFfiGestureMetrics* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_metrics_has_pinch_rotate_threshold:
+ *
+ * Whether `MaplibreNativeFfiGestureMetrics:pinch-rotate-threshold` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_metrics_has_pinch_rotate_threshold(
+  MaplibreNativeFfiGestureMetrics* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_metrics_set_pinch_rotate_threshold: (set-property pinch-rotate-threshold)
+ *
+ * Sets `MaplibreNativeFfiGestureMetrics:pinch-rotate-threshold`.
+ */
+void maplibre_native_ffi_gesture_metrics_set_pinch_rotate_threshold(
+  MaplibreNativeFfiGestureMetrics* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiGestureMetrics:pinch-pitch-slop: (setter set_pinch_pitch_slop) (getter get_pinch_pitch_slop)
+ *
+ * Pixels both fingers move before two-finger pitch vs pinch is decided. Not
+ * negative.
+ */
+/**
+ * maplibre_native_ffi_gesture_metrics_get_pinch_pitch_slop: (get-property pinch-pitch-slop)
+ *
+ * Gets `MaplibreNativeFfiGestureMetrics:pinch-pitch-slop`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_gesture_metrics_get_pinch_pitch_slop(
+  MaplibreNativeFfiGestureMetrics* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_metrics_has_pinch_pitch_slop:
+ *
+ * Whether `MaplibreNativeFfiGestureMetrics:pinch-pitch-slop` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_metrics_has_pinch_pitch_slop(
+  MaplibreNativeFfiGestureMetrics* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_metrics_set_pinch_pitch_slop: (set-property pinch-pitch-slop)
+ *
+ * Sets `MaplibreNativeFfiGestureMetrics:pinch-pitch-slop`.
+ */
+void maplibre_native_ffi_gesture_metrics_set_pinch_pitch_slop(
+  MaplibreNativeFfiGestureMetrics* self, gdouble value
 );
 
 /**
  * MaplibreNativeFfiGestureOptions:
  *
- * How a gesture recognizer moves each part of the camera.
+ * How a gesture recognizer moves each part of the camera, interprets gestures,
+ * and applies platform metrics.
  *
  * Settings whose bits aren't set keep their values. A new recognizer moves
- * every part, and glides each by friction with a half-life of 140 ms, a minimum
+ * every axis and glides each by friction with a half-life of 140 ms, a minimum
  * speed of 0, and no maximum speed or distance, with these exceptions:
  *
  * - Pan stops at 10 logical pixels per second, needs a release of at least 200,
@@ -10136,12 +11870,17 @@ void maplibre_native_ffi_gesture_pan_options_set_momentum(
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
  *   snap, when on, settles flat within 7 degrees.
  *
- * Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
- * touch's double-tap drag zooms in a level every 128 logical pixels down,
- * around the camera's center.
- *
- * A member that a `has_` method reports on is unset until its property or
- * setter sets it.
+ * Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
+ * right and tilt at -0.5 degrees per pixel down around the camera center, and
+ * box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
+ * zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
+ * at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
+ * level around the focal point; a double-tap drag zooms in 1/128 level per
+ * logical pixel down around the camera center. Discrete deltas ease over 200 ms
+ * (at most 1 level per step) and idle after 200 ms. Default metrics are 8 px
+ * touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
+ * interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
+ * rotate threshold, and 2 px pinch pitch slop.
  *
  * See `mln_gesture_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -10149,271 +11888,91 @@ void maplibre_native_ffi_gesture_pan_options_set_momentum(
 /**
  * maplibre_native_ffi_gesture_options_new: (constructor)
  *
- * Creates a `MaplibreNativeFfiGestureOptions` whose members are zero, empty, or unset.
+ * Creates a `MaplibreNativeFfiGestureOptions` whose members are zero or empty.
  *
  * Returns: (transfer full): the new value
  */
 MaplibreNativeFfiGestureOptions* maplibre_native_ffi_gesture_options_new(void);
 
 /**
- * MaplibreNativeFfiGestureOptions:double-tap-zoom: (setter set_double_tap_zoom) (getter get_double_tap_zoom)
+ * MaplibreNativeFfiGestureOptions:axes: (setter set_axes) (getter get_axes)
  *
- * Zoom levels that a double tap zooms in, eased; with
- * `MAPLIBRE_NATIVE_FFI_GESTURE_MODE_ZOOM_OUT` it zooms out instead. 0 leaves
- * double taps to the host. Finite.
+ * The `axes` member.
  */
 /**
- * maplibre_native_ffi_gesture_options_get_double_tap_zoom: (get-property double-tap-zoom)
+ * maplibre_native_ffi_gesture_options_get_axes: (get-property axes)
  *
- * Gets `MaplibreNativeFfiGestureOptions:double-tap-zoom`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_gesture_options_get_double_tap_zoom(
-  MaplibreNativeFfiGestureOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_options_has_double_tap_zoom:
- *
- * Whether `MaplibreNativeFfiGestureOptions:double-tap-zoom` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_options_has_double_tap_zoom(
-  MaplibreNativeFfiGestureOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_options_set_double_tap_zoom: (set-property double-tap-zoom)
- *
- * Sets `MaplibreNativeFfiGestureOptions:double-tap-zoom`.
- */
-void maplibre_native_ffi_gesture_options_set_double_tap_zoom(
-  MaplibreNativeFfiGestureOptions* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiGestureOptions:two-finger-tap-zoom: (setter set_two_finger_tap_zoom) (getter get_two_finger_tap_zoom)
- *
- * Zoom levels that a two-finger tap zooms, eased; negative zooms out. 0 leaves
- * two-finger taps to the host. Finite.
- */
-/**
- * maplibre_native_ffi_gesture_options_get_two_finger_tap_zoom: (get-property two-finger-tap-zoom)
- *
- * Gets `MaplibreNativeFfiGestureOptions:two-finger-tap-zoom`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_gesture_options_get_two_finger_tap_zoom(
-  MaplibreNativeFfiGestureOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_options_has_two_finger_tap_zoom:
- *
- * Whether `MaplibreNativeFfiGestureOptions:two-finger-tap-zoom` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_options_has_two_finger_tap_zoom(
-  MaplibreNativeFfiGestureOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_options_set_two_finger_tap_zoom: (set-property two-finger-tap-zoom)
- *
- * Sets `MaplibreNativeFfiGestureOptions:two-finger-tap-zoom`.
- */
-void maplibre_native_ffi_gesture_options_set_two_finger_tap_zoom(
-  MaplibreNativeFfiGestureOptions* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiGestureOptions:pan: (setter set_pan) (getter get_pan)
- *
- * The `pan` member.
- */
-/**
- * maplibre_native_ffi_gesture_options_get_pan: (get-property pan)
- *
- * Gets `MaplibreNativeFfiGestureOptions:pan`.
+ * Gets `MaplibreNativeFfiGestureOptions:axes`.
  *
  * Returns: (transfer none): the value
  */
-MaplibreNativeFfiGesturePanOptions* maplibre_native_ffi_gesture_options_get_pan(
+MaplibreNativeFfiGestureAxes* maplibre_native_ffi_gesture_options_get_axes(
   MaplibreNativeFfiGestureOptions* self
 );
 
 /**
- * maplibre_native_ffi_gesture_options_set_pan: (set-property pan)
+ * maplibre_native_ffi_gesture_options_set_axes: (set-property axes)
  * @value: the value
  *
- * Sets `MaplibreNativeFfiGestureOptions:pan`.
+ * Sets `MaplibreNativeFfiGestureOptions:axes`.
  */
-void maplibre_native_ffi_gesture_options_set_pan(
-  MaplibreNativeFfiGestureOptions* self,
-  MaplibreNativeFfiGesturePanOptions* value
+void maplibre_native_ffi_gesture_options_set_axes(
+  MaplibreNativeFfiGestureOptions* self, MaplibreNativeFfiGestureAxes* value
 );
 
 /**
- * MaplibreNativeFfiGestureOptions:zoom: (setter set_zoom) (getter get_zoom)
+ * MaplibreNativeFfiGestureOptions:gestures: (setter set_gestures) (getter get_gestures)
  *
- * The `zoom` member.
+ * The `gestures` member.
  */
 /**
- * maplibre_native_ffi_gesture_options_get_zoom: (get-property zoom)
+ * maplibre_native_ffi_gesture_options_get_gestures: (get-property gestures)
  *
- * Gets `MaplibreNativeFfiGestureOptions:zoom`.
+ * Gets `MaplibreNativeFfiGestureOptions:gestures`.
  *
  * Returns: (transfer none): the value
  */
-MaplibreNativeFfiGestureAxisOptions*
-maplibre_native_ffi_gesture_options_get_zoom(
+MaplibreNativeFfiGestureBehaviorOptions*
+maplibre_native_ffi_gesture_options_get_gestures(
   MaplibreNativeFfiGestureOptions* self
 );
 
 /**
- * maplibre_native_ffi_gesture_options_set_zoom: (set-property zoom)
+ * maplibre_native_ffi_gesture_options_set_gestures: (set-property gestures)
  * @value: the value
  *
- * Sets `MaplibreNativeFfiGestureOptions:zoom`.
+ * Sets `MaplibreNativeFfiGestureOptions:gestures`.
  */
-void maplibre_native_ffi_gesture_options_set_zoom(
+void maplibre_native_ffi_gesture_options_set_gestures(
   MaplibreNativeFfiGestureOptions* self,
-  MaplibreNativeFfiGestureAxisOptions* value
+  MaplibreNativeFfiGestureBehaviorOptions* value
 );
 
 /**
- * MaplibreNativeFfiGestureOptions:bearing: (setter set_bearing) (getter get_bearing)
+ * MaplibreNativeFfiGestureOptions:metrics: (setter set_metrics) (getter get_metrics)
  *
- * The `bearing` member.
+ * The `metrics` member.
  */
 /**
- * maplibre_native_ffi_gesture_options_get_bearing: (get-property bearing)
+ * maplibre_native_ffi_gesture_options_get_metrics: (get-property metrics)
  *
- * Gets `MaplibreNativeFfiGestureOptions:bearing`.
+ * Gets `MaplibreNativeFfiGestureOptions:metrics`.
  *
  * Returns: (transfer none): the value
  */
-MaplibreNativeFfiGestureAxisOptions*
-maplibre_native_ffi_gesture_options_get_bearing(
+MaplibreNativeFfiGestureMetrics*
+maplibre_native_ffi_gesture_options_get_metrics(
   MaplibreNativeFfiGestureOptions* self
 );
 
 /**
- * maplibre_native_ffi_gesture_options_set_bearing: (set-property bearing)
+ * maplibre_native_ffi_gesture_options_set_metrics: (set-property metrics)
  * @value: the value
  *
- * Sets `MaplibreNativeFfiGestureOptions:bearing`.
+ * Sets `MaplibreNativeFfiGestureOptions:metrics`.
  */
-void maplibre_native_ffi_gesture_options_set_bearing(
-  MaplibreNativeFfiGestureOptions* self,
-  MaplibreNativeFfiGestureAxisOptions* value
-);
-
-/**
- * MaplibreNativeFfiGestureOptions:pitch: (setter set_pitch) (getter get_pitch)
- *
- * The `pitch` member.
- */
-/**
- * maplibre_native_ffi_gesture_options_get_pitch: (get-property pitch)
- *
- * Gets `MaplibreNativeFfiGestureOptions:pitch`.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGestureAxisOptions*
-maplibre_native_ffi_gesture_options_get_pitch(
-  MaplibreNativeFfiGestureOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_options_set_pitch: (set-property pitch)
- * @value: the value
- *
- * Sets `MaplibreNativeFfiGestureOptions:pitch`.
- */
-void maplibre_native_ffi_gesture_options_set_pitch(
-  MaplibreNativeFfiGestureOptions* self,
-  MaplibreNativeFfiGestureAxisOptions* value
-);
-
-/**
- * MaplibreNativeFfiGestureOptions:tap-drag-zoom: (setter set_tap_drag_zoom) (getter get_tap_drag_zoom)
- *
- * Zoom levels per logical pixel that a touch's double-tap drag zooms in as it
- * moves down; negative zooms in as it moves up. Finite.
- */
-/**
- * maplibre_native_ffi_gesture_options_get_tap_drag_zoom: (get-property tap-drag-zoom)
- *
- * Gets `MaplibreNativeFfiGestureOptions:tap-drag-zoom`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_gesture_options_get_tap_drag_zoom(
-  MaplibreNativeFfiGestureOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_options_has_tap_drag_zoom:
- *
- * Whether `MaplibreNativeFfiGestureOptions:tap-drag-zoom` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_options_has_tap_drag_zoom(
-  MaplibreNativeFfiGestureOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_options_set_tap_drag_zoom: (set-property tap-drag-zoom)
- *
- * Sets `MaplibreNativeFfiGestureOptions:tap-drag-zoom`.
- */
-void maplibre_native_ffi_gesture_options_set_tap_drag_zoom(
-  MaplibreNativeFfiGestureOptions* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiGestureOptions:tap-drag-anchor: (setter set_tap_drag_anchor) (getter get_tap_drag_anchor)
- *
- * The `tap_drag_anchor` member.
- */
-/**
- * maplibre_native_ffi_gesture_options_get_tap_drag_anchor: (get-property tap-drag-anchor)
- *
- * Gets `MaplibreNativeFfiGestureOptions:tap-drag-anchor`.
- *
- * Returns: the value
- */
-MaplibreNativeFfiGestureTapDragAnchor
-maplibre_native_ffi_gesture_options_get_tap_drag_anchor(
-  MaplibreNativeFfiGestureOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_options_has_tap_drag_anchor:
- *
- * Whether `MaplibreNativeFfiGestureOptions:tap-drag-anchor` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_options_has_tap_drag_anchor(
-  MaplibreNativeFfiGestureOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_options_set_tap_drag_anchor: (set-property tap-drag-anchor)
- *
- * Sets `MaplibreNativeFfiGestureOptions:tap-drag-anchor`.
- */
-void maplibre_native_ffi_gesture_options_set_tap_drag_anchor(
-  MaplibreNativeFfiGestureOptions* self,
-  MaplibreNativeFfiGestureTapDragAnchor value
+void maplibre_native_ffi_gesture_options_set_metrics(
+  MaplibreNativeFfiGestureOptions* self, MaplibreNativeFfiGestureMetrics* value
 );
 
 GType maplibre_native_ffi_screen_box_get_type(void) G_GNUC_CONST;
@@ -11258,6 +12817,10 @@ void maplibre_native_ffi_http_header_rule_set_headers(
  * Headers to add to HTTP requests, for
  * `maplibre_native_ffi_runtime_set_http_header_transform_async()`.
  *
+ * Set either `callback` or `rules`, not both.
+ *
+ * Runs on a library thread.
+ *
  * See `mln_http_header_transform` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
@@ -11488,7 +13051,9 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  *
  * A log callback, for `maplibre_native_ffi_set_log_callback()`.
  *
- * Runs on the thread-default main context of the thread that started the call.
+ * Runs on the thread that logged the message, or on a background thread for the
+ * severities that `maplibre_native_ffi_set_log_async_severity_mask()` selects.
+ * The callback can't call the library.
  *
  * See `mln_log_handler` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -11538,7 +13103,9 @@ void maplibre_native_ffi_log_handler_set_platform_severities(
  *
  * Receives a log message.
  *
- * Runs on the thread-default main context of the thread that started the call.
+ * Runs on the thread that logged the message, or on a background thread for the
+ * severities that `maplibre_native_ffi_set_log_async_severity_mask()` selects.
+ * The callback can't call the library.
  *
  * See `mln_log_callback` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -14757,7 +16324,8 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  *
  * A callback that tells the caller when work is ready.
  *
- * Runs on the thread-default main context of the thread that started the call.
+ * Can run on any thread, including the caller's own thread during a library
+ * call. Return quickly and don't block.
  *
  * See `mln_wake` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).
@@ -14840,11 +16408,11 @@ maplibre_native_ffi_render_session_attach_options_new(void);
  *   window, a DirectComposition visual, or an exported ring.
  * - `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD` for a XAML
  *   `SwapChainPanel`, on the panel's UI thread.
- * - Either one for a web canvas. In a browser both run on the thread that
- *   loaded the library: `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CORE_WORKER` in the
- *   library's own tasks, and
- *   `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD` when you service
- *   the session.
+ * - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a
+ *   browser both run on the thread that loaded the library:
+ *   `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CORE_WORKER` in the library's own tasks,
+ *   and `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD` when you
+ *   service the session.
  * - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
  *   borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
  *   drive these on `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CORE_WORKER` only, and
@@ -16079,6 +17647,194 @@ void maplibre_native_ffi_web_canvas_target_set_format(
   MaplibreNativeFfiWebCanvasTarget* self, const char* value
 );
 
+GType maplibre_native_ffi_web_gl_borrowed_texture_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GL_BORROWED_TEXTURE \
+  (maplibre_native_ffi_web_gl_borrowed_texture_get_type())
+
+/**
+ * maplibre_native_ffi_web_gl_borrowed_texture_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiWebGlBorrowedTexture*
+maplibre_native_ffi_web_gl_borrowed_texture_copy(
+  const MaplibreNativeFfiWebGlBorrowedTexture* self
+);
+
+/**
+ * maplibre_native_ffi_web_gl_borrowed_texture_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_web_gl_borrowed_texture_free(
+  MaplibreNativeFfiWebGlBorrowedTexture* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiWebGlBorrowedTexture,
+  maplibre_native_ffi_web_gl_borrowed_texture_free
+)
+
+/**
+ * MaplibreNativeFfiWebGlBorrowedTexturesTarget:
+ *
+ * A ring of your WebGL2 textures to render into, on an OpenGL device that
+ * `maplibre_native_ffi_gpu_device_wrap_open_gl()` made from your
+ * `WebGL2RenderingContext`.
+ *
+ * `physical_width` and `physical_height` give the textures' size in pixels,
+ * which is usually `logical_size` times the map's scale factor. Each texture
+ * must be a `GL_TEXTURE_2D` texture of your context with `RGBA8` storage of
+ * that size. The ring holds up to `MAPLIBRE_NATIVE_FFI_TEXTURE_RING_MAX_DEPTH`
+ * distinct textures.
+ *
+ * Give the ring `depth_textures` to draw into each frame depth-tested against
+ * the map, as `MaplibreNativeFfiFrameProjection` says: one for each of
+ * `textures`, at the same index, or none. Each frame clears the one at its
+ * slot, and renders the map's depth and stencil into it. They must be distinct
+ * `GL_TEXTURE_2D` textures of your context, with storage of the size of
+ * `textures` in a format of
+ * `MaplibreNativeFfiGpuDeviceCapabilities.depth_stencil_formats`.
+ *
+ * See `mln_web_gl_borrowed_textures_target` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiWebGlBorrowedTexturesTarget` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiWebGlBorrowedTexturesTarget*
+maplibre_native_ffi_web_gl_borrowed_textures_target_new(void);
+
+/**
+ * MaplibreNativeFfiWebGlBorrowedTexturesTarget:logical-size: (setter set_logical_size) (getter get_logical_size)
+ *
+ * The `logical_size` member.
+ */
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_get_logical_size: (get-property logical-size)
+ *
+ * Gets `MaplibreNativeFfiWebGlBorrowedTexturesTarget:logical-size`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiLogicalSize*
+maplibre_native_ffi_web_gl_borrowed_textures_target_get_logical_size(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* self
+);
+
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_set_logical_size: (set-property logical-size)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiWebGlBorrowedTexturesTarget:logical-size`.
+ */
+void maplibre_native_ffi_web_gl_borrowed_textures_target_set_logical_size(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* self,
+  const MaplibreNativeFfiLogicalSize* value
+);
+
+/**
+ * MaplibreNativeFfiWebGlBorrowedTexturesTarget:physical-width: (setter set_physical_width) (getter get_physical_width)
+ *
+ * The `physical_width` member.
+ */
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_get_physical_width: (get-property physical-width)
+ *
+ * Gets `MaplibreNativeFfiWebGlBorrowedTexturesTarget:physical-width`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_web_gl_borrowed_textures_target_get_physical_width(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* self
+);
+
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_set_physical_width: (set-property physical-width)
+ *
+ * Sets `MaplibreNativeFfiWebGlBorrowedTexturesTarget:physical-width`.
+ */
+void maplibre_native_ffi_web_gl_borrowed_textures_target_set_physical_width(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiWebGlBorrowedTexturesTarget:physical-height: (setter set_physical_height) (getter get_physical_height)
+ *
+ * The `physical_height` member.
+ */
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_get_physical_height: (get-property physical-height)
+ *
+ * Gets `MaplibreNativeFfiWebGlBorrowedTexturesTarget:physical-height`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_web_gl_borrowed_textures_target_get_physical_height(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* self
+);
+
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_set_physical_height: (set-property physical-height)
+ *
+ * Sets `MaplibreNativeFfiWebGlBorrowedTexturesTarget:physical-height`.
+ */
+void maplibre_native_ffi_web_gl_borrowed_textures_target_set_physical_height(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* self, guint32 value
+);
+
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_get_textures:
+ *
+ * Gets the value that `maplibre_native_ffi_web_gl_borrowed_textures_target_set_textures` sets.
+ *
+ * Returns: (transfer none) (element-type MaplibreNativeFfiWebGlBorrowedTexture): the items
+ */
+GPtrArray* maplibre_native_ffi_web_gl_borrowed_textures_target_get_textures(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* self
+);
+
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_set_textures:
+ * @value: (array length=value_count): the items
+ *
+ * The `textures` member.
+ */
+void maplibre_native_ffi_web_gl_borrowed_textures_target_set_textures(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* self,
+  const MaplibreNativeFfiWebGlBorrowedTexture* value, gsize value_count
+);
+
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_get_depth_textures:
+ *
+ * Gets the value that `maplibre_native_ffi_web_gl_borrowed_textures_target_set_depth_textures` sets.
+ *
+ * Returns: (transfer none) (element-type MaplibreNativeFfiWebGlBorrowedTexture): the items
+ */
+GPtrArray*
+maplibre_native_ffi_web_gl_borrowed_textures_target_get_depth_textures(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* self
+);
+
+/**
+ * maplibre_native_ffi_web_gl_borrowed_textures_target_set_depth_textures:
+ * @value: (array length=value_count): the items
+ *
+ * The `depth_textures` member.
+ */
+void maplibre_native_ffi_web_gl_borrowed_textures_target_set_depth_textures(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* self,
+  const MaplibreNativeFfiWebGlBorrowedTexture* value, gsize value_count
+);
+
 /**
  * MaplibreNativeFfiRenderTarget:
  *
@@ -16731,6 +18487,42 @@ gboolean maplibre_native_ffi_render_target_is_d3d12_composition(
  */
 MaplibreNativeFfiD3d12CompositionTarget*
 maplibre_native_ffi_render_target_get_d3d12_composition(
+  const MaplibreNativeFfiRenderTarget* self
+);
+
+/**
+ * maplibre_native_ffi_render_target_new_web_gl_borrowed_textures: (constructor)
+ * @value: the value
+ *
+ * The `web_gl_borrowed_textures` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiRenderTarget*
+maplibre_native_ffi_render_target_new_web_gl_borrowed_textures(
+  MaplibreNativeFfiWebGlBorrowedTexturesTarget* value
+);
+
+/**
+ * maplibre_native_ffi_render_target_is_web_gl_borrowed_textures:
+ *
+ * Whether the value holds `maplibre_native_ffi_render_target_get_web_gl_borrowed_textures`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_render_target_is_web_gl_borrowed_textures(
+  const MaplibreNativeFfiRenderTarget* self
+);
+
+/**
+ * maplibre_native_ffi_render_target_get_web_gl_borrowed_textures:
+ *
+ * The `web_gl_borrowed_textures` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiWebGlBorrowedTexturesTarget*
+maplibre_native_ffi_render_target_get_web_gl_borrowed_textures(
   const MaplibreNativeFfiRenderTarget* self
 );
 
@@ -21106,6 +22898,47 @@ maplibre_native_ffi_style_transition_options_has_enable_placement_transitions(
  */
 void maplibre_native_ffi_style_transition_options_set_enable_placement_transitions(
   MaplibreNativeFfiStyleTransitionOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiStyleTransitionOptions:easing: (setter set_easing) (getter get_easing)
+ *
+ * The share of the change that a transition shows over the share of its
+ * duration. Without it, transitions ease in and out with (0.65, 0, 0.35, 1). A
+ * style can't set it, so loading a style clears it.
+ */
+/**
+ * maplibre_native_ffi_style_transition_options_get_easing: (get-property easing)
+ *
+ * Gets `MaplibreNativeFfiStyleTransitionOptions:easing`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiUnitBezier*
+maplibre_native_ffi_style_transition_options_get_easing(
+  MaplibreNativeFfiStyleTransitionOptions* self
+);
+
+/**
+ * maplibre_native_ffi_style_transition_options_has_easing:
+ *
+ * Whether `MaplibreNativeFfiStyleTransitionOptions:easing` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_style_transition_options_has_easing(
+  MaplibreNativeFfiStyleTransitionOptions* self
+);
+
+/**
+ * maplibre_native_ffi_style_transition_options_set_easing: (set-property easing)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiStyleTransitionOptions:easing`.
+ */
+void maplibre_native_ffi_style_transition_options_set_easing(
+  MaplibreNativeFfiStyleTransitionOptions* self,
+  const MaplibreNativeFfiUnitBezier* value
 );
 
 GType maplibre_native_ffi_texture_image_info_get_type(void) G_GNUC_CONST;

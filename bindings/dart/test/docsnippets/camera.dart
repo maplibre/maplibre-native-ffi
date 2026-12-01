@@ -29,6 +29,9 @@ void pointerDown(
         id: id,
         kind: PointerKind.touch,
         position: position,
+        flags:
+            GesturePointerFlag.allowPinch |
+            GesturePointerFlag.allowTapDrag,
       ),
     ),
     timeMs,

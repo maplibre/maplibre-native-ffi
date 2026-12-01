@@ -340,6 +340,30 @@ func (value FrameDemandFlag) String() string {
 	return bindingFlagString(uint64(value), []bindingFlag{{1, "FrameDemandFlagForce"}, {4, "FrameDemandFlagWaitForUpdate"}})
 }
 
+// GestureAnchor corresponds to mln_gesture_anchor. The point that a gesture's
+// zoom or rotation holds in place.
+//
+// See mln_gesture_anchor in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureAnchor uint32
+
+const (
+	// The gesture's focal point: pointer position, pinch midpoint, or press.
+	GestureAnchorFocalPoint GestureAnchor = GestureAnchor(C.MLN_GESTURE_ANCHOR_FOCAL_POINT)
+	// The camera's center, which the viewport's padding offsets.
+	GestureAnchorCameraCenter GestureAnchor = GestureAnchor(C.MLN_GESTURE_ANCHOR_CAMERA_CENTER)
+)
+
+func (value GestureAnchor) String() string {
+	switch value {
+	case 0:
+		return "GestureAnchorFocalPoint"
+	case 1:
+		return "GestureAnchorCameraCenter"
+	}
+	return fmt.Sprintf("GestureAnchor(%d)", value)
+}
+
 // GestureAxis corresponds to mln_gesture_axis. The part of the camera that a
 // notch is on.
 //
@@ -365,10 +389,43 @@ func (value GestureAxis) String() string {
 	return fmt.Sprintf("GestureAxis(%d)", value)
 }
 
-// GestureMode corresponds to mln_gesture_mode. What a one-pointer drag or a
-// double tap does instead of its default, from the pointer's held buttons or
-// from held keys. A drag reads its modes when it starts and keeps them until it
-// ends, and a double tap when it lifts; rotating wins over a box zoom.
+// GestureDragAction corresponds to mln_gesture_drag_action. What a
+// single-pointer drag does once the pointer crosses its slop.
+//
+// See mln_gesture_drag_action in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureDragAction uint32
+
+const (
+	// Pans the map, unless held modes override it.
+	GestureDragActionPan GestureDragAction = GestureDragAction(C.MLN_GESTURE_DRAG_PAN)
+	// Never starts a single-pointer drag; taps, long presses, and any gestures
+	// opted into via GesturePointerFlag (pinch, double-tap drag) still run.
+	GestureDragActionNone GestureDragAction = GestureDragAction(C.MLN_GESTURE_DRAG_NONE)
+	// Sideways turns the map and up and down tilts it.
+	GestureDragActionRotate GestureDragAction = GestureDragAction(C.MLN_GESTURE_DRAG_ROTATE)
+	// Draws a box that the map zooms to when the pointer lifts.
+	GestureDragActionBoxZoom GestureDragAction = GestureDragAction(C.MLN_GESTURE_DRAG_BOX_ZOOM)
+)
+
+func (value GestureDragAction) String() string {
+	switch value {
+	case 0:
+		return "GestureDragActionPan"
+	case 1:
+		return "GestureDragActionNone"
+	case 2:
+		return "GestureDragActionRotate"
+	case 3:
+		return "GestureDragActionBoxZoom"
+	}
+	return fmt.Sprintf("GestureDragAction(%d)", value)
+}
+
+// GestureMode corresponds to mln_gesture_mode. What held keys select for
+// GestureDragActionPan drags and double taps (GestureInputModesVariant). A drag
+// reads the modes when it crosses slop and keeps them until it ends, and a
+// double tap when it lifts; rotating wins over a box zoom.
 //
 // See mln_gesture_mode in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
@@ -419,28 +476,27 @@ func (value GestureNextTick) String() string {
 	return fmt.Sprintf("GestureNextTick(%d)", value)
 }
 
-// GestureTapDragAnchor corresponds to mln_gesture_tap_drag_anchor. The point
-// that a touch's double-tap drag zooms around.
+// GesturePointerFlag corresponds to mln_gesture_pointer_flag. Per-pointer
+// gesture capabilities on GestureInputPointerDownVariant.
 //
-// See mln_gesture_tap_drag_anchor in the C API reference:
+// See mln_gesture_pointer_flag in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GestureTapDragAnchor uint32
+type GesturePointerFlag uint32
 
 const (
-	// The camera's center, which the viewport's padding offsets.
-	GestureTapDragAnchorCenter GestureTapDragAnchor = GestureTapDragAnchor(C.MLN_GESTURE_TAP_DRAG_ANCHOR_CENTER)
-	// Where the second tap pressed.
-	GestureTapDragAnchorPress GestureTapDragAnchor = GestureTapDragAnchor(C.MLN_GESTURE_TAP_DRAG_ANCHOR_PRESS)
+	// May join a two-pointer pinch, twist, or tilt (independent of drag_action).
+	GesturePointerFlagAllowPinch GesturePointerFlag = GesturePointerFlag(C.MLN_GESTURE_POINTER_ALLOW_PINCH)
+	// May start a double-tap drag (quick zoom) when pressed right after a tap
+	// (takes precedence over drag_action, including GestureDragActionNone).
+	GesturePointerFlagAllowTapDrag GesturePointerFlag = GesturePointerFlag(C.MLN_GESTURE_POINTER_ALLOW_TAP_DRAG)
+	// A double tap by this pointer zooms out instead of in.
+	GesturePointerFlagZoomOut GesturePointerFlag = GesturePointerFlag(C.MLN_GESTURE_POINTER_ZOOM_OUT)
 )
 
-func (value GestureTapDragAnchor) String() string {
-	switch value {
-	case 0:
-		return "GestureTapDragAnchorCenter"
-	case 1:
-		return "GestureTapDragAnchorPress"
-	}
-	return fmt.Sprintf("GestureTapDragAnchor(%d)", value)
+func (value GesturePointerFlag) Has(flags GesturePointerFlag) bool { return value&flags == flags }
+
+func (value GesturePointerFlag) String() string {
+	return bindingFlagString(uint64(value), []bindingFlag{{1, "GesturePointerFlagAllowPinch"}, {2, "GesturePointerFlagAllowTapDrag"}, {4, "GesturePointerFlagZoomOut"}})
 }
 
 // GPUExportKind corresponds to mln_gpu_export_kind. A way to share a texture's
@@ -905,7 +961,7 @@ type PointerKind uint32
 
 const (
 	PointerKindMouse PointerKind = PointerKind(C.MLN_POINTER_KIND_MOUSE)
-	// Two touches pinch, twist, and tilt, and a held second tap zooms.
+	// Touches use touch_slop and may track multiple simultaneous pointers.
 	PointerKindTouch PointerKind = PointerKind(C.MLN_POINTER_KIND_TOUCH)
 	PointerKindPen   PointerKind = PointerKind(C.MLN_POINTER_KIND_PEN)
 )
@@ -1196,12 +1252,13 @@ const (
 	RenderTargetKindFlagWebCanvas              RenderTargetKindFlag = RenderTargetKindFlag(C.MLN_RENDER_TARGET_KIND_FLAG_WEB_CANVAS)
 	RenderTargetKindFlagD3d12BorrowedTextures  RenderTargetKindFlag = RenderTargetKindFlag(C.MLN_RENDER_TARGET_KIND_FLAG_D3D12_BORROWED_TEXTURES)
 	RenderTargetKindFlagD3d12Composition       RenderTargetKindFlag = RenderTargetKindFlag(C.MLN_RENDER_TARGET_KIND_FLAG_D3D12_COMPOSITION)
+	RenderTargetKindFlagWebGLBorrowedTextures  RenderTargetKindFlag = RenderTargetKindFlag(C.MLN_RENDER_TARGET_KIND_FLAG_WEB_GL_BORROWED_TEXTURES)
 )
 
 func (value RenderTargetKindFlag) Has(flags RenderTargetKindFlag) bool { return value&flags == flags }
 
 func (value RenderTargetKindFlag) String() string {
-	return bindingFlagString(uint64(value), []bindingFlag{{1, "RenderTargetKindFlagOffscreen"}, {2, "RenderTargetKindFlagMetalLayer"}, {4, "RenderTargetKindFlagWin32Window"}, {8, "RenderTargetKindFlagXlibWindow"}, {16, "RenderTargetKindFlagWaylandSurface"}, {32, "RenderTargetKindFlagAndroidWindow"}, {64, "RenderTargetKindFlagOhosWindow"}, {512, "RenderTargetKindFlagVulkanSurface"}, {1024, "RenderTargetKindFlagOpenGLSurface"}, {2048, "RenderTargetKindFlagMetalBorrowedTextures"}, {4096, "RenderTargetKindFlagVulkanBorrowedTextures"}, {8192, "RenderTargetKindFlagOpenGLBorrowedTextures"}, {16384, "RenderTargetKindFlagWebGPUBorrowedTextures"}, {32768, "RenderTargetKindFlagExportedRing"}, {65536, "RenderTargetKindFlagWebCanvas"}, {131072, "RenderTargetKindFlagD3d12BorrowedTextures"}, {262144, "RenderTargetKindFlagD3d12Composition"}})
+	return bindingFlagString(uint64(value), []bindingFlag{{1, "RenderTargetKindFlagOffscreen"}, {2, "RenderTargetKindFlagMetalLayer"}, {4, "RenderTargetKindFlagWin32Window"}, {8, "RenderTargetKindFlagXlibWindow"}, {16, "RenderTargetKindFlagWaylandSurface"}, {32, "RenderTargetKindFlagAndroidWindow"}, {64, "RenderTargetKindFlagOhosWindow"}, {512, "RenderTargetKindFlagVulkanSurface"}, {1024, "RenderTargetKindFlagOpenGLSurface"}, {2048, "RenderTargetKindFlagMetalBorrowedTextures"}, {4096, "RenderTargetKindFlagVulkanBorrowedTextures"}, {8192, "RenderTargetKindFlagOpenGLBorrowedTextures"}, {16384, "RenderTargetKindFlagWebGPUBorrowedTextures"}, {32768, "RenderTargetKindFlagExportedRing"}, {65536, "RenderTargetKindFlagWebCanvas"}, {131072, "RenderTargetKindFlagD3d12BorrowedTextures"}, {262144, "RenderTargetKindFlagD3d12Composition"}, {524288, "RenderTargetKindFlagWebGLBorrowedTextures"}})
 }
 
 // ResourceErrorReason corresponds to mln_resource_error_reason. Why a resource
@@ -2220,6 +2277,13 @@ func (GestureEventLongPressVariant) bindingTag() uint32 {
 }
 func (GestureEventLongPressVariant) isGestureEvent() {}
 
+type GestureEventSingleTapVariant struct{ Value GestureTap }
+
+func (GestureEventSingleTapVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GESTURE_EVENT_SINGLE_TAP)
+}
+func (GestureEventSingleTapVariant) isGestureEvent() {}
+
 // GestureInput corresponds to mln_gesture_input. One input, in logical pixels
 // from the map's top-left corner.
 //
@@ -2487,6 +2551,13 @@ func (RenderTargetD3d12CompositionVariant) bindingTag() uint32 {
 	return uint32(C.MLN_RENDER_TARGET_KIND_D3D12_COMPOSITION)
 }
 func (RenderTargetD3d12CompositionVariant) isRenderTarget() {}
+
+type RenderTargetWebGLBorrowedTexturesVariant struct{ Value WebGLBorrowedTexturesTarget }
+
+func (RenderTargetWebGLBorrowedTexturesVariant) bindingTag() uint32 {
+	return uint32(C.MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES)
+}
+func (RenderTargetWebGLBorrowedTexturesVariant) isRenderTarget() {}
 
 // RenderedQueryGeometry corresponds to mln_rendered_query_geometry. The screen
 // area that a rendered feature query covers.
@@ -4104,6 +4175,27 @@ func nativeGeoJSONSourceOptions(input GeoJSONSourceOptions, arena *bindingArena)
 	return raw
 }
 
+// GestureAxes corresponds to mln_gesture_axes. Camera-level rules for each part
+// of the camera.
+//
+// See mln_gesture_axes in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureAxes struct {
+	Pan     GesturePanOptions
+	Zoom    GestureAxisOptions
+	Bearing GestureAxisOptions
+	Pitch   GestureAxisOptions
+}
+
+func nativeGestureAxes(input GestureAxes, arena *bindingArena) C.mln_gesture_axes {
+	raw := C.mln_gesture_axes{}
+	raw.pan = nativeGesturePanOptions(input.Pan, arena)
+	raw.zoom = nativeGestureAxisOptions(input.Zoom, arena)
+	raw.bearing = nativeGestureAxisOptions(input.Bearing, arena)
+	raw.pitch = nativeGestureAxisOptions(input.Pitch, arena)
+	return raw
+}
+
 // GestureAxisOptions corresponds to mln_gesture_axis_options. How gestures move
 // the zoom, the bearing, or the pitch.
 //
@@ -4146,12 +4238,60 @@ func nativeGestureAxisOptions(input GestureAxisOptions, arena *bindingArena) C.m
 	return raw
 }
 
+// GestureBehaviorOptions corresponds to mln_gesture_behavior_options.
+// Per-gesture recognition and mapping rules.
+//
+// See mln_gesture_behavior_options in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureBehaviorOptions struct {
+	Drag         GestureDragOptions
+	Pinch        GesturePinchOptions
+	TapDrag      GestureTapDragOptions
+	DoubleTap    GestureTapZoomOptions
+	TwoFingerTap GestureTapZoomOptions
+	BoxZoom      GestureBoxZoomOptions
+	Deltas       GestureDeltaOptions
+}
+
+func nativeGestureBehaviorOptions(input GestureBehaviorOptions, arena *bindingArena) C.mln_gesture_behavior_options {
+	raw := C.mln_gesture_behavior_options{}
+	raw.drag = nativeGestureDragOptions(input.Drag, arena)
+	raw.pinch = nativeGesturePinchOptions(input.Pinch, arena)
+	raw.tap_drag = nativeGestureTapDragOptions(input.TapDrag, arena)
+	raw.double_tap = nativeGestureTapZoomOptions(input.DoubleTap, arena)
+	raw.two_finger_tap = nativeGestureTapZoomOptions(input.TwoFingerTap, arena)
+	raw.box_zoom = nativeGestureBoxZoomOptions(input.BoxZoom, arena)
+	raw.deltas = nativeGestureDeltaOptions(input.Deltas, arena)
+	return raw
+}
+
+// GestureBoxZoomOptions corresponds to mln_gesture_box_zoom_options. How a
+// box-zoom drag zooms the camera.
+//
+// See mln_gesture_box_zoom_options in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureBoxZoomOptions struct {
+	// Whether box-zoom drags draw a box and zoom to it on release.
+	Enabled *bool
+	// Ease duration in milliseconds; zero jumps immediately. Not negative.
+	DurationMs *float64
+}
+
+func nativeGestureBoxZoomOptions(input GestureBoxZoomOptions, arena *bindingArena) C.mln_gesture_box_zoom_options {
+	raw := C.mln_gesture_box_zoom_options{}
+	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED, &raw.enabled, input.Enabled, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS, &raw.duration_ms, input.DurationMs, arena, bindingNumber[float64, C.double])
+	return raw
+}
+
 // GestureDelta corresponds to mln_gesture_delta. Camera movement from anything
 // but a pointer, such as a wheel, a trackpad scroll, a dial, a crown, keys,
 // buttons, or a pinch or a pan that the platform recognized, which the host
-// converts into camera units. Zooms and turns hold position in place. A
-// platform pinch that scales by s and turns its fingers r degrees clockwise is
-// a zoom of log2(s) and a bearing of -r around its center.
+// converts into camera units. Zooms and turns hold anchor in place when
+// has_anchor is true, or the padded camera center when false. A platform pinch
+// that scales by s and turns its fingers r degrees clockwise is a zoom of
+// log2(s) and a bearing of -r around its center.
 //
 // A continuous delta, such as a trackpad scroll or a platform pinch, applies at
 // once. A discrete one, such as a wheel detent or a key press, eases, and a
@@ -4164,8 +4304,11 @@ func nativeGestureAxisOptions(input GestureAxisOptions, arena *bindingArena) C.m
 // See mln_gesture_delta in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GestureDelta struct {
-	Position ScreenPoint
-	Discrete bool
+	// Whether anchor holds a screen point; false anchors at the padded camera
+	// center.
+	HasAnchor bool
+	Anchor    ScreenPoint
+	Discrete  bool
 	// How far the map's content moves on the screen, in logical pixels.
 	Pan ScreenPoint
 	// Zoom levels to add.
@@ -4178,7 +4321,8 @@ type GestureDelta struct {
 
 func nativeGestureDelta(input GestureDelta, arena *bindingArena) C.mln_gesture_delta {
 	raw := C.mln_gesture_delta{}
-	raw.position = nativeScreenPoint(input.Position, arena)
+	raw.has_anchor = C.bool(input.HasAnchor)
+	raw.anchor = nativeScreenPoint(input.Anchor, arena)
 	raw.discrete = C.bool(input.Discrete)
 	raw.pan = nativeScreenPoint(input.Pan, arena)
 	raw.zoom = C.double(input.Zoom)
@@ -4210,6 +4354,60 @@ func nativeGestureDeltaEnd(input GestureDeltaEnd, arena *bindingArena) C.mln_ges
 	return raw
 }
 
+// GestureDeltaOptions corresponds to mln_gesture_delta_options. How discrete
+// and continuous deltas ease and idle.
+//
+// See mln_gesture_delta_options in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureDeltaOptions struct {
+	// Ease duration for discrete deltas in milliseconds; zero applies the full
+	// delta immediately within the zoom range without stepping across frames.
+	StepDurationMs *float64
+	// Maximum zoom levels applied in one step for continuous deltas and eased
+	// discrete steps; not applied to immediate discrete deltas when
+	// step_duration_ms is zero. Finite and at least 1e-6.
+	MaxStepZoom *float64
+	// Milliseconds after the last delta input and ease before the delta gesture
+	// ends. Not negative.
+	IdleMs *float64
+}
+
+func nativeGestureDeltaOptions(input GestureDeltaOptions, arena *bindingArena) C.mln_gesture_delta_options {
+	raw := C.mln_gesture_delta_options{}
+	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS, &raw.step_duration_ms, input.StepDurationMs, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM, &raw.max_step_zoom, input.MaxStepZoom, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_DELTA_OPTION_IDLE_MS, &raw.idle_ms, input.IdleMs, arena, bindingNumber[float64, C.double])
+	return raw
+}
+
+// GestureDragOptions corresponds to mln_gesture_drag_options. How
+// single-pointer drags move the camera.
+//
+// See mln_gesture_drag_options in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureDragOptions struct {
+	// Whether single-pointer pan drags pan the map.
+	Pan *bool
+	// Degrees of bearing per logical pixel of rightward rotate drag. Finite.
+	RotateBearingPerPx *float64
+	// Degrees of pitch per logical pixel of downward rotate drag; negative tilts up
+	// as the pointer drags up. Finite.
+	RotatePitchPerPx *float64
+	// Point held fixed while a rotate drag turns or tilts the map.
+	RotateAnchor *GestureAnchor
+}
+
+func nativeGestureDragOptions(input GestureDragOptions, arena *bindingArena) C.mln_gesture_drag_options {
+	raw := C.mln_gesture_drag_options{}
+	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_GESTURE_DRAG_OPTION_PAN, &raw.pan, input.Pan, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX, &raw.rotate_bearing_per_px, input.RotateBearingPerPx, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX, &raw.rotate_pitch_per_px, input.RotatePitchPerPx, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR, &raw.rotate_anchor, input.RotateAnchor, arena, bindingNumber[GestureAnchor, C.mln_gesture_anchor])
+	return raw
+}
+
 func copyGestureEvent(raw C.mln_gesture_event) GestureEvent {
 	switch raw._type {
 	case C.MLN_GESTURE_EVENT_TAP:
@@ -4222,18 +4420,24 @@ func copyGestureEvent(raw C.mln_gesture_event) GestureEvent {
 		return GestureEventNotchVariant{Value: copyGestureNotchEvent(bindingUnionLoad[C.mln_gesture_notch_event](raw.data[:]))}
 	case C.MLN_GESTURE_EVENT_LONG_PRESS:
 		return GestureEventLongPressVariant{Value: copyGestureTap(bindingUnionLoad[C.mln_gesture_tap](raw.data[:]))}
+	case C.MLN_GESTURE_EVENT_SINGLE_TAP:
+		return GestureEventSingleTapVariant{Value: copyGestureTap(bindingUnionLoad[C.mln_gesture_tap](raw.data[:]))}
 	}
 	return UnknownVariant{Tag: uint32(raw._type)}
 }
 
 // GestureFling corresponds to mln_gesture_fling. The speeds of a release that
 // the platform measured, per second in GestureDelta's units. Zooms and turns
-// hold position in place.
+// hold anchor in place when has_anchor is true, or the padded camera center
+// when false.
 //
 // See mln_gesture_fling in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GestureFling struct {
-	Position ScreenPoint
+	// Whether anchor holds a screen point; false anchors at the padded camera
+	// center.
+	HasAnchor bool
+	Anchor    ScreenPoint
 	// Logical pixels per second that the map's content moves on the screen.
 	Pan ScreenPoint
 	// Zoom levels per second.
@@ -4246,7 +4450,8 @@ type GestureFling struct {
 
 func nativeGestureFling(input GestureFling, arena *bindingArena) C.mln_gesture_fling {
 	raw := C.mln_gesture_fling{}
-	raw.position = nativeScreenPoint(input.Position, arena)
+	raw.has_anchor = C.bool(input.HasAnchor)
+	raw.anchor = nativeScreenPoint(input.Anchor, arena)
 	raw.pan = nativeScreenPoint(input.Pan, arena)
 	raw.zoom = C.double(input.Zoom)
 	raw.bearing = C.double(input.Bearing)
@@ -4280,6 +4485,47 @@ func nativeGestureInput(input GestureInput, arena *bindingArena) C.mln_gesture_i
 	default:
 		arena.fail("unknown input union variant")
 	}
+	return raw
+}
+
+// GestureMetrics corresponds to mln_gesture_metrics. Platform and accessibility
+// metrics: slops, timeouts, and multi-touch recognition thresholds. Distances
+// are in logical pixels and times in milliseconds.
+//
+// See mln_gesture_metrics in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureMetrics struct {
+	// How far a touch press may move before a drag starts. Not negative.
+	TouchSlop *float64
+	// How far a mouse or pen press may move before a drag starts. Not negative.
+	PointerSlop *float64
+	// Maximum distance between taps of a double tap or travel of a two-finger tap.
+	DoubleTapSlop *float64
+	// Maximum time between the two taps of a double tap or fingers of a two-finger
+	// tap.
+	DoubleTapIntervalMs *float64
+	// How long a press stays still to become a long press. Positive.
+	LongPressMs *float64
+	// Zoom levels a pinch spreads or closes before zooming starts. Not negative.
+	PinchZoomThreshold *float64
+	// Arc pixels a twist travels before rotating starts. Not negative.
+	PinchRotateThreshold *float64
+	// Pixels both fingers move before two-finger pitch vs pinch is decided. Not
+	// negative.
+	PinchPitchSlop *float64
+}
+
+func nativeGestureMetrics(input GestureMetrics, arena *bindingArena) C.mln_gesture_metrics {
+	raw := C.mln_gesture_metrics{}
+	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_GESTURE_METRIC_TOUCH_SLOP, &raw.touch_slop, input.TouchSlop, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_METRIC_POINTER_SLOP, &raw.pointer_slop, input.PointerSlop, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP, &raw.double_tap_slop, input.DoubleTapSlop, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS, &raw.double_tap_interval_ms, input.DoubleTapIntervalMs, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_METRIC_LONG_PRESS_MS, &raw.long_press_ms, input.LongPressMs, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD, &raw.pinch_zoom_threshold, input.PinchZoomThreshold, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD, &raw.pinch_rotate_threshold, input.PinchRotateThreshold, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_METRIC_PINCH_PITCH_SLOP, &raw.pinch_pitch_slop, input.PinchPitchSlop, arena, bindingNumber[float64, C.double])
 	return raw
 }
 
@@ -4329,10 +4575,11 @@ func copyGestureNotchEvent(raw C.mln_gesture_notch_event) GestureNotchEvent {
 }
 
 // GestureOptions corresponds to mln_gesture_options. How a gesture recognizer
-// moves each part of the camera.
+// moves each part of the camera, interprets gestures, and applies platform
+// metrics.
 //
 // Settings whose bits aren't set keep their values. A new recognizer moves
-// every part, and glides each by friction with a half-life of 140 ms, a minimum
+// every axis and glides each by friction with a half-life of 140 ms, a minimum
 // speed of 0, and no maximum speed or distance, with these exceptions:
 //
 //   - Pan stops at 10 logical pixels per second, needs a release of at least
@@ -4344,41 +4591,32 @@ func copyGestureNotchEvent(raw C.mln_gesture_notch_event) GestureNotchEvent {
 //   - Pitch stops at 1 degree per second and needs a release of at least 5. Its
 //     snap, when on, settles flat within 7 degrees.
 //
-// Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
-// touch's double-tap drag zooms in a level every 128 logical pixels down,
-// around the camera's center.
+// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
+// right and tilt at -0.5 degrees per pixel down around the camera center, and
+// box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
+// zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
+// at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
+// level around the focal point; a double-tap drag zooms in 1/128 level per
+// logical pixel down around the camera center. Discrete deltas ease over 200 ms
+// (at most 1 level per step) and idle after 200 ms. Default metrics are 8 px
+// touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
+// interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
+// rotate threshold, and 2 px pinch pitch slop.
 //
 // See mln_gesture_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GestureOptions struct {
-	// Zoom levels that a double tap zooms in, eased; with GestureModeZoomOut it
-	// zooms out instead. 0 leaves double taps to the host. Finite.
-	DoubleTapZoom *float64
-	// Zoom levels that a two-finger tap zooms, eased; negative zooms out. 0 leaves
-	// two-finger taps to the host. Finite.
-	TwoFingerTapZoom *float64
-	Pan              GesturePanOptions
-	Zoom             GestureAxisOptions
-	Bearing          GestureAxisOptions
-	Pitch            GestureAxisOptions
-	// Zoom levels per logical pixel that a touch's double-tap drag zooms in as it
-	// moves down; negative zooms in as it moves up. Finite.
-	TapDragZoom   *float64
-	TapDragAnchor *GestureTapDragAnchor
+	Axes     GestureAxes
+	Gestures GestureBehaviorOptions
+	Metrics  GestureMetrics
 }
 
 func nativeGestureOptions(input GestureOptions, arena *bindingArena) C.mln_gesture_options {
 	raw := C.mln_gesture_options{}
 	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
-	raw.fields = 0
-	bindingMasked(&raw.fields, C.MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM, &raw.double_tap_zoom, input.DoubleTapZoom, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM, &raw.two_finger_tap_zoom, input.TwoFingerTapZoom, arena, bindingNumber[float64, C.double])
-	raw.pan = nativeGesturePanOptions(input.Pan, arena)
-	raw.zoom = nativeGestureAxisOptions(input.Zoom, arena)
-	raw.bearing = nativeGestureAxisOptions(input.Bearing, arena)
-	raw.pitch = nativeGestureAxisOptions(input.Pitch, arena)
-	bindingMasked(&raw.fields, C.MLN_GESTURE_OPTION_TAP_DRAG_ZOOM, &raw.tap_drag_zoom, input.TapDragZoom, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR, &raw.tap_drag_anchor, input.TapDragAnchor, arena, bindingNumber[GestureTapDragAnchor, C.mln_gesture_tap_drag_anchor])
+	raw.axes = nativeGestureAxes(input.Axes, arena)
+	raw.gestures = nativeGestureBehaviorOptions(input.Gestures, arena)
+	raw.metrics = nativeGestureMetrics(input.Metrics, arena)
 	return raw
 }
 
@@ -4388,7 +4626,7 @@ func nativeGestureOptions(input GestureOptions, arena *bindingArena) C.mln_gestu
 // See mln_gesture_pan_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GesturePanOptions struct {
-	// Whether drags, two fingers moving together, and deltas pan.
+	// Whether gestures pan: drags, two fingers moving together, and deltas.
 	Enabled *bool
 	// Whether a release glides on.
 	Glides   *bool
@@ -4401,6 +4639,45 @@ func nativeGesturePanOptions(input GesturePanOptions, arena *bindingArena) C.mln
 	bindingMasked(&raw.fields, C.MLN_GESTURE_PAN_OPTION_ENABLED, &raw.enabled, input.Enabled, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_GESTURE_PAN_OPTION_GLIDES, &raw.glides, input.Glides, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_GESTURE_PAN_OPTION_MOMENTUM, &raw.momentum, input.Momentum, arena, nativeMomentumDecay)
+	return raw
+}
+
+// GesturePinchOptions corresponds to mln_gesture_pinch_options. How two-pointer
+// pinch, twist, and tilt gestures move the camera.
+//
+// See mln_gesture_pinch_options in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GesturePinchOptions struct {
+	// Whether two fingers moving together pan the map.
+	Pan *bool
+	// Whether spreading or closing two fingers zooms the map.
+	Zoom *bool
+	// Whether twisting two fingers rotates the map.
+	Rotate *bool
+	// Whether dragging two fingers vertically tilts the map.
+	Pitch *bool
+	// When false, a pinch does not rotate once it starts zooming.
+	RotateDuringZoom *bool
+	// Point held fixed while a pinch zooms.
+	ZoomAnchor *GestureAnchor
+	// Point held fixed while a pinch rotates.
+	RotateAnchor *GestureAnchor
+	// Degrees of pitch per logical pixel of downward two-finger drag; negative
+	// tilts up as fingers move up. Finite.
+	PitchPerPx *float64
+}
+
+func nativeGesturePinchOptions(input GesturePinchOptions, arena *bindingArena) C.mln_gesture_pinch_options {
+	raw := C.mln_gesture_pinch_options{}
+	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_GESTURE_PINCH_OPTION_PAN, &raw.pan, input.Pan, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_PINCH_OPTION_ZOOM, &raw.zoom, input.Zoom, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_PINCH_OPTION_ROTATE, &raw.rotate, input.Rotate, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_PINCH_OPTION_PITCH, &raw.pitch, input.Pitch, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM, &raw.rotate_during_zoom, input.RotateDuringZoom, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR, &raw.zoom_anchor, input.ZoomAnchor, arena, bindingNumber[GestureAnchor, C.mln_gesture_anchor])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR, &raw.rotate_anchor, input.RotateAnchor, arena, bindingNumber[GestureAnchor, C.mln_gesture_anchor])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX, &raw.pitch_per_px, input.PitchPerPx, arena, bindingNumber[float64, C.double])
 	return raw
 }
 
@@ -4429,11 +4706,11 @@ func nativeGesturePointer(input GesturePointer, arena *bindingArena) C.mln_gestu
 // See mln_gesture_pointer_down in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GesturePointerDown struct {
-	ID       uint32
-	Kind     PointerKind
-	Position ScreenPoint
-	// The modes of the pointer's held buttons.
-	Modes GestureMode
+	ID         uint32
+	Kind       PointerKind
+	Position   ScreenPoint
+	DragAction GestureDragAction
+	Flags      GesturePointerFlag
 }
 
 func nativeGesturePointerDown(input GesturePointerDown, arena *bindingArena) C.mln_gesture_pointer_down {
@@ -4441,7 +4718,8 @@ func nativeGesturePointerDown(input GesturePointerDown, arena *bindingArena) C.m
 	raw.id = C.uint32_t(input.ID)
 	raw.kind = C.mln_pointer_kind(input.Kind)
 	raw.position = nativeScreenPoint(input.Position, arena)
-	raw.modes = C.mln_gesture_modes(input.Modes)
+	raw.drag_action = C.mln_gesture_drag_action(input.DragAction)
+	raw.flags = C.mln_gesture_pointer_flags(input.Flags)
 	return raw
 }
 
@@ -4497,6 +4775,54 @@ func copyGestureTap(raw C.mln_gesture_tap) GestureTap {
 	result.ID = uint32(raw.id)
 	result.Position = copyScreenPoint(raw.position)
 	return result
+}
+
+// GestureTapDragOptions corresponds to mln_gesture_tap_drag_options. How a
+// double-tap drag (quick zoom) zooms the camera.
+//
+// See mln_gesture_tap_drag_options in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureTapDragOptions struct {
+	// Whether a held second press after a tap zooms instead of panning.
+	Enabled *bool
+	// Zoom levels per logical pixel downward; negative zooms in as the pointer
+	// moves up. Finite.
+	ZoomPerPx *float64
+	// Point held fixed while zooming.
+	Anchor *GestureAnchor
+}
+
+func nativeGestureTapDragOptions(input GestureTapDragOptions, arena *bindingArena) C.mln_gesture_tap_drag_options {
+	raw := C.mln_gesture_tap_drag_options{}
+	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_GESTURE_TAP_DRAG_OPTION_ENABLED, &raw.enabled, input.Enabled, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX, &raw.zoom_per_px, input.ZoomPerPx, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR, &raw.anchor, input.Anchor, arena, bindingNumber[GestureAnchor, C.mln_gesture_anchor])
+	return raw
+}
+
+// GestureTapZoomOptions corresponds to mln_gesture_tap_zoom_options. How a
+// double tap or two-finger tap zooms the camera.
+//
+// See mln_gesture_tap_zoom_options in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureTapZoomOptions struct {
+	// Whether the tap zooms the camera. When false, the tap still reports its event
+	// for the host to handle.
+	Enabled *bool
+	// Zoom levels added on tap; negative zooms out. Finite.
+	ZoomLevels *float64
+	// Point held fixed while zooming.
+	Anchor *GestureAnchor
+}
+
+func nativeGestureTapZoomOptions(input GestureTapZoomOptions, arena *bindingArena) C.mln_gesture_tap_zoom_options {
+	raw := C.mln_gesture_tap_zoom_options{}
+	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED, &raw.enabled, input.Enabled, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS, &raw.zoom_levels, input.ZoomLevels, arena, bindingNumber[float64, C.double])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR, &raw.anchor, input.Anchor, arena, bindingNumber[GestureAnchor, C.mln_gesture_anchor])
+	return raw
 }
 
 // GPUDeviceCapabilities corresponds to mln_gpu_device_capabilities. What a GPU
@@ -6335,10 +6661,10 @@ type RenderSessionAttachOptions struct {
 	//     DirectComposition visual, or an exported ring.
 	//   - RenderDriverKindCallerGraphicsThread for a XAML SwapChainPanel, on the
 	//     panel's UI thread.
-	//   - Either one for a web canvas. In a browser both run on the thread that
-	//     loaded the library: RenderDriverKindCoreWorker in the library's own
-	//     tasks, and RenderDriverKindCallerGraphicsThread when you service the
-	//     session.
+	//   - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a
+	//     browser both run on the thread that loaded the library:
+	//     RenderDriverKindCoreWorker in the library's own tasks, and
+	//     RenderDriverKindCallerGraphicsThread when you service the session.
 	//   - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
 	//     borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
 	//     drive these on RenderDriverKindCoreWorker only, and fails an attach with
@@ -6495,6 +6821,8 @@ func nativeRenderTarget(input RenderTarget, arena *bindingArena) C.mln_render_ta
 		bindingUnionStore(raw.data[:], nativeD3d12BorrowedTexturesTarget(variant.Value, arena))
 	case RenderTargetD3d12CompositionVariant:
 		bindingUnionStore(raw.data[:], nativeD3d12CompositionTarget(variant.Value, arena))
+	case RenderTargetWebGLBorrowedTexturesVariant:
+		bindingUnionStore(raw.data[:], nativeWebGLBorrowedTexturesTarget(variant.Value, arena))
 	default:
 		arena.fail("unknown input union variant")
 	}
@@ -7610,6 +7938,10 @@ type StyleTransitionOptions struct {
 	DelayMs    *float64
 	// Whether symbols fade in and out as the map places them.
 	EnablePlacementTransitions *bool
+	// The share of the change that a transition shows over the share of its
+	// duration. Without it, transitions ease in and out with (0.65, 0, 0.35, 1). A
+	// style can't set it, so loading a style clears it.
+	Easing *UnitBezier
 }
 
 func copyStyleTransitionOptions(raw C.mln_style_transition_options) StyleTransitionOptions {
@@ -7617,6 +7949,7 @@ func copyStyleTransitionOptions(raw C.mln_style_transition_options) StyleTransit
 	result.DurationMs = bindingPresent(raw.fields&C.MLN_STYLE_TRANSITION_OPTION_DURATION != 0, func() float64 { return float64(raw.duration_ms) })
 	result.DelayMs = bindingPresent(raw.fields&C.MLN_STYLE_TRANSITION_OPTION_DELAY != 0, func() float64 { return float64(raw.delay_ms) })
 	result.EnablePlacementTransitions = bindingPresent(raw.fields&C.MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS != 0, func() bool { return bool(raw.enable_placement_transitions) })
+	result.Easing = bindingPresent(raw.fields&C.MLN_STYLE_TRANSITION_OPTION_EASING != 0, func() UnitBezier { return copyUnitBezier(raw.easing) })
 	return result
 }
 
@@ -7627,6 +7960,7 @@ func nativeStyleTransitionOptions(input StyleTransitionOptions, arena *bindingAr
 	bindingMasked(&raw.fields, C.MLN_STYLE_TRANSITION_OPTION_DURATION, &raw.duration_ms, input.DurationMs, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_STYLE_TRANSITION_OPTION_DELAY, &raw.delay_ms, input.DelayMs, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS, &raw.enable_placement_transitions, input.EnablePlacementTransitions, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_STYLE_TRANSITION_OPTION_EASING, &raw.easing, input.Easing, arena, nativeUnitBezier)
 	return raw
 }
 
@@ -7711,6 +8045,15 @@ type UnitBezier struct {
 	Y1 float64
 	X2 float64
 	Y2 float64
+}
+
+func copyUnitBezier(raw C.mln_unit_bezier) UnitBezier {
+	var result UnitBezier
+	result.X1 = float64(raw.x1)
+	result.Y1 = float64(raw.y1)
+	result.X2 = float64(raw.x2)
+	result.Y2 = float64(raw.y2)
+	return result
 }
 
 func nativeUnitBezier(input UnitBezier, arena *bindingArena) C.mln_unit_bezier {
@@ -8204,6 +8547,73 @@ func nativeWebCanvasTarget(input WebCanvasTarget, arena *bindingArena) C.mln_web
 	raw.logical_size = nativeLogicalSize(input.LogicalSize, arena)
 	raw.canvas = C.mln_web_object(input.Canvas)
 	raw.format = C.mln_buffer_view{data: arena.bytes([]byte(input.Format)), size: C.size_t(len(input.Format))}
+	return raw
+}
+
+// WebGLBorrowedTexture corresponds to mln_web_gl_borrowed_texture. A WebGL2
+// texture of a borrowed ring.
+//
+// See mln_web_gl_borrowed_texture in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
+type WebGLBorrowedTexture struct {
+	// Your WebGLTexture.
+	Texture uint32
+}
+
+func nativeWebGLBorrowedTexture(input WebGLBorrowedTexture, arena *bindingArena) C.mln_web_gl_borrowed_texture {
+	raw := C.mln_web_gl_borrowed_texture{}
+	raw.texture = C.mln_web_object(input.Texture)
+	return raw
+}
+
+// WebGLBorrowedTexturesTarget corresponds to
+// mln_web_gl_borrowed_textures_target. A ring of your WebGL2 textures to render
+// into, on an OpenGL device that WrapOpenGLGPUDevice() made from your
+// WebGL2RenderingContext.
+//
+// physical_width and physical_height give the textures' size in pixels, which
+// is usually logical_size times the map's scale factor. Each texture must be a
+// GL_TEXTURE_2D texture of your context with RGBA8 storage of that size. The
+// ring holds up to TextureRingMaxDepth distinct textures.
+//
+// Give the ring depth_textures to draw into each frame depth-tested against the
+// map, as FrameProjection says: one for each of textures, at the same index, or
+// none. Each frame clears the one at its slot, and renders the map's depth and
+// stencil into it. They must be distinct GL_TEXTURE_2D textures of your
+// context, with storage of the size of textures in a format of
+// GPUDeviceCapabilities.DepthStencilFormats.
+//
+// See mln_web_gl_borrowed_textures_target in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
+type WebGLBorrowedTexturesTarget struct {
+	LogicalSize    LogicalSize
+	PhysicalWidth  uint32
+	PhysicalHeight uint32
+	Textures       []WebGLBorrowedTexture
+	DepthTextures  []WebGLBorrowedTexture
+}
+
+func nativeWebGLBorrowedTexturesTarget(input WebGLBorrowedTexturesTarget, arena *bindingArena) C.mln_web_gl_borrowed_textures_target {
+	raw := C.mln_web_gl_borrowed_textures_target{}
+	raw.logical_size = nativeLogicalSize(input.LogicalSize, arena)
+	raw.physical_width = C.uint32_t(input.PhysicalWidth)
+	raw.physical_height = C.uint32_t(input.PhysicalHeight)
+	{
+		raw.textures = (*C.mln_web_gl_borrowed_texture)(arena.array(len(input.Textures), unsafe.Sizeof(*raw.textures)))
+		items := unsafe.Slice(raw.textures, len(input.Textures))
+		raw.texture_count = bindingCountLike(raw.texture_count, len(input.Textures))
+		for i, item := range input.Textures {
+			items[i] = nativeWebGLBorrowedTexture(item, arena)
+		}
+	}
+	{
+		raw.depth_textures = (*C.mln_web_gl_borrowed_texture)(arena.array(len(input.DepthTextures), unsafe.Sizeof(*raw.depth_textures)))
+		items := unsafe.Slice(raw.depth_textures, len(input.DepthTextures))
+		raw.depth_texture_count = bindingCountLike(raw.depth_texture_count, len(input.DepthTextures))
+		for i, item := range input.DepthTextures {
+			items[i] = nativeWebGLBorrowedTexture(item, arena)
+		}
+	}
 	return raw
 }
 
@@ -9248,7 +9658,7 @@ func (receiver *AcquiredFrameHandle) WithVulkanTexture(callback func(VulkanTextu
 // Release gives an acquired frame back to the session once you're done reading
 // it.
 //
-// consumerCompletion says when your GPU work on the texture, and on its depth
+// consumer_completion says when your GPU work on the texture, and on its depth
 // texture, finishes. Pass GPUSyncKindCPUComplete when that work has already
 // finished. The session waits for that point before it renders into the
 // textures again. If that wait fails, such as for an OpenGL fence outside the
@@ -9259,7 +9669,7 @@ func (receiver *AcquiredFrameHandle) WithVulkanTexture(callback func(VulkanTextu
 //
 // Errors:
 //   - StatusUnsupported when RenderSessionCapabilities.ConsumerSyncKinds lacks
-//     the kind of consumerCompletion.
+//     the kind of consumer_completion.
 func (receiver *AcquiredFrameHandle) Release(consumerCompletion GPUSync) error {
 	return bindingDo(bindingClosing(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_acquired_frame_release(C.mln_acquired_frame(raw), bindingStore(nativeGPUSync(consumerCompletion, arena), arena), diagnostic))
@@ -9279,7 +9689,7 @@ func CVersion() uint32 {
 // CameraForTile computes the camera that shows exactly one tile on a square
 // map.
 //
-// Jump a map in MapModeTile to the camera to render tile, where logicalSize is
+// Jump a map in MapModeTile to the camera to render tile, where logical_size is
 // the map's size. The camera centers the tile, zooms until the tile fills the
 // map, and looks straight down with north up and no padding. The map keeps its
 // camera within its zoom limits, so for a deep tile, raise the maximum zoom
@@ -9289,8 +9699,8 @@ func CVersion() uint32 {
 // https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when logicalSize isn't square, or is wider than 512
-//     pixels. For denser tiles, raise the map's scale factor instead.
+//   - StatusInvalidArgument when logical_size isn't square, or is wider than
+//     512 pixels. For denser tiles, raise the map's scale factor instead.
 //   - StatusInvalidArgument when tile.x or tile.y isn't less than 2 to the
 //     power tile.z, or when the tile can't fill the map at a zoom from 0 to
 //     25.5, as for tile 0/0/0 on a 256-pixel map.
@@ -9304,8 +9714,7 @@ func CameraForTile(tile CanonicalTileID, logicalSize LogicalSize) (CameraOptions
 	})
 }
 
-// GestureRecognizerCreate creates a gesture recognizer that moves map_'s
-// camera.
+// GestureRecognizerCreate creates a gesture recognizer that moves map's camera.
 //
 // Its moves go to the map as camera commands, which apply asynchronously, and
 // the map's snapshot and camera events report them as gestures. After the map
@@ -9326,7 +9735,7 @@ func (receiver *MapHandle) GestureRecognizerCreate(options *GestureOptions) (*Ge
 	})
 }
 
-// Handle handles one input at timeMs, in milliseconds on any clock that only
+// Handle handles one input at time_ms, in milliseconds on any clock that only
 // goes forward, the same for every input and frame.
 //
 // See mln_gesture_recognizer_handle in the C API reference:
@@ -9370,7 +9779,7 @@ func (receiver *GestureRecognizerHandle) SetOptions(options GestureOptions) erro
 }
 
 // Tick times long presses, steps the eases of discrete deltas, ends deltas once
-// they idle, and samples the camera for notches, at timeMs on the inputs'
+// they idle, and samples the camera for notches, at time_ms on the inputs'
 // clock. Call it when the last result's next_tick says: on the next display
 // frame, or at its time with a frame or a timer. A tick at any other time does
 // no harm.
@@ -9487,9 +9896,10 @@ func (receiver *GPUDeviceHandle) Release() error {
 // surfaces. A device that the library creates is a share group of its own.
 //
 // WebGL has no share groups: a WebGL device is your context. Its sessions
-// present to a web canvas target whose canvas is the context's own, and take
-// turns in the context. The library resets the context's state that it tracks
-// at the start of each frame, and leaves it undefined after.
+// render into a borrowed ring of your WebGLTextures in that context, or present
+// to a web canvas target whose canvas is the context's own, and take turns in
+// the context. The library resets the context's state that it tracks at the
+// start of each frame, and leaves it undefined after.
 //
 // See mln_gpu_device_wrap_open_gl in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
@@ -9642,7 +10052,7 @@ func LogicalExtentPhysicalSize(extent LogicalExtent) (width uint32, height uint3
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusAlreadyExists when the style already has a source named sourceID.
+//   - StatusAlreadyExists when the style already has a source named source_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddCustomGeometrySource(sourceID string, options CustomGeometrySourceOptions) (*Future[CommandCompletion], error) {
@@ -9654,9 +10064,9 @@ func (receiver *MapHandle) AddCustomGeometrySource(sourceID string, options Cust
 // AddCustomLayer adds a layer that draws with your own GPU commands, through
 // host.
 //
-// The layer goes below the layer named beforeLayerID, or above every layer when
-// beforeLayerID is empty. Its type is custom, and it takes the visibility,
-// minzoom, and maxzoom properties, but no paint properties.
+// The layer goes below the layer named before_layer_id, or above every layer
+// when before_layer_id is empty. Its type is custom, and it takes the
+// visibility, minzoom, and maxzoom properties, but no paint properties.
 // MapHandle.RemoveStyleLayer() removes it.
 //
 // Runs on the thread that runs the session's graphics work: a library thread,
@@ -9669,8 +10079,8 @@ func (receiver *MapHandle) AddCustomGeometrySource(sourceID string, options Cust
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named beforeLayerID.
-//   - StatusAlreadyExists when the style already has a layer named layerID.
+//   - StatusNotFound when the style has no layer named before_layer_id.
+//   - StatusAlreadyExists when the style already has a layer named layer_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddCustomLayer(layerID string, beforeLayerID string, host CustomLayerHost) (*Future[CommandCompletion], error) {
@@ -9685,7 +10095,7 @@ func (receiver *MapHandle) AddCustomLayer(layerID string, beforeLayerID string, 
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusAlreadyExists when the style already has a source named sourceID.
+//   - StatusAlreadyExists when the style already has a source named source_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddCustomVectorSource(sourceID string, options CustomVectorSourceOptions) (*Future[CommandCompletion], error) {
@@ -9709,7 +10119,7 @@ func (receiver *MapHandle) AddCustomVectorSource(sourceID string, options Custom
 //
 // Errors:
 //   - StatusInvalidArgument when an option in options is out of range.
-//   - StatusAlreadyExists when the style already has a source named sourceID.
+//   - StatusAlreadyExists when the style already has a source named source_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddGeoJSONSource(sourceID string, options *GeoJSONSourceOptions, attribution string) (*Future[CommandCompletion], error) {
@@ -9726,7 +10136,7 @@ func (receiver *MapHandle) AddGeoJSONSource(sourceID string, options *GeoJSONSou
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusAlreadyExists when the style already has a source named sourceID.
+//   - StatusAlreadyExists when the style already has a source named source_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddImageSourceImage(sourceID string, coordinates []LatLng, image PremultipliedRgba8Image) (*Future[CommandCompletion], error) {
@@ -9737,15 +10147,15 @@ func (receiver *MapHandle) AddImageSourceImage(sourceID string, coordinates []La
 
 // AddStyleLayerJSON adds a layer to the map's style.
 //
-// layerJSON is a [layer](https://maplibre.org/maplibre-style-spec/layers/)
-// object. The layer goes below the layer named beforeLayerID, or above every
-// layer when beforeLayerID is empty.
+// layer_json is a [layer](https://maplibre.org/maplibre-style-spec/layers/)
+// object. The layer goes below the layer named before_layer_id, or above every
+// layer when before_layer_id is empty.
 //
 // See mln_map_add_style_layer_json in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named beforeLayerID, or no
+//   - StatusNotFound when the style has no layer named before_layer_id, or no
 //     source with the ID that the layer uses.
 //   - StatusAlreadyExists when the style already has a layer with the new
 //     layer's ID.
@@ -9759,14 +10169,14 @@ func (receiver *MapHandle) AddStyleLayerJSON(layerJSON string, beforeLayerID str
 
 // AddStyleSourceJSON adds a source to the map's style.
 //
-// sourceJSON is a [source](https://maplibre.org/maplibre-style-spec/sources/)
+// source_json is a [source](https://maplibre.org/maplibre-style-spec/sources/)
 // object.
 //
 // See mln_map_add_style_source_json in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusAlreadyExists when the style already has a source named sourceID.
+//   - StatusAlreadyExists when the style already has a source named source_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) AddStyleSourceJSON(sourceID string, sourceJSON string) (*Future[CommandCompletion], error) {
@@ -9918,7 +10328,7 @@ func (receiver *MapHandle) CancelCameraTransitions() (*Future[CommandCompletion]
 }
 
 // CancelCameraTransitionsWithID stops the running camera animations whose
-// animation options set transitionID.
+// animation options set transition_id.
 //
 // Other animations keep running. The end handler of each stopped animation
 // reports CameraTransitionOutcomeCancelled.
@@ -10052,8 +10462,8 @@ func (receiver *MapHandle) GetGlobalState() (*Future[string], error) {
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't an image
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't an image
 //     source.
 func (receiver *MapHandle) GetImageSourceCoordinates(sourceID string) (*Future[[]LatLng], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10096,7 +10506,7 @@ func (receiver *MapHandle) Snapshot() (MapSnapshot, error) {
 
 // GetStyleImage reads an image of the map's style.
 //
-// Completes with no value when the style has no image named imageID.
+// Completes with no value when the style has no image named image_id.
 //
 // See mln_map_get_style_image in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -10108,7 +10518,7 @@ func (receiver *MapHandle) GetStyleImage(imageID string) (*Future[*StyleImageInf
 
 // GetStyleLayer reads a layer of the map's style.
 //
-// Completes with no value when the style has no layer named layerID.
+// Completes with no value when the style has no layer named layer_id.
 //
 // See mln_map_get_style_layer in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -10121,7 +10531,7 @@ func (receiver *MapHandle) GetStyleLayer(layerID string) (*Future[*StyleLayerInf
 // GetStyleLayerJSON reads a layer of the map's style as a
 // [layer](https://maplibre.org/maplibre-style-spec/layers/) object.
 //
-// Completes with no value when the style has no layer named layerID.
+// Completes with no value when the style has no layer named layer_id.
 //
 // See mln_map_get_style_layer_json in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -10134,7 +10544,7 @@ func (receiver *MapHandle) GetStyleLayerJSON(layerID string) (*Future[string], e
 // GetStyleLayerProperty reads a property of a layer in the map's style.
 //
 // The value can differ in form from the value that was set: a color set as
-// "#ff0000" reads back as ["rgba", 255, 0, 0, 1].
+// "#ff0000" reads back as "rgba(255,0,0,1)".
 //
 // Completes with no value when the layer doesn't set the property.
 //
@@ -10142,25 +10552,10 @@ func (receiver *MapHandle) GetStyleLayerJSON(layerID string) (*Future[string], e
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named layerID.
+//   - StatusNotFound when the style has no layer named layer_id.
 func (receiver *MapHandle) GetStyleLayerProperty(layerID string, propertyName string) (*Future[string], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_get_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), completion, diagnostic))
-	}, completionOrZero(completionOf(copyViewText)))
-}
-
-// GetStyleLightProperty reads a property of the light of the map's style.
-//
-// The value can differ in form from the value that was set: a color set as
-// "#ff0000" reads back as ["rgba", 255, 0, 0, 1].
-//
-// Completes with no value when the light doesn't set the property.
-//
-// See mln_map_get_style_light_property in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
-func (receiver *MapHandle) GetStyleLightProperty(propertyName string) (*Future[string], error) {
-	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_get_style_light_property(C.mln_map(raw), bindingView(propertyName, arena), completion, diagnostic))
 	}, completionOrZero(completionOf(copyViewText)))
 }
 
@@ -10168,7 +10563,7 @@ func (receiver *MapHandle) GetStyleLightProperty(propertyName string) (*Future[s
 // property](https://maplibre.org/maplibre-style-spec/root/) of the map's style.
 //
 // The value can differ in form from the value that was set: a color set as
-// "#ff0000" reads back as ["rgba", 255, 0, 0, 1].
+// "#ff0000" reads back as "rgba(255,0,0,1)".
 //
 // Completes with no value when neither the style nor the library sets the
 // property. The library can give a property a value of its own, such as a
@@ -10178,7 +10573,7 @@ func (receiver *MapHandle) GetStyleLightProperty(propertyName string) (*Future[s
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when propertyName isn't a root property, or is
+//   - StatusInvalidArgument when property_name isn't a root property, or is
 //     sources or layers.
 func (receiver *MapHandle) GetStyleRootProperty(propertyName string) (*Future[string], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10191,7 +10586,7 @@ func (receiver *MapHandle) GetStyleRootProperty(propertyName string) (*Future[st
 // A tile source with a url has an empty attribution until its TileJSON loads,
 // which raises RuntimeEventTypeMapSourceChanged.
 //
-// Completes with no value when the style has no source named sourceID.
+// Completes with no value when the style has no source named source_id.
 //
 // See mln_map_get_style_source in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -10230,8 +10625,8 @@ func (receiver *MapHandle) GetStyleURL() (*Future[string], error) {
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a custom
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a custom
 //     geometry source.
 func (receiver *MapHandle) InvalidateCustomGeometrySourceRegion(sourceID string, bounds LatLngBounds) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10246,8 +10641,8 @@ func (receiver *MapHandle) InvalidateCustomGeometrySourceRegion(sourceID string,
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a custom
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a custom
 //     geometry source.
 func (receiver *MapHandle) InvalidateCustomGeometrySourceTile(sourceID string, tileID CanonicalTileID) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10262,8 +10657,8 @@ func (receiver *MapHandle) InvalidateCustomGeometrySourceTile(sourceID string, t
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a custom
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a custom
 //     vector source.
 func (receiver *MapHandle) InvalidateCustomVectorSourceRegion(sourceID string, bounds LatLngBounds) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10278,8 +10673,8 @@ func (receiver *MapHandle) InvalidateCustomVectorSourceRegion(sourceID string, b
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a custom
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a custom
 //     vector source.
 func (receiver *MapHandle) InvalidateCustomVectorSourceTile(sourceID string, tileID CanonicalTileID) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10322,14 +10717,14 @@ func (receiver *MapHandle) ListStyleSources() (*Future[[]StyleSourceInfo], error
 }
 
 // MoveStyleLayer moves a layer of the map's style below the layer named
-// beforeLayerID, or above every layer when beforeLayerID is empty.
+// before_layer_id, or above every layer when before_layer_id is empty.
 //
 // See mln_map_move_style_layer in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named layerID or
-//     beforeLayerID.
+//   - StatusNotFound when the style has no layer named layer_id or
+//     before_layer_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) MoveStyleLayer(layerID string, beforeLayerID string) (*Future[CommandCompletion], error) {
@@ -10356,8 +10751,6 @@ func (receiver *MapHandle) MoveStyleLayer(layerID string, beforeLayerID string) 
 // Errors:
 //   - StatusInvalidState until RuntimeHandle.CreateMap() completes with
 //     StatusOk.
-//   - StatusUnsupported when the view's style projection draws a globe and the
-//     library can't project one.
 func (receiver *MapHandle) ProjectionCreate(view *MapView) (*MapProjectionHandle, error) {
 	var outProjection C.mln_map_projection
 	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
@@ -10494,10 +10887,8 @@ func (receiver *MapProjectionHandle) LatLngsForPixelsUnwrapped(points []ScreenPo
 // When the map's style projection is a registered one, such as identity, a
 // pixel can cover more meters in one direction than in another. The result is
 // then the meters that a pixel covers from left to right on the screen, at
-// latitude on the longitude of the camera's center, as MapLibre GL JS's
-// [geolocate
-// control](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
-// measures them.
+// latitude on the longitude of the camera's center, which a scale bar or an
+// accuracy circle there measures with.
 //
 // See mln_map_projection_meters_per_pixel_at_latitude in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html
@@ -10600,7 +10991,7 @@ func (receiver *MapHandle) RemoveFeatureState(selector FeatureStateSelector) (*F
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no image named imageID.
+//   - StatusNotFound when the style has no image named image_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) RemoveStyleImage(imageID string) (*Future[CommandCompletion], error) {
@@ -10615,7 +11006,7 @@ func (receiver *MapHandle) RemoveStyleImage(imageID string) (*Future[CommandComp
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named layerID.
+//   - StatusNotFound when the style has no layer named layer_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) RemoveStyleLayer(layerID string) (*Future[CommandCompletion], error) {
@@ -10630,7 +11021,7 @@ func (receiver *MapHandle) RemoveStyleLayer(layerID string) (*Future[CommandComp
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusNotFound when the style has no source named source_id.
 //   - StatusInvalidState when a layer still uses the source, or while the style
 //     isn't loaded, as MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) RemoveStyleSource(sourceID string) (*Future[CommandCompletion], error) {
@@ -10728,8 +11119,8 @@ func (receiver *MapHandle) SetBounds(options BoundOptions) (*Future[CommandCompl
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a custom
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a custom
 //     geometry source.
 func (receiver *MapHandle) SetCustomGeometrySourceTileData(sourceID string, tileID CanonicalTileID, data string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10744,8 +11135,8 @@ func (receiver *MapHandle) SetCustomGeometrySourceTileData(sourceID string, tile
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a custom
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a custom
 //     geometry source.
 func (receiver *MapHandle) SetCustomGeometrySourceTileError(sourceID string, tileID CanonicalTileID, message string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10763,8 +11154,8 @@ func (receiver *MapHandle) SetCustomGeometrySourceTileError(sourceID string, til
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a custom
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a custom
 //     vector source.
 func (receiver *MapHandle) SetCustomVectorSourceTileData(sourceID string, tileID CanonicalTileID, encoding StyleVectorTileEncoding, data []byte) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10779,8 +11170,8 @@ func (receiver *MapHandle) SetCustomVectorSourceTileData(sourceID string, tileID
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a custom
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a custom
 //     vector source.
 func (receiver *MapHandle) SetCustomVectorSourceTileError(sourceID string, tileID CanonicalTileID, message string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -10850,8 +11241,8 @@ func (receiver *MapHandle) SetFreeCameraOptions(options FreeCameraOptions) (*Fut
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a GeoJSON
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a GeoJSON
 //     source, when data isn't valid GeoJSON, or when the source clusters and
 //     data isn't a feature collection of points. The source keeps its data.
 //   - StatusCancelled when newer data for the source replaces data while it
@@ -10876,8 +11267,8 @@ func (receiver *MapHandle) SetGeoJSONSourceData(sourceID string, data string) (*
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a GeoJSON
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a GeoJSON
 //     source.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
@@ -10893,8 +11284,8 @@ func (receiver *MapHandle) SetGeoJSONSourceSynchronousTiling(sourceID string, en
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't a GeoJSON
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't a GeoJSON
 //     source.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
@@ -10927,8 +11318,8 @@ func (receiver *MapHandle) SetGlobalStateProperty(propertyName string, value str
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't an image
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't an image
 //     source.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
@@ -10944,8 +11335,8 @@ func (receiver *MapHandle) SetImageSourceCoordinates(sourceID string, coordinate
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't an image
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't an image
 //     source.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
@@ -10961,8 +11352,8 @@ func (receiver *MapHandle) SetImageSourceImage(sourceID string, image Premultipl
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
-//   - StatusInvalidArgument when the source named sourceID isn't an image
+//   - StatusNotFound when the style has no source named source_id.
+//   - StatusInvalidArgument when the source named source_id isn't an image
 //     source.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
@@ -10986,7 +11377,7 @@ func (receiver *MapHandle) SetProjectionMode(options ProjectionModeOptions) (*Fu
 }
 
 // SetStyleImage adds an image to the map's style, or replaces the image named
-// imageID.
+// image_id.
 //
 // See mln_map_set_style_image in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -11020,7 +11411,7 @@ func (receiver *MapHandle) SetStyleJSON(json string) (*Future[CommandCompletion]
 
 // SetStyleLayerProperty sets a property of a layer in the map's style.
 //
-// propertyName is one of the layer's layout or paint
+// property_name is one of the layer's layout or paint
 // [properties](https://maplibre.org/maplibre-style-spec/layers/), filter,
 // minzoom, maxzoom, source, or source-layer, or an extension's member, named
 // <namespace>:<name>. A null value resets any of these but source and
@@ -11030,7 +11421,7 @@ func (receiver *MapHandle) SetStyleJSON(json string) (*Future[CommandCompletion]
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no layer named layerID.
+//   - StatusNotFound when the style has no layer named layer_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName string, value string) (*Future[CommandCompletion], error) {
@@ -11039,25 +11430,11 @@ func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName st
 	}, completionCommand)
 }
 
-// SetStyleLightProperty sets a property of the light of the map's style.
-//
-// See mln_map_set_style_light_property in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
-//
-// Errors:
-//   - StatusInvalidState while the style isn't loaded, as
-//     MapHandle.SetStyleURL() describes.
-func (receiver *MapHandle) SetStyleLightProperty(propertyName string, value string) (*Future[CommandCompletion], error) {
-	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_style_light_property(C.mln_map(raw), bindingView(propertyName, arena), bindingView(value, arena), completion, diagnostic))
-	}, completionCommand)
-}
-
 // SetStyleRootProperty sets a [root
 // property](https://maplibre.org/maplibre-style-spec/root/) of the map's style,
 // such as light, sky, projection, or terrain, without reloading the style.
 //
-// propertyName is a root property other than sources and layers, which the
+// property_name is a root property other than sources and layers, which the
 // source and layer calls change, or an extension's member, named
 // <namespace>:<name>. A null value resets the property to its default, as if
 // the style didn't set it.
@@ -11066,8 +11443,8 @@ func (receiver *MapHandle) SetStyleLightProperty(propertyName string, value stri
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when propertyName isn't a root property, is sources
-//     or layers, or when value isn't a valid value for it.
+//   - StatusInvalidArgument when property_name isn't a root property, is
+//     sources or layers, or when value isn't a valid value for it.
 //   - StatusUnsupported when the library can't change the property while the
 //     style is loaded. Load a style that sets it instead.
 //   - StatusInvalidState while the style isn't loaded, as
@@ -11086,7 +11463,7 @@ func (receiver *MapHandle) SetStyleRootProperty(propertyName string, value strin
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusNotFound when the style has no source named source_id.
 //   - StatusInvalidState while the style isn't loaded, as
 //     MapHandle.SetStyleURL() describes.
 func (receiver *MapHandle) SetStyleSourceVolatile(sourceID string, isVolatile bool) (*Future[CommandCompletion], error) {
@@ -11427,7 +11804,7 @@ func (receiver *RenderSessionHandle) Capabilities() (RenderSessionCapabilities, 
 // GetClusterChildren reads the children of a cluster in a clustered GeoJSON
 // source.
 //
-// clusterID is the "cluster_id" property of a cluster feature. The result is a
+// cluster_id is the "cluster_id" property of a cluster feature. The result is a
 // GeoJSON feature collection of the clusters and points that the cluster splits
 // into at the next zoom level.
 //
@@ -11445,7 +11822,7 @@ func (receiver *RenderSessionHandle) Capabilities() (RenderSessionCapabilities, 
 //
 // Errors:
 //   - StatusNotFound when the session's most recent render attempt had no
-//     source named sourceID, or the source has no cluster clusterID.
+//     source named source_id, or the source has no cluster cluster_id.
 //   - StatusInvalidArgument when the source isn't a GeoJSON source with
 //     clustering turned on.
 func (receiver *RenderSessionHandle) GetClusterChildren(sourceID string, clusterID uint32) (*Future[string], error) {
@@ -11457,7 +11834,7 @@ func (receiver *RenderSessionHandle) GetClusterChildren(sourceID string, cluster
 // GetClusterExpansionZoom reads the zoom level at which a cluster of a
 // clustered GeoJSON source splits.
 //
-// clusterID is the "cluster_id" property of a cluster feature. At the result's
+// cluster_id is the "cluster_id" property of a cluster feature. At the result's
 // zoom level, the cluster splits into two or more clusters or points.
 //
 // A cluster ID can go out of date as RenderSessionHandle.GetClusterChildren()
@@ -11468,7 +11845,7 @@ func (receiver *RenderSessionHandle) GetClusterChildren(sourceID string, cluster
 //
 // Errors:
 //   - StatusNotFound when the session's most recent render attempt had no
-//     source named sourceID, or the source has no cluster clusterID.
+//     source named source_id, or the source has no cluster cluster_id.
 //   - StatusInvalidArgument when the source isn't a GeoJSON source with
 //     clustering turned on.
 func (receiver *RenderSessionHandle) GetClusterExpansionZoom(sourceID string, clusterID uint32) (*Future[uint32], error) {
@@ -11479,7 +11856,7 @@ func (receiver *RenderSessionHandle) GetClusterExpansionZoom(sourceID string, cl
 
 // GetClusterLeaves reads the points in a cluster of a clustered GeoJSON source.
 //
-// clusterID is the "cluster_id" property of a cluster feature. The result is a
+// cluster_id is the "cluster_id" property of a cluster feature. The result is a
 // GeoJSON feature collection of the original point features. It skips the first
 // offset points and then holds up to limit of them, so a limit of 0 gives an
 // empty collection.
@@ -11492,7 +11869,7 @@ func (receiver *RenderSessionHandle) GetClusterExpansionZoom(sourceID string, cl
 //
 // Errors:
 //   - StatusNotFound when the session's most recent render attempt had no
-//     source named sourceID, or the source has no cluster clusterID.
+//     source named source_id, or the source has no cluster cluster_id.
 //   - StatusInvalidArgument when the source isn't a GeoJSON source with
 //     clustering turned on.
 func (receiver *RenderSessionHandle) GetClusterLeaves(sourceID string, clusterID uint32, limit uint32, offset uint32) (*Future[string], error) {
@@ -11548,7 +11925,7 @@ func (receiver *RenderSessionHandle) QueryRenderedFeatures(geometry RenderedQuer
 	}, completionListOf(copyRenderedFeature))
 }
 
-// QuerySourceFeatures finds the features of the source named sourceID.
+// QuerySourceFeatures finds the features of the source named source_id.
 //
 // The query covers only the tiles that the source has loaded for the current
 // view. A source loads tiles only while a visible layer uses it.
@@ -12033,21 +12410,21 @@ func (receiver *RuntimeHandle) CreateOfflineRegion(definition OfflineRegionDefin
 	}, completionOf(copyOfflineRegionInfo))
 }
 
-// DeleteOfflineRegion deletes the offline region regionID from the runtime's
+// DeleteOfflineRegion deletes the offline region region_id from the runtime's
 // cache file.
 //
 // See mln_runtime_delete_offline_region in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region regionID.
+//   - StatusNotFound when the cache file has no region region_id.
 func (receiver *RuntimeHandle) DeleteOfflineRegion(regionID int64) (*Future[struct{}], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_delete_offline_region(C.mln_runtime(raw), C.mln_offline_region_id(regionID), completion, diagnostic))
 	}, completionUnit)
 }
 
-// GetOfflineRegion reads the offline region regionID.
+// GetOfflineRegion reads the offline region region_id.
 //
 // The result is null when the cache file has no region with that ID.
 //
@@ -12060,13 +12437,13 @@ func (receiver *RuntimeHandle) GetOfflineRegion(regionID int64) (*Future[*Offlin
 }
 
 // GetOfflineRegionExpiry reads how long the resources of the offline region
-// regionID stay usable.
+// region_id stay usable.
 //
 // See mln_runtime_get_offline_region_expiry in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region regionID.
+//   - StatusNotFound when the cache file has no region region_id.
 func (receiver *RuntimeHandle) GetOfflineRegionExpiry(regionID int64) (*Future[OfflineRegionExpiry], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_get_offline_region_expiry(C.mln_runtime(raw), C.mln_offline_region_id(regionID), completion, diagnostic))
@@ -12074,7 +12451,7 @@ func (receiver *RuntimeHandle) GetOfflineRegionExpiry(regionID int64) (*Future[O
 }
 
 // GetOfflineRegionStatus reads the download progress of the offline region
-// regionID.
+// region_id.
 //
 // While the download is active, the counts cover what it has visited. Once it's
 // inactive, they cover every resource the region holds, including those that
@@ -12085,14 +12462,14 @@ func (receiver *RuntimeHandle) GetOfflineRegionExpiry(regionID int64) (*Future[O
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region regionID.
+//   - StatusNotFound when the cache file has no region region_id.
 func (receiver *RuntimeHandle) GetOfflineRegionStatus(regionID int64) (*Future[OfflineRegionStatus], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_get_offline_region_status(C.mln_runtime(raw), C.mln_offline_region_id(regionID), completion, diagnostic))
 	}, completionOf(copyOfflineRegionStatus))
 }
 
-// InvalidateOfflineRegion makes each resource of the offline region regionID
+// InvalidateOfflineRegion makes each resource of the offline region region_id
 // stale, so maps check it with the server when they next use it.
 //
 // The region keeps its resources, and maps show them while they check them,
@@ -12106,7 +12483,7 @@ func (receiver *RuntimeHandle) GetOfflineRegionStatus(regionID int64) (*Future[O
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region regionID.
+//   - StatusNotFound when the cache file has no region region_id.
 func (receiver *RuntimeHandle) InvalidateOfflineRegion(regionID int64) (*Future[struct{}], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_invalidate_offline_region(C.mln_runtime(raw), C.mln_offline_region_id(regionID), completion, diagnostic))
@@ -12134,7 +12511,7 @@ func (receiver *RuntimeHandle) ListOfflineRegions() (*Future[[]OfflineRegionInfo
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when sideDatabasePath isn't a readable database
+//   - StatusInvalidArgument when side_database_path isn't a readable database
 //     file.
 func (receiver *RuntimeHandle) MergeOfflineRegions(sideDatabasePath string) (*Future[[]OfflineRegionInfo], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -12210,7 +12587,7 @@ func (receiver *RuntimeHandle) SetMaximumAmbientCacheSize(size uint64) (*Future[
 }
 
 // SetOfflineRegionDownloadState starts or pauses the download of the offline
-// region regionID.
+// region region_id.
 //
 // A download fetches the resources that the region lacks, and checks those that
 // are stale with the server, keeping each stored copy until its refresh
@@ -12221,7 +12598,7 @@ func (receiver *RuntimeHandle) SetMaximumAmbientCacheSize(size uint64) (*Future[
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region regionID.
+//   - StatusNotFound when the cache file has no region region_id.
 func (receiver *RuntimeHandle) SetOfflineRegionDownloadState(regionID int64, state OfflineRegionDownloadState) (*Future[struct{}], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_set_offline_region_download_state(C.mln_runtime(raw), C.mln_offline_region_id(regionID), C.mln_offline_region_download_state(state), completion, diagnostic))
@@ -12229,7 +12606,7 @@ func (receiver *RuntimeHandle) SetOfflineRegionDownloadState(regionID int64, sta
 }
 
 // SetOfflineRegionObserved selects the events that the runtime reports about
-// the download of the offline region regionID.
+// the download of the offline region region_id.
 //
 // events holds bits of RuntimeEventFlagAllRuntimeEvents and replaces the
 // region's previous selection. RuntimeEventFlagNone stops the region's events.
@@ -12238,7 +12615,7 @@ func (receiver *RuntimeHandle) SetOfflineRegionDownloadState(regionID int64, sta
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region regionID.
+//   - StatusNotFound when the cache file has no region region_id.
 func (receiver *RuntimeHandle) SetOfflineRegionObserved(regionID int64, events RuntimeEventFlag) (*Future[struct{}], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_set_offline_region_observed(C.mln_runtime(raw), C.mln_offline_region_id(regionID), C.mln_runtime_event_flags(events), completion, diagnostic))
@@ -12272,13 +12649,13 @@ func (receiver *RuntimeHandle) SetResourceTransform(transform ResourceTransform)
 }
 
 // UpdateOfflineRegionMetadata replaces the metadata of the offline region
-// regionID.
+// region_id.
 //
 // See mln_runtime_update_offline_region_metadata in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusNotFound when the cache file has no region regionID.
+//   - StatusNotFound when the cache file has no region region_id.
 func (receiver *RuntimeHandle) UpdateOfflineRegionMetadata(regionID int64, metadata []byte) (*Future[OfflineRegionInfo], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_runtime_update_offline_region_metadata(C.mln_runtime(raw), C.mln_offline_region_id(regionID), (*C.uint8_t)(arena.bytes(metadata)), bindingCount[C.size_t](len(metadata)), completion, diagnostic))
@@ -12307,8 +12684,9 @@ func NewStyleExpression(expression string, options *StyleExpressionOptions) (*St
 
 // Evaluate evaluates a style expression and writes its result as JSON.
 //
-// A number in the result that isn't finite becomes null. A color is ["rgba", r,
-// g, b, a], with red, green, and blue from 0 to 255 and alpha from 0 to 1, each
+// A number in the result that isn't finite becomes null. An sRGB color is
+// ["rgba", r, g, b, a], with red, green, and blue from 0 to 255 and alpha from
+// 0 to 1, and a wide-gamut color is ["to-color", "color(display-p3 …)"], each
 // exact only to single precision. Formatted text is a ["format", …] expression,
 // an image is {"name": …, "available": …}, padding is [top, right, bottom,
 // left], and a variable anchor offset is [anchor, [x, y], …].
@@ -12725,13 +13103,6 @@ func (view MapHandleDiscarding) SetStyleLayerProperty(layerID string, propertyNa
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_set_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), bindingView(value, arena), completion, diagnostic))
-	})
-}
-
-func (view MapHandleDiscarding) SetStyleLightProperty(propertyName string, value string) error {
-	receiver := view.owner
-	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_style_light_property(C.mln_map(raw), bindingView(propertyName, arena), bindingView(value, arena), completion, diagnostic))
 	})
 }
 

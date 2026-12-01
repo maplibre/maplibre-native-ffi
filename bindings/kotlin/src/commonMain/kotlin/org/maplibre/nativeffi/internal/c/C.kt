@@ -39,6 +39,8 @@ internal expect object C {
 
   fun mln_acquired_frame_get_vulkan_texture(frame: Long, outFrame: Long, outDiagnostic: Long): Int
 
+  fun mln_acquired_frame_get_web_gl_texture(frame: Long, outFrame: Long, outDiagnostic: Long): Int
+
   fun mln_acquired_frame_get_web_gpu_texture(frame: Long, outFrame: Long, outDiagnostic: Long): Int
 
   fun mln_acquired_frame_release(frame: Long, consumerCompletion: Long, outDiagnostic: Long): Int
@@ -302,13 +304,6 @@ internal expect object C {
   fun mln_map_get_style_layer_property(
     map: Long,
     layerId: Long,
-    propertyName: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_map_get_style_light_property(
-    map: Long,
     propertyName: Long,
     completion: Long,
     outDiagnostic: Long,
@@ -632,14 +627,6 @@ internal expect object C {
   fun mln_map_set_style_layer_property(
     map: Long,
     layerId: Long,
-    propertyName: Long,
-    value: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_map_set_style_light_property(
-    map: Long,
     propertyName: Long,
     value: Long,
     completion: Long,

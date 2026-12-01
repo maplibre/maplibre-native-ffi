@@ -246,7 +246,7 @@ private constructor(
   /**
    * Reads the children of a cluster in a clustered GeoJSON source.
    *
-   * `clusterId` is the "cluster_id" property of a cluster feature. The result is a GeoJSON feature
+   * `cluster_id` is the "cluster_id" property of a cluster feature. The result is a GeoJSON feature
    * collection of the clusters and points that the cluster splits into at the next zoom level.
    *
    * The query reads the source's data from the session's most recent render attempt, so a change to
@@ -263,7 +263,7 @@ private constructor(
    * Errors:
    *
    * - `Status.NOT_FOUND` when the session's most recent render attempt had no source named
-   *   `sourceId`, or the source has no cluster `clusterId`.
+   *   `source_id`, or the source has no cluster `cluster_id`.
    * - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source with clustering turned on.
    */
   @JvmName("getClusterChildren")
@@ -283,7 +283,7 @@ private constructor(
   /**
    * Reads the zoom level at which a cluster of a clustered GeoJSON source splits.
    *
-   * `clusterId` is the "cluster_id" property of a cluster feature. At the result's zoom level, the
+   * `cluster_id` is the "cluster_id" property of a cluster feature. At the result's zoom level, the
    * cluster splits into two or more clusters or points.
    *
    * A cluster ID can go out of date as `RenderSessionHandle.getClusterChildren()` describes.
@@ -294,7 +294,7 @@ private constructor(
    * Errors:
    *
    * - `Status.NOT_FOUND` when the session's most recent render attempt had no source named
-   *   `sourceId`, or the source has no cluster `clusterId`.
+   *   `source_id`, or the source has no cluster `cluster_id`.
    * - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source with clustering turned on.
    */
   @JvmSynthetic
@@ -329,7 +329,7 @@ private constructor(
   /**
    * Reads the points in a cluster of a clustered GeoJSON source.
    *
-   * `clusterId` is the "cluster_id" property of a cluster feature. The result is a GeoJSON feature
+   * `cluster_id` is the "cluster_id" property of a cluster feature. The result is a GeoJSON feature
    * collection of the original point features. It skips the first `offset` points and then holds up
    * to `limit` of them, so a `limit` of 0 gives an empty collection.
    *
@@ -341,7 +341,7 @@ private constructor(
    * Errors:
    *
    * - `Status.NOT_FOUND` when the session's most recent render attempt had no source named
-   *   `sourceId`, or the source has no cluster `clusterId`.
+   *   `source_id`, or the source has no cluster `cluster_id`.
    * - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source with clustering turned on.
    */
   @JvmName("getClusterLeaves")
@@ -450,7 +450,7 @@ private constructor(
     }
 
   /**
-   * Finds the features of the source named `sourceId`.
+   * Finds the features of the source named `source_id`.
    *
    * The query covers only the tiles that the source has loaded for the current view. A source loads
    * tiles only while a visible layer uses it.

@@ -655,10 +655,11 @@ class _GpuDeviceHandleOperations(GeneratedOperations):
         share group of its own.
 
         WebGL has no share groups: a WebGL device is your context. Its
-        sessions present to a web canvas target whose canvas is the context's
-        own, and take turns in the context. The library resets the context's
-        state that it tracks at the start of each frame, and leaves it
-        undefined after.
+        sessions render into a borrowed ring of your `WebGLTexture`s in that
+        context, or present to a web canvas target whose canvas is the
+        context's own, and take turns in the context. The library resets the
+        context's state that it tracks at the start of each frame, and leaves
+        it undefined after.
 
         See `mln_gpu_device_wrap_open_gl` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -1251,7 +1252,7 @@ class _MapHandleOperations(GeneratedOperations):
         """Reads a property of a layer in the map's style.
 
         The value can differ in form from the value that was set: a color set
-        as `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+        as `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
 
         Completes with no value when the layer doesn't set the property.
 
@@ -1264,26 +1265,13 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.get_style_layer_property(layer_id, property_name)
 
-    def get_style_light_property(self, property_name: str) -> Future[Any]:
-        """Reads a property of the light of the map's style.
-
-        The value can differ in form from the value that was set: a color set
-        as `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
-
-        Completes with no value when the light doesn't set the property.
-
-        See `mln_map_get_style_light_property` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native.get_style_light_property(property_name)
-
     def get_style_root_property(self, property_name: str) -> Future[Any]:
         """Reads a \\[root
         property\\](https://maplibre.org/maplibre-style-spec/root/) of the
         map's style.
 
         The value can differ in form from the value that was set: a color set
-        as `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+        as `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
 
         Completes with no value when neither the style nor the library sets
         the property. The library can give a property a value of its own,
@@ -1483,8 +1471,6 @@ class _MapHandleOperations(GeneratedOperations):
 
         - `Status.INVALID_STATE` until `RuntimeHandle.create_map()` completes
           with `Status.OK`.
-        - `Status.UNSUPPORTED` when the view's style projection draws a globe
-          and the library can't project one.
         """
         return _adopt_value(
             self._native.projection_create(view), "MapProjectionHandle", None
@@ -1979,21 +1965,6 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.set_style_layer_property(layer_id, property_name, value)
 
-    def set_style_light_property(
-        self, property_name: str, value: Any
-    ) -> Future[CommandCompletion]:
-        """Sets a property of the light of the map's style.
-
-        See `mln_map_set_style_light_property` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-
-        Errors:
-
-        - `Status.INVALID_STATE` while the style isn't loaded, as
-          `MapHandle.set_style_url()` describes.
-        """
-        return self._native.set_style_light_property(property_name, value)
-
     def set_style_root_property(
         self, property_name: str, value: Any
     ) -> Future[CommandCompletion]:
@@ -2214,9 +2185,8 @@ class _MapProjectionHandleOperations(GeneratedOperations):
         `identity`, a pixel can cover more meters in one direction than in
         another. The result is then the meters that a pixel covers from left
         to right on the screen, at `latitude` on the longitude of the
-        camera's center, as MapLibre GL JS's \\[geolocate
-        control\\](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
-        measures them.
+        camera's center, which a scale bar or an accuracy circle there
+        measures with.
 
         See `mln_map_projection_meters_per_pixel_at_latitude` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -3200,6 +3170,8 @@ class _RuntimeHandleOperations(GeneratedOperations):
         origin drops its headers. In a browser, serve the requests with
         `RuntimeHandle.set_resource_provider()` instead.
 
+        Runs on a library thread.
+
         See `mln_runtime_set_http_header_transform` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
 
@@ -3336,11 +3308,12 @@ class _StyleExpressionHandleOperations(GeneratedOperations):
     def evaluate(self, inputs: StyleExpressionInputs | None = None) -> Any:
         """Evaluates a style expression and writes its result as JSON.
 
-        A number in the result that isn't finite becomes null. A color is
-        `["rgba", r, g, b, a]`, with red, green, and blue from 0 to 255 and
-        alpha from 0 to 1, each exact only to single precision. Formatted
-        text is a `["format", …]` expression, an image is `{"name": …,
-        "available": …}`, padding is `[top, right, bottom, left]`, and a
+        A number in the result that isn't finite becomes null. An sRGB color
+        is `["rgba", r, g, b, a]`, with red, green, and blue from 0 to 255
+        and alpha from 0 to 1, and a wide-gamut color is `["to-color",
+        "color(display-p3 …)"]`, each exact only to single precision.
+        Formatted text is a `["format", …]` expression, an image is `{"name":
+        …, "available": …}`, padding is `[top, right, bottom, left]`, and a
         variable anchor offset is `[anchor, [x, y], …]`.
 
         See `mln_style_expression_evaluate` in the
@@ -3456,8 +3429,9 @@ def set_log_callback(handler: LogHandler) -> None:
 
     The callback replaces the one set before.
 
-    The callback runs on the binding's dispatcher thread, after native
-    queues the call.
+    Runs on the thread that logged the message, or on a background thread
+    for the severities that `set_log_async_severity_mask()` selects. The
+    callback can't call the library.
 
     See `mln_log_set_callback` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -4152,14 +4126,6 @@ class MapHandleDiscarding:
             layer_id, property_name, value
         )
 
-    def set_style_light_property(self, property_name: str, value: Any) -> None:
-        """Sets a property of the light of the map's style.
-
-        See `mln_map_set_style_light_property` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native._discard_set_style_light_property(property_name, value)
-
     def set_style_root_property(self, property_name: str, value: Any) -> None:
         """Sets a \\[root
         property\\](https://maplibre.org/maplibre-style-spec/root/) of the
@@ -4337,6 +4303,8 @@ class RuntimeHandleDiscarding:
         The transform replaces the one set before. A redirect to another
         origin drops its headers. In a browser, serve the requests with
         `RuntimeHandle.set_resource_provider()` instead.
+
+        Runs on a library thread.
 
         See `mln_runtime_set_http_header_transform` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).

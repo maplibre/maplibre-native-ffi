@@ -60,7 +60,7 @@ public sealed unsafe partial class GestureRecognizerHandle
     }
 
     /// <summary>
-    /// Handles one input at <c>timeMs</c>, in milliseconds on any clock that
+    /// Handles one input at <c>time_ms</c>, in milliseconds on any clock that
     /// only goes forward, the same for every input and frame.
     /// </summary>
     /// <remarks>
@@ -129,7 +129,7 @@ public sealed unsafe partial class GestureRecognizerHandle
 
     /// <summary>
     /// Times long presses, steps the eases of discrete deltas, ends deltas once
-    /// they idle, and samples the camera for notches, at <c>timeMs</c> on the
+    /// they idle, and samples the camera for notches, at <c>time_ms</c> on the
     /// inputs' clock. Call it when the last result's <c>next_tick</c> says: on
     /// the next display frame, or at its time with a frame or a timer. A tick
     /// at any other time does no harm.

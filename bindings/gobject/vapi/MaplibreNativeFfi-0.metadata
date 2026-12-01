@@ -66,6 +66,7 @@ Vec3 struct
 Vec4 struct
 VulkanBorrowedTexture struct
 VulkanSurfaceTarget struct
+WebGlBorrowedTexture struct
 WebGlContextDescriptor struct
 WebGpuBorrowedTexture struct
 WebGpuCustomLayerEncoder struct
@@ -100,10 +101,12 @@ StyleExpressionInputs.available_images#property no_accessor_method
 StyleExpressionInputs.canonical_tile_id#property no_accessor_method
 StyleExpressionOptions.expected_type#property no_accessor_method
 StyleImageOptions.content#property no_accessor_method
+StyleTransitionOptions.easing#property no_accessor_method
 VulkanBorrowedTexturesTarget.logical_size#property no_accessor_method
 VulkanDeviceDescriptor.enabled_extensions#property no_accessor_method
 WaylandSurfaceTarget.logical_size#property no_accessor_method
 WebCanvasTarget.logical_size#property no_accessor_method
+WebGlBorrowedTexturesTarget.logical_size#property no_accessor_method
 WebGpuBorrowedTexturesTarget.logical_size#property no_accessor_method
 Win32WindowTarget.logical_size#property no_accessor_method
 XlibWindowTarget.logical_size#property no_accessor_method

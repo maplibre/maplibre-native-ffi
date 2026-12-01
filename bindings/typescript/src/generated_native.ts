@@ -84,6 +84,7 @@ import type {
   StyleVectorTileEncoding,
   VulkanDeviceDescriptor,
   VulkanTextureFrame,
+  WebGlTextureFrame,
   WebGpuContextDescriptor,
   WebGpuTextureFrame,
 } from "./generated_values.ts";
@@ -107,6 +108,7 @@ export interface NativeOperations {
   mln_acquired_frame_get_producer_sync(frame: bigint): GpuSync;
   mln_acquired_frame_get_result(frame: bigint): RenderFrameResult;
   mln_acquired_frame_get_vulkan_texture(frame: bigint): VulkanTextureFrame;
+  mln_acquired_frame_get_web_gl_texture(frame: bigint): WebGlTextureFrame;
   mln_acquired_frame_get_web_gpu_texture(frame: bigint): WebGpuTextureFrame;
   mln_acquired_frame_release(
     frame: bigint,
@@ -310,11 +312,6 @@ export interface NativeOperations {
   mln_map_get_style_layer_property(
     map: bigint,
     layerId: string,
-    propertyName: string,
-    completion: NativeCompletion,
-  ): void;
-  mln_map_get_style_light_property(
-    map: bigint,
     propertyName: string,
     completion: NativeCompletion,
   ): void;
@@ -563,12 +560,6 @@ export interface NativeOperations {
   mln_map_set_style_layer_property(
     map: bigint,
     layerId: string,
-    propertyName: string,
-    value: unknown,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_style_light_property(
-    map: bigint,
     propertyName: string,
     value: unknown,
     completion: NativeCompletion | undefined,

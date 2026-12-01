@@ -22,12 +22,13 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.maplibre.nativeffi.GestureDelta
+import org.maplibre.nativeffi.GestureDragAction
 import org.maplibre.nativeffi.GestureEvent
 import org.maplibre.nativeffi.GestureInput
-import org.maplibre.nativeffi.GestureMode
 import org.maplibre.nativeffi.GestureNextTick
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
+import org.maplibre.nativeffi.GesturePointerFlag
 import org.maplibre.nativeffi.GestureRecognizerHandle
 import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.PointerKind
@@ -111,7 +112,8 @@ fun Modifier.mapGestures(
                 event.type == PointerEventType.Scroll -> {
                   val delta =
                     GestureDelta(
-                      position = pointer.position,
+                      hasAnchor = true,
+                      anchor = pointer.position,
                       discrete = true,
                       zoom = -change.scrollDelta.y / 3.0,
                     )
@@ -119,10 +121,17 @@ fun Modifier.mapGestures(
                 }
                 change.changedToDownIgnoreConsumed() -> {
                   pressed += change.id
-                  val modes =
-                    if (event.buttons.isSecondaryPressed) GestureMode.ROTATE else GestureMode.NONE
+                  val kind = kind(change.type)
+                  val dragAction =
+                    if (event.buttons.isSecondaryPressed) GestureDragAction.ROTATE
+                    else GestureDragAction.PAN
+                  // Touches pinch, and a held second tap zooms.
+                  val flags =
+                    if (kind == PointerKind.TOUCH)
+                      GesturePointerFlag.ALLOW_PINCH or GesturePointerFlag.ALLOW_TAP_DRAG
+                    else GesturePointerFlag.NONE
                   val down =
-                    GesturePointerDown(pointer.id, kind(change.type), pointer.position, modes)
+                    GesturePointerDown(pointer.id, kind, pointer.position, dragAction, flags)
                   handle(GestureInput.PointerDown(down), change, change.uptimeMillis)
                 }
                 // Compose cancels a gesture, as when a parent takes the pointers, with releases

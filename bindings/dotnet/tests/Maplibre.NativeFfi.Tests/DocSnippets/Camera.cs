@@ -34,7 +34,9 @@ internal static class Camera
                     id,
                     PointerKind.Touch,
                     position,
-                    default
+                    GestureDragAction.Pan,
+                    GesturePointerFlag.AllowPinch
+                        | GesturePointerFlag.AllowTapDrag
                 )
             ),
             timeMs

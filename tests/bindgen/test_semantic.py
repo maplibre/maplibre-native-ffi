@@ -84,6 +84,25 @@ mln_status read_values(values *out BIND("direction=out"), mln_diagnostic *out_di
                 self.assertIsNone(symbol("MLN_C_VERSION"))
                 self.assertIsNone(symbol("MLN_HANDLE_NULL"))
 
+    def test_every_binding_spells_a_bitmask_set_as_its_flags(self):
+        bound = compile_api(parse(groups=("defaults",)))
+        for binding in (
+            "dart",
+            "dotnet",
+            "go",
+            "gobject",
+            "kotlin",
+            "python",
+            "swift",
+            "typescript",
+            "zig",
+        ):
+            with self.subTest(binding=binding):
+                emitter = importlib.import_module(f"tools.bindgen.emitters.{binding}")
+                symbol = emitter.symbols(bound)
+                self.assertIsNotNone(symbol("mln_probe_flag"))
+                self.assertEqual(symbol("mln_probe_flags"), symbol("mln_probe_flag"))
+
     def test_view_scope_and_empty_union_have_verified_relationships(self):
         source = """
 typedef unsigned long owner BIND("kind=handle;release=release_owner;view_begin=begin_view;view_end=end_view");

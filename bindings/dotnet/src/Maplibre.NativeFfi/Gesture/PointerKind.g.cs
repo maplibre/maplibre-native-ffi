@@ -13,7 +13,8 @@ public enum PointerKind : uint
     Mouse = 0,
 
     /// <summary>
-    /// Two touches pinch, twist, and tilt, and a held second tap zooms.
+    /// Touches use <c>touch_slop</c> and may track multiple simultaneous
+    /// pointers.
     /// </summary>
     Touch = 1,
     Pen = 2,

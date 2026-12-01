@@ -28,7 +28,7 @@ public fun cVersion(): UInt = nativeUncheckedCall {
 /**
  * Computes the camera that shows exactly one tile on a square map.
  *
- * Jump a map in `MapMode.TILE` to the camera to render `tile`, where `logicalSize` is the map's
+ * Jump a map in `MapMode.TILE` to the camera to render `tile`, where `logical_size` is the map's
  * size. The camera centers the tile, zooms until the tile fills the map, and looks straight down
  * with north up and no padding. The map keeps its camera within its zoom limits, so for a deep
  * tile, raise the maximum zoom past the camera's with `MapHandle.setBounds()`.
@@ -38,7 +38,7 @@ public fun cVersion(): UInt = nativeUncheckedCall {
  *
  * Errors:
  *
- * - `Status.INVALID_ARGUMENT` when `logicalSize` isn't square, or is wider than 512 pixels. For
+ * - `Status.INVALID_ARGUMENT` when `logical_size` isn't square, or is wider than 512 pixels. For
  *   denser tiles, raise the map's scale factor instead.
  * - `Status.INVALID_ARGUMENT` when `tile.x` or `tile.y` isn't less than 2 to the power `tile.z`, or
  *   when the tile can't fill the map at a zoom from 0 to 25.5, as for tile 0/0/0 on a 256-pixel

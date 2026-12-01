@@ -261,7 +261,7 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Deletes the offline region <c>regionId</c> from the runtime's cache
+    /// Deletes the offline region <c>region_id</c> from the runtime's cache
     /// file.
     /// </summary>
     /// <remarks>
@@ -270,7 +270,7 @@ public sealed unsafe partial class RuntimeHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the cache file has no
-    /// region <c>regionId</c>.</description></item>
+    /// region <c>region_id</c>.</description></item>
     /// </list>
     /// </remarks>
     public Task DeleteOfflineRegionAsync(long regionId)
@@ -287,7 +287,7 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Reads the offline region <c>regionId</c>.
+    /// Reads the offline region <c>region_id</c>.
     /// </summary>
     /// <remarks>
     /// <para>The result is null when the cache file has no region with that
@@ -317,7 +317,7 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Reads how long the resources of the offline region <c>regionId</c> stay
+    /// Reads how long the resources of the offline region <c>region_id</c> stay
     /// usable.
     /// </summary>
     /// <remarks>
@@ -326,7 +326,7 @@ public sealed unsafe partial class RuntimeHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the cache file has no
-    /// region <c>regionId</c>.</description></item>
+    /// region <c>region_id</c>.</description></item>
     /// </list>
     /// </remarks>
     public Task<OfflineRegionExpiry> GetOfflineRegionExpiryAsync(long regionId)
@@ -351,7 +351,7 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Reads the download progress of the offline region <c>regionId</c>.
+    /// Reads the download progress of the offline region <c>region_id</c>.
     /// </summary>
     /// <remarks>
     /// <para>While the download is active, the counts cover what it has
@@ -363,7 +363,7 @@ public sealed unsafe partial class RuntimeHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the cache file has no
-    /// region <c>regionId</c>.</description></item>
+    /// region <c>region_id</c>.</description></item>
     /// </list>
     /// </remarks>
     public Task<OfflineRegionStatus> GetOfflineRegionStatusAsync(long regionId)
@@ -388,8 +388,8 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Makes each resource of the offline region <c>regionId</c> stale, so maps
-    /// check it with the server when they next use it.
+    /// Makes each resource of the offline region <c>region_id</c> stale, so
+    /// maps check it with the server when they next use it.
     /// </summary>
     /// <remarks>
     /// <para>The region keeps its resources, and maps show them while they
@@ -404,7 +404,7 @@ public sealed unsafe partial class RuntimeHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the cache file has no
-    /// region <c>regionId</c>.</description></item>
+    /// region <c>region_id</c>.</description></item>
     /// </list>
     /// </remarks>
     public Task InvalidateOfflineRegionAsync(long regionId)
@@ -460,7 +460,7 @@ public sealed unsafe partial class RuntimeHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidArgument</c> when
-    /// <c>sideDatabasePath</c> isn't a readable database
+    /// <c>side_database_path</c> isn't a readable database
     /// file.</description></item>
     /// </list>
     /// </remarks>
@@ -609,7 +609,7 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Starts or pauses the download of the offline region <c>regionId</c>.
+    /// Starts or pauses the download of the offline region <c>region_id</c>.
     /// </summary>
     /// <remarks>
     /// <para>A download fetches the resources that the region lacks, and checks
@@ -622,7 +622,7 @@ public sealed unsafe partial class RuntimeHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the cache file has no
-    /// region <c>regionId</c>.</description></item>
+    /// region <c>region_id</c>.</description></item>
     /// </list>
     /// </remarks>
     public Task SetOfflineRegionDownloadStateAsync(long regionId, OfflineRegionDownloadState state)
@@ -641,7 +641,7 @@ public sealed unsafe partial class RuntimeHandle
 
     /// <summary>
     /// Selects the events that the runtime reports about the download of the
-    /// offline region <c>regionId</c>.
+    /// offline region <c>region_id</c>.
     /// </summary>
     /// <remarks>
     /// <para><c>events</c> holds bits of
@@ -653,7 +653,7 @@ public sealed unsafe partial class RuntimeHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the cache file has no
-    /// region <c>regionId</c>.</description></item>
+    /// region <c>region_id</c>.</description></item>
     /// </list>
     /// </remarks>
     public Task SetOfflineRegionObservedAsync(long regionId, RuntimeEventFlag events)
@@ -718,7 +718,7 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Replaces the metadata of the offline region <c>regionId</c>.
+    /// Replaces the metadata of the offline region <c>region_id</c>.
     /// </summary>
     /// <remarks>
     /// <para>See <c>mln_runtime_update_offline_region_metadata</c> in the <see
@@ -726,7 +726,7 @@ public sealed unsafe partial class RuntimeHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the cache file has no
-    /// region <c>regionId</c>.</description></item>
+    /// region <c>region_id</c>.</description></item>
     /// </list>
     /// </remarks>
     public Task<OfflineRegionInfo> UpdateOfflineRegionMetadataAsync(

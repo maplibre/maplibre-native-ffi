@@ -196,6 +196,7 @@ typedef enum MLN_BINDING(
   MLN_STYLE_TRANSITION_OPTION_DURATION = 1U << 0U,
   MLN_STYLE_TRANSITION_OPTION_DELAY = 1U << 1U,
   MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 1U << 2U,
+  MLN_STYLE_TRANSITION_OPTION_EASING = 1U << 3U,
 } mln_style_transition_option_field;
 
 /** A set of mln_style_transition_option_field bits. */
@@ -493,6 +494,13 @@ typedef struct mln_style_transition_options {
   bool enable_placement_transitions MLN_BINDING(
     "mask=fields;bit=MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS"
   );
+  /**
+   * The share of the change that a transition shows over the share of its
+   * duration. Without it, transitions ease in and out with
+   * (0.65, 0, 0.35, 1). A style can't set it, so loading a style clears it.
+   */
+  mln_unit_bezier easing
+    MLN_BINDING("mask=fields;bit=MLN_STYLE_TRANSITION_OPTION_EASING");
 } mln_style_transition_options;
 
 /**
@@ -1471,7 +1479,7 @@ MLN_API mln_status mln_map_set_style_root_property(
  * the map's style.
  *
  * The value can differ in form from the value that was set: a color set as
- * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+ * `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
  *
  * Completes with no value when neither the style nor the library sets the
  * property. The library can give a property a value of its own, such as a
@@ -1486,37 +1494,6 @@ MLN_BINDING(
   "encoding=json"
 )
 MLN_API mln_status mln_map_get_style_root_property(
-  mln_map map, mln_buffer_view property_name, const mln_completion* completion,
-  mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Sets a property of the light of the map's style.
- *
- * Completes with:
- * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
- */
-MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_style_light_property(
-  mln_map map, mln_buffer_view property_name,
-  mln_buffer_view value MLN_BINDING("encoding=json"),
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Reads a property of the light of the map's style.
- *
- * The value can differ in form from the value that was set: a color set as
- * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
- *
- * Completes with no value when the light doesn't set the property.
- */
-MLN_BINDING(
-  "execution=query;result=mln_buffer_view;nullable=true;"
-  "encoding=json"
-)
-MLN_API mln_status mln_map_get_style_light_property(
   mln_map map, mln_buffer_view property_name, const mln_completion* completion,
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
@@ -1565,7 +1542,7 @@ MLN_API mln_status mln_map_set_style_layer_property(
  * Reads a property of a layer in the map's style.
  *
  * The value can differ in form from the value that was set: a color set as
- * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+ * `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
  *
  * Completes with no value when the layer doesn't set the property.
  *

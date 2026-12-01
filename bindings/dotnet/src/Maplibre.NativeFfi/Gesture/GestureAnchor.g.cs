@@ -2,21 +2,21 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// The point that a touch's double-tap drag zooms around.
+/// The point that a gesture's zoom or rotation holds in place.
 /// </summary>
 /// <remarks>
-/// See <c>mln_gesture_tap_drag_anchor</c> in the <see
+/// See <c>mln_gesture_anchor</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html">C API reference</see>.
 /// </remarks>
-public enum GestureTapDragAnchor : uint
+public enum GestureAnchor : uint
 {
+    /// <summary>
+    /// The gesture's focal point: pointer position, pinch midpoint, or press.
+    /// </summary>
+    FocalPoint = 0,
+
     /// <summary>
     /// The camera's center, which the viewport's padding offsets.
     /// </summary>
-    Center = 0,
-
-    /// <summary>
-    /// Where the second tap pressed.
-    /// </summary>
-    Press = 1,
+    CameraCenter = 1,
 }

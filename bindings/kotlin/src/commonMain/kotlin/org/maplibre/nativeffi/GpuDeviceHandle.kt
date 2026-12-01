@@ -120,10 +120,10 @@ private constructor(
      * it can render into your textures and present to your surfaces. A device that the library
      * creates is a share group of its own.
      *
-     * WebGL has no share groups: a WebGL device is your context. Its sessions present to a web
-     * canvas target whose canvas is the context's own, and take turns in the context. The library
-     * resets the context's state that it tracks at the start of each frame, and leaves it undefined
-     * after.
+     * WebGL has no share groups: a WebGL device is your context. Its sessions render into a
+     * borrowed ring of your `WebGLTexture`s in that context, or present to a web canvas target
+     * whose canvas is the context's own, and take turns in the context. The library resets the
+     * context's state that it tracks at the start of each frame, and leaves it undefined after.
      *
      * See `mln_gpu_device_wrap_open_gl` in the
      * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).

@@ -28,4 +28,5 @@ public enum RenderTargetKindFlag : uint
     WebCanvas = 65536,
     D3d12BorrowedTextures = 131072,
     D3d12Composition = 262144,
+    WebGlBorrowedTextures = 524288,
 }

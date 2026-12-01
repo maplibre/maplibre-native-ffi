@@ -6,8 +6,10 @@
 
 import {
   type CameraOptions,
+  GestureDragAction,
   type GestureInput,
   GestureMode,
+  GesturePointerFlag,
   PointerKind,
   type ScreenPoint,
 } from "@maplibre/native-ffi";
@@ -279,19 +281,24 @@ function addGestures(map: RemoteMap): void {
     if (event.button !== 0 && event.button !== 2) return;
     canvas.setPointerCapture(event.pointerId);
     pointers.add(event.pointerId);
-    const kind =
-      event.pointerType === "touch"
-        ? PointerKind.touch
-        : event.pointerType === "pen"
-          ? PointerKind.pen
-          : PointerKind.mouse;
+    const touch = event.pointerType === "touch";
+    const kind = touch
+      ? PointerKind.touch
+      : event.pointerType === "pen"
+        ? PointerKind.pen
+        : PointerKind.mouse;
     map.gesture(event, modes(event), {
       kind: "pointerDown",
       value: {
         id: event.pointerId,
         kind,
         position: point(event),
-        modes: event.button === 2 ? GestureMode.rotate : 0,
+        dragAction:
+          event.button === 2 ? GestureDragAction.rotate : GestureDragAction.pan,
+        // Touches pinch, and a held second tap zooms.
+        flags: touch
+          ? GesturePointerFlag.allowPinch | GesturePointerFlag.allowTapDrag
+          : 0,
       },
     });
   });
@@ -353,7 +360,8 @@ function addGestures(map: RemoteMap): void {
       map.gesture(event, {
         kind: "delta",
         value: {
-          position: point(event),
+          hasAnchor: true,
+          anchor: point(event),
           zoom: -pixels / (event.ctrlKey ? 100 : 300),
         },
       });
@@ -381,10 +389,9 @@ function addGestures(map: RemoteMap): void {
     const key = keys[event.key];
     if (key === undefined) return;
     event.preventDefault();
-    const center = { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 };
     map.gesture(event, {
       kind: "delta",
-      value: { position: center, discrete: true, ...key },
+      value: { discrete: true, ...key },
     });
   });
 }

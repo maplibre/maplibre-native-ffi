@@ -74,7 +74,7 @@ public extension AcquiredFrameHandle {
 public extension AcquiredFrameHandle {
   /// Gives an acquired frame back to the session once you're done reading it.
   ///
-  /// `consumerCompletion` says when your GPU work on the texture, and on its
+  /// `consumer_completion` says when your GPU work on the texture, and on its
   /// depth texture, finishes. Pass `GpuSyncKind.cpuComplete` when that work has
   /// already finished. The session waits for that point before it renders into
   /// the textures again. If that wait fails, such as for an OpenGL fence
@@ -86,7 +86,7 @@ public extension AcquiredFrameHandle {
   /// Errors:
   ///
   /// - `Status.unsupported` when `RenderSessionCapabilities.consumerSyncKinds`
-  ///   lacks the kind of `consumerCompletion`.
+  ///   lacks the kind of `consumer_completion`.
   func release(consumerCompletion: GpuSync) throws {
     let arena = NativeInputArena()
     defer { withExtendedLifetime(arena) {} }

@@ -67,7 +67,11 @@ static void pointer_down(
     .size = sizeof(mln_gesture_input),
     .type = MLN_GESTURE_INPUT_POINTER_DOWN,
     .data.pointer_down = {
-      .id = id, .kind = MLN_POINTER_KIND_TOUCH, .position = position
+      .id = id,
+      .kind = MLN_POINTER_KIND_TOUCH,
+      .position = position,
+      .flags = MLN_GESTURE_POINTER_ALLOW_PINCH |
+               MLN_GESTURE_POINTER_ALLOW_TAP_DRAG,
     },
   };
   mln_gesture_result result = {.size = sizeof(mln_gesture_result)};

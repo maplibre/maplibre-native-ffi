@@ -102,7 +102,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         using var scope = new NativeCallScope(this);
         var nativeOptions = options is null
             ? default(mln_gesture_options)
-            : NativeGestureOptions(options, scope);
+            : NativeGestureOptions(options.Value, scope);
         MlnGestureRecognizer outRecognizer = default;
         Check(
             NativeMethods.mln_gesture_recognizer_create(
@@ -125,7 +125,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a source named <c>sourceId</c>.</description></item>
+    /// has a source named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -153,8 +153,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// Adds a layer that draws with your own GPU commands, through <c>host</c>.
     /// </summary>
     /// <remarks>
-    /// <para>The layer goes below the layer named <c>beforeLayerId</c>, or
-    /// above every layer when <c>beforeLayerId</c> is empty. Its type is
+    /// <para>The layer goes below the layer named <c>before_layer_id</c>, or
+    /// above every layer when <c>before_layer_id</c> is empty. Its type is
     /// <c>custom</c>, and it takes the <c>visibility</c>, <c>minzoom</c>, and
     /// <c>maxzoom</c> properties, but no paint properties.
     /// <c>MapHandle.RemoveStyleLayerAsync()</c> removes it.</para>
@@ -170,9 +170,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no layer
-    /// named <c>beforeLayerId</c>.</description></item>
+    /// named <c>before_layer_id</c>.</description></item>
     /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a layer named <c>layerId</c>.</description></item>
+    /// has a layer named <c>layer_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -207,7 +207,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a source named <c>sourceId</c>.</description></item>
+    /// has a source named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -248,7 +248,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <item><description><c>Status.InvalidArgument</c> when an option in
     /// <c>options</c> is out of range.</description></item>
     /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a source named <c>sourceId</c>.</description></item>
+    /// has a source named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -287,7 +287,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a source named <c>sourceId</c>.</description></item>
+    /// has a source named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -321,16 +321,16 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// Adds a layer to the map's style.
     /// </summary>
     /// <remarks>
-    /// <para><c>layerJson</c> is a
+    /// <para><c>layer_json</c> is a
     /// [layer](https://maplibre.org/maplibre-style-spec/layers/) object. The
-    /// layer goes below the layer named <c>beforeLayerId</c>, or above every
-    /// layer when <c>beforeLayerId</c> is empty.</para>
+    /// layer goes below the layer named <c>before_layer_id</c>, or above every
+    /// layer when <c>before_layer_id</c> is empty.</para>
     /// <para>See <c>mln_map_add_style_layer_json</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no layer
-    /// named <c>beforeLayerId</c>, or no source with the ID that the layer
+    /// named <c>before_layer_id</c>, or no source with the ID that the layer
     /// uses.</description></item>
     /// <item><description><c>Status.AlreadyExists</c> when the style already
     /// has a layer with the new layer's ID.</description></item>
@@ -360,7 +360,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// Adds a source to the map's style.
     /// </summary>
     /// <remarks>
-    /// <para><c>sourceJson</c> is a
+    /// <para><c>source_json</c> is a
     /// [source](https://maplibre.org/maplibre-style-spec/sources/)
     /// object.</para>
     /// <para>See <c>mln_map_add_style_source_json</c> in the <see
@@ -368,7 +368,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a source named <c>sourceId</c>.</description></item>
+    /// has a source named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -655,7 +655,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
 
     /// <summary>
     /// Stops the running camera animations whose animation options set
-    /// <c>transitionId</c>.
+    /// <c>transition_id</c>.
     /// </summary>
     /// <remarks>
     /// <para>Other animations keep running. The end handler of each stopped
@@ -922,9 +922,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't an image source.</description></item>
+    /// <c>source_id</c> isn't an image source.</description></item>
     /// </list>
     /// </remarks>
     public Task<LatLng[]> GetImageSourceCoordinatesAsync(string sourceId)
@@ -1002,7 +1002,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para>Completes with no value when the style has no image named
-    /// <c>imageId</c>.</para>
+    /// <c>image_id</c>.</para>
     /// <para>See <c>mln_map_get_style_image</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -1032,7 +1032,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para>Completes with no value when the style has no layer named
-    /// <c>layerId</c>.</para>
+    /// <c>layer_id</c>.</para>
     /// <para>See <c>mln_map_get_style_layer</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -1063,7 +1063,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para>Completes with no value when the style has no layer named
-    /// <c>layerId</c>.</para>
+    /// <c>layer_id</c>.</para>
     /// <para>See <c>mln_map_get_style_layer_json</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -1093,8 +1093,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para>The value can differ in form from the value that was set: a color
-    /// set as <c>"#ff0000"</c> reads back as <c>["rgba", 255, 0, 0,
-    /// 1]</c>.</para>
+    /// set as <c>"#ff0000"</c> reads back as <c>"rgba(255,0,0,1)"</c>.</para>
     /// <para>Completes with no value when the layer doesn't set the
     /// property.</para>
     /// <para>See <c>mln_map_get_style_layer_property</c> in the <see
@@ -1102,7 +1101,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no layer
-    /// named <c>layerId</c>.</description></item>
+    /// named <c>layer_id</c>.</description></item>
     /// </list>
     /// </remarks>
     public Task<string?> GetStyleLayerPropertyAsync(string layerId, string propertyName)
@@ -1128,46 +1127,12 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Reads a property of the light of the map's style.
-    /// </summary>
-    /// <remarks>
-    /// <para>The value can differ in form from the value that was set: a color
-    /// set as <c>"#ff0000"</c> reads back as <c>["rgba", 255, 0, 0,
-    /// 1]</c>.</para>
-    /// <para>Completes with no value when the light doesn't set the
-    /// property.</para>
-    /// <para>See <c>mln_map_get_style_light_property</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public Task<string?> GetStyleLightPropertyAsync(string propertyName)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_get_style_light_property(
-            NativeHandle,
-            scope.Utf8(propertyName),
-            NativeCompletion.Start<string?>(
-                &nativeCompletion,
-                static nativeResult =>
-                    NativeCompletion.Optional<mln_buffer_view, string>(
-                        nativeResult,
-                        ValueStructs.CopyUtf8View
-                    ),
-                out var nativePending
-            ),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Reads a [root property](https://maplibre.org/maplibre-style-spec/root/)
     /// of the map's style.
     /// </summary>
     /// <remarks>
     /// <para>The value can differ in form from the value that was set: a color
-    /// set as <c>"#ff0000"</c> reads back as <c>["rgba", 255, 0, 0,
-    /// 1]</c>.</para>
+    /// set as <c>"#ff0000"</c> reads back as <c>"rgba(255,0,0,1)"</c>.</para>
     /// <para>Completes with no value when neither the style nor the library
     /// sets the property. The library can give a property a value of its own,
     /// such as a default <c>transition</c>.</para>
@@ -1176,7 +1141,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidArgument</c> when
-    /// <c>propertyName</c> isn't a root property, or is <c>sources</c> or
+    /// <c>property_name</c> isn't a root property, or is <c>sources</c> or
     /// <c>layers</c>.</description></item>
     /// </list>
     /// </remarks>
@@ -1209,7 +1174,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// TileJSON loads, which raises
     /// <c>RuntimeEventType.MapSourceChanged</c>.</para>
     /// <para>Completes with no value when the style has no source named
-    /// <c>sourceId</c>.</para>
+    /// <c>source_id</c>.</para>
     /// <para>See <c>mln_map_get_style_source</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -1301,9 +1266,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom geometry source.</description></item>
+    /// <c>source_id</c> isn't a custom geometry source.</description></item>
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> InvalidateCustomGeometrySourceRegionAsync(
@@ -1334,9 +1299,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom geometry source.</description></item>
+    /// <c>source_id</c> isn't a custom geometry source.</description></item>
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> InvalidateCustomGeometrySourceTileAsync(
@@ -1367,9 +1332,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom vector source.</description></item>
+    /// <c>source_id</c> isn't a custom vector source.</description></item>
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> InvalidateCustomVectorSourceRegionAsync(
@@ -1399,9 +1364,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom vector source.</description></item>
+    /// <c>source_id</c> isn't a custom vector source.</description></item>
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> InvalidateCustomVectorSourceTileAsync(
@@ -1509,8 +1474,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
 
     /// <summary>
     /// Moves a layer of the map's style below the layer named
-    /// <c>beforeLayerId</c>, or above every layer when <c>beforeLayerId</c> is
-    /// empty.
+    /// <c>before_layer_id</c>, or above every layer when <c>before_layer_id</c>
+    /// is empty.
     /// </summary>
     /// <remarks>
     /// <para>See <c>mln_map_move_style_layer</c> in the <see
@@ -1518,7 +1483,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no layer
-    /// named <c>layerId</c> or <c>beforeLayerId</c>.</description></item>
+    /// named <c>layer_id</c> or <c>before_layer_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -1558,9 +1523,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <item><description><c>Status.InvalidState</c> until
     /// <c>RuntimeHandle.CreateMap()</c> completes with
     /// <c>Status.Ok</c>.</description></item>
-    /// <item><description><c>Status.Unsupported</c> when the view's style
-    /// projection draws a globe and the library can't project
-    /// one.</description></item>
     /// </list>
     /// </remarks>
     public MapProjectionHandle ProjectionCreate(MapView? view = null)
@@ -1637,7 +1599,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no image
-    /// named <c>imageId</c>.</description></item>
+    /// named <c>image_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -1665,7 +1627,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no layer
-    /// named <c>layerId</c>.</description></item>
+    /// named <c>layer_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -1693,7 +1655,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> when a layer still uses
     /// the source, or while the style isn't loaded, as
     /// <c>MapHandle.SetStyleUrlAsync()</c> describes.</description></item>
@@ -1853,9 +1815,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom geometry source.</description></item>
+    /// <c>source_id</c> isn't a custom geometry source.</description></item>
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> SetCustomGeometrySourceTileDataAsync(
@@ -1887,9 +1849,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom geometry source.</description></item>
+    /// <c>source_id</c> isn't a custom geometry source.</description></item>
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> SetCustomGeometrySourceTileErrorAsync(
@@ -1923,9 +1885,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom vector source.</description></item>
+    /// <c>source_id</c> isn't a custom vector source.</description></item>
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> SetCustomVectorSourceTileDataAsync(
@@ -1961,9 +1923,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom vector source.</description></item>
+    /// <c>source_id</c> isn't a custom vector source.</description></item>
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> SetCustomVectorSourceTileErrorAsync(
@@ -2080,9 +2042,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a GeoJSON source, when <c>data</c> isn't valid
+    /// <c>source_id</c> isn't a GeoJSON source, when <c>data</c> isn't valid
     /// GeoJSON, or when the source clusters and <c>data</c> isn't a feature
     /// collection of points. The source keeps its data.</description></item>
     /// <item><description><c>Status.Cancelled</c> when newer data for the
@@ -2122,9 +2084,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a GeoJSON source.</description></item>
+    /// <c>source_id</c> isn't a GeoJSON source.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -2156,9 +2118,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a GeoJSON source.</description></item>
+    /// <c>source_id</c> isn't a GeoJSON source.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -2218,9 +2180,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't an image source.</description></item>
+    /// <c>source_id</c> isn't an image source.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -2256,9 +2218,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't an image source.</description></item>
+    /// <c>source_id</c> isn't an image source.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -2291,9 +2253,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't an image source.</description></item>
+    /// <c>source_id</c> isn't an image source.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -2339,7 +2301,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
 
     /// <summary>
     /// Adds an image to the map's style, or replaces the image named
-    /// <c>imageId</c>.
+    /// <c>image_id</c>.
     /// </summary>
     /// <remarks>
     /// <para>See <c>mln_map_set_style_image</c> in the <see
@@ -2406,7 +2368,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// Sets a property of a layer in the map's style.
     /// </summary>
     /// <remarks>
-    /// <para><c>propertyName</c> is one of the layer's layout or paint
+    /// <para><c>property_name</c> is one of the layer's layout or paint
     /// [properties](https://maplibre.org/maplibre-style-spec/layers/),
     /// <c>filter</c>, <c>minzoom</c>, <c>maxzoom</c>, <c>source</c>, or
     /// <c>source-layer</c>, or an extension's member, named
@@ -2417,7 +2379,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no layer
-    /// named <c>layerId</c>.</description></item>
+    /// named <c>layer_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -2443,39 +2405,12 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Sets a property of the light of the map's style.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_set_style_light_property</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetStyleLightPropertyAsync(string propertyName, string value)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_style_light_property(
-            NativeHandle,
-            scope.Utf8(propertyName),
-            scope.Utf8(value),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Sets a [root property](https://maplibre.org/maplibre-style-spec/root/)
     /// of the map's style, such as <c>light</c>, <c>sky</c>, <c>projection</c>,
     /// or <c>terrain</c>, without reloading the style.
     /// </summary>
     /// <remarks>
-    /// <para><c>propertyName</c> is a root property other than <c>sources</c>
+    /// <para><c>property_name</c> is a root property other than <c>sources</c>
     /// and <c>layers</c>, which the source and layer calls change, or an
     /// extension's member, named <c>&lt;namespace&gt;:&lt;name&gt;</c>. A null
     /// <c>value</c> resets the property to its default, as if the style didn't
@@ -2485,7 +2420,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidArgument</c> when
-    /// <c>propertyName</c> isn't a root property, is <c>sources</c> or
+    /// <c>property_name</c> isn't a root property, is <c>sources</c> or
     /// <c>layers</c>, or when <c>value</c> isn't a valid value for
     /// it.</description></item>
     /// <item><description><c>Status.Unsupported</c> when the library can't
@@ -2521,7 +2456,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
+    /// named <c>source_id</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
     /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
     /// describes.</description></item>
@@ -3437,22 +3372,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
                 NativeMethods.mln_map_set_style_layer_property(
                     receiverHandle,
                     scope.Utf8(layerId),
-                    scope.Utf8(propertyName),
-                    scope.Utf8(value),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetStyleLightProperty(string propertyName, string value)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_style_light_property(
-                    receiverHandle,
                     scope.Utf8(propertyName),
                     scope.Utf8(value),
                     null,
