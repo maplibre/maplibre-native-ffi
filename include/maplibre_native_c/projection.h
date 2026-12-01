@@ -36,8 +36,6 @@ extern "C" {
  * Returns:
  * - MLN_STATUS_INVALID_STATE until mln_runtime_create_map() completes with
  *   MLN_STATUS_OK.
- * - MLN_STATUS_UNSUPPORTED when the view's style projection draws a globe and
- *   the library can't project one.
  */
 MLN_BINDING("execution=snapshot")
 MLN_API mln_status mln_map_projection_create(
@@ -198,10 +196,8 @@ MLN_API mln_status mln_map_projection_get_terrain_elevation(
  * When the map's style projection is a registered one, such as `identity`, a
  * pixel can cover more meters in one direction than in another. The result is
  * then the meters that a pixel covers from left to right on the screen, at
- * `latitude` on the longitude of the camera's center, as MapLibre GL JS's
- * [geolocate
- * control](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
- * measures them.
+ * `latitude` on the longitude of the camera's center, which a scale bar or an
+ * accuracy circle there measures with.
  */
 MLN_API mln_status mln_map_projection_meters_per_pixel_at_latitude(
   mln_map_projection projection, double latitude,

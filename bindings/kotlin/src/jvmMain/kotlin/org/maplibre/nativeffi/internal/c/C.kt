@@ -48,6 +48,8 @@ internal actual object C {
     Ffm.downcall("mln_acquired_frame_get_result", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_acquired_frame_get_vulkan_texture =
     Ffm.downcall("mln_acquired_frame_get_vulkan_texture", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_acquired_frame_get_web_gl_texture =
+    Ffm.downcall("mln_acquired_frame_get_web_gl_texture", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_acquired_frame_get_web_gpu_texture =
     Ffm.downcall(
       "mln_acquired_frame_get_web_gpu_texture",
@@ -382,15 +384,6 @@ internal actual object C {
       JAVA_INT,
       JAVA_LONG,
       mln_buffer_view,
-      mln_buffer_view,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_get_style_light_property =
-    Ffm.downcall(
-      "mln_map_get_style_light_property",
-      JAVA_INT,
-      JAVA_LONG,
       mln_buffer_view,
       JAVA_LONG,
       JAVA_LONG,
@@ -790,16 +783,6 @@ internal actual object C {
       JAVA_INT,
       JAVA_LONG,
       mln_buffer_view,
-      mln_buffer_view,
-      mln_buffer_view,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_set_style_light_property =
-    Ffm.downcall(
-      "mln_map_set_style_light_property",
-      JAVA_INT,
-      JAVA_LONG,
       mln_buffer_view,
       mln_buffer_view,
       JAVA_LONG,
@@ -1293,6 +1276,12 @@ internal actual object C {
     outFrame: Long,
     outDiagnostic: Long,
   ): Int = mln_acquired_frame_get_vulkan_texture.invokeExact(frame, outFrame, outDiagnostic) as Int
+
+  actual fun mln_acquired_frame_get_web_gl_texture(
+    frame: Long,
+    outFrame: Long,
+    outDiagnostic: Long,
+  ): Int = mln_acquired_frame_get_web_gl_texture.invokeExact(frame, outFrame, outDiagnostic) as Int
 
   actual fun mln_acquired_frame_get_web_gpu_texture(
     frame: Long,
@@ -1811,19 +1800,6 @@ internal actual object C {
     mln_map_get_style_layer_property.invokeExact(
       map,
       Ffm.value(layerId, mln_buffer_view),
-      Ffm.value(propertyName, mln_buffer_view),
-      completion,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_get_style_light_property(
-    map: Long,
-    propertyName: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_get_style_light_property.invokeExact(
-      map,
       Ffm.value(propertyName, mln_buffer_view),
       completion,
       outDiagnostic,
@@ -2424,21 +2400,6 @@ internal actual object C {
     mln_map_set_style_layer_property.invokeExact(
       map,
       Ffm.value(layerId, mln_buffer_view),
-      Ffm.value(propertyName, mln_buffer_view),
-      Ffm.value(value, mln_buffer_view),
-      completion,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_set_style_light_property(
-    map: Long,
-    propertyName: Long,
-    value: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_set_style_light_property.invokeExact(
-      map,
       Ffm.value(propertyName, mln_buffer_view),
       Ffm.value(value, mln_buffer_view),
       completion,

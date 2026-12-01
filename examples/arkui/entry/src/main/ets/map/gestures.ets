@@ -6,6 +6,7 @@
 import {
   GestureInput,
   GestureNextTick,
+  GesturePointerFlag,
   GestureRecognizerHandle,
   GestureResult,
   PointerKind,
@@ -54,11 +55,15 @@ export class MapGestures {
     }
     const time = now();
     const kind = event.source === SourceType.Mouse ? PointerKind.mouse : PointerKind.touch;
+    // Touches pinch, and a held second tap zooms.
+    const flags = kind === PointerKind.touch
+      ? GesturePointerFlag.allowPinch | GesturePointerFlag.allowTapDrag
+      : 0;
     for (const touch of event.changedTouches) {
       const position: ScreenPoint = { x: touch.x, y: touch.y };
       let input: GestureInput;
       if (touch.type === TouchType.Down) {
-        input = { kind: 'pointerDown', value: { id: touch.id, kind: kind, position: position } };
+        input = { kind: 'pointerDown', value: { id: touch.id, kind: kind, position: position, flags: flags } };
       } else if (touch.type === TouchType.Move) {
         input = { kind: 'pointerMove', value: { id: touch.id, position: position } };
       } else if (touch.type === TouchType.Up) {

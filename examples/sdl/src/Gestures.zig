@@ -90,7 +90,7 @@ fn click(self: *Gestures, button: *const c.SDL_MouseButtonEvent) void {
             .id = mouse,
             .kind = .mouse,
             .position = position,
-            .modes = .{ .rotate = button.button == c.SDL_BUTTON_RIGHT },
+            .drag_action = if (button.button == c.SDL_BUTTON_RIGHT) .rotate else .pan,
         } });
     } else if (!button.down and self.button == button.button) {
         self.button = null;
@@ -103,7 +103,8 @@ fn click(self: *Gestures, button: *const c.SDL_MouseButtonEvent) void {
 fn scroll(self: *Gestures, wheel: *const c.SDL_MouseWheelEvent) void {
     const detents = if (wheel.direction == c.SDL_MOUSEWHEEL_FLIPPED) -wheel.y else wheel.y;
     self.input(wheel.timestamp, .{ .delta = .{
-        .position = self.point(wheel.mouse_x, wheel.mouse_y),
+        .has_anchor = true,
+        .anchor = self.point(wheel.mouse_x, wheel.mouse_y),
         .discrete = true,
         .zoom = detents / 3,
     } });
@@ -124,7 +125,13 @@ fn touch(self: *Gestures, finger: *const c.SDL_TouchFingerEvent) void {
                 if (free.* == null) break free;
             } else return;
             free.* = id;
-            self.input(finger.timestamp, .{ .pointer_down = .{ .id = id, .kind = .touch, .position = position } });
+            // Touches pinch, and a held second tap zooms.
+            self.input(finger.timestamp, .{ .pointer_down = .{
+                .id = id,
+                .kind = .touch,
+                .position = position,
+                .flags = .{ .allow_pinch = true, .allow_tap_drag = true },
+            } });
         },
         c.SDL_EVENT_FINGER_MOTION => if (slot != null)
             self.input(finger.timestamp, .{ .pointer_move = .{ .id = id, .position = position } }),
@@ -157,7 +164,8 @@ fn pinch(self: *Gestures, event: *const c.SDL_PinchFingerEvent) void {
                 self.pinch_scale = event.scale;
             }
             self.input(event.timestamp, .{ .delta = .{
-                .position = self.point(x, y),
+                .has_anchor = true,
+                .anchor = self.point(x, y),
                 .zoom = std.math.log2(@as(f64, scale)),
             } });
         },
@@ -178,10 +186,7 @@ fn key(self: *Gestures, event: *const c.SDL_KeyboardEvent) void {
     }
     if (!event.down) return;
     const step = 100;
-    var delta: maplibre.GestureDelta = .{
-        .position = .{ .x = @as(f64, @floatFromInt(self.view.extent.width)) / 2, .y = @as(f64, @floatFromInt(self.view.extent.height)) / 2 },
-        .discrete = true,
-    };
+    var delta: maplibre.GestureDelta = .{ .discrete = true };
     switch (event.key) {
         c.SDLK_LEFT => delta.pan.x = step,
         c.SDLK_RIGHT => delta.pan.x = -step,

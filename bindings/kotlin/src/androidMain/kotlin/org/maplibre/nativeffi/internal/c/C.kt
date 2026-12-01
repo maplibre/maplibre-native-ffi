@@ -89,6 +89,13 @@ internal actual object C {
   ): Int
 
   @JvmStatic
+  actual external fun mln_acquired_frame_get_web_gl_texture(
+    frame: Long,
+    outFrame: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
   actual external fun mln_acquired_frame_get_web_gpu_texture(
     frame: Long,
     outFrame: Long,
@@ -511,14 +518,6 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_get_style_light_property(
-    map: Long,
-    propertyName: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
   actual external fun mln_map_get_style_root_property(
     map: Long,
     propertyName: Long,
@@ -932,15 +931,6 @@ internal actual object C {
   actual external fun mln_map_set_style_layer_property(
     map: Long,
     layerId: Long,
-    propertyName: Long,
-    value: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_style_light_property(
-    map: Long,
     propertyName: Long,
     value: Long,
     completion: Long,

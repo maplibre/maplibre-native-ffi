@@ -731,6 +731,13 @@ final class mln_geo_json_source_options extends Struct {
   external bool cluster;
 }
 
+final class mln_gesture_axes extends Struct {
+  external mln_gesture_pan_options pan;
+  external mln_gesture_axis_options zoom;
+  external mln_gesture_axis_options bearing;
+  external mln_gesture_axis_options pitch;
+}
+
 final class mln_gesture_axis_options extends Struct {
   @Uint32()
   external int fields;
@@ -747,8 +754,29 @@ final class mln_gesture_axis_options extends Struct {
   external int notch_count;
 }
 
+final class mln_gesture_behavior_options extends Struct {
+  external mln_gesture_drag_options drag;
+  external mln_gesture_pinch_options pinch;
+  external mln_gesture_tap_drag_options tap_drag;
+  external mln_gesture_tap_zoom_options double_tap;
+  external mln_gesture_tap_zoom_options two_finger_tap;
+  external mln_gesture_box_zoom_options box_zoom;
+  external mln_gesture_delta_options deltas;
+}
+
+final class mln_gesture_box_zoom_options extends Struct {
+  @Uint32()
+  external int fields;
+  @Bool()
+  external bool enabled;
+  @Double()
+  external double duration_ms;
+}
+
 final class mln_gesture_delta extends Struct {
-  external mln_screen_point position;
+  @Bool()
+  external bool has_anchor;
+  external mln_screen_point anchor;
   @Bool()
   external bool discrete;
   external mln_screen_point pan;
@@ -766,6 +794,30 @@ final class mln_gesture_delta_end extends Struct {
   external mln_gesture_fling fling;
 }
 
+final class mln_gesture_delta_options extends Struct {
+  @Uint32()
+  external int fields;
+  @Double()
+  external double step_duration_ms;
+  @Double()
+  external double max_step_zoom;
+  @Double()
+  external double idle_ms;
+}
+
+final class mln_gesture_drag_options extends Struct {
+  @Uint32()
+  external int fields;
+  @Bool()
+  external bool pan;
+  @Double()
+  external double rotate_bearing_per_px;
+  @Double()
+  external double rotate_pitch_per_px;
+  @Uint32()
+  external int rotate_anchor;
+}
+
 final class mln_gesture_event extends Struct {
   @Uint32()
   external int type;
@@ -778,10 +830,13 @@ final class mln_gesture_event_data extends Union {
   external mln_gesture_tap two_finger_tap;
   external mln_gesture_notch_event notch;
   external mln_gesture_tap long_press;
+  external mln_gesture_tap single_tap;
 }
 
 final class mln_gesture_fling extends Struct {
-  external mln_screen_point position;
+  @Bool()
+  external bool has_anchor;
+  external mln_screen_point anchor;
   external mln_screen_point pan;
   @Double()
   external double zoom;
@@ -810,6 +865,27 @@ final class mln_gesture_input_data extends Union {
   external mln_gesture_delta_end delta_end;
 }
 
+final class mln_gesture_metrics extends Struct {
+  @Uint32()
+  external int fields;
+  @Double()
+  external double touch_slop;
+  @Double()
+  external double pointer_slop;
+  @Double()
+  external double double_tap_slop;
+  @Double()
+  external double double_tap_interval_ms;
+  @Double()
+  external double long_press_ms;
+  @Double()
+  external double pinch_zoom_threshold;
+  @Double()
+  external double pinch_rotate_threshold;
+  @Double()
+  external double pinch_pitch_slop;
+}
+
 final class mln_gesture_notch extends Struct {
   @Double()
   external double spacing;
@@ -831,20 +907,9 @@ final class mln_gesture_notch_event extends Struct {
 final class mln_gesture_options extends Struct {
   @Uint32()
   external int size;
-  @Uint32()
-  external int fields;
-  @Double()
-  external double double_tap_zoom;
-  @Double()
-  external double two_finger_tap_zoom;
-  external mln_gesture_pan_options pan;
-  external mln_gesture_axis_options zoom;
-  external mln_gesture_axis_options bearing;
-  external mln_gesture_axis_options pitch;
-  @Double()
-  external double tap_drag_zoom;
-  @Uint32()
-  external int tap_drag_anchor;
+  external mln_gesture_axes axes;
+  external mln_gesture_behavior_options gestures;
+  external mln_gesture_metrics metrics;
 }
 
 final class mln_gesture_pan_options extends Struct {
@@ -855,6 +920,27 @@ final class mln_gesture_pan_options extends Struct {
   @Bool()
   external bool glides;
   external mln_momentum_decay momentum;
+}
+
+final class mln_gesture_pinch_options extends Struct {
+  @Uint32()
+  external int fields;
+  @Bool()
+  external bool pan;
+  @Bool()
+  external bool zoom;
+  @Bool()
+  external bool rotate;
+  @Bool()
+  external bool pitch;
+  @Bool()
+  external bool rotate_during_zoom;
+  @Uint32()
+  external int zoom_anchor;
+  @Uint32()
+  external int rotate_anchor;
+  @Double()
+  external double pitch_per_px;
 }
 
 final class mln_gesture_pointer extends Struct {
@@ -870,7 +956,9 @@ final class mln_gesture_pointer_down extends Struct {
   external int kind;
   external mln_screen_point position;
   @Uint32()
-  external int modes;
+  external int drag_action;
+  @Uint32()
+  external int flags;
 }
 
 final class mln_gesture_result extends Struct {
@@ -895,6 +983,28 @@ final class mln_gesture_tap extends Struct {
   @Uint32()
   external int id;
   external mln_screen_point position;
+}
+
+final class mln_gesture_tap_drag_options extends Struct {
+  @Uint32()
+  external int fields;
+  @Bool()
+  external bool enabled;
+  @Double()
+  external double zoom_per_px;
+  @Uint32()
+  external int anchor;
+}
+
+final class mln_gesture_tap_zoom_options extends Struct {
+  @Uint32()
+  external int fields;
+  @Bool()
+  external bool enabled;
+  @Double()
+  external double zoom_levels;
+  @Uint32()
+  external int anchor;
 }
 
 final class mln_gpu_device_capabilities extends Struct {
@@ -1684,6 +1794,7 @@ final class mln_render_target_data extends Union {
   external mln_web_canvas_target web_canvas;
   external mln_d3d12_borrowed_textures_target d3d12_borrowed_textures;
   external mln_d3d12_composition_target d3d12_composition;
+  external mln_web_gl_borrowed_textures_target web_gl_borrowed_textures;
 }
 
 final class mln_rendered_feature extends Struct {
@@ -2165,6 +2276,7 @@ final class mln_style_transition_options extends Struct {
   external double delay_ms;
   @Bool()
   external bool enable_placement_transitions;
+  external mln_unit_bezier easing;
 }
 
 final class mln_texture_image_info extends Struct {
@@ -2361,9 +2473,47 @@ final class mln_web_canvas_target extends Struct {
   external mln_buffer_view format;
 }
 
+final class mln_web_gl_borrowed_texture extends Struct {
+  @Uint32()
+  external int texture;
+}
+
+final class mln_web_gl_borrowed_textures_target extends Struct {
+  external mln_logical_size logical_size;
+  @Uint32()
+  external int physical_width;
+  @Uint32()
+  external int physical_height;
+  external Pointer<mln_web_gl_borrowed_texture> textures;
+  @Size()
+  external int texture_count;
+  external Pointer<mln_web_gl_borrowed_texture> depth_textures;
+  @Size()
+  external int depth_texture_count;
+}
+
 final class mln_web_gl_context_descriptor extends Struct {
   @Uint32()
   external int context;
+}
+
+final class mln_web_gl_texture_frame extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int width;
+  @Uint32()
+  external int height;
+  @Double()
+  external double scale_factor;
+  @Uint32()
+  external int slot;
+  @Uint32()
+  external int texture;
+  @Uint32()
+  external int target;
+  @Uint32()
+  external int depth_texture;
 }
 
 final class mln_web_gpu_borrowed_texture extends Struct {
@@ -2585,6 +2735,10 @@ const MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MIN_POINTS = 64;
 const MLN_GEO_JSON_SOURCE_OPTION_LINE_METRICS = 128;
 const MLN_GEO_JSON_SOURCE_OPTION_CLUSTER = 256;
 
+// mln_gesture_anchor
+const MLN_GESTURE_ANCHOR_FOCAL_POINT = 0;
+const MLN_GESTURE_ANCHOR_CAMERA_CENTER = 1;
+
 // mln_gesture_axis
 const MLN_GESTURE_AXIS_ZOOM = 0;
 const MLN_GESTURE_AXIS_BEARING = 1;
@@ -2598,12 +2752,34 @@ const MLN_GESTURE_AXIS_OPTION_SNAPS = 8;
 const MLN_GESTURE_AXIS_OPTION_SNAP = 16;
 const MLN_GESTURE_AXIS_OPTION_NOTCHES = 32;
 
+// mln_gesture_box_zoom_option_field
+const MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED = 1;
+const MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS = 2;
+
+// mln_gesture_delta_option_field
+const MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS = 1;
+const MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM = 2;
+const MLN_GESTURE_DELTA_OPTION_IDLE_MS = 4;
+
+// mln_gesture_drag_action
+const MLN_GESTURE_DRAG_PAN = 0;
+const MLN_GESTURE_DRAG_NONE = 1;
+const MLN_GESTURE_DRAG_ROTATE = 2;
+const MLN_GESTURE_DRAG_BOX_ZOOM = 3;
+
+// mln_gesture_drag_option_field
+const MLN_GESTURE_DRAG_OPTION_PAN = 1;
+const MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX = 2;
+const MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX = 4;
+const MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR = 8;
+
 // mln_gesture_event_type
 const MLN_GESTURE_EVENT_TAP = 1;
 const MLN_GESTURE_EVENT_DOUBLE_TAP = 2;
 const MLN_GESTURE_EVENT_TWO_FINGER_TAP = 3;
 const MLN_GESTURE_EVENT_NOTCH = 4;
 const MLN_GESTURE_EVENT_LONG_PRESS = 5;
+const MLN_GESTURE_EVENT_SINGLE_TAP = 6;
 
 // mln_gesture_input_type
 const MLN_GESTURE_INPUT_POINTER_DOWN = 1;
@@ -2615,6 +2791,16 @@ const MLN_GESTURE_INPUT_DELTA = 6;
 const MLN_GESTURE_INPUT_DELTA_END = 7;
 const MLN_GESTURE_INPUT_DELTA_CANCEL = 8;
 
+// mln_gesture_metric_field
+const MLN_GESTURE_METRIC_TOUCH_SLOP = 1;
+const MLN_GESTURE_METRIC_POINTER_SLOP = 2;
+const MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP = 4;
+const MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS = 8;
+const MLN_GESTURE_METRIC_LONG_PRESS_MS = 16;
+const MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD = 32;
+const MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD = 64;
+const MLN_GESTURE_METRIC_PINCH_PITCH_SLOP = 128;
+
 // mln_gesture_mode
 const MLN_GESTURE_MODE_ROTATE = 1;
 const MLN_GESTURE_MODE_BOX_ZOOM = 2;
@@ -2625,20 +2811,35 @@ const MLN_GESTURE_NEXT_TICK_NONE = 0;
 const MLN_GESTURE_NEXT_TICK_FRAME = 1;
 const MLN_GESTURE_NEXT_TICK_AT = 2;
 
-// mln_gesture_option_field
-const MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM = 1;
-const MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM = 2;
-const MLN_GESTURE_OPTION_TAP_DRAG_ZOOM = 4;
-const MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR = 8;
-
 // mln_gesture_pan_option_field
 const MLN_GESTURE_PAN_OPTION_ENABLED = 1;
 const MLN_GESTURE_PAN_OPTION_GLIDES = 2;
 const MLN_GESTURE_PAN_OPTION_MOMENTUM = 4;
 
-// mln_gesture_tap_drag_anchor
-const MLN_GESTURE_TAP_DRAG_ANCHOR_CENTER = 0;
-const MLN_GESTURE_TAP_DRAG_ANCHOR_PRESS = 1;
+// mln_gesture_pinch_option_field
+const MLN_GESTURE_PINCH_OPTION_PAN = 1;
+const MLN_GESTURE_PINCH_OPTION_ZOOM = 2;
+const MLN_GESTURE_PINCH_OPTION_ROTATE = 4;
+const MLN_GESTURE_PINCH_OPTION_PITCH = 8;
+const MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM = 16;
+const MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR = 32;
+const MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR = 64;
+const MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX = 128;
+
+// mln_gesture_pointer_flag
+const MLN_GESTURE_POINTER_ALLOW_PINCH = 1;
+const MLN_GESTURE_POINTER_ALLOW_TAP_DRAG = 2;
+const MLN_GESTURE_POINTER_ZOOM_OUT = 4;
+
+// mln_gesture_tap_drag_option_field
+const MLN_GESTURE_TAP_DRAG_OPTION_ENABLED = 1;
+const MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX = 2;
+const MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR = 4;
+
+// mln_gesture_tap_zoom_option_field
+const MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED = 1;
+const MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS = 2;
+const MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR = 4;
 
 // mln_gpu_device_option_field
 const MLN_GPU_DEVICE_OPTION_BACKEND = 1;
@@ -2884,6 +3085,7 @@ const MLN_RENDER_TARGET_KIND_EXPORTED_RING = 16;
 const MLN_RENDER_TARGET_KIND_WEB_CANVAS = 17;
 const MLN_RENDER_TARGET_KIND_D3D12_BORROWED_TEXTURES = 18;
 const MLN_RENDER_TARGET_KIND_D3D12_COMPOSITION = 19;
+const MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES = 20;
 
 // mln_render_target_kind_flag
 const MLN_RENDER_TARGET_KIND_FLAG_OFFSCREEN = 1;
@@ -2903,6 +3105,7 @@ const MLN_RENDER_TARGET_KIND_FLAG_EXPORTED_RING = 32768;
 const MLN_RENDER_TARGET_KIND_FLAG_WEB_CANVAS = 65536;
 const MLN_RENDER_TARGET_KIND_FLAG_D3D12_BORROWED_TEXTURES = 131072;
 const MLN_RENDER_TARGET_KIND_FLAG_D3D12_COMPOSITION = 262144;
+const MLN_RENDER_TARGET_KIND_FLAG_WEB_GL_BORROWED_TEXTURES = 524288;
 
 // mln_rendered_feature_query_option_field
 const MLN_RENDERED_FEATURE_QUERY_OPTION_LAYER_IDS = 1;
@@ -3141,6 +3344,7 @@ const MLN_STYLE_TILE_SCHEME_TMS = 1;
 const MLN_STYLE_TRANSITION_OPTION_DURATION = 1;
 const MLN_STYLE_TRANSITION_OPTION_DELAY = 2;
 const MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 4;
+const MLN_STYLE_TRANSITION_OPTION_EASING = 8;
 
 // mln_style_vector_tile_encoding
 const MLN_STYLE_VECTOR_TILE_ENCODING_MVT = 0;
@@ -4122,21 +4326,6 @@ external int mln_map_get_style_layer_property(
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_get_style_light_property(
-  int map,
-  mln_buffer_view property_name,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
 external int mln_map_get_style_root_property(
   int map,
   mln_buffer_view property_name,
@@ -4905,23 +5094,6 @@ external int mln_map_set_style_json(
 external int mln_map_set_style_layer_property(
   int map,
   mln_buffer_view layer_id,
-  mln_buffer_view property_name,
-  mln_buffer_view value,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_style_light_property(
-  int map,
   mln_buffer_view property_name,
   mln_buffer_view value,
   Pointer<mln_completion> completion,

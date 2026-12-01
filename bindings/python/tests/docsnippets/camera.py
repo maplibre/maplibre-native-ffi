@@ -32,7 +32,11 @@ def pointer_down(
     result = recognizer.handle(
         mln.GestureInputPointerDownVariant(
             mln.GesturePointerDown(
-                id=id, kind=mln.PointerKind.TOUCH, position=position
+                id=id,
+                kind=mln.PointerKind.TOUCH,
+                position=position,
+                flags=mln.GesturePointerFlag.ALLOW_PINCH
+                | mln.GesturePointerFlag.ALLOW_TAP_DRAG,
             )
         ),
         time_ms,

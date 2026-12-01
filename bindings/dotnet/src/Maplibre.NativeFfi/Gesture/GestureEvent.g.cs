@@ -24,6 +24,8 @@ public abstract record GestureEvent
 
     public sealed record LongPress(GestureTap Value) : GestureEvent;
 
+    public sealed record SingleTap(GestureTap Value) : GestureEvent;
+
     public sealed record Unknown : GestureEvent
     {
         private readonly byte[] bytes;

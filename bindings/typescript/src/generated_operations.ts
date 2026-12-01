@@ -96,6 +96,7 @@ import type {
   VulkanDeviceDescriptor,
   VulkanTextureFrame,
   Wake,
+  WebGlTextureFrame,
   WebGpuContextDescriptor,
   WebGpuTextureFrame,
 } from "./generated_values.ts";
@@ -779,6 +780,35 @@ export class AcquiredFrameHandle extends Owner {
   }
 
   /**
+   * Gets the WebGL2 texture of an acquired frame.
+   *
+   * See `mln_acquired_frame_get_web_gl_texture` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.unsupported` when the frame isn't of a WebGL2 device.
+   * - `Status.targetLost` when the session failed, or you detached, abandoned,
+   *   or disposed it.
+   */
+  withWebGlTexture<T>(use: (view: ScopedWebGlTextureFrame) => T): T {
+    return new ViewScope(
+      ADOPT,
+      this,
+      (handle) => native.mln_acquired_frame_view_begin(handle),
+      (scope) => native.mln_acquired_frame_view_end(scope),
+    ).use((scope) =>
+      use(
+        new ScopedWebGlTextureFrame(
+          ADOPT,
+          scope,
+          native.mln_acquired_frame_get_web_gl_texture(this.id),
+        ),
+      ),
+    );
+  }
+
+  /**
    * Gets the WebGPU texture of an acquired frame.
    *
    * See `mln_acquired_frame_get_web_gpu_texture` in the
@@ -1076,6 +1106,7 @@ export class GpuDeviceHandle extends Owner {
    * surfaces. A device that the library creates is a share group of its own.
    *
    * WebGL has no share groups: a WebGL device is your context. Its sessions
+   * render into a borrowed ring of your `WebGLTexture`s in that context, or
    * present to a web canvas target whose canvas is the context's own, and take
    * turns in the context. The library resets the context's state that it tracks
    * at the start of each frame, and leaves it undefined after.
@@ -1969,7 +2000,7 @@ export class MapHandle extends Owner {
    * Reads a property of a layer in the map's style.
    *
    * The value can differ in form from the value that was set: a color set as
-   * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+   * `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
    *
    * Completes with no value when the layer doesn't set the property.
    *
@@ -1995,33 +2026,12 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Reads a property of the light of the map's style.
-   *
-   * The value can differ in form from the value that was set: a color set as
-   * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
-   *
-   * Completes with no value when the light doesn't set the property.
-   *
-   * See `mln_map_get_style_light_property` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  getStyleLightProperty(propertyName: string): Promise<unknown> {
-    return query<unknown>((completion) =>
-      native.mln_map_get_style_light_property(
-        this.id,
-        propertyName,
-        completion,
-      ),
-    );
-  }
-
-  /**
    * Reads a &#91;root
    * property&#93;(https://maplibre.org/maplibre-style-spec/root/) of the map's
    * style.
    *
    * The value can differ in form from the value that was set: a color set as
-   * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+   * `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
    *
    * Completes with no value when neither the style nor the library sets the
    * property. The library can give a property a value of its own, such as a
@@ -2278,8 +2288,6 @@ export class MapHandle extends Owner {
    *
    * - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
    *   `Status.ok`.
-   * - `Status.unsupported` when the view's style projection draws a globe and
-   *   the library can't project one.
    */
   projectionCreate(view?: MapView): MapProjectionHandle {
     const handle = native.mln_map_projection_create(this.id, view);
@@ -2937,31 +2945,6 @@ export class MapHandle extends Owner {
       native.mln_map_set_style_layer_property(
         this.id,
         layerId,
-        propertyName,
-        value,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Sets a property of the light of the map's style.
-   *
-   * See `mln_map_set_style_light_property` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  setStyleLightProperty(
-    propertyName: string,
-    value: unknown,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_style_light_property(
-        this.id,
         propertyName,
         value,
         completion,
@@ -3991,21 +3974,6 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Sets a property of the light of the map's style.
-   *
-   * See `mln_map_set_style_light_property` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  setStyleLightProperty(propertyName: string, value: unknown): void {
-    native.mln_map_set_style_light_property(
-      this.#owner.id,
-      propertyName,
-      value,
-      undefined,
-    );
-  }
-
-  /**
    * Sets a &#91;root
    * property&#93;(https://maplibre.org/maplibre-style-spec/root/) of the map's
    * style, such as `light`, `sky`, `projection`, or `terrain`, without
@@ -4243,10 +4211,8 @@ export class MapProjectionHandle extends Owner {
    * When the map's style projection is a registered one, such as `identity`, a
    * pixel can cover more meters in one direction than in another. The result is
    * then the meters that a pixel covers from left to right on the screen, at
-   * `latitude` on the longitude of the camera's center, as MapLibre GL JS's
-   * &#91;geolocate
-   * control&#93;(https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
-   * measures them.
+   * `latitude` on the longitude of the camera's center, which a scale bar or an
+   * accuracy circle there measures with.
    *
    * See `mln_map_projection_meters_per_pixel_at_latitude` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -5988,12 +5954,13 @@ export class StyleExpressionHandle extends Owner {
   /**
    * Evaluates a style expression and writes its result as JSON.
    *
-   * A number in the result that isn't finite becomes null. A color is `["rgba",
-   * r, g, b, a]`, with red, green, and blue from 0 to 255 and alpha from 0 to
-   * 1, each exact only to single precision. Formatted text is a `["format", …]`
-   * expression, an image is `{"name": …, "available": …}`, padding is `[top,
-   * right, bottom, left]`, and a variable anchor offset is `[anchor, [x, y],
-   * …]`.
+   * A number in the result that isn't finite becomes null. An sRGB color is
+   * `["rgba", r, g, b, a]`, with red, green, and blue from 0 to 255 and alpha
+   * from 0 to 1, and a wide-gamut color is `["to-color", "color(display-p3
+   * …)"]`, each exact only to single precision. Formatted text is a `["format",
+   * …]` expression, an image is `{"name": …, "available": …}`, padding is
+   * `[top, right, bottom, left]`, and a variable anchor offset is `[anchor, [x,
+   * y], …]`.
    *
    * See `mln_style_expression_evaluate` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
@@ -6558,6 +6525,55 @@ export class ScopedVulkanTextureFrame {
 
   get depthLayout(): VulkanTextureFrame["depthLayout"] {
     return this.#value.depthLayout;
+  }
+}
+
+/**
+ * A `WebGlTextureFrame` whose native objects stay valid only while the
+ * callback of {@link AcquiredFrameHandle.withWebGlTexture} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export class ScopedWebGlTextureFrame {
+  readonly #value: WebGlTextureFrame;
+  readonly #scope: ViewScope;
+
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, scope: ViewScope, value: WebGlTextureFrame) {
+    checkKey(key);
+    this.#value = value;
+    this.#scope = scope;
+  }
+
+  get width(): WebGlTextureFrame["width"] {
+    return this.#value.width;
+  }
+
+  get height(): WebGlTextureFrame["height"] {
+    return this.#value.height;
+  }
+
+  get scaleFactor(): WebGlTextureFrame["scaleFactor"] {
+    return this.#value.scaleFactor;
+  }
+
+  get slot(): WebGlTextureFrame["slot"] {
+    return this.#value.slot;
+  }
+
+  get texture(): WebGlTextureFrame["texture"] {
+    return this.#scope.active(this.#value).texture;
+  }
+
+  get target(): WebGlTextureFrame["target"] {
+    return this.#value.target;
+  }
+
+  get depthTexture(): WebGlTextureFrame["depthTexture"] {
+    return this.#scope.active(this.#value).depthTexture;
   }
 }
 

@@ -3,6 +3,62 @@
 internal import MaplibreNativeC
 import Foundation
 
+/// The point that a gesture's zoom or rotation holds in place.
+///
+/// See `mln_gesture_anchor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureAnchor: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// The gesture's focal point: pointer position, pinch midpoint, or press.
+  public static let focalPoint: GestureAnchor = .init(rawValue: 0)
+  /// The camera's center, which the viewport's padding offsets.
+  public static let cameraCenter: GestureAnchor = .init(rawValue: 1)
+  public var description: String {
+    switch rawValue {
+    case 0: return "focalPoint"
+    case 1: return "cameraCenter"
+    default: return "GestureAnchor(\(rawValue))"
+    }
+  }
+}
+
+/// Camera-level rules for each part of the camera.
+///
+/// See `mln_gesture_axes` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureAxes: Equatable, Hashable, Sendable {
+  public var pan: GesturePanOptions
+  public var zoom: GestureAxisOptions
+  public var bearing: GestureAxisOptions
+  public var pitch: GestureAxisOptions
+  public init(
+    pan: GesturePanOptions = .init(),
+    zoom: GestureAxisOptions = .init(),
+    bearing: GestureAxisOptions = .init(),
+    pitch: GestureAxisOptions = .init()
+  ) {
+    self.pan = pan
+    self.zoom = zoom
+    self.bearing = bearing
+    self.pitch = pitch
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_gesture_axes {
+    var raw = mln_gesture_axes()
+    raw.pan = pan.nativeValue()
+    raw.zoom = try zoom.nativeValue(arena: arena)
+    raw.bearing = try bearing.nativeValue(arena: arena)
+    raw.pitch = try pitch.nativeValue(arena: arena)
+    return raw
+  }
+}
+
 /// The part of the camera that a notch is on.
 ///
 /// See `mln_gesture_axis` in the
@@ -91,12 +147,102 @@ public struct GestureAxisOptions: Equatable, Hashable, Sendable {
   }
 }
 
+/// Per-gesture recognition and mapping rules.
+///
+/// See `mln_gesture_behavior_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureBehaviorOptions: Equatable, Hashable, Sendable {
+  public var drag: GestureDragOptions
+  public var pinch: GesturePinchOptions
+  public var tapDrag: GestureTapDragOptions
+  public var doubleTap: GestureTapZoomOptions
+  public var twoFingerTap: GestureTapZoomOptions
+  public var boxZoom: GestureBoxZoomOptions
+  public var deltas: GestureDeltaOptions
+  public init(
+    drag: GestureDragOptions = .init(),
+    pinch: GesturePinchOptions = .init(),
+    tapDrag: GestureTapDragOptions = .init(),
+    doubleTap: GestureTapZoomOptions = .init(),
+    twoFingerTap: GestureTapZoomOptions = .init(),
+    boxZoom: GestureBoxZoomOptions = .init(),
+    deltas: GestureDeltaOptions = .init()
+  ) {
+    self.drag = drag
+    self.pinch = pinch
+    self.tapDrag = tapDrag
+    self.doubleTap = doubleTap
+    self.twoFingerTap = twoFingerTap
+    self.boxZoom = boxZoom
+    self.deltas = deltas
+  }
+
+  init(raw: mln_gesture_behavior_options) {
+    drag = GestureDragOptions(raw: raw.drag)
+    pinch = GesturePinchOptions(raw: raw.pinch)
+    tapDrag = GestureTapDragOptions(raw: raw.tap_drag)
+    doubleTap = GestureTapZoomOptions(raw: raw.double_tap)
+    twoFingerTap = GestureTapZoomOptions(raw: raw.two_finger_tap)
+    boxZoom = GestureBoxZoomOptions(raw: raw.box_zoom)
+    deltas = GestureDeltaOptions(raw: raw.deltas)
+  }
+
+  func nativeValue() -> mln_gesture_behavior_options {
+    var raw = mln_gesture_behavior_options()
+    raw.drag = drag.nativeValue()
+    raw.pinch = pinch.nativeValue()
+    raw.tap_drag = tapDrag.nativeValue()
+    raw.double_tap = doubleTap.nativeValue()
+    raw.two_finger_tap = twoFingerTap.nativeValue()
+    raw.box_zoom = boxZoom.nativeValue()
+    raw.deltas = deltas.nativeValue()
+    return raw
+  }
+}
+
+/// How a box-zoom drag zooms the camera.
+///
+/// See `mln_gesture_box_zoom_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureBoxZoomOptions: Equatable, Hashable, Sendable {
+  /// Whether box-zoom drags draw a box and zoom to it on release.
+  public var enabled: Bool?
+  /// Ease duration in milliseconds; zero jumps immediately. Not negative.
+  public var durationMs: Double?
+  public init(enabled: Bool? = nil, durationMs: Double? = nil) {
+    self.enabled = enabled
+    self.durationMs = durationMs
+  }
+
+  init(raw: mln_gesture_box_zoom_options) {
+    enabled = raw.fields & MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED
+      .rawValue != 0 ? raw.enabled : nil
+    durationMs = raw.fields & MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS
+      .rawValue != 0 ? raw.duration_ms : nil
+  }
+
+  func nativeValue() -> mln_gesture_box_zoom_options {
+    var raw = mln_gesture_box_zoom_options()
+    raw.fields = 0
+    if let item = enabled {
+      raw.fields |= MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED.rawValue; raw
+        .enabled = item
+    }
+    if let item = durationMs {
+      raw.fields |= MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS.rawValue; raw
+        .duration_ms = item
+    }
+    return raw
+  }
+}
+
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
 /// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
 /// platform recognized, which the host converts into camera units. Zooms and
-/// turns hold `position` in place. A platform pinch that scales by `s` and
-/// turns its fingers `r` degrees clockwise is a zoom of log2(`s`) and a bearing
-/// of -`r` around its center.
+/// turns hold `anchor` in place when `has_anchor` is true, or the padded camera
+/// center when false. A platform pinch that scales by `s` and turns its fingers
+/// `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r` around
+/// its center.
 ///
 /// A continuous delta, such as a trackpad scroll or a platform pinch, applies
 /// at once. A discrete one, such as a wheel detent or a key press, eases, and a
@@ -109,7 +255,10 @@ public struct GestureAxisOptions: Equatable, Hashable, Sendable {
 /// See `mln_gesture_delta` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 public struct GestureDelta: Equatable, Hashable, Sendable {
-  public var position: ScreenPoint
+  /// Whether `anchor` holds a screen point; false anchors at the padded camera
+  /// center.
+  public var hasAnchor: Bool
+  public var anchor: ScreenPoint
   public var discrete: Bool
   /// How far the map's content moves on the screen, in logical pixels.
   public var pan: ScreenPoint
@@ -120,14 +269,16 @@ public struct GestureDelta: Equatable, Hashable, Sendable {
   /// Degrees to tilt.
   public var pitch: Double
   public init(
-    position: ScreenPoint = .init(),
+    hasAnchor: Bool = false,
+    anchor: ScreenPoint = .init(),
     discrete: Bool = false,
     pan: ScreenPoint = .init(),
     zoom: Double = 0,
     bearing: Double = 0,
     pitch: Double = 0
   ) {
-    self.position = position
+    self.hasAnchor = hasAnchor
+    self.anchor = anchor
     self.discrete = discrete
     self.pan = pan
     self.zoom = zoom
@@ -136,7 +287,8 @@ public struct GestureDelta: Equatable, Hashable, Sendable {
   }
 
   init(raw: mln_gesture_delta) {
-    position = ScreenPoint(raw: raw.position)
+    hasAnchor = raw.has_anchor
+    anchor = ScreenPoint(raw: raw.anchor)
     discrete = raw.discrete
     pan = ScreenPoint(raw: raw.pan)
     zoom = raw.zoom
@@ -146,7 +298,8 @@ public struct GestureDelta: Equatable, Hashable, Sendable {
 
   func nativeValue() -> mln_gesture_delta {
     var raw = mln_gesture_delta()
-    raw.position = position.nativeValue()
+    raw.has_anchor = hasAnchor
+    raw.anchor = anchor.nativeValue()
     raw.discrete = discrete
     raw.pan = pan.nativeValue()
     raw.zoom = zoom
@@ -187,6 +340,150 @@ public struct GestureDeltaEnd: Equatable, Hashable, Sendable {
   }
 }
 
+/// How discrete and continuous deltas ease and idle.
+///
+/// See `mln_gesture_delta_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureDeltaOptions: Equatable, Hashable, Sendable {
+  /// Ease duration for discrete deltas in milliseconds; zero applies the full
+  /// delta immediately within the zoom range without stepping across frames.
+  public var stepDurationMs: Double?
+  /// Maximum zoom levels applied in one step for continuous deltas and eased
+  /// discrete steps; not applied to immediate discrete deltas when
+  /// `step_duration_ms` is zero. Finite and at least 1e-6.
+  public var maxStepZoom: Double?
+  /// Milliseconds after the last delta input and ease before the delta gesture
+  /// ends. Not negative.
+  public var idleMs: Double?
+  public init(
+    stepDurationMs: Double? = nil,
+    maxStepZoom: Double? = nil,
+    idleMs: Double? = nil
+  ) {
+    self.stepDurationMs = stepDurationMs
+    self.maxStepZoom = maxStepZoom
+    self.idleMs = idleMs
+  }
+
+  init(raw: mln_gesture_delta_options) {
+    stepDurationMs = raw.fields & MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS
+      .rawValue != 0 ? raw.step_duration_ms : nil
+    maxStepZoom = raw.fields & MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM
+      .rawValue != 0 ? raw.max_step_zoom : nil
+    idleMs = raw.fields & MLN_GESTURE_DELTA_OPTION_IDLE_MS.rawValue != 0 ? raw
+      .idle_ms : nil
+  }
+
+  func nativeValue() -> mln_gesture_delta_options {
+    var raw = mln_gesture_delta_options()
+    raw.fields = 0
+    if let item = stepDurationMs {
+      raw.fields |= MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS.rawValue; raw
+        .step_duration_ms = item
+    }
+    if let item = maxStepZoom {
+      raw.fields |= MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM.rawValue; raw
+        .max_step_zoom = item
+    }
+    if let item = idleMs {
+      raw.fields |= MLN_GESTURE_DELTA_OPTION_IDLE_MS.rawValue; raw
+        .idle_ms = item
+    }
+    return raw
+  }
+}
+
+/// What a single-pointer drag does once the pointer crosses its slop.
+///
+/// See `mln_gesture_drag_action` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureDragAction: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// Pans the map, unless held modes override it.
+  public static let pan: GestureDragAction = .init(rawValue: 0)
+  /// Never starts a single-pointer drag; taps, long presses, and any gestures
+  /// opted into via `GesturePointerFlag` (pinch, double-tap drag) still run.
+  public static let none: GestureDragAction = .init(rawValue: 1)
+  /// Sideways turns the map and up and down tilts it.
+  public static let rotate: GestureDragAction = .init(rawValue: 2)
+  /// Draws a box that the map zooms to when the pointer lifts.
+  public static let boxZoom: GestureDragAction = .init(rawValue: 3)
+  public var description: String {
+    switch rawValue {
+    case 0: return "pan"
+    case 1: return "none"
+    case 2: return "rotate"
+    case 3: return "boxZoom"
+    default: return "GestureDragAction(\(rawValue))"
+    }
+  }
+}
+
+/// How single-pointer drags move the camera.
+///
+/// See `mln_gesture_drag_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureDragOptions: Equatable, Hashable, Sendable {
+  /// Whether single-pointer pan drags pan the map.
+  public var pan: Bool?
+  /// Degrees of bearing per logical pixel of rightward rotate drag. Finite.
+  public var rotateBearingPerPx: Double?
+  /// Degrees of pitch per logical pixel of downward rotate drag; negative tilts
+  /// up as the pointer drags up. Finite.
+  public var rotatePitchPerPx: Double?
+  /// Point held fixed while a rotate drag turns or tilts the map.
+  public var rotateAnchor: GestureAnchor?
+  public init(
+    pan: Bool? = nil,
+    rotateBearingPerPx: Double? = nil,
+    rotatePitchPerPx: Double? = nil,
+    rotateAnchor: GestureAnchor? = nil
+  ) {
+    self.pan = pan
+    self.rotateBearingPerPx = rotateBearingPerPx
+    self.rotatePitchPerPx = rotatePitchPerPx
+    self.rotateAnchor = rotateAnchor
+  }
+
+  init(raw: mln_gesture_drag_options) {
+    pan = raw.fields & MLN_GESTURE_DRAG_OPTION_PAN.rawValue != 0 ? raw.pan : nil
+    rotateBearingPerPx = raw
+      .fields & MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX
+      .rawValue != 0 ? raw.rotate_bearing_per_px : nil
+    rotatePitchPerPx = raw.fields & MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX
+      .rawValue != 0 ? raw.rotate_pitch_per_px : nil
+    rotateAnchor = raw.fields & MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR
+      .rawValue != 0 ? GestureAnchor(rawValue: raw.rotate_anchor.rawValue) : nil
+  }
+
+  func nativeValue() -> mln_gesture_drag_options {
+    var raw = mln_gesture_drag_options()
+    raw.fields = 0
+    if let item = pan {
+      raw.fields |= MLN_GESTURE_DRAG_OPTION_PAN.rawValue; raw.pan = item
+    }
+    if let item = rotateBearingPerPx {
+      raw.fields |= MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX.rawValue; raw
+        .rotate_bearing_per_px = item
+    }
+    if let item = rotatePitchPerPx {
+      raw.fields |= MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX.rawValue; raw
+        .rotate_pitch_per_px = item
+    }
+    if let item = rotateAnchor {
+      raw.fields |= MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR.rawValue; raw
+        .rotate_anchor = mln_gesture_anchor(rawValue: item.rawValue)
+    }
+    return raw
+  }
+}
+
 /// What a gesture means beyond moving the camera. Double taps and two-finger
 /// taps also zoom, as the options say.
 ///
@@ -198,6 +495,7 @@ public enum GestureEvent: Equatable, Hashable, Sendable {
   case twoFingerTap(GestureTap)
   case notch(GestureNotchEvent)
   case longPress(GestureTap)
+  case singleTap(GestureTap)
   case unknown(UInt32, Data)
   init(
     raw: mln_gesture_event,
@@ -217,7 +515,9 @@ public enum GestureEvent: Equatable, Hashable, Sendable {
                   .rawValue: return .notch(GestureNotchEvent(raw: raw.data
             .notch)) case MLN_GESTURE_EVENT_LONG_PRESS
                   .rawValue: return .longPress(GestureTap(raw: raw.data
-            .long_press)) default: return .unknown(
+            .long_press)) case MLN_GESTURE_EVENT_SINGLE_TAP
+                  .rawValue: return .singleTap(GestureTap(raw: raw.data
+            .single_tap)) default: return .unknown(
           raw.type.rawValue,
           recordBytes
             .map {
@@ -232,12 +532,16 @@ public enum GestureEvent: Equatable, Hashable, Sendable {
 }
 
 /// The speeds of a release that the platform measured, per second in
-/// `GestureDelta`'s units. Zooms and turns hold `position` in place.
+/// `GestureDelta`'s units. Zooms and turns hold `anchor` in place when
+/// `has_anchor` is true, or the padded camera center when false.
 ///
 /// See `mln_gesture_fling` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 public struct GestureFling: Equatable, Hashable, Sendable {
-  public var position: ScreenPoint
+  /// Whether `anchor` holds a screen point; false anchors at the padded camera
+  /// center.
+  public var hasAnchor: Bool
+  public var anchor: ScreenPoint
   /// Logical pixels per second that the map's content moves on the screen.
   public var pan: ScreenPoint
   /// Zoom levels per second.
@@ -247,13 +551,15 @@ public struct GestureFling: Equatable, Hashable, Sendable {
   /// Degrees per second of pitch.
   public var pitch: Double
   public init(
-    position: ScreenPoint = .init(),
+    hasAnchor: Bool = false,
+    anchor: ScreenPoint = .init(),
     pan: ScreenPoint = .init(),
     zoom: Double = 0,
     bearing: Double = 0,
     pitch: Double = 0
   ) {
-    self.position = position
+    self.hasAnchor = hasAnchor
+    self.anchor = anchor
     self.pan = pan
     self.zoom = zoom
     self.bearing = bearing
@@ -261,7 +567,8 @@ public struct GestureFling: Equatable, Hashable, Sendable {
   }
 
   init(raw: mln_gesture_fling) {
-    position = ScreenPoint(raw: raw.position)
+    hasAnchor = raw.has_anchor
+    anchor = ScreenPoint(raw: raw.anchor)
     pan = ScreenPoint(raw: raw.pan)
     zoom = raw.zoom
     bearing = raw.bearing
@@ -270,7 +577,8 @@ public struct GestureFling: Equatable, Hashable, Sendable {
 
   func nativeValue() -> mln_gesture_fling {
     var raw = mln_gesture_fling()
-    raw.position = position.nativeValue()
+    raw.has_anchor = hasAnchor
+    raw.anchor = anchor.nativeValue()
     raw.pan = pan.nativeValue()
     raw.zoom = zoom
     raw.bearing = bearing
@@ -320,10 +628,115 @@ public enum GestureInput: Equatable, Hashable, Sendable {
   }
 }
 
-/// What a one-pointer drag or a double tap does instead of its default, from
-/// the pointer's held buttons or from held keys. A drag reads its modes when it
-/// starts and keeps them until it ends, and a double tap when it lifts;
-/// rotating wins over a box zoom.
+/// Platform and accessibility metrics: slops, timeouts, and multi-touch
+/// recognition thresholds. Distances are in logical pixels and times in
+/// milliseconds.
+///
+/// See `mln_gesture_metrics` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureMetrics: Equatable, Hashable, Sendable {
+  /// How far a touch press may move before a drag starts. Not negative.
+  public var touchSlop: Double?
+  /// How far a mouse or pen press may move before a drag starts. Not negative.
+  public var pointerSlop: Double?
+  /// Maximum distance between taps of a double tap or travel of a two-finger
+  /// tap.
+  public var doubleTapSlop: Double?
+  /// Maximum time between the two taps of a double tap or fingers of a
+  /// two-finger tap.
+  public var doubleTapIntervalMs: Double?
+  /// How long a press stays still to become a long press. Positive.
+  public var longPressMs: Double?
+  /// Zoom levels a pinch spreads or closes before zooming starts. Not negative.
+  public var pinchZoomThreshold: Double?
+  /// Arc pixels a twist travels before rotating starts. Not negative.
+  public var pinchRotateThreshold: Double?
+  /// Pixels both fingers move before two-finger pitch vs pinch is decided. Not
+  /// negative.
+  public var pinchPitchSlop: Double?
+  public init(
+    touchSlop: Double? = nil,
+    pointerSlop: Double? = nil,
+    doubleTapSlop: Double? = nil,
+    doubleTapIntervalMs: Double? = nil,
+    longPressMs: Double? = nil,
+    pinchZoomThreshold: Double? = nil,
+    pinchRotateThreshold: Double? = nil,
+    pinchPitchSlop: Double? = nil
+  ) {
+    self.touchSlop = touchSlop
+    self.pointerSlop = pointerSlop
+    self.doubleTapSlop = doubleTapSlop
+    self.doubleTapIntervalMs = doubleTapIntervalMs
+    self.longPressMs = longPressMs
+    self.pinchZoomThreshold = pinchZoomThreshold
+    self.pinchRotateThreshold = pinchRotateThreshold
+    self.pinchPitchSlop = pinchPitchSlop
+  }
+
+  init(raw: mln_gesture_metrics) {
+    touchSlop = raw.fields & MLN_GESTURE_METRIC_TOUCH_SLOP.rawValue != 0 ? raw
+      .touch_slop : nil
+    pointerSlop = raw.fields & MLN_GESTURE_METRIC_POINTER_SLOP
+      .rawValue != 0 ? raw.pointer_slop : nil
+    doubleTapSlop = raw.fields & MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP
+      .rawValue != 0 ? raw.double_tap_slop : nil
+    doubleTapIntervalMs = raw.fields & MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS
+      .rawValue != 0 ? raw.double_tap_interval_ms : nil
+    longPressMs = raw.fields & MLN_GESTURE_METRIC_LONG_PRESS_MS
+      .rawValue != 0 ? raw.long_press_ms : nil
+    pinchZoomThreshold = raw.fields & MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD
+      .rawValue != 0 ? raw.pinch_zoom_threshold : nil
+    pinchRotateThreshold = raw
+      .fields & MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD.rawValue != 0 ? raw
+      .pinch_rotate_threshold : nil
+    pinchPitchSlop = raw.fields & MLN_GESTURE_METRIC_PINCH_PITCH_SLOP
+      .rawValue != 0 ? raw.pinch_pitch_slop : nil
+  }
+
+  func nativeValue() -> mln_gesture_metrics {
+    var raw = mln_gesture_metrics()
+    raw.fields = 0
+    if let item = touchSlop {
+      raw.fields |= MLN_GESTURE_METRIC_TOUCH_SLOP.rawValue; raw
+        .touch_slop = item
+    }
+    if let item = pointerSlop {
+      raw.fields |= MLN_GESTURE_METRIC_POINTER_SLOP.rawValue; raw
+        .pointer_slop = item
+    }
+    if let item = doubleTapSlop {
+      raw.fields |= MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP.rawValue; raw
+        .double_tap_slop = item
+    }
+    if let item = doubleTapIntervalMs {
+      raw.fields |= MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS.rawValue; raw
+        .double_tap_interval_ms = item
+    }
+    if let item = longPressMs {
+      raw.fields |= MLN_GESTURE_METRIC_LONG_PRESS_MS.rawValue; raw
+        .long_press_ms = item
+    }
+    if let item = pinchZoomThreshold {
+      raw.fields |= MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD.rawValue; raw
+        .pinch_zoom_threshold = item
+    }
+    if let item = pinchRotateThreshold {
+      raw.fields |= MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD.rawValue; raw
+        .pinch_rotate_threshold = item
+    }
+    if let item = pinchPitchSlop {
+      raw.fields |= MLN_GESTURE_METRIC_PINCH_PITCH_SLOP.rawValue; raw
+        .pinch_pitch_slop = item
+    }
+    return raw
+  }
+}
+
+/// What held keys select for `GestureDragAction.pan` drags and double taps
+/// (`GestureInput.modes`). A drag reads the modes when it crosses slop and
+/// keeps them until it ends, and a double tap when it lifts; rotating wins over
+/// a box zoom.
 ///
 /// See `mln_gesture_mode` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -435,11 +848,12 @@ public struct GestureNotchEvent: Equatable, Hashable, Sendable {
   }
 }
 
-/// How a gesture recognizer moves each part of the camera.
+/// How a gesture recognizer moves each part of the camera, interprets gestures,
+/// and applies platform metrics.
 ///
 /// Settings whose bits aren't set keep their values. A new recognizer moves
-/// every part, and glides each by friction with a half-life of 140 ms, a
-/// minimum speed of 0, and no maximum speed or distance, with these exceptions:
+/// every axis and glides each by friction with a half-life of 140 ms, a minimum
+/// speed of 0, and no maximum speed or distance, with these exceptions:
 ///
 /// - Pan stops at 10 logical pixels per second, needs a release of at least
 ///   200, and counts a release faster than 10000 as 10000.
@@ -450,71 +864,40 @@ public struct GestureNotchEvent: Equatable, Hashable, Sendable {
 /// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
 ///   snap, when on, settles flat within 7 degrees.
 ///
-/// Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
-/// touch's double-tap drag zooms in a level every 128 logical pixels down,
-/// around the camera's center.
+/// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
+/// right and tilt at -0.5 degrees per pixel down around the camera center, and
+/// box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
+/// zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
+/// at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
+/// level around the focal point; a double-tap drag zooms in 1/128 level per
+/// logical pixel down around the camera center. Discrete deltas ease over 200
+/// ms (at most 1 level per step) and idle after 200 ms. Default metrics are 8
+/// px touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
+/// interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
+/// rotate threshold, and 2 px pinch pitch slop.
 ///
 /// See `mln_gesture_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 public struct GestureOptions: Equatable, Hashable, Sendable {
-  /// Zoom levels that a double tap zooms in, eased; with `GestureMode.zoomOut`
-  /// it zooms out instead. 0 leaves double taps to the host. Finite.
-  public var doubleTapZoom: Double?
-  /// Zoom levels that a two-finger tap zooms, eased; negative zooms out. 0
-  /// leaves two-finger taps to the host. Finite.
-  public var twoFingerTapZoom: Double?
-  public var pan: GesturePanOptions
-  public var zoom: GestureAxisOptions
-  public var bearing: GestureAxisOptions
-  public var pitch: GestureAxisOptions
-  /// Zoom levels per logical pixel that a touch's double-tap drag zooms in as
-  /// it moves down; negative zooms in as it moves up. Finite.
-  public var tapDragZoom: Double?
-  public var tapDragAnchor: GestureTapDragAnchor?
+  public var axes: GestureAxes
+  public var gestures: GestureBehaviorOptions
+  public var metrics: GestureMetrics
   public init(
-    doubleTapZoom: Double? = nil,
-    twoFingerTapZoom: Double? = nil,
-    pan: GesturePanOptions = .init(),
-    zoom: GestureAxisOptions = .init(),
-    bearing: GestureAxisOptions = .init(),
-    pitch: GestureAxisOptions = .init(),
-    tapDragZoom: Double? = nil,
-    tapDragAnchor: GestureTapDragAnchor? = nil
+    axes: GestureAxes = .init(),
+    gestures: GestureBehaviorOptions = .init(),
+    metrics: GestureMetrics = .init()
   ) {
-    self.doubleTapZoom = doubleTapZoom
-    self.twoFingerTapZoom = twoFingerTapZoom
-    self.pan = pan
-    self.zoom = zoom
-    self.bearing = bearing
-    self.pitch = pitch
-    self.tapDragZoom = tapDragZoom
-    self.tapDragAnchor = tapDragAnchor
+    self.axes = axes
+    self.gestures = gestures
+    self.metrics = metrics
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_gesture_options {
     var raw = mln_gesture_options()
-    raw.fields = 0
     raw.size = UInt32(MemoryLayout<mln_gesture_options>.size)
-    if let item = doubleTapZoom {
-      raw.fields |= MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM.rawValue; raw
-        .double_tap_zoom = item
-    }
-    if let item = twoFingerTapZoom {
-      raw.fields |= MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM.rawValue; raw
-        .two_finger_tap_zoom = item
-    }
-    raw.pan = pan.nativeValue()
-    raw.zoom = try zoom.nativeValue(arena: arena)
-    raw.bearing = try bearing.nativeValue(arena: arena)
-    raw.pitch = try pitch.nativeValue(arena: arena)
-    if let item = tapDragZoom {
-      raw.fields |= MLN_GESTURE_OPTION_TAP_DRAG_ZOOM.rawValue; raw
-        .tap_drag_zoom = item
-    }
-    if let item = tapDragAnchor {
-      raw.fields |= MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR.rawValue; raw
-        .tap_drag_anchor = mln_gesture_tap_drag_anchor(rawValue: item.rawValue)
-    }
+    raw.axes = try axes.nativeValue(arena: arena)
+    raw.gestures = gestures.nativeValue()
+    raw.metrics = metrics.nativeValue()
     return raw
   }
 }
@@ -524,7 +907,7 @@ public struct GestureOptions: Equatable, Hashable, Sendable {
 /// See `mln_gesture_pan_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 public struct GesturePanOptions: Equatable, Hashable, Sendable {
-  /// Whether drags, two fingers moving together, and deltas pan.
+  /// Whether gestures pan: drags, two fingers moving together, and deltas.
   public var enabled: Bool?
   /// Whether a release glides on.
   public var glides: Bool?
@@ -565,6 +948,102 @@ public struct GesturePanOptions: Equatable, Hashable, Sendable {
   }
 }
 
+/// How two-pointer pinch, twist, and tilt gestures move the camera.
+///
+/// See `mln_gesture_pinch_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GesturePinchOptions: Equatable, Hashable, Sendable {
+  /// Whether two fingers moving together pan the map.
+  public var pan: Bool?
+  /// Whether spreading or closing two fingers zooms the map.
+  public var zoom: Bool?
+  /// Whether twisting two fingers rotates the map.
+  public var rotate: Bool?
+  /// Whether dragging two fingers vertically tilts the map.
+  public var pitch: Bool?
+  /// When false, a pinch does not rotate once it starts zooming.
+  public var rotateDuringZoom: Bool?
+  /// Point held fixed while a pinch zooms.
+  public var zoomAnchor: GestureAnchor?
+  /// Point held fixed while a pinch rotates.
+  public var rotateAnchor: GestureAnchor?
+  /// Degrees of pitch per logical pixel of downward two-finger drag; negative
+  /// tilts up as fingers move up. Finite.
+  public var pitchPerPx: Double?
+  public init(
+    pan: Bool? = nil,
+    zoom: Bool? = nil,
+    rotate: Bool? = nil,
+    pitch: Bool? = nil,
+    rotateDuringZoom: Bool? = nil,
+    zoomAnchor: GestureAnchor? = nil,
+    rotateAnchor: GestureAnchor? = nil,
+    pitchPerPx: Double? = nil
+  ) {
+    self.pan = pan
+    self.zoom = zoom
+    self.rotate = rotate
+    self.pitch = pitch
+    self.rotateDuringZoom = rotateDuringZoom
+    self.zoomAnchor = zoomAnchor
+    self.rotateAnchor = rotateAnchor
+    self.pitchPerPx = pitchPerPx
+  }
+
+  init(raw: mln_gesture_pinch_options) {
+    pan = raw.fields & MLN_GESTURE_PINCH_OPTION_PAN.rawValue != 0 ? raw
+      .pan : nil
+    zoom = raw.fields & MLN_GESTURE_PINCH_OPTION_ZOOM.rawValue != 0 ? raw
+      .zoom : nil
+    rotate = raw.fields & MLN_GESTURE_PINCH_OPTION_ROTATE.rawValue != 0 ? raw
+      .rotate : nil
+    pitch = raw.fields & MLN_GESTURE_PINCH_OPTION_PITCH.rawValue != 0 ? raw
+      .pitch : nil
+    rotateDuringZoom = raw.fields & MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM
+      .rawValue != 0 ? raw.rotate_during_zoom : nil
+    zoomAnchor = raw.fields & MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR
+      .rawValue != 0 ? GestureAnchor(rawValue: raw.zoom_anchor.rawValue) : nil
+    rotateAnchor = raw.fields & MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR
+      .rawValue != 0 ? GestureAnchor(rawValue: raw.rotate_anchor.rawValue) : nil
+    pitchPerPx = raw.fields & MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX
+      .rawValue != 0 ? raw.pitch_per_px : nil
+  }
+
+  func nativeValue() -> mln_gesture_pinch_options {
+    var raw = mln_gesture_pinch_options()
+    raw.fields = 0
+    if let item = pan {
+      raw.fields |= MLN_GESTURE_PINCH_OPTION_PAN.rawValue; raw.pan = item
+    }
+    if let item = zoom {
+      raw.fields |= MLN_GESTURE_PINCH_OPTION_ZOOM.rawValue; raw.zoom = item
+    }
+    if let item = rotate {
+      raw.fields |= MLN_GESTURE_PINCH_OPTION_ROTATE.rawValue; raw.rotate = item
+    }
+    if let item = pitch {
+      raw.fields |= MLN_GESTURE_PINCH_OPTION_PITCH.rawValue; raw.pitch = item
+    }
+    if let item = rotateDuringZoom {
+      raw.fields |= MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM.rawValue; raw
+        .rotate_during_zoom = item
+    }
+    if let item = zoomAnchor {
+      raw.fields |= MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR.rawValue; raw
+        .zoom_anchor = mln_gesture_anchor(rawValue: item.rawValue)
+    }
+    if let item = rotateAnchor {
+      raw.fields |= MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR.rawValue; raw
+        .rotate_anchor = mln_gesture_anchor(rawValue: item.rawValue)
+    }
+    if let item = pitchPerPx {
+      raw.fields |= MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX.rawValue; raw
+        .pitch_per_px = item
+    }
+    return raw
+  }
+}
+
 /// A pointer moved, went up, or was taken away.
 ///
 /// See `mln_gesture_pointer` in the
@@ -600,25 +1079,28 @@ public struct GesturePointerDown: Equatable, Hashable, Sendable {
   public var id: UInt32
   public var kind: PointerKind
   public var position: ScreenPoint
-  /// The modes of the pointer's held buttons.
-  public var modes: GestureMode
+  public var dragAction: GestureDragAction
+  public var flags: GesturePointerFlag
   public init(
     id: UInt32 = 0,
     kind: PointerKind = .init(rawValue: 0),
     position: ScreenPoint = .init(),
-    modes: GestureMode = .init(rawValue: 0)
+    dragAction: GestureDragAction = .init(rawValue: 0),
+    flags: GesturePointerFlag = .init(rawValue: 0)
   ) {
     self.id = id
     self.kind = kind
     self.position = position
-    self.modes = modes
+    self.dragAction = dragAction
+    self.flags = flags
   }
 
   init(raw: mln_gesture_pointer_down) {
     id = raw.id
     kind = PointerKind(rawValue: raw.kind.rawValue)
     position = ScreenPoint(raw: raw.position)
-    modes = GestureMode(rawValue: raw.modes)
+    dragAction = GestureDragAction(rawValue: raw.drag_action.rawValue)
+    flags = GesturePointerFlag(rawValue: raw.flags)
   }
 
   func nativeValue() -> mln_gesture_pointer_down {
@@ -626,9 +1108,31 @@ public struct GesturePointerDown: Equatable, Hashable, Sendable {
     raw.id = id
     raw.kind = mln_pointer_kind(rawValue: kind.rawValue)
     raw.position = position.nativeValue()
-    raw.modes = modes.rawValue
+    raw.drag_action = mln_gesture_drag_action(rawValue: dragAction.rawValue)
+    raw.flags = flags.rawValue
     return raw
   }
+}
+
+/// Per-pointer gesture capabilities on `GestureInput.pointerDown`.
+///
+/// See `mln_gesture_pointer_flag` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GesturePointerFlag: OptionSet, NativeOpenValue, Equatable,
+  Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// May join a two-pointer pinch, twist, or tilt (independent of drag_action).
+  public static let allowPinch: GesturePointerFlag = .init(rawValue: 1)
+  /// May start a double-tap drag (quick zoom) when pressed right after a tap
+  /// (takes precedence over drag_action, including `GestureDragAction.none`).
+  public static let allowTapDrag: GesturePointerFlag = .init(rawValue: 2)
+  /// A double tap by this pointer zooms out instead of in.
+  public static let zoomOut: GesturePointerFlag = .init(rawValue: 4)
 }
 
 /// What an input or a tick did.
@@ -704,28 +1208,103 @@ public struct GestureTap: Equatable, Hashable, Sendable {
   }
 }
 
-/// The point that a touch's double-tap drag zooms around.
+/// How a double-tap drag (quick zoom) zooms the camera.
 ///
-/// See `mln_gesture_tap_drag_anchor` in the
+/// See `mln_gesture_tap_drag_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GestureTapDragAnchor: RawRepresentable, CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
+public struct GestureTapDragOptions: Equatable, Hashable, Sendable {
+  /// Whether a held second press after a tap zooms instead of panning.
+  public var enabled: Bool?
+  /// Zoom levels per logical pixel downward; negative zooms in as the pointer
+  /// moves up. Finite.
+  public var zoomPerPx: Double?
+  /// Point held fixed while zooming.
+  public var anchor: GestureAnchor?
+  public init(
+    enabled: Bool? = nil,
+    zoomPerPx: Double? = nil,
+    anchor: GestureAnchor? = nil
+  ) {
+    self.enabled = enabled
+    self.zoomPerPx = zoomPerPx
+    self.anchor = anchor
   }
 
-  /// The camera's center, which the viewport's padding offsets.
-  public static let center: GestureTapDragAnchor = .init(rawValue: 0)
-  /// Where the second tap pressed.
-  public static let press: GestureTapDragAnchor = .init(rawValue: 1)
-  public var description: String {
-    switch rawValue {
-    case 0: return "center"
-    case 1: return "press"
-    default: return "GestureTapDragAnchor(\(rawValue))"
+  init(raw: mln_gesture_tap_drag_options) {
+    enabled = raw.fields & MLN_GESTURE_TAP_DRAG_OPTION_ENABLED
+      .rawValue != 0 ? raw.enabled : nil
+    zoomPerPx = raw.fields & MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX
+      .rawValue != 0 ? raw.zoom_per_px : nil
+    anchor = raw.fields & MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR
+      .rawValue != 0 ? GestureAnchor(rawValue: raw.anchor.rawValue) : nil
+  }
+
+  func nativeValue() -> mln_gesture_tap_drag_options {
+    var raw = mln_gesture_tap_drag_options()
+    raw.fields = 0
+    if let item = enabled {
+      raw.fields |= MLN_GESTURE_TAP_DRAG_OPTION_ENABLED.rawValue; raw
+        .enabled = item
     }
+    if let item = zoomPerPx {
+      raw.fields |= MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX.rawValue; raw
+        .zoom_per_px = item
+    }
+    if let item = anchor {
+      raw.fields |= MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR.rawValue; raw
+        .anchor = mln_gesture_anchor(rawValue: item.rawValue)
+    }
+    return raw
+  }
+}
+
+/// How a double tap or two-finger tap zooms the camera.
+///
+/// See `mln_gesture_tap_zoom_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureTapZoomOptions: Equatable, Hashable, Sendable {
+  /// Whether the tap zooms the camera. When false, the tap still reports its
+  /// event for the host to handle.
+  public var enabled: Bool?
+  /// Zoom levels added on tap; negative zooms out. Finite.
+  public var zoomLevels: Double?
+  /// Point held fixed while zooming.
+  public var anchor: GestureAnchor?
+  public init(
+    enabled: Bool? = nil,
+    zoomLevels: Double? = nil,
+    anchor: GestureAnchor? = nil
+  ) {
+    self.enabled = enabled
+    self.zoomLevels = zoomLevels
+    self.anchor = anchor
+  }
+
+  init(raw: mln_gesture_tap_zoom_options) {
+    enabled = raw.fields & MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED
+      .rawValue != 0 ? raw.enabled : nil
+    zoomLevels = raw.fields & MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS
+      .rawValue != 0 ? raw.zoom_levels : nil
+    anchor = raw.fields & MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR
+      .rawValue != 0 ? GestureAnchor(rawValue: raw.anchor.rawValue) : nil
+  }
+
+  func nativeValue() -> mln_gesture_tap_zoom_options {
+    var raw = mln_gesture_tap_zoom_options()
+    raw.fields = 0
+    if let item = enabled {
+      raw.fields |= MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED.rawValue; raw
+        .enabled = item
+    }
+    if let item = zoomLevels {
+      raw.fields |= MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS.rawValue; raw
+        .zoom_levels = item
+    }
+    if let item = anchor {
+      raw.fields |= MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR.rawValue; raw
+        .anchor = mln_gesture_anchor(rawValue: item.rawValue)
+    }
+    return raw
   }
 }
 
@@ -965,7 +1544,7 @@ public struct PointerKind: RawRepresentable, CustomStringConvertible,
   }
 
   public static let mouse: PointerKind = .init(rawValue: 0)
-  /// Two touches pinch, twist, and tilt, and a held second tap zooms.
+  /// Touches use `touch_slop` and may track multiple simultaneous pointers.
   public static let touch: PointerKind = .init(rawValue: 1)
   public static let pen: PointerKind = .init(rawValue: 2)
   public var description: String {

@@ -226,34 +226,15 @@ internal fun NativeArena.writeStyleExpressionOptions(value: StyleExpressionOptio
 
 @JvmSynthetic
 internal fun NativeArena.putGestureOptions(target: Long, value: GestureOptions) {
-  writeU32(target, w(656, 680, 628).toUInt())
-  var fields = 0u
-  value.doubleTapZoom?.let {
-    fields = fields or 1u
-    writeF64(target + 8, it)
-  }
-  value.twoFingerTapZoom?.let {
-    fields = fields or 2u
-    writeF64(target + 16, it)
-  }
-  putGesturePanOptions(target + 24, value.pan)
-  putGestureAxisOptions(target + 136, value.zoom)
-  putGestureAxisOptions(target + w(304, 312, 296), value.bearing)
-  putGestureAxisOptions(target + w(472, 488, 456), value.pitch)
-  value.tapDragZoom?.let {
-    fields = fields or 4u
-    writeF64(target + w(640, 664, 616), it)
-  }
-  value.tapDragAnchor?.let {
-    fields = fields or 8u
-    writeU32(target + w(648, 672, 624), it.rawValue)
-  }
-  writeU32(target + 4, fields)
+  writeU32(target, w(880, 904, 824).toUInt())
+  putGestureAxes(target + w(8, 8, 4), value.axes)
+  putGestureBehaviorOptions(target + w(624, 648, 596), value.gestures)
+  putGestureMetrics(target + w(808, 832, 756), value.metrics)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeGestureOptions(value: GestureOptions): Long =
-  allocate(w(656, 680, 628), w(8, 8, 4)).also { putGestureOptions(it, value) }
+  allocate(w(880, 904, 824), w(8, 8, 4)).also { putGestureOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeCall.putCustomGeometrySourceOptions(
@@ -546,6 +527,10 @@ internal fun NativeArena.putRenderTarget(target: Long, value: RenderTarget) {
       writeU32(target + 4, 19u)
       putD3d12CompositionTarget(target + 8, variant.value)
     }
+    is RenderTarget.WebGlBorrowedTextures -> {
+      writeU32(target + 4, 20u)
+      putWebGlBorrowedTexturesTarget(target + 8, variant.value)
+    }
   }
 }
 
@@ -824,7 +809,7 @@ internal fun NativeArena.writeStyleImageOptions(value: StyleImageOptions): Long 
 
 @JvmSynthetic
 internal fun NativeArena.putStyleTransitionOptions(target: Long, value: StyleTransitionOptions) {
-  writeU32(target, w(32, 32, 28).toUInt())
+  writeU32(target, w(64, 64, 60).toUInt())
   var fields = 0u
   value.durationMs?.let {
     fields = fields or 1u
@@ -838,12 +823,16 @@ internal fun NativeArena.putStyleTransitionOptions(target: Long, value: StyleTra
     fields = fields or 4u
     writeBool(target + 24, it)
   }
+  value.easing?.let {
+    fields = fields or 8u
+    putUnitBezier(target + w(32, 32, 28), it)
+  }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeStyleTransitionOptions(value: StyleTransitionOptions): Long =
-  allocate(w(32, 32, 28), w(8, 8, 4)).also { putStyleTransitionOptions(it, value) }
+  allocate(w(64, 64, 60), w(8, 8, 4)).also { putStyleTransitionOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putMapTileOptions(target: Long, value: MapTileOptions) {
@@ -925,7 +914,7 @@ internal fun NativeCall.writeCameraUpdate(value: CameraUpdate): Long =
 
 @JvmSynthetic
 internal fun NativeArena.putGestureInput(target: Long, value: GestureInput) {
-  writeU32(target, w(72, 72, 68).toUInt())
+  writeU32(target, w(80, 80, 72).toUInt())
   when (val variant = value) {
     is GestureInput.PointerDown -> {
       writeU32(target + 4, 1u)
@@ -961,7 +950,7 @@ internal fun NativeArena.putGestureInput(target: Long, value: GestureInput) {
 
 @JvmSynthetic
 internal fun NativeArena.writeGestureInput(value: GestureInput): Long =
-  allocate(w(72, 72, 68), w(8, 8, 4)).also { putGestureInput(it, value) }
+  allocate(w(80, 80, 72), w(8, 8, 4)).also { putGestureInput(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putScreenPoint(target: Long, value: ScreenPoint) {
@@ -1500,6 +1489,19 @@ internal fun readVulkanTextureFrame(source: Long, scope: ViewScope? = null): Vul
     .also { it.bindingScope = scope }
 
 @JvmSynthetic
+internal fun readWebGlTextureFrame(source: Long, scope: ViewScope? = null): WebGlTextureFrame =
+  WebGlTextureFrame(
+      width = readU32(source + 4),
+      height = readU32(source + 8),
+      scaleFactor = readF64(source + w(16, 16, 12)),
+      slot = readU32(source + w(24, 24, 20)),
+      texture = readU32(source + w(28, 28, 24)),
+      target = readU32(source + w(32, 32, 28)),
+      depthTexture = readU32(source + w(36, 36, 32)),
+    )
+    .also { it.bindingScope = scope }
+
+@JvmSynthetic
 internal fun readWebGpuTextureFrame(source: Long, scope: ViewScope? = null): WebGpuTextureFrame =
   WebGpuTextureFrame(
       width = readU32(source + 4),
@@ -1626,6 +1628,7 @@ internal fun readStyleTransitionOptions(source: Long): StyleTransitionOptions {
     durationMs = if ((fields and 1u) != 0u) readF64(source + 8) else null,
     delayMs = if ((fields and 2u) != 0u) readF64(source + 16) else null,
     enablePlacementTransitions = if ((fields and 4u) != 0u) readBool(source + 24) else null,
+    easing = if ((fields and 8u) != 0u) readUnitBezier(source + w(32, 32, 28)) else null,
   )
 }
 
@@ -1872,64 +1875,73 @@ internal fun NativeArena.writeStyleExpressionType(value: StyleExpressionType): L
   allocate(12, 4).also { putStyleExpressionType(it, value) }
 
 @JvmSynthetic
-internal fun NativeArena.putGesturePanOptions(target: Long, value: GesturePanOptions) {
-  var fields = 0u
-  value.enabled?.let {
-    fields = fields or 1u
-    writeBool(target + 4, it)
-  }
-  value.glides?.let {
-    fields = fields or 2u
-    writeBool(target + 5, it)
-  }
-  value.momentum?.let {
-    fields = fields or 4u
-    putMomentumDecay(target + 8, it)
-  }
-  writeU32(target, fields)
+internal fun NativeArena.putGestureAxes(target: Long, value: GestureAxes) {
+  putGesturePanOptions(target, value.pan)
+  putGestureAxisOptions(target + 112, value.zoom)
+  putGestureAxisOptions(target + w(280, 288, 272), value.bearing)
+  putGestureAxisOptions(target + w(448, 464, 432), value.pitch)
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeGesturePanOptions(value: GesturePanOptions): Long =
-  allocate(112, w(8, 8, 4)).also { putGesturePanOptions(it, value) }
+internal fun NativeArena.writeGestureAxes(value: GestureAxes): Long =
+  allocate(w(616, 640, 592), w(8, 8, 4)).also { putGestureAxes(it, value) }
 
 @JvmSynthetic
-internal fun NativeArena.putGestureAxisOptions(target: Long, value: GestureAxisOptions) {
+internal fun NativeArena.putGestureBehaviorOptions(target: Long, value: GestureBehaviorOptions) {
+  putGestureDragOptions(target, value.drag)
+  putGesturePinchOptions(target + w(32, 32, 28), value.pinch)
+  putGestureTapDragOptions(target + w(64, 64, 56), value.tapDrag)
+  putGestureTapZoomOptions(target + w(88, 88, 76), value.doubleTap)
+  putGestureTapZoomOptions(target + w(112, 112, 96), value.twoFingerTap)
+  putGestureBoxZoomOptions(target + w(136, 136, 116), value.boxZoom)
+  putGestureDeltaOptions(target + w(152, 152, 132), value.deltas)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGestureBehaviorOptions(value: GestureBehaviorOptions): Long =
+  allocate(w(184, 184, 160), w(8, 8, 4)).also { putGestureBehaviorOptions(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGestureMetrics(target: Long, value: GestureMetrics) {
   var fields = 0u
-  value.enabled?.let {
+  value.touchSlop?.let {
     fields = fields or 1u
-    writeBool(target + 4, it)
+    writeF64(target + w(8, 8, 4), it)
   }
-  value.glides?.let {
+  value.pointerSlop?.let {
     fields = fields or 2u
-    writeBool(target + 5, it)
+    writeF64(target + w(16, 16, 12), it)
   }
-  value.momentum?.let {
+  value.doubleTapSlop?.let {
     fields = fields or 4u
-    putMomentumDecay(target + 8, it)
+    writeF64(target + w(24, 24, 20), it)
   }
-  value.snaps?.let {
+  value.doubleTapIntervalMs?.let {
     fields = fields or 8u
-    writeBool(target + 112, it)
+    writeF64(target + w(32, 32, 28), it)
   }
-  value.snap?.let {
+  value.longPressMs?.let {
     fields = fields or 16u
-    putMomentumSnap(target + w(120, 120, 116), it)
+    writeF64(target + w(40, 40, 36), it)
   }
-  value.notches?.let {
+  value.pinchZoomThreshold?.let {
     fields = fields or 32u
-    writeAddress(
-      target + w(160, 160, 152),
-      array(it, w(24, 24, 20), w(8, 8, 4)) { at, item -> putGestureNotch(at, item) },
-    )
-    writeSize(target + w(164, 168, 156), it.size.toULong())
+    writeF64(target + w(48, 48, 44), it)
+  }
+  value.pinchRotateThreshold?.let {
+    fields = fields or 64u
+    writeF64(target + w(56, 56, 52), it)
+  }
+  value.pinchPitchSlop?.let {
+    fields = fields or 128u
+    writeF64(target + w(64, 64, 60), it)
   }
   writeU32(target, fields)
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeGestureAxisOptions(value: GestureAxisOptions): Long =
-  allocate(w(168, 176, 160), w(8, 8, 4)).also { putGestureAxisOptions(it, value) }
+internal fun NativeArena.writeGestureMetrics(value: GestureMetrics): Long =
+  allocate(w(72, 72, 68), w(8, 8, 4)).also { putGestureMetrics(it, value) }
 
 @JvmSynthetic
 internal fun NativeCall.putAnimationOptions(target: Long, value: AnimationOptions) {
@@ -2232,6 +2244,31 @@ internal fun NativeArena.writeD3d12CompositionTarget(value: D3d12CompositionTarg
   allocate(w(16, 24), w(4, 8)).also { putD3d12CompositionTarget(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putWebGlBorrowedTexturesTarget(
+  target: Long,
+  value: WebGlBorrowedTexturesTarget,
+) {
+  putLogicalSize(target, value.logicalSize)
+  writeU32(target + 8, value.physicalWidth)
+  writeU32(target + 12, value.physicalHeight)
+  writeAddress(
+    target + 16,
+    array(value.textures, 4, 4) { at, item -> putWebGlBorrowedTexture(at, item) },
+  )
+  writeSize(target + w(20, 24), value.textures.size.toULong())
+  writeAddress(
+    target + w(24, 32),
+    array(value.depthTextures, 4, 4) { at, item -> putWebGlBorrowedTexture(at, item) },
+  )
+  writeSize(target + w(28, 40), value.depthTextures.size.toULong())
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeWebGlBorrowedTexturesTarget(
+  value: WebGlBorrowedTexturesTarget,
+): Long = allocate(w(32, 48), w(4, 8)).also { putWebGlBorrowedTexturesTarget(it, value) }
+
+@JvmSynthetic
 internal fun NativeCall.putWake(target: Long, value: Wake) {
   val native = value.bindingNative
   if (native != null) {
@@ -2387,16 +2424,29 @@ internal fun NativeArena.writeImageContent(value: ImageContent): Long =
   allocate(16, 4).also { putImageContent(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putUnitBezier(target: Long, value: UnitBezier) {
+  writeF64(target, value.x1)
+  writeF64(target + 8, value.y1)
+  writeF64(target + 16, value.x2)
+  writeF64(target + 24, value.y2)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeUnitBezier(value: UnitBezier): Long =
+  allocate(32, w(8, 8, 4)).also { putUnitBezier(it, value) }
+
+@JvmSynthetic
 internal fun NativeArena.putGesturePointerDown(target: Long, value: GesturePointerDown) {
   writeU32(target, value.id)
   writeU32(target + 4, value.kind.rawValue)
   putScreenPoint(target + 8, value.position)
-  writeU32(target + 24, value.modes.rawValue)
+  writeU32(target + 24, value.dragAction.rawValue)
+  writeU32(target + 28, value.flags.rawValue)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeGesturePointerDown(value: GesturePointerDown): Long =
-  allocate(w(32, 32, 28), w(8, 8, 4)).also { putGesturePointerDown(it, value) }
+  allocate(32, w(8, 8, 4)).also { putGesturePointerDown(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putGesturePointer(target: Long, value: GesturePointer) {
@@ -2410,17 +2460,18 @@ internal fun NativeArena.writeGesturePointer(value: GesturePointer): Long =
 
 @JvmSynthetic
 internal fun NativeArena.putGestureDelta(target: Long, value: GestureDelta) {
-  putScreenPoint(target, value.position)
-  writeBool(target + 16, value.discrete)
-  putScreenPoint(target + w(24, 24, 20), value.pan)
-  writeF64(target + w(40, 40, 36), value.zoom)
-  writeF64(target + w(48, 48, 44), value.bearing)
-  writeF64(target + w(56, 56, 52), value.pitch)
+  writeBool(target, value.hasAnchor)
+  putScreenPoint(target + w(8, 8, 4), value.anchor)
+  writeBool(target + w(24, 24, 20), value.discrete)
+  putScreenPoint(target + w(32, 32, 24), value.pan)
+  writeF64(target + w(48, 48, 40), value.zoom)
+  writeF64(target + w(56, 56, 48), value.bearing)
+  writeF64(target + w(64, 64, 56), value.pitch)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeGestureDelta(value: GestureDelta): Long =
-  allocate(w(64, 64, 60), w(8, 8, 4)).also { putGestureDelta(it, value) }
+  allocate(w(72, 72, 64), w(8, 8, 4)).also { putGestureDelta(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putGestureDeltaEnd(target: Long, value: GestureDeltaEnd) {
@@ -2430,7 +2481,7 @@ internal fun NativeArena.putGestureDeltaEnd(target: Long, value: GestureDeltaEnd
 
 @JvmSynthetic
 internal fun NativeArena.writeGestureDeltaEnd(value: GestureDeltaEnd): Long =
-  allocate(w(64, 64, 60), w(8, 8, 4)).also { putGestureDeltaEnd(it, value) }
+  allocate(w(72, 72, 64), w(8, 8, 4)).also { putGestureDeltaEnd(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putScreenBox(target: Long, value: ScreenBox) {
@@ -2726,6 +2777,15 @@ internal fun readGeoJsonSourceOptions(source: Long): GeoJsonSourceOptions {
 }
 
 @JvmSynthetic
+internal fun readUnitBezier(source: Long): UnitBezier =
+  UnitBezier(
+    x1 = readF64(source),
+    y1 = readF64(source + 8),
+    x2 = readF64(source + 16),
+    y2 = readF64(source + 24),
+  )
+
+@JvmSynthetic
 internal fun readScreenBox(source: Long): ScreenBox =
   ScreenBox(min = readScreenPoint(source), max = readScreenPoint(source + 16))
 
@@ -2738,6 +2798,7 @@ internal fun readGestureEvent(source: Long): GestureEvent =
       3u -> GestureEvent.TwoFingerTap(readGestureTap(source + w(8, 8, 4)))
       4u -> GestureEvent.Notch(readGestureNotchEvent(source + w(8, 8, 4)))
       5u -> GestureEvent.LongPress(readGestureTap(source + w(8, 8, 4)))
+      6u -> GestureEvent.SingleTap(readGestureTap(source + w(8, 8, 4)))
       else -> GestureEvent.Unknown(tag, NativeMemory.getBytes(source + w(8, 8, 4), w(24, 24, 20)))
     }
   }
@@ -2782,103 +2843,216 @@ internal fun readOfflineRegionDefinition(source: Long): OfflineRegionDefinition 
   }
 
 @JvmSynthetic
-internal fun NativeArena.putMomentumDecay(target: Long, value: MomentumDecay) {
+internal fun NativeArena.putGesturePanOptions(target: Long, value: GesturePanOptions) {
   var fields = 0u
-  value.model?.let {
+  value.enabled?.let {
     fields = fields or 1u
-    writeU32(target + 4, it.rawValue)
+    writeBool(target + 4, it)
   }
-  value.halfLifeMs?.let {
+  value.glides?.let {
+    fields = fields or 2u
+    writeBool(target + 5, it)
+  }
+  value.momentum?.let {
+    fields = fields or 4u
+    putMomentumDecay(target + 8, it)
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGesturePanOptions(value: GesturePanOptions): Long =
+  allocate(112, w(8, 8, 4)).also { putGesturePanOptions(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGestureAxisOptions(target: Long, value: GestureAxisOptions) {
+  var fields = 0u
+  value.enabled?.let {
+    fields = fields or 1u
+    writeBool(target + 4, it)
+  }
+  value.glides?.let {
+    fields = fields or 2u
+    writeBool(target + 5, it)
+  }
+  value.momentum?.let {
+    fields = fields or 4u
+    putMomentumDecay(target + 8, it)
+  }
+  value.snaps?.let {
+    fields = fields or 8u
+    writeBool(target + 112, it)
+  }
+  value.snap?.let {
+    fields = fields or 16u
+    putMomentumSnap(target + w(120, 120, 116), it)
+  }
+  value.notches?.let {
+    fields = fields or 32u
+    writeAddress(
+      target + w(160, 160, 152),
+      array(it, w(24, 24, 20), w(8, 8, 4)) { at, item -> putGestureNotch(at, item) },
+    )
+    writeSize(target + w(164, 168, 156), it.size.toULong())
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGestureAxisOptions(value: GestureAxisOptions): Long =
+  allocate(w(168, 176, 160), w(8, 8, 4)).also { putGestureAxisOptions(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGestureDragOptions(target: Long, value: GestureDragOptions) {
+  var fields = 0u
+  value.pan?.let {
+    fields = fields or 1u
+    writeBool(target + 4, it)
+  }
+  value.rotateBearingPerPx?.let {
     fields = fields or 2u
     writeF64(target + 8, it)
   }
-  value.stopSpeed?.let {
+  value.rotatePitchPerPx?.let {
     fields = fields or 4u
     writeF64(target + 16, it)
   }
-  value.referenceSpeed?.let {
+  value.rotateAnchor?.let {
     fields = fields or 8u
-    writeF64(target + 24, it)
-  }
-  value.durationMs?.let {
-    fields = fields or 16u
-    writeF64(target + 32, it)
-  }
-  value.durationExponent?.let {
-    fields = fields or 32u
-    writeF64(target + 40, it)
-  }
-  value.easing?.let {
-    fields = fields or 64u
-    putUnitBezier(target + 48, it)
-  }
-  value.minSpeed?.let {
-    fields = fields or 128u
-    writeF64(target + 80, it)
-  }
-  value.maxSpeed?.let {
-    fields = fields or 256u
-    writeF64(target + 88, it)
-  }
-  value.maxDistance?.let {
-    fields = fields or 512u
-    writeF64(target + 96, it)
+    writeU32(target + 24, it.rawValue)
   }
   writeU32(target, fields)
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeMomentumDecay(value: MomentumDecay): Long =
-  allocate(104, w(8, 8, 4)).also { putMomentumDecay(it, value) }
+internal fun NativeArena.writeGestureDragOptions(value: GestureDragOptions): Long =
+  allocate(w(32, 32, 28), w(8, 8, 4)).also { putGestureDragOptions(it, value) }
 
 @JvmSynthetic
-internal fun NativeArena.putMomentumSnap(target: Long, value: MomentumSnap) {
+internal fun NativeArena.putGesturePinchOptions(target: Long, value: GesturePinchOptions) {
   var fields = 0u
-  value.spacing?.let {
+  value.pan?.let {
+    fields = fields or 1u
+    writeBool(target + 4, it)
+  }
+  value.zoom?.let {
+    fields = fields or 2u
+    writeBool(target + 5, it)
+  }
+  value.rotate?.let {
+    fields = fields or 4u
+    writeBool(target + 6, it)
+  }
+  value.pitch?.let {
+    fields = fields or 8u
+    writeBool(target + 7, it)
+  }
+  value.rotateDuringZoom?.let {
+    fields = fields or 16u
+    writeBool(target + 8, it)
+  }
+  value.zoomAnchor?.let {
+    fields = fields or 32u
+    writeU32(target + 12, it.rawValue)
+  }
+  value.rotateAnchor?.let {
+    fields = fields or 64u
+    writeU32(target + 16, it.rawValue)
+  }
+  value.pitchPerPx?.let {
+    fields = fields or 128u
+    writeF64(target + w(24, 24, 20), it)
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGesturePinchOptions(value: GesturePinchOptions): Long =
+  allocate(w(32, 32, 28), w(8, 8, 4)).also { putGesturePinchOptions(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGestureTapDragOptions(target: Long, value: GestureTapDragOptions) {
+  var fields = 0u
+  value.enabled?.let {
+    fields = fields or 1u
+    writeBool(target + 4, it)
+  }
+  value.zoomPerPx?.let {
+    fields = fields or 2u
+    writeF64(target + 8, it)
+  }
+  value.anchor?.let {
+    fields = fields or 4u
+    writeU32(target + 16, it.rawValue)
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGestureTapDragOptions(value: GestureTapDragOptions): Long =
+  allocate(w(24, 24, 20), w(8, 8, 4)).also { putGestureTapDragOptions(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGestureTapZoomOptions(target: Long, value: GestureTapZoomOptions) {
+  var fields = 0u
+  value.enabled?.let {
+    fields = fields or 1u
+    writeBool(target + 4, it)
+  }
+  value.zoomLevels?.let {
+    fields = fields or 2u
+    writeF64(target + 8, it)
+  }
+  value.anchor?.let {
+    fields = fields or 4u
+    writeU32(target + 16, it.rawValue)
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGestureTapZoomOptions(value: GestureTapZoomOptions): Long =
+  allocate(w(24, 24, 20), w(8, 8, 4)).also { putGestureTapZoomOptions(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGestureBoxZoomOptions(target: Long, value: GestureBoxZoomOptions) {
+  var fields = 0u
+  value.enabled?.let {
+    fields = fields or 1u
+    writeBool(target + 4, it)
+  }
+  value.durationMs?.let {
+    fields = fields or 2u
+    writeF64(target + 8, it)
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGestureBoxZoomOptions(value: GestureBoxZoomOptions): Long =
+  allocate(16, w(8, 8, 4)).also { putGestureBoxZoomOptions(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGestureDeltaOptions(target: Long, value: GestureDeltaOptions) {
+  var fields = 0u
+  value.stepDurationMs?.let {
     fields = fields or 1u
     writeF64(target + w(8, 8, 4), it)
   }
-  value.offset?.let {
+  value.maxStepZoom?.let {
     fields = fields or 2u
     writeF64(target + w(16, 16, 12), it)
   }
-  value.tolerance?.let {
+  value.idleMs?.let {
     fields = fields or 4u
     writeF64(target + w(24, 24, 20), it)
-  }
-  value.durationMs?.let {
-    fields = fields or 8u
-    writeF64(target + w(32, 32, 28), it)
   }
   writeU32(target, fields)
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeMomentumSnap(value: MomentumSnap): Long =
-  allocate(w(40, 40, 36), w(8, 8, 4)).also { putMomentumSnap(it, value) }
-
-@JvmSynthetic
-internal fun NativeArena.putGestureNotch(target: Long, value: GestureNotch) {
-  writeF64(target, value.spacing)
-  writeF64(target + 8, value.offset)
-  writeU32(target + 16, value.kind)
-}
-
-@JvmSynthetic
-internal fun NativeArena.writeGestureNotch(value: GestureNotch): Long =
-  allocate(w(24, 24, 20), w(8, 8, 4)).also { putGestureNotch(it, value) }
-
-@JvmSynthetic
-internal fun NativeArena.putUnitBezier(target: Long, value: UnitBezier) {
-  writeF64(target, value.x1)
-  writeF64(target + 8, value.y1)
-  writeF64(target + 16, value.x2)
-  writeF64(target + 24, value.y2)
-}
-
-@JvmSynthetic
-internal fun NativeArena.writeUnitBezier(value: UnitBezier): Long =
-  allocate(32, w(8, 8, 4)).also { putUnitBezier(it, value) }
+internal fun NativeArena.writeGestureDeltaOptions(value: GestureDeltaOptions): Long =
+  allocate(w(32, 32, 28), w(8, 8, 4)).also { putGestureDeltaOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeCall.putCameraTransitionHandler(target: Long, value: CameraTransitionHandler) {
@@ -2950,17 +3124,27 @@ internal fun NativeArena.writeD3d12BorrowedTexture(value: D3d12BorrowedTexture):
   allocate(w(4, 8), w(4, 8)).also { putD3d12BorrowedTexture(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putWebGlBorrowedTexture(target: Long, value: WebGlBorrowedTexture) {
+  writeU32(target, value.texture)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeWebGlBorrowedTexture(value: WebGlBorrowedTexture): Long =
+  allocate(4, 4).also { putWebGlBorrowedTexture(it, value) }
+
+@JvmSynthetic
 internal fun NativeArena.putGestureFling(target: Long, value: GestureFling) {
-  putScreenPoint(target, value.position)
-  putScreenPoint(target + 16, value.pan)
-  writeF64(target + 32, value.zoom)
-  writeF64(target + 40, value.bearing)
-  writeF64(target + 48, value.pitch)
+  writeBool(target, value.hasAnchor)
+  putScreenPoint(target + w(8, 8, 4), value.anchor)
+  putScreenPoint(target + w(24, 24, 20), value.pan)
+  writeF64(target + w(40, 40, 36), value.zoom)
+  writeF64(target + w(48, 48, 44), value.bearing)
+  writeF64(target + w(56, 56, 52), value.pitch)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeGestureFling(value: GestureFling): Long =
-  allocate(56, w(8, 8, 4)).also { putGestureFling(it, value) }
+  allocate(w(64, 64, 60), w(8, 8, 4)).also { putGestureFling(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putUrlQueryParameter(target: Long, value: UrlQueryParameter) {
@@ -3178,6 +3362,93 @@ internal fun readOfflineGeometryRegionDefinition(source: Long): OfflineGeometryR
     pixelRatio = readF32(source + w(32, 48)),
     includeIdeographs = readBool(source + w(36, 52)),
   )
+
+@JvmSynthetic
+internal fun NativeArena.putMomentumDecay(target: Long, value: MomentumDecay) {
+  var fields = 0u
+  value.model?.let {
+    fields = fields or 1u
+    writeU32(target + 4, it.rawValue)
+  }
+  value.halfLifeMs?.let {
+    fields = fields or 2u
+    writeF64(target + 8, it)
+  }
+  value.stopSpeed?.let {
+    fields = fields or 4u
+    writeF64(target + 16, it)
+  }
+  value.referenceSpeed?.let {
+    fields = fields or 8u
+    writeF64(target + 24, it)
+  }
+  value.durationMs?.let {
+    fields = fields or 16u
+    writeF64(target + 32, it)
+  }
+  value.durationExponent?.let {
+    fields = fields or 32u
+    writeF64(target + 40, it)
+  }
+  value.easing?.let {
+    fields = fields or 64u
+    putUnitBezier(target + 48, it)
+  }
+  value.minSpeed?.let {
+    fields = fields or 128u
+    writeF64(target + 80, it)
+  }
+  value.maxSpeed?.let {
+    fields = fields or 256u
+    writeF64(target + 88, it)
+  }
+  value.maxDistance?.let {
+    fields = fields or 512u
+    writeF64(target + 96, it)
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeMomentumDecay(value: MomentumDecay): Long =
+  allocate(104, w(8, 8, 4)).also { putMomentumDecay(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putMomentumSnap(target: Long, value: MomentumSnap) {
+  var fields = 0u
+  value.spacing?.let {
+    fields = fields or 1u
+    writeF64(target + w(8, 8, 4), it)
+  }
+  value.offset?.let {
+    fields = fields or 2u
+    writeF64(target + w(16, 16, 12), it)
+  }
+  value.tolerance?.let {
+    fields = fields or 4u
+    writeF64(target + w(24, 24, 20), it)
+  }
+  value.durationMs?.let {
+    fields = fields or 8u
+    writeF64(target + w(32, 32, 28), it)
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeMomentumSnap(value: MomentumSnap): Long =
+  allocate(w(40, 40, 36), w(8, 8, 4)).also { putMomentumSnap(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGestureNotch(target: Long, value: GestureNotch) {
+  writeF64(target, value.spacing)
+  writeF64(target + 8, value.offset)
+  writeU32(target + 16, value.kind)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGestureNotch(value: GestureNotch): Long =
+  allocate(w(24, 24, 20), w(8, 8, 4)).also { putGestureNotch(it, value) }
 
 @JvmSynthetic
 internal fun readCameraTransitionEnd(source: Long): CameraTransitionEnd =

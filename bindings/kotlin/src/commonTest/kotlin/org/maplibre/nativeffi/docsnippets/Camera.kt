@@ -14,6 +14,7 @@ import org.maplibre.nativeffi.CameraUpdateMode
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
+import org.maplibre.nativeffi.GesturePointerFlag
 import org.maplibre.nativeffi.GestureRecognizerHandle
 import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.LatLng
@@ -49,6 +50,9 @@ private fun pointerDown(
         id = id,
         kind = PointerKind.TOUCH,
         position = position,
+        flags =
+          GesturePointerFlag.ALLOW_PINCH or
+            GesturePointerFlag.ALLOW_TAP_DRAG,
       ),
     )
   scheduleTick(recognizer.handle(input, timeMs))

@@ -493,6 +493,11 @@ def resolver(
             variant = member.presence.variant if member.presence else None
             if variant and variant not in names:
                 names[variant] = names.get(f"{native}.{member.name}")
+    # A bitmask's set typedef names its flags, which a binding spells as the
+    # enum.
+    for enum in bound.source.enums:
+        if enum.metadata.get("kind") == "bitmask" and names.get(enum.name):
+            names.setdefault(enum.name + "s", names[enum.name])
     found = {name: spelled for name, spelled in names.items() if spelled}
     found.update(extra or {})
     return Resolver(found, threads or {}, fields or {}, parameter)

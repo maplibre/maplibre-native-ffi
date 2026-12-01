@@ -494,6 +494,11 @@ fn generated_copy_mln_gesture_event(
             "long_press",
             generated_copy_mln_gesture_tap(py, &(unsafe { value.data.long_press }))?,
         )?,
+        sys::MLN_GESTURE_EVENT_SINGLE_TAP => generated_variant(
+            py,
+            "single_tap",
+            generated_copy_mln_gesture_tap(py, &(unsafe { value.data.single_tap }))?,
+        )?,
         tag => generated_unknown_variant(py, tag)?,
     })
 }
@@ -1840,6 +1845,14 @@ fn generated_copy_mln_style_transition_options(
             || generated_value(py, value.enable_placement_transitions),
         )?,
     )?;
+    dict.set_item(
+        "easing",
+        generated_optional(
+            py,
+            value.fields & sys::MLN_STYLE_TRANSITION_OPTION_EASING != 0,
+            || generated_copy_mln_unit_bezier(py, &value.easing),
+        )?,
+    )?;
     Ok(dict.into_any().unbind())
 }
 
@@ -1875,6 +1888,18 @@ fn generated_copy_mln_tile_id(py: Python<'_>, value: &sys::mln_tile_id) -> PyRes
     dict.set_item("canonical_z", generated_value(py, value.canonical_z)?)?;
     dict.set_item("canonical_x", generated_value(py, value.canonical_x)?)?;
     dict.set_item("canonical_y", generated_value(py, value.canonical_y)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_unit_bezier(
+    py: Python<'_>,
+    value: &sys::mln_unit_bezier,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("x1", generated_value(py, value.x1)?)?;
+    dict.set_item("y1", generated_value(py, value.y1)?)?;
+    dict.set_item("x2", generated_value(py, value.x2)?)?;
+    dict.set_item("y2", generated_value(py, value.y2)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -2602,6 +2627,18 @@ fn generated_input_mln_geo_json_source_options<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_gesture_axes<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_axes> {
+    let mut raw: sys::mln_gesture_axes = unsafe { std::mem::zeroed() };
+    raw.pan = generated_input_mln_gesture_pan_options(&value.getattr("pan")?, storage)?;
+    raw.zoom = generated_input_mln_gesture_axis_options(&value.getattr("zoom")?, storage)?;
+    raw.bearing = generated_input_mln_gesture_axis_options(&value.getattr("bearing")?, storage)?;
+    raw.pitch = generated_input_mln_gesture_axis_options(&value.getattr("pitch")?, storage)?;
+    Ok(raw)
+}
+
 fn generated_input_mln_gesture_axis_options<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2641,12 +2678,50 @@ fn generated_input_mln_gesture_axis_options<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_gesture_behavior_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_behavior_options> {
+    let mut raw: sys::mln_gesture_behavior_options = unsafe { std::mem::zeroed() };
+    raw.drag = generated_input_mln_gesture_drag_options(&value.getattr("drag")?, storage)?;
+    raw.pinch = generated_input_mln_gesture_pinch_options(&value.getattr("pinch")?, storage)?;
+    raw.tap_drag =
+        generated_input_mln_gesture_tap_drag_options(&value.getattr("tap_drag")?, storage)?;
+    raw.double_tap =
+        generated_input_mln_gesture_tap_zoom_options(&value.getattr("double_tap")?, storage)?;
+    raw.two_finger_tap =
+        generated_input_mln_gesture_tap_zoom_options(&value.getattr("two_finger_tap")?, storage)?;
+    raw.box_zoom =
+        generated_input_mln_gesture_box_zoom_options(&value.getattr("box_zoom")?, storage)?;
+    raw.deltas = generated_input_mln_gesture_delta_options(&value.getattr("deltas")?, storage)?;
+    Ok(raw)
+}
+
+fn generated_input_mln_gesture_box_zoom_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_box_zoom_options> {
+    let _ = storage;
+    let mut raw: sys::mln_gesture_box_zoom_options = unsafe { std::mem::zeroed() };
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "enabled")? {
+        raw.enabled = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED;
+    }
+    if let Some(field) = generated_present(value, "duration_ms")? {
+        raw.duration_ms = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS;
+    }
+    Ok(raw)
+}
+
 fn generated_input_mln_gesture_delta<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
 ) -> PyResult<sys::mln_gesture_delta> {
     let mut raw: sys::mln_gesture_delta = unsafe { std::mem::zeroed() };
-    raw.position = generated_input_mln_screen_point(&value.getattr("position")?, storage)?;
+    raw.has_anchor = value.getattr("has_anchor")?.extract::<bool>()?;
+    raw.anchor = generated_input_mln_screen_point(&value.getattr("anchor")?, storage)?;
     raw.discrete = value.getattr("discrete")?.extract::<bool>()?;
     raw.pan = generated_input_mln_screen_point(&value.getattr("pan")?, storage)?;
     raw.zoom = value.getattr("zoom")?.extract::<f64>()?;
@@ -2665,12 +2740,61 @@ fn generated_input_mln_gesture_delta_end<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_gesture_delta_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_delta_options> {
+    let _ = storage;
+    let mut raw: sys::mln_gesture_delta_options = unsafe { std::mem::zeroed() };
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "step_duration_ms")? {
+        raw.step_duration_ms = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS;
+    }
+    if let Some(field) = generated_present(value, "max_step_zoom")? {
+        raw.max_step_zoom = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM;
+    }
+    if let Some(field) = generated_present(value, "idle_ms")? {
+        raw.idle_ms = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_DELTA_OPTION_IDLE_MS;
+    }
+    Ok(raw)
+}
+
+fn generated_input_mln_gesture_drag_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_drag_options> {
+    let _ = storage;
+    let mut raw: sys::mln_gesture_drag_options = unsafe { std::mem::zeroed() };
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "pan")? {
+        raw.pan = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_DRAG_OPTION_PAN;
+    }
+    if let Some(field) = generated_present(value, "rotate_bearing_per_px")? {
+        raw.rotate_bearing_per_px = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX;
+    }
+    if let Some(field) = generated_present(value, "rotate_pitch_per_px")? {
+        raw.rotate_pitch_per_px = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX;
+    }
+    if let Some(field) = generated_present(value, "rotate_anchor")? {
+        raw.rotate_anchor = field.extract::<sys::mln_gesture_anchor>()?;
+        raw.fields |= sys::MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR;
+    }
+    Ok(raw)
+}
+
 fn generated_input_mln_gesture_fling<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
 ) -> PyResult<sys::mln_gesture_fling> {
     let mut raw: sys::mln_gesture_fling = unsafe { std::mem::zeroed() };
-    raw.position = generated_input_mln_screen_point(&value.getattr("position")?, storage)?;
+    raw.has_anchor = value.getattr("has_anchor")?.extract::<bool>()?;
+    raw.anchor = generated_input_mln_screen_point(&value.getattr("anchor")?, storage)?;
     raw.pan = generated_input_mln_screen_point(&value.getattr("pan")?, storage)?;
     raw.zoom = value.getattr("zoom")?.extract::<f64>()?;
     raw.bearing = value.getattr("bearing")?.extract::<f64>()?;
@@ -2721,6 +2845,48 @@ fn generated_input_mln_gesture_input<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_gesture_metrics<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_metrics> {
+    let _ = storage;
+    let mut raw: sys::mln_gesture_metrics = unsafe { std::mem::zeroed() };
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "touch_slop")? {
+        raw.touch_slop = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_METRIC_TOUCH_SLOP;
+    }
+    if let Some(field) = generated_present(value, "pointer_slop")? {
+        raw.pointer_slop = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_METRIC_POINTER_SLOP;
+    }
+    if let Some(field) = generated_present(value, "double_tap_slop")? {
+        raw.double_tap_slop = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP;
+    }
+    if let Some(field) = generated_present(value, "double_tap_interval_ms")? {
+        raw.double_tap_interval_ms = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS;
+    }
+    if let Some(field) = generated_present(value, "long_press_ms")? {
+        raw.long_press_ms = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_METRIC_LONG_PRESS_MS;
+    }
+    if let Some(field) = generated_present(value, "pinch_zoom_threshold")? {
+        raw.pinch_zoom_threshold = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD;
+    }
+    if let Some(field) = generated_present(value, "pinch_rotate_threshold")? {
+        raw.pinch_rotate_threshold = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD;
+    }
+    if let Some(field) = generated_present(value, "pinch_pitch_slop")? {
+        raw.pinch_pitch_slop = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_METRIC_PINCH_PITCH_SLOP;
+    }
+    Ok(raw)
+}
+
 fn generated_input_mln_gesture_notch<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2739,27 +2905,10 @@ fn generated_input_mln_gesture_options<'py>(
 ) -> PyResult<sys::mln_gesture_options> {
     let mut raw: sys::mln_gesture_options = unsafe { std::mem::zeroed() };
     raw.size = std::mem::size_of::<sys::mln_gesture_options>() as _;
-    raw.fields = 0;
-    if let Some(field) = generated_present(value, "double_tap_zoom")? {
-        raw.double_tap_zoom = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM;
-    }
-    if let Some(field) = generated_present(value, "two_finger_tap_zoom")? {
-        raw.two_finger_tap_zoom = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM;
-    }
-    raw.pan = generated_input_mln_gesture_pan_options(&value.getattr("pan")?, storage)?;
-    raw.zoom = generated_input_mln_gesture_axis_options(&value.getattr("zoom")?, storage)?;
-    raw.bearing = generated_input_mln_gesture_axis_options(&value.getattr("bearing")?, storage)?;
-    raw.pitch = generated_input_mln_gesture_axis_options(&value.getattr("pitch")?, storage)?;
-    if let Some(field) = generated_present(value, "tap_drag_zoom")? {
-        raw.tap_drag_zoom = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_GESTURE_OPTION_TAP_DRAG_ZOOM;
-    }
-    if let Some(field) = generated_present(value, "tap_drag_anchor")? {
-        raw.tap_drag_anchor = field.extract::<sys::mln_gesture_tap_drag_anchor>()?;
-        raw.fields |= sys::MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR;
-    }
+    raw.axes = generated_input_mln_gesture_axes(&value.getattr("axes")?, storage)?;
+    raw.gestures =
+        generated_input_mln_gesture_behavior_options(&value.getattr("gestures")?, storage)?;
+    raw.metrics = generated_input_mln_gesture_metrics(&value.getattr("metrics")?, storage)?;
     Ok(raw)
 }
 
@@ -2784,6 +2933,48 @@ fn generated_input_mln_gesture_pan_options<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_gesture_pinch_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_pinch_options> {
+    let _ = storage;
+    let mut raw: sys::mln_gesture_pinch_options = unsafe { std::mem::zeroed() };
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "pan")? {
+        raw.pan = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_PINCH_OPTION_PAN;
+    }
+    if let Some(field) = generated_present(value, "zoom")? {
+        raw.zoom = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_PINCH_OPTION_ZOOM;
+    }
+    if let Some(field) = generated_present(value, "rotate")? {
+        raw.rotate = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_PINCH_OPTION_ROTATE;
+    }
+    if let Some(field) = generated_present(value, "pitch")? {
+        raw.pitch = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_PINCH_OPTION_PITCH;
+    }
+    if let Some(field) = generated_present(value, "rotate_during_zoom")? {
+        raw.rotate_during_zoom = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM;
+    }
+    if let Some(field) = generated_present(value, "zoom_anchor")? {
+        raw.zoom_anchor = field.extract::<sys::mln_gesture_anchor>()?;
+        raw.fields |= sys::MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR;
+    }
+    if let Some(field) = generated_present(value, "rotate_anchor")? {
+        raw.rotate_anchor = field.extract::<sys::mln_gesture_anchor>()?;
+        raw.fields |= sys::MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR;
+    }
+    if let Some(field) = generated_present(value, "pitch_per_px")? {
+        raw.pitch_per_px = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX;
+    }
+    Ok(raw)
+}
+
 fn generated_input_mln_gesture_pointer<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2802,9 +2993,56 @@ fn generated_input_mln_gesture_pointer_down<'py>(
     raw.id = value.getattr("id")?.extract::<u32>()?;
     raw.kind = value.getattr("kind")?.extract::<sys::mln_pointer_kind>()?;
     raw.position = generated_input_mln_screen_point(&value.getattr("position")?, storage)?;
-    raw.modes = value
-        .getattr("modes")?
-        .extract::<sys::mln_gesture_modes>()?;
+    raw.drag_action = value
+        .getattr("drag_action")?
+        .extract::<sys::mln_gesture_drag_action>()?;
+    raw.flags = value
+        .getattr("flags")?
+        .extract::<sys::mln_gesture_pointer_flags>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_gesture_tap_drag_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_tap_drag_options> {
+    let _ = storage;
+    let mut raw: sys::mln_gesture_tap_drag_options = unsafe { std::mem::zeroed() };
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "enabled")? {
+        raw.enabled = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_TAP_DRAG_OPTION_ENABLED;
+    }
+    if let Some(field) = generated_present(value, "zoom_per_px")? {
+        raw.zoom_per_px = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX;
+    }
+    if let Some(field) = generated_present(value, "anchor")? {
+        raw.anchor = field.extract::<sys::mln_gesture_anchor>()?;
+        raw.fields |= sys::MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR;
+    }
+    Ok(raw)
+}
+
+fn generated_input_mln_gesture_tap_zoom_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_tap_zoom_options> {
+    let _ = storage;
+    let mut raw: sys::mln_gesture_tap_zoom_options = unsafe { std::mem::zeroed() };
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "enabled")? {
+        raw.enabled = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED;
+    }
+    if let Some(field) = generated_present(value, "zoom_levels")? {
+        raw.zoom_levels = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS;
+    }
+    if let Some(field) = generated_present(value, "anchor")? {
+        raw.anchor = field.extract::<sys::mln_gesture_anchor>()?;
+        raw.fields |= sys::MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR;
+    }
     Ok(raw)
 }
 
@@ -3629,6 +3867,13 @@ fn generated_input_mln_render_target<'py>(
             raw.data.d3d12_composition =
                 generated_input_mln_d3d12_composition_target(&field.getattr("value")?, storage)?;
         }
+        sys::MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES => {
+            raw.data.web_gl_borrowed_textures =
+                generated_input_mln_web_gl_borrowed_textures_target(
+                    &field.getattr("value")?,
+                    storage,
+                )?;
+        }
         _ => {}
     }
     raw.kind = tag;
@@ -4057,7 +4302,6 @@ fn generated_input_mln_style_transition_options<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
 ) -> PyResult<sys::mln_style_transition_options> {
-    let _ = storage;
     let mut raw: sys::mln_style_transition_options = unsafe { std::mem::zeroed() };
     raw.size = std::mem::size_of::<sys::mln_style_transition_options>() as _;
     raw.fields = 0;
@@ -4072,6 +4316,10 @@ fn generated_input_mln_style_transition_options<'py>(
     if let Some(field) = generated_present(value, "enable_placement_transitions")? {
         raw.enable_placement_transitions = field.extract::<bool>()?;
         raw.fields |= sys::MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS;
+    }
+    if let Some(field) = generated_present(value, "easing")? {
+        raw.easing = generated_input_mln_unit_bezier(&field, storage)?;
+        raw.fields |= sys::MLN_STYLE_TRANSITION_OPTION_EASING;
     }
     Ok(raw)
 }
@@ -4248,6 +4496,41 @@ fn generated_input_mln_web_canvas_target<'py>(
     raw.logical_size = generated_input_mln_logical_size(&value.getattr("logical_size")?, storage)?;
     raw.canvas = value.getattr("canvas")?.extract::<u32>()?;
     raw.format = storage.buffer(value.getattr("format")?, true)?;
+    Ok(raw)
+}
+
+fn generated_input_mln_web_gl_borrowed_texture<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_web_gl_borrowed_texture> {
+    let _ = storage;
+    let mut raw: sys::mln_web_gl_borrowed_texture = unsafe { std::mem::zeroed() };
+    raw.texture = value.getattr("texture")?.extract::<u32>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_web_gl_borrowed_textures_target<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_web_gl_borrowed_textures_target> {
+    let mut raw: sys::mln_web_gl_borrowed_textures_target = unsafe { std::mem::zeroed() };
+    raw.logical_size = generated_input_mln_logical_size(&value.getattr("logical_size")?, storage)?;
+    raw.physical_width = value.getattr("physical_width")?.extract::<u32>()?;
+    raw.physical_height = value.getattr("physical_height")?.extract::<u32>()?;
+    raw.textures = {
+        let items = generated_items(&value.getattr("textures")?, |item| {
+            generated_input_mln_web_gl_borrowed_texture(&item, storage)
+        })?;
+        raw.texture_count = generated_length(items.len())?;
+        storage.keep_array(items)
+    };
+    raw.depth_textures = {
+        let items = generated_items(&value.getattr("depth_textures")?, |item| {
+            generated_input_mln_web_gl_borrowed_texture(&item, storage)
+        })?;
+        raw.depth_texture_count = generated_length(items.len())?;
+        storage.keep_array(items)
+    };
     Ok(raw)
 }
 
@@ -5941,37 +6224,6 @@ impl MapHandle {
         }
     }
     #[pyo3(signature = (property_name))]
-    fn get_style_light_property(
-        &self,
-        py: Python<'_>,
-        property_name: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let property_name_value = storage.buffer(property_name.clone(), true)?;
-        let handle = self.input();
-        let convert = |py: Python<'_>, result: &sys::mln_completion_result| {
-            if result.value.is_null() {
-                return Ok(py.None());
-            }
-            let value = completion_value::<sys::mln_buffer_view>(result)?;
-            generated_optional(py, !value.data.is_null(), || generated_json(py, value))
-        };
-        unsafe {
-            call.complete(
-                |completion, diagnostic| {
-                    sys::mln_map_get_style_light_property(
-                        handle,
-                        property_name_value,
-                        completion,
-                        diagnostic,
-                    )
-                },
-                convert,
-            )
-        }
-    }
-    #[pyo3(signature = (property_name))]
     fn get_style_root_property(
         &self,
         py: Python<'_>,
@@ -7464,54 +7716,6 @@ impl MapHandle {
                 sys::mln_map_set_style_layer_property(
                     handle,
                     layer_id_value,
-                    property_name_value,
-                    value_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (property_name, value))]
-    fn set_style_light_property(
-        &self,
-        py: Python<'_>,
-        property_name: &Bound<'_, PyAny>,
-        value: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let property_name_value = storage.buffer(property_name.clone(), true)?;
-        let value_value = storage.json(value.clone(), false)?;
-        let handle = self.input();
-        unsafe {
-            call.command(|completion, diagnostic| {
-                sys::mln_map_set_style_light_property(
-                    handle,
-                    property_name_value,
-                    value_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (property_name, value))]
-    fn _discard_set_style_light_property(
-        &self,
-        py: Python<'_>,
-        property_name: &Bound<'_, PyAny>,
-        value: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let property_name_value = storage.buffer(property_name.clone(), true)?;
-        let value_value = storage.json(value.clone(), false)?;
-        let handle = self.input();
-        unsafe {
-            call.discard(|completion, diagnostic| {
-                sys::mln_map_set_style_light_property(
-                    handle,
                     property_name_value,
                     value_value,
                     completion,

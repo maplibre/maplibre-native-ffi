@@ -354,6 +354,27 @@ GType maplibre_native_ffi_frame_demand_flag_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_frame_demand_flag_get_type())
 
 /**
+ * MaplibreNativeFfiGestureAnchor:
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_ANCHOR_FOCAL_POINT: The gesture's focal point:
+ *   pointer position, pinch midpoint, or press.
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_ANCHOR_CAMERA_CENTER: The camera's center, which
+ *   the viewport's padding offsets.
+ *
+ * The point that a gesture's zoom or rotation holds in place.
+ *
+ * See `mln_gesture_anchor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_GESTURE_ANCHOR_FOCAL_POINT = 0,
+  MAPLIBRE_NATIVE_FFI_GESTURE_ANCHOR_CAMERA_CENTER = 1,
+} MaplibreNativeFfiGestureAnchor;
+
+GType maplibre_native_ffi_gesture_anchor_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_ANCHOR \
+  (maplibre_native_ffi_gesture_anchor_get_type())
+
+/**
  * MaplibreNativeFfiGestureAxis:
  * @MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_ZOOM:
  * @MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_BEARING:
@@ -375,6 +396,34 @@ GType maplibre_native_ffi_gesture_axis_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_gesture_axis_get_type())
 
 /**
+ * MaplibreNativeFfiGestureDragAction:
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_PAN: Pans the map, unless held modes
+ *   override it.
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_NONE: Never starts a single-pointer drag;
+ *   taps, long presses, and any gestures opted into via
+ *   `MaplibreNativeFfiGesturePointerFlag` (pinch, double-tap drag) still run.
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_ROTATE: Sideways turns the map and up and
+ *   down tilts it.
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_BOX_ZOOM: Draws a box that the map zooms to
+ *   when the pointer lifts.
+ *
+ * What a single-pointer drag does once the pointer crosses its slop.
+ *
+ * See `mln_gesture_drag_action` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_PAN = 0,
+  MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_NONE = 1,
+  MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_ROTATE = 2,
+  MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_BOX_ZOOM = 3,
+} MaplibreNativeFfiGestureDragAction;
+
+GType maplibre_native_ffi_gesture_drag_action_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DRAG_ACTION \
+  (maplibre_native_ffi_gesture_drag_action_get_type())
+
+/**
  * MaplibreNativeFfiGestureMode:
  * @MAPLIBRE_NATIVE_FFI_GESTURE_MODE_ROTATE: Sideways turns the map and up and
  *   down tilts it.
@@ -383,10 +432,10 @@ GType maplibre_native_ffi_gesture_axis_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_GESTURE_MODE_ZOOM_OUT: A double tap zooms out instead of
  *   in.
  *
- * What a one-pointer drag or a double tap does instead of its default, from the
- * pointer's held buttons or from held keys. A drag reads its modes when it
- * starts and keeps them until it ends, and a double tap when it lifts; rotating
- * wins over a box zoom.
+ * What held keys select for `MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_PAN` drags and
+ * double taps (`maplibre_native_ffi_gesture_input_get_modes`). A drag reads the
+ * modes when it crosses slop and keeps them until it ends, and a double tap
+ * when it lifts; rotating wins over a box zoom.
  *
  * See `mln_gesture_mode` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -426,25 +475,30 @@ GType maplibre_native_ffi_gesture_next_tick_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_gesture_next_tick_get_type())
 
 /**
- * MaplibreNativeFfiGestureTapDragAnchor:
- * @MAPLIBRE_NATIVE_FFI_GESTURE_TAP_DRAG_ANCHOR_CENTER: The camera's center,
- *   which the viewport's padding offsets.
- * @MAPLIBRE_NATIVE_FFI_GESTURE_TAP_DRAG_ANCHOR_PRESS: Where the second tap
- *   pressed.
+ * MaplibreNativeFfiGesturePointerFlag:
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_POINTER_ALLOW_PINCH: May join a two-pointer
+ *   pinch, twist, or tilt (independent of drag_action).
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_POINTER_ALLOW_TAP_DRAG: May start a double-tap
+ *   drag (quick zoom) when pressed right after a tap (takes precedence over
+ *   drag_action, including `MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_NONE`).
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_POINTER_ZOOM_OUT: A double tap by this pointer
+ *   zooms out instead of in.
  *
- * The point that a touch's double-tap drag zooms around.
+ * Per-pointer gesture capabilities on
+ * `maplibre_native_ffi_gesture_input_get_pointer_down`.
  *
- * See `mln_gesture_tap_drag_anchor` in the
+ * See `mln_gesture_pointer_flag` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 typedef enum {
-  MAPLIBRE_NATIVE_FFI_GESTURE_TAP_DRAG_ANCHOR_CENTER = 0,
-  MAPLIBRE_NATIVE_FFI_GESTURE_TAP_DRAG_ANCHOR_PRESS = 1,
-} MaplibreNativeFfiGestureTapDragAnchor;
+  MAPLIBRE_NATIVE_FFI_GESTURE_POINTER_ALLOW_PINCH = 1,
+  MAPLIBRE_NATIVE_FFI_GESTURE_POINTER_ALLOW_TAP_DRAG = 2,
+  MAPLIBRE_NATIVE_FFI_GESTURE_POINTER_ZOOM_OUT = 4,
+} MaplibreNativeFfiGesturePointerFlag;
 
-GType maplibre_native_ffi_gesture_tap_drag_anchor_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_TAP_DRAG_ANCHOR \
-  (maplibre_native_ffi_gesture_tap_drag_anchor_get_type())
+GType maplibre_native_ffi_gesture_pointer_flag_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_POINTER_FLAG \
+  (maplibre_native_ffi_gesture_pointer_flag_get_type())
 
 /**
  * MaplibreNativeFfiGpuExportKind:
@@ -855,8 +909,8 @@ GType maplibre_native_ffi_open_gl_context_provider_flag_get_type(
 /**
  * MaplibreNativeFfiPointerKind:
  * @MAPLIBRE_NATIVE_FFI_POINTER_KIND_MOUSE:
- * @MAPLIBRE_NATIVE_FFI_POINTER_KIND_TOUCH: Two touches pinch, twist, and tilt,
- *   and a held second tap zooms.
+ * @MAPLIBRE_NATIVE_FFI_POINTER_KIND_TOUCH: Touches use `touch_slop` and may
+ *   track multiple simultaneous pointers.
  * @MAPLIBRE_NATIVE_FFI_POINTER_KIND_PEN:
  *
  * What kind of device a pointer is.
@@ -1123,6 +1177,7 @@ GType maplibre_native_ffi_render_session_state_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_WEB_CANVAS:
  * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_D3D12_BORROWED_TEXTURES:
  * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_D3D12_COMPOSITION:
+ * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_WEB_GL_BORROWED_TEXTURES:
  *
  * A render target kind, as a bit in a set.
  *
@@ -1147,6 +1202,7 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_WEB_CANVAS = 65536,
   MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_D3D12_BORROWED_TEXTURES = 131072,
   MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_D3D12_COMPOSITION = 262144,
+  MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_WEB_GL_BORROWED_TEXTURES = 524288,
 } MaplibreNativeFfiRenderTargetKindFlag;
 
 GType maplibre_native_ffi_render_target_kind_flag_get_type(void) G_GNUC_CONST;

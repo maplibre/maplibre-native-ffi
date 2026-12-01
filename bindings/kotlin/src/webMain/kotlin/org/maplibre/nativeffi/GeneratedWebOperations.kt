@@ -7,6 +7,29 @@ import org.maplibre.nativeffi.internal.lifecycle.*
 import org.maplibre.nativeffi.internal.memory.*
 
 /**
+ * Gets the WebGL2 texture of an acquired frame.
+ *
+ * See `mln_acquired_frame_get_web_gl_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ *
+ * Errors:
+ *
+ * - `Status.UNSUPPORTED` when the frame isn't of a WebGL2 device.
+ * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
+ */
+public fun <T> AcquiredFrameHandle.withWebGlTexture(block: (WebGlTextureFrame) -> T): T =
+  nativeCall(this, binding) {
+    borrowView(
+      { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
+      { C.mln_acquired_frame_view_end(it) },
+    ) { scope ->
+      val out = sized(w(40, 40, 36), w(8, 8, 4))
+      check(C.mln_acquired_frame_get_web_gl_texture(handle, out, diagnostic))
+      block(readWebGlTextureFrame(out, scope))
+    }
+  }
+
+/**
  * Gets the WebGPU texture of an acquired frame.
  *
  * See `mln_acquired_frame_get_web_gpu_texture` in the

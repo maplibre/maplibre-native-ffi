@@ -20,4 +20,11 @@ public sealed record StyleTransitionOptions
     /// Whether symbols fade in and out as the map places them.
     /// </summary>
     public bool? EnablePlacementTransitions { get; init; }
+
+    /// <summary>
+    /// The share of the change that a transition shows over the share of its
+    /// duration. Without it, transitions ease in and out with (0.65, 0, 0.35,
+    /// 1). A style can't set it, so loading a style clears it.
+    /// </summary>
+    public UnitBezier? Easing { get; init; }
 }

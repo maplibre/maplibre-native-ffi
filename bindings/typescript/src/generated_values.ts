@@ -1376,6 +1376,40 @@ export interface GeoJsonSourceOptions {
 }
 
 /**
+ * The point that a gesture's zoom or rotation holds in place.
+ *
+ * See `mln_gesture_anchor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export const GestureAnchor = {
+  /**
+   * The gesture's focal point: pointer position, pinch midpoint, or press.
+   */
+  focalPoint: 0,
+  /**
+   * The camera's center, which the viewport's padding offsets.
+   */
+  cameraCenter: 1,
+} as const;
+/** One of the GestureAnchor values, or a value this binding does not know. */
+export type GestureAnchor =
+  | (typeof GestureAnchor)[keyof typeof GestureAnchor]
+  | (number & {});
+
+/**
+ * Camera-level rules for each part of the camera.
+ *
+ * See `mln_gesture_axes` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureAxes {
+  pan?: GesturePanOptions;
+  zoom?: GestureAxisOptions;
+  bearing?: GestureAxisOptions;
+  pitch?: GestureAxisOptions;
+}
+
+/**
  * The part of the camera that a notch is on.
  *
  * See `mln_gesture_axis` in the
@@ -1421,12 +1455,45 @@ export interface GestureAxisOptions {
 }
 
 /**
+ * Per-gesture recognition and mapping rules.
+ *
+ * See `mln_gesture_behavior_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureBehaviorOptions {
+  drag?: GestureDragOptions;
+  pinch?: GesturePinchOptions;
+  tapDrag?: GestureTapDragOptions;
+  doubleTap?: GestureTapZoomOptions;
+  twoFingerTap?: GestureTapZoomOptions;
+  boxZoom?: GestureBoxZoomOptions;
+  deltas?: GestureDeltaOptions;
+}
+
+/**
+ * How a box-zoom drag zooms the camera.
+ *
+ * See `mln_gesture_box_zoom_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureBoxZoomOptions {
+  /**
+   * Whether box-zoom drags draw a box and zoom to it on release.
+   */
+  enabled?: boolean;
+  /**
+   * Ease duration in milliseconds; zero jumps immediately. Not negative.
+   */
+  durationMs?: number;
+}
+
+/**
  * Camera movement from anything but a pointer, such as a wheel, a trackpad
  * scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the platform
  * recognized, which the host converts into camera units. Zooms and turns hold
- * `position` in place. A platform pinch that scales by `s` and turns its
- * fingers `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r`
- * around its center.
+ * `anchor` in place when `has_anchor` is true, or the padded camera center when
+ * false. A platform pinch that scales by `s` and turns its fingers `r` degrees
+ * clockwise is a zoom of log2(`s`) and a bearing of -`r` around its center.
  *
  * A continuous delta, such as a trackpad scroll or a platform pinch, applies at
  * once. A discrete one, such as a wheel detent or a key press, eases, and a
@@ -1440,7 +1507,12 @@ export interface GestureAxisOptions {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 export interface GestureDelta {
-  position?: ScreenPoint;
+  /**
+   * Whether `anchor` holds a screen point; false anchors at the padded camera
+   * center.
+   */
+  hasAnchor?: boolean;
+  anchor?: ScreenPoint;
   discrete?: boolean;
   /**
    * How far the map's content moves on the screen, in logical pixels.
@@ -1480,6 +1552,87 @@ export interface GestureDeltaEnd {
 }
 
 /**
+ * How discrete and continuous deltas ease and idle.
+ *
+ * See `mln_gesture_delta_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureDeltaOptions {
+  /**
+   * Ease duration for discrete deltas in milliseconds; zero applies the full
+   * delta immediately within the zoom range without stepping across frames.
+   */
+  stepDurationMs?: number;
+  /**
+   * Maximum zoom levels applied in one step for continuous deltas and eased
+   * discrete steps; not applied to immediate discrete deltas when
+   * `step_duration_ms` is zero. Finite and at least 1e-6.
+   */
+  maxStepZoom?: number;
+  /**
+   * Milliseconds after the last delta input and ease before the delta gesture
+   * ends. Not negative.
+   */
+  idleMs?: number;
+}
+
+/**
+ * What a single-pointer drag does once the pointer crosses its slop.
+ *
+ * See `mln_gesture_drag_action` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export const GestureDragAction = {
+  /**
+   * Pans the map, unless held modes override it.
+   */
+  pan: 0,
+  /**
+   * Never starts a single-pointer drag; taps, long presses, and any gestures
+   * opted into via `GesturePointerFlag` (pinch, double-tap drag) still run.
+   */
+  none: 1,
+  /**
+   * Sideways turns the map and up and down tilts it.
+   */
+  rotate: 2,
+  /**
+   * Draws a box that the map zooms to when the pointer lifts.
+   */
+  boxZoom: 3,
+} as const;
+/** One of the GestureDragAction values, or a value this binding does not know. */
+export type GestureDragAction =
+  | (typeof GestureDragAction)[keyof typeof GestureDragAction]
+  | (number & {});
+
+/**
+ * How single-pointer drags move the camera.
+ *
+ * See `mln_gesture_drag_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureDragOptions {
+  /**
+   * Whether single-pointer pan drags pan the map.
+   */
+  pan?: boolean;
+  /**
+   * Degrees of bearing per logical pixel of rightward rotate drag. Finite.
+   */
+  rotateBearingPerPx?: number;
+  /**
+   * Degrees of pitch per logical pixel of downward rotate drag; negative tilts
+   * up as the pointer drags up. Finite.
+   */
+  rotatePitchPerPx?: number;
+  /**
+   * Point held fixed while a rotate drag turns or tilts the map.
+   */
+  rotateAnchor?: GestureAnchor;
+}
+
+/**
  * What a gesture means beyond moving the camera. Double taps and two-finger
  * taps also zoom, as the options say.
  *
@@ -1492,6 +1645,7 @@ export type GestureEvent =
   | { readonly kind: "twoFingerTap"; readonly value: GestureTap }
   | { readonly kind: "notch"; readonly value: GestureNotchEvent }
   | { readonly kind: "longPress"; readonly value: GestureTap }
+  | { readonly kind: "singleTap"; readonly value: GestureTap }
   | {
       readonly kind: "unknown";
       readonly tag: number;
@@ -1500,13 +1654,19 @@ export type GestureEvent =
 
 /**
  * The speeds of a release that the platform measured, per second in
- * `GestureDelta`'s units. Zooms and turns hold `position` in place.
+ * `GestureDelta`'s units. Zooms and turns hold `anchor` in place when
+ * `has_anchor` is true, or the padded camera center when false.
  *
  * See `mln_gesture_fling` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 export interface GestureFling {
-  position?: ScreenPoint;
+  /**
+   * Whether `anchor` holds a screen point; false anchors at the padded camera
+   * center.
+   */
+  hasAnchor?: boolean;
+  anchor?: ScreenPoint;
   /**
    * Logical pixels per second that the map's content moves on the screen.
    */
@@ -1545,9 +1705,55 @@ export type GestureInput =
   | { readonly kind: "deltaCancel" };
 
 /**
- * What a one-pointer drag or a double tap does instead of its default, from the
- * pointer's held buttons or from held keys. A drag reads its modes when it
- * starts and keeps them until it ends, and a double tap when it lifts; rotating
+ * Platform and accessibility metrics: slops, timeouts, and multi-touch
+ * recognition thresholds. Distances are in logical pixels and times in
+ * milliseconds.
+ *
+ * See `mln_gesture_metrics` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureMetrics {
+  /**
+   * How far a touch press may move before a drag starts. Not negative.
+   */
+  touchSlop?: number;
+  /**
+   * How far a mouse or pen press may move before a drag starts. Not negative.
+   */
+  pointerSlop?: number;
+  /**
+   * Maximum distance between taps of a double tap or travel of a two-finger
+   * tap.
+   */
+  doubleTapSlop?: number;
+  /**
+   * Maximum time between the two taps of a double tap or fingers of a
+   * two-finger tap.
+   */
+  doubleTapIntervalMs?: number;
+  /**
+   * How long a press stays still to become a long press. Positive.
+   */
+  longPressMs?: number;
+  /**
+   * Zoom levels a pinch spreads or closes before zooming starts. Not negative.
+   */
+  pinchZoomThreshold?: number;
+  /**
+   * Arc pixels a twist travels before rotating starts. Not negative.
+   */
+  pinchRotateThreshold?: number;
+  /**
+   * Pixels both fingers move before two-finger pitch vs pinch is decided. Not
+   * negative.
+   */
+  pinchPitchSlop?: number;
+}
+
+/**
+ * What held keys select for `GestureDragAction.pan` drags and double taps
+ * (`GestureInput & { kind: "modes" }`). A drag reads the modes when it crosses
+ * slop and keeps them until it ends, and a double tap when it lifts; rotating
  * wins over a box zoom.
  *
  * See `mln_gesture_mode` in the
@@ -1640,10 +1846,11 @@ export interface GestureNotchEvent {
 }
 
 /**
- * How a gesture recognizer moves each part of the camera.
+ * How a gesture recognizer moves each part of the camera, interprets gestures,
+ * and applies platform metrics.
  *
  * Settings whose bits aren't set keep their values. A new recognizer moves
- * every part, and glides each by friction with a half-life of 140 ms, a minimum
+ * every axis and glides each by friction with a half-life of 140 ms, a minimum
  * speed of 0, and no maximum speed or distance, with these exceptions:
  *
  * - Pan stops at 10 logical pixels per second, needs a release of at least 200,
@@ -1655,34 +1862,25 @@ export interface GestureNotchEvent {
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
  *   snap, when on, settles flat within 7 degrees.
  *
- * Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
- * touch's double-tap drag zooms in a level every 128 logical pixels down,
- * around the camera's center.
+ * Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
+ * right and tilt at -0.5 degrees per pixel down around the camera center, and
+ * box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
+ * zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
+ * at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
+ * level around the focal point; a double-tap drag zooms in 1/128 level per
+ * logical pixel down around the camera center. Discrete deltas ease over 200 ms
+ * (at most 1 level per step) and idle after 200 ms. Default metrics are 8 px
+ * touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
+ * interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
+ * rotate threshold, and 2 px pinch pitch slop.
  *
  * See `mln_gesture_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 export interface GestureOptions {
-  /**
-   * Zoom levels that a double tap zooms in, eased; with `GestureMode.zoomOut`
-   * it zooms out instead. 0 leaves double taps to the host. Finite.
-   */
-  doubleTapZoom?: number;
-  /**
-   * Zoom levels that a two-finger tap zooms, eased; negative zooms out. 0
-   * leaves two-finger taps to the host. Finite.
-   */
-  twoFingerTapZoom?: number;
-  pan?: GesturePanOptions;
-  zoom?: GestureAxisOptions;
-  bearing?: GestureAxisOptions;
-  pitch?: GestureAxisOptions;
-  /**
-   * Zoom levels per logical pixel that a touch's double-tap drag zooms in as it
-   * moves down; negative zooms in as it moves up. Finite.
-   */
-  tapDragZoom?: number;
-  tapDragAnchor?: GestureTapDragAnchor;
+  axes?: GestureAxes;
+  gestures?: GestureBehaviorOptions;
+  metrics?: GestureMetrics;
 }
 
 /**
@@ -1693,7 +1891,7 @@ export interface GestureOptions {
  */
 export interface GesturePanOptions {
   /**
-   * Whether drags, two fingers moving together, and deltas pan.
+   * Whether gestures pan: drags, two fingers moving together, and deltas.
    */
   enabled?: boolean;
   /**
@@ -1701,6 +1899,48 @@ export interface GesturePanOptions {
    */
   glides?: boolean;
   momentum?: MomentumDecay;
+}
+
+/**
+ * How two-pointer pinch, twist, and tilt gestures move the camera.
+ *
+ * See `mln_gesture_pinch_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GesturePinchOptions {
+  /**
+   * Whether two fingers moving together pan the map.
+   */
+  pan?: boolean;
+  /**
+   * Whether spreading or closing two fingers zooms the map.
+   */
+  zoom?: boolean;
+  /**
+   * Whether twisting two fingers rotates the map.
+   */
+  rotate?: boolean;
+  /**
+   * Whether dragging two fingers vertically tilts the map.
+   */
+  pitch?: boolean;
+  /**
+   * When false, a pinch does not rotate once it starts zooming.
+   */
+  rotateDuringZoom?: boolean;
+  /**
+   * Point held fixed while a pinch zooms.
+   */
+  zoomAnchor?: GestureAnchor;
+  /**
+   * Point held fixed while a pinch rotates.
+   */
+  rotateAnchor?: GestureAnchor;
+  /**
+   * Degrees of pitch per logical pixel of downward two-finger drag; negative
+   * tilts up as fingers move up. Finite.
+   */
+  pitchPerPx?: number;
 }
 
 /**
@@ -1728,11 +1968,33 @@ export interface GesturePointerDown {
   id?: number;
   kind?: PointerKind;
   position?: ScreenPoint;
-  /**
-   * The modes of the pointer's held buttons.
-   */
-  modes?: GestureMode;
+  dragAction?: GestureDragAction;
+  flags?: GesturePointerFlag;
 }
+
+/**
+ * Per-pointer gesture capabilities on `GestureInput & { kind: "pointerDown" }`.
+ *
+ * See `mln_gesture_pointer_flag` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export const GesturePointerFlag = {
+  /**
+   * May join a two-pointer pinch, twist, or tilt (independent of drag_action).
+   */
+  allowPinch: 1,
+  /**
+   * May start a double-tap drag (quick zoom) when pressed right after a tap
+   * (takes precedence over drag_action, including `GestureDragAction.none`).
+   */
+  allowTapDrag: 2,
+  /**
+   * A double tap by this pointer zooms out instead of in.
+   */
+  zoomOut: 4,
+} as const;
+/** A bitwise OR of GesturePointerFlag flags. */
+export type GesturePointerFlag = number;
 
 /**
  * What an input or a tick did.
@@ -1775,25 +2037,48 @@ export interface GestureTap {
 }
 
 /**
- * The point that a touch's double-tap drag zooms around.
+ * How a double-tap drag (quick zoom) zooms the camera.
  *
- * See `mln_gesture_tap_drag_anchor` in the
+ * See `mln_gesture_tap_drag_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
-export const GestureTapDragAnchor = {
+export interface GestureTapDragOptions {
   /**
-   * The camera's center, which the viewport's padding offsets.
+   * Whether a held second press after a tap zooms instead of panning.
    */
-  center: 0,
+  enabled?: boolean;
   /**
-   * Where the second tap pressed.
+   * Zoom levels per logical pixel downward; negative zooms in as the pointer
+   * moves up. Finite.
    */
-  press: 1,
-} as const;
-/** One of the GestureTapDragAnchor values, or a value this binding does not know. */
-export type GestureTapDragAnchor =
-  | (typeof GestureTapDragAnchor)[keyof typeof GestureTapDragAnchor]
-  | (number & {});
+  zoomPerPx?: number;
+  /**
+   * Point held fixed while zooming.
+   */
+  anchor?: GestureAnchor;
+}
+
+/**
+ * How a double tap or two-finger tap zooms the camera.
+ *
+ * See `mln_gesture_tap_zoom_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureTapZoomOptions {
+  /**
+   * Whether the tap zooms the camera. When false, the tap still reports its
+   * event for the host to handle.
+   */
+  enabled?: boolean;
+  /**
+   * Zoom levels added on tap; negative zooms out. Finite.
+   */
+  zoomLevels?: number;
+  /**
+   * Point held fixed while zooming.
+   */
+  anchor?: GestureAnchor;
+}
 
 /**
  * What a GPU device can do.
@@ -3241,7 +3526,7 @@ export interface OpenGlTextureFrame {
 export const PointerKind = {
   mouse: 0,
   /**
-   * Two touches pinch, twist, and tilt, and a held second tap zooms.
+   * Touches use `touch_slop` and may track multiple simultaneous pointers.
    */
   touch: 1,
   pen: 2,
@@ -3601,10 +3886,10 @@ export interface RenderSessionAttachOptions {
    *   DirectComposition visual, or an exported ring.
    * - `RenderDriverKind.callerGraphicsThread` for a XAML `SwapChainPanel`, on
    *   the panel's UI thread.
-   * - Either one for a web canvas. In a browser both run on the thread that
-   *   loaded the library: `RenderDriverKind.coreWorker` in the library's own
-   *   tasks, and `RenderDriverKind.callerGraphicsThread` when you service the
-   *   session.
+   * - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a
+   *   browser both run on the thread that loaded the library:
+   *   `RenderDriverKind.coreWorker` in the library's own tasks, and
+   *   `RenderDriverKind.callerGraphicsThread` when you service the session.
    * - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
    *   borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
    *   drive these on `RenderDriverKind.coreWorker` only, and fails an attach
@@ -3808,6 +4093,10 @@ export type RenderTarget =
   | {
       readonly kind: "d3d12Composition";
       readonly value: D3d12CompositionTarget;
+    }
+  | {
+      readonly kind: "webGlBorrowedTextures";
+      readonly value: WebGlBorrowedTexturesTarget;
     };
 
 /**
@@ -3834,6 +4123,7 @@ export const RenderTargetKindFlag = {
   webCanvas: 65536,
   d3d12BorrowedTextures: 131072,
   d3d12Composition: 262144,
+  webGlBorrowedTextures: 524288,
 } as const;
 /** A bitwise OR of RenderTargetKindFlag flags. */
 export type RenderTargetKindFlag = number;
@@ -5069,6 +5359,12 @@ export interface StyleTransitionOptions {
    * Whether symbols fade in and out as the map places them.
    */
   enablePlacementTransitions?: boolean;
+  /**
+   * The share of the change that a transition shows over the share of its
+   * duration. Without it, transitions ease in and out with (0.65, 0, 0.35, 1).
+   * A style can't set it, so loading a style clears it.
+   */
+  easing?: UnitBezier;
 }
 
 /**
@@ -5211,10 +5507,10 @@ export type TileOperation =
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 export interface UnitBezier {
-  x1?: number;
-  y1?: number;
-  x2?: number;
-  y2?: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
 }
 
 /**
@@ -5609,6 +5905,46 @@ export interface WebCanvasTarget {
 }
 
 /**
+ * A WebGL2 texture of a borrowed ring.
+ *
+ * See `mln_web_gl_borrowed_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+export interface WebGlBorrowedTexture {
+  /**
+   * Your `WebGLTexture`.
+   */
+  texture: number;
+}
+
+/**
+ * A ring of your WebGL2 textures to render into, on an OpenGL device that
+ * `GpuDeviceHandle.wrapOpenGl()` made from your `WebGL2RenderingContext`.
+ *
+ * `physical_width` and `physical_height` give the textures' size in pixels,
+ * which is usually `logical_size` times the map's scale factor. Each texture
+ * must be a `GL_TEXTURE_2D` texture of your context with `RGBA8` storage of
+ * that size. The ring holds up to `TEXTURE_RING_MAX_DEPTH` distinct textures.
+ *
+ * Give the ring `depth_textures` to draw into each frame depth-tested against
+ * the map, as `FrameProjection` says: one for each of `textures`, at the same
+ * index, or none. Each frame clears the one at its slot, and renders the map's
+ * depth and stencil into it. They must be distinct `GL_TEXTURE_2D` textures of
+ * your context, with storage of the size of `textures` in a format of
+ * `GpuDeviceCapabilities.depthStencilFormats`.
+ *
+ * See `mln_web_gl_borrowed_textures_target` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+export interface WebGlBorrowedTexturesTarget {
+  logicalSize: LogicalSize;
+  physicalWidth: number;
+  physicalHeight: number;
+  textures: readonly WebGlBorrowedTexture[];
+  depthTextures?: readonly WebGlBorrowedTexture[];
+}
+
+/**
  * The WebGL2 context that an OpenGL device wraps.
  *
  * See `mln_web_gl_context_descriptor` in the
@@ -5619,6 +5955,37 @@ export interface WebGlContextDescriptor {
    * Your `WebGL2RenderingContext`.
    */
   context: number;
+}
+
+/**
+ * The WebGL2 texture of an acquired frame.
+ *
+ * The depth member is set when the frame has a depth texture: one of a borrowed
+ * ring's `depth_textures`. Otherwise it is 0.
+ *
+ * See `mln_web_gl_texture_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface WebGlTextureFrame {
+  readonly width: number;
+  readonly height: number;
+  readonly scaleFactor: number;
+  /**
+   * The texture's index in the descriptor's `textures`.
+   */
+  readonly slot: number;
+  /**
+   * The `WebGLTexture`.
+   */
+  readonly texture: number;
+  /**
+   * The texture's target (`GL_TEXTURE_2D`).
+   */
+  readonly target: number;
+  /**
+   * The `WebGLTexture` that holds the frame's depth and stencil.
+   */
+  readonly depthTexture: number;
 }
 
 /**

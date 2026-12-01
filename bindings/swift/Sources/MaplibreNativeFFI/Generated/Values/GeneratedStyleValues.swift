@@ -1493,14 +1493,20 @@ public struct StyleTransitionOptions: Equatable, Hashable, Sendable {
   public var delayMs: Double?
   /// Whether symbols fade in and out as the map places them.
   public var enablePlacementTransitions: Bool?
+  /// The share of the change that a transition shows over the share of its
+  /// duration. Without it, transitions ease in and out with (0.65, 0, 0.35, 1).
+  /// A style can't set it, so loading a style clears it.
+  public var easing: UnitBezier?
   public init(
     durationMs: Double? = nil,
     delayMs: Double? = nil,
-    enablePlacementTransitions: Bool? = nil
+    enablePlacementTransitions: Bool? = nil,
+    easing: UnitBezier? = nil
   ) {
     self.durationMs = durationMs
     self.delayMs = delayMs
     self.enablePlacementTransitions = enablePlacementTransitions
+    self.easing = easing
   }
 
   init(raw: mln_style_transition_options) {
@@ -1511,6 +1517,8 @@ public struct StyleTransitionOptions: Equatable, Hashable, Sendable {
     enablePlacementTransitions = raw
       .fields & MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS
       .rawValue != 0 ? raw.enable_placement_transitions : nil
+    easing = raw.fields & MLN_STYLE_TRANSITION_OPTION_EASING
+      .rawValue != 0 ? UnitBezier(raw: raw.easing) : nil
   }
 
   func nativeValue() -> mln_style_transition_options {
@@ -1528,6 +1536,10 @@ public struct StyleTransitionOptions: Equatable, Hashable, Sendable {
     if let item = enablePlacementTransitions {
       raw.fields |= MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS
         .rawValue; raw.enable_placement_transitions = item
+    }
+    if let item = easing {
+      raw.fields |= MLN_STYLE_TRANSITION_OPTION_EASING.rawValue; raw
+        .easing = item.nativeValue()
     }
     return raw
   }

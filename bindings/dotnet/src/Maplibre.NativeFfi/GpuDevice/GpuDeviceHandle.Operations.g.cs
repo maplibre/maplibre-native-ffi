@@ -273,10 +273,11 @@ public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<M
     /// to your surfaces. A device that the library creates is a share group of
     /// its own.</para>
     /// <para>WebGL has no share groups: a WebGL device is your context. Its
-    /// sessions present to a web canvas target whose canvas is the context's
-    /// own, and take turns in the context. The library resets the context's
-    /// state that it tracks at the start of each frame, and leaves it undefined
-    /// after.</para>
+    /// sessions render into a borrowed ring of your <c>WebGLTexture</c>s in
+    /// that context, or present to a web canvas target whose canvas is the
+    /// context's own, and take turns in the context. The library resets the
+    /// context's state that it tracks at the start of each frame, and leaves it
+    /// undefined after.</para>
     /// <para>See <c>mln_gpu_device_wrap_open_gl</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>

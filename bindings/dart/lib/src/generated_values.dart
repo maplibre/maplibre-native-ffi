@@ -309,6 +309,26 @@ final class FrameDemandFlag extends _Flags<FrameDemandFlag> {
   });
 }
 
+/// The point that a gesture's zoom or rotation holds in place.
+///
+/// See `mln_gesture_anchor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureAnchor extends _Enum {
+  const GestureAnchor.fromRawValue(super.rawValue);
+
+  /// The gesture's focal point: pointer position, pinch midpoint, or press.
+  static const focalPoint = GestureAnchor.fromRawValue(0);
+
+  /// The camera's center, which the viewport's padding offsets.
+  static const cameraCenter = GestureAnchor.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'GestureAnchor.focalPoint',
+    1 => 'GestureAnchor.cameraCenter',
+    _ => 'GestureAnchor($rawValue)',
+  };
+}
+
 /// The part of the camera that a notch is on.
 ///
 /// See `mln_gesture_axis` in the
@@ -327,10 +347,39 @@ final class GestureAxis extends _Enum {
   };
 }
 
-/// What a one-pointer drag or a double tap does instead of its default, from
-/// the pointer's held buttons or from held keys. A drag reads its modes when it
-/// starts and keeps them until it ends, and a double tap when it lifts;
-/// rotating wins over a box zoom.
+/// What a single-pointer drag does once the pointer crosses its slop.
+///
+/// See `mln_gesture_drag_action` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDragAction extends _Enum {
+  const GestureDragAction.fromRawValue(super.rawValue);
+
+  /// Pans the map, unless held modes override it.
+  static const pan = GestureDragAction.fromRawValue(0);
+
+  /// Never starts a single-pointer drag; taps, long presses, and any gestures
+  /// opted into via `GesturePointerFlag` (pinch, double-tap drag) still run.
+  static const none = GestureDragAction.fromRawValue(1);
+
+  /// Sideways turns the map and up and down tilts it.
+  static const rotate = GestureDragAction.fromRawValue(2);
+
+  /// Draws a box that the map zooms to when the pointer lifts.
+  static const boxZoom = GestureDragAction.fromRawValue(3);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'GestureDragAction.pan',
+    1 => 'GestureDragAction.none',
+    2 => 'GestureDragAction.rotate',
+    3 => 'GestureDragAction.boxZoom',
+    _ => 'GestureDragAction($rawValue)',
+  };
+}
+
+/// What held keys select for `GestureDragAction.pan` drags and double taps
+/// (`GestureInputModes`). A drag reads the modes when it crosses slop and keeps
+/// them until it ends, and a double tap when it lifts; rotating wins over a box
+/// zoom.
 ///
 /// See `mln_gesture_mode` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -385,24 +434,35 @@ final class GestureNextTick extends _Enum {
   };
 }
 
-/// The point that a touch's double-tap drag zooms around.
+/// Per-pointer gesture capabilities on `GestureInputPointerDown`.
 ///
-/// See `mln_gesture_tap_drag_anchor` in the
+/// See `mln_gesture_pointer_flag` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GestureTapDragAnchor extends _Enum {
-  const GestureTapDragAnchor.fromRawValue(super.rawValue);
+final class GesturePointerFlag extends _Flags<GesturePointerFlag> {
+  const GesturePointerFlag.fromRawValue(super.rawValue);
 
-  /// The camera's center, which the viewport's padding offsets.
-  static const center = GestureTapDragAnchor.fromRawValue(0);
+  /// May join a two-pointer pinch, twist, or tilt (independent of drag_action).
+  static const allowPinch = GesturePointerFlag.fromRawValue(1);
 
-  /// Where the second tap pressed.
-  static const press = GestureTapDragAnchor.fromRawValue(1);
+  /// May start a double-tap drag (quick zoom) when pressed right after a tap
+  /// (takes precedence over drag_action, including `GestureDragAction.none`).
+  static const allowTapDrag = GesturePointerFlag.fromRawValue(2);
+
+  /// A double tap by this pointer zooms out instead of in.
+  static const zoomOut = GesturePointerFlag.fromRawValue(4);
+
+  /// No flags.
+  static const none = GesturePointerFlag.fromRawValue(0);
   @override
-  String toString() => switch (rawValue) {
-    0 => 'GestureTapDragAnchor.center',
-    1 => 'GestureTapDragAnchor.press',
-    _ => 'GestureTapDragAnchor($rawValue)',
-  };
+  GesturePointerFlag _of(int rawValue) =>
+      GesturePointerFlag.fromRawValue(rawValue);
+  @override
+  String toString() => _describe('GesturePointerFlag', const {
+    0: 'none',
+    1: 'allowPinch',
+    2: 'allowTapDrag',
+    4: 'zoomOut',
+  });
 }
 
 /// A way to share a texture's memory with another API or process.
@@ -820,7 +880,7 @@ final class PointerKind extends _Enum {
   const PointerKind.fromRawValue(super.rawValue);
   static const mouse = PointerKind.fromRawValue(0);
 
-  /// Two touches pinch, twist, and tilt, and a held second tap zooms.
+  /// Touches use `touch_slop` and may track multiple simultaneous pointers.
   static const touch = PointerKind.fromRawValue(1);
   static const pen = PointerKind.fromRawValue(2);
   @override
@@ -1084,6 +1144,9 @@ final class RenderTargetKindFlag extends _Flags<RenderTargetKindFlag> {
     131072,
   );
   static const d3d12Composition = RenderTargetKindFlag.fromRawValue(262144);
+  static const webGlBorrowedTextures = RenderTargetKindFlag.fromRawValue(
+    524288,
+  );
 
   /// No flags.
   static const none = RenderTargetKindFlag.fromRawValue(0);
@@ -1110,6 +1173,7 @@ final class RenderTargetKindFlag extends _Flags<RenderTargetKindFlag> {
     65536: 'webCanvas',
     131072: 'd3d12BorrowedTextures',
     262144: 'd3d12Composition',
+    524288: 'webGlBorrowedTextures',
   });
 }
 
@@ -3258,7 +3322,7 @@ final class MomentumDecay extends _Value {
 final class GesturePanOptions extends _Value {
   const GesturePanOptions({this.enabled, this.glides, this.momentum});
 
-  /// Whether drags, two fingers moving together, and deltas pan.
+  /// Whether gestures pan: drags, two fingers moving together, and deltas.
   final bool? enabled;
 
   /// Whether a release glides on.
@@ -3439,11 +3503,491 @@ final class GestureAxisOptions extends _Value {
   ]);
 }
 
-/// How a gesture recognizer moves each part of the camera.
+/// Camera-level rules for each part of the camera.
+///
+/// See `mln_gesture_axes` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureAxes extends _Value {
+  GestureAxes({
+    this.pan = const GesturePanOptions(),
+    GestureAxisOptions? zoom,
+    GestureAxisOptions? bearing,
+    GestureAxisOptions? pitch,
+  }) : zoom = zoom ?? GestureAxisOptions(),
+       bearing = bearing ?? GestureAxisOptions(),
+       pitch = pitch ?? GestureAxisOptions();
+  final GesturePanOptions pan;
+  final GestureAxisOptions zoom;
+  final GestureAxisOptions bearing;
+  final GestureAxisOptions pitch;
+
+  /// A copy of this value with the given members replaced.
+  GestureAxes copyWith({
+    GesturePanOptions? pan,
+    GestureAxisOptions? zoom,
+    GestureAxisOptions? bearing,
+    GestureAxisOptions? pitch,
+  }) => GestureAxes(
+    pan: pan ?? this.pan,
+    zoom: zoom ?? this.zoom,
+    bearing: bearing ?? this.bearing,
+    pitch: pitch ?? this.pitch,
+  );
+
+  @override
+  List<Object?> get _members => [pan, zoom, bearing, pitch];
+  @override
+  String toString() =>
+      _describe('GestureAxes', const ['pan', 'zoom', 'bearing', 'pitch']);
+}
+
+/// How single-pointer drags move the camera.
+///
+/// See `mln_gesture_drag_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDragOptions extends _Value {
+  const GestureDragOptions({
+    this.pan,
+    this.rotateBearingPerPx,
+    this.rotatePitchPerPx,
+    this.rotateAnchor,
+  });
+
+  /// Whether single-pointer pan drags pan the map.
+  final bool? pan;
+
+  /// Degrees of bearing per logical pixel of rightward rotate drag. Finite.
+  final double? rotateBearingPerPx;
+
+  /// Degrees of pitch per logical pixel of downward rotate drag; negative tilts
+  /// up as the pointer drags up. Finite.
+  final double? rotatePitchPerPx;
+
+  /// Point held fixed while a rotate drag turns or tilts the map.
+  final GestureAnchor? rotateAnchor;
+
+  /// A copy of this value with the given members replaced.
+  GestureDragOptions copyWith({
+    bool? pan,
+    double? rotateBearingPerPx,
+    double? rotatePitchPerPx,
+    GestureAnchor? rotateAnchor,
+  }) => GestureDragOptions(
+    pan: pan ?? this.pan,
+    rotateBearingPerPx: rotateBearingPerPx ?? this.rotateBearingPerPx,
+    rotatePitchPerPx: rotatePitchPerPx ?? this.rotatePitchPerPx,
+    rotateAnchor: rotateAnchor ?? this.rotateAnchor,
+  );
+
+  @override
+  List<Object?> get _members => [
+    pan,
+    rotateBearingPerPx,
+    rotatePitchPerPx,
+    rotateAnchor,
+  ];
+  @override
+  String toString() => _describe('GestureDragOptions', const [
+    'pan',
+    'rotateBearingPerPx',
+    'rotatePitchPerPx',
+    'rotateAnchor',
+  ]);
+}
+
+/// How two-pointer pinch, twist, and tilt gestures move the camera.
+///
+/// See `mln_gesture_pinch_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GesturePinchOptions extends _Value {
+  const GesturePinchOptions({
+    this.pan,
+    this.zoom,
+    this.rotate,
+    this.pitch,
+    this.rotateDuringZoom,
+    this.zoomAnchor,
+    this.rotateAnchor,
+    this.pitchPerPx,
+  });
+
+  /// Whether two fingers moving together pan the map.
+  final bool? pan;
+
+  /// Whether spreading or closing two fingers zooms the map.
+  final bool? zoom;
+
+  /// Whether twisting two fingers rotates the map.
+  final bool? rotate;
+
+  /// Whether dragging two fingers vertically tilts the map.
+  final bool? pitch;
+
+  /// When false, a pinch does not rotate once it starts zooming.
+  final bool? rotateDuringZoom;
+
+  /// Point held fixed while a pinch zooms.
+  final GestureAnchor? zoomAnchor;
+
+  /// Point held fixed while a pinch rotates.
+  final GestureAnchor? rotateAnchor;
+
+  /// Degrees of pitch per logical pixel of downward two-finger drag; negative
+  /// tilts up as fingers move up. Finite.
+  final double? pitchPerPx;
+
+  /// A copy of this value with the given members replaced.
+  GesturePinchOptions copyWith({
+    bool? pan,
+    bool? zoom,
+    bool? rotate,
+    bool? pitch,
+    bool? rotateDuringZoom,
+    GestureAnchor? zoomAnchor,
+    GestureAnchor? rotateAnchor,
+    double? pitchPerPx,
+  }) => GesturePinchOptions(
+    pan: pan ?? this.pan,
+    zoom: zoom ?? this.zoom,
+    rotate: rotate ?? this.rotate,
+    pitch: pitch ?? this.pitch,
+    rotateDuringZoom: rotateDuringZoom ?? this.rotateDuringZoom,
+    zoomAnchor: zoomAnchor ?? this.zoomAnchor,
+    rotateAnchor: rotateAnchor ?? this.rotateAnchor,
+    pitchPerPx: pitchPerPx ?? this.pitchPerPx,
+  );
+
+  @override
+  List<Object?> get _members => [
+    pan,
+    zoom,
+    rotate,
+    pitch,
+    rotateDuringZoom,
+    zoomAnchor,
+    rotateAnchor,
+    pitchPerPx,
+  ];
+  @override
+  String toString() => _describe('GesturePinchOptions', const [
+    'pan',
+    'zoom',
+    'rotate',
+    'pitch',
+    'rotateDuringZoom',
+    'zoomAnchor',
+    'rotateAnchor',
+    'pitchPerPx',
+  ]);
+}
+
+/// How a double-tap drag (quick zoom) zooms the camera.
+///
+/// See `mln_gesture_tap_drag_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureTapDragOptions extends _Value {
+  const GestureTapDragOptions({this.enabled, this.zoomPerPx, this.anchor});
+
+  /// Whether a held second press after a tap zooms instead of panning.
+  final bool? enabled;
+
+  /// Zoom levels per logical pixel downward; negative zooms in as the pointer
+  /// moves up. Finite.
+  final double? zoomPerPx;
+
+  /// Point held fixed while zooming.
+  final GestureAnchor? anchor;
+
+  /// A copy of this value with the given members replaced.
+  GestureTapDragOptions copyWith({
+    bool? enabled,
+    double? zoomPerPx,
+    GestureAnchor? anchor,
+  }) => GestureTapDragOptions(
+    enabled: enabled ?? this.enabled,
+    zoomPerPx: zoomPerPx ?? this.zoomPerPx,
+    anchor: anchor ?? this.anchor,
+  );
+
+  @override
+  List<Object?> get _members => [enabled, zoomPerPx, anchor];
+  @override
+  String toString() => _describe('GestureTapDragOptions', const [
+    'enabled',
+    'zoomPerPx',
+    'anchor',
+  ]);
+}
+
+/// How a double tap or two-finger tap zooms the camera.
+///
+/// See `mln_gesture_tap_zoom_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureTapZoomOptions extends _Value {
+  const GestureTapZoomOptions({this.enabled, this.zoomLevels, this.anchor});
+
+  /// Whether the tap zooms the camera. When false, the tap still reports its
+  /// event for the host to handle.
+  final bool? enabled;
+
+  /// Zoom levels added on tap; negative zooms out. Finite.
+  final double? zoomLevels;
+
+  /// Point held fixed while zooming.
+  final GestureAnchor? anchor;
+
+  /// A copy of this value with the given members replaced.
+  GestureTapZoomOptions copyWith({
+    bool? enabled,
+    double? zoomLevels,
+    GestureAnchor? anchor,
+  }) => GestureTapZoomOptions(
+    enabled: enabled ?? this.enabled,
+    zoomLevels: zoomLevels ?? this.zoomLevels,
+    anchor: anchor ?? this.anchor,
+  );
+
+  @override
+  List<Object?> get _members => [enabled, zoomLevels, anchor];
+  @override
+  String toString() => _describe('GestureTapZoomOptions', const [
+    'enabled',
+    'zoomLevels',
+    'anchor',
+  ]);
+}
+
+/// How a box-zoom drag zooms the camera.
+///
+/// See `mln_gesture_box_zoom_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureBoxZoomOptions extends _Value {
+  const GestureBoxZoomOptions({this.enabled, this.durationMs});
+
+  /// Whether box-zoom drags draw a box and zoom to it on release.
+  final bool? enabled;
+
+  /// Ease duration in milliseconds; zero jumps immediately. Not negative.
+  final double? durationMs;
+
+  /// A copy of this value with the given members replaced.
+  GestureBoxZoomOptions copyWith({bool? enabled, double? durationMs}) =>
+      GestureBoxZoomOptions(
+        enabled: enabled ?? this.enabled,
+        durationMs: durationMs ?? this.durationMs,
+      );
+
+  @override
+  List<Object?> get _members => [enabled, durationMs];
+  @override
+  String toString() =>
+      _describe('GestureBoxZoomOptions', const ['enabled', 'durationMs']);
+}
+
+/// How discrete and continuous deltas ease and idle.
+///
+/// See `mln_gesture_delta_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDeltaOptions extends _Value {
+  const GestureDeltaOptions({
+    this.stepDurationMs,
+    this.maxStepZoom,
+    this.idleMs,
+  });
+
+  /// Ease duration for discrete deltas in milliseconds; zero applies the full
+  /// delta immediately within the zoom range without stepping across frames.
+  final double? stepDurationMs;
+
+  /// Maximum zoom levels applied in one step for continuous deltas and eased
+  /// discrete steps; not applied to immediate discrete deltas when
+  /// `step_duration_ms` is zero. Finite and at least 1e-6.
+  final double? maxStepZoom;
+
+  /// Milliseconds after the last delta input and ease before the delta gesture
+  /// ends. Not negative.
+  final double? idleMs;
+
+  /// A copy of this value with the given members replaced.
+  GestureDeltaOptions copyWith({
+    double? stepDurationMs,
+    double? maxStepZoom,
+    double? idleMs,
+  }) => GestureDeltaOptions(
+    stepDurationMs: stepDurationMs ?? this.stepDurationMs,
+    maxStepZoom: maxStepZoom ?? this.maxStepZoom,
+    idleMs: idleMs ?? this.idleMs,
+  );
+
+  @override
+  List<Object?> get _members => [stepDurationMs, maxStepZoom, idleMs];
+  @override
+  String toString() => _describe('GestureDeltaOptions', const [
+    'stepDurationMs',
+    'maxStepZoom',
+    'idleMs',
+  ]);
+}
+
+/// Per-gesture recognition and mapping rules.
+///
+/// See `mln_gesture_behavior_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureBehaviorOptions extends _Value {
+  const GestureBehaviorOptions({
+    this.drag = const GestureDragOptions(),
+    this.pinch = const GesturePinchOptions(),
+    this.tapDrag = const GestureTapDragOptions(),
+    this.doubleTap = const GestureTapZoomOptions(),
+    this.twoFingerTap = const GestureTapZoomOptions(),
+    this.boxZoom = const GestureBoxZoomOptions(),
+    this.deltas = const GestureDeltaOptions(),
+  });
+  final GestureDragOptions drag;
+  final GesturePinchOptions pinch;
+  final GestureTapDragOptions tapDrag;
+  final GestureTapZoomOptions doubleTap;
+  final GestureTapZoomOptions twoFingerTap;
+  final GestureBoxZoomOptions boxZoom;
+  final GestureDeltaOptions deltas;
+
+  /// A copy of this value with the given members replaced.
+  GestureBehaviorOptions copyWith({
+    GestureDragOptions? drag,
+    GesturePinchOptions? pinch,
+    GestureTapDragOptions? tapDrag,
+    GestureTapZoomOptions? doubleTap,
+    GestureTapZoomOptions? twoFingerTap,
+    GestureBoxZoomOptions? boxZoom,
+    GestureDeltaOptions? deltas,
+  }) => GestureBehaviorOptions(
+    drag: drag ?? this.drag,
+    pinch: pinch ?? this.pinch,
+    tapDrag: tapDrag ?? this.tapDrag,
+    doubleTap: doubleTap ?? this.doubleTap,
+    twoFingerTap: twoFingerTap ?? this.twoFingerTap,
+    boxZoom: boxZoom ?? this.boxZoom,
+    deltas: deltas ?? this.deltas,
+  );
+
+  @override
+  List<Object?> get _members => [
+    drag,
+    pinch,
+    tapDrag,
+    doubleTap,
+    twoFingerTap,
+    boxZoom,
+    deltas,
+  ];
+  @override
+  String toString() => _describe('GestureBehaviorOptions', const [
+    'drag',
+    'pinch',
+    'tapDrag',
+    'doubleTap',
+    'twoFingerTap',
+    'boxZoom',
+    'deltas',
+  ]);
+}
+
+/// Platform and accessibility metrics: slops, timeouts, and multi-touch
+/// recognition thresholds. Distances are in logical pixels and times in
+/// milliseconds.
+///
+/// See `mln_gesture_metrics` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureMetrics extends _Value {
+  const GestureMetrics({
+    this.touchSlop,
+    this.pointerSlop,
+    this.doubleTapSlop,
+    this.doubleTapIntervalMs,
+    this.longPressMs,
+    this.pinchZoomThreshold,
+    this.pinchRotateThreshold,
+    this.pinchPitchSlop,
+  });
+
+  /// How far a touch press may move before a drag starts. Not negative.
+  final double? touchSlop;
+
+  /// How far a mouse or pen press may move before a drag starts. Not negative.
+  final double? pointerSlop;
+
+  /// Maximum distance between taps of a double tap or travel of a two-finger
+  /// tap.
+  final double? doubleTapSlop;
+
+  /// Maximum time between the two taps of a double tap or fingers of a
+  /// two-finger tap.
+  final double? doubleTapIntervalMs;
+
+  /// How long a press stays still to become a long press. Positive.
+  final double? longPressMs;
+
+  /// Zoom levels a pinch spreads or closes before zooming starts. Not negative.
+  final double? pinchZoomThreshold;
+
+  /// Arc pixels a twist travels before rotating starts. Not negative.
+  final double? pinchRotateThreshold;
+
+  /// Pixels both fingers move before two-finger pitch vs pinch is decided. Not
+  /// negative.
+  final double? pinchPitchSlop;
+
+  /// A copy of this value with the given members replaced.
+  GestureMetrics copyWith({
+    double? touchSlop,
+    double? pointerSlop,
+    double? doubleTapSlop,
+    double? doubleTapIntervalMs,
+    double? longPressMs,
+    double? pinchZoomThreshold,
+    double? pinchRotateThreshold,
+    double? pinchPitchSlop,
+  }) => GestureMetrics(
+    touchSlop: touchSlop ?? this.touchSlop,
+    pointerSlop: pointerSlop ?? this.pointerSlop,
+    doubleTapSlop: doubleTapSlop ?? this.doubleTapSlop,
+    doubleTapIntervalMs: doubleTapIntervalMs ?? this.doubleTapIntervalMs,
+    longPressMs: longPressMs ?? this.longPressMs,
+    pinchZoomThreshold: pinchZoomThreshold ?? this.pinchZoomThreshold,
+    pinchRotateThreshold: pinchRotateThreshold ?? this.pinchRotateThreshold,
+    pinchPitchSlop: pinchPitchSlop ?? this.pinchPitchSlop,
+  );
+
+  @override
+  List<Object?> get _members => [
+    touchSlop,
+    pointerSlop,
+    doubleTapSlop,
+    doubleTapIntervalMs,
+    longPressMs,
+    pinchZoomThreshold,
+    pinchRotateThreshold,
+    pinchPitchSlop,
+  ];
+  @override
+  String toString() => _describe('GestureMetrics', const [
+    'touchSlop',
+    'pointerSlop',
+    'doubleTapSlop',
+    'doubleTapIntervalMs',
+    'longPressMs',
+    'pinchZoomThreshold',
+    'pinchRotateThreshold',
+    'pinchPitchSlop',
+  ]);
+}
+
+/// How a gesture recognizer moves each part of the camera, interprets gestures,
+/// and applies platform metrics.
 ///
 /// Settings whose bits aren't set keep their values. A new recognizer moves
-/// every part, and glides each by friction with a half-life of 140 ms, a
-/// minimum speed of 0, and no maximum speed or distance, with these exceptions:
+/// every axis and glides each by friction with a half-life of 140 ms, a minimum
+/// speed of 0, and no maximum speed or distance, with these exceptions:
 ///
 /// - Pan stops at 10 logical pixels per second, needs a release of at least
 ///   200, and counts a release faster than 10000 as 10000.
@@ -3454,86 +3998,46 @@ final class GestureAxisOptions extends _Value {
 /// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
 ///   snap, when on, settles flat within 7 degrees.
 ///
-/// Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
-/// touch's double-tap drag zooms in a level every 128 logical pixels down,
-/// around the camera's center.
+/// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
+/// right and tilt at -0.5 degrees per pixel down around the camera center, and
+/// box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
+/// zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
+/// at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
+/// level around the focal point; a double-tap drag zooms in 1/128 level per
+/// logical pixel down around the camera center. Discrete deltas ease over 200
+/// ms (at most 1 level per step) and idle after 200 ms. Default metrics are 8
+/// px touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
+/// interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
+/// rotate threshold, and 2 px pinch pitch slop.
 ///
 /// See `mln_gesture_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 final class GestureOptions extends _Value {
   GestureOptions({
-    this.doubleTapZoom,
-    this.twoFingerTapZoom,
-    this.pan = const GesturePanOptions(),
-    GestureAxisOptions? zoom,
-    GestureAxisOptions? bearing,
-    GestureAxisOptions? pitch,
-    this.tapDragZoom,
-    this.tapDragAnchor,
-  }) : zoom = zoom ?? GestureAxisOptions(),
-       bearing = bearing ?? GestureAxisOptions(),
-       pitch = pitch ?? GestureAxisOptions();
-
-  /// Zoom levels that a double tap zooms in, eased; with `GestureMode.zoomOut`
-  /// it zooms out instead. 0 leaves double taps to the host. Finite.
-  final double? doubleTapZoom;
-
-  /// Zoom levels that a two-finger tap zooms, eased; negative zooms out. 0
-  /// leaves two-finger taps to the host. Finite.
-  final double? twoFingerTapZoom;
-  final GesturePanOptions pan;
-  final GestureAxisOptions zoom;
-  final GestureAxisOptions bearing;
-  final GestureAxisOptions pitch;
-
-  /// Zoom levels per logical pixel that a touch's double-tap drag zooms in as
-  /// it moves down; negative zooms in as it moves up. Finite.
-  final double? tapDragZoom;
-  final GestureTapDragAnchor? tapDragAnchor;
+    GestureAxes? axes,
+    this.gestures = const GestureBehaviorOptions(),
+    this.metrics = const GestureMetrics(),
+  }) : axes = axes ?? GestureAxes();
+  final GestureAxes axes;
+  final GestureBehaviorOptions gestures;
+  final GestureMetrics metrics;
 
   /// A copy of this value with the given members replaced.
   GestureOptions copyWith({
-    double? doubleTapZoom,
-    double? twoFingerTapZoom,
-    GesturePanOptions? pan,
-    GestureAxisOptions? zoom,
-    GestureAxisOptions? bearing,
-    GestureAxisOptions? pitch,
-    double? tapDragZoom,
-    GestureTapDragAnchor? tapDragAnchor,
+    GestureAxes? axes,
+    GestureBehaviorOptions? gestures,
+    GestureMetrics? metrics,
   }) => GestureOptions(
-    doubleTapZoom: doubleTapZoom ?? this.doubleTapZoom,
-    twoFingerTapZoom: twoFingerTapZoom ?? this.twoFingerTapZoom,
-    pan: pan ?? this.pan,
-    zoom: zoom ?? this.zoom,
-    bearing: bearing ?? this.bearing,
-    pitch: pitch ?? this.pitch,
-    tapDragZoom: tapDragZoom ?? this.tapDragZoom,
-    tapDragAnchor: tapDragAnchor ?? this.tapDragAnchor,
+    axes: axes ?? this.axes,
+    gestures: gestures ?? this.gestures,
+    metrics: metrics ?? this.metrics,
   );
 
   @override
-  List<Object?> get _members => [
-    doubleTapZoom,
-    twoFingerTapZoom,
-    pan,
-    zoom,
-    bearing,
-    pitch,
-    tapDragZoom,
-    tapDragAnchor,
-  ];
+  List<Object?> get _members => [axes, gestures, metrics];
   @override
-  String toString() => _describe('GestureOptions', const [
-    'doubleTapZoom',
-    'twoFingerTapZoom',
-    'pan',
-    'zoom',
-    'bearing',
-    'pitch',
-    'tapDragZoom',
-    'tapDragAnchor',
-  ]);
+  String toString() =>
+      _describe('GestureOptions', const ['axes', 'gestures', 'metrics']);
 }
 
 /// A pointer went down. The host sends no pointer whose buttons mean nothing,
@@ -3546,36 +4050,39 @@ final class GesturePointerDown extends _Value {
     this.id = 0,
     this.kind = const PointerKind.fromRawValue(0),
     this.position = const ScreenPoint(),
-    this.modes = GestureMode.none,
+    this.dragAction = const GestureDragAction.fromRawValue(0),
+    this.flags = GesturePointerFlag.none,
   });
   final int id;
   final PointerKind kind;
   final ScreenPoint position;
-
-  /// The modes of the pointer's held buttons.
-  final GestureMode modes;
+  final GestureDragAction dragAction;
+  final GesturePointerFlag flags;
 
   /// A copy of this value with the given members replaced.
   GesturePointerDown copyWith({
     int? id,
     PointerKind? kind,
     ScreenPoint? position,
-    GestureMode? modes,
+    GestureDragAction? dragAction,
+    GesturePointerFlag? flags,
   }) => GesturePointerDown(
     id: id ?? this.id,
     kind: kind ?? this.kind,
     position: position ?? this.position,
-    modes: modes ?? this.modes,
+    dragAction: dragAction ?? this.dragAction,
+    flags: flags ?? this.flags,
   );
 
   @override
-  List<Object?> get _members => [id, kind, position, modes];
+  List<Object?> get _members => [id, kind, position, dragAction, flags];
   @override
   String toString() => _describe('GesturePointerDown', const [
     'id',
     'kind',
     'position',
-    'modes',
+    'dragAction',
+    'flags',
   ]);
 }
 
@@ -3603,9 +4110,10 @@ final class GesturePointer extends _Value {
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
 /// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
 /// platform recognized, which the host converts into camera units. Zooms and
-/// turns hold `position` in place. A platform pinch that scales by `s` and
-/// turns its fingers `r` degrees clockwise is a zoom of log2(`s`) and a bearing
-/// of -`r` around its center.
+/// turns hold `anchor` in place when `has_anchor` is true, or the padded camera
+/// center when false. A platform pinch that scales by `s` and turns its fingers
+/// `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r` around
+/// its center.
 ///
 /// A continuous delta, such as a trackpad scroll or a platform pinch, applies
 /// at once. A discrete one, such as a wheel detent or a key press, eases, and a
@@ -3619,14 +4127,19 @@ final class GesturePointer extends _Value {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 final class GestureDelta extends _Value {
   const GestureDelta({
-    this.position = const ScreenPoint(),
+    this.hasAnchor = false,
+    this.anchor = const ScreenPoint(),
     this.discrete = false,
     this.pan = const ScreenPoint(),
     this.zoom = 0,
     this.bearing = 0,
     this.pitch = 0,
   });
-  final ScreenPoint position;
+
+  /// Whether `anchor` holds a screen point; false anchors at the padded camera
+  /// center.
+  final bool hasAnchor;
+  final ScreenPoint anchor;
   final bool discrete;
 
   /// How far the map's content moves on the screen, in logical pixels.
@@ -3643,14 +4156,16 @@ final class GestureDelta extends _Value {
 
   /// A copy of this value with the given members replaced.
   GestureDelta copyWith({
-    ScreenPoint? position,
+    bool? hasAnchor,
+    ScreenPoint? anchor,
     bool? discrete,
     ScreenPoint? pan,
     double? zoom,
     double? bearing,
     double? pitch,
   }) => GestureDelta(
-    position: position ?? this.position,
+    hasAnchor: hasAnchor ?? this.hasAnchor,
+    anchor: anchor ?? this.anchor,
     discrete: discrete ?? this.discrete,
     pan: pan ?? this.pan,
     zoom: zoom ?? this.zoom,
@@ -3659,10 +4174,19 @@ final class GestureDelta extends _Value {
   );
 
   @override
-  List<Object?> get _members => [position, discrete, pan, zoom, bearing, pitch];
+  List<Object?> get _members => [
+    hasAnchor,
+    anchor,
+    discrete,
+    pan,
+    zoom,
+    bearing,
+    pitch,
+  ];
   @override
   String toString() => _describe('GestureDelta', const [
-    'position',
+    'hasAnchor',
+    'anchor',
     'discrete',
     'pan',
     'zoom',
@@ -3672,19 +4196,25 @@ final class GestureDelta extends _Value {
 }
 
 /// The speeds of a release that the platform measured, per second in
-/// `GestureDelta`'s units. Zooms and turns hold `position` in place.
+/// `GestureDelta`'s units. Zooms and turns hold `anchor` in place when
+/// `has_anchor` is true, or the padded camera center when false.
 ///
 /// See `mln_gesture_fling` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 final class GestureFling extends _Value {
   const GestureFling({
-    this.position = const ScreenPoint(),
+    this.hasAnchor = false,
+    this.anchor = const ScreenPoint(),
     this.pan = const ScreenPoint(),
     this.zoom = 0,
     this.bearing = 0,
     this.pitch = 0,
   });
-  final ScreenPoint position;
+
+  /// Whether `anchor` holds a screen point; false anchors at the padded camera
+  /// center.
+  final bool hasAnchor;
+  final ScreenPoint anchor;
 
   /// Logical pixels per second that the map's content moves on the screen.
   final ScreenPoint pan;
@@ -3700,13 +4230,15 @@ final class GestureFling extends _Value {
 
   /// A copy of this value with the given members replaced.
   GestureFling copyWith({
-    ScreenPoint? position,
+    bool? hasAnchor,
+    ScreenPoint? anchor,
     ScreenPoint? pan,
     double? zoom,
     double? bearing,
     double? pitch,
   }) => GestureFling(
-    position: position ?? this.position,
+    hasAnchor: hasAnchor ?? this.hasAnchor,
+    anchor: anchor ?? this.anchor,
     pan: pan ?? this.pan,
     zoom: zoom ?? this.zoom,
     bearing: bearing ?? this.bearing,
@@ -3714,10 +4246,11 @@ final class GestureFling extends _Value {
   );
 
   @override
-  List<Object?> get _members => [position, pan, zoom, bearing, pitch];
+  List<Object?> get _members => [hasAnchor, anchor, pan, zoom, bearing, pitch];
   @override
   String toString() => _describe('GestureFling', const [
-    'position',
+    'hasAnchor',
+    'anchor',
     'pan',
     'zoom',
     'bearing',
@@ -3939,6 +4472,8 @@ sealed class GestureEvent {
   const factory GestureEvent.notch(GestureNotchEvent value) = GestureEventNotch;
   const factory GestureEvent.longPress(GestureTap value) =
       GestureEventLongPress;
+  const factory GestureEvent.singleTap(GestureTap value) =
+      GestureEventSingleTap;
 }
 
 final class GestureEventTap extends GestureEvent {
@@ -3987,6 +4522,16 @@ final class GestureEventLongPress extends GestureEvent {
   @override
   bool operator ==(Object other) =>
       other is GestureEventLongPress && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GestureEventSingleTap extends GestureEvent {
+  const GestureEventSingleTap(this.value) : super._();
+  final GestureTap value;
+  @override
+  bool operator ==(Object other) =>
+      other is GestureEventSingleTap && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
@@ -6198,6 +6743,91 @@ final class D3d12CompositionTarget extends _Value {
   ]);
 }
 
+/// A WebGL2 texture of a borrowed ring.
+///
+/// See `mln_web_gl_borrowed_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+final class WebGlBorrowedTexture extends _Value {
+  const WebGlBorrowedTexture({required this.texture});
+
+  /// Your `WebGLTexture`.
+  final int texture;
+
+  /// A copy of this value with the given members replaced.
+  WebGlBorrowedTexture copyWith({int? texture}) =>
+      WebGlBorrowedTexture(texture: texture ?? this.texture);
+
+  @override
+  List<Object?> get _members => [texture];
+  @override
+  String toString() => _describe('WebGlBorrowedTexture', const ['texture']);
+}
+
+/// A ring of your WebGL2 textures to render into, on an OpenGL device that
+/// `GpuDeviceHandle.wrapOpenGl()` made from your `WebGL2RenderingContext`.
+///
+/// `physical_width` and `physical_height` give the textures' size in pixels,
+/// which is usually `logical_size` times the map's scale factor. Each texture
+/// must be a `GL_TEXTURE_2D` texture of your context with `RGBA8` storage of
+/// that size. The ring holds up to `textureRingMaxDepth` distinct textures.
+///
+/// Give the ring `depth_textures` to draw into each frame depth-tested against
+/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// index, or none. Each frame clears the one at its slot, and renders the map's
+/// depth and stencil into it. They must be distinct `GL_TEXTURE_2D` textures of
+/// your context, with storage of the size of `textures` in a format of
+/// `GpuDeviceCapabilities.depthStencilFormats`.
+///
+/// See `mln_web_gl_borrowed_textures_target` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+final class WebGlBorrowedTexturesTarget extends _Value {
+  WebGlBorrowedTexturesTarget({
+    required this.logicalSize,
+    required this.physicalWidth,
+    required this.physicalHeight,
+    required List<WebGlBorrowedTexture> textures,
+    List<WebGlBorrowedTexture> depthTextures = const [],
+  }) : textures = List.unmodifiable(textures),
+       depthTextures = List.unmodifiable(depthTextures);
+  final LogicalSize logicalSize;
+  final int physicalWidth;
+  final int physicalHeight;
+  final List<WebGlBorrowedTexture> textures;
+  final List<WebGlBorrowedTexture> depthTextures;
+
+  /// A copy of this value with the given members replaced.
+  WebGlBorrowedTexturesTarget copyWith({
+    LogicalSize? logicalSize,
+    int? physicalWidth,
+    int? physicalHeight,
+    List<WebGlBorrowedTexture>? textures,
+    List<WebGlBorrowedTexture>? depthTextures,
+  }) => WebGlBorrowedTexturesTarget(
+    logicalSize: logicalSize ?? this.logicalSize,
+    physicalWidth: physicalWidth ?? this.physicalWidth,
+    physicalHeight: physicalHeight ?? this.physicalHeight,
+    textures: textures ?? this.textures,
+    depthTextures: depthTextures ?? this.depthTextures,
+  );
+
+  @override
+  List<Object?> get _members => [
+    logicalSize,
+    physicalWidth,
+    physicalHeight,
+    textures,
+    depthTextures,
+  ];
+  @override
+  String toString() => _describe('WebGlBorrowedTexturesTarget', const [
+    'logicalSize',
+    'physicalWidth',
+    'physicalHeight',
+    'textures',
+    'depthTextures',
+  ]);
+}
+
 /// What a render session renders into: one kind of target, and its descriptor.
 ///
 /// Every target has a size in logical pixels, which sets the map's size. The
@@ -6255,6 +6885,9 @@ sealed class RenderTarget {
   ) = RenderTargetD3d12BorrowedTextures;
   const factory RenderTarget.d3d12Composition(D3d12CompositionTarget value) =
       RenderTargetD3d12Composition;
+  const factory RenderTarget.webGlBorrowedTextures(
+    WebGlBorrowedTexturesTarget value,
+  ) = RenderTargetWebGlBorrowedTextures;
 }
 
 final class RenderTargetOffscreen extends RenderTarget {
@@ -6427,6 +7060,16 @@ final class RenderTargetD3d12Composition extends RenderTarget {
   int get hashCode => value.hashCode;
 }
 
+final class RenderTargetWebGlBorrowedTextures extends RenderTarget {
+  const RenderTargetWebGlBorrowedTextures(this.value) : super._();
+  final WebGlBorrowedTexturesTarget value;
+  @override
+  bool operator ==(Object other) =>
+      other is RenderTargetWebGlBorrowedTextures && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
 /// Tells the caller that work is ready for it.
 ///
 /// One call can stand for several pieces of ready work, so take all of it each
@@ -6496,10 +7139,10 @@ final class RenderSessionAttachOptions extends _Value {
   ///   DirectComposition visual, or an exported ring.
   /// - `RenderDriverKind.callerGraphicsThread` for a XAML `SwapChainPanel`, on
   ///   the panel's UI thread.
-  /// - Either one for a web canvas. In a browser both run on the thread that
-  ///   loaded the library: `RenderDriverKind.coreWorker` in the library's own
-  ///   tasks, and `RenderDriverKind.callerGraphicsThread` when you service the
-  ///   session.
+  /// - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a
+  ///   browser both run on the thread that loaded the library:
+  ///   `RenderDriverKind.coreWorker` in the library's own tasks, and
+  ///   `RenderDriverKind.callerGraphicsThread` when you service the session.
   /// - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
   ///   borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
   ///   drive these on `RenderDriverKind.coreWorker` only, and fails an attach
@@ -7342,6 +7985,7 @@ final class StyleTransitionOptions extends _Value {
     this.durationMs,
     this.delayMs,
     this.enablePlacementTransitions,
+    this.easing,
   });
   final double? durationMs;
   final double? delayMs;
@@ -7349,16 +7993,23 @@ final class StyleTransitionOptions extends _Value {
   /// Whether symbols fade in and out as the map places them.
   final bool? enablePlacementTransitions;
 
+  /// The share of the change that a transition shows over the share of its
+  /// duration. Without it, transitions ease in and out with (0.65, 0, 0.35, 1).
+  /// A style can't set it, so loading a style clears it.
+  final UnitBezier? easing;
+
   /// A copy of this value with the given members replaced.
   StyleTransitionOptions copyWith({
     double? durationMs,
     double? delayMs,
     bool? enablePlacementTransitions,
+    UnitBezier? easing,
   }) => StyleTransitionOptions(
     durationMs: durationMs ?? this.durationMs,
     delayMs: delayMs ?? this.delayMs,
     enablePlacementTransitions:
         enablePlacementTransitions ?? this.enablePlacementTransitions,
+    easing: easing ?? this.easing,
   );
 
   @override
@@ -7366,12 +8017,14 @@ final class StyleTransitionOptions extends _Value {
     durationMs,
     delayMs,
     enablePlacementTransitions,
+    easing,
   ];
   @override
   String toString() => _describe('StyleTransitionOptions', const [
     'durationMs',
     'delayMs',
     'enablePlacementTransitions',
+    'easing',
   ]);
 }
 

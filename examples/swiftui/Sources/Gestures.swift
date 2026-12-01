@@ -121,10 +121,12 @@ final class MapGestures: NSObject {
         case .indirectPointer: .mouse
         default: .touch
         }
+        // Touches pinch, and a held second tap zooms.
         handle(.pointerDown(GesturePointerDown(
           id: nextTouchId,
           kind: kind,
-          position: point(touch)
+          position: point(touch),
+          flags: kind == .touch ? [.allowPinch, .allowTapDrag] : []
         )), at: touch.timestamp)
       }
     }
@@ -188,8 +190,9 @@ final class MapGestures: NSObject {
         .perform(.alignment, performanceTime: .now)
     }
 
-    /// `modes` are what the button does: the right one rotates and pitches.
-    func mouseDown(_ event: NSEvent, modes: GestureMode) {
+    /// `dragAction` is what the button does: the right one rotates and
+    /// pitches.
+    func mouseDown(_ event: NSEvent, dragAction: GestureDragAction) {
       guard dragButton == nil else { return }
       dragButton = event.buttonNumber
       flagsChanged(event)
@@ -197,7 +200,7 @@ final class MapGestures: NSObject {
         id: Self.mouse,
         kind: .mouse,
         position: point(event),
-        modes: modes
+        dragAction: dragAction
       )), at: event.timestamp)
     }
 
@@ -237,11 +240,13 @@ final class MapGestures: NSObject {
       let position = point(event)
       let delta = event.hasPreciseScrollingDeltas
         ? GestureDelta(
-          position: position,
+          hasAnchor: true,
+          anchor: position,
           pan: ScreenPoint(x: event.scrollingDeltaX, y: event.scrollingDeltaY)
         )
         : GestureDelta(
-          position: position,
+          hasAnchor: true,
+          anchor: position,
           discrete: true,
           zoom: event.scrollingDeltaY / 3
         )
@@ -261,20 +266,21 @@ final class MapGestures: NSObject {
     /// A two-finger double tap zooms in a level.
     func smartMagnify(_ event: NSEvent) {
       handle(
-        .delta(GestureDelta(position: point(event), discrete: true, zoom: 1)),
+        .delta(GestureDelta(
+          hasAnchor: true,
+          anchor: point(event),
+          discrete: true,
+          zoom: 1
+        )),
         at: event.timestamp
       )
     }
 
     /// The arrow keys pan 100 points, and plus and minus zoom a level, about
-    /// the view's center. Escape drops a drag. Returns whether the map used
+    /// the camera's center. Escape drops a drag. Returns whether the map used
     /// the key.
     func keyDown(_ event: NSEvent) -> Bool {
-      let bounds = view?.bounds ?? .zero
-      var delta = GestureDelta(
-        position: ScreenPoint(x: bounds.midX, y: bounds.midY),
-        discrete: true
-      )
+      var delta = GestureDelta(discrete: true)
       switch event.specialKey {
       case .leftArrow?: delta.pan.x = 100
       case .rightArrow?: delta.pan.x = -100
@@ -327,7 +333,8 @@ final class MapGestures: NSObject {
       case .changed where self[keyPath: stream]:
         handle(
           .delta(GestureDelta(
-            position: point(event),
+            hasAnchor: true,
+            anchor: point(event),
             zoom: zoom,
             bearing: bearing
           )),

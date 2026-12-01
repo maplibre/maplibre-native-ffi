@@ -561,6 +561,7 @@ pub const GpuDevice = struct {
     /// surfaces. A device that the library creates is a share group of its own.
     ///
     /// WebGL has no share groups: a WebGL device is your context. Its sessions
+    /// render into a borrowed ring of your `WebGLTexture`s in that context, or
     /// present to a web canvas target whose canvas is the context's own, and take
     /// turns in the context. The library resets the context's state that it tracks
     /// at the start of each frame, and leaves it undefined after.
@@ -1100,7 +1101,7 @@ pub const Map = struct {
     /// Reads a property of a layer in the map's style.
     ///
     /// The value can differ in form from the value that was set: a color set as
-    /// `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+    /// `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
     ///
     /// Completes with no value when the layer doesn't set the property.
     ///
@@ -1114,24 +1115,11 @@ pub const Map = struct {
         return call.submit("mln_map_get_style_layer_property", .handle, self, call.orNull(call.value(OwnedValue([]const u8), c.mln_buffer_view)), allocator, diagnostic, .{ layer_id, property_name });
     }
 
-    /// Reads a property of the light of the map's style.
-    ///
-    /// The value can differ in form from the value that was set: a color set as
-    /// `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
-    ///
-    /// Completes with no value when the light doesn't set the property.
-    ///
-    /// See `mln_map_get_style_light_property` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    pub fn getStyleLightProperty(self: Map, allocator: std.mem.Allocator, property_name: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(?OwnedValue([]const u8)) {
-        return call.submit("mln_map_get_style_light_property", .handle, self, call.orNull(call.value(OwnedValue([]const u8), c.mln_buffer_view)), allocator, diagnostic, .{property_name});
-    }
-
     /// Reads a \[root property\](https://maplibre.org/maplibre-style-spec/root/) of
     /// the map's style.
     ///
     /// The value can differ in form from the value that was set: a color set as
-    /// `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+    /// `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
     ///
     /// Completes with no value when neither the style nor the library sets the
     /// property. The library can give a property a value of its own, such as a
@@ -1300,8 +1288,6 @@ pub const Map = struct {
     ///
     /// - `error.InvalidState` until `Runtime.createMap()` completes with
     ///   `Status.ok`.
-    /// - `error.Unsupported` when the view's style projection draws a globe and the
-    ///   library can't project one.
     pub fn projectionCreate(self: Map, view: ?MapView, diagnostic: ?*diagnostics.Diagnostic) status.Error!MapProjection {
         return call.invoke("mln_map_projection_create", .handle, self, null, diagnostic, .{ view, call.adopt(MapProjection) });
     }
@@ -1733,19 +1719,6 @@ pub const Map = struct {
         return call.submit("mln_map_set_style_layer_property", .handle, self, call.command, null, diagnostic, .{ layer_id, property_name, value });
     }
 
-    /// Sets a property of the light of the map's style.
-    ///
-    /// See `mln_map_set_style_light_property` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyleUrl()`
-    ///   describes.
-    pub fn setStyleLightProperty(self: Map, property_name: []const u8, value: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_set_style_light_property", .handle, self, call.command, null, diagnostic, .{ property_name, value });
-    }
-
     /// Sets a \[root property\](https://maplibre.org/maplibre-style-spec/root/) of
     /// the map's style, such as `light`, `sky`, `projection`, or `terrain`, without
     /// reloading the style.
@@ -1951,10 +1924,8 @@ pub const MapProjection = struct {
     /// When the map's style projection is a registered one, such as `identity`, a
     /// pixel can cover more meters in one direction than in another. The result is
     /// then the meters that a pixel covers from left to right on the screen, at
-    /// `latitude` on the longitude of the camera's center, as MapLibre GL JS's
-    /// \[geolocate
-    /// control\](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
-    /// measures them.
+    /// `latitude` on the longitude of the camera's center, which a scale bar or an
+    /// accuracy circle there measures with.
     ///
     /// See `mln_map_projection_meters_per_pixel_at_latitude` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -3074,10 +3045,11 @@ pub const StyleExpression = struct {
 
     /// Evaluates a style expression and writes its result as JSON.
     ///
-    /// A number in the result that isn't finite becomes null. A color is `["rgba",
-    /// r, g, b, a]`, with red, green, and blue from 0 to 255 and alpha from 0 to 1,
-    /// each exact only to single precision. Formatted text is a `["format", …]`
-    /// expression, an image is `{"name": …, "available": …}`, padding is `[top,
+    /// A number in the result that isn't finite becomes null. An sRGB color is
+    /// `["rgba", r, g, b, a]`, with red, green, and blue from 0 to 255 and alpha
+    /// from 0 to 1, and a wide-gamut color is `["to-color", "color(display-p3
+    /// …)"]`, each exact only to single precision. Formatted text is a `["format",
+    /// …]` expression, an image is `{"name": …, "available": …}`, padding is `[top,
     /// right, bottom, left]`, and a variable anchor offset is `[anchor, [x, y],
     /// …]`.
     ///
@@ -5158,6 +5130,48 @@ pub const GeoJsonSourceOptions = struct {
     }
 };
 
+/// The point that a gesture's zoom or rotation holds in place.
+///
+/// See `mln_gesture_anchor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureAnchor = enum(u32) {
+    /// The gesture's focal point: pointer position, pinch midpoint, or press.
+    focal_point = 0,
+    /// The camera's center, which the viewport's padding offsets.
+    camera_center = 1,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
+/// Camera-level rules for each part of the camera.
+///
+/// See `mln_gesture_axes` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureAxes = struct {
+    pan: GesturePanOptions = .{},
+    zoom: GestureAxisOptions = .{},
+    bearing: GestureAxisOptions = .{},
+    pitch: GestureAxisOptions = .{},
+    pub fn toNative(self: GestureAxes, allocator: std.mem.Allocator) status.Error!c.mln_gesture_axes {
+        var raw = std.mem.zeroes(c.mln_gesture_axes);
+        raw.pan = self.pan.toNative();
+        raw.zoom = try self.zoom.toNative(allocator);
+        raw.bearing = try self.bearing.toNative(allocator);
+        raw.pitch = try self.pitch.toNative(allocator);
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_axes) status.Error!GestureAxes {
+        return .{
+            .pan = GesturePanOptions.fromNative(raw.pan),
+            .zoom = try GestureAxisOptions.fromNative(allocator, raw.zoom),
+            .bearing = try GestureAxisOptions.fromNative(allocator, raw.bearing),
+            .pitch = try GestureAxisOptions.fromNative(allocator, raw.pitch),
+        };
+    }
+};
+
 /// The part of the camera that a notch is on.
 ///
 /// See `mln_gesture_axis` in the
@@ -5224,12 +5238,73 @@ pub const GestureAxisOptions = struct {
     }
 };
 
+/// Per-gesture recognition and mapping rules.
+///
+/// See `mln_gesture_behavior_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureBehaviorOptions = struct {
+    drag: GestureDragOptions = .{},
+    pinch: GesturePinchOptions = .{},
+    tap_drag: GestureTapDragOptions = .{},
+    double_tap: GestureTapZoomOptions = .{},
+    two_finger_tap: GestureTapZoomOptions = .{},
+    box_zoom: GestureBoxZoomOptions = .{},
+    deltas: GestureDeltaOptions = .{},
+    pub fn toNative(self: GestureBehaviorOptions) c.mln_gesture_behavior_options {
+        var raw = std.mem.zeroes(c.mln_gesture_behavior_options);
+        raw.drag = self.drag.toNative();
+        raw.pinch = self.pinch.toNative();
+        raw.tap_drag = self.tap_drag.toNative();
+        raw.double_tap = self.double_tap.toNative();
+        raw.two_finger_tap = self.two_finger_tap.toNative();
+        raw.box_zoom = self.box_zoom.toNative();
+        raw.deltas = self.deltas.toNative();
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_behavior_options) GestureBehaviorOptions {
+        return .{
+            .drag = GestureDragOptions.fromNative(raw.drag),
+            .pinch = GesturePinchOptions.fromNative(raw.pinch),
+            .tap_drag = GestureTapDragOptions.fromNative(raw.tap_drag),
+            .double_tap = GestureTapZoomOptions.fromNative(raw.double_tap),
+            .two_finger_tap = GestureTapZoomOptions.fromNative(raw.two_finger_tap),
+            .box_zoom = GestureBoxZoomOptions.fromNative(raw.box_zoom),
+            .deltas = GestureDeltaOptions.fromNative(raw.deltas),
+        };
+    }
+};
+
+/// How a box-zoom drag zooms the camera.
+///
+/// See `mln_gesture_box_zoom_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureBoxZoomOptions = struct {
+    /// Whether box-zoom drags draw a box and zoom to it on release.
+    enabled: ?bool = null,
+    /// Ease duration in milliseconds; zero jumps immediately. Not negative.
+    duration_ms: ?f64 = null,
+    pub fn toNative(self: GestureBoxZoomOptions) c.mln_gesture_box_zoom_options {
+        var raw = std.mem.zeroes(c.mln_gesture_box_zoom_options);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED, &raw.enabled, self.enabled);
+        marshal.present(&raw.fields, c.MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS, &raw.duration_ms, self.duration_ms);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_box_zoom_options) GestureBoxZoomOptions {
+        return .{
+            .enabled = if (raw.fields & c.MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED != 0) raw.enabled else null,
+            .duration_ms = if (raw.fields & c.MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS != 0) raw.duration_ms else null,
+        };
+    }
+};
+
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
 /// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
 /// platform recognized, which the host converts into camera units. Zooms and
-/// turns hold `position` in place. A platform pinch that scales by `s` and
-/// turns its fingers `r` degrees clockwise is a zoom of log2(`s`) and a bearing
-/// of -`r` around its center.
+/// turns hold `anchor` in place when `has_anchor` is true, or the padded camera
+/// center when false. A platform pinch that scales by `s` and turns its fingers
+/// `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r` around
+/// its center.
 ///
 /// A continuous delta, such as a trackpad scroll or a platform pinch, applies
 /// at once. A discrete one, such as a wheel detent or a key press, eases, and a
@@ -5242,7 +5317,10 @@ pub const GestureAxisOptions = struct {
 /// See `mln_gesture_delta` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const GestureDelta = struct {
-    position: ScreenPoint = .{},
+    /// Whether `anchor` holds a screen point; false anchors at the padded
+    /// camera center.
+    has_anchor: bool = false,
+    anchor: ScreenPoint = .{},
     discrete: bool = false,
     /// How far the map's content moves on the screen, in logical pixels.
     pan: ScreenPoint = .{},
@@ -5254,7 +5332,8 @@ pub const GestureDelta = struct {
     pitch: f64 = 0,
     pub fn toNative(self: GestureDelta) c.mln_gesture_delta {
         var raw = std.mem.zeroes(c.mln_gesture_delta);
-        raw.position = self.position.toNative();
+        raw.has_anchor = self.has_anchor;
+        raw.anchor = self.anchor.toNative();
         raw.discrete = self.discrete;
         raw.pan = self.pan.toNative();
         raw.zoom = self.zoom;
@@ -5264,7 +5343,8 @@ pub const GestureDelta = struct {
     }
     pub fn fromNative(raw: c.mln_gesture_delta) GestureDelta {
         return .{
-            .position = ScreenPoint.fromNative(raw.position),
+            .has_anchor = raw.has_anchor,
+            .anchor = ScreenPoint.fromNative(raw.anchor),
             .discrete = raw.discrete,
             .pan = ScreenPoint.fromNative(raw.pan),
             .zoom = raw.zoom,
@@ -5301,6 +5381,90 @@ pub const GestureDeltaEnd = struct {
     }
 };
 
+/// How discrete and continuous deltas ease and idle.
+///
+/// See `mln_gesture_delta_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureDeltaOptions = struct {
+    /// Ease duration for discrete deltas in milliseconds; zero applies the full
+    /// delta immediately within the zoom range without stepping across frames.
+    step_duration_ms: ?f64 = null,
+    /// Maximum zoom levels applied in one step for continuous deltas and eased
+    /// discrete steps; not applied to immediate discrete deltas when
+    /// `step_duration_ms` is zero. Finite and at least 1e-6.
+    max_step_zoom: ?f64 = null,
+    /// Milliseconds after the last delta input and ease before the delta
+    /// gesture ends. Not negative.
+    idle_ms: ?f64 = null,
+    pub fn toNative(self: GestureDeltaOptions) c.mln_gesture_delta_options {
+        var raw = std.mem.zeroes(c.mln_gesture_delta_options);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS, &raw.step_duration_ms, self.step_duration_ms);
+        marshal.present(&raw.fields, c.MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM, &raw.max_step_zoom, self.max_step_zoom);
+        marshal.present(&raw.fields, c.MLN_GESTURE_DELTA_OPTION_IDLE_MS, &raw.idle_ms, self.idle_ms);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_delta_options) GestureDeltaOptions {
+        return .{
+            .step_duration_ms = if (raw.fields & c.MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS != 0) raw.step_duration_ms else null,
+            .max_step_zoom = if (raw.fields & c.MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM != 0) raw.max_step_zoom else null,
+            .idle_ms = if (raw.fields & c.MLN_GESTURE_DELTA_OPTION_IDLE_MS != 0) raw.idle_ms else null,
+        };
+    }
+};
+
+/// What a single-pointer drag does once the pointer crosses its slop.
+///
+/// See `mln_gesture_drag_action` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureDragAction = enum(u32) {
+    /// Pans the map, unless held modes override it.
+    pan = 0,
+    /// Never starts a single-pointer drag; taps, long presses, and any gestures
+    /// opted into via `GesturePointerFlag` (pinch, double-tap drag) still run.
+    none = 1,
+    /// Sideways turns the map and up and down tilts it.
+    rotate = 2,
+    /// Draws a box that the map zooms to when the pointer lifts.
+    box_zoom = 3,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
+/// How single-pointer drags move the camera.
+///
+/// See `mln_gesture_drag_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureDragOptions = struct {
+    /// Whether single-pointer pan drags pan the map.
+    pan: ?bool = null,
+    /// Degrees of bearing per logical pixel of rightward rotate drag. Finite.
+    rotate_bearing_per_px: ?f64 = null,
+    /// Degrees of pitch per logical pixel of downward rotate drag; negative
+    /// tilts up as the pointer drags up. Finite.
+    rotate_pitch_per_px: ?f64 = null,
+    /// Point held fixed while a rotate drag turns or tilts the map.
+    rotate_anchor: ?GestureAnchor = null,
+    pub fn toNative(self: GestureDragOptions) c.mln_gesture_drag_options {
+        var raw = std.mem.zeroes(c.mln_gesture_drag_options);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_GESTURE_DRAG_OPTION_PAN, &raw.pan, self.pan);
+        marshal.present(&raw.fields, c.MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX, &raw.rotate_bearing_per_px, self.rotate_bearing_per_px);
+        marshal.present(&raw.fields, c.MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX, &raw.rotate_pitch_per_px, self.rotate_pitch_per_px);
+        marshal.present(&raw.fields, c.MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR, &raw.rotate_anchor, self.rotate_anchor);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_drag_options) GestureDragOptions {
+        return .{
+            .pan = if (raw.fields & c.MLN_GESTURE_DRAG_OPTION_PAN != 0) raw.pan else null,
+            .rotate_bearing_per_px = if (raw.fields & c.MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX != 0) raw.rotate_bearing_per_px else null,
+            .rotate_pitch_per_px = if (raw.fields & c.MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX != 0) raw.rotate_pitch_per_px else null,
+            .rotate_anchor = if (raw.fields & c.MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR != 0) GestureAnchor.fromNative(raw.rotate_anchor) else null,
+        };
+    }
+};
+
 /// What a gesture means beyond moving the camera. Double taps and two-finger
 /// taps also zoom, as the options say.
 ///
@@ -5312,6 +5476,7 @@ pub const GestureEvent = union(enum) {
     two_finger_tap: GestureTap,
     notch: GestureNotchEvent,
     long_press: GestureTap,
+    single_tap: GestureTap,
     unknown: u32,
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_event) status.Error!GestureEvent {
@@ -5322,18 +5487,23 @@ pub const GestureEvent = union(enum) {
             c.MLN_GESTURE_EVENT_TWO_FINGER_TAP => .{ .two_finger_tap = GestureTap.fromNative(raw.data.two_finger_tap) },
             c.MLN_GESTURE_EVENT_NOTCH => .{ .notch = GestureNotchEvent.fromNative(raw.data.notch) },
             c.MLN_GESTURE_EVENT_LONG_PRESS => .{ .long_press = GestureTap.fromNative(raw.data.long_press) },
+            c.MLN_GESTURE_EVENT_SINGLE_TAP => .{ .single_tap = GestureTap.fromNative(raw.data.single_tap) },
             else => |tag| .{ .unknown = @intCast(tag) },
         };
     }
 };
 
 /// The speeds of a release that the platform measured, per second in
-/// `GestureDelta`'s units. Zooms and turns hold `position` in place.
+/// `GestureDelta`'s units. Zooms and turns hold `anchor` in place when
+/// `has_anchor` is true, or the padded camera center when false.
 ///
 /// See `mln_gesture_fling` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const GestureFling = struct {
-    position: ScreenPoint = .{},
+    /// Whether `anchor` holds a screen point; false anchors at the padded
+    /// camera center.
+    has_anchor: bool = false,
+    anchor: ScreenPoint = .{},
     /// Logical pixels per second that the map's content moves on the screen.
     pan: ScreenPoint = .{},
     /// Zoom levels per second.
@@ -5344,7 +5514,8 @@ pub const GestureFling = struct {
     pitch: f64 = 0,
     pub fn toNative(self: GestureFling) c.mln_gesture_fling {
         var raw = std.mem.zeroes(c.mln_gesture_fling);
-        raw.position = self.position.toNative();
+        raw.has_anchor = self.has_anchor;
+        raw.anchor = self.anchor.toNative();
         raw.pan = self.pan.toNative();
         raw.zoom = self.zoom;
         raw.bearing = self.bearing;
@@ -5353,7 +5524,8 @@ pub const GestureFling = struct {
     }
     pub fn fromNative(raw: c.mln_gesture_fling) GestureFling {
         return .{
-            .position = ScreenPoint.fromNative(raw.position),
+            .has_anchor = raw.has_anchor,
+            .anchor = ScreenPoint.fromNative(raw.anchor),
             .pan = ScreenPoint.fromNative(raw.pan),
             .zoom = raw.zoom,
             .bearing = raw.bearing,
@@ -5432,10 +5604,65 @@ pub const GestureInput = union(enum) {
     }
 };
 
-/// What a one-pointer drag or a double tap does instead of its default, from
-/// the pointer's held buttons or from held keys. A drag reads its modes when it
-/// starts and keeps them until it ends, and a double tap when it lifts;
-/// rotating wins over a box zoom.
+/// Platform and accessibility metrics: slops, timeouts, and multi-touch
+/// recognition thresholds. Distances are in logical pixels and times in
+/// milliseconds.
+///
+/// See `mln_gesture_metrics` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureMetrics = struct {
+    /// How far a touch press may move before a drag starts. Not negative.
+    touch_slop: ?f64 = null,
+    /// How far a mouse or pen press may move before a drag starts. Not
+    /// negative.
+    pointer_slop: ?f64 = null,
+    /// Maximum distance between taps of a double tap or travel of a two-finger
+    /// tap.
+    double_tap_slop: ?f64 = null,
+    /// Maximum time between the two taps of a double tap or fingers of a
+    /// two-finger tap.
+    double_tap_interval_ms: ?f64 = null,
+    /// How long a press stays still to become a long press. Positive.
+    long_press_ms: ?f64 = null,
+    /// Zoom levels a pinch spreads or closes before zooming starts. Not
+    /// negative.
+    pinch_zoom_threshold: ?f64 = null,
+    /// Arc pixels a twist travels before rotating starts. Not negative.
+    pinch_rotate_threshold: ?f64 = null,
+    /// Pixels both fingers move before two-finger pitch vs pinch is decided.
+    /// Not negative.
+    pinch_pitch_slop: ?f64 = null,
+    pub fn toNative(self: GestureMetrics) c.mln_gesture_metrics {
+        var raw = std.mem.zeroes(c.mln_gesture_metrics);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_GESTURE_METRIC_TOUCH_SLOP, &raw.touch_slop, self.touch_slop);
+        marshal.present(&raw.fields, c.MLN_GESTURE_METRIC_POINTER_SLOP, &raw.pointer_slop, self.pointer_slop);
+        marshal.present(&raw.fields, c.MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP, &raw.double_tap_slop, self.double_tap_slop);
+        marshal.present(&raw.fields, c.MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS, &raw.double_tap_interval_ms, self.double_tap_interval_ms);
+        marshal.present(&raw.fields, c.MLN_GESTURE_METRIC_LONG_PRESS_MS, &raw.long_press_ms, self.long_press_ms);
+        marshal.present(&raw.fields, c.MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD, &raw.pinch_zoom_threshold, self.pinch_zoom_threshold);
+        marshal.present(&raw.fields, c.MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD, &raw.pinch_rotate_threshold, self.pinch_rotate_threshold);
+        marshal.present(&raw.fields, c.MLN_GESTURE_METRIC_PINCH_PITCH_SLOP, &raw.pinch_pitch_slop, self.pinch_pitch_slop);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_metrics) GestureMetrics {
+        return .{
+            .touch_slop = if (raw.fields & c.MLN_GESTURE_METRIC_TOUCH_SLOP != 0) raw.touch_slop else null,
+            .pointer_slop = if (raw.fields & c.MLN_GESTURE_METRIC_POINTER_SLOP != 0) raw.pointer_slop else null,
+            .double_tap_slop = if (raw.fields & c.MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP != 0) raw.double_tap_slop else null,
+            .double_tap_interval_ms = if (raw.fields & c.MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS != 0) raw.double_tap_interval_ms else null,
+            .long_press_ms = if (raw.fields & c.MLN_GESTURE_METRIC_LONG_PRESS_MS != 0) raw.long_press_ms else null,
+            .pinch_zoom_threshold = if (raw.fields & c.MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD != 0) raw.pinch_zoom_threshold else null,
+            .pinch_rotate_threshold = if (raw.fields & c.MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD != 0) raw.pinch_rotate_threshold else null,
+            .pinch_pitch_slop = if (raw.fields & c.MLN_GESTURE_METRIC_PINCH_PITCH_SLOP != 0) raw.pinch_pitch_slop else null,
+        };
+    }
+};
+
+/// What held keys select for `GestureDragAction.pan` drags and double taps
+/// (`GestureInput.modes`). A drag reads the modes when it crosses slop and
+/// keeps them until it ends, and a double tap when it lifts; rotating wins over
+/// a box zoom.
 ///
 /// See `mln_gesture_mode` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -5520,11 +5747,12 @@ pub const GestureNotchEvent = struct {
     }
 };
 
-/// How a gesture recognizer moves each part of the camera.
+/// How a gesture recognizer moves each part of the camera, interprets gestures,
+/// and applies platform metrics.
 ///
 /// Settings whose bits aren't set keep their values. A new recognizer moves
-/// every part, and glides each by friction with a half-life of 140 ms, a
-/// minimum speed of 0, and no maximum speed or distance, with these exceptions:
+/// every axis and glides each by friction with a half-life of 140 ms, a minimum
+/// speed of 0, and no maximum speed or distance, with these exceptions:
 ///
 /// - Pan stops at 10 logical pixels per second, needs a release of at least
 ///   200, and counts a release faster than 10000 as 10000.
@@ -5535,53 +5763,38 @@ pub const GestureNotchEvent = struct {
 /// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
 ///   snap, when on, settles flat within 7 degrees.
 ///
-/// Snaps take 300 ms. A double tap zooms in a level and a two-finger tap out. A
-/// touch's double-tap drag zooms in a level every 128 logical pixels down,
-/// around the camera's center.
+/// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
+/// right and tilt at -0.5 degrees per pixel down around the camera center, and
+/// box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
+/// zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
+/// at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
+/// level around the focal point; a double-tap drag zooms in 1/128 level per
+/// logical pixel down around the camera center. Discrete deltas ease over 200
+/// ms (at most 1 level per step) and idle after 200 ms. Default metrics are 8
+/// px touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
+/// interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
+/// rotate threshold, and 2 px pinch pitch slop.
 ///
 /// See `mln_gesture_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const GestureOptions = struct {
-    /// Zoom levels that a double tap zooms in, eased; with
-    /// `GestureMode.zoom_out` it zooms out instead. 0 leaves double taps to the
-    /// host. Finite.
-    double_tap_zoom: ?f64 = null,
-    /// Zoom levels that a two-finger tap zooms, eased; negative zooms out. 0
-    /// leaves two-finger taps to the host. Finite.
-    two_finger_tap_zoom: ?f64 = null,
-    pan: GesturePanOptions = .{},
-    zoom: GestureAxisOptions = .{},
-    bearing: GestureAxisOptions = .{},
-    pitch: GestureAxisOptions = .{},
-    /// Zoom levels per logical pixel that a touch's double-tap drag zooms in as
-    /// it moves down; negative zooms in as it moves up. Finite.
-    tap_drag_zoom: ?f64 = null,
-    tap_drag_anchor: ?GestureTapDragAnchor = null,
+    axes: GestureAxes = .{},
+    gestures: GestureBehaviorOptions = .{},
+    metrics: GestureMetrics = .{},
     pub fn toNative(self: GestureOptions, allocator: std.mem.Allocator) status.Error!c.mln_gesture_options {
         var raw = std.mem.zeroes(c.mln_gesture_options);
-        raw.fields = 0;
         raw.size = @sizeOf(c.mln_gesture_options);
-        marshal.present(&raw.fields, c.MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM, &raw.double_tap_zoom, self.double_tap_zoom);
-        marshal.present(&raw.fields, c.MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM, &raw.two_finger_tap_zoom, self.two_finger_tap_zoom);
-        raw.pan = self.pan.toNative();
-        raw.zoom = try self.zoom.toNative(allocator);
-        raw.bearing = try self.bearing.toNative(allocator);
-        raw.pitch = try self.pitch.toNative(allocator);
-        marshal.present(&raw.fields, c.MLN_GESTURE_OPTION_TAP_DRAG_ZOOM, &raw.tap_drag_zoom, self.tap_drag_zoom);
-        marshal.present(&raw.fields, c.MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR, &raw.tap_drag_anchor, self.tap_drag_anchor);
+        raw.axes = try self.axes.toNative(allocator);
+        raw.gestures = self.gestures.toNative();
+        raw.metrics = self.metrics.toNative();
         return raw;
     }
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_options) status.Error!GestureOptions {
         return .{
-            .double_tap_zoom = if (raw.fields & c.MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM != 0) raw.double_tap_zoom else null,
-            .two_finger_tap_zoom = if (raw.fields & c.MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM != 0) raw.two_finger_tap_zoom else null,
-            .pan = GesturePanOptions.fromNative(raw.pan),
-            .zoom = try GestureAxisOptions.fromNative(allocator, raw.zoom),
-            .bearing = try GestureAxisOptions.fromNative(allocator, raw.bearing),
-            .pitch = try GestureAxisOptions.fromNative(allocator, raw.pitch),
-            .tap_drag_zoom = if (raw.fields & c.MLN_GESTURE_OPTION_TAP_DRAG_ZOOM != 0) raw.tap_drag_zoom else null,
-            .tap_drag_anchor = if (raw.fields & c.MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR != 0) GestureTapDragAnchor.fromNative(raw.tap_drag_anchor) else null,
+            .axes = try GestureAxes.fromNative(allocator, raw.axes),
+            .gestures = GestureBehaviorOptions.fromNative(raw.gestures),
+            .metrics = GestureMetrics.fromNative(raw.metrics),
         };
     }
 };
@@ -5591,7 +5804,7 @@ pub const GestureOptions = struct {
 /// See `mln_gesture_pan_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const GesturePanOptions = struct {
-    /// Whether drags, two fingers moving together, and deltas pan.
+    /// Whether gestures pan: drags, two fingers moving together, and deltas.
     enabled: ?bool = null,
     /// Whether a release glides on.
     glides: ?bool = null,
@@ -5609,6 +5822,55 @@ pub const GesturePanOptions = struct {
             .enabled = if (raw.fields & c.MLN_GESTURE_PAN_OPTION_ENABLED != 0) raw.enabled else null,
             .glides = if (raw.fields & c.MLN_GESTURE_PAN_OPTION_GLIDES != 0) raw.glides else null,
             .momentum = if (raw.fields & c.MLN_GESTURE_PAN_OPTION_MOMENTUM != 0) MomentumDecay.fromNative(raw.momentum) else null,
+        };
+    }
+};
+
+/// How two-pointer pinch, twist, and tilt gestures move the camera.
+///
+/// See `mln_gesture_pinch_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GesturePinchOptions = struct {
+    /// Whether two fingers moving together pan the map.
+    pan: ?bool = null,
+    /// Whether spreading or closing two fingers zooms the map.
+    zoom: ?bool = null,
+    /// Whether twisting two fingers rotates the map.
+    rotate: ?bool = null,
+    /// Whether dragging two fingers vertically tilts the map.
+    pitch: ?bool = null,
+    /// When false, a pinch does not rotate once it starts zooming.
+    rotate_during_zoom: ?bool = null,
+    /// Point held fixed while a pinch zooms.
+    zoom_anchor: ?GestureAnchor = null,
+    /// Point held fixed while a pinch rotates.
+    rotate_anchor: ?GestureAnchor = null,
+    /// Degrees of pitch per logical pixel of downward two-finger drag; negative
+    /// tilts up as fingers move up. Finite.
+    pitch_per_px: ?f64 = null,
+    pub fn toNative(self: GesturePinchOptions) c.mln_gesture_pinch_options {
+        var raw = std.mem.zeroes(c.mln_gesture_pinch_options);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_GESTURE_PINCH_OPTION_PAN, &raw.pan, self.pan);
+        marshal.present(&raw.fields, c.MLN_GESTURE_PINCH_OPTION_ZOOM, &raw.zoom, self.zoom);
+        marshal.present(&raw.fields, c.MLN_GESTURE_PINCH_OPTION_ROTATE, &raw.rotate, self.rotate);
+        marshal.present(&raw.fields, c.MLN_GESTURE_PINCH_OPTION_PITCH, &raw.pitch, self.pitch);
+        marshal.present(&raw.fields, c.MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM, &raw.rotate_during_zoom, self.rotate_during_zoom);
+        marshal.present(&raw.fields, c.MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR, &raw.zoom_anchor, self.zoom_anchor);
+        marshal.present(&raw.fields, c.MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR, &raw.rotate_anchor, self.rotate_anchor);
+        marshal.present(&raw.fields, c.MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX, &raw.pitch_per_px, self.pitch_per_px);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_pinch_options) GesturePinchOptions {
+        return .{
+            .pan = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_PAN != 0) raw.pan else null,
+            .zoom = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_ZOOM != 0) raw.zoom else null,
+            .rotate = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_ROTATE != 0) raw.rotate else null,
+            .pitch = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_PITCH != 0) raw.pitch else null,
+            .rotate_during_zoom = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM != 0) raw.rotate_during_zoom else null,
+            .zoom_anchor = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR != 0) GestureAnchor.fromNative(raw.zoom_anchor) else null,
+            .rotate_anchor = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR != 0) GestureAnchor.fromNative(raw.rotate_anchor) else null,
+            .pitch_per_px = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX != 0) raw.pitch_per_px else null,
         };
     }
 };
@@ -5644,14 +5906,15 @@ pub const GesturePointerDown = struct {
     id: u32 = 0,
     kind: PointerKind = .mouse,
     position: ScreenPoint = .{},
-    /// The modes of the pointer's held buttons.
-    modes: GestureMode = .{},
+    drag_action: GestureDragAction = .pan,
+    flags: GesturePointerFlag = .{},
     pub fn toNative(self: GesturePointerDown) c.mln_gesture_pointer_down {
         var raw = std.mem.zeroes(c.mln_gesture_pointer_down);
         raw.id = self.id;
         raw.kind = self.kind.toNative();
         raw.position = self.position.toNative();
-        raw.modes = self.modes.toNative();
+        raw.drag_action = self.drag_action.toNative();
+        raw.flags = self.flags.toNative();
         return raw;
     }
     pub fn fromNative(raw: c.mln_gesture_pointer_down) GesturePointerDown {
@@ -5659,9 +5922,30 @@ pub const GesturePointerDown = struct {
             .id = raw.id,
             .kind = PointerKind.fromNative(raw.kind),
             .position = ScreenPoint.fromNative(raw.position),
-            .modes = GestureMode.fromNative(raw.modes),
+            .drag_action = GestureDragAction.fromNative(raw.drag_action),
+            .flags = GesturePointerFlag.fromNative(raw.flags),
         };
     }
+};
+
+/// Per-pointer gesture capabilities on `GestureInput.pointer_down`.
+///
+/// See `mln_gesture_pointer_flag` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GesturePointerFlag = struct {
+    /// May join a two-pointer pinch, twist, or tilt (independent of
+    /// drag_action).
+    allow_pinch: bool = false,
+    /// May start a double-tap drag (quick zoom) when pressed right after a tap
+    /// (takes precedence over drag_action, including `GestureDragAction.none`).
+    allow_tap_drag: bool = false,
+    /// A double tap by this pointer zooms out instead of in.
+    zoom_out: bool = false,
+    unknown_bits: u32 = 0,
+    pub const native_bits = [_]u32{ 1, 2, 4 };
+    const methods = marshal.FlagMethods(@This());
+    pub const fromNative = methods.fromNative;
+    pub const toNative = methods.toNative;
 };
 
 /// What an input or a tick did.
@@ -5714,18 +5998,62 @@ pub const GestureTap = struct {
     }
 };
 
-/// The point that a touch's double-tap drag zooms around.
+/// How a double-tap drag (quick zoom) zooms the camera.
 ///
-/// See `mln_gesture_tap_drag_anchor` in the
+/// See `mln_gesture_tap_drag_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GestureTapDragAnchor = enum(u32) {
-    /// The camera's center, which the viewport's padding offsets.
-    center = 0,
-    /// Where the second tap pressed.
-    press = 1,
-    _,
-    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
-    pub const toNative = marshal.EnumMethods(@This()).toNative;
+pub const GestureTapDragOptions = struct {
+    /// Whether a held second press after a tap zooms instead of panning.
+    enabled: ?bool = null,
+    /// Zoom levels per logical pixel downward; negative zooms in as the pointer
+    /// moves up. Finite.
+    zoom_per_px: ?f64 = null,
+    /// Point held fixed while zooming.
+    anchor: ?GestureAnchor = null,
+    pub fn toNative(self: GestureTapDragOptions) c.mln_gesture_tap_drag_options {
+        var raw = std.mem.zeroes(c.mln_gesture_tap_drag_options);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_GESTURE_TAP_DRAG_OPTION_ENABLED, &raw.enabled, self.enabled);
+        marshal.present(&raw.fields, c.MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX, &raw.zoom_per_px, self.zoom_per_px);
+        marshal.present(&raw.fields, c.MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR, &raw.anchor, self.anchor);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_tap_drag_options) GestureTapDragOptions {
+        return .{
+            .enabled = if (raw.fields & c.MLN_GESTURE_TAP_DRAG_OPTION_ENABLED != 0) raw.enabled else null,
+            .zoom_per_px = if (raw.fields & c.MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX != 0) raw.zoom_per_px else null,
+            .anchor = if (raw.fields & c.MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR != 0) GestureAnchor.fromNative(raw.anchor) else null,
+        };
+    }
+};
+
+/// How a double tap or two-finger tap zooms the camera.
+///
+/// See `mln_gesture_tap_zoom_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureTapZoomOptions = struct {
+    /// Whether the tap zooms the camera. When false, the tap still reports its
+    /// event for the host to handle.
+    enabled: ?bool = null,
+    /// Zoom levels added on tap; negative zooms out. Finite.
+    zoom_levels: ?f64 = null,
+    /// Point held fixed while zooming.
+    anchor: ?GestureAnchor = null,
+    pub fn toNative(self: GestureTapZoomOptions) c.mln_gesture_tap_zoom_options {
+        var raw = std.mem.zeroes(c.mln_gesture_tap_zoom_options);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED, &raw.enabled, self.enabled);
+        marshal.present(&raw.fields, c.MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS, &raw.zoom_levels, self.zoom_levels);
+        marshal.present(&raw.fields, c.MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR, &raw.anchor, self.anchor);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_tap_zoom_options) GestureTapZoomOptions {
+        return .{
+            .enabled = if (raw.fields & c.MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED != 0) raw.enabled else null,
+            .zoom_levels = if (raw.fields & c.MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS != 0) raw.zoom_levels else null,
+            .anchor = if (raw.fields & c.MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR != 0) GestureAnchor.fromNative(raw.anchor) else null,
+        };
+    }
 };
 
 /// What a GPU device can do.
@@ -7742,7 +8070,7 @@ pub const OpenGlTextureFrame = struct {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const PointerKind = enum(u32) {
     mouse = 0,
-    /// Two touches pinch, twist, and tilt, and a held second tap zooms.
+    /// Touches use `touch_slop` and may track multiple simultaneous pointers.
     touch = 1,
     pen = 2,
     _,
@@ -8180,10 +8508,11 @@ pub const RenderSessionAttachOptions = struct {
     ///   DirectComposition visual, or an exported ring.
     /// - `RenderDriverKind.caller_graphics_thread` for a XAML `SwapChainPanel`,
     ///   on the panel's UI thread.
-    /// - Either one for a web canvas. In a browser both run on the thread that
-    ///   loaded the library: `RenderDriverKind.core_worker` in the library's
-    ///   own tasks, and `RenderDriverKind.caller_graphics_thread` when you
-    ///   service the session.
+    /// - Either one for a web canvas or a borrowed ring of WebGL2 textures. In
+    ///   a browser both run on the thread that loaded the library:
+    ///   `RenderDriverKind.core_worker` in the library's own tasks, and
+    ///   `RenderDriverKind.caller_graphics_thread` when you service the
+    ///   session.
     /// - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or
     ///   a borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build
     ///   may drive these on `RenderDriverKind.core_worker` only, and fails an
@@ -8374,6 +8703,7 @@ pub const RenderTarget = union(enum) {
     web_canvas: WebCanvasTarget,
     d3d12_borrowed_textures: D3d12BorrowedTexturesTarget,
     d3d12_composition: D3d12CompositionTarget,
+    web_gl_borrowed_textures: WebGlBorrowedTexturesTarget,
 
     pub fn toNative(self: RenderTarget, allocator: std.mem.Allocator) status.Error!c.mln_render_target {
         var raw = std.mem.zeroes(c.mln_render_target);
@@ -8447,6 +8777,10 @@ pub const RenderTarget = union(enum) {
                 raw.kind = c.MLN_RENDER_TARGET_KIND_D3D12_COMPOSITION;
                 raw.data.d3d12_composition = item.toNative();
             },
+            .web_gl_borrowed_textures => |item| {
+                raw.kind = c.MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES;
+                raw.data.web_gl_borrowed_textures = try item.toNative(allocator);
+            },
         }
         return raw;
     }
@@ -8470,6 +8804,7 @@ pub const RenderTarget = union(enum) {
             c.MLN_RENDER_TARGET_KIND_WEB_CANVAS => .{ .web_canvas = try WebCanvasTarget.fromNative(allocator, raw.data.web_canvas) },
             c.MLN_RENDER_TARGET_KIND_D3D12_BORROWED_TEXTURES => .{ .d3d12_borrowed_textures = try D3d12BorrowedTexturesTarget.fromNative(allocator, raw.data.d3d12_borrowed_textures) },
             c.MLN_RENDER_TARGET_KIND_D3D12_COMPOSITION => .{ .d3d12_composition = D3d12CompositionTarget.fromNative(raw.data.d3d12_composition) },
+            c.MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES => .{ .web_gl_borrowed_textures = try WebGlBorrowedTexturesTarget.fromNative(allocator, raw.data.web_gl_borrowed_textures) },
             else => return error.NativeError,
         };
     }
@@ -8497,8 +8832,9 @@ pub const RenderTargetKindFlag = struct {
     web_canvas: bool = false,
     d3d12_borrowed_textures: bool = false,
     d3d12_composition: bool = false,
+    web_gl_borrowed_textures: bool = false,
     unknown_bits: u32 = 0,
-    pub const native_bits = [_]u32{ 1, 2, 4, 8, 16, 32, 64, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144 };
+    pub const native_bits = [_]u32{ 1, 2, 4, 8, 16, 32, 64, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288 };
     const methods = marshal.FlagMethods(@This());
     pub const fromNative = methods.fromNative;
     pub const toNative = methods.toNative;
@@ -10207,6 +10543,10 @@ pub const StyleTransitionOptions = struct {
     delay_ms: ?f64 = null,
     /// Whether symbols fade in and out as the map places them.
     enable_placement_transitions: ?bool = null,
+    /// The share of the change that a transition shows over the share of its
+    /// duration. Without it, transitions ease in and out with (0.65, 0, 0.35,
+    /// 1). A style can't set it, so loading a style clears it.
+    easing: ?UnitBezier = null,
     pub fn toNative(self: StyleTransitionOptions) c.mln_style_transition_options {
         var raw = std.mem.zeroes(c.mln_style_transition_options);
         raw.fields = 0;
@@ -10214,6 +10554,7 @@ pub const StyleTransitionOptions = struct {
         marshal.present(&raw.fields, c.MLN_STYLE_TRANSITION_OPTION_DURATION, &raw.duration_ms, self.duration_ms);
         marshal.present(&raw.fields, c.MLN_STYLE_TRANSITION_OPTION_DELAY, &raw.delay_ms, self.delay_ms);
         marshal.present(&raw.fields, c.MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS, &raw.enable_placement_transitions, self.enable_placement_transitions);
+        marshal.present(&raw.fields, c.MLN_STYLE_TRANSITION_OPTION_EASING, &raw.easing, self.easing);
         return raw;
     }
     pub fn fromNative(raw: c.mln_style_transition_options) StyleTransitionOptions {
@@ -10221,6 +10562,7 @@ pub const StyleTransitionOptions = struct {
             .duration_ms = if (raw.fields & c.MLN_STYLE_TRANSITION_OPTION_DURATION != 0) raw.duration_ms else null,
             .delay_ms = if (raw.fields & c.MLN_STYLE_TRANSITION_OPTION_DELAY != 0) raw.delay_ms else null,
             .enable_placement_transitions = if (raw.fields & c.MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS != 0) raw.enable_placement_transitions else null,
+            .easing = if (raw.fields & c.MLN_STYLE_TRANSITION_OPTION_EASING != 0) UnitBezier.fromNative(raw.easing) else null,
         };
     }
 };
@@ -10963,6 +11305,87 @@ pub const WebCanvasTarget = struct {
     }
 };
 
+/// A WebGL2 texture of a borrowed ring.
+///
+/// See `mln_web_gl_borrowed_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+pub const WebGlBorrowedTexture = struct {
+    /// Your `WebGLTexture`.
+    texture: u32,
+    pub fn toNative(self: WebGlBorrowedTexture) c.mln_web_gl_borrowed_texture {
+        var raw = std.mem.zeroes(c.mln_web_gl_borrowed_texture);
+        raw.texture = self.texture;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_web_gl_borrowed_texture) WebGlBorrowedTexture {
+        return .{
+            .texture = raw.texture,
+        };
+    }
+};
+
+/// A ring of your WebGL2 textures to render into, on an OpenGL device that
+/// `GpuDevice.wrapOpenGl()` made from your `WebGL2RenderingContext`.
+///
+/// `physical_width` and `physical_height` give the textures' size in pixels,
+/// which is usually `logical_size` times the map's scale factor. Each texture
+/// must be a `GL_TEXTURE_2D` texture of your context with `RGBA8` storage of
+/// that size. The ring holds up to `texture_ring_max_depth` distinct textures.
+///
+/// Give the ring `depth_textures` to draw into each frame depth-tested against
+/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// index, or none. Each frame clears the one at its slot, and renders the map's
+/// depth and stencil into it. They must be distinct `GL_TEXTURE_2D` textures of
+/// your context, with storage of the size of `textures` in a format of
+/// `GpuDeviceCapabilities.depth_stencil_formats`.
+///
+/// See `mln_web_gl_borrowed_textures_target` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+pub const WebGlBorrowedTexturesTarget = struct {
+    logical_size: LogicalSize,
+    physical_width: u32,
+    physical_height: u32,
+    textures: []const WebGlBorrowedTexture,
+    depth_textures: []const WebGlBorrowedTexture = &.{},
+    pub fn toNative(self: WebGlBorrowedTexturesTarget, allocator: std.mem.Allocator) status.Error!c.mln_web_gl_borrowed_textures_target {
+        var raw = std.mem.zeroes(c.mln_web_gl_borrowed_textures_target);
+        raw.logical_size = self.logical_size.toNative();
+        raw.physical_width = self.physical_width;
+        raw.physical_height = self.physical_height;
+        raw.textures = blk: {
+            const items = try allocator.alloc(c.mln_web_gl_borrowed_texture, self.textures.len);
+            for (self.textures, 0..) |array_item_0, index| items[index] = array_item_0.toNative();
+            break :blk items.ptr;
+        };
+        raw.texture_count = std.math.cast(@TypeOf(raw.texture_count), self.textures.len) orelse return error.InvalidArgument;
+        raw.depth_textures = blk: {
+            const items = try allocator.alloc(c.mln_web_gl_borrowed_texture, self.depth_textures.len);
+            for (self.depth_textures, 0..) |array_item_0, index| items[index] = array_item_0.toNative();
+            break :blk items.ptr;
+        };
+        raw.depth_texture_count = std.math.cast(@TypeOf(raw.depth_texture_count), self.depth_textures.len) orelse return error.InvalidArgument;
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_web_gl_borrowed_textures_target) status.Error!WebGlBorrowedTexturesTarget {
+        return .{
+            .logical_size = LogicalSize.fromNative(raw.logical_size),
+            .physical_width = raw.physical_width,
+            .physical_height = raw.physical_height,
+            .textures = blk: {
+                const copied = try allocator.alloc(WebGlBorrowedTexture, raw.texture_count);
+                for (try marshal.nativeSlice(c.mln_web_gl_borrowed_texture, raw.textures, raw.texture_count), 0..) |item, index| copied[index] = WebGlBorrowedTexture.fromNative(item);
+                break :blk copied;
+            },
+            .depth_textures = blk: {
+                const copied = try allocator.alloc(WebGlBorrowedTexture, raw.depth_texture_count);
+                for (try marshal.nativeSlice(c.mln_web_gl_borrowed_texture, raw.depth_textures, raw.depth_texture_count), 0..) |item, index| copied[index] = WebGlBorrowedTexture.fromNative(item);
+                break :blk copied;
+            },
+        };
+    }
+};
+
 /// The WebGL2 context that an OpenGL device wraps.
 ///
 /// See `mln_web_gl_context_descriptor` in the
@@ -11606,11 +12029,6 @@ pub const MapDiscarding = struct {
     pub fn setStyleLayerProperty(self: MapDiscarding, layer_id: []const u8, property_name: []const u8, value: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_set_style_layer_property", .handle, map, null, diagnostic, .{ layer_id, property_name, value });
-    }
-
-    pub fn setStyleLightProperty(self: MapDiscarding, property_name: []const u8, value: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        const map = self.receiver;
-        return call.discard("mln_map_set_style_light_property", .handle, map, null, diagnostic, .{ property_name, value });
     }
 
     pub fn setStyleRootProperty(self: MapDiscarding, property_name: []const u8, value: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {

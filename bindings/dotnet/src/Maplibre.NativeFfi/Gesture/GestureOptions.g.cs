@@ -3,11 +3,12 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// How a gesture recognizer moves each part of the camera.
+/// How a gesture recognizer moves each part of the camera, interprets gestures,
+/// and applies platform metrics.
 /// </summary>
 /// <remarks>
 /// <para>Settings whose bits aren't set keep their values. A new recognizer
-/// moves every part, and glides each by friction with a half-life of 140 ms, a
+/// moves every axis and glides each by friction with a half-life of 140 ms, a
 /// minimum speed of 0, and no maximum speed or distance, with these
 /// exceptions:</para>
 /// <list type="bullet">
@@ -24,35 +25,26 @@ namespace Maplibre.NativeFfi;
 /// at least 5. Its snap, when on, settles flat within 7
 /// degrees.</description></item>
 /// </list>
-/// <para>Snaps take 300 ms. A double tap zooms in a level and a two-finger tap
-/// out. A touch's double-tap drag zooms in a level every 128 logical pixels
-/// down, around the camera's center.</para>
+/// <para>Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per
+/// pixel right and tilt at -0.5 degrees per pixel down around the camera
+/// center, and box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate
+/// (including during zoom), and tilt at -0.5 degrees per pixel down, anchoring
+/// zoom and rotation at the midpoint. A double tap zooms in 1 level and a
+/// two-finger tap out 1 level around the focal point; a double-tap drag zooms
+/// in 1/128 level per logical pixel down around the camera center. Discrete
+/// deltas ease over 200 ms (at most 1 level per step) and idle after 200 ms.
+/// Default metrics are 8 px touch slop, 3 px pointer slop, 40 px double-tap
+/// slop, 300 ms double-tap interval, 500 ms long press, 0.1 level pinch zoom
+/// threshold, 25 px pinch rotate threshold, and 2 px pinch pitch slop.</para>
 /// <para>See <c>mln_gesture_options</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html">C API reference</see>.</para>
 /// </remarks>
-public sealed record GestureOptions
+public readonly partial record struct GestureOptions(
+    GestureAxes Axes,
+    GestureBehaviorOptions Gestures,
+    GestureMetrics Metrics
+)
 {
-    /// <summary>
-    /// Zoom levels that a double tap zooms in, eased; with
-    /// <c>GestureMode.ZoomOut</c> it zooms out instead. 0 leaves double taps to
-    /// the host. Finite.
-    /// </summary>
-    public double? DoubleTapZoom { get; init; }
-
-    /// <summary>
-    /// Zoom levels that a two-finger tap zooms, eased; negative zooms out. 0
-    /// leaves two-finger taps to the host. Finite.
-    /// </summary>
-    public double? TwoFingerTapZoom { get; init; }
-    public GesturePanOptions Pan { get; init; } = new();
-    public GestureAxisOptions Zoom { get; init; } = new();
-    public GestureAxisOptions Bearing { get; init; } = new();
-    public GestureAxisOptions Pitch { get; init; } = new();
-
-    /// <summary>
-    /// Zoom levels per logical pixel that a touch's double-tap drag zooms in as
-    /// it moves down; negative zooms in as it moves up. Finite.
-    /// </summary>
-    public double? TapDragZoom { get; init; }
-    public GestureTapDragAnchor? TapDragAnchor { get; init; }
+    public GestureOptions()
+        : this(new(), new(), new()) { }
 }

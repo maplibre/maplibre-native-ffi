@@ -120,6 +120,16 @@ static jint mln_acquired_frame_get_vulkan_texture_jni(
   );
 }
 
+static jint mln_acquired_frame_get_web_gl_texture_jni(
+  JNIEnv* env, jclass type, jlong frame, jlong out_frame, jlong out_diagnostic
+) {
+  return (jint)mln_acquired_frame_get_web_gl_texture(
+    (mln_acquired_frame)frame,
+    MLN_JNI_POINTER(mln_web_gl_texture_frame*, out_frame),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_acquired_frame_get_web_gpu_texture_jni(
   JNIEnv* env, jclass type, jlong frame, jlong out_frame, jlong out_diagnostic
 ) {
@@ -769,17 +779,6 @@ static jint mln_map_get_style_layer_property_jni(
   );
 }
 
-static jint mln_map_get_style_light_property_jni(
-  JNIEnv* env, jclass type, jlong map, jlong property_name, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_map_get_style_light_property(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, property_name),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
 static jint mln_map_get_style_root_property_jni(
   JNIEnv* env, jclass type, jlong map, jlong property_name, jlong completion,
   jlong out_diagnostic
@@ -1362,18 +1361,6 @@ static jint mln_map_set_style_layer_property_jni(
   return (jint)mln_map_set_style_layer_property(
     (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, layer_id),
     MLN_JNI_RECORD(mln_buffer_view, property_name),
-    MLN_JNI_RECORD(mln_buffer_view, value),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_map_set_style_light_property_jni(
-  JNIEnv* env, jclass type, jlong map, jlong property_name, jlong value,
-  jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_map_set_style_light_property(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, property_name),
     MLN_JNI_RECORD(mln_buffer_view, value),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
@@ -2226,6 +2213,8 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_acquired_frame_get_result_jni},
   {"mln_acquired_frame_get_vulkan_texture", "(JJJ)I",
    (void*)mln_acquired_frame_get_vulkan_texture_jni},
+  {"mln_acquired_frame_get_web_gl_texture", "(JJJ)I",
+   (void*)mln_acquired_frame_get_web_gl_texture_jni},
   {"mln_acquired_frame_get_web_gpu_texture", "(JJJ)I",
    (void*)mln_acquired_frame_get_web_gpu_texture_jni},
   {"mln_acquired_frame_release", "(JJJ)I",
@@ -2330,8 +2319,6 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_map_get_style_layer_json_jni},
   {"mln_map_get_style_layer_property", "(JJJJJ)I",
    (void*)mln_map_get_style_layer_property_jni},
-  {"mln_map_get_style_light_property", "(JJJJ)I",
-   (void*)mln_map_get_style_light_property_jni},
   {"mln_map_get_style_root_property", "(JJJJ)I",
    (void*)mln_map_get_style_root_property_jni},
   {"mln_map_get_style_source", "(JJJJ)I", (void*)mln_map_get_style_source_jni},
@@ -2424,8 +2411,6 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_map_set_style_json", "(JJJJ)I", (void*)mln_map_set_style_json_jni},
   {"mln_map_set_style_layer_property", "(JJJJJJ)I",
    (void*)mln_map_set_style_layer_property_jni},
-  {"mln_map_set_style_light_property", "(JJJJJ)I",
-   (void*)mln_map_set_style_light_property_jni},
   {"mln_map_set_style_root_property", "(JJJJJ)I",
    (void*)mln_map_set_style_root_property_jni},
   {"mln_map_set_style_source_volatile", "(JJZJJ)I",
@@ -2598,6 +2583,8 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_acquired_frame_get_result_jni},
   {"mln_acquired_frame_get_vulkan_texture", "(JJJ)I",
    (void*)mln_acquired_frame_get_vulkan_texture_jni},
+  {"mln_acquired_frame_get_web_gl_texture", "(JJJ)I",
+   (void*)mln_acquired_frame_get_web_gl_texture_jni},
   {"mln_acquired_frame_get_web_gpu_texture", "(JJJ)I",
    (void*)mln_acquired_frame_get_web_gpu_texture_jni},
   {"mln_acquired_frame_release", "(JJJ)I",
@@ -2702,8 +2689,6 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_map_get_style_layer_json_jni},
   {"mln_map_get_style_layer_property", "(JJJJJ)I",
    (void*)mln_map_get_style_layer_property_jni},
-  {"mln_map_get_style_light_property", "(JJJJ)I",
-   (void*)mln_map_get_style_light_property_jni},
   {"mln_map_get_style_root_property", "(JJJJ)I",
    (void*)mln_map_get_style_root_property_jni},
   {"mln_map_get_style_source", "(JJJJ)I", (void*)mln_map_get_style_source_jni},
@@ -2796,8 +2781,6 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_map_set_style_json", "(JJJJ)I", (void*)mln_map_set_style_json_jni},
   {"mln_map_set_style_layer_property", "(JJJJJJ)I",
    (void*)mln_map_set_style_layer_property_jni},
-  {"mln_map_set_style_light_property", "(JJJJJ)I",
-   (void*)mln_map_set_style_light_property_jni},
   {"mln_map_set_style_root_property", "(JJJJJ)I",
    (void*)mln_map_set_style_root_property_jni},
   {"mln_map_set_style_source_volatile", "(JJZJJ)I",

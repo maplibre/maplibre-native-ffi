@@ -25,6 +25,11 @@ G_GNUC_INTERNAL void maplibre_native_ffi_unit_bezier_to_native(
   const MaplibreNativeFfiUnitBezier* self, mln_unit_bezier* out,
   MaplibreNativeFfiCall* call
 );
+G_GNUC_INTERNAL MaplibreNativeFfiUnitBezier*
+maplibre_native_ffi_unit_bezier_from_native(const mln_unit_bezier* in);
+G_GNUC_INTERNAL void maplibre_native_ffi_unit_bezier_read(
+  MaplibreNativeFfiUnitBezier* out, const mln_unit_bezier* in
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_camera_transition_handler_to_native(
   const MaplibreNativeFfiCameraTransitionHandler* self,
   mln_camera_transition_handler* out, MaplibreNativeFfiCall* call
@@ -430,6 +435,14 @@ G_GNUC_INTERNAL MaplibreNativeFfiMomentumDecay*
 maplibre_native_ffi_momentum_decay_copy(
   const MaplibreNativeFfiMomentumDecay* self
 );
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_pan_options_to_native(
+  const MaplibreNativeFfiGesturePanOptions* self, mln_gesture_pan_options* out,
+  MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGesturePanOptions*
+maplibre_native_ffi_gesture_pan_options_copy(
+  const MaplibreNativeFfiGesturePanOptions* self
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_momentum_snap_to_native(
   const MaplibreNativeFfiMomentumSnap* self, mln_momentum_snap* out,
   MaplibreNativeFfiCall* call
@@ -451,6 +464,68 @@ G_GNUC_INTERNAL void maplibre_native_ffi_gesture_axis_options_to_native(
 G_GNUC_INTERNAL MaplibreNativeFfiGestureAxisOptions*
 maplibre_native_ffi_gesture_axis_options_copy(
   const MaplibreNativeFfiGestureAxisOptions* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_axes_to_native(
+  const MaplibreNativeFfiGestureAxes* self, mln_gesture_axes* out,
+  MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureAxes*
+maplibre_native_ffi_gesture_axes_copy(const MaplibreNativeFfiGestureAxes* self);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_drag_options_to_native(
+  const MaplibreNativeFfiGestureDragOptions* self,
+  mln_gesture_drag_options* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureDragOptions*
+maplibre_native_ffi_gesture_drag_options_copy(
+  const MaplibreNativeFfiGestureDragOptions* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_pinch_options_to_native(
+  const MaplibreNativeFfiGesturePinchOptions* self,
+  mln_gesture_pinch_options* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGesturePinchOptions*
+maplibre_native_ffi_gesture_pinch_options_copy(
+  const MaplibreNativeFfiGesturePinchOptions* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_tap_drag_options_to_native(
+  const MaplibreNativeFfiGestureTapDragOptions* self,
+  mln_gesture_tap_drag_options* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureTapDragOptions*
+maplibre_native_ffi_gesture_tap_drag_options_copy(
+  const MaplibreNativeFfiGestureTapDragOptions* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_tap_zoom_options_to_native(
+  const MaplibreNativeFfiGestureTapZoomOptions* self,
+  mln_gesture_tap_zoom_options* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureTapZoomOptions*
+maplibre_native_ffi_gesture_tap_zoom_options_copy(
+  const MaplibreNativeFfiGestureTapZoomOptions* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_box_zoom_options_to_native(
+  const MaplibreNativeFfiGestureBoxZoomOptions* self,
+  mln_gesture_box_zoom_options* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureBoxZoomOptions*
+maplibre_native_ffi_gesture_box_zoom_options_copy(
+  const MaplibreNativeFfiGestureBoxZoomOptions* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_delta_options_to_native(
+  const MaplibreNativeFfiGestureDeltaOptions* self,
+  mln_gesture_delta_options* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureDeltaOptions*
+maplibre_native_ffi_gesture_delta_options_copy(
+  const MaplibreNativeFfiGestureDeltaOptions* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_behavior_options_to_native(
+  const MaplibreNativeFfiGestureBehaviorOptions* self,
+  mln_gesture_behavior_options* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureBehaviorOptions*
+maplibre_native_ffi_gesture_behavior_options_copy(
+  const MaplibreNativeFfiGestureBehaviorOptions* self
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_gesture_delta_to_native(
   const MaplibreNativeFfiGestureDelta* self, mln_gesture_delta* out,
@@ -492,13 +567,13 @@ G_GNUC_INTERNAL void maplibre_native_ffi_gesture_input_to_native(
   const MaplibreNativeFfiGestureInput* self, mln_gesture_input* out,
   MaplibreNativeFfiCall* call
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_gesture_pan_options_to_native(
-  const MaplibreNativeFfiGesturePanOptions* self, mln_gesture_pan_options* out,
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_metrics_to_native(
+  const MaplibreNativeFfiGestureMetrics* self, mln_gesture_metrics* out,
   MaplibreNativeFfiCall* call
 );
-G_GNUC_INTERNAL MaplibreNativeFfiGesturePanOptions*
-maplibre_native_ffi_gesture_pan_options_copy(
-  const MaplibreNativeFfiGesturePanOptions* self
+G_GNUC_INTERNAL MaplibreNativeFfiGestureMetrics*
+maplibre_native_ffi_gesture_metrics_copy(
+  const MaplibreNativeFfiGestureMetrics* self
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_gesture_options_to_native(
   const MaplibreNativeFfiGestureOptions* self, mln_gesture_options* out,
@@ -909,6 +984,22 @@ G_GNUC_INTERNAL void maplibre_native_ffi_web_canvas_target_to_native(
 G_GNUC_INTERNAL MaplibreNativeFfiWebCanvasTarget*
 maplibre_native_ffi_web_canvas_target_copy(
   const MaplibreNativeFfiWebCanvasTarget* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_web_gl_borrowed_texture_to_native(
+  const MaplibreNativeFfiWebGlBorrowedTexture* self,
+  mln_web_gl_borrowed_texture* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL gpointer maplibre_native_ffi_web_gl_borrowed_texture_copy_func(
+  gconstpointer self, gpointer data
+);
+G_GNUC_INTERNAL void
+maplibre_native_ffi_web_gl_borrowed_textures_target_to_native(
+  const MaplibreNativeFfiWebGlBorrowedTexturesTarget* self,
+  mln_web_gl_borrowed_textures_target* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiWebGlBorrowedTexturesTarget*
+maplibre_native_ffi_web_gl_borrowed_textures_target_copy(
+  const MaplibreNativeFfiWebGlBorrowedTexturesTarget* self
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_render_target_to_native(
   const MaplibreNativeFfiRenderTarget* self, mln_render_target* out,

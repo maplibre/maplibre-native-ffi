@@ -80,7 +80,8 @@ namespace Example {
 					id: 0,
 					kind: kind,
 					position: position (event),
-					modes: pressed == Gdk.BUTTON_SECONDARY ? GestureMode.ROTATE : (GestureMode) 0,
+					drag_action: pressed == Gdk.BUTTON_SECONDARY
+						? GestureDragAction.ROTATE : GestureDragAction.PAN,
 				}));
 			case Gdk.EventType.MOTION_NOTIFY:
 				return handle (new GestureInput.pointer_move ({ id: 0, position: position (event) }));
@@ -97,6 +98,9 @@ namespace Example {
 					id: touch_id (event.get_event_sequence ()),
 					kind: PointerKind.TOUCH,
 					position: position (event),
+					drag_action: GestureDragAction.PAN,
+					// Touches pinch, and a held second tap zooms.
+					flags: GesturePointerFlag.ALLOW_PINCH | GesturePointerFlag.ALLOW_TAP_DRAG,
 				}));
 			case Gdk.EventType.TOUCH_UPDATE:
 				return touches.contains (event.get_event_sequence ())
@@ -144,7 +148,7 @@ namespace Example {
 			if (dx == 0 && dy == 0) {
 				return false;
 			}
-			GestureDelta delta = { position: position (event) };
+			GestureDelta delta = { has_anchor: true, anchor: position (event) };
 			if (event.get_unit () == Gdk.ScrollUnit.WHEEL) {
 				delta.discrete = true;
 				delta.zoom = -dy / 3;
@@ -163,7 +167,7 @@ namespace Example {
 				pinch_scale = 1;
 				return true;
 			case Gdk.TouchpadGesturePhase.UPDATE:
-				GestureDelta delta = { position: position (event) };
+				GestureDelta delta = { has_anchor: true, anchor: position (event) };
 				delta.zoom = Math.log2 (event.get_pinch_scale () / pinch_scale);
 				delta.bearing = -event.get_pinch_angle_delta () * 180 / Math.PI;
 				pinch_scale = event.get_pinch_scale ();
@@ -177,7 +181,8 @@ namespace Example {
 		}
 
 		private bool on_key (uint keyval, uint keycode, Gdk.ModifierType state) {
-			GestureDelta delta = { position: center (), discrete: true };
+			GestureDelta delta = {};
+			delta.discrete = true;
 			switch (keyval) {
 			case Gdk.Key.Left:
 				delta.pan = { x: 100, y: 0 };
@@ -319,10 +324,6 @@ namespace Example {
 				widget, { (float) (x - offset_x), (float) (y - offset_y) }, out point
 			);
 			return { x: point.x, y: point.y };
-		}
-
-		private ScreenPoint center () {
-			return { x: widget.get_width () / 2.0, y: widget.get_height () / 2.0 };
 		}
 	}
 }

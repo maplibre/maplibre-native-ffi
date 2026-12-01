@@ -312,6 +312,7 @@ MLN_API mln_status mln_gpu_device_wrap_d3d12(
  * surfaces. A device that the library creates is a share group of its own.
  *
  * WebGL has no share groups: a WebGL device is your context. Its sessions
+ * render into a borrowed ring of your `WebGLTexture`s in that context, or
  * present to a web canvas target whose canvas is the context's own, and take
  * turns in the context. The library resets the context's state that it tracks
  * at the start of each frame, and leaves it undefined after.

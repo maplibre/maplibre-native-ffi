@@ -556,6 +556,14 @@ internal unsafe struct mln_geo_json_source_options
     public byte cluster;
 }
 
+internal unsafe struct mln_gesture_axes
+{
+    public mln_gesture_pan_options pan;
+    public mln_gesture_axis_options zoom;
+    public mln_gesture_axis_options bearing;
+    public mln_gesture_axis_options pitch;
+}
+
 internal unsafe struct mln_gesture_axis_options
 {
     public mln_gesture_axis_option_field fields;
@@ -568,9 +576,28 @@ internal unsafe struct mln_gesture_axis_options
     public nuint notch_count;
 }
 
+internal unsafe struct mln_gesture_behavior_options
+{
+    public mln_gesture_drag_options drag;
+    public mln_gesture_pinch_options pinch;
+    public mln_gesture_tap_drag_options tap_drag;
+    public mln_gesture_tap_zoom_options double_tap;
+    public mln_gesture_tap_zoom_options two_finger_tap;
+    public mln_gesture_box_zoom_options box_zoom;
+    public mln_gesture_delta_options deltas;
+}
+
+internal unsafe struct mln_gesture_box_zoom_options
+{
+    public mln_gesture_box_zoom_option_field fields;
+    public byte enabled;
+    public double duration_ms;
+}
+
 internal unsafe struct mln_gesture_delta
 {
-    public mln_screen_point position;
+    public byte has_anchor;
+    public mln_screen_point anchor;
     public byte discrete;
     public mln_screen_point pan;
     public double zoom;
@@ -582,6 +609,23 @@ internal unsafe struct mln_gesture_delta_end
 {
     public byte has_fling;
     public mln_gesture_fling fling;
+}
+
+internal unsafe struct mln_gesture_delta_options
+{
+    public mln_gesture_delta_option_field fields;
+    public double step_duration_ms;
+    public double max_step_zoom;
+    public double idle_ms;
+}
+
+internal unsafe struct mln_gesture_drag_options
+{
+    public mln_gesture_drag_option_field fields;
+    public byte pan;
+    public double rotate_bearing_per_px;
+    public double rotate_pitch_per_px;
+    public mln_gesture_anchor rotate_anchor;
 }
 
 internal unsafe struct mln_gesture_event
@@ -607,11 +651,15 @@ internal unsafe struct mln_gesture_event_data
 
     [FieldOffset(0)]
     public mln_gesture_tap long_press;
+
+    [FieldOffset(0)]
+    public mln_gesture_tap single_tap;
 }
 
 internal unsafe struct mln_gesture_fling
 {
-    public mln_screen_point position;
+    public byte has_anchor;
+    public mln_screen_point anchor;
     public mln_screen_point pan;
     public double zoom;
     public double bearing;
@@ -650,6 +698,19 @@ internal unsafe struct mln_gesture_input_data
     public mln_gesture_delta_end delta_end;
 }
 
+internal unsafe struct mln_gesture_metrics
+{
+    public mln_gesture_metric_field fields;
+    public double touch_slop;
+    public double pointer_slop;
+    public double double_tap_slop;
+    public double double_tap_interval_ms;
+    public double long_press_ms;
+    public double pinch_zoom_threshold;
+    public double pinch_rotate_threshold;
+    public double pinch_pitch_slop;
+}
+
 internal unsafe struct mln_gesture_notch
 {
     public double spacing;
@@ -667,15 +728,9 @@ internal unsafe struct mln_gesture_notch_event
 internal unsafe struct mln_gesture_options
 {
     public uint size;
-    public mln_gesture_option_field fields;
-    public double double_tap_zoom;
-    public double two_finger_tap_zoom;
-    public mln_gesture_pan_options pan;
-    public mln_gesture_axis_options zoom;
-    public mln_gesture_axis_options bearing;
-    public mln_gesture_axis_options pitch;
-    public double tap_drag_zoom;
-    public mln_gesture_tap_drag_anchor tap_drag_anchor;
+    public mln_gesture_axes axes;
+    public mln_gesture_behavior_options gestures;
+    public mln_gesture_metrics metrics;
 }
 
 internal unsafe struct mln_gesture_pan_options
@@ -684,6 +739,19 @@ internal unsafe struct mln_gesture_pan_options
     public byte enabled;
     public byte glides;
     public mln_momentum_decay momentum;
+}
+
+internal unsafe struct mln_gesture_pinch_options
+{
+    public mln_gesture_pinch_option_field fields;
+    public byte pan;
+    public byte zoom;
+    public byte rotate;
+    public byte pitch;
+    public byte rotate_during_zoom;
+    public mln_gesture_anchor zoom_anchor;
+    public mln_gesture_anchor rotate_anchor;
+    public double pitch_per_px;
 }
 
 internal unsafe struct mln_gesture_pointer
@@ -697,7 +765,8 @@ internal unsafe struct mln_gesture_pointer_down
     public uint id;
     public mln_pointer_kind kind;
     public mln_screen_point position;
-    public uint modes;
+    public mln_gesture_drag_action drag_action;
+    public uint flags;
 }
 
 internal unsafe struct mln_gesture_result
@@ -722,6 +791,22 @@ internal unsafe struct mln_gesture_tap
 {
     public uint id;
     public mln_screen_point position;
+}
+
+internal unsafe struct mln_gesture_tap_drag_options
+{
+    public mln_gesture_tap_drag_option_field fields;
+    public byte enabled;
+    public double zoom_per_px;
+    public mln_gesture_anchor anchor;
+}
+
+internal unsafe struct mln_gesture_tap_zoom_options
+{
+    public mln_gesture_tap_zoom_option_field fields;
+    public byte enabled;
+    public double zoom_levels;
+    public mln_gesture_anchor anchor;
 }
 
 internal unsafe struct mln_gpu_device_capabilities
@@ -1397,6 +1482,9 @@ internal unsafe struct mln_render_target_data
 
     [FieldOffset(0)]
     public mln_d3d12_composition_target d3d12_composition;
+
+    [FieldOffset(0)]
+    public mln_web_gl_borrowed_textures_target web_gl_borrowed_textures;
 }
 
 internal unsafe struct mln_rendered_feature
@@ -1825,6 +1913,7 @@ internal unsafe struct mln_style_transition_options
     public double duration_ms;
     public double delay_ms;
     public byte enable_placement_transitions;
+    public mln_unit_bezier easing;
 }
 
 internal unsafe struct mln_texture_image_info
@@ -1984,9 +2073,37 @@ internal unsafe struct mln_web_canvas_target
     public mln_buffer_view format;
 }
 
+internal unsafe struct mln_web_gl_borrowed_texture
+{
+    public uint texture;
+}
+
+internal unsafe struct mln_web_gl_borrowed_textures_target
+{
+    public mln_logical_size logical_size;
+    public uint physical_width;
+    public uint physical_height;
+    public mln_web_gl_borrowed_texture* textures;
+    public nuint texture_count;
+    public mln_web_gl_borrowed_texture* depth_textures;
+    public nuint depth_texture_count;
+}
+
 internal unsafe struct mln_web_gl_context_descriptor
 {
     public uint context;
+}
+
+internal unsafe struct mln_web_gl_texture_frame
+{
+    public uint size;
+    public uint width;
+    public uint height;
+    public double scale_factor;
+    public uint slot;
+    public uint texture;
+    public uint target;
+    public uint depth_texture;
 }
 
 internal unsafe struct mln_web_gpu_borrowed_texture
@@ -2243,6 +2360,12 @@ internal enum mln_geo_json_source_option_field : uint
     MLN_GEO_JSON_SOURCE_OPTION_CLUSTER = 256,
 }
 
+internal enum mln_gesture_anchor : uint
+{
+    MLN_GESTURE_ANCHOR_FOCAL_POINT = 0,
+    MLN_GESTURE_ANCHOR_CAMERA_CENTER = 1,
+}
+
 internal enum mln_gesture_axis : uint
 {
     MLN_GESTURE_AXIS_ZOOM = 0,
@@ -2260,6 +2383,35 @@ internal enum mln_gesture_axis_option_field : uint
     MLN_GESTURE_AXIS_OPTION_NOTCHES = 32,
 }
 
+internal enum mln_gesture_box_zoom_option_field : uint
+{
+    MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED = 1,
+    MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS = 2,
+}
+
+internal enum mln_gesture_delta_option_field : uint
+{
+    MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS = 1,
+    MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM = 2,
+    MLN_GESTURE_DELTA_OPTION_IDLE_MS = 4,
+}
+
+internal enum mln_gesture_drag_action : uint
+{
+    MLN_GESTURE_DRAG_PAN = 0,
+    MLN_GESTURE_DRAG_NONE = 1,
+    MLN_GESTURE_DRAG_ROTATE = 2,
+    MLN_GESTURE_DRAG_BOX_ZOOM = 3,
+}
+
+internal enum mln_gesture_drag_option_field : uint
+{
+    MLN_GESTURE_DRAG_OPTION_PAN = 1,
+    MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX = 2,
+    MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX = 4,
+    MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR = 8,
+}
+
 internal enum mln_gesture_event_type : uint
 {
     MLN_GESTURE_EVENT_TAP = 1,
@@ -2267,6 +2419,7 @@ internal enum mln_gesture_event_type : uint
     MLN_GESTURE_EVENT_TWO_FINGER_TAP = 3,
     MLN_GESTURE_EVENT_NOTCH = 4,
     MLN_GESTURE_EVENT_LONG_PRESS = 5,
+    MLN_GESTURE_EVENT_SINGLE_TAP = 6,
 }
 
 internal enum mln_gesture_input_type : uint
@@ -2279,6 +2432,18 @@ internal enum mln_gesture_input_type : uint
     MLN_GESTURE_INPUT_DELTA = 6,
     MLN_GESTURE_INPUT_DELTA_END = 7,
     MLN_GESTURE_INPUT_DELTA_CANCEL = 8,
+}
+
+internal enum mln_gesture_metric_field : uint
+{
+    MLN_GESTURE_METRIC_TOUCH_SLOP = 1,
+    MLN_GESTURE_METRIC_POINTER_SLOP = 2,
+    MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP = 4,
+    MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS = 8,
+    MLN_GESTURE_METRIC_LONG_PRESS_MS = 16,
+    MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD = 32,
+    MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD = 64,
+    MLN_GESTURE_METRIC_PINCH_PITCH_SLOP = 128,
 }
 
 internal enum mln_gesture_mode : uint
@@ -2295,14 +2460,6 @@ internal enum mln_gesture_next_tick : uint
     MLN_GESTURE_NEXT_TICK_AT = 2,
 }
 
-internal enum mln_gesture_option_field : uint
-{
-    MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM = 1,
-    MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM = 2,
-    MLN_GESTURE_OPTION_TAP_DRAG_ZOOM = 4,
-    MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR = 8,
-}
-
 internal enum mln_gesture_pan_option_field : uint
 {
     MLN_GESTURE_PAN_OPTION_ENABLED = 1,
@@ -2310,10 +2467,37 @@ internal enum mln_gesture_pan_option_field : uint
     MLN_GESTURE_PAN_OPTION_MOMENTUM = 4,
 }
 
-internal enum mln_gesture_tap_drag_anchor : uint
+internal enum mln_gesture_pinch_option_field : uint
 {
-    MLN_GESTURE_TAP_DRAG_ANCHOR_CENTER = 0,
-    MLN_GESTURE_TAP_DRAG_ANCHOR_PRESS = 1,
+    MLN_GESTURE_PINCH_OPTION_PAN = 1,
+    MLN_GESTURE_PINCH_OPTION_ZOOM = 2,
+    MLN_GESTURE_PINCH_OPTION_ROTATE = 4,
+    MLN_GESTURE_PINCH_OPTION_PITCH = 8,
+    MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM = 16,
+    MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR = 32,
+    MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR = 64,
+    MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX = 128,
+}
+
+internal enum mln_gesture_pointer_flag : uint
+{
+    MLN_GESTURE_POINTER_ALLOW_PINCH = 1,
+    MLN_GESTURE_POINTER_ALLOW_TAP_DRAG = 2,
+    MLN_GESTURE_POINTER_ZOOM_OUT = 4,
+}
+
+internal enum mln_gesture_tap_drag_option_field : uint
+{
+    MLN_GESTURE_TAP_DRAG_OPTION_ENABLED = 1,
+    MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX = 2,
+    MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR = 4,
+}
+
+internal enum mln_gesture_tap_zoom_option_field : uint
+{
+    MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED = 1,
+    MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS = 2,
+    MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR = 4,
 }
 
 internal enum mln_gpu_device_option_field : uint
@@ -2631,6 +2815,7 @@ internal enum mln_render_target_kind : uint
     MLN_RENDER_TARGET_KIND_WEB_CANVAS = 17,
     MLN_RENDER_TARGET_KIND_D3D12_BORROWED_TEXTURES = 18,
     MLN_RENDER_TARGET_KIND_D3D12_COMPOSITION = 19,
+    MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES = 20,
 }
 
 internal enum mln_render_target_kind_flag : uint
@@ -2652,6 +2837,7 @@ internal enum mln_render_target_kind_flag : uint
     MLN_RENDER_TARGET_KIND_FLAG_WEB_CANVAS = 65536,
     MLN_RENDER_TARGET_KIND_FLAG_D3D12_BORROWED_TEXTURES = 131072,
     MLN_RENDER_TARGET_KIND_FLAG_D3D12_COMPOSITION = 262144,
+    MLN_RENDER_TARGET_KIND_FLAG_WEB_GL_BORROWED_TEXTURES = 524288,
 }
 
 internal enum mln_rendered_feature_query_option_field : uint
@@ -2952,6 +3138,7 @@ internal enum mln_style_transition_option_field : uint
     MLN_STYLE_TRANSITION_OPTION_DURATION = 1,
     MLN_STYLE_TRANSITION_OPTION_DELAY = 2,
     MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 4,
+    MLN_STYLE_TRANSITION_OPTION_EASING = 8,
 }
 
 internal enum mln_style_vector_tile_encoding : uint

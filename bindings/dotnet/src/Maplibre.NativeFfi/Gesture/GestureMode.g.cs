@@ -2,10 +2,10 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// What a one-pointer drag or a double tap does instead of its default, from
-/// the pointer's held buttons or from held keys. A drag reads its modes when it
-/// starts and keeps them until it ends, and a double tap when it lifts;
-/// rotating wins over a box zoom.
+/// What held keys select for <c>GestureDragAction.Pan</c> drags and double taps
+/// (<c>GestureInput.Modes</c>). A drag reads the modes when it crosses slop and
+/// keeps them until it ends, and a double tap when it lifts; rotating wins over
+/// a box zoom.
 /// </summary>
 /// <remarks>
 /// See <c>mln_gesture_mode</c> in the <see

@@ -474,6 +474,9 @@ Pointer<raw.mln_unit_bezier> _writeUnitBezier(
   return result;
 }
 
+UnitBezier _readUnitBezier(raw.mln_unit_bezier source) =>
+    UnitBezier(x1: source.x1, y1: source.y1, x2: source.x2, y2: source.y2);
+
 Pointer<raw.mln_momentum_decay> _writeMomentumDecay(
   MomentumDecay value,
   Allocator arena, {
@@ -624,6 +627,228 @@ Pointer<raw.mln_gesture_axis_options> _writeGestureAxisOptions(
   return result;
 }
 
+Pointer<raw.mln_gesture_axes> _writeGestureAxes(
+  GestureAxes value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_axes>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_axes>();
+  result.ref.pan = _writeGesturePanOptions(value.pan, arena).ref;
+  result.ref.zoom = _writeGestureAxisOptions(value.zoom, arena).ref;
+  result.ref.bearing = _writeGestureAxisOptions(value.bearing, arena).ref;
+  result.ref.pitch = _writeGestureAxisOptions(value.pitch, arena).ref;
+  return result;
+}
+
+Pointer<raw.mln_gesture_drag_options> _writeGestureDragOptions(
+  GestureDragOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_drag_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_drag_options>();
+  if (value.pan != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DRAG_OPTION_PAN;
+    result.ref.pan = value.pan!;
+  }
+  if (value.rotateBearingPerPx != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX;
+    result.ref.rotate_bearing_per_px = value.rotateBearingPerPx!;
+  }
+  if (value.rotatePitchPerPx != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX;
+    result.ref.rotate_pitch_per_px = value.rotatePitchPerPx!;
+  }
+  if (value.rotateAnchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR;
+    result.ref.rotate_anchor = value.rotateAnchor!.rawValue;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_pinch_options> _writeGesturePinchOptions(
+  GesturePinchOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_pinch_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_pinch_options>();
+  if (value.pan != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_PAN;
+    result.ref.pan = value.pan!;
+  }
+  if (value.zoom != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_ZOOM;
+    result.ref.zoom = value.zoom!;
+  }
+  if (value.rotate != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_ROTATE;
+    result.ref.rotate = value.rotate!;
+  }
+  if (value.pitch != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_PITCH;
+    result.ref.pitch = value.pitch!;
+  }
+  if (value.rotateDuringZoom != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM;
+    result.ref.rotate_during_zoom = value.rotateDuringZoom!;
+  }
+  if (value.zoomAnchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR;
+    result.ref.zoom_anchor = value.zoomAnchor!.rawValue;
+  }
+  if (value.rotateAnchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR;
+    result.ref.rotate_anchor = value.rotateAnchor!.rawValue;
+  }
+  if (value.pitchPerPx != null) {
+    result.ref.fields |= raw.MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX;
+    result.ref.pitch_per_px = value.pitchPerPx!;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_tap_drag_options> _writeGestureTapDragOptions(
+  GestureTapDragOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_tap_drag_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_tap_drag_options>();
+  if (value.enabled != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_DRAG_OPTION_ENABLED;
+    result.ref.enabled = value.enabled!;
+  }
+  if (value.zoomPerPx != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX;
+    result.ref.zoom_per_px = value.zoomPerPx!;
+  }
+  if (value.anchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR;
+    result.ref.anchor = value.anchor!.rawValue;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_tap_zoom_options> _writeGestureTapZoomOptions(
+  GestureTapZoomOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_tap_zoom_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_tap_zoom_options>();
+  if (value.enabled != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED;
+    result.ref.enabled = value.enabled!;
+  }
+  if (value.zoomLevels != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS;
+    result.ref.zoom_levels = value.zoomLevels!;
+  }
+  if (value.anchor != null) {
+    result.ref.fields |= raw.MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR;
+    result.ref.anchor = value.anchor!.rawValue;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_box_zoom_options> _writeGestureBoxZoomOptions(
+  GestureBoxZoomOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_box_zoom_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_box_zoom_options>();
+  if (value.enabled != null) {
+    result.ref.fields |= raw.MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED;
+    result.ref.enabled = value.enabled!;
+  }
+  if (value.durationMs != null) {
+    result.ref.fields |= raw.MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS;
+    result.ref.duration_ms = value.durationMs!;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_delta_options> _writeGestureDeltaOptions(
+  GestureDeltaOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_delta_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_delta_options>();
+  if (value.stepDurationMs != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS;
+    result.ref.step_duration_ms = value.stepDurationMs!;
+  }
+  if (value.maxStepZoom != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM;
+    result.ref.max_step_zoom = value.maxStepZoom!;
+  }
+  if (value.idleMs != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DELTA_OPTION_IDLE_MS;
+    result.ref.idle_ms = value.idleMs!;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gesture_behavior_options> _writeGestureBehaviorOptions(
+  GestureBehaviorOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_behavior_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_behavior_options>();
+  result.ref.drag = _writeGestureDragOptions(value.drag, arena).ref;
+  result.ref.pinch = _writeGesturePinchOptions(value.pinch, arena).ref;
+  result.ref.tap_drag = _writeGestureTapDragOptions(value.tapDrag, arena).ref;
+  result.ref.double_tap = _writeGestureTapZoomOptions(
+    value.doubleTap,
+    arena,
+  ).ref;
+  result.ref.two_finger_tap = _writeGestureTapZoomOptions(
+    value.twoFingerTap,
+    arena,
+  ).ref;
+  result.ref.box_zoom = _writeGestureBoxZoomOptions(value.boxZoom, arena).ref;
+  result.ref.deltas = _writeGestureDeltaOptions(value.deltas, arena).ref;
+  return result;
+}
+
+Pointer<raw.mln_gesture_metrics> _writeGestureMetrics(
+  GestureMetrics value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_metrics>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_metrics>();
+  if (value.touchSlop != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_TOUCH_SLOP;
+    result.ref.touch_slop = value.touchSlop!;
+  }
+  if (value.pointerSlop != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_POINTER_SLOP;
+    result.ref.pointer_slop = value.pointerSlop!;
+  }
+  if (value.doubleTapSlop != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP;
+    result.ref.double_tap_slop = value.doubleTapSlop!;
+  }
+  if (value.doubleTapIntervalMs != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS;
+    result.ref.double_tap_interval_ms = value.doubleTapIntervalMs!;
+  }
+  if (value.longPressMs != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_LONG_PRESS_MS;
+    result.ref.long_press_ms = value.longPressMs!;
+  }
+  if (value.pinchZoomThreshold != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD;
+    result.ref.pinch_zoom_threshold = value.pinchZoomThreshold!;
+  }
+  if (value.pinchRotateThreshold != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD;
+    result.ref.pinch_rotate_threshold = value.pinchRotateThreshold!;
+  }
+  if (value.pinchPitchSlop != null) {
+    result.ref.fields |= raw.MLN_GESTURE_METRIC_PINCH_PITCH_SLOP;
+    result.ref.pinch_pitch_slop = value.pinchPitchSlop!;
+  }
+  return result;
+}
+
 Pointer<raw.mln_gesture_options> _writeGestureOptions(
   GestureOptions value,
   Allocator arena, {
@@ -631,26 +856,9 @@ Pointer<raw.mln_gesture_options> _writeGestureOptions(
 }) {
   final result = into ?? arena<raw.mln_gesture_options>();
   result.ref.size = sizeOf<raw.mln_gesture_options>();
-  if (value.doubleTapZoom != null) {
-    result.ref.fields |= raw.MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM;
-    result.ref.double_tap_zoom = value.doubleTapZoom!;
-  }
-  if (value.twoFingerTapZoom != null) {
-    result.ref.fields |= raw.MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM;
-    result.ref.two_finger_tap_zoom = value.twoFingerTapZoom!;
-  }
-  result.ref.pan = _writeGesturePanOptions(value.pan, arena).ref;
-  result.ref.zoom = _writeGestureAxisOptions(value.zoom, arena).ref;
-  result.ref.bearing = _writeGestureAxisOptions(value.bearing, arena).ref;
-  result.ref.pitch = _writeGestureAxisOptions(value.pitch, arena).ref;
-  if (value.tapDragZoom != null) {
-    result.ref.fields |= raw.MLN_GESTURE_OPTION_TAP_DRAG_ZOOM;
-    result.ref.tap_drag_zoom = value.tapDragZoom!;
-  }
-  if (value.tapDragAnchor != null) {
-    result.ref.fields |= raw.MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR;
-    result.ref.tap_drag_anchor = value.tapDragAnchor!.rawValue;
-  }
+  result.ref.axes = _writeGestureAxes(value.axes, arena).ref;
+  result.ref.gestures = _writeGestureBehaviorOptions(value.gestures, arena).ref;
+  result.ref.metrics = _writeGestureMetrics(value.metrics, arena).ref;
   return result;
 }
 
@@ -663,7 +871,8 @@ Pointer<raw.mln_gesture_pointer_down> _writeGesturePointerDown(
   result.ref.id = _nativeInteger(value.id, 0, 4294967295);
   result.ref.kind = value.kind.rawValue;
   result.ref.position = _writeScreenPoint(value.position, arena).ref;
-  result.ref.modes = value.modes.rawValue;
+  result.ref.drag_action = value.dragAction.rawValue;
+  result.ref.flags = value.flags.rawValue;
   return result;
 }
 
@@ -684,7 +893,8 @@ Pointer<raw.mln_gesture_delta> _writeGestureDelta(
   Pointer<raw.mln_gesture_delta>? into,
 }) {
   final result = into ?? arena<raw.mln_gesture_delta>();
-  result.ref.position = _writeScreenPoint(value.position, arena).ref;
+  result.ref.has_anchor = value.hasAnchor;
+  result.ref.anchor = _writeScreenPoint(value.anchor, arena).ref;
   result.ref.discrete = value.discrete;
   result.ref.pan = _writeScreenPoint(value.pan, arena).ref;
   result.ref.zoom = value.zoom;
@@ -699,7 +909,8 @@ Pointer<raw.mln_gesture_fling> _writeGestureFling(
   Pointer<raw.mln_gesture_fling>? into,
 }) {
   final result = into ?? arena<raw.mln_gesture_fling>();
-  result.ref.position = _writeScreenPoint(value.position, arena).ref;
+  result.ref.has_anchor = value.hasAnchor;
+  result.ref.anchor = _writeScreenPoint(value.anchor, arena).ref;
   result.ref.pan = _writeScreenPoint(value.pan, arena).ref;
   result.ref.zoom = value.zoom;
   result.ref.bearing = value.bearing;
@@ -797,6 +1008,7 @@ GestureEvent _readGestureEvent(
   3 => GestureEvent.twoFingerTap(_readGestureTap(source.data.two_finger_tap)),
   4 => GestureEvent.notch(_readGestureNotchEvent(source.data.notch)),
   5 => GestureEvent.longPress(_readGestureTap(source.data.long_press)),
+  6 => GestureEvent.singleTap(_readGestureTap(source.data.single_tap)),
   final tag => GestureEventUnknown(
     tag,
     rawRecord?.call() ??
@@ -1975,6 +2187,59 @@ Pointer<raw.mln_d3d12_composition_target> _writeD3d12CompositionTarget(
   return result;
 }
 
+Pointer<raw.mln_web_gl_borrowed_texture> _writeWebGlBorrowedTexture(
+  WebGlBorrowedTexture value,
+  Allocator arena, {
+  Pointer<raw.mln_web_gl_borrowed_texture>? into,
+}) {
+  final result = into ?? arena<raw.mln_web_gl_borrowed_texture>();
+  result.ref.texture = _nativeInteger(value.texture, 0, 4294967295);
+  return result;
+}
+
+Pointer<raw.mln_web_gl_borrowed_textures_target>
+_writeWebGlBorrowedTexturesTarget(
+  WebGlBorrowedTexturesTarget value,
+  Allocator arena, {
+  Pointer<raw.mln_web_gl_borrowed_textures_target>? into,
+}) {
+  final result = into ?? arena<raw.mln_web_gl_borrowed_textures_target>();
+  result.ref.logical_size = _writeLogicalSize(value.logicalSize, arena).ref;
+  result.ref.physical_width = _nativeInteger(
+    value.physicalWidth,
+    0,
+    4294967295,
+  );
+  result.ref.physical_height = _nativeInteger(
+    value.physicalHeight,
+    0,
+    4294967295,
+  );
+  result.ref.textures = arena<raw.mln_web_gl_borrowed_texture>(
+    value.textures.isEmpty ? 1 : value.textures.length,
+  );
+  result.ref.texture_count = value.textures.length;
+  for (var index = 0; index < value.textures.length; index++) {
+    _writeWebGlBorrowedTexture(
+      value.textures[index],
+      arena,
+      into: result.ref.textures + index,
+    );
+  }
+  result.ref.depth_textures = arena<raw.mln_web_gl_borrowed_texture>(
+    value.depthTextures.isEmpty ? 1 : value.depthTextures.length,
+  );
+  result.ref.depth_texture_count = value.depthTextures.length;
+  for (var index = 0; index < value.depthTextures.length; index++) {
+    _writeWebGlBorrowedTexture(
+      value.depthTextures[index],
+      arena,
+      into: result.ref.depth_textures + index,
+    );
+  }
+  return result;
+}
+
 Pointer<raw.mln_render_target> _writeRenderTarget(
   RenderTarget value,
   Allocator arena, {
@@ -2072,6 +2337,10 @@ Pointer<raw.mln_render_target> _writeRenderTarget(
         value.value,
         arena,
       ).ref;
+    case RenderTargetWebGlBorrowedTextures():
+      result.ref.kind = 20;
+      result.ref.data.web_gl_borrowed_textures =
+          _writeWebGlBorrowedTexturesTarget(value.value, arena).ref;
   }
   return result;
 }
@@ -2476,6 +2745,10 @@ Pointer<raw.mln_style_transition_options> _writeStyleTransitionOptions(
         raw.MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS;
     result.ref.enable_placement_transitions = value.enablePlacementTransitions!;
   }
+  if (value.easing != null) {
+    result.ref.fields |= raw.MLN_STYLE_TRANSITION_OPTION_EASING;
+    result.ref.easing = _writeUnitBezier(value.easing!, arena).ref;
+  }
   return result;
 }
 
@@ -2493,6 +2766,9 @@ StyleTransitionOptions _readStyleTransitionOptions(
               raw.MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS) !=
           0
       ? source.enable_placement_transitions
+      : null,
+  easing: (source.fields & raw.MLN_STYLE_TRANSITION_OPTION_EASING) != 0
+      ? _readUnitBezier(source.easing)
       : null,
 );
 
@@ -4915,6 +5191,7 @@ final class GpuDeviceHandle implements Finalizable {
   /// surfaces. A device that the library creates is a share group of its own.
   ///
   /// WebGL has no share groups: a WebGL device is your context. Its sessions
+  /// render into a borrowed ring of your `WebGLTexture`s in that context, or
   /// present to a web canvas target whose canvas is the context's own, and take
   /// turns in the context. The library resets the context's state that it
   /// tracks at the start of each frame, and leaves it undefined after.
@@ -5507,15 +5784,6 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
     (arena, completion) => raw.mln_map_set_style_layer_property(
       _handle.raw,
       nativeStringView(layerId, arena).value,
-      nativeStringView(propertyName, arena).value,
-      _nativeJsonView(value, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setStyleLightProperty(String propertyName, Object? value) => _discard(
-    (arena, completion) => raw.mln_map_set_style_light_property(
-      _handle.raw,
       nativeStringView(propertyName, arena).value,
       _nativeJsonView(value, arena),
       completion,
@@ -6395,7 +6663,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Reads a property of a layer in the map's style.
   ///
   /// The value can differ in form from the value that was set: a color set as
-  /// `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+  /// `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
   ///
   /// Completes with no value when the layer doesn't set the property.
   ///
@@ -6417,30 +6685,11 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         ),
       );
 
-  /// Reads a property of the light of the map's style.
-  ///
-  /// The value can differ in form from the value that was set: a color set as
-  /// `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
-  ///
-  /// Completes with no value when the light doesn't set the property.
-  ///
-  /// See `mln_map_get_style_light_property` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  Future<Object?> getStyleLightProperty(String propertyName) => _queryOptional(
-    _resultObjectOrNull,
-    (arena, completion) => raw.mln_map_get_style_light_property(
-      _handle.raw,
-      nativeStringView(propertyName, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
   /// Reads a \[root property\](https://maplibre.org/maplibre-style-spec/root/)
   /// of the map's style.
   ///
   /// The value can differ in form from the value that was set: a color set as
-  /// `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+  /// `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
   ///
   /// Completes with no value when neither the style nor the library sets the
   /// property. The library can give a property a value of its own, such as a
@@ -6691,8 +6940,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
   ///   `Status.ok`.
-  /// - `Status.unsupported` when the view's style projection draws a globe and
-  ///   the library can't project one.
   MapProjectionHandle projectionCreate({MapView? view}) =>
       withNativeArena((arena) {
         final outProjection = arena<Uint64>();
@@ -7347,28 +7594,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Sets a property of the light of the map's style.
-  ///
-  /// See `mln_map_set_style_light_property` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> setStyleLightProperty(
-    String propertyName,
-    Object? value,
-  ) => _command(
-    (arena, completion) => raw.mln_map_set_style_light_property(
-      _handle.raw,
-      nativeStringView(propertyName, arena).value,
-      _nativeJsonView(value, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
   /// Sets a \[root property\](https://maplibre.org/maplibre-style-spec/root/)
   /// of the map's style, such as `light`, `sky`, `projection`, or `terrain`,
   /// without reloading the style.
@@ -7730,10 +7955,8 @@ final class MapProjectionHandle implements Finalizable {
   /// When the map's style projection is a registered one, such as `identity`, a
   /// pixel can cover more meters in one direction than in another. The result
   /// is then the meters that a pixel covers from left to right on the screen,
-  /// at `latitude` on the longitude of the camera's center, as MapLibre GL JS's
-  /// \[geolocate
-  /// control\](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
-  /// measures them.
+  /// at `latitude` on the longitude of the camera's center, which a scale bar
+  /// or an accuracy circle there measures with.
   ///
   /// See `mln_map_projection_meters_per_pixel_at_latitude` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -9460,9 +9683,10 @@ final class StyleExpressionHandle implements Finalizable {
 
   /// Evaluates a style expression and writes its result as JSON.
   ///
-  /// A number in the result that isn't finite becomes null. A color is
+  /// A number in the result that isn't finite becomes null. An sRGB color is
   /// `["rgba", r, g, b, a]`, with red, green, and blue from 0 to 255 and alpha
-  /// from 0 to 1, each exact only to single precision. Formatted text is a
+  /// from 0 to 1, and a wide-gamut color is `["to-color", "color(display-p3
+  /// …)"]`, each exact only to single precision. Formatted text is a
   /// `["format", …]` expression, an image is `{"name": …, "available": …}`,
   /// padding is `[top, right, bottom, left]`, and a variable anchor offset is
   /// `[anchor, [x, y], …]`.

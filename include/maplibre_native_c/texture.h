@@ -131,6 +131,27 @@ typedef struct mln_open_gl_texture_frame {
   uint32_t depth_internal_format;
 } mln_open_gl_texture_frame;
 
+/**
+ * The WebGL2 texture of an acquired frame.
+ *
+ * The depth member is set when the frame has a depth texture: one of a
+ * borrowed ring's `depth_textures`. Otherwise it is 0.
+ */
+typedef struct mln_web_gl_texture_frame {
+  uint32_t size;
+  uint32_t width;
+  uint32_t height;
+  double scale_factor;
+  /** The texture's index in the descriptor's `textures`. */
+  uint32_t slot;
+  /** The `WebGLTexture`. */
+  mln_web_object texture MLN_BINDING("lifetime=owner");
+  /** The texture's target (`GL_TEXTURE_2D`). */
+  uint32_t target;
+  /** The `WebGLTexture` that holds the frame's depth and stencil. */
+  mln_web_object depth_texture MLN_BINDING("lifetime=owner");
+} mln_web_gl_texture_frame;
+
 /** The IOSurface of an exported ring's acquired frame. */
 typedef struct mln_io_surface_frame {
   uint32_t size;
@@ -397,6 +418,27 @@ MLN_BINDING("view_owner=frame")
 MLN_API mln_status mln_acquired_frame_get_open_gl_texture(
   mln_acquired_frame frame,
   mln_open_gl_texture_frame* out_frame MLN_BINDING("direction=out"),
+  mln_diagnostic* out_diagnostic
+) MLN_NOEXCEPT;
+
+/**
+ * Gets the WebGL2 texture of an acquired frame.
+ *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED when the frame isn't of a WebGL2 device.
+ * - MLN_STATUS_TARGET_LOST when the session failed, or you detached,
+ *   abandoned, or disposed it.
+ *
+ * Lifetimes:
+ * The handles in `out_frame` stay valid until you release or discard the
+ * frame, or the session is abandoned or disposed. Don't release the handles.
+ * A view from mln_acquired_frame_view_begin() keeps them valid until
+ * mln_acquired_frame_view_end().
+ */
+MLN_BINDING("view_owner=frame;platforms=web")
+MLN_API mln_status mln_acquired_frame_get_web_gl_texture(
+  mln_acquired_frame frame,
+  mln_web_gl_texture_frame* out_frame MLN_BINDING("direction=out"),
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 

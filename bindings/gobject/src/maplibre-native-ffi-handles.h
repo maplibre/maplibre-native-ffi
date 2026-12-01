@@ -562,6 +562,7 @@ MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap_metal(
  * surfaces. A device that the library creates is a share group of its own.
  *
  * WebGL has no share groups: a WebGL device is your context. Its sessions
+ * render into a borrowed ring of your `WebGLTexture`s in that context, or
  * present to a web canvas target whose canvas is the context's own, and take
  * turns in the context. The library resets the context's state that it tracks
  * at the start of each frame, and leaves it undefined after.
@@ -1747,7 +1748,7 @@ char* maplibre_native_ffi_map_get_style_layer_json_finish(
  * Reads a property of a layer in the map's style.
  *
  * The value can differ in form from the value that was set: a color set as
- * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+ * `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
  *
  * Completes with no value when the layer doesn't set the property.
  *
@@ -1777,39 +1778,6 @@ char* maplibre_native_ffi_map_get_style_layer_property_finish(
 );
 
 /**
- * maplibre_native_ffi_map_get_style_light_property_async:
- * @property_name: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reads a property of the light of the map's style.
- *
- * The value can differ in form from the value that was set: a color set as
- * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
- *
- * Completes with no value when the light doesn't set the property.
- *
- * See `mln_map_get_style_light_property` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_map_get_style_light_property_async(
-  MaplibreNativeFfiMap* self, const char* property_name,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_get_style_light_property_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_get_style_light_property_async` started.
- *
- * Returns: (transfer full) (nullable): the text
- */
-char* maplibre_native_ffi_map_get_style_light_property_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
  * maplibre_native_ffi_map_get_style_root_property_async:
  * @property_name: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
@@ -1819,7 +1787,7 @@ char* maplibre_native_ffi_map_get_style_light_property_finish(
  * the map's style.
  *
  * The value can differ in form from the value that was set: a color set as
- * `"#ff0000"` reads back as `["rgba", 255, 0, 0, 1]`.
+ * `"#ff0000"` reads back as `"rgba(255,0,0,1)"`.
  *
  * Completes with no value when neither the style nor the library sets the
  * property. The library can give a property a value of its own, such as a
@@ -2245,8 +2213,6 @@ maplibre_native_ffi_map_move_style_layer_finish(
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` until
  *   `maplibre_native_ffi_runtime_create_map()` completes with `0`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the view's style projection
- *   draws a globe and the library can't project one.
  *
  * Returns: (transfer full): the object
  */
@@ -3328,43 +3294,6 @@ maplibre_native_ffi_map_set_style_layer_property_finish(
 );
 
 /**
- * maplibre_native_ffi_map_set_style_light_property_async:
- * @property_name: the UTF-8 text
- * @value: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Sets a property of the light of the map's style.
- *
- * See `mln_map_set_style_light_property` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_style_light_property_async(
-  MaplibreNativeFfiMap* self, const char* property_name, const char* value,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_style_light_property_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_style_light_property_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_style_light_property_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
  * maplibre_native_ffi_map_set_style_root_property_async:
  * @property_name: the UTF-8 text
  * @value: the UTF-8 text
@@ -3833,10 +3762,8 @@ GPtrArray* maplibre_native_ffi_map_projection_lat_lngs_for_pixels_unwrapped(
  * When the map's style projection is a registered one, such as `identity`, a
  * pixel can cover more meters in one direction than in another. The result is
  * then the meters that a pixel covers from left to right on the screen, at
- * `latitude` on the longitude of the camera's center, as MapLibre GL JS's
- * \[geolocate
- * control\](https://github.com/maplibre/maplibre-gl-js/blob/8a0091c64a25265a5c3883aeedcea96687c00d52/src/ui/control/geolocate_control.ts#L585-L596)
- * measures them.
+ * `latitude` on the longitude of the camera's center, which a scale bar or an
+ * accuracy circle there measures with.
  *
  * See `mln_map_projection_meters_per_pixel_at_latitude` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -5988,8 +5915,9 @@ MaplibreNativeFfiStyleExpression* maplibre_native_ffi_style_expression_create(
  *
  * Evaluates a style expression and writes its result as JSON.
  *
- * A number in the result that isn't finite becomes null. A color is `["rgba",
- * r, g, b, a]`, with red, green, and blue from 0 to 255 and alpha from 0 to 1,
+ * A number in the result that isn't finite becomes null. An sRGB color is
+ * `["rgba", r, g, b, a]`, with red, green, and blue from 0 to 255 and alpha
+ * from 0 to 1, and a wide-gamut color is `["to-color", "color(display-p3 …)"]`,
  * each exact only to single precision. Formatted text is a `["format", …]`
  * expression, an image is `{"name": …, "available": …}`, padding is `[top,
  * right, bottom, left]`, and a variable anchor offset is `[anchor, [x, y], …]`.

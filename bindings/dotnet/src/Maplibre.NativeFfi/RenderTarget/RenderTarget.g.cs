@@ -56,4 +56,6 @@ public abstract record RenderTarget
     public sealed record D3d12BorrowedTextures(D3d12BorrowedTexturesTarget Value) : RenderTarget;
 
     public sealed record D3d12Composition(D3d12CompositionTarget Value) : RenderTarget;
+
+    public sealed record WebGlBorrowedTextures(WebGlBorrowedTexturesTarget Value) : RenderTarget;
 }

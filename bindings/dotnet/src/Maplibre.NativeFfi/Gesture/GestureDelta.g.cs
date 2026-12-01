@@ -6,9 +6,10 @@ namespace Maplibre.NativeFfi;
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
 /// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
 /// platform recognized, which the host converts into camera units. Zooms and
-/// turns hold <c>position</c> in place. A platform pinch that scales by
-/// <c>s</c> and turns its fingers <c>r</c> degrees clockwise is a zoom of
-/// log2(<c>s</c>) and a bearing of -<c>r</c> around its center.
+/// turns hold <c>anchor</c> in place when <c>has_anchor</c> is true, or the
+/// padded camera center when false. A platform pinch that scales by <c>s</c>
+/// and turns its fingers <c>r</c> degrees clockwise is a zoom of log2(<c>s</c>)
+/// and a bearing of -<c>r</c> around its center.
 /// </summary>
 /// <remarks>
 /// <para>A continuous delta, such as a trackpad scroll or a platform pinch,
@@ -22,6 +23,10 @@ namespace Maplibre.NativeFfi;
 /// <para>See <c>mln_gesture_delta</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html">C API reference</see>.</para>
 /// </remarks>
+/// <param name="HasAnchor">
+/// Whether <c>anchor</c> holds a screen point; false anchors at the padded
+/// camera center.
+/// </param>
 /// <param name="Pan">
 /// How far the map's content moves on the screen, in logical pixels.
 /// </param>
@@ -35,7 +40,8 @@ namespace Maplibre.NativeFfi;
 /// Degrees to tilt.
 /// </param>
 public readonly partial record struct GestureDelta(
-    ScreenPoint Position,
+    bool HasAnchor,
+    ScreenPoint Anchor,
     bool Discrete,
     ScreenPoint Pan,
     double Zoom,

@@ -818,7 +818,7 @@ private constructor(
    * Reads a property of a layer in the map's style.
    *
    * The value can differ in form from the value that was set: a color set as `"#ff0000"` reads back
-   * as `["rgba", 255, 0, 0, 1]`.
+   * as `"rgba(255,0,0,1)"`.
    *
    * Completes with no value when the layer doesn't set the property.
    *
@@ -850,34 +850,11 @@ private constructor(
     }
 
   /**
-   * Reads a property of the light of the map's style.
-   *
-   * The value can differ in form from the value that was set: a color set as `"#ff0000"` reads back
-   * as `["rgba", 255, 0, 0, 1]`.
-   *
-   * Completes with no value when the light doesn't set the property.
-   *
-   * See `mln_map_get_style_light_property` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  public fun getStyleLightProperty(propertyName: String): Completion<String?> =
-    nativeSubmit(
-      this,
-      binding,
-      { result ->
-        if (CompletionBridge.valueCount(result) == 0uL) null
-        else readViewString(CompletionBridge.value(result))
-      },
-    ) {
-      check(C.mln_map_get_style_light_property(handle, view(propertyName), completion, diagnostic))
-    }
-
-  /**
    * Reads a &#91;root property&#93;(https://maplibre.org/maplibre-style-spec/root/) of the map's
    * style.
    *
    * The value can differ in form from the value that was set: a color set as `"#ff0000"` reads back
-   * as `["rgba", 255, 0, 0, 1]`.
+   * as `"rgba(255,0,0,1)"`.
    *
    * Completes with no value when neither the style nor the library sets the property. The library
    * can give a property a value of its own, such as a default `transition`.
@@ -1175,8 +1152,6 @@ private constructor(
    * Errors:
    *
    * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
-   * - `Status.UNSUPPORTED` when the view's style projection draws a globe and the library can't
-   *   project one.
    */
   public fun projectionCreate(view: MapView? = null): MapProjectionHandle =
     nativeCall(this, binding) {
@@ -1828,32 +1803,6 @@ private constructor(
         C.mln_map_set_style_layer_property(
           handle,
           view(layerId),
-          view(propertyName),
-          view(value),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Sets a property of the light of the map's style.
-   *
-   * See `mln_map_set_style_light_property` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun setStyleLightProperty(
-    propertyName: String,
-    value: String,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_style_light_property(
-          handle,
           view(propertyName),
           view(value),
           completion,
@@ -2627,20 +2576,6 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
         C.mln_map_set_style_layer_property(
           handle,
           view(layerId),
-          view(propertyName),
-          view(value),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.setStyleLightProperty] without its completion. */
-  public fun setStyleLightProperty(propertyName: String, value: String): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_style_light_property(
-          handle,
           view(propertyName),
           view(value),
           completion,

@@ -7,6 +7,7 @@ from typing import get_args
 
 from support import parse, parse_sources, protocol_header
 
+from tools.bindgen import docs
 from tools.bindgen.compiler import compile_api
 from tools.bindgen.emitters import dart
 from tools.bindgen.model import ModelError
@@ -83,6 +84,28 @@ mln_status read_values(values *out BIND("direction=out"), mln_diagnostic *out_di
                 self.assertIsNotNone(symbol("MLN_DEPTH"))
                 self.assertIsNone(symbol("MLN_C_VERSION"))
                 self.assertIsNone(symbol("MLN_HANDLE_NULL"))
+
+    def test_every_binding_spells_a_bitmask_set_as_its_flags(self):
+        bound = compile_api(parse(groups=("defaults",)))
+        for binding in (
+            "dart",
+            "dotnet",
+            "go",
+            "gobject",
+            "kotlin",
+            "python",
+            "swift",
+            "typescript",
+            "zig",
+        ):
+            with self.subTest(binding=binding):
+                emitter = importlib.import_module(f"tools.bindgen.emitters.{binding}")
+                symbol = emitter.symbols(bound)
+                self.assertIsNotNone(symbol("mln_probe_flag"))
+                self.assertEqual(symbol("mln_probe_flags"), symbol("mln_probe_flag"))
+                # The resolver keeps the binding's threads, fields, and
+                # parameter spelling, which its documentation reads.
+                self.assertIsInstance(symbol, docs.Resolver)
 
     def test_view_scope_and_empty_union_have_verified_relationships(self):
         source = """

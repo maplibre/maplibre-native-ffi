@@ -12,7 +12,7 @@ namespace Maplibre.NativeFfi;
 public sealed record GesturePanOptions
 {
     /// <summary>
-    /// Whether drags, two fingers moving together, and deltas pan.
+    /// Whether gestures pan: drags, two fingers moving together, and deltas.
     /// </summary>
     public bool? Enabled { get; init; }
 

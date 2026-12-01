@@ -23,8 +23,6 @@ public extension MapHandle {
   ///
   /// - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
   ///   `Status.ok`.
-  /// - `Status.unsupported` when the view's style projection draws a globe and
-  ///   the library can't project one.
   func projectionCreate(view bindingArg0: MapView? = nil) throws
     -> MapProjectionHandle
   {

@@ -72,10 +72,12 @@ pixels from the map's top-left corner, and every input and tick takes a time
 from the same clock.
 
 The recognizer drags, pinches, twists, and tilts the map, and keeps it gliding
-after a flick. Each result says when it next needs
-[](api:mln_gesture_recognizer_tick), and reports taps, long presses, and notches
-for your app to act on. Its options set how each part of the camera glides and
-snaps, so it can match how your platform scrolls.
+after a flick. A pointer that goes down says what its drag does, and whether it
+may join a pinch or start a double-tap drag, which a touch usually allows. Each
+result says when it next needs [](api:mln_gesture_recognizer_tick), and reports
+taps, single taps, long presses, and notches for your app to act on. Its options
+set how each part of the camera glides and snaps, how each gesture moves it, and
+the slops and timeouts of your platform.
 
 <Snippet page="camera" region="gesture" />
 

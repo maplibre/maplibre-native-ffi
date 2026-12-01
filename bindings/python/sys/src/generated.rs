@@ -121,6 +121,9 @@ pub const MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_RADIUS: mln_geo_json_source_option_
 pub const MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MIN_POINTS: mln_geo_json_source_option_field = 64;
 pub const MLN_GEO_JSON_SOURCE_OPTION_LINE_METRICS: mln_geo_json_source_option_field = 128;
 pub const MLN_GEO_JSON_SOURCE_OPTION_CLUSTER: mln_geo_json_source_option_field = 256;
+pub type mln_gesture_anchor = u32;
+pub const MLN_GESTURE_ANCHOR_FOCAL_POINT: mln_gesture_anchor = 0;
+pub const MLN_GESTURE_ANCHOR_CAMERA_CENTER: mln_gesture_anchor = 1;
 pub type mln_gesture_axis = u32;
 pub const MLN_GESTURE_AXIS_ZOOM: mln_gesture_axis = 0;
 pub const MLN_GESTURE_AXIS_BEARING: mln_gesture_axis = 1;
@@ -132,12 +135,30 @@ pub const MLN_GESTURE_AXIS_OPTION_MOMENTUM: mln_gesture_axis_option_field = 4;
 pub const MLN_GESTURE_AXIS_OPTION_SNAPS: mln_gesture_axis_option_field = 8;
 pub const MLN_GESTURE_AXIS_OPTION_SNAP: mln_gesture_axis_option_field = 16;
 pub const MLN_GESTURE_AXIS_OPTION_NOTCHES: mln_gesture_axis_option_field = 32;
+pub type mln_gesture_box_zoom_option_field = u32;
+pub const MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED: mln_gesture_box_zoom_option_field = 1;
+pub const MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS: mln_gesture_box_zoom_option_field = 2;
+pub type mln_gesture_delta_option_field = u32;
+pub const MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS: mln_gesture_delta_option_field = 1;
+pub const MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM: mln_gesture_delta_option_field = 2;
+pub const MLN_GESTURE_DELTA_OPTION_IDLE_MS: mln_gesture_delta_option_field = 4;
+pub type mln_gesture_drag_action = u32;
+pub const MLN_GESTURE_DRAG_PAN: mln_gesture_drag_action = 0;
+pub const MLN_GESTURE_DRAG_NONE: mln_gesture_drag_action = 1;
+pub const MLN_GESTURE_DRAG_ROTATE: mln_gesture_drag_action = 2;
+pub const MLN_GESTURE_DRAG_BOX_ZOOM: mln_gesture_drag_action = 3;
+pub type mln_gesture_drag_option_field = u32;
+pub const MLN_GESTURE_DRAG_OPTION_PAN: mln_gesture_drag_option_field = 1;
+pub const MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX: mln_gesture_drag_option_field = 2;
+pub const MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX: mln_gesture_drag_option_field = 4;
+pub const MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR: mln_gesture_drag_option_field = 8;
 pub type mln_gesture_event_type = u32;
 pub const MLN_GESTURE_EVENT_TAP: mln_gesture_event_type = 1;
 pub const MLN_GESTURE_EVENT_DOUBLE_TAP: mln_gesture_event_type = 2;
 pub const MLN_GESTURE_EVENT_TWO_FINGER_TAP: mln_gesture_event_type = 3;
 pub const MLN_GESTURE_EVENT_NOTCH: mln_gesture_event_type = 4;
 pub const MLN_GESTURE_EVENT_LONG_PRESS: mln_gesture_event_type = 5;
+pub const MLN_GESTURE_EVENT_SINGLE_TAP: mln_gesture_event_type = 6;
 pub type mln_gesture_input_type = u32;
 pub const MLN_GESTURE_INPUT_POINTER_DOWN: mln_gesture_input_type = 1;
 pub const MLN_GESTURE_INPUT_POINTER_MOVE: mln_gesture_input_type = 2;
@@ -147,6 +168,15 @@ pub const MLN_GESTURE_INPUT_MODES: mln_gesture_input_type = 5;
 pub const MLN_GESTURE_INPUT_DELTA: mln_gesture_input_type = 6;
 pub const MLN_GESTURE_INPUT_DELTA_END: mln_gesture_input_type = 7;
 pub const MLN_GESTURE_INPUT_DELTA_CANCEL: mln_gesture_input_type = 8;
+pub type mln_gesture_metric_field = u32;
+pub const MLN_GESTURE_METRIC_TOUCH_SLOP: mln_gesture_metric_field = 1;
+pub const MLN_GESTURE_METRIC_POINTER_SLOP: mln_gesture_metric_field = 2;
+pub const MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP: mln_gesture_metric_field = 4;
+pub const MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS: mln_gesture_metric_field = 8;
+pub const MLN_GESTURE_METRIC_LONG_PRESS_MS: mln_gesture_metric_field = 16;
+pub const MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD: mln_gesture_metric_field = 32;
+pub const MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD: mln_gesture_metric_field = 64;
+pub const MLN_GESTURE_METRIC_PINCH_PITCH_SLOP: mln_gesture_metric_field = 128;
 pub type mln_gesture_mode = u32;
 pub const MLN_GESTURE_MODE_ROTATE: mln_gesture_mode = 1;
 pub const MLN_GESTURE_MODE_BOX_ZOOM: mln_gesture_mode = 2;
@@ -155,18 +185,31 @@ pub type mln_gesture_next_tick = u32;
 pub const MLN_GESTURE_NEXT_TICK_NONE: mln_gesture_next_tick = 0;
 pub const MLN_GESTURE_NEXT_TICK_FRAME: mln_gesture_next_tick = 1;
 pub const MLN_GESTURE_NEXT_TICK_AT: mln_gesture_next_tick = 2;
-pub type mln_gesture_option_field = u32;
-pub const MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM: mln_gesture_option_field = 1;
-pub const MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM: mln_gesture_option_field = 2;
-pub const MLN_GESTURE_OPTION_TAP_DRAG_ZOOM: mln_gesture_option_field = 4;
-pub const MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR: mln_gesture_option_field = 8;
 pub type mln_gesture_pan_option_field = u32;
 pub const MLN_GESTURE_PAN_OPTION_ENABLED: mln_gesture_pan_option_field = 1;
 pub const MLN_GESTURE_PAN_OPTION_GLIDES: mln_gesture_pan_option_field = 2;
 pub const MLN_GESTURE_PAN_OPTION_MOMENTUM: mln_gesture_pan_option_field = 4;
-pub type mln_gesture_tap_drag_anchor = u32;
-pub const MLN_GESTURE_TAP_DRAG_ANCHOR_CENTER: mln_gesture_tap_drag_anchor = 0;
-pub const MLN_GESTURE_TAP_DRAG_ANCHOR_PRESS: mln_gesture_tap_drag_anchor = 1;
+pub type mln_gesture_pinch_option_field = u32;
+pub const MLN_GESTURE_PINCH_OPTION_PAN: mln_gesture_pinch_option_field = 1;
+pub const MLN_GESTURE_PINCH_OPTION_ZOOM: mln_gesture_pinch_option_field = 2;
+pub const MLN_GESTURE_PINCH_OPTION_ROTATE: mln_gesture_pinch_option_field = 4;
+pub const MLN_GESTURE_PINCH_OPTION_PITCH: mln_gesture_pinch_option_field = 8;
+pub const MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM: mln_gesture_pinch_option_field = 16;
+pub const MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR: mln_gesture_pinch_option_field = 32;
+pub const MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR: mln_gesture_pinch_option_field = 64;
+pub const MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX: mln_gesture_pinch_option_field = 128;
+pub type mln_gesture_pointer_flag = u32;
+pub const MLN_GESTURE_POINTER_ALLOW_PINCH: mln_gesture_pointer_flag = 1;
+pub const MLN_GESTURE_POINTER_ALLOW_TAP_DRAG: mln_gesture_pointer_flag = 2;
+pub const MLN_GESTURE_POINTER_ZOOM_OUT: mln_gesture_pointer_flag = 4;
+pub type mln_gesture_tap_drag_option_field = u32;
+pub const MLN_GESTURE_TAP_DRAG_OPTION_ENABLED: mln_gesture_tap_drag_option_field = 1;
+pub const MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX: mln_gesture_tap_drag_option_field = 2;
+pub const MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR: mln_gesture_tap_drag_option_field = 4;
+pub type mln_gesture_tap_zoom_option_field = u32;
+pub const MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED: mln_gesture_tap_zoom_option_field = 1;
+pub const MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS: mln_gesture_tap_zoom_option_field = 2;
+pub const MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR: mln_gesture_tap_zoom_option_field = 4;
 pub type mln_gpu_device_option_field = u32;
 pub const MLN_GPU_DEVICE_OPTION_BACKEND: mln_gpu_device_option_field = 1;
 pub const MLN_GPU_DEVICE_OPTION_ADAPTER_INDEX: mln_gpu_device_option_field = 2;
@@ -376,6 +419,7 @@ pub const MLN_RENDER_TARGET_KIND_EXPORTED_RING: mln_render_target_kind = 16;
 pub const MLN_RENDER_TARGET_KIND_WEB_CANVAS: mln_render_target_kind = 17;
 pub const MLN_RENDER_TARGET_KIND_D3D12_BORROWED_TEXTURES: mln_render_target_kind = 18;
 pub const MLN_RENDER_TARGET_KIND_D3D12_COMPOSITION: mln_render_target_kind = 19;
+pub const MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES: mln_render_target_kind = 20;
 pub type mln_render_target_kind_flag = u32;
 pub const MLN_RENDER_TARGET_KIND_FLAG_OFFSCREEN: mln_render_target_kind_flag = 1;
 pub const MLN_RENDER_TARGET_KIND_FLAG_METAL_LAYER: mln_render_target_kind_flag = 2;
@@ -395,6 +439,8 @@ pub const MLN_RENDER_TARGET_KIND_FLAG_EXPORTED_RING: mln_render_target_kind_flag
 pub const MLN_RENDER_TARGET_KIND_FLAG_WEB_CANVAS: mln_render_target_kind_flag = 65536;
 pub const MLN_RENDER_TARGET_KIND_FLAG_D3D12_BORROWED_TEXTURES: mln_render_target_kind_flag = 131072;
 pub const MLN_RENDER_TARGET_KIND_FLAG_D3D12_COMPOSITION: mln_render_target_kind_flag = 262144;
+pub const MLN_RENDER_TARGET_KIND_FLAG_WEB_GL_BORROWED_TEXTURES: mln_render_target_kind_flag =
+    524288;
 pub type mln_rendered_feature_query_option_field = u32;
 pub const MLN_RENDERED_FEATURE_QUERY_OPTION_LAYER_IDS: mln_rendered_feature_query_option_field = 1;
 pub type mln_rendered_query_geometry_type = u32;
@@ -606,6 +652,7 @@ pub const MLN_STYLE_TRANSITION_OPTION_DURATION: mln_style_transition_option_fiel
 pub const MLN_STYLE_TRANSITION_OPTION_DELAY: mln_style_transition_option_field = 2;
 pub const MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS:
     mln_style_transition_option_field = 4;
+pub const MLN_STYLE_TRANSITION_OPTION_EASING: mln_style_transition_option_field = 8;
 pub type mln_style_vector_tile_encoding = u32;
 pub const MLN_STYLE_VECTOR_TILE_ENCODING_MVT: mln_style_vector_tile_encoding = 0;
 pub const MLN_STYLE_VECTOR_TILE_ENCODING_MLT: mln_style_vector_tile_encoding = 1;
@@ -1114,6 +1161,14 @@ pub struct mln_geo_json_source_options {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_axes {
+    pub pan: mln_gesture_pan_options,
+    pub zoom: mln_gesture_axis_options,
+    pub bearing: mln_gesture_axis_options,
+    pub pitch: mln_gesture_axis_options,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_gesture_axis_options {
     pub fields: mln_gesture_axis_option_fields,
     pub enabled: bool,
@@ -1126,8 +1181,27 @@ pub struct mln_gesture_axis_options {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_behavior_options {
+    pub drag: mln_gesture_drag_options,
+    pub pinch: mln_gesture_pinch_options,
+    pub tap_drag: mln_gesture_tap_drag_options,
+    pub double_tap: mln_gesture_tap_zoom_options,
+    pub two_finger_tap: mln_gesture_tap_zoom_options,
+    pub box_zoom: mln_gesture_box_zoom_options,
+    pub deltas: mln_gesture_delta_options,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_box_zoom_options {
+    pub fields: mln_gesture_box_zoom_option_fields,
+    pub enabled: bool,
+    pub duration_ms: f64,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_gesture_delta {
-    pub position: mln_screen_point,
+    pub has_anchor: bool,
+    pub anchor: mln_screen_point,
     pub discrete: bool,
     pub pan: mln_screen_point,
     pub zoom: f64,
@@ -1139,6 +1213,23 @@ pub struct mln_gesture_delta {
 pub struct mln_gesture_delta_end {
     pub has_fling: bool,
     pub fling: mln_gesture_fling,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_delta_options {
+    pub fields: mln_gesture_delta_option_fields,
+    pub step_duration_ms: f64,
+    pub max_step_zoom: f64,
+    pub idle_ms: f64,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_drag_options {
+    pub fields: mln_gesture_drag_option_fields,
+    pub pan: bool,
+    pub rotate_bearing_per_px: f64,
+    pub rotate_pitch_per_px: f64,
+    pub rotate_anchor: mln_gesture_anchor,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1154,11 +1245,13 @@ pub union mln_gesture_event_data {
     pub two_finger_tap: mln_gesture_tap,
     pub notch: mln_gesture_notch_event,
     pub long_press: mln_gesture_tap,
+    pub single_tap: mln_gesture_tap,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct mln_gesture_fling {
-    pub position: mln_screen_point,
+    pub has_anchor: bool,
+    pub anchor: mln_screen_point,
     pub pan: mln_screen_point,
     pub zoom: f64,
     pub bearing: f64,
@@ -1184,6 +1277,19 @@ pub union mln_gesture_input_data {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_metrics {
+    pub fields: mln_gesture_metric_fields,
+    pub touch_slop: f64,
+    pub pointer_slop: f64,
+    pub double_tap_slop: f64,
+    pub double_tap_interval_ms: f64,
+    pub long_press_ms: f64,
+    pub pinch_zoom_threshold: f64,
+    pub pinch_rotate_threshold: f64,
+    pub pinch_pitch_slop: f64,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_gesture_notch {
     pub spacing: f64,
     pub offset: f64,
@@ -1200,15 +1306,9 @@ pub struct mln_gesture_notch_event {
 #[derive(Debug, Clone, Copy)]
 pub struct mln_gesture_options {
     pub size: u32,
-    pub fields: mln_gesture_option_fields,
-    pub double_tap_zoom: f64,
-    pub two_finger_tap_zoom: f64,
-    pub pan: mln_gesture_pan_options,
-    pub zoom: mln_gesture_axis_options,
-    pub bearing: mln_gesture_axis_options,
-    pub pitch: mln_gesture_axis_options,
-    pub tap_drag_zoom: f64,
-    pub tap_drag_anchor: mln_gesture_tap_drag_anchor,
+    pub axes: mln_gesture_axes,
+    pub gestures: mln_gesture_behavior_options,
+    pub metrics: mln_gesture_metrics,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1217,6 +1317,19 @@ pub struct mln_gesture_pan_options {
     pub enabled: bool,
     pub glides: bool,
     pub momentum: mln_momentum_decay,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_pinch_options {
+    pub fields: mln_gesture_pinch_option_fields,
+    pub pan: bool,
+    pub zoom: bool,
+    pub rotate: bool,
+    pub pitch: bool,
+    pub rotate_during_zoom: bool,
+    pub zoom_anchor: mln_gesture_anchor,
+    pub rotate_anchor: mln_gesture_anchor,
+    pub pitch_per_px: f64,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1230,7 +1343,8 @@ pub struct mln_gesture_pointer_down {
     pub id: u32,
     pub kind: mln_pointer_kind,
     pub position: mln_screen_point,
-    pub modes: mln_gesture_modes,
+    pub drag_action: mln_gesture_drag_action,
+    pub flags: mln_gesture_pointer_flags,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1249,6 +1363,22 @@ pub struct mln_gesture_result {
 pub struct mln_gesture_tap {
     pub id: u32,
     pub position: mln_screen_point,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_tap_drag_options {
+    pub fields: mln_gesture_tap_drag_option_fields,
+    pub enabled: bool,
+    pub zoom_per_px: f64,
+    pub anchor: mln_gesture_anchor,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gesture_tap_zoom_options {
+    pub fields: mln_gesture_tap_zoom_option_fields,
+    pub enabled: bool,
+    pub zoom_levels: f64,
+    pub anchor: mln_gesture_anchor,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1869,6 +1999,7 @@ pub union mln_render_target_data {
     pub web_canvas: mln_web_canvas_target,
     pub d3d12_borrowed_textures: mln_d3d12_borrowed_textures_target,
     pub d3d12_composition: mln_d3d12_composition_target,
+    pub web_gl_borrowed_textures: mln_web_gl_borrowed_textures_target,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2262,6 +2393,7 @@ pub struct mln_style_transition_options {
     pub duration_ms: f64,
     pub delay_ms: f64,
     pub enable_placement_transitions: bool,
+    pub easing: mln_unit_bezier,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2422,8 +2554,36 @@ pub struct mln_web_canvas_target {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_web_gl_borrowed_texture {
+    pub texture: mln_web_object,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_web_gl_borrowed_textures_target {
+    pub logical_size: mln_logical_size,
+    pub physical_width: u32,
+    pub physical_height: u32,
+    pub textures: *const mln_web_gl_borrowed_texture,
+    pub texture_count: usize,
+    pub depth_textures: *const mln_web_gl_borrowed_texture,
+    pub depth_texture_count: usize,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_web_gl_context_descriptor {
     pub context: mln_web_object,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_web_gl_texture_frame {
+    pub size: u32,
+    pub width: u32,
+    pub height: u32,
+    pub scale_factor: f64,
+    pub slot: u32,
+    pub texture: mln_web_object,
+    pub target: u32,
+    pub depth_texture: mln_web_object,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2554,12 +2714,19 @@ pub type mln_frame_pacing_option_fields = u32;
 pub type mln_free_camera_option_fields = u32;
 pub type mln_geo_json_source_option_fields = u32;
 pub type mln_gesture_axis_option_fields = u32;
+pub type mln_gesture_box_zoom_option_fields = u32;
+pub type mln_gesture_delta_option_fields = u32;
+pub type mln_gesture_drag_option_fields = u32;
+pub type mln_gesture_metric_fields = u32;
 pub type mln_gesture_modes = u32;
-pub type mln_gesture_option_fields = u32;
 pub type mln_gesture_pan_option_fields = u32;
+pub type mln_gesture_pinch_option_fields = u32;
+pub type mln_gesture_pointer_flags = u32;
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct mln_gesture_recognizer(pub u64);
+pub type mln_gesture_tap_drag_option_fields = u32;
+pub type mln_gesture_tap_zoom_option_fields = u32;
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct mln_gpu_device(pub u64);
@@ -2732,6 +2899,11 @@ unsafe extern "C" {
     pub fn mln_acquired_frame_get_vulkan_texture(
         frame: mln_acquired_frame,
         out_frame: *mut mln_vulkan_texture_frame,
+        out_diagnostic: *mut mln_diagnostic,
+    ) -> mln_status;
+    pub fn mln_acquired_frame_get_web_gl_texture(
+        frame: mln_acquired_frame,
+        out_frame: *mut mln_web_gl_texture_frame,
         out_diagnostic: *mut mln_diagnostic,
     ) -> mln_status;
     pub fn mln_acquired_frame_get_web_gpu_texture(
@@ -3079,12 +3251,6 @@ unsafe extern "C" {
         completion: *const mln_completion,
         out_diagnostic: *mut mln_diagnostic,
     ) -> mln_status;
-    pub fn mln_map_get_style_light_property(
-        map: mln_map,
-        property_name: mln_buffer_view,
-        completion: *const mln_completion,
-        out_diagnostic: *mut mln_diagnostic,
-    ) -> mln_status;
     pub fn mln_map_get_style_root_property(
         map: mln_map,
         property_name: mln_buffer_view,
@@ -3408,13 +3574,6 @@ unsafe extern "C" {
     pub fn mln_map_set_style_layer_property(
         map: mln_map,
         layer_id: mln_buffer_view,
-        property_name: mln_buffer_view,
-        value: mln_buffer_view,
-        completion: *const mln_completion,
-        out_diagnostic: *mut mln_diagnostic,
-    ) -> mln_status;
-    pub fn mln_map_set_style_light_property(
-        map: mln_map,
         property_name: mln_buffer_view,
         value: mln_buffer_view,
         completion: *const mln_completion,

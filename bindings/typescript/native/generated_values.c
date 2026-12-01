@@ -1266,6 +1266,17 @@ napi_value mln_ts_read_gesture_event_data(
           ))
         return NULL;
       return result;
+    case MLN_GESTURE_EVENT_SINGLE_TAP:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "singleTap", 9)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_gesture_tap(
+              env, &(source->data.single_tap), sizeof(source->data.single_tap)
+            )
+          ))
+        return NULL;
+      return result;
     default:
       if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "unknown", 7)))
         return NULL;
@@ -3473,6 +3484,15 @@ napi_value mln_ts_read_style_transition_options(
         ))
       return NULL;
   }
+  if ((source->fields & MLN_STYLE_TRANSITION_OPTION_EASING) != 0) {
+    if (!mln_ts_set(
+          env, result, "easing",
+          mln_ts_read_unit_bezier(
+            env, &(source->easing), sizeof(source->easing)
+          )
+        ))
+      return NULL;
+  }
   return result;
 }
 
@@ -3552,6 +3572,23 @@ napi_value mln_ts_read_tile_id(
         env, result, "canonicalY",
         mln_ts_number(env, (double)(source->canonical_y))
       ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_unit_bezier(
+  napi_env env, const mln_unit_bezier* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "x1", mln_ts_number(env, (double)(source->x1))))
+    return NULL;
+  if (!mln_ts_set(env, result, "y1", mln_ts_number(env, (double)(source->y1))))
+    return NULL;
+  if (!mln_ts_set(env, result, "x2", mln_ts_number(env, (double)(source->x2))))
+    return NULL;
+  if (!mln_ts_set(env, result, "y2", mln_ts_number(env, (double)(source->y2))))
     return NULL;
   return result;
 }
@@ -3691,6 +3728,45 @@ napi_value mln_ts_read_vulkan_texture_frame(
   if (!mln_ts_set(
         env, result, "depthLayout",
         mln_ts_number(env, (double)(source->depth_layout))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_web_gl_texture_frame(
+  napi_env env, const mln_web_gl_texture_frame* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "width", mln_ts_number(env, (double)(source->width))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "height", mln_ts_number(env, (double)(source->height))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "scaleFactor",
+        mln_ts_number(env, (double)(source->scale_factor))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "slot", mln_ts_number(env, (double)(source->slot))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "texture", mln_ts_number(env, (double)(source->texture))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "target", mln_ts_number(env, (double)(source->target))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "depthTexture",
+        mln_ts_number(env, (double)(source->depth_texture))
       ))
     return NULL;
   return result;
@@ -5062,6 +5138,47 @@ bool mln_ts_write_geo_json_source_options(
   return true;
 }
 
+bool mln_ts_write_gesture_axes(
+  mln_ts_call* call, napi_value value, mln_gesture_axes* out, const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "pan", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pan");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->pan, 0, sizeof out->pan);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_pan_options(call, member, &out->pan, child))
+      return false;
+  }
+  if (!mln_ts_member(call, value, "zoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "zoom");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->zoom, 0, sizeof out->zoom);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_axis_options(call, member, &out->zoom, child))
+      return false;
+  }
+  if (!mln_ts_member(call, value, "bearing", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "bearing");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->bearing, 0, sizeof out->bearing);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_axis_options(call, member, &out->bearing, child))
+      return false;
+  }
+  if (!mln_ts_member(call, value, "pitch", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pitch");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->pitch, 0, sizeof out->pitch);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_axis_options(call, member, &out->pitch, child))
+      return false;
+  }
+  return true;
+}
+
 bool mln_ts_write_gesture_axis_options(
   mln_ts_call* call, napi_value value, mln_gesture_axis_options* out,
   const char* path
@@ -5135,18 +5252,131 @@ bool mln_ts_write_gesture_axis_options(
   return true;
 }
 
+bool mln_ts_write_gesture_behavior_options(
+  mln_ts_call* call, napi_value value, mln_gesture_behavior_options* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "drag", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "drag");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->drag, 0, sizeof out->drag);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_drag_options(call, member, &out->drag, child))
+      return false;
+  }
+  if (!mln_ts_member(call, value, "pinch", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pinch");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->pinch, 0, sizeof out->pinch);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_pinch_options(call, member, &out->pinch, child))
+      return false;
+  }
+  if (!mln_ts_member(call, value, "tapDrag", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "tapDrag");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->tap_drag, 0, sizeof out->tap_drag);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_tap_drag_options(
+          call, member, &out->tap_drag, child
+        ))
+      return false;
+  }
+  if (!mln_ts_member(call, value, "doubleTap", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "doubleTap");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->double_tap, 0, sizeof out->double_tap);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_tap_zoom_options(
+          call, member, &out->double_tap, child
+        ))
+      return false;
+  }
+  if (!mln_ts_member(call, value, "twoFingerTap", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "twoFingerTap");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->two_finger_tap, 0, sizeof out->two_finger_tap);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_tap_zoom_options(
+          call, member, &out->two_finger_tap, child
+        ))
+      return false;
+  }
+  if (!mln_ts_member(call, value, "boxZoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "boxZoom");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->box_zoom, 0, sizeof out->box_zoom);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_box_zoom_options(
+          call, member, &out->box_zoom, child
+        ))
+      return false;
+  }
+  if (!mln_ts_member(call, value, "deltas", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "deltas");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->deltas, 0, sizeof out->deltas);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_delta_options(call, member, &out->deltas, child))
+      return false;
+  }
+  return true;
+}
+
+bool mln_ts_write_gesture_box_zoom_options(
+  mln_ts_call* call, napi_value value, mln_gesture_box_zoom_options* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "enabled", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "enabled");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->enabled = flag;
+    }
+    out->fields |= MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED;
+  }
+  if (!mln_ts_member(call, value, "durationMs", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "durationMs");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->duration_ms = (double)number;
+    }
+    out->fields |= MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS;
+  }
+  return true;
+}
+
 bool mln_ts_write_gesture_delta(
   mln_ts_call* call, napi_value value, mln_gesture_delta* out, const char* path
 ) {
   napi_value member;
   char child[256];
   (void)child;
-  if (!mln_ts_member(call, value, "position", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "position");
+  if (!mln_ts_member(call, value, "hasAnchor", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "hasAnchor");
   if (!mln_ts_is_absent(call, member)) {
-    memset(&out->position, 0, sizeof out->position);
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->has_anchor = flag;
+    }
+  }
+  if (!mln_ts_member(call, value, "anchor", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "anchor");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->anchor, 0, sizeof out->anchor);
     if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_screen_point(call, member, &out->position, child))
+    if (!mln_ts_write_screen_point(call, member, &out->anchor, child))
       return false;
   }
   if (!mln_ts_member(call, value, "discrete", &member)) return false;
@@ -5223,18 +5453,118 @@ bool mln_ts_write_gesture_delta_end(
   return true;
 }
 
+bool mln_ts_write_gesture_delta_options(
+  mln_ts_call* call, napi_value value, mln_gesture_delta_options* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "stepDurationMs", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "stepDurationMs");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->step_duration_ms = (double)number;
+    }
+    out->fields |= MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS;
+  }
+  if (!mln_ts_member(call, value, "maxStepZoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "maxStepZoom");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->max_step_zoom = (double)number;
+    }
+    out->fields |= MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM;
+  }
+  if (!mln_ts_member(call, value, "idleMs", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "idleMs");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->idle_ms = (double)number;
+    }
+    out->fields |= MLN_GESTURE_DELTA_OPTION_IDLE_MS;
+  }
+  return true;
+}
+
+bool mln_ts_write_gesture_drag_options(
+  mln_ts_call* call, napi_value value, mln_gesture_drag_options* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "pan", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pan");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->pan = flag;
+    }
+    out->fields |= MLN_GESTURE_DRAG_OPTION_PAN;
+  }
+  if (!mln_ts_member(call, value, "rotateBearingPerPx", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "rotateBearingPerPx");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->rotate_bearing_per_px = (double)number;
+    }
+    out->fields |= MLN_GESTURE_DRAG_OPTION_ROTATE_BEARING_PER_PX;
+  }
+  if (!mln_ts_member(call, value, "rotatePitchPerPx", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "rotatePitchPerPx");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->rotate_pitch_per_px = (double)number;
+    }
+    out->fields |= MLN_GESTURE_DRAG_OPTION_ROTATE_PITCH_PER_PX;
+  }
+  if (!mln_ts_member(call, value, "rotateAnchor", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "rotateAnchor");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->rotate_anchor = (mln_gesture_anchor)number;
+    }
+    out->fields |= MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR;
+  }
+  return true;
+}
+
 bool mln_ts_write_gesture_fling(
   mln_ts_call* call, napi_value value, mln_gesture_fling* out, const char* path
 ) {
   napi_value member;
   char child[256];
   (void)child;
-  if (!mln_ts_member(call, value, "position", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "position");
+  if (!mln_ts_member(call, value, "hasAnchor", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "hasAnchor");
   if (!mln_ts_is_absent(call, member)) {
-    memset(&out->position, 0, sizeof out->position);
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->has_anchor = flag;
+    }
+  }
+  if (!mln_ts_member(call, value, "anchor", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "anchor");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->anchor, 0, sizeof out->anchor);
     if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_screen_point(call, member, &out->position, child))
+    if (!mln_ts_write_screen_point(call, member, &out->anchor, child))
       return false;
   }
   if (!mln_ts_member(call, value, "pan", &member)) return false;
@@ -5374,6 +5704,97 @@ bool mln_ts_write_gesture_input(
   return true;
 }
 
+bool mln_ts_write_gesture_metrics(
+  mln_ts_call* call, napi_value value, mln_gesture_metrics* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "touchSlop", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "touchSlop");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->touch_slop = (double)number;
+    }
+    out->fields |= MLN_GESTURE_METRIC_TOUCH_SLOP;
+  }
+  if (!mln_ts_member(call, value, "pointerSlop", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pointerSlop");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->pointer_slop = (double)number;
+    }
+    out->fields |= MLN_GESTURE_METRIC_POINTER_SLOP;
+  }
+  if (!mln_ts_member(call, value, "doubleTapSlop", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "doubleTapSlop");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->double_tap_slop = (double)number;
+    }
+    out->fields |= MLN_GESTURE_METRIC_DOUBLE_TAP_SLOP;
+  }
+  if (!mln_ts_member(call, value, "doubleTapIntervalMs", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "doubleTapIntervalMs");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->double_tap_interval_ms = (double)number;
+    }
+    out->fields |= MLN_GESTURE_METRIC_DOUBLE_TAP_INTERVAL_MS;
+  }
+  if (!mln_ts_member(call, value, "longPressMs", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "longPressMs");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->long_press_ms = (double)number;
+    }
+    out->fields |= MLN_GESTURE_METRIC_LONG_PRESS_MS;
+  }
+  if (!mln_ts_member(call, value, "pinchZoomThreshold", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pinchZoomThreshold");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->pinch_zoom_threshold = (double)number;
+    }
+    out->fields |= MLN_GESTURE_METRIC_PINCH_ZOOM_THRESHOLD;
+  }
+  if (!mln_ts_member(call, value, "pinchRotateThreshold", &member))
+    return false;
+  mln_ts_path(child, sizeof child, path, "pinchRotateThreshold");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->pinch_rotate_threshold = (double)number;
+    }
+    out->fields |= MLN_GESTURE_METRIC_PINCH_ROTATE_THRESHOLD;
+  }
+  if (!mln_ts_member(call, value, "pinchPitchSlop", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pinchPitchSlop");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->pinch_pitch_slop = (double)number;
+    }
+    out->fields |= MLN_GESTURE_METRIC_PINCH_PITCH_SLOP;
+  }
+  return true;
+}
+
 bool mln_ts_write_gesture_notch(
   mln_ts_call* call, napi_value value, mln_gesture_notch* out, const char* path
 ) {
@@ -5418,78 +5839,31 @@ bool mln_ts_write_gesture_options(
   napi_value member;
   char child[256];
   (void)child;
-  if (!mln_ts_member(call, value, "doubleTapZoom", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "doubleTapZoom");
+  if (!mln_ts_member(call, value, "axes", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "axes");
   if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->double_tap_zoom = (double)number;
-    }
-    out->fields |= MLN_GESTURE_OPTION_DOUBLE_TAP_ZOOM;
-  }
-  if (!mln_ts_member(call, value, "twoFingerTapZoom", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "twoFingerTapZoom");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->two_finger_tap_zoom = (double)number;
-    }
-    out->fields |= MLN_GESTURE_OPTION_TWO_FINGER_TAP_ZOOM;
-  }
-  if (!mln_ts_member(call, value, "pan", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "pan");
-  if (!mln_ts_is_absent(call, member)) {
-    memset(&out->pan, 0, sizeof out->pan);
+    memset(&out->axes, 0, sizeof out->axes);
     if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_gesture_pan_options(call, member, &out->pan, child))
+    if (!mln_ts_write_gesture_axes(call, member, &out->axes, child))
       return false;
   }
-  if (!mln_ts_member(call, value, "zoom", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "zoom");
+  if (!mln_ts_member(call, value, "gestures", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "gestures");
   if (!mln_ts_is_absent(call, member)) {
-    memset(&out->zoom, 0, sizeof out->zoom);
+    memset(&out->gestures, 0, sizeof out->gestures);
     if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_gesture_axis_options(call, member, &out->zoom, child))
+    if (!mln_ts_write_gesture_behavior_options(
+          call, member, &out->gestures, child
+        ))
       return false;
   }
-  if (!mln_ts_member(call, value, "bearing", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "bearing");
+  if (!mln_ts_member(call, value, "metrics", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "metrics");
   if (!mln_ts_is_absent(call, member)) {
-    memset(&out->bearing, 0, sizeof out->bearing);
+    memset(&out->metrics, 0, sizeof out->metrics);
     if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_gesture_axis_options(call, member, &out->bearing, child))
+    if (!mln_ts_write_gesture_metrics(call, member, &out->metrics, child))
       return false;
-  }
-  if (!mln_ts_member(call, value, "pitch", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "pitch");
-  if (!mln_ts_is_absent(call, member)) {
-    memset(&out->pitch, 0, sizeof out->pitch);
-    if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_gesture_axis_options(call, member, &out->pitch, child))
-      return false;
-  }
-  if (!mln_ts_member(call, value, "tapDragZoom", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "tapDragZoom");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->tap_drag_zoom = (double)number;
-    }
-    out->fields |= MLN_GESTURE_OPTION_TAP_DRAG_ZOOM;
-  }
-  if (!mln_ts_member(call, value, "tapDragAnchor", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "tapDragAnchor");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      int64_t number = 0;
-      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-        return false;
-      out->tap_drag_anchor = (mln_gesture_tap_drag_anchor)number;
-    }
-    out->fields |= MLN_GESTURE_OPTION_TAP_DRAG_ANCHOR;
   }
   return true;
 }
@@ -5529,6 +5903,98 @@ bool mln_ts_write_gesture_pan_options(
     if (!mln_ts_write_momentum_decay(call, member, &out->momentum, child))
       return false;
     out->fields |= MLN_GESTURE_PAN_OPTION_MOMENTUM;
+  }
+  return true;
+}
+
+bool mln_ts_write_gesture_pinch_options(
+  mln_ts_call* call, napi_value value, mln_gesture_pinch_options* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "pan", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pan");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->pan = flag;
+    }
+    out->fields |= MLN_GESTURE_PINCH_OPTION_PAN;
+  }
+  if (!mln_ts_member(call, value, "zoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "zoom");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->zoom = flag;
+    }
+    out->fields |= MLN_GESTURE_PINCH_OPTION_ZOOM;
+  }
+  if (!mln_ts_member(call, value, "rotate", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "rotate");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->rotate = flag;
+    }
+    out->fields |= MLN_GESTURE_PINCH_OPTION_ROTATE;
+  }
+  if (!mln_ts_member(call, value, "pitch", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pitch");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->pitch = flag;
+    }
+    out->fields |= MLN_GESTURE_PINCH_OPTION_PITCH;
+  }
+  if (!mln_ts_member(call, value, "rotateDuringZoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "rotateDuringZoom");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->rotate_during_zoom = flag;
+    }
+    out->fields |= MLN_GESTURE_PINCH_OPTION_ROTATE_DURING_ZOOM;
+  }
+  if (!mln_ts_member(call, value, "zoomAnchor", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "zoomAnchor");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->zoom_anchor = (mln_gesture_anchor)number;
+    }
+    out->fields |= MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR;
+  }
+  if (!mln_ts_member(call, value, "rotateAnchor", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "rotateAnchor");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->rotate_anchor = (mln_gesture_anchor)number;
+    }
+    out->fields |= MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR;
+  }
+  if (!mln_ts_member(call, value, "pitchPerPx", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pitchPerPx");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->pitch_per_px = (double)number;
+    }
+    out->fields |= MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX;
   }
   return true;
 }
@@ -5596,15 +6062,107 @@ bool mln_ts_write_gesture_pointer_down(
     if (!mln_ts_write_screen_point(call, member, &out->position, child))
       return false;
   }
-  if (!mln_ts_member(call, value, "modes", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "modes");
+  if (!mln_ts_member(call, value, "dragAction", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "dragAction");
   if (!mln_ts_is_absent(call, member)) {
     {
       int64_t number = 0;
       if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
         return false;
-      out->modes = (mln_gesture_modes)number;
+      out->drag_action = (mln_gesture_drag_action)number;
     }
+  }
+  if (!mln_ts_member(call, value, "flags", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "flags");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->flags = (mln_gesture_pointer_flags)number;
+    }
+  }
+  return true;
+}
+
+bool mln_ts_write_gesture_tap_drag_options(
+  mln_ts_call* call, napi_value value, mln_gesture_tap_drag_options* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "enabled", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "enabled");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->enabled = flag;
+    }
+    out->fields |= MLN_GESTURE_TAP_DRAG_OPTION_ENABLED;
+  }
+  if (!mln_ts_member(call, value, "zoomPerPx", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "zoomPerPx");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->zoom_per_px = (double)number;
+    }
+    out->fields |= MLN_GESTURE_TAP_DRAG_OPTION_ZOOM_PER_PX;
+  }
+  if (!mln_ts_member(call, value, "anchor", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "anchor");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->anchor = (mln_gesture_anchor)number;
+    }
+    out->fields |= MLN_GESTURE_TAP_DRAG_OPTION_ANCHOR;
+  }
+  return true;
+}
+
+bool mln_ts_write_gesture_tap_zoom_options(
+  mln_ts_call* call, napi_value value, mln_gesture_tap_zoom_options* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "enabled", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "enabled");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->enabled = flag;
+    }
+    out->fields |= MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED;
+  }
+  if (!mln_ts_member(call, value, "zoomLevels", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "zoomLevels");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->zoom_levels = (double)number;
+    }
+    out->fields |= MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS;
+  }
+  if (!mln_ts_member(call, value, "anchor", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "anchor");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->anchor = (mln_gesture_anchor)number;
+    }
+    out->fields |= MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR;
   }
   return true;
 }
@@ -6266,6 +6824,31 @@ bool mln_ts_write_list_vulkan_borrowed_texture(
     memset(&items[index], 0, sizeof items[index]);
     if (!mln_ts_read_record(call, element, item_path)) return false;
     if (!mln_ts_write_vulkan_borrowed_texture(
+          call, element, &items[index], item_path
+        ))
+      return false;
+  }
+  *out = items;
+  return true;
+}
+
+bool mln_ts_write_list_web_gl_borrowed_texture(
+  mln_ts_call* call, napi_value value, size_t maximum,
+  mln_web_gl_borrowed_texture** out, size_t* out_count, const char* path
+) {
+  mln_web_gl_borrowed_texture* items = NULL;
+  if (!mln_ts_read_list(
+        call, value, sizeof *items, maximum, (void**)&items, out_count, path
+      ))
+    return false;
+  for (size_t index = 0; index < *out_count; index++) {
+    napi_value element;
+    char item_path[256];
+    if (!mln_ts_element(call, value, index, &element)) return false;
+    mln_ts_index_path(item_path, sizeof item_path, path, index);
+    memset(&items[index], 0, sizeof items[index]);
+    if (!mln_ts_read_record(call, element, item_path)) return false;
+    if (!mln_ts_write_web_gl_borrowed_texture(
           call, element, &items[index], item_path
         ))
       return false;
@@ -7659,13 +8242,14 @@ bool mln_ts_write_render_target(
       "exportedRing",
       "webCanvas",
       "d3d12BorrowedTextures",
-      "d3d12Composition"
+      "d3d12Composition",
+      "webGlBorrowedTextures"
     };
     napi_value arm;
     char arm_path[256];
     (void)arm;
     (void)arm_path;
-    switch (mln_ts_read_kind(call, value, kinds, 17, path)) {
+    switch (mln_ts_read_kind(call, value, kinds, 18, path)) {
       case 0:
         out->kind = MLN_RENDER_TARGET_KIND_OFFSCREEN;
         if (!mln_ts_member(call, value, "value", &arm)) return false;
@@ -7867,6 +8451,20 @@ bool mln_ts_write_render_target(
         if (!mln_ts_read_record(call, arm, arm_path)) return false;
         if (!mln_ts_write_d3d12_composition_target(
               call, arm, &out->data.d3d12_composition, arm_path
+            ))
+          return false;
+        break;
+      case 17:
+        out->kind = MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES;
+        if (!mln_ts_member(call, value, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, path, "value");
+        memset(
+          &out->data.web_gl_borrowed_textures, 0,
+          sizeof out->data.web_gl_borrowed_textures
+        );
+        if (!mln_ts_read_record(call, arm, arm_path)) return false;
+        if (!mln_ts_write_web_gl_borrowed_textures_target(
+              call, arm, &out->data.web_gl_borrowed_textures, arm_path
             ))
           return false;
         break;
@@ -8661,6 +9259,15 @@ bool mln_ts_write_style_transition_options(
     }
     out->fields |= MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS;
   }
+  if (!mln_ts_member(call, value, "easing", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "easing");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->easing, 0, sizeof out->easing);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_unit_bezier(call, member, &out->easing, child))
+      return false;
+    out->fields |= MLN_STYLE_TRANSITION_OPTION_EASING;
+  }
   return true;
 }
 
@@ -8672,39 +9279,31 @@ bool mln_ts_write_unit_bezier(
   (void)child;
   if (!mln_ts_member(call, value, "x1", &member)) return false;
   mln_ts_path(child, sizeof child, path, "x1");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->x1 = (double)number;
-    }
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->x1 = (double)number;
   }
   if (!mln_ts_member(call, value, "y1", &member)) return false;
   mln_ts_path(child, sizeof child, path, "y1");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->y1 = (double)number;
-    }
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->y1 = (double)number;
   }
   if (!mln_ts_member(call, value, "x2", &member)) return false;
   mln_ts_path(child, sizeof child, path, "x2");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->x2 = (double)number;
-    }
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->x2 = (double)number;
   }
   if (!mln_ts_member(call, value, "y2", &member)) return false;
   mln_ts_path(child, sizeof child, path, "y2");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->y2 = (double)number;
-    }
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->y2 = (double)number;
   }
   return true;
 }
@@ -9093,6 +9692,82 @@ bool mln_ts_write_web_canvas_target(
   mln_ts_path(child, sizeof child, path, "format");
   if (!mln_ts_is_absent(call, member)) {
     if (!mln_ts_read_text_view(call, member, &out->format, child)) return false;
+  }
+  return true;
+}
+
+bool mln_ts_write_web_gl_borrowed_texture(
+  mln_ts_call* call, napi_value value, mln_web_gl_borrowed_texture* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "texture", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "texture");
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+      return false;
+    out->texture = (uint32_t)number;
+  }
+  return true;
+}
+
+bool mln_ts_write_web_gl_borrowed_textures_target(
+  mln_ts_call* call, napi_value value, mln_web_gl_borrowed_textures_target* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "logicalSize", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "logicalSize");
+  memset(&out->logical_size, 0, sizeof out->logical_size);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_logical_size(call, member, &out->logical_size, child))
+    return false;
+  if (!mln_ts_member(call, value, "physicalWidth", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "physicalWidth");
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+      return false;
+    out->physical_width = (uint32_t)number;
+  }
+  if (!mln_ts_member(call, value, "physicalHeight", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "physicalHeight");
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+      return false;
+    out->physical_height = (uint32_t)number;
+  }
+  if (!mln_ts_member(call, value, "textures", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "textures");
+  {
+    mln_web_gl_borrowed_texture* items = NULL;
+    size_t count = 0;
+    if (!mln_ts_write_list_web_gl_borrowed_texture(
+          call, member, UINT32_MAX, &items, &count, child
+        ))
+      return false;
+    out->textures = items;
+    out->texture_count = (size_t)count;
+  }
+  if (!mln_ts_member(call, value, "depthTextures", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "depthTextures");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      mln_web_gl_borrowed_texture* items = NULL;
+      size_t count = 0;
+      if (!mln_ts_write_list_web_gl_borrowed_texture(
+            call, member, UINT32_MAX, &items, &count, child
+          ))
+        return false;
+      out->depth_textures = items;
+      out->depth_texture_count = (size_t)count;
+    }
   }
   return true;
 }

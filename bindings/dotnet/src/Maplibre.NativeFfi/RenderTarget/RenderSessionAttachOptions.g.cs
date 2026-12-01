@@ -43,10 +43,10 @@ public readonly partial record struct RenderSessionAttachOptions
     /// <item><description><c>RenderDriverKind.CallerGraphicsThread</c> for a
     /// XAML <c>SwapChainPanel</c>, on the panel's UI
     /// thread.</description></item>
-    /// <item><description>Either one for a web canvas. In a browser both run on
-    /// the thread that loaded the library: <c>RenderDriverKind.CoreWorker</c>
-    /// in the library's own tasks, and
-    /// <c>RenderDriverKind.CallerGraphicsThread</c> when you service the
+    /// <item><description>Either one for a web canvas or a borrowed ring of
+    /// WebGL2 textures. In a browser both run on the thread that loaded the
+    /// library: <c>RenderDriverKind.CoreWorker</c> in the library's own tasks,
+    /// and <c>RenderDriverKind.CallerGraphicsThread</c> when you service the
     /// session.</description></item>
     /// <item><description>Either one for a Metal layer, a Vulkan surface, an
     /// OpenGL surface, or a borrowed ring of Metal, Vulkan, D3D12, or OpenGL

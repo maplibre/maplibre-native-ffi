@@ -102,7 +102,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         using var scope = new NativeCallScope(this);
         var nativeOptions = options is null
             ? default(mln_gesture_options)
-            : NativeGestureOptions(options, scope);
+            : NativeGestureOptions(options.Value, scope);
         MlnGestureRecognizer outRecognizer = default;
         Check(
             NativeMethods.mln_gesture_recognizer_create(
@@ -1093,8 +1093,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para>The value can differ in form from the value that was set: a color
-    /// set as <c>"#ff0000"</c> reads back as <c>["rgba", 255, 0, 0,
-    /// 1]</c>.</para>
+    /// set as <c>"#ff0000"</c> reads back as <c>"rgba(255,0,0,1)"</c>.</para>
     /// <para>Completes with no value when the layer doesn't set the
     /// property.</para>
     /// <para>See <c>mln_map_get_style_layer_property</c> in the <see
@@ -1128,46 +1127,12 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Reads a property of the light of the map's style.
-    /// </summary>
-    /// <remarks>
-    /// <para>The value can differ in form from the value that was set: a color
-    /// set as <c>"#ff0000"</c> reads back as <c>["rgba", 255, 0, 0,
-    /// 1]</c>.</para>
-    /// <para>Completes with no value when the light doesn't set the
-    /// property.</para>
-    /// <para>See <c>mln_map_get_style_light_property</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public Task<string?> GetStyleLightPropertyAsync(string propertyName)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_get_style_light_property(
-            NativeHandle,
-            scope.Utf8(propertyName),
-            NativeCompletion.Start<string?>(
-                &nativeCompletion,
-                static nativeResult =>
-                    NativeCompletion.Optional<mln_buffer_view, string>(
-                        nativeResult,
-                        ValueStructs.CopyUtf8View
-                    ),
-                out var nativePending
-            ),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Reads a [root property](https://maplibre.org/maplibre-style-spec/root/)
     /// of the map's style.
     /// </summary>
     /// <remarks>
     /// <para>The value can differ in form from the value that was set: a color
-    /// set as <c>"#ff0000"</c> reads back as <c>["rgba", 255, 0, 0,
-    /// 1]</c>.</para>
+    /// set as <c>"#ff0000"</c> reads back as <c>"rgba(255,0,0,1)"</c>.</para>
     /// <para>Completes with no value when neither the style nor the library
     /// sets the property. The library can give a property a value of its own,
     /// such as a default <c>transition</c>.</para>
@@ -1558,9 +1523,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <item><description><c>Status.InvalidState</c> until
     /// <c>RuntimeHandle.CreateMap()</c> completes with
     /// <c>Status.Ok</c>.</description></item>
-    /// <item><description><c>Status.Unsupported</c> when the view's style
-    /// projection draws a globe and the library can't project
-    /// one.</description></item>
     /// </list>
     /// </remarks>
     public MapProjectionHandle ProjectionCreate(MapView? view = null)
@@ -2434,33 +2396,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         var nativeStatus = NativeMethods.mln_map_set_style_layer_property(
             NativeHandle,
             scope.Utf8(layerId),
-            scope.Utf8(propertyName),
-            scope.Utf8(value),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Sets a property of the light of the map's style.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_set_style_light_property</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetStyleLightPropertyAsync(string propertyName, string value)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_style_light_property(
-            NativeHandle,
             scope.Utf8(propertyName),
             scope.Utf8(value),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
@@ -3437,22 +3372,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
                 NativeMethods.mln_map_set_style_layer_property(
                     receiverHandle,
                     scope.Utf8(layerId),
-                    scope.Utf8(propertyName),
-                    scope.Utf8(value),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetStyleLightProperty(string propertyName, string value)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_style_light_property(
-                    receiverHandle,
                     scope.Utf8(propertyName),
                     scope.Utf8(value),
                     null,

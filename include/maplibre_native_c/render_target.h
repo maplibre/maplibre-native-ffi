@@ -197,10 +197,10 @@ typedef struct mln_render_session_attach_options {
    *   DirectComposition visual, or an exported ring.
    * - MLN_RENDER_DRIVER_CALLER_GRAPHICS_THREAD for a XAML `SwapChainPanel`,
    *   on the panel's UI thread.
-   * - Either one for a web canvas. In a browser both run on the thread that
-   *   loaded the library: MLN_RENDER_DRIVER_CORE_WORKER in the library's own
-   *   tasks, and MLN_RENDER_DRIVER_CALLER_GRAPHICS_THREAD when you service the
-   *   session.
+   * - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a
+   *   browser both run on the thread that loaded the library:
+   *   MLN_RENDER_DRIVER_CORE_WORKER in the library's own tasks, and
+   *   MLN_RENDER_DRIVER_CALLER_GRAPHICS_THREAD when you service the session.
    * - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
    *   borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
    *   drive these on MLN_RENDER_DRIVER_CORE_WORKER only, and fails an attach
@@ -438,6 +438,8 @@ typedef enum mln_render_target_kind : uint32_t {
    * swap chain.
    */
   MLN_RENDER_TARGET_KIND_D3D12_COMPOSITION = 19u,
+  /** A ring of your WebGL2 textures. */
+  MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES = 20u,
 } mln_render_target_kind;
 
 /** A render target kind, as a bit in a set. */
@@ -461,6 +463,7 @@ typedef enum MLN_BINDING(
   MLN_RENDER_TARGET_KIND_FLAG_WEB_CANVAS = 1u << 16u,
   MLN_RENDER_TARGET_KIND_FLAG_D3D12_BORROWED_TEXTURES = 1u << 17u,
   MLN_RENDER_TARGET_KIND_FLAG_D3D12_COMPOSITION = 1u << 18u,
+  MLN_RENDER_TARGET_KIND_FLAG_WEB_GL_BORROWED_TEXTURES = 1u << 19u,
 } mln_render_target_kind_flag;
 
 /** A set of mln_render_target_kind_flag bits. */
@@ -760,6 +763,41 @@ typedef struct mln_open_gl_borrowed_textures_target {
   size_t depth_texture_count;
 } mln_open_gl_borrowed_textures_target;
 
+/** A WebGL2 texture of a borrowed ring. */
+typedef struct mln_web_gl_borrowed_texture {
+  /** Your `WebGLTexture`. */
+  mln_web_object texture MLN_BINDING("required=true");
+} mln_web_gl_borrowed_texture;
+
+/**
+ * A ring of your WebGL2 textures to render into, on an OpenGL device that
+ * mln_gpu_device_wrap_open_gl() made from your `WebGL2RenderingContext`.
+ *
+ * `physical_width` and `physical_height` give the textures' size in pixels,
+ * which is usually `logical_size` times the map's scale factor. Each texture
+ * must be a `GL_TEXTURE_2D` texture of your context with `RGBA8` storage of
+ * that size. The ring holds up to MLN_TEXTURE_RING_MAX_DEPTH distinct
+ * textures.
+ *
+ * Give the ring `depth_textures` to draw into each frame depth-tested against
+ * the map, as mln_frame_projection says: one for each of `textures`, at the
+ * same index, or none. Each frame clears the one at its slot, and renders the
+ * map's depth and stencil into it. They must be distinct `GL_TEXTURE_2D`
+ * textures of your context, with storage of the size of `textures` in a format
+ * of mln_gpu_device_capabilities.depth_stencil_formats.
+ */
+typedef struct mln_web_gl_borrowed_textures_target {
+  mln_logical_size logical_size MLN_BINDING("required=true");
+  uint32_t physical_width MLN_BINDING("required=true");
+  uint32_t physical_height MLN_BINDING("required=true");
+  const mln_web_gl_borrowed_texture* textures
+    MLN_BINDING("length=texture_count;required=true");
+  size_t texture_count;
+  const mln_web_gl_borrowed_texture* depth_textures
+    MLN_BINDING("length=depth_texture_count");
+  size_t depth_texture_count;
+} mln_web_gl_borrowed_textures_target;
+
 /** A WebGPU texture of a borrowed ring. */
 typedef struct mln_web_gpu_borrowed_texture {
   /** Your `GPUTexture`. */
@@ -1028,6 +1066,9 @@ typedef union mln_render_target_data {
   );
   mln_d3d12_composition_target d3d12_composition MLN_BINDING(
     "variant=MLN_RENDER_TARGET_KIND_D3D12_COMPOSITION;platforms=windows"
+  );
+  mln_web_gl_borrowed_textures_target web_gl_borrowed_textures MLN_BINDING(
+    "variant=MLN_RENDER_TARGET_KIND_WEB_GL_BORROWED_TEXTURES;platforms=web"
   );
 } mln_render_target_data;
 
