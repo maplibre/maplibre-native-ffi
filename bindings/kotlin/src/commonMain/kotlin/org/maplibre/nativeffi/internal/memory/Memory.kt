@@ -95,8 +95,8 @@ internal fun readBytes(pointer: Long, count: ULong): ByteArray {
 /** Copies a NUL-terminated UTF-8 string. */
 internal fun readCString(pointer: Long): String {
   require(pointer != 0L) { "native string pointer is null" }
-  return NativeMemory.getBytes(pointer, count(NativeMemory.stringLength(pointer).toULong()))
-    .decodeToString()
+  val length = count(NativeMemory.stringLength(pointer).toULong())
+  return if (length == 0) "" else NativeMemory.getUtf8(pointer, length)
 }
 
 internal fun readCStringOrNull(pointer: Long): String? =
@@ -110,10 +110,16 @@ internal fun readView(address: Long): ByteArray =
 internal fun readViewOrNull(address: Long): ByteArray? =
   if (readAddress(address) == 0L) null else readView(address)
 
-internal fun readViewString(address: Long): String = readView(address).decodeToString()
+internal fun readViewString(address: Long): String {
+  val pointer = readAddress(address)
+  val length = count(readSize(address + NativeMemory.addressSize))
+  if (length == 0) return ""
+  require(pointer != 0L) { "native data pointer is null" }
+  return NativeMemory.getUtf8(pointer, length)
+}
 
 internal fun readViewStringOrNull(address: Long): String? =
-  readViewOrNull(address)?.decodeToString()
+  if (readAddress(address) == 0L) null else readViewString(address)
 
 internal inline fun <T> readArray(
   pointer: Long,

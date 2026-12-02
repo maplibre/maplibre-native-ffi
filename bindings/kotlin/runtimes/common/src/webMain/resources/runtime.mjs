@@ -19,6 +19,7 @@ export async function instantiateFrom(bindings, options = {}) {
       : { module_or_path: options.moduleOrPath },
   );
   const sizes = new Map();
+  let bytes = null;
   let view = null;
   const module = Object.create(null);
   for (const [name, value] of Object.entries(exports)) {
@@ -26,7 +27,11 @@ export async function instantiateFrom(bindings, options = {}) {
       module[name] = value;
   }
   module.mlnHeap = {
-    bytes: () => new Uint8Array(exports.memory.buffer),
+    bytes: () => {
+      if (bytes?.buffer !== exports.memory.buffer)
+        bytes = new Uint8Array(exports.memory.buffer);
+      return bytes;
+    },
     data: () => {
       if (view?.buffer !== exports.memory.buffer)
         view = new DataView(exports.memory.buffer);

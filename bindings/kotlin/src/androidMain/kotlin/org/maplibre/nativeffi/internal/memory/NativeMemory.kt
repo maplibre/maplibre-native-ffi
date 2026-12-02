@@ -59,6 +59,9 @@ internal actual object NativeMemory {
 
   @JvmStatic actual external fun putUtf8(address: Long, value: String): Long
 
+  actual fun getUtf8(address: Long, count: Int): String =
+    if (count == 0) "" else getBytes(address, count).decodeToString()
+
   @CriticalNative @JvmStatic actual external fun stringLength(address: Long): Long
 
   @CriticalNative @JvmStatic private external fun addressSizeNative(): Int
