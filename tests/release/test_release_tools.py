@@ -621,6 +621,41 @@ class NativePackageReleaseTest(unittest.TestCase):
             ).read()
         self.assertEqual(library, b"binary")
 
+    def test_a_web_archive_needs_no_pkg_config_file(self) -> None:
+        self.archive()
+        web = "web-wasm32-webgpu"
+        self.write_presets(self.preset, web)
+        archive = self.archive(web, ("webgpu",))
+        root = f"maplibre-native-c-{web}"
+        descriptor_name = f"{root}/share/maplibre-native-c/artifact.json"
+        web_descriptor = descriptor(web, ("webgpu",)) | {
+            "platform": PLATFORM
+            | {
+                "id": web,
+                "rustTarget": "wasm32-unknown-unknown",
+                "zigTarget": None,
+                "defaultBackend": "webgpu",
+            }
+        }
+        with tarfile.open(archive, "r:gz") as source:
+            members = [
+                (member, source.extractfile(member).read())
+                for member in source
+                if not member.name.endswith(".pc")
+            ]
+        with tarfile.open(archive, "w:gz") as output:
+            for member, content in members:
+                if member.name == descriptor_name:
+                    content = json.dumps(web_descriptor).encode()
+                    member.size = len(content)
+                output.addfile(member, io.BytesIO(content))
+
+        self.prepare()
+
+        with tarfile.open(archive, "r:gz") as package:
+            stamped = json.load(package.extractfile(descriptor_name))
+        self.assertEqual(stamped["version"], self.version)
+
     def test_refuses_a_platform_without_its_default_backend(self) -> None:
         self.archive(backends=("opengl",))
 

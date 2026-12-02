@@ -240,7 +240,12 @@ def rewrite_archive(archive: pathlib.Path, version: str, sha: str) -> None:
             return lambda content: sbom_bytes(content, version, sha)
         return None
 
-    rewrite_tar(archive, rewrite, (pkg_config_name, descriptor_name, sbom_name))
+    # A web preset's package has no C library to link, so it has no pkg-config
+    # file.
+    required = (descriptor_name, sbom_name)
+    if not root.startswith("maplibre-native-c-web-"):
+        required += (pkg_config_name,)
+    rewrite_tar(archive, rewrite, required)
 
 
 def rewrite_gobject_archive(archive: pathlib.Path, version: str, sha: str) -> None:
