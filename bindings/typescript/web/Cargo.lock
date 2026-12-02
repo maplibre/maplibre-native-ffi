@@ -1427,9 +1427,9 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "libsqlite3-sys"
-version = "0.40.0"
+version = "0.38.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
+checksum = "f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8"
 dependencies = [
  "cc",
  "pkg-config",
@@ -1528,7 +1528,6 @@ dependencies = [
  "glam",
  "js-sys",
  "mln-rs-engine",
- "mln-rs-geometry",
  "mln-rs-gfx",
  "mln-rs-style",
  "mln-rs-wire",
@@ -1589,7 +1588,6 @@ dependencies = [
  "js-sys",
  "libloading",
  "memmap2",
- "mln-rs-geometry",
  "mln-rs-gfx",
  "mln-rs-style",
  "mln-rs-wire",
@@ -1621,14 +1619,6 @@ dependencies = [
  "windows-core",
  "wuff",
  "zune-jpeg",
-]
-
-[[package]]
-name = "mln-rs-geometry"
-version = "0.0.21"
-dependencies = [
- "geo-types",
- "mln-rs-wire",
 ]
 
 [[package]]
@@ -1671,7 +1661,6 @@ dependencies = [
  "geo-types",
  "glam",
  "mln-rs-engine",
- "mln-rs-geometry",
  "mln-rs-gfx",
  "mln-rs-style",
 ]
@@ -1722,7 +1711,6 @@ dependencies = [
  "jni",
  "js-sys",
  "libc",
- "mln-rs-geometry",
  "mln-rs-wire",
  "objc2",
  "objc2-foundation",
@@ -2360,10 +2348,11 @@ checksum = "4e27ee8bb91ca0adcf0ecb116293afa12d393f9c2b9b9cd54d33e8078fe19839"
 
 [[package]]
 name = "rsqlite-vfs"
-version = "0.2.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "353b74f9810d5b085b6c42c9d86a5f0fdb795553235cdd48753b32e3809d18a7"
+checksum = "c51c9ae4df8a7fba42103df5c621fa3c37eccf3a3c650879e90fc48b11cc192c"
 dependencies = [
+ "hashbrown 0.16.1",
  "thiserror 2.0.21",
 ]
 
@@ -2442,9 +2431,9 @@ dependencies = [
 
 [[package]]
 name = "rusqlite"
-version = "0.42.0"
+version = "0.40.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4edff0039f148731aee2fd80f76dbfeb12d204ab3d1c544838d34e02151049b"
+checksum = "23f2a97da3e3873c73cb2a2e71b35c40ff95e0b1eefa8d72d8499a6928c3b5b3"
 dependencies = [
  "bitflags",
  "fallible-iterator",
@@ -2798,12 +2787,14 @@ dependencies = [
 
 [[package]]
 name = "sqlite-wasm-rs"
-version = "0.6.3"
+version = "0.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6cd504cecbfe7eef649988840f9a6cb768d11085efec138f8e99f160632d867"
+checksum = "dc3efc0da82635d7e1ced0053bbbfa8c7ab9645d0bf36ceb4f7127bb85315d75"
 dependencies = [
  "cc",
+ "js-sys",
  "rsqlite-vfs",
+ "wasm-bindgen",
 ]
 
 [[package]]
