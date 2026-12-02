@@ -17,19 +17,21 @@ class MemoryTest {
         "\uD83D\uDE03",
         "\uD800x\uDC00",
         "\uDC00\uD800",
+        "\uFEFFbom",
         "é".repeat(129),
       )) {
       NativeArena().use { arena ->
         val view = arena.view(text)
+        val expected = text.encodeToByteArray()
         assertContentEquals(
-          text.encodeToByteArray(),
+          expected,
           readBytes(readAddress(view), readSize(view + NativeMemory.addressSize)),
         )
+        assertEquals(expected.decodeToString(), readViewString(view))
         if ('\u0000' !in text) {
-          assertContentEquals(
-            text.encodeToByteArray(),
-            NativeMemory.getBytes(arena.cString(text), text.encodeToByteArray().size),
-          )
+          val cString = arena.cString(text)
+          assertContentEquals(expected, NativeMemory.getBytes(cString, expected.size))
+          assertEquals(expected.decodeToString(), readCString(cString))
         }
       }
     }

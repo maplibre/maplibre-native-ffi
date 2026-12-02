@@ -55,6 +55,9 @@ internal expect object NativeMemory {
   /** Writes UTF-8 into capacity for three bytes per UTF-16 code unit, returning its byte length. */
   fun putUtf8(address: Long, value: String): Long
 
+  /** Decodes [count] UTF-8 bytes at [address], replacing invalid sequences with U+FFFD. */
+  fun getUtf8(address: Long, count: Int): String
+
   /** The length of the NUL-terminated string at [address], without its terminator. */
   fun stringLength(address: Long): Long
 }

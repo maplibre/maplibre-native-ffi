@@ -11,6 +11,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.await
 import org.maplibre.nativeffi.internal.c.C
 import org.maplibre.nativeffi.internal.delivery.HostDelivery
+import org.maplibre.nativeffi.internal.memory.attachWebModule
+import org.maplibre.nativeffi.internal.memory.detachWebModule
 
 /**
  * One load that every caller shares. The load runs in a scope of its own, so a cancelled caller
@@ -56,12 +58,14 @@ internal object ModuleLoader {
     try {
       val module = instantiate().await<JsAny>()
       install(module) { name, arguments -> HostDelivery.upcall(name, arguments) }
+      attachWebModule(module)
       checkAbiVersion(C.mln_c_version().toUInt().toLong())
       HostDelivery.install()
       loaded = true
     } catch (failure: Throwable) {
       // A failed load drops the module's global, so a later call can load again. A module that
       // instantiated keeps its memory until the page unloads.
+      detachWebModule()
       uninstall()
       throw failure
     }
@@ -75,11 +79,13 @@ internal object ModuleLoader {
     check(loaded) { "the browser module is not loaded" }
     val module = installed()
     loaded = false
+    detachWebModule()
     uninstall()
     try {
       return block()
     } finally {
       reinstall(module)
+      attachWebModule(module)
       loaded = true
     }
   }

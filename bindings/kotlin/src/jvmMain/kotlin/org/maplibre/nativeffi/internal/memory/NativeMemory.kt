@@ -97,5 +97,8 @@ internal actual object NativeMemory {
 
   actual fun putUtf8(address: Long, value: String): Long = putUtf8(address, value, 0x3f)
 
+  actual fun getUtf8(address: Long, count: Int): String =
+    if (count == 0) "" else getBytes(address, count).decodeToString()
+
   actual fun stringLength(address: Long): Long = strlen.invokeExact(address) as Long
 }

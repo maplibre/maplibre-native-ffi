@@ -10,8 +10,9 @@ import org.maplibre.nativeffi.internal.c.word
 /**
  * The browser module's heap, which is separate from Kotlin's own memory.
  *
- * Each scalar is one call into a `DataView` over the heap. A byte array crosses in one JavaScript
- * copy (see [getHeapBytes]).
+ * Each scalar is one call into a `DataView` over the heap. Byte arrays cross in one JavaScript copy
+ * (see [getHeapBytes]), and UTF-8 strings encode/decode directly against the heap via `TextEncoder`
+ * and `TextDecoder`.
  */
 internal actual object NativeMemory {
   actual val addressSize: Int = 4
@@ -21,121 +22,150 @@ internal actual object NativeMemory {
   actual fun allocate(size: Long): Long = allocateUninitialized(size).also { clear(it, size) }
 
   actual fun allocateUninitialized(size: Long): Long =
-    unsignedWord(mlnAllocate(word(size))).also {
+    unsignedWord(mlnAllocate(currentModule(), word(size))).also {
       if (it == 0L) throw IllegalStateException("cannot allocate $size bytes of native memory")
     }
 
-  actual fun free(address: Long) = mlnFree(word(address))
+  actual fun free(address: Long) = mlnFree(currentModule(), word(address))
 
   actual fun clear(address: Long, size: Long) {
-    if (size > 0) fill(word(address), word(address + size))
+    if (size > 0) fill(currentHeap(), word(address), word(address + size))
   }
 
-  actual fun getByte(address: Long): Byte = getInt8(word(address)).toByte()
+  actual fun getByte(address: Long): Byte = getInt8(currentHeap(), word(address)).toByte()
 
-  actual fun putByte(address: Long, value: Byte) = setInt8(word(address), value.toInt())
+  actual fun putByte(address: Long, value: Byte) =
+    setInt8(currentHeap(), word(address), value.toInt())
 
-  actual fun getShort(address: Long): Short = getInt16(word(address)).toShort()
+  actual fun getShort(address: Long): Short = getInt16(currentHeap(), word(address)).toShort()
 
-  actual fun putShort(address: Long, value: Short) = setInt16(word(address), value.toInt())
+  actual fun putShort(address: Long, value: Short) =
+    setInt16(currentHeap(), word(address), value.toInt())
 
-  actual fun getInt(address: Long): Int = getInt32(word(address))
+  actual fun getInt(address: Long): Int = getInt32(currentHeap(), word(address))
 
-  actual fun putInt(address: Long, value: Int) = setInt32(word(address), value)
+  actual fun putInt(address: Long, value: Int) = setInt32(currentHeap(), word(address), value)
 
-  actual fun getLong(address: Long): Long = long(getBigInt64(word(address)))
+  actual fun getLong(address: Long): Long = long(getBigInt64(currentHeap(), word(address)))
 
-  actual fun putLong(address: Long, value: Long) = setBigInt64(word(address), bigInt(value))
+  actual fun putLong(address: Long, value: Long) =
+    setBigInt64(currentHeap(), word(address), bigInt(value))
 
-  actual fun getFloat(address: Long): Float = getFloat32(word(address))
+  actual fun getFloat(address: Long): Float = getFloat32(currentHeap(), word(address))
 
-  actual fun putFloat(address: Long, value: Float) = setFloat32(word(address), value)
+  actual fun putFloat(address: Long, value: Float) = setFloat32(currentHeap(), word(address), value)
 
-  actual fun getDouble(address: Long): Double = getFloat64(word(address))
+  actual fun getDouble(address: Long): Double = getFloat64(currentHeap(), word(address))
 
-  actual fun putDouble(address: Long, value: Double) = setFloat64(word(address), value)
+  actual fun putDouble(address: Long, value: Double) =
+    setFloat64(currentHeap(), word(address), value)
 
   actual fun getBytes(address: Long, count: Int): ByteArray =
-    if (count == 0) ByteArray(0) else getHeapBytes(word(address), count)
+    if (count == 0) ByteArray(0) else getHeapBytes(currentHeap(), word(address), count)
 
   actual fun putBytes(address: Long, value: ByteArray) {
-    if (value.isNotEmpty()) putHeapBytes(word(address), value)
+    if (value.isNotEmpty()) putHeapBytes(currentHeap(), word(address), value)
   }
 
-  actual fun putUtf8(address: Long, value: String): Long = putUtf8(address, value, 0xfffd)
+  actual fun putUtf8(address: Long, value: String): Long =
+    if (value.isEmpty()) 0L
+    else encodeUtf8(textEncoder, currentHeap(), word(address), value).toLong()
+
+  actual fun getUtf8(address: Long, count: Int): String =
+    if (count == 0) "" else decodeUtf8(textDecoder, currentHeap(), word(address), count)
 
   actual fun stringLength(address: Long): Long {
     val start = word(address)
-    return (indexOfNul(start) - start).toLong()
+    return (indexOfNul(currentHeap(), start) - start).toLong()
   }
 }
 
-private fun mlnAllocate(size: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnAllocate(size)")
+private var cachedModule: JsAny? = null
+private var cachedHeap: JsAny? = null
+private val textEncoder: JsAny = createTextEncoder()
+private val textDecoder: JsAny = createTextDecoder()
 
-private fun mlnFree(address: Int): Unit =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnFree(address)")
+internal fun attachWebModule(module: JsAny) {
+  cachedModule = module
+  cachedHeap = moduleHeap(module)
+}
 
-private fun fill(start: Int, end: Int): Unit =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.bytes().fill(0, start, end)")
+internal fun detachWebModule() {
+  cachedModule = null
+  cachedHeap = null
+}
 
-private fun indexOfNul(start: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.bytes().indexOf(0, start)")
+private fun currentModule(): JsAny =
+  cachedModule
+    ?: installedModuleOrNull()?.also(::attachWebModule)
+    ?: error("the browser module is not loaded; call loadWasmModule first")
 
-private fun getInt8(address: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().getInt8(address)")
+private fun currentHeap(): JsAny =
+  cachedHeap
+    ?: installedModuleOrNull()?.let { module ->
+      attachWebModule(module)
+      cachedHeap
+    }
+    ?: error("the browser module is not loaded; call loadWasmModule first")
 
-private fun setInt8(address: Int, value: Int): Unit =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().setInt8(address, value)")
+private fun installedModuleOrNull(): JsAny? =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')] || null")
 
-private fun getInt16(address: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().getInt16(address, true)")
+private fun moduleHeap(module: JsAny): JsAny = js("module.mlnHeap")
 
-private fun setInt16(address: Int, value: Int): Unit =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().setInt16(address, value, true)",
-  )
+private fun createTextEncoder(): JsAny = js("new TextEncoder()")
 
-private fun getInt32(address: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().getInt32(address, true)")
+private fun createTextDecoder(): JsAny = js("new TextDecoder('utf-8', { ignoreBOM: true })")
 
-private fun setInt32(address: Int, value: Int): Unit =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().setInt32(address, value, true)",
-  )
+private fun encodeUtf8(encoder: JsAny, heap: JsAny, start: Int, value: String): Int =
+  js("encoder.encodeInto(value, heap.bytes().subarray(start)).written")
 
-private fun getBigInt64(address: Int): JsBigInt =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().getBigInt64(address, true)",
-  )
+private fun decodeUtf8(decoder: JsAny, heap: JsAny, start: Int, count: Int): String =
+  js("decoder.decode(heap.bytes().subarray(start, start + count))")
 
-private fun setBigInt64(address: Int, value: JsBigInt): Unit =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().setBigInt64(address, value, true)",
-  )
+private fun mlnAllocate(module: JsAny, size: Int): Int = js("module.mlnAllocate(size)")
 
-private fun getFloat32(address: Int): Float =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().getFloat32(address, true)",
-  )
+private fun mlnFree(module: JsAny, address: Int): Unit = js("module.mlnFree(address)")
 
-private fun setFloat32(address: Int, value: Float): Unit =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().setFloat32(address, value, true)",
-  )
+private fun fill(heap: JsAny, start: Int, end: Int): Unit = js("heap.bytes().fill(0, start, end)")
 
-private fun getFloat64(address: Int): Double =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().getFloat64(address, true)",
-  )
+private fun indexOfNul(heap: JsAny, start: Int): Int = js("heap.bytes().indexOf(0, start)")
 
-private fun setFloat64(address: Int, value: Double): Unit =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mlnHeap.data().setFloat64(address, value, true)",
-  )
+private fun getInt8(heap: JsAny, address: Int): Int = js("heap.data().getInt8(address)")
+
+private fun setInt8(heap: JsAny, address: Int, value: Int): Unit =
+  js("heap.data().setInt8(address, value)")
+
+private fun getInt16(heap: JsAny, address: Int): Int = js("heap.data().getInt16(address, true)")
+
+private fun setInt16(heap: JsAny, address: Int, value: Int): Unit =
+  js("heap.data().setInt16(address, value, true)")
+
+private fun getInt32(heap: JsAny, address: Int): Int = js("heap.data().getInt32(address, true)")
+
+private fun setInt32(heap: JsAny, address: Int, value: Int): Unit =
+  js("heap.data().setInt32(address, value, true)")
+
+private fun getBigInt64(heap: JsAny, address: Int): JsBigInt =
+  js("heap.data().getBigInt64(address, true)")
+
+private fun setBigInt64(heap: JsAny, address: Int, value: JsBigInt): Unit =
+  js("heap.data().setBigInt64(address, value, true)")
+
+private fun getFloat32(heap: JsAny, address: Int): Float =
+  js("heap.data().getFloat32(address, true)")
+
+private fun setFloat32(heap: JsAny, address: Int, value: Float): Unit =
+  js("heap.data().setFloat32(address, value, true)")
+
+private fun getFloat64(heap: JsAny, address: Int): Double =
+  js("heap.data().getFloat64(address, true)")
+
+private fun setFloat64(heap: JsAny, address: Int, value: Double): Unit =
+  js("heap.data().setFloat64(address, value, true)")
 
 /** The [count] bytes of the heap at [address], copied out. */
-internal expect fun getHeapBytes(address: Int, count: Int): ByteArray
+internal expect fun getHeapBytes(heap: JsAny, address: Int, count: Int): ByteArray
 
 /** Copies [value] into the heap at [address]. */
-internal expect fun putHeapBytes(address: Int, value: ByteArray)
+internal expect fun putHeapBytes(heap: JsAny, address: Int, value: ByteArray)
