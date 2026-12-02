@@ -198,10 +198,10 @@ reason = "The macOS x64 suites run under Rosetta on ARM64 runners, whose Homebre
 bindings = ["c"]
 platforms = ["macos"]
 archs = ["x64"]
-backends = ["vulkan"]
+backends = ["vulkan", "opengl"]
 operations = ["test"]
 status = "path-known"
-reason = "The macOS x64 suites run under Rosetta on ARM64 runners, whose Homebrew Vulkan loader is ARM64 only. They would need a Vulkan loader built for x64 in front of a universal MoltenVK, since MoltenVK alone races when threads create instances at once."
+reason = "The macOS x64 suites run under Rosetta on ARM64 runners, so only Metal runs there. Vulkan would need a Vulkan loader built for x64 in front of a universal MoltenVK, since MoltenVK alone races when threads create instances at once, and ANGLE's Metal backend can crash in its sampler cache under Rosetta."
 
 [[entry]]
 bindings = ["gobject"]
