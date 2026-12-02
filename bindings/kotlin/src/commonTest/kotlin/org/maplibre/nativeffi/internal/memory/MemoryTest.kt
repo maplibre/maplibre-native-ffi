@@ -38,6 +38,29 @@ class MemoryTest {
   }
 
   @Test
+  fun malformedUtf8BytesDecodeWithReplacement() {
+    val samples =
+      listOf(
+        byteArrayOf(0x80.toByte()), // stray continuation
+        byteArrayOf(0xC3.toByte()), // truncated 2-byte sequence
+        byteArrayOf(0xE2.toByte(), 0x82.toByte()), // truncated 3-byte sequence
+        byteArrayOf(0xF0.toByte(), 0x9F.toByte(), 0x98.toByte()), // truncated 4-byte sequence
+        byteArrayOf(0xED.toByte(), 0xA0.toByte(), 0x80.toByte()), // encoded UTF-16 surrogate
+        byteArrayOf(0x61, 0xFF.toByte(), 0x62), // invalid byte between ASCII
+      )
+    for (bytes in samples) {
+      NativeArena().use { arena ->
+        val expected = bytes.decodeToString()
+        val view = arena.view(bytes)
+        assertEquals(expected, readViewString(view))
+        val cString = arena.allocate((bytes.size + 1).toLong())
+        NativeMemory.putBytes(cString, bytes)
+        assertEquals(expected, readCString(cString))
+      }
+    }
+  }
+
+  @Test
   fun reentrantArenasPreserveOuterInputsAndReuseZeroedStorage() {
     val image = ByteArray(256 * 256 * 4) { it.toByte() }
     NativeArena().use { outer ->
