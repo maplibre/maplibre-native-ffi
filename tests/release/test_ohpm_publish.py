@@ -110,6 +110,7 @@ class OhpmPublishTest(unittest.TestCase):
         (arguments,) = self.published()
         self.assertTrue(arguments.startswith("publish --publish_registry"))
         self.assertIn("--publish_id publisher", arguments)
+        self.assertIn("--fetch_timeout 360000", arguments)
         self.assertTrue(arguments.endswith(str(new)))
 
     def test_stops_ohpm_when_it_rejects_the_passphrase(self) -> None:

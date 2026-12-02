@@ -38,6 +38,10 @@ import urllib.request
 REGISTRY = "https://ohpm.openharmony.cn/ohpm/"
 PROMPT = b"passphrase"
 ECHO = b"*"
+# ohpm gives a request 60 seconds by default, too few to upload a runtime HAR
+# from a runner outside China. 360000 milliseconds is the most it accepts: it
+# ignores a larger value and keeps the default.
+FETCH_TIMEOUT_MS = 360000
 
 
 def manifest(har: pathlib.Path) -> dict:
@@ -131,6 +135,8 @@ def publish(ohpm: str, hars: list[pathlib.Path], registry: str = REGISTRY) -> No
                 publish_id,
                 "--key_path",
                 str(key),
+                "--fetch_timeout",
+                str(FETCH_TIMEOUT_MS),
                 str(har),
             ]
             if answer_once(command, passphrase) != 0:
