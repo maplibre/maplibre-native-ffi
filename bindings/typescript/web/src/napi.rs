@@ -189,6 +189,10 @@ struct Env {
     pending: Option<JsValue>,
     instance_data: *mut c_void,
     blocks: Vec<Block>,
+    /// UTF-8 decoded during a `napi_get_value_string_utf8(..., NULL, 0, &len)`
+    /// length query so the paired copy call for the same handle slot skips a
+    /// second JS-to-Wasm string encode.
+    cached_utf8: Option<(usize, String)>,
 }
 
 thread_local! {
@@ -201,6 +205,7 @@ thread_local! {
             pending: None,
             instance_data: std::ptr::null_mut(),
             blocks: Vec::new(),
+            cached_utf8: None,
         })
     };
 }
@@ -257,6 +262,13 @@ fn close_scope(depth: usize) -> bool {
             return None;
         }
         let height = env.scopes.pop().unwrap_or_default();
+        if env
+            .cached_utf8
+            .as_ref()
+            .is_some_and(|(index, _)| *index >= height)
+        {
+            env.cached_utf8 = None;
+        }
         let values = env.values.split_off(height);
         let kept = env
             .blocks
@@ -645,6 +657,28 @@ pub unsafe extern "C" fn napi_get_value_bigint_uint64(
     out!(result, as_u64(&value))
 }
 
+fn cached_utf8_len(index: usize) -> Option<usize> {
+    with(|env| {
+        env.cached_utf8
+            .as_ref()
+            .and_then(|(cached, string)| (*cached == index).then_some(string.len()))
+    })
+}
+
+fn take_cached_utf8(index: usize) -> Option<String> {
+    with(|env| {
+        if env
+            .cached_utf8
+            .as_ref()
+            .is_some_and(|(cached, _)| *cached == index)
+        {
+            env.cached_utf8.take().map(|(_, string)| string)
+        } else {
+            None
+        }
+    })
+}
+
 /// Copies the UTF-8 of a string as Node.js does: the length alone without a
 /// buffer, and otherwise as many whole characters as fit before the NUL.
 #[unsafe(no_mangle)]
@@ -655,12 +689,34 @@ pub unsafe extern "C" fn napi_get_value_string_utf8(
     size: usize,
     result: *mut usize,
 ) -> napi_status {
-    let Some(string) = arg!(value).as_string() else {
-        return napi_string_expected;
+    let Some(index) = (value as usize).checked_sub(1) else {
+        return napi_invalid_arg;
     };
     if buffer.is_null() {
-        return out!(result, string.len());
+        if let Some(len) = cached_utf8_len(index) {
+            return out!(result, len);
+        }
+        let Some(string) = arg!(value).as_string() else {
+            return napi_string_expected;
+        };
+        let len = string.len();
+        if result.is_null() {
+            return napi_invalid_arg;
+        }
+        with(|env| env.cached_utf8 = Some((index, string)));
+        // SAFETY: the caller's pointer to a result.
+        unsafe { *result = len };
+        return napi_ok;
     }
+    let string = match take_cached_utf8(index) {
+        Some(string) => string,
+        None => {
+            let Some(string) = arg!(value).as_string() else {
+                return napi_string_expected;
+            };
+            string
+        }
+    };
     let mut length = string.len().min(size.saturating_sub(1));
     while !string.is_char_boundary(length) {
         length -= 1;
