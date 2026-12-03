@@ -3,12 +3,9 @@
 // Each handle a fixture opens is released by a teardown, so a failing case never
 // leaks a runtime into the cases after it.
 
-import assert from "node:assert/strict";
-
 import {
   AwaitableWake,
   type HttpHeaderTransform,
-  MaplibreError,
   type MapHandle,
   type MapOptions,
   ResourceKindFlag,
@@ -20,41 +17,23 @@ import {
   type RuntimeEventType,
   type RuntimeOptions,
   RuntimeHandle,
-  Status,
 } from "../../src/index.ts";
 import { bounded, nextWake, releaseIfLive, teardown } from "./harness.ts";
-import { capabilities } from "./host-capabilities.ts";
 import { emptyStyle } from "./styles.ts";
 
 export function utf8(text: string): Uint8Array {
   return new TextEncoder().encode(text);
 }
 
-/**
- * Whether the C API accepts HTTP header transforms on this platform. The
- * browser sends the requests and sets their headers itself, so runtime.h
- * documents that the C API refuses header transforms there.
- */
-export const headerTransforms = capabilities.host !== "browser";
-
-/**
- * Sets a header transform, or checks the documented refusal where the
- * platform has none.
- */
+/** Sets a header transform. */
 export async function setHeaderTransform(
   runtime: RuntimeHandle,
   transform: HttpHeaderTransform,
 ): Promise<void> {
-  const call = runtime.setHttpHeaderTransform(transform);
-  if (headerTransforms) {
-    await bounded(call, "a header transform");
-  } else {
-    await assert.rejects(
-      call,
-      (error) =>
-        error instanceof MaplibreError && error.status === Status.unsupported,
-    );
-  }
+  await bounded(
+    runtime.setHttpHeaderTransform(transform),
+    "a header transform",
+  );
 }
 
 /** Answers every request with an error, so no case reaches the network. */
