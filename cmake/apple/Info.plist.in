@@ -5,7 +5,7 @@
   <key>CFBundleExecutable</key>
   <string>@MLN_FFI_APPLE_FRAMEWORK_NAME@</string>
   <key>CFBundleIdentifier</key>
-  <string>org.maplibre.nativeffi.@MLN_FFI_APPLE_FRAMEWORK_NAME@</string>
+  <string>@MLN_FFI_APPLE_FRAMEWORK_IDENTIFIER@</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>

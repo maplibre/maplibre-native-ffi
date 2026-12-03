@@ -89,6 +89,18 @@ while IFS= read -r preset; do
     frameworks+=(-framework "$framework" -debug-symbols "$framework.dSYM")
   fi
 
+  # Xcode keeps the binary's signing identifier when it embeds and signs the
+  # framework, and an iOS device refuses an app whose framework's identifier
+  # differs from its bundle identifier.
+  plist="$framework/Info.plist"
+  [[ -f "$plist" ]] || plist="$framework/Resources/Info.plist"
+  bundle_identifier="$(plutil -extract CFBundleIdentifier raw "$plist")"
+  signing_identifier="$(codesign -d --verbose=1 "$framework/MaplibreNativeC" 2>&1 | sed -n 's/^Identifier=//p')"
+  if [[ "$signing_identifier" != "$bundle_identifier" ]]; then
+    echo "${preset} is signed as ${signing_identifier}, not ${bundle_identifier}" >&2
+    exit 1
+  fi
+
   minimum="$(vtool -arch "$arch" -show-build "$framework/MaplibreNativeC" | awk '$1 == "minos" { print $2 }')"
   xcrun --sdk "$sdk" clang -target "${arch}-apple-${os}${minimum}${variant:+-$variant}" \
     -fmodules -fmodules-cache-path="$work/module-cache" \

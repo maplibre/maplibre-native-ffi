@@ -73,10 +73,16 @@ endfunction()
 # Release builds have no debug information, so the dSYM holds only the symbol
 # table. `binary` is the build-tree file, `installed` the binary's path under
 # the prefix, and `dsym` the dSYM's: beside a bare library, or beside the
-# bundle of a framework's binary.
+# bundle of a framework's binary. Stripping signs the binary again, under
+# IDENTIFIER if given.
 function(mln_ffi_install_apple_dsym binary installed dsym component)
   if(NOT APPLE)
     return()
+  endif()
+  cmake_parse_arguments(PARSE_ARGV 4 arg "" "IDENTIFIER" "")
+  set(identifier "")
+  if(arg_IDENTIFIER)
+    set(identifier "--identifier \"${arg_IDENTIFIER}\"")
   endif()
   find_program(MLN_FFI_DSYMUTIL NAMES dsymutil llvm-dsymutil REQUIRED)
   set(prefix "\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}")
@@ -94,7 +100,8 @@ function(mln_ffi_install_apple_dsym binary installed dsym component)
           COMMAND \"${CMAKE_STRIP}\" -x \"${prefix}/${installed}\"
           COMMAND_ERROR_IS_FATAL ANY)
         execute_process(
-          COMMAND codesign --force --sign - \"${prefix}/${installed}\"
+          COMMAND codesign --force --sign - ${identifier}
+                  \"${prefix}/${installed}\"
           COMMAND_ERROR_IS_FATAL ANY)
       endif()"
     COMPONENT "${component}")

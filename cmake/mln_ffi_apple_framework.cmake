@@ -8,6 +8,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/platform/apple.cmake")
 # install name. Swift Package Manager consumers get only the bundle, so it
 # carries the headers, the license notices, and the SBOM too.
 set(MLN_FFI_APPLE_FRAMEWORK_NAME MaplibreNativeC)
+set(MLN_FFI_APPLE_FRAMEWORK_IDENTIFIER
+    "org.maplibre.nativeffi.${MLN_FFI_APPLE_FRAMEWORK_NAME}")
 
 function(mln_ffi_install_c_api_framework target shared component)
   # App Store processing needs the platform, and MinimumOSVersion on iOS,
@@ -63,14 +65,25 @@ function(mln_ffi_install_c_api_framework target shared component)
   endif()
 
   # The framework's binary is the shared library under another install name,
-  # so it is a copy that the build renames and signs again.
+  # so it is a copy that the build renames and signs again. The build signs the
+  # binary outside the bundle, so it names the bundle's identifier: otherwise
+  # codesign derives one from the file name, Xcode keeps it when it embeds and
+  # signs the framework, and an iOS device refuses to install an app whose
+  # framework's identifier differs from its bundle identifier.
   set(binary
       "${CMAKE_CURRENT_BINARY_DIR}/framework/${MLN_FFI_APPLE_FRAMEWORK_NAME}")
   add_custom_command(
     OUTPUT "${binary}"
     COMMAND "${CMAKE_COMMAND}" -E copy "${shared}" "${binary}"
     COMMAND install_name_tool -id "${install_name}" "${binary}"
-    COMMAND codesign --force --sign - "${binary}"
+    COMMAND
+      codesign
+      --force
+      --sign
+      -
+      --identifier
+      "${MLN_FFI_APPLE_FRAMEWORK_IDENTIFIER}"
+      "${binary}"
     DEPENDS "${shared}"
     VERBATIM)
   add_custom_target(${target}_framework ALL DEPENDS "${binary}")
@@ -80,7 +93,7 @@ function(mln_ffi_install_c_api_framework target shared component)
     COMPONENT "${component}")
   mln_ffi_install_apple_dsym(
     "${binary}" "${content}/${MLN_FFI_APPLE_FRAMEWORK_NAME}" "${framework}.dSYM"
-    "${component}")
+    "${component}" IDENTIFIER "${MLN_FFI_APPLE_FRAMEWORK_IDENTIFIER}")
   install(
     FILES "${info_plist}"
     DESTINATION "${resources}"
