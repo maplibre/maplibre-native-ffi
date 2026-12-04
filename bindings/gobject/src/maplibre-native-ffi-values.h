@@ -21096,6 +21096,34 @@ void maplibre_native_ffi_runtime_options_set_registry(
 );
 
 /**
+ * MaplibreNativeFfiRuntimeOptions:user-agent: (setter set_user_agent) (getter get_user_agent)
+ *
+ * The `User-Agent` header of the runtime's HTTP requests outside the browser,
+ * when a header transform doesn't set its own. Empty uses the library's
+ * default.
+ */
+/**
+ * maplibre_native_ffi_runtime_options_get_user_agent: (get-property user-agent)
+ *
+ * Gets `MaplibreNativeFfiRuntimeOptions:user-agent`.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_runtime_options_get_user_agent(
+  MaplibreNativeFfiRuntimeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_options_set_user_agent: (set-property user-agent)
+ * @value: the UTF-8 text
+ *
+ * Sets `MaplibreNativeFfiRuntimeOptions:user-agent`.
+ */
+void maplibre_native_ffi_runtime_options_set_user_agent(
+  MaplibreNativeFfiRuntimeOptions* self, const char* value
+);
+
+/**
  * MaplibreNativeFfiSourceFeature:
  *
  * A feature that a source feature query found.

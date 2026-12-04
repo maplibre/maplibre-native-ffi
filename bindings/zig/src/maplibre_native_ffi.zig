@@ -2742,7 +2742,8 @@ pub const Runtime = struct {
     /// Errors:
     ///
     /// - `error.InvalidArgument` when the cache database file that `options` names
-    ///   can't be opened or created.
+    ///   can't be opened or created, or when `options->user_agent` isn't a valid
+    ///   HTTP `User-Agent` header value.
     /// - `error.Unsupported` in a browser for a cache path: the browser caches the
     ///   runtime's requests.
     pub fn create(options: ?RuntimeOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!Runtime {
@@ -6121,11 +6122,12 @@ pub const HttpHeaderTransformResponse = struct {
     /// Sets a header on the request that an HTTP header transform callback handles.
     ///
     /// Header names ignore letter case, and setting a header again replaces its
-    /// value. `name` can't be a header that the library or the platform manages:
-    /// `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
+    /// value. `Accept` and `User-Agent` replace the defaults the library sends for
+    /// the request. `name` can't be a header that the library or the platform
+    /// manages: `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
     /// `If-Modified-Since`, `If-None-Match`, `Keep-Alive`, `Proxy-Authorization`,
-    /// `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`,
-    /// `Upgrade`, or `User-Agent`.
+    /// `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`, or
+    /// `Upgrade`.
     ///
     /// See `mln_http_header_transform_response_set_header` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -9972,12 +9974,17 @@ pub const RuntimeOptions = struct {
     /// MapLibre Style Spec built-ins plus bundled layer plugins such as
     /// `org.maplibre.location-puck`).
     registry: ?Registry = null,
+    /// The `User-Agent` header of the runtime's HTTP requests outside the
+    /// browser, when a header transform doesn't set its own. Empty uses the
+    /// library's default.
+    user_agent: []const u8 = &.{},
     pub fn toNative(self: RuntimeOptions) status.Error!c.mln_runtime_options {
         var raw = std.mem.zeroes(c.mln_runtime_options);
         raw.size = @sizeOf(c.mln_runtime_options);
         raw.asset_path = marshal.view(self.asset_path);
         raw.cache_path = marshal.view(self.cache_path);
         raw.registry = if (self.registry) |handle| handle.raw else 0;
+        raw.user_agent = marshal.view(self.user_agent);
         return raw;
     }
 };

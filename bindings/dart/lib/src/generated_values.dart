@@ -9340,6 +9340,7 @@ final class RuntimeOptions extends _Value {
     this.assetPath = '',
     this.cachePath = '',
     this.registry,
+    this.userAgent = '',
   });
 
   /// The directory that `asset://` URLs load from. Empty uses the working
@@ -9357,22 +9358,33 @@ final class RuntimeOptions extends _Value {
   /// `org.maplibre.location-puck`).
   final RegistryHandle? registry;
 
+  /// The `User-Agent` header of the runtime's HTTP requests outside the
+  /// browser, when a header transform doesn't set its own. Empty uses the
+  /// library's default.
+  final String userAgent;
+
   /// A copy of this value with the given members replaced.
   RuntimeOptions copyWith({
     String? assetPath,
     String? cachePath,
     RegistryHandle? registry,
+    String? userAgent,
   }) => RuntimeOptions(
     assetPath: assetPath ?? this.assetPath,
     cachePath: cachePath ?? this.cachePath,
     registry: registry ?? this.registry,
+    userAgent: userAgent ?? this.userAgent,
   );
 
   @override
-  List<Object?> get _members => [assetPath, cachePath, registry];
+  List<Object?> get _members => [assetPath, cachePath, registry, userAgent];
   @override
-  String toString() =>
-      _describe('RuntimeOptions', const ['assetPath', 'cachePath', 'registry']);
+  String toString() => _describe('RuntimeOptions', const [
+    'assetPath',
+    'cachePath',
+    'registry',
+    'userAgent',
+  ]);
 }
 
 /// Options for `RuntimeHandle.createMap()`.

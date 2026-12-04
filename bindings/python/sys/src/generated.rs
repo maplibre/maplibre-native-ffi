@@ -2294,6 +2294,7 @@ pub struct mln_runtime_options {
     pub asset_path: mln_buffer_view,
     pub cache_path: mln_buffer_view,
     pub registry: mln_registry,
+    pub user_agent: mln_buffer_view,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]

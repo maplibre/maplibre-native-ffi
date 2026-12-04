@@ -2082,6 +2082,7 @@ final class mln_runtime_options extends Struct {
   external mln_buffer_view cache_path;
   @Uint64()
   external int registry;
+  external mln_buffer_view user_agent;
 }
 
 final class mln_screen_box extends Struct {

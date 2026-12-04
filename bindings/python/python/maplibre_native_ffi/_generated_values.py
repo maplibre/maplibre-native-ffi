@@ -6899,6 +6899,12 @@ class RuntimeOptions:
     `org.maplibre.location-puck`).
     """
 
+    user_agent: str = ""
+    """The `User-Agent` header of the runtime's HTTP requests outside the
+    browser, when a header transform doesn't set its own. Empty uses the
+    library's default.
+    """
+
 
 @dataclass(frozen=True, slots=True)
 class ScreenBox:

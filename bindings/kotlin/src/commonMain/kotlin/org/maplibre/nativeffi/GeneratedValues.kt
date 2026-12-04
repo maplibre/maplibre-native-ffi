@@ -6177,6 +6177,11 @@ public data class RuntimeOptions(
    * such as `org.maplibre.location-puck`).
    */
   public val registry: RegistryHandle? = null,
+  /**
+   * The `User-Agent` header of the runtime's HTTP requests outside the browser, when a header
+   * transform doesn't set its own. Empty uses the library's default.
+   */
+  public val userAgent: String = "",
 ) {
   @PublishedApi
   internal fun withAssetPath(assetPath: String): RuntimeOptions = copy(assetPath = assetPath)
@@ -6186,6 +6191,9 @@ public data class RuntimeOptions(
 
   @PublishedApi
   internal fun withRegistry(registry: RegistryHandle): RuntimeOptions = copy(registry = registry)
+
+  @PublishedApi
+  internal fun withUserAgent(userAgent: String): RuntimeOptions = copy(userAgent = userAgent)
 
   public companion object {
     /**

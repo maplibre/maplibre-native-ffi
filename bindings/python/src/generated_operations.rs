@@ -4298,6 +4298,7 @@ fn generated_input_mln_runtime_options<'py>(
             .extract::<PyRef<'_, RegistryHandle>>()?
             .input()
     };
+    raw.user_agent = storage.buffer(value.getattr("user_agent")?, true)?;
     Ok(raw)
 }
 

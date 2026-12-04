@@ -8,11 +8,12 @@ public extension HttpHeaderTransformResponse {
   /// handles.
   ///
   /// Header names ignore letter case, and setting a header again replaces its
-  /// value. `name` can't be a header that the library or the platform manages:
-  /// `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
+  /// value. `Accept` and `User-Agent` replace the defaults the library sends
+  /// for the request. `name` can't be a header that the library or the platform
+  /// manages: `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
   /// `If-Modified-Since`, `If-None-Match`, `Keep-Alive`, `Proxy-Authorization`,
-  /// `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`,
-  /// `Upgrade`, or `User-Agent`.
+  /// `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`, or
+  /// `Upgrade`.
   ///
   /// See `mln_http_header_transform_response_set_header` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).

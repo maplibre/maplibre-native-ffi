@@ -1761,14 +1761,20 @@ public struct RuntimeOptions: Equatable, Hashable, Sendable {
   /// Style Spec built-ins plus bundled layer plugins such as
   /// `org.maplibre.location-puck`).
   public var registry: RegistryHandle?
+  /// The `User-Agent` header of the runtime's HTTP requests outside the
+  /// browser, when a header transform doesn't set its own. Empty uses the
+  /// library's default.
+  public var userAgent: String
   public init(
     assetPath: String = "",
     cachePath: String = "",
-    registry: RegistryHandle? = nil
+    registry: RegistryHandle? = nil,
+    userAgent: String = ""
   ) {
     self.assetPath = assetPath
     self.cachePath = cachePath
     self.registry = registry
+    self.userAgent = userAgent
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_runtime_options {
@@ -1777,6 +1783,7 @@ public struct RuntimeOptions: Equatable, Hashable, Sendable {
     raw.asset_path = arena.view(assetPath)
     raw.cache_path = arena.view(cachePath)
     raw.registry = registry.map { arena.use($0.handle) } ?? 0
+    raw.user_agent = arena.view(userAgent)
     return raw
   }
 }

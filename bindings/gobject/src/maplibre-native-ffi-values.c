@@ -28602,6 +28602,7 @@ struct _MaplibreNativeFfiRuntimeOptions {
   char* asset_path;
   char* cache_path;
   MaplibreNativeFfiRegistry* registry;
+  char* user_agent;
 };
 
 enum {
@@ -28609,6 +28610,7 @@ enum {
   RUNTIME_OPTIONS_PROP_ASSET_PATH,
   RUNTIME_OPTIONS_PROP_CACHE_PATH,
   RUNTIME_OPTIONS_PROP_REGISTRY,
+  RUNTIME_OPTIONS_PROP_USER_AGENT,
   RUNTIME_OPTIONS_N_PROPERTIES
 };
 
@@ -28625,6 +28627,7 @@ static void maplibre_native_ffi_runtime_options_finalize(GObject* object) {
   g_free(self->asset_path);
   g_free(self->cache_path);
   g_clear_object(&self->registry);
+  g_free(self->user_agent);
   G_OBJECT_CLASS(maplibre_native_ffi_runtime_options_parent_class)
     ->finalize(object);
 }
@@ -28643,6 +28646,9 @@ static void maplibre_native_ffi_runtime_options_get_property(
       break;
     case RUNTIME_OPTIONS_PROP_REGISTRY:
       g_value_set_object(value, self->registry);
+      break;
+    case RUNTIME_OPTIONS_PROP_USER_AGENT:
+      g_value_set_string(value, self->user_agent);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
@@ -28670,6 +28676,11 @@ static void maplibre_native_ffi_runtime_options_set_property(
         self, g_value_get_object(value)
       );
       break;
+    case RUNTIME_OPTIONS_PROP_USER_AGENT:
+      maplibre_native_ffi_runtime_options_set_user_agent(
+        self, g_value_get_string(value)
+      );
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -28690,6 +28701,8 @@ static void maplibre_native_ffi_runtime_options_class_init(
     g_param_spec_object(
       "registry", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_REGISTRY, PROPERTY_FLAGS
     );
+  runtime_options_properties[RUNTIME_OPTIONS_PROP_USER_AGENT] =
+    g_param_spec_string("user-agent", NULL, NULL, "", PROPERTY_FLAGS);
   g_object_class_install_properties(
     object_class, RUNTIME_OPTIONS_N_PROPERTIES, runtime_options_properties
   );
@@ -28700,6 +28713,7 @@ static void maplibre_native_ffi_runtime_options_init(
 ) {
   self->asset_path = g_strdup("");
   self->cache_path = g_strdup("");
+  self->user_agent = g_strdup("");
 }
 
 MaplibreNativeFfiRuntimeOptions* maplibre_native_ffi_runtime_options_new(void) {
@@ -28772,6 +28786,28 @@ void maplibre_native_ffi_runtime_options_set_registry(
     );
 }
 
+const char* maplibre_native_ffi_runtime_options_get_user_agent(
+  MaplibreNativeFfiRuntimeOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_RUNTIME_OPTIONS(self), NULL);
+  return self->user_agent;
+}
+
+void maplibre_native_ffi_runtime_options_set_user_agent(
+  MaplibreNativeFfiRuntimeOptions* self, const char* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RUNTIME_OPTIONS(self));
+  char* previous = self->user_agent;
+  self->user_agent = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->user_agent) != 0;
+  g_free(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      runtime_options_properties[RUNTIME_OPTIONS_PROP_USER_AGENT]
+    );
+}
+
 void maplibre_native_ffi_runtime_options_to_native(
   const MaplibreNativeFfiRuntimeOptions* self, mln_runtime_options* out,
   MaplibreNativeFfiCall* call
@@ -28785,6 +28821,7 @@ void maplibre_native_ffi_runtime_options_to_native(
     self->registry != NULL
       ? (mln_registry)maplibre_native_ffi_registry_get_id(self->registry)
       : MLN_HANDLE_NULL;
+  out->user_agent = maplibre_native_ffi_text_view(self->user_agent);
 }
 
 struct _MaplibreNativeFfiSourceFeature {

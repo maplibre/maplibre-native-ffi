@@ -1771,6 +1771,7 @@ internal unsafe struct mln_runtime_options
     public mln_buffer_view asset_path;
     public mln_buffer_view cache_path;
     public MlnRegistry registry;
+    public mln_buffer_view user_agent;
 }
 
 internal unsafe struct mln_screen_box

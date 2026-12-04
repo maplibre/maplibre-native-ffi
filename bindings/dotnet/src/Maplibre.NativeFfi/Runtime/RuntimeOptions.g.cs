@@ -24,12 +24,18 @@ namespace Maplibre.NativeFfi;
 /// Spec built-ins plus bundled layer plugins such as
 /// <c>org.maplibre.location-puck</c>).
 /// </param>
+/// <param name="UserAgent">
+/// The <c>User-Agent</c> header of the runtime's HTTP requests outside the
+/// browser, when a header transform doesn't set its own. Empty uses the
+/// library's default.
+/// </param>
 public readonly partial record struct RuntimeOptions(
     string AssetPath,
     string CachePath,
-    RegistryHandle? Registry
+    RegistryHandle? Registry,
+    string UserAgent
 )
 {
     public RuntimeOptions()
-        : this("", "", default) { }
+        : this("", "", default, "") { }
 }

@@ -7520,6 +7520,10 @@ type RuntimeOptions struct {
 	// Pass nil to use the library's default registry (the MapLibre Style Spec
 	// built-ins plus bundled layer plugins such as org.maplibre.location-puck).
 	Registry *RegistryHandle
+	// The User-Agent header of the runtime's HTTP requests outside the browser,
+	// when a header transform doesn't set its own. Empty uses the library's
+	// default.
+	UserAgent string
 }
 
 func nativeRuntimeOptions(input RuntimeOptions, arena *bindingArena) C.mln_runtime_options {
@@ -7528,6 +7532,7 @@ func nativeRuntimeOptions(input RuntimeOptions, arena *bindingArena) C.mln_runti
 	raw.asset_path = C.mln_buffer_view{data: arena.bytes([]byte(input.AssetPath)), size: C.size_t(len(input.AssetPath))}
 	raw.cache_path = C.mln_buffer_view{data: arena.bytes([]byte(input.CachePath)), size: C.size_t(len(input.CachePath))}
 	raw.registry = C.mln_registry(arena.leaseOptional(input.Registry.owner()))
+	raw.user_agent = C.mln_buffer_view{data: arena.bytes([]byte(input.UserAgent)), size: C.size_t(len(input.UserAgent))}
 	return raw
 }
 
@@ -10012,10 +10017,11 @@ func WrapVulkanGPUDevice(descriptor VulkanDeviceDescriptor) (*GPUDeviceHandle, e
 // handles.
 //
 // Header names ignore letter case, and setting a header again replaces its
-// value. name can't be a header that the library or the platform manages:
+// value. Accept and User-Agent replace the defaults the library sends for the
+// request. name can't be a header that the library or the platform manages:
 // Accept-Encoding, Connection, Content-Length, Host, If-Modified-Since,
 // If-None-Match, Keep-Alive, Proxy-Authorization, Proxy-Connection, Range, TE,
-// Trailer, Transfer-Encoding, Upgrade, or User-Agent.
+// Trailer, Transfer-Encoding, or Upgrade.
 //
 // See mln_http_header_transform_response_set_header in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
@@ -12394,7 +12400,8 @@ func (receiver *RuntimeHandle) ClearResourceTransform() (*Future[CommandCompleti
 //
 // Errors:
 //   - StatusInvalidArgument when the cache database file that options names
-//     can't be opened or created.
+//     can't be opened or created, or when options->user_agent isn't a valid
+//     HTTP User-Agent header value.
 //   - StatusUnsupported in a browser for a cache path: the browser caches the
 //     runtime's requests.
 func NewRuntime(options *RuntimeOptions) (*RuntimeHandle, error) {

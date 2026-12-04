@@ -9354,6 +9354,12 @@ bool mln_ts_write_runtime_options(
       out->registry = (mln_registry)number;
     }
   }
+  if (!mln_ts_member(call, value, "userAgent", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "userAgent");
+  if (!mln_ts_is_absent(call, member)) {
+    if (!mln_ts_read_text_view(call, member, &out->user_agent, child))
+      return false;
+  }
   return true;
 }
 
