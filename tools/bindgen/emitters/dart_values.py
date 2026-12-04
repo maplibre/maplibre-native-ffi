@@ -1139,17 +1139,28 @@ class Values:
         arguments, fields, writes, reads = [], [], [], []
         for field in members:
             name, typ = identifier(field.name), self.public(field.value)
+            presence = field.presence
+            masked = bool(presence and presence.mask)
+            if masked and not typ.endswith("?"):
+                # A masked member is absent until a host sets it.
+                typ += "?"
             arguments.append(self.field_parameter(name, typ, field))
             fields.append(
                 doc(self.bound, f"{value.native}.{field.name}", "  ")
                 + f"  final {typ} {name};"
             )
-            writes.append(
-                f"  result.ref.{field.name} = {self.native(field.value, 'value.' + name, member=True)};"
-            )
-            reads.append(
-                f"    {name}: {self.copy(field.value, 'source.' + field.name)},"
-            )
+            copy = self.copy(field.value, "source." + field.name)
+            if masked:
+                writes.append(
+                    f"  if (value.{name} != null) {{ {self.set_present(presence.mask, presence.bit)} "
+                    f"result.ref.{field.name} = {self.native(field.value, 'value.' + name + '!', member=True)}; }}"
+                )
+                copy = f"{self.present(presence.mask, presence.bit)} ? {copy} : null"
+            else:
+                writes.append(
+                    f"  result.ref.{field.name} = {self.native(field.value, 'value.' + name, member=True)};"
+                )
+            reads.append(f"    {name}: {copy},")
         arguments.append(f"required this.{identifier(union.name)}")
         fields.append(f"  final {payload} {identifier(union.name)};")
         declarations = [
@@ -1395,6 +1406,11 @@ class Values:
             if any(f.role == "size" for f in value.fields):
                 write.append(f"  result.ref.size = sizeOf<raw.{value.native}>();")
             read = []
+            # A handle member is an input that native never returns, and a
+            # binding has no owner to read one back into.
+            reads = value.native in self.bound.returned or not any(
+                field.value.kind == "handle" for _, _, field in members
+            )
             for name, flag in flags:
                 write.append(
                     f"  if (value.{name}) {{ {self.set_present(flag.mask, flag.name)} }}"
@@ -1450,7 +1466,7 @@ class Values:
                     write.append(
                         f"  {native_field} = {self.native(field.value, expression, member=True)};"
                     )
-                if capture is None:
+                if capture is None and reads:
                     capture = self.copy(
                         field.value,
                         "source." + field.name,
@@ -1465,9 +1481,13 @@ class Values:
             write += ["  return result;", "}"]
             conversions.append(
                 ("\n".join(write) if value.native in self.bound.inputs else "")
-                + f"\n{public} _read{public}(raw.{value.native} source) => {public}(\n"
-                + "\n".join(read)
-                + "\n);\n"
+                + (
+                    f"\n{public} _read{public}(raw.{value.native} source) => {public}(\n"
+                    + "\n".join(read)
+                    + "\n);\n"
+                    if reads
+                    else "\n"
+                )
             )
         ends = [start for start, _ in documented[1:]] + [len(declarations)]
         for (start, native), end in zip(documented, ends):

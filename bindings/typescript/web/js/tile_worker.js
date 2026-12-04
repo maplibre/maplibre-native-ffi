@@ -1,5 +1,5 @@
 // The script of the module's tile worker Web Workers: mln-rs's
-// (third_party/mln-rs/crates/mln_c/web-package/tile_worker.js), over this
+// (third_party/mln-rs/ffi/c/web-package/tile_worker.js), over this
 // package's bindings, which wasm-bindgen copies three directories above it.
 // Each message is {module, port} from a map's instance: the first instantiates
 // the module, and each port gets tile workers of its own.

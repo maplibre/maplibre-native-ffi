@@ -303,381 +303,6 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void InvokeCustomGeometrySourceOptionsFetchTile(
-        void* user_data,
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_canonical_tile_id tile_id
-    )
-    {
-        try
-        {
-            ((CustomGeometrySourceOptions)NativeCallbackRoot.Value(user_data)).FetchTile?.Invoke(
-                MapHandle.Borrow(map),
-                RuntimeStructs.CopyUtf8((sbyte*)source_id.data, source_id.size),
-                CopyCanonicalTileId(tile_id)
-            );
-        }
-        catch (Exception error)
-        {
-            NativeCallbackFailure.Report("mln_custom_source_fetch_tile_callback", error);
-        }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void InvokeCustomGeometrySourceOptionsCancelTile(
-        void* user_data,
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_canonical_tile_id tile_id
-    )
-    {
-        try
-        {
-            ((CustomGeometrySourceOptions)NativeCallbackRoot.Value(user_data)).CancelTile?.Invoke(
-                MapHandle.Borrow(map),
-                RuntimeStructs.CopyUtf8((sbyte*)source_id.data, source_id.size),
-                CopyCanonicalTileId(tile_id)
-            );
-        }
-        catch (Exception error)
-        {
-            NativeCallbackFailure.Report("mln_custom_source_cancel_tile_callback", error);
-        }
-    }
-
-    internal static mln_custom_geometry_source_options NativeCustomGeometrySourceOptions(
-        CustomGeometrySourceOptions value,
-        NativeCallScope scope
-    )
-    {
-        var native = new mln_custom_geometry_source_options();
-        native.fields = 0;
-        native.size = (uint)sizeof(mln_custom_geometry_source_options);
-        if (value.FetchTile is not null || value.CancelTile is not null)
-        {
-            native.user_data = scope.Register(value with { });
-            native.release_user_data = &NativeCallbackRoot.Release;
-            native.fetch_tile = value.FetchTile is null
-                ? null
-                : &InvokeCustomGeometrySourceOptionsFetchTile;
-            native.cancel_tile = value.CancelTile is null
-                ? null
-                : &InvokeCustomGeometrySourceOptionsCancelTile;
-        }
-        native.fields |= Put(
-            value.MinZoom,
-            ref native.min_zoom,
-            MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_MIN_ZOOM
-        );
-        native.fields |= Put(
-            value.MaxZoom,
-            ref native.max_zoom,
-            MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_MAX_ZOOM
-        );
-        native.fields |= Put(
-            value.Tolerance,
-            ref native.tolerance,
-            MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_TOLERANCE
-        );
-        native.fields |= Put(
-            value.TileSize,
-            ref native.tile_size,
-            MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_TILE_SIZE
-        );
-        native.fields |= Put(
-            value.Buffer,
-            ref native.buffer,
-            MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_BUFFER
-        );
-        native.fields |= Put(
-            value.Clip,
-            ref native.clip,
-            MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_CLIP,
-            static present => (byte)(present ? 1 : 0)
-        );
-        native.fields |= Put(
-            value.Wrap,
-            ref native.wrap,
-            MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_WRAP,
-            static present => (byte)(present ? 1 : 0)
-        );
-        return native;
-    }
-
-    internal static CustomLayerFrame CopyCustomLayerFrame(mln_custom_layer_frame value) =>
-        new(
-            CopyMapView(value.view),
-            CopyFrameProjection(value.frame_projection),
-            value.width,
-            value.height
-        );
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void InvokeCustomLayerHostPrerender(
-        void* user_data,
-        mln_custom_layer_prerender_parameters* parameters
-    )
-    {
-        try
-        {
-            ((CustomLayerHost)NativeCallbackRoot.Value(user_data)).Prerender?.Invoke(
-                CopyCustomLayerPrerenderParameters(NativeCallScope.Read(parameters))
-            );
-        }
-        catch (Exception error)
-        {
-            NativeCallbackFailure.Report("mln_custom_layer_prerender_callback", error);
-        }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void InvokeCustomLayerHostRender(
-        void* user_data,
-        mln_custom_layer_render_parameters* parameters
-    )
-    {
-        try
-        {
-            ((CustomLayerHost)NativeCallbackRoot.Value(user_data)).Render?.Invoke(
-                CopyCustomLayerRenderParameters(NativeCallScope.Read(parameters))
-            );
-        }
-        catch (Exception error)
-        {
-            NativeCallbackFailure.Report("mln_custom_layer_render_callback", error);
-        }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void InvokeCustomLayerHostDeinitialize(void* user_data)
-    {
-        try
-        {
-            ((CustomLayerHost)NativeCallbackRoot.Value(user_data)).Deinitialize?.Invoke();
-        }
-        catch (Exception error)
-        {
-            NativeCallbackFailure.Report("mln_custom_layer_session_end_callback", error);
-        }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void InvokeCustomLayerHostContextLost(void* user_data)
-    {
-        try
-        {
-            ((CustomLayerHost)NativeCallbackRoot.Value(user_data)).ContextLost?.Invoke();
-        }
-        catch (Exception error)
-        {
-            NativeCallbackFailure.Report("mln_custom_layer_session_end_callback", error);
-        }
-    }
-
-    internal static mln_custom_layer_host NativeCustomLayerHost(
-        CustomLayerHost value,
-        NativeCallScope scope
-    )
-    {
-        var native = new mln_custom_layer_host();
-        native.size = (uint)sizeof(mln_custom_layer_host);
-        if (value.NativeRegistration is { } registration)
-        {
-            scope.Consume(registration);
-            if (
-                value.Prerender is not null
-                || value.Render is not null
-                || value.Deinitialize is not null
-                || value.ContextLost is not null
-            )
-                throw new ArgumentException(
-                    "A native registration carries no delegates.",
-                    nameof(value)
-                );
-            native.prerender = (delegate* unmanaged[Cdecl]<
-                void*,
-                mln_custom_layer_prerender_parameters*,
-                void>)
-                registration.Function(0);
-            native.render = (delegate* unmanaged[Cdecl]<
-                void*,
-                mln_custom_layer_render_parameters*,
-                void>)
-                registration.Function(1);
-            native.deinitialize = (delegate* unmanaged[Cdecl]<void*, void>)registration.Function(2);
-            native.context_lost = (delegate* unmanaged[Cdecl]<void*, void>)registration.Function(3);
-            native.user_data = registration.UserData;
-            native.release_user_data = (delegate* unmanaged[Cdecl]<void*, void>)
-                registration.ReleaseUserData;
-        }
-        else if (
-            value.Prerender is not null
-            || value.Render is not null
-            || value.Deinitialize is not null
-            || value.ContextLost is not null
-        )
-        {
-            native.user_data = scope.Register(value with { });
-            native.release_user_data = &NativeCallbackRoot.Release;
-            native.prerender = value.Prerender is null ? null : &InvokeCustomLayerHostPrerender;
-            native.render = value.Render is null ? null : &InvokeCustomLayerHostRender;
-            native.deinitialize = value.Deinitialize is null
-                ? null
-                : &InvokeCustomLayerHostDeinitialize;
-            native.context_lost = value.ContextLost is null
-                ? null
-                : &InvokeCustomLayerHostContextLost;
-        }
-        return native;
-    }
-
-    internal static CustomLayerPrerenderParameters CopyCustomLayerPrerenderParameters(
-        mln_custom_layer_prerender_parameters value
-    ) =>
-        default(CustomLayerPrerenderParameters) with
-        {
-            Encoder = value.backend switch
-            {
-                mln_render_backend.MLN_RENDER_BACKEND_METAL =>
-                    new CustomLayerPrerenderParameters.EncoderValue.Metal(
-                        CopyMetalCustomLayerEncoder(value.encoder.metal)
-                    ),
-                mln_render_backend.MLN_RENDER_BACKEND_VULKAN =>
-                    new CustomLayerPrerenderParameters.EncoderValue.Vulkan(
-                        CopyVulkanCustomLayerEncoder(value.encoder.vulkan)
-                    ),
-                mln_render_backend.MLN_RENDER_BACKEND_WEB_GPU =>
-                    new CustomLayerPrerenderParameters.EncoderValue.WebGpu(
-                        CopyWebGpuCustomLayerEncoder(value.encoder.web_gpu)
-                    ),
-                mln_render_backend.MLN_RENDER_BACKEND_D3D12 =>
-                    new CustomLayerPrerenderParameters.EncoderValue.D3d12(
-                        CopyD3d12CustomLayerEncoder(value.encoder.d3d12)
-                    ),
-                mln_render_backend.MLN_RENDER_BACKEND_OPEN_GL =>
-                    new CustomLayerPrerenderParameters.EncoderValue.OpenGl(),
-                _ => new CustomLayerPrerenderParameters.EncoderValue.Unknown(
-                    (uint)value.backend,
-                    NativeCallScope.CopyValueBytes(value.encoder)
-                ),
-            },
-            Frame = CopyCustomLayerFrame(value.frame),
-        };
-
-    internal static CustomLayerRenderParameters CopyCustomLayerRenderParameters(
-        mln_custom_layer_render_parameters value
-    ) =>
-        default(CustomLayerRenderParameters) with
-        {
-            Pass = value.backend switch
-            {
-                mln_render_backend.MLN_RENDER_BACKEND_METAL =>
-                    new CustomLayerRenderParameters.PassValue.Metal(
-                        CopyMetalCustomLayerPass(value.pass.metal)
-                    ),
-                mln_render_backend.MLN_RENDER_BACKEND_VULKAN =>
-                    new CustomLayerRenderParameters.PassValue.Vulkan(
-                        CopyVulkanCustomLayerPass(value.pass.vulkan)
-                    ),
-                mln_render_backend.MLN_RENDER_BACKEND_OPEN_GL =>
-                    new CustomLayerRenderParameters.PassValue.OpenGl(
-                        CopyOpenGlCustomLayerPass(value.pass.open_gl)
-                    ),
-                mln_render_backend.MLN_RENDER_BACKEND_WEB_GPU =>
-                    new CustomLayerRenderParameters.PassValue.WebGpu(
-                        CopyWebGpuCustomLayerPass(value.pass.web_gpu)
-                    ),
-                mln_render_backend.MLN_RENDER_BACKEND_D3D12 =>
-                    new CustomLayerRenderParameters.PassValue.D3d12(
-                        CopyD3d12CustomLayerPass(value.pass.d3d12)
-                    ),
-                _ => new CustomLayerRenderParameters.PassValue.Unknown(
-                    (uint)value.backend,
-                    NativeCallScope.CopyValueBytes(value.pass)
-                ),
-            },
-            Frame = CopyCustomLayerFrame(value.frame),
-            LayerDepth = value.layer_depth,
-        };
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void InvokeCustomVectorSourceOptionsFetchTile(
-        void* user_data,
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_canonical_tile_id tile_id
-    )
-    {
-        try
-        {
-            ((CustomVectorSourceOptions)NativeCallbackRoot.Value(user_data)).FetchTile?.Invoke(
-                MapHandle.Borrow(map),
-                RuntimeStructs.CopyUtf8((sbyte*)source_id.data, source_id.size),
-                CopyCanonicalTileId(tile_id)
-            );
-        }
-        catch (Exception error)
-        {
-            NativeCallbackFailure.Report("mln_custom_source_fetch_tile_callback", error);
-        }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void InvokeCustomVectorSourceOptionsCancelTile(
-        void* user_data,
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_canonical_tile_id tile_id
-    )
-    {
-        try
-        {
-            ((CustomVectorSourceOptions)NativeCallbackRoot.Value(user_data)).CancelTile?.Invoke(
-                MapHandle.Borrow(map),
-                RuntimeStructs.CopyUtf8((sbyte*)source_id.data, source_id.size),
-                CopyCanonicalTileId(tile_id)
-            );
-        }
-        catch (Exception error)
-        {
-            NativeCallbackFailure.Report("mln_custom_source_cancel_tile_callback", error);
-        }
-    }
-
-    internal static mln_custom_vector_source_options NativeCustomVectorSourceOptions(
-        CustomVectorSourceOptions value,
-        NativeCallScope scope
-    )
-    {
-        var native = new mln_custom_vector_source_options();
-        native.fields = 0;
-        native.size = (uint)sizeof(mln_custom_vector_source_options);
-        if (value.FetchTile is not null || value.CancelTile is not null)
-        {
-            native.user_data = scope.Register(value with { });
-            native.release_user_data = &NativeCallbackRoot.Release;
-            native.fetch_tile = value.FetchTile is null
-                ? null
-                : &InvokeCustomVectorSourceOptionsFetchTile;
-            native.cancel_tile = value.CancelTile is null
-                ? null
-                : &InvokeCustomVectorSourceOptionsCancelTile;
-        }
-        native.fields |= Put(
-            value.MinZoom,
-            ref native.min_zoom,
-            MLN_CUSTOM_VECTOR_SOURCE_OPTION_MIN_ZOOM
-        );
-        native.fields |= Put(
-            value.MaxZoom,
-            ref native.max_zoom,
-            MLN_CUSTOM_VECTOR_SOURCE_OPTION_MAX_ZOOM
-        );
-        return native;
-    }
-
     internal static mln_d3d12_borrowed_texture NativeD3d12BorrowedTexture(
         D3d12BorrowedTexture value
     )
@@ -721,26 +346,6 @@ internal static unsafe class GeneratedValues
         native.@object = (void*)value.Object.Address;
         return native;
     }
-
-    internal static D3d12CustomLayerEncoder CopyD3d12CustomLayerEncoder(
-        mln_d3d12_custom_layer_encoder value
-    ) =>
-        new(
-            NativePointer.FromNativeAddress((nint)value.device),
-            NativePointer.FromNativeAddress((nint)value.command_list)
-        );
-
-    internal static D3d12CustomLayerPass CopyD3d12CustomLayerPass(
-        mln_d3d12_custom_layer_pass value
-    ) =>
-        new(
-            NativePointer.FromNativeAddress((nint)value.device),
-            NativePointer.FromNativeAddress((nint)value.command_list),
-            value.render_target_view,
-            value.color_format,
-            value.depth_stencil_view,
-            value.depth_stencil_format
-        );
 
     internal static mln_d3d12_device_descriptor NativeD3d12DeviceDescriptor(
         D3d12DeviceDescriptor value
@@ -1217,6 +822,14 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static mln_gesture_drag_decision NativeGestureDragDecision(GestureDragDecision value)
+    {
+        var native = new mln_gesture_drag_decision();
+        native.id = value.Id;
+        native.drag_action = (mln_gesture_drag_action)value.DragAction;
+        return native;
+    }
+
     internal static mln_gesture_drag_options NativeGestureDragOptions(GestureDragOptions value)
     {
         var native = new mln_gesture_drag_options();
@@ -1246,6 +859,9 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static GestureDragPending CopyGestureDragPending(mln_gesture_drag_pending value) =>
+        new(value.id, CopyScreenPoint(value.origin), CopyScreenPoint(value.position));
+
     internal static GestureEvent CopyGestureEvent(mln_gesture_event value) =>
         value.type switch
         {
@@ -1265,6 +881,9 @@ internal static unsafe class GeneratedValues
             ),
             mln_gesture_event_type.MLN_GESTURE_EVENT_SINGLE_TAP => new GestureEvent.SingleTap(
                 CopyGestureTap(value.data.single_tap)
+            ),
+            mln_gesture_event_type.MLN_GESTURE_EVENT_DRAG_PENDING => new GestureEvent.DragPending(
+                CopyGestureDragPending(value.data.drag_pending)
             ),
             _ => new GestureEvent.Unknown(
                 (uint)value.type,
@@ -1317,6 +936,10 @@ internal static unsafe class GeneratedValues
             case GestureInput.DeltaEnd selected:
                 native.type = mln_gesture_input_type.MLN_GESTURE_INPUT_DELTA_END;
                 native.data.delta_end = NativeGestureDeltaEnd(selected.Value);
+                break;
+            case GestureInput.DragDecision selected:
+                native.type = mln_gesture_input_type.MLN_GESTURE_INPUT_DRAG_DECISION;
+                native.data.drag_decision = NativeGestureDragDecision(selected.Value);
                 break;
             case GestureInput.DeltaCancel:
                 native.type = mln_gesture_input_type.MLN_GESTURE_INPUT_DELTA_CANCEL;
@@ -1866,7 +1489,6 @@ internal static unsafe class GeneratedValues
         native.size = (uint)sizeof(mln_map_options);
         native.initial_extent = NativeLogicalExtent(value.InitialExtent);
         native.map_mode = (mln_map_mode)value.MapMode;
-        native.fast_pfor_enabled = (byte)(value.FastPforEnabled ? 1 : 0);
         native.fields |= Put(
             value.EventMask,
             ref native.event_mask,
@@ -2086,22 +1708,6 @@ internal static unsafe class GeneratedValues
         native.depth_texture_count = checked((nuint)value.DepthTexturesStorage.Items.Length);
         return native;
     }
-
-    internal static MetalCustomLayerEncoder CopyMetalCustomLayerEncoder(
-        mln_metal_custom_layer_encoder value
-    ) => new(NativePointer.FromNativeAddress((nint)value.command_buffer));
-
-    internal static MetalCustomLayerPass CopyMetalCustomLayerPass(
-        mln_metal_custom_layer_pass value
-    ) =>
-        new(
-            NativePointer.FromNativeAddress((nint)value.encoder),
-            NativePointer.FromNativeAddress((nint)value.command_buffer),
-            value.color_format,
-            value.depth_format,
-            value.stencil_format,
-            value.sample_count
-        );
 
     internal static mln_metal_device_descriptor NativeMetalDeviceDescriptor(
         MetalDeviceDescriptor value
@@ -2428,10 +2034,6 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
-    internal static OpenGlCustomLayerPass CopyOpenGlCustomLayerPass(
-        mln_open_gl_custom_layer_pass value
-    ) => new(value.framebuffer);
-
     internal static mln_open_gl_surface_target NativeOpenGlSurfaceTarget(OpenGlSurfaceTarget value)
     {
         var native = new mln_open_gl_surface_target();
@@ -2451,6 +2053,296 @@ internal static unsafe class GeneratedValues
             value.depth_texture,
             value.depth_internal_format
         );
+
+    internal static mln_plugin_geometry_source_options NativePluginGeometrySourceOptions(
+        PluginGeometrySourceOptions value
+    )
+    {
+        var native = new mln_plugin_geometry_source_options();
+        native.fields = 0;
+        native.fields |= Put(
+            value.Buffer,
+            ref native.buffer,
+            MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_BUFFER
+        );
+        native.fields |= Put(
+            value.Tolerance,
+            ref native.tolerance,
+            MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_TOLERANCE
+        );
+        native.fields |= Put(
+            value.Clip,
+            ref native.clip,
+            MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_CLIP,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.Wrap,
+            ref native.wrap,
+            MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP,
+            static present => (byte)(present ? 1 : 0)
+        );
+        return native;
+    }
+
+    internal static mln_plugin_raster_dem_source_options NativePluginRasterDemSourceOptions(
+        PluginRasterDemSourceOptions value
+    )
+    {
+        var native = new mln_plugin_raster_dem_source_options();
+        native.fields = 0;
+        native.fields |= Put(
+            value.Encoding,
+            ref native.encoding,
+            MLN_PLUGIN_RASTER_DEM_SOURCE_OPTION_ENCODING,
+            static present => (mln_style_raster_dem_encoding)present
+        );
+        return native;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void InvokePluginSourceHandlerFetchTile(
+        void* user_data,
+        mln_plugin_tile_fetch_info* info,
+        MlnTileRequest request
+    )
+    {
+        TileRequestHandle? ownedRequest = null;
+        try
+        {
+            ownedRequest = TileRequestHandle.Adopt(request);
+            ((PluginSourceHandler)NativeCallbackRoot.Value(user_data)).FetchTile?.Invoke(
+                CopyPluginTileFetchInfo(NativeCallScope.Read(info)),
+                ownedRequest
+            );
+        }
+        catch (Exception error)
+        {
+            NativeCallbackFailure.Report("mln_plugin_source_fetch_tile_callback", error);
+            ownedRequest?.Release();
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void InvokePluginSourceHandlerCancelTile(
+        void* user_data,
+        mln_plugin_tile_cancel_info* info
+    )
+    {
+        try
+        {
+            ((PluginSourceHandler)NativeCallbackRoot.Value(user_data)).CancelTile?.Invoke(
+                CopyPluginTileCancelInfo(NativeCallScope.Read(info))
+            );
+        }
+        catch (Exception error)
+        {
+            NativeCallbackFailure.Report("mln_plugin_source_cancel_tile_callback", error);
+        }
+    }
+
+    internal static mln_plugin_source_handler NativePluginSourceHandler(
+        PluginSourceHandler value,
+        NativeCallScope scope
+    )
+    {
+        var native = new mln_plugin_source_handler();
+        native.size = (uint)sizeof(mln_plugin_source_handler);
+        if (value.FetchTile is not null || value.CancelTile is not null)
+        {
+            native.user_data = scope.Register(value with { });
+            native.release_user_data = &NativeCallbackRoot.Release;
+            native.fetch_tile = value.FetchTile is null
+                ? null
+                : &InvokePluginSourceHandlerFetchTile;
+            native.cancel_tile = value.CancelTile is null
+                ? null
+                : &InvokePluginSourceHandlerCancelTile;
+        }
+        return native;
+    }
+
+    internal static mln_plugin_source_type_options NativePluginSourceTypeOptions(
+        PluginSourceTypeOptions value,
+        NativeCallScope scope
+    )
+    {
+        Required(value.Name, "PluginSourceTypeOptions.Name must not be null.");
+        var native = new mln_plugin_source_type_options();
+        native.fields = 0;
+        native.size = (uint)sizeof(mln_plugin_source_type_options);
+        native.name = scope.Utf8(value.Name);
+        switch (value.KindOptions)
+        {
+            case PluginSourceTypeOptions.KindOptionsValue.Geometry selected:
+                native.kind = mln_plugin_source_kind.MLN_PLUGIN_SOURCE_KIND_GEOMETRY;
+                native.kind_options.geometry = NativePluginGeometrySourceOptions(selected.Value);
+                break;
+            case PluginSourceTypeOptions.KindOptionsValue.RasterDem selected:
+                native.kind = mln_plugin_source_kind.MLN_PLUGIN_SOURCE_KIND_RASTER_DEM;
+                native.kind_options.raster_dem = NativePluginRasterDemSourceOptions(selected.Value);
+                break;
+            case PluginSourceTypeOptions.KindOptionsValue.Raster:
+                native.kind = mln_plugin_source_kind.MLN_PLUGIN_SOURCE_KIND_RASTER;
+                break;
+            default:
+                throw new ArgumentException("A union variant is required.", nameof(value));
+        }
+        native.fields |= Put(
+            value.MinZoom,
+            ref native.min_zoom,
+            MLN_PLUGIN_SOURCE_TYPE_OPTION_MIN_ZOOM
+        );
+        native.fields |= Put(
+            value.MaxZoom,
+            ref native.max_zoom,
+            MLN_PLUGIN_SOURCE_TYPE_OPTION_MAX_ZOOM
+        );
+        native.fields |= Put(
+            value.TileSize,
+            ref native.tile_size,
+            MLN_PLUGIN_SOURCE_TYPE_OPTION_TILE_SIZE
+        );
+        native.fields |= Put(
+            value.Scheme,
+            ref native.scheme,
+            MLN_PLUGIN_SOURCE_TYPE_OPTION_SCHEME,
+            static present => (mln_plugin_tile_scheme)present
+        );
+        native.fields |= Put(
+            value.Bounds,
+            ref native.bounds,
+            MLN_PLUGIN_SOURCE_TYPE_OPTION_BOUNDS,
+            NativeLatLngBounds
+        );
+        native.fields |= Put(
+            value.Attribution,
+            ref native.attribution,
+            MLN_PLUGIN_SOURCE_TYPE_OPTION_ATTRIBUTION,
+            scope,
+            static (present, scope) => scope.Utf8(present)
+        );
+        native.fields |= Put(
+            value.FetchesOptional,
+            ref native.fetches_optional,
+            MLN_PLUGIN_SOURCE_TYPE_OPTION_FETCHES_OPTIONAL,
+            static present => (byte)(present ? 1 : 0)
+        );
+        return native;
+    }
+
+    internal static mln_plugin_tile_bytes NativePluginTileBytes(
+        PluginTileBytes value,
+        NativeCallScope scope
+    )
+    {
+        Required(value.Times, "PluginTileBytes.Times must not be null.");
+        var native = new mln_plugin_tile_bytes();
+        native.bytes = scope.Buffer(value.BytesStorage.Items);
+        native.times = NativePluginTileTimes(value.Times);
+        return native;
+    }
+
+    internal static PluginTileCancelInfo CopyPluginTileCancelInfo(
+        mln_plugin_tile_cancel_info value
+    ) =>
+        new(
+            RuntimeStructs.CopyUtf8((sbyte*)value.source_id.data, value.source_id.size),
+            RuntimeStructs.CopyUtf8((sbyte*)value.options_json.data, value.options_json.size),
+            CopyCanonicalTileId(value.tile_id)
+        );
+
+    internal static mln_plugin_tile_error NativePluginTileError(
+        PluginTileError value,
+        NativeCallScope scope
+    )
+    {
+        Required(value.Message, "PluginTileError.Message must not be null.");
+        var native = new mln_plugin_tile_error();
+        native.message = scope.Utf8(value.Message);
+        native.retrying = (byte)(value.Retrying ? 1 : 0);
+        return native;
+    }
+
+    internal static PluginTileFetchInfo CopyPluginTileFetchInfo(mln_plugin_tile_fetch_info value) =>
+        new(
+            RuntimeStructs.CopyUtf8((sbyte*)value.source_id.data, value.source_id.size),
+            RuntimeStructs.CopyUtf8((sbyte*)value.options_json.data, value.options_json.size),
+            CopyCanonicalTileId(value.tile_id),
+            (global::Maplibre.NativeFfi.PluginTileNecessity)value.necessity
+        );
+
+    internal static mln_plugin_tile_json NativePluginTileJson(
+        PluginTileJson value,
+        NativeCallScope scope
+    )
+    {
+        Required(value.Json, "PluginTileJson.Json must not be null.");
+        Required(value.Times, "PluginTileJson.Times must not be null.");
+        var native = new mln_plugin_tile_json();
+        native.json = scope.Utf8(value.Json);
+        native.times = NativePluginTileTimes(value.Times);
+        return native;
+    }
+
+    internal static mln_plugin_tile_response NativePluginTileResponse(
+        PluginTileResponse value,
+        NativeCallScope scope
+    )
+    {
+        var native = new mln_plugin_tile_response();
+        native.size = (uint)sizeof(mln_plugin_tile_response);
+        switch (value)
+        {
+            case PluginTileResponse.Geojson selected:
+                native.kind = mln_plugin_tile_response_kind.MLN_PLUGIN_TILE_RESPONSE_GEOJSON;
+                native.data.geojson = NativePluginTileJson(selected.Value, scope);
+                break;
+            case PluginTileResponse.Mvt selected:
+                native.kind = mln_plugin_tile_response_kind.MLN_PLUGIN_TILE_RESPONSE_MVT;
+                native.data.mvt = NativePluginTileBytes(selected.Value, scope);
+                break;
+            case PluginTileResponse.Mlt selected:
+                native.kind = mln_plugin_tile_response_kind.MLN_PLUGIN_TILE_RESPONSE_MLT;
+                native.data.mlt = NativePluginTileBytes(selected.Value, scope);
+                break;
+            case PluginTileResponse.EncodedImage selected:
+                native.kind = mln_plugin_tile_response_kind.MLN_PLUGIN_TILE_RESPONSE_ENCODED_IMAGE;
+                native.data.encoded_image = NativePluginTileBytes(selected.Value, scope);
+                break;
+            case PluginTileResponse.Empty selected:
+                native.kind = mln_plugin_tile_response_kind.MLN_PLUGIN_TILE_RESPONSE_EMPTY;
+                native.data.empty = NativePluginTileTimes(selected.Value);
+                break;
+            case PluginTileResponse.Error selected:
+                native.kind = mln_plugin_tile_response_kind.MLN_PLUGIN_TILE_RESPONSE_ERROR;
+                native.data.error = NativePluginTileError(selected.Value, scope);
+                break;
+            case PluginTileResponse.Missing:
+                native.kind = mln_plugin_tile_response_kind.MLN_PLUGIN_TILE_RESPONSE_MISSING;
+                break;
+            default:
+                throw new ArgumentException("A union variant is required.", nameof(value));
+        }
+        return native;
+    }
+
+    internal static mln_plugin_tile_times NativePluginTileTimes(PluginTileTimes value)
+    {
+        var native = new mln_plugin_tile_times();
+        native.fields = 0;
+        native.fields |= Put(
+            value.ModifiedUnixMs,
+            ref native.modified_unix_ms,
+            MLN_PLUGIN_TILE_TIMES_MODIFIED
+        );
+        native.fields |= Put(
+            value.ExpiresUnixMs,
+            ref native.expires_unix_ms,
+            MLN_PLUGIN_TILE_TIMES_EXPIRES
+        );
+        return native;
+    }
 
     internal static mln_premultiplied_rgba8_image NativePremultipliedRgba8Image(
         PremultipliedRgba8Image value,
@@ -3296,6 +3188,7 @@ internal static unsafe class GeneratedValues
         native.size = (uint)sizeof(mln_runtime_options);
         native.asset_path = scope.Utf8(value.AssetPath);
         native.cache_path = scope.Utf8(value.CachePath);
+        native.registry = scope.UseOptional(value.Registry);
         return native;
     }
 
@@ -3362,6 +3255,25 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static mln_style_expression_camera NativeStyleExpressionCamera(
+        StyleExpressionCamera value
+    )
+    {
+        var native = new mln_style_expression_camera();
+        native.zoom = value.Zoom;
+        native.bearing = value.Bearing;
+        native.pitch = value.Pitch;
+        native.roll = value.Roll;
+        native.field_of_view = value.FieldOfView;
+        native.center = NativeLatLng(value.Center);
+        native.center_altitude = value.CenterAltitude;
+        native.viewport_width = value.ViewportWidth;
+        native.viewport_height = value.ViewportHeight;
+        native.meters_per_pixel = value.MetersPerPixel;
+        native.is_globe = (byte)(value.IsGlobe ? 1 : 0);
+        return native;
+    }
+
     internal static StyleExpressionInfo CopyStyleExpressionInfo(mln_style_expression_info value) =>
         new(value.is_feature_constant != 0, value.is_zoom_constant != 0);
 
@@ -3396,11 +3308,18 @@ internal static unsafe class GeneratedValues
             static (item, scope) => scope.Utf8(item)
         );
         native.available_image_count = checked((nuint)value.AvailableImagesStorage.Items.Length);
+        native.fields |= Put(
+            value.Camera,
+            ref native.camera,
+            MLN_STYLE_EXPRESSION_INPUT_CAMERA,
+            NativeStyleExpressionCamera
+        );
         return native;
     }
 
     internal static mln_style_expression_options NativeStyleExpressionOptions(
-        StyleExpressionOptions value
+        StyleExpressionOptions value,
+        NativeCallScope scope
     )
     {
         var native = new mln_style_expression_options();
@@ -3411,6 +3330,13 @@ internal static unsafe class GeneratedValues
             ref native.expected_type,
             MLN_STYLE_EXPRESSION_OPTION_EXPECTED_TYPE,
             NativeStyleExpressionType
+        );
+        native.fields |= Put(
+            value.Registry,
+            ref native.registry,
+            MLN_STYLE_EXPRESSION_OPTION_REGISTRY,
+            scope,
+            static (present, scope) => scope.Use(present)
         );
         return native;
     }
@@ -3756,29 +3682,6 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
-    internal static VulkanCustomLayerEncoder CopyVulkanCustomLayerEncoder(
-        mln_vulkan_custom_layer_encoder value
-    ) =>
-        default(VulkanCustomLayerEncoder) with
-        {
-            Context = CopyVulkanContextDescriptor(value.context),
-            CommandBuffer = NativePointer.FromNativeAddress((nint)value.command_buffer),
-        };
-
-    internal static VulkanCustomLayerPass CopyVulkanCustomLayerPass(
-        mln_vulkan_custom_layer_pass value
-    ) =>
-        default(VulkanCustomLayerPass) with
-        {
-            Context = CopyVulkanContextDescriptor(value.context),
-            CommandBuffer = NativePointer.FromNativeAddress((nint)value.command_buffer),
-            RenderPass = value.render_pass,
-            Subpass = value.subpass,
-            SampleCount = value.sample_count,
-            ColorFormat = value.color_format,
-            DepthStencilFormat = value.depth_stencil_format,
-        };
-
     internal static mln_vulkan_device_descriptor NativeVulkanDeviceDescriptor(
         VulkanDeviceDescriptor value,
         NativeCallScope scope
@@ -3959,24 +3862,6 @@ internal static unsafe class GeneratedValues
         native.depth_format = scope.Utf8(value.DepthFormat);
         return native;
     }
-
-    internal static WebGpuCustomLayerEncoder CopyWebGpuCustomLayerEncoder(
-        mln_web_gpu_custom_layer_encoder value
-    ) => new(value.device, value.encoder);
-
-    internal static WebGpuCustomLayerPass CopyWebGpuCustomLayerPass(
-        mln_web_gpu_custom_layer_pass value
-    ) =>
-        new(
-            value.device,
-            value.encoder,
-            RuntimeStructs.CopyUtf8((sbyte*)value.color_format.data, value.color_format.size),
-            RuntimeStructs.CopyUtf8(
-                (sbyte*)value.depth_stencil_format.data,
-                value.depth_stencil_format.size
-            ),
-            value.sample_count
-        );
 
     internal static mln_wgl_context_descriptor NativeWglContextDescriptor(
         WglContextDescriptor value

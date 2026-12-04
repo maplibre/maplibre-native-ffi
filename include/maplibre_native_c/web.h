@@ -1,30 +1,22 @@
 /**
  * @file maplibre_native_c/web.h
- * JavaScript objects and linear memory for a host in a browser.
+ * JavaScript objects, linear memory, and browser module hooks.
  *
- * In a browser, the library is a WebAssembly module (wasm32-unknown-unknown)
- * that runs on the thread that loaded it: a Web Worker, or the page. Each
- * instance has its own memory and one thread.
+ * In a browser, each WebAssembly instance runs on one thread with its own
+ * memory. Beside the functions below, the module's JavaScript bindings export
+ * two setup hooks to call before creating the first runtime:
  *
- * Beside the functions here, the module's JavaScript bindings export two
- * functions that tell the library where the files it loads beside the module
- * are. Call them before you create the first runtime. A package that ships
- * those files usually calls both when it loads the module.
- *
- * - `mlnWebConfigureTileWorkers(count, spawn)` sets how the instance starts
- *   the Web Workers that load its maps' tiles: `count` of them, or a default
- *   number when `count` is undefined, each the return value of `spawn()`. A
- *   new call replaces both settings. The script of each Web Worker that
- *   `spawn()` returns loads the module's bindings, and gets a message
- *   `{module, port}` for each map: on the first, it initializes the bindings
- *   with `module`, and for each it calls their `mlnWebServeTileWorker(port)`.
- *   Without a `spawn`, maps load their tiles on the instance's thread, and
- *   the library logs a warning when a map starts to render.
- * - `mlnWebSetShaperLoader(loader)` sets the function that loads the font-face
- *   shaper module: `loader()` returns a promise of the module's bindings,
- *   initialized. The library calls it the first time a style declares font
- *   faces. Without a loader, those font faces draw no text, and the library
- *   logs an error when a style declares them.
+ * - `mlnWebConfigureTileWorkers(count, spawn)` configures tile Web Workers
+ *   (`count` workers, or a default when undefined, each created by `spawn()`).
+ *   Each worker receives `{module, port}` per map, initializes the bindings
+ *   with `module` on the first message, and calls
+ *   `mlnWebServeTileWorker(port, registry)` — omitting `registry` (or passing
+ *   `0n`) for the default built-in registry, or passing an `mln_registry`
+ *   handle with matching custom registrations. Without `spawn`, tiles load on
+ *   the instance's thread.
+ * - `mlnWebSetShaperLoader(loader)` supplies an async function returning the
+ *   initialized font-face shaper module bindings when a style declares font
+ *   faces.
  */
 
 #ifndef MAPLIBRE_NATIVE_C_WEB_H
@@ -40,39 +32,39 @@ extern "C" {
 #endif
 
 /**
- * A JavaScript object that you lent the library, as a handle into the object
- * table of the module instance that you loaded. 0 names no object.
+ * A handle to a JavaScript object in this module instance's object table.
  *
- * Make one with the module's JavaScript export `mlnWebObjectInsert(value)`. A
- * handle is valid only in the instance that made it.
+ * `0` names no object. Create handles with `mlnWebObjectInsert(value)`.
  *
- * A call that takes a handle takes its own reference to the object before it
- * returns, so you may release the handle right after the call. A handle that
- * the library gives you is valid until the release of the object that it came
- * from, such as an acquired frame. Don't release those.
+ * Lifetimes:
+ * Valid only in the instance that created it. Functions that take a handle
+ * retain their own reference before returning, so you may release the handle
+ * right after the call. Handles given by the library stay valid until their
+ * owner is released or the callback returns; don't release them.
  */
 typedef uint32_t mln_web_object;
 
 /**
- * Releases a handle that you made. Releasing 0, or a handle that names no
- * object, does nothing.
+ * Releases a handle created with `mlnWebObjectInsert()`.
+ *
+ * Releasing `0` or an unknown handle does nothing.
  */
 MLN_BINDING("platforms=web")
 MLN_API void mln_web_object_release(mln_web_object object) MLN_NOEXCEPT;
 
 /**
- * Allocates `size` bytes of the instance's memory, aligned to `align`, a power
- * of two, for the descriptors and buffers that you pass the library.
+ * Allocates `size` bytes of linear memory aligned to `align`, a power of two.
  *
- * Returns null when `size` is 0, `align` isn't a power of two, or the memory
- * can't grow. The memory's `buffer` detaches when it grows, so make new views
- * of it after each call.
+ * Returns null when `size` is 0, `align` isn't a power of two, or allocation
+ * fails. Growing memory detaches existing `ArrayBuffer` views; recreate views
+ * after each call.
  */
 MLN_BINDING("platforms=web")
 MLN_API void* mln_web_alloc(size_t size, size_t align) MLN_NOEXCEPT;
 
 /**
- * Frees what mln_web_alloc() allocated, with the same `size` and `align`.
+ * Frees memory allocated by mln_web_alloc() with the same `size` and `align`.
+ *
  * Freeing null does nothing.
  */
 MLN_BINDING("platforms=web")

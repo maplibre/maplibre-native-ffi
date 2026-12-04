@@ -119,17 +119,26 @@ func newOffscreenFixture(t *testing.T) *renderFixture {
 // newMapFixture is newOffscreenFixture without the session.
 func newMapFixture(t *testing.T) *renderFixture {
 	t.Helper()
+	r := newMapFixtureOn(t, newRuntimeFixture(t), MapModeContinuous)
+	await(t, submitted(r.m.SetStyleJSON(backgroundStyle)))
+	return r
+}
+
+// newMapFixtureOn adds a 32x16 map in mode to f, with no style and no
+// session.
+func newMapFixtureOn(t *testing.T, f *fixture, mode MapMode) *renderFixture {
+	t.Helper()
 	size := LogicalSize{Width: 32, Height: 16}
 	mapOptions := testMapOptions()
 	mapOptions.InitialExtent = LogicalExtent{Width: size.Width, Height: size.Height, ScaleFactor: 1}
-	r := &renderFixture{
-		fixture:    newFixtureWith(t, mapOptions),
+	mapOptions.MapMode = mode
+	f.addMap(t, mapOptions)
+	return &renderFixture{
+		fixture:    f,
 		size:       size,
 		frames:     make(chan struct{}, 1),
 		driverWork: make(chan struct{}, 1),
 	}
-	await(t, submitted(r.m.SetStyleJSON(backgroundStyle)))
-	return r
 }
 
 func (r *renderFixture) options() RenderSessionAttachOptions {
@@ -318,6 +327,74 @@ func TestRenderedFrameReadsBackAsPixels(t *testing.T) {
 		if difference := int(image.Data[offset+channel]) - int(value); difference < -1 || difference > 1 {
 			t.Fatalf("center pixel = %v, want %v", image.Data[offset:offset+4], want)
 		}
+	}
+}
+
+// A source type registered on a registry serves the style sources of its type
+// in a runtime created with that registry. Its fetch callback owns each tile
+// request, and the response it delivers reaches the frame.
+func TestPluginSourceDeliversTilesToTheFrame(t *testing.T) {
+	builder, err := NewRegistryBuilder()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := builder.RegisterBuiltins(); err != nil {
+		t.Fatal(err)
+	}
+	failures := newFailureLog()
+	fetches := make(chan PluginTileFetchInfo, 16)
+	const world = `{"type":"Feature","properties":{},"geometry":{"type":"Polygon",` +
+		`"coordinates":[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]]]}}`
+	if err := builder.RegisterSourceType(
+		PluginSourceTypeOptions{Name: "test-data", KindOptions: PluginSourceTypeOptionsKindOptionsGeometryVariant{}},
+		PluginSourceHandler{FetchTile: func(info PluginTileFetchInfo, request *TileRequestHandle) {
+			offer(fetches, info)
+			if err := request.Deliver(PluginTileResponseGeojsonVariant{Value: PluginTileJSON{JSON: world}}); err != nil {
+				failures.add("Deliver: %v", err)
+			}
+		}},
+	); err != nil {
+		t.Fatal(err)
+	}
+	registry, err := builder.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := builder.Release(); err != nil {
+		t.Fatal(err)
+	}
+	f := newRuntimeFixtureWith(t, &RuntimeOptions{Registry: registry})
+	// The runtime keeps its own reference to the registry.
+	if err := registry.Release(); err != nil {
+		t.Fatal(err)
+	}
+
+	r := newMapFixtureOn(t, f, MapModeStatic)
+	const style = `{"version":8,"sources":{"data":{"type":"test-data"}},"layers":[` +
+		`{"id":"fill","type":"fill","source":"data","paint":{"fill-color":"#ff0000"}}]}`
+	await(t, submitted(r.m.SetStyleJSON(style)))
+	r.start(t, r.options())
+	r.attach(t)
+	image, err := r.m.RequestStillImage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.service(t, image.Done(), "the still image")
+	await(t, image)
+	failures.check(t)
+	if info := receive(t, fetches, "a tile fetch"); info.SourceID != "data" {
+		t.Fatalf("fetched %+v, want a tile of the data source", info)
+	}
+
+	readback, err := r.session.ReadTexture()
+	if err != nil {
+		t.Fatalf("ReadTexture: %v", err)
+	}
+	r.service(t, readback.Done(), "the readback")
+	pixels := await(t, readback)
+	offset := int(pixels.Info.Height/2*pixels.Info.Stride + pixels.Info.Width/2*4)
+	if center := [4]byte(pixels.Data[offset : offset+4]); center != [4]byte{0xff, 0, 0, 0xff} {
+		t.Fatalf("center pixel = %v, want the delivered polygon's red", center)
 	}
 }
 

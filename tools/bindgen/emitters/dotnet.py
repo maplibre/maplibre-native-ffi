@@ -187,6 +187,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         field=field,
         flag=flag,
         define=lambda constant: f"MaplibreNative.{constant_name(constant)}",
+        null="null",
         extra={
             f"{COMPLETION_RESULT}.{name}": f"CommandCompletion.{pascal(name)}"
             for name in ("generation", "render_update_generation")

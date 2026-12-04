@@ -395,6 +395,9 @@ class Values:
             return f"{dest} = {self.c_type(value)}({expr})"
         if value.kind == "native_pointer":
             return f"{dest} = ({self.c_type(value)})(C.binding_address(C.uintptr_t({expr})))"
+        if value.kind == "handle":
+            lease = "leaseOptional" if value.nullable else "lease"
+            return f"{dest} = C.{value.native}(arena.{lease}({expr}.owner()))"
         if value.kind == "record":
             return f"{dest} = native{public(value.native)}({expr}, arena)"
         if value.kind == "reference":

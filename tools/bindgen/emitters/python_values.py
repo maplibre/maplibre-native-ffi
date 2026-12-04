@@ -139,6 +139,11 @@ class Values:
             # A callback adopts an owned handle into its generated owner, and
             # wraps a borrowed one in an owner that never releases it.
             return
+        if plan.kind == "handle" and plan.handle:
+            # A record member lends the caller's handle for the call.
+            if not input:
+                self.fail(plan, "a handle member requires an input")
+            return
         if plan.ownership == "owned":
             self.fail(plan, "owned values require a handle adoption transaction")
         if plan.kind in {"scalar", "enum"} and plan.nullable:
@@ -215,6 +220,10 @@ class Values:
                 result += " | " + native_name(plan)
         elif plan.kind == "native_pointer":
             result = "int"
+        elif plan.kind == "handle" and plan.handle:
+            from .python import owner_name
+
+            result = owner_name(plan.handle)
         elif plan.kind == "union":
             # Only a copy from native can hold a tag this binding predates.
             empty = self.empty_variant_class(plan)
@@ -436,6 +445,15 @@ class Values:
             return f"{pointer} as _"
         if plan.kind == "scalar":
             return f"{expr}.extract::<{scalar_type(plan)}>()?"
+        if plan.kind == "handle" and plan.handle:
+            from .python import owner_name
+
+            raw = f'{expr}.getattr("_native")?.extract::<PyRef<\'_, {owner_name(plan.handle)}>>()?.input()'
+            if plan.nullable:
+                return (
+                    f"if {expr}.is_none() {{ sys::{plan.native}(0) }} else {{ {raw} }}"
+                )
+            return raw
         if plan.kind == "enum":
             return f"{expr}.extract::<{enum_type(plan)}>()?"
         if plan.kind == "buffer" and plan.encoding == "json":
@@ -723,6 +741,10 @@ class Values:
                 # Native never returns callbacks, so a copy leaves them unset.
                 unset = "None" if optional(value) else public_name(value.native) + "()"
                 public_copies.append(f"{member}={unset}")
+                continue
+            if value.kind == "handle":
+                # Only an input holds a handle, so native never returns it.
+                copied = False
                 continue
             copy = self.copy(field.value, "value." + rust_field(field.name))
             if field.presence and field.presence.mask:

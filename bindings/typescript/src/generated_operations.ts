@@ -12,9 +12,6 @@ import type {
   CameraTransitionHandler,
   CameraUpdate,
   CanonicalTileId,
-  CustomGeometrySourceOptions,
-  CustomLayerHost,
-  CustomVectorSourceOptions,
   D3d12DeviceDescriptor,
   D3d12TextureFrame,
   DmaBufFrame,
@@ -59,6 +56,9 @@ import type {
   OpenGlContextDescriptor,
   OpenGlContextProviderFlag,
   OpenGlTextureFrame,
+  PluginSourceHandler,
+  PluginSourceTypeOptions,
+  PluginTileResponse,
   PremultipliedRgba8Image,
   ProjectedMeters,
   ProjectionModeOptions,
@@ -91,7 +91,6 @@ import type {
   StyleLayerInfo,
   StyleSourceInfo,
   StyleTransitionOptions,
-  StyleVectorTileEncoding,
   TextureReadbackResult,
   VulkanDeviceDescriptor,
   VulkanTextureFrame,
@@ -112,7 +111,6 @@ import {
 import { type NativeRegistration } from "./internal/native_registrations.ts";
 import {
   ADOPT,
-  BORROW,
   type AdoptKey,
   Owner,
   ViewScope,
@@ -310,12 +308,11 @@ export function supportedRenderBackendMask(): RenderBackendFlag {
 }
 
 /**
- * Allocates `size` bytes of the instance's memory, aligned to `align`, a power
- * of two, for the descriptors and buffers that you pass the library.
+ * Allocates `size` bytes of linear memory aligned to `align`, a power of two.
  *
- * Returns null when `size` is 0, `align` isn't a power of two, or the memory
- * can't grow. The memory's `buffer` detaches when it grows, so make new views
- * of it after each call.
+ * Returns null when `size` is 0, `align` isn't a power of two, or allocation
+ * fails. Growing memory detaches existing `ArrayBuffer` views; recreate views
+ * after each call.
  *
  * See `mln_web_alloc` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/web_8h.html).
@@ -325,8 +322,9 @@ export function webAlloc(size: bigint, align: bigint): bigint {
 }
 
 /**
- * Frees what `webAlloc()` allocated, with the same `size` and `align`. Freeing
- * null does nothing.
+ * Frees memory allocated by `webAlloc()` with the same `size` and `align`.
+ *
+ * Freeing null does nothing.
  *
  * See `mln_web_free` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/web_8h.html).
@@ -336,8 +334,9 @@ export function webFree(pointer: bigint, size: bigint, align: bigint): void {
 }
 
 /**
- * Releases a handle that you made. Releasing 0, or a handle that names no
- * object, does nothing.
+ * Releases a handle created with `mlnWebObjectInsert()`.
+ *
+ * Releasing `0` or an unknown handle does nothing.
  *
  * See `mln_web_object_release` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/web_8h.html).
@@ -1196,7 +1195,7 @@ export class MapHandle extends Owner {
   constructor(
     key: AdoptKey,
     handle: bigint,
-    parent: RuntimeHandle | undefined,
+    parent: RuntimeHandle,
     ready?: Promise<void>,
     registrations?: Registrations,
   ) {
@@ -1232,110 +1231,6 @@ export class MapHandle extends Owner {
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
-
-  /**
-   * Adds a source whose GeoJSON tiles come from callbacks.
-   *
-   * See `mln_map_add_custom_geometry_source` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.alreadyExists` when the style already has a source named
-   *   `sourceId`.
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  addCustomGeometrySource(
-    sourceId: string,
-    options: CustomGeometrySourceOptions,
-  ): Promise<CommandCompletion> {
-    return withRegistrations((registrations) =>
-      command((completion) => {
-        native.mln_map_add_custom_geometry_source(
-          this.id,
-          sourceId,
-          options,
-          completion,
-        );
-        registrations.commit(rootsOf(this));
-      }),
-    );
-  }
-
-  /**
-   * Adds a layer that draws with your own GPU commands, through `host`.
-   *
-   * The layer goes below the layer named `beforeLayerId`, or above every layer
-   * when `beforeLayerId` is empty. Its type is `custom`, and it takes the
-   * `visibility`, `minzoom`, and `maxzoom` properties, but no paint properties.
-   * `MapHandle.removeStyleLayer()` removes it.
-   *
-   * Runs on the thread that runs the session's graphics work: a library thread,
-   * or yours with `RenderDriverKind.callerGraphicsThread`. It can't call the
-   * library.
-   *
-   * It can't call the library.
-   *
-   * See `mln_map_add_custom_layer` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no layer named `beforeLayerId`.
-   * - `Status.alreadyExists` when the style already has a layer named
-   *   `layerId`.
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  addCustomLayer(
-    layerId: string,
-    beforeLayerId?: string,
-    host?: CustomLayerHost,
-  ): Promise<CommandCompletion> {
-    return withRegistrations((registrations) =>
-      command((completion) => {
-        native.mln_map_add_custom_layer(
-          this.id,
-          layerId,
-          beforeLayerId,
-          host,
-          completion,
-        );
-        registrations.commit(rootsOf(this));
-      }),
-    );
-  }
-
-  /**
-   * Adds a source whose vector tiles come from callbacks.
-   *
-   * See `mln_map_add_custom_vector_source` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.alreadyExists` when the style already has a source named
-   *   `sourceId`.
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  addCustomVectorSource(
-    sourceId: string,
-    options: CustomVectorSourceOptions,
-  ): Promise<CommandCompletion> {
-    return withRegistrations((registrations) =>
-      command((completion) => {
-        native.mln_map_add_custom_vector_source(
-          this.id,
-          sourceId,
-          options,
-          completion,
-        );
-        registrations.commit(rootsOf(this));
-      }),
-    );
-  }
 
   /**
    * Adds a GeoJSON source with no data.
@@ -1692,6 +1587,24 @@ export class MapHandle extends Owner {
         transitionId,
         completion,
       ),
+    );
+  }
+
+  /**
+   * Clears all live and cached tiles of a plugin source so they load anew.
+   *
+   * See `mln_map_clear_source_tiles` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.notFound` when the style has no source named `sourceId`.
+   * - `Status.invalidArgument` when the source named `sourceId` is not a plugin
+   *   source.
+   */
+  clearSourceTiles(sourceId: string): Promise<CommandCompletion> {
+    return command((completion) =>
+      native.mln_map_clear_source_tiles(this.id, sourceId, completion),
     );
   }
 
@@ -2095,24 +2008,49 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Makes a custom geometry source ask again for the tiles in `bounds` that the
-   * map still needs.
+   * Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`) expression
+   * functions on `map` so affected style properties, color ramps, and tiled
+   * layouts re-evaluate on the next frame.
    *
-   * See `mln_map_invalidate_custom_geometry_source_region` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * Pass `function_count == 0` (`functionNames` may be NULL) to invalidate all
+   * host-dependent expression functions on `map`. Otherwise, only properties,
+   * color ramps, and tiled sources referencing at least one named function are
+   * invalidated.
+   *
+   * See `mln_map_invalidate_expression_functions` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+   */
+  invalidateExpressionFunctions(
+    functionNames: readonly string[],
+  ): Promise<CommandCompletion> {
+    return command((completion) =>
+      native.mln_map_invalidate_expression_functions(
+        this.id,
+        functionNames,
+        completion,
+      ),
+    );
+  }
+
+  /**
+   * Makes a plugin source ask again for the tiles intersecting `bounds` that
+   * the map still needs.
+   *
+   * See `mln_map_invalidate_source_region` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
    *
    * Errors:
    *
    * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-   *   geometry source.
+   * - `Status.invalidArgument` when `bounds` is invalid or the source named
+   *   `sourceId` is not a plugin source.
    */
-  invalidateCustomGeometrySourceRegion(
+  invalidateSourceRegion(
     sourceId: string,
     bounds: LatLngBounds,
   ): Promise<CommandCompletion> {
     return command((completion) =>
-      native.mln_map_invalidate_custom_geometry_source_region(
+      native.mln_map_invalidate_source_region(
         this.id,
         sourceId,
         bounds,
@@ -2122,76 +2060,25 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Makes a custom geometry source ask for a tile again when the map needs it.
+   * Makes a plugin source ask for a tile again when the map needs it.
    *
-   * See `mln_map_invalidate_custom_geometry_source_tile` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * `tileId` uses the source's configured `scheme`.
+   *
+   * See `mln_map_invalidate_source_tile` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
    *
    * Errors:
    *
    * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-   *   geometry source.
+   * - `Status.invalidArgument` when `tileId` is out of range or the source
+   *   named `sourceId` is not a plugin source.
    */
-  invalidateCustomGeometrySourceTile(
+  invalidateSourceTile(
     sourceId: string,
     tileId: CanonicalTileId,
   ): Promise<CommandCompletion> {
     return command((completion) =>
-      native.mln_map_invalidate_custom_geometry_source_tile(
-        this.id,
-        sourceId,
-        tileId,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Makes a custom vector source ask again for the tiles in `bounds` that the
-   * map still needs.
-   *
-   * See `mln_map_invalidate_custom_vector_source_region` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-   *   vector source.
-   */
-  invalidateCustomVectorSourceRegion(
-    sourceId: string,
-    bounds: LatLngBounds,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_invalidate_custom_vector_source_region(
-        this.id,
-        sourceId,
-        bounds,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Makes a custom vector source ask for a tile again when the map needs it.
-   *
-   * See `mln_map_invalidate_custom_vector_source_tile` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-   *   vector source.
-   */
-  invalidateCustomVectorSourceTile(
-    sourceId: string,
-    tileId: CanonicalTileId,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_invalidate_custom_vector_source_tile(
+      native.mln_map_invalidate_source_tile(
         this.id,
         sourceId,
         tileId,
@@ -2468,126 +2355,6 @@ export class MapHandle extends Owner {
   setBounds(options: BoundOptions): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_set_bounds(this.id, options, completion),
-    );
-  }
-
-  /**
-   * Sets the data of a tile in a custom geometry source.
-   *
-   * `data` is a GeoJSON feature collection, feature, or geometry. The source
-   * ignores data for a tile that it hasn't asked for, or has since cancelled.
-   *
-   * See `mln_map_set_custom_geometry_source_tile_data` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-   *   geometry source.
-   */
-  setCustomGeometrySourceTileData(
-    sourceId: string,
-    tileId: CanonicalTileId,
-    data: unknown,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_custom_geometry_source_tile_data(
-        this.id,
-        sourceId,
-        tileId,
-        data,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Reports that a tile of a custom geometry source failed to load.
-   *
-   * See `mln_map_set_custom_geometry_source_tile_error` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-   *   geometry source.
-   */
-  setCustomGeometrySourceTileError(
-    sourceId: string,
-    tileId: CanonicalTileId,
-    message: string,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_custom_geometry_source_tile_error(
-        this.id,
-        sourceId,
-        tileId,
-        message,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Sets the data of a tile in a custom vector source.
-   *
-   * `data` is the tile, encoded as `encoding`. The source ignores data for a
-   * tile that it hasn't asked for, or has since cancelled.
-   *
-   * See `mln_map_set_custom_vector_source_tile_data` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-   *   vector source.
-   */
-  setCustomVectorSourceTileData(
-    sourceId: string,
-    tileId: CanonicalTileId,
-    encoding: StyleVectorTileEncoding,
-    data: Uint8Array,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_custom_vector_source_tile_data(
-        this.id,
-        sourceId,
-        tileId,
-        encoding,
-        data,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Reports that a tile of a custom vector source failed to load.
-   *
-   * See `mln_map_set_custom_vector_source_tile_error` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-   *   vector source.
-   */
-  setCustomVectorSourceTileError(
-    sourceId: string,
-    tileId: CanonicalTileId,
-    message: string,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_custom_vector_source_tile_error(
-        this.id,
-        sourceId,
-        tileId,
-        message,
-        completion,
-      ),
     );
   }
 
@@ -3135,82 +2902,6 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Adds a source whose GeoJSON tiles come from callbacks.
-   *
-   * See `mln_map_add_custom_geometry_source` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  addCustomGeometrySource(
-    sourceId: string,
-    options: CustomGeometrySourceOptions,
-  ): void {
-    withRegistrations((registrations) => {
-      native.mln_map_add_custom_geometry_source(
-        this.#owner.id,
-        sourceId,
-        options,
-        undefined,
-      );
-      registrations.commit(rootsOf(this.#owner));
-    });
-  }
-
-  /**
-   * Adds a layer that draws with your own GPU commands, through `host`.
-   *
-   * The layer goes below the layer named `beforeLayerId`, or above every layer
-   * when `beforeLayerId` is empty. Its type is `custom`, and it takes the
-   * `visibility`, `minzoom`, and `maxzoom` properties, but no paint properties.
-   * `MapHandle.removeStyleLayer()` removes it.
-   *
-   * Runs on the thread that runs the session's graphics work: a library thread,
-   * or yours with `RenderDriverKind.callerGraphicsThread`. It can't call the
-   * library.
-   *
-   * It can't call the library.
-   *
-   * See `mln_map_add_custom_layer` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  addCustomLayer(
-    layerId: string,
-    beforeLayerId?: string,
-    host?: CustomLayerHost,
-  ): void {
-    withRegistrations((registrations) => {
-      native.mln_map_add_custom_layer(
-        this.#owner.id,
-        layerId,
-        beforeLayerId,
-        host,
-        undefined,
-      );
-      registrations.commit(rootsOf(this.#owner));
-    });
-  }
-
-  /**
-   * Adds a source whose vector tiles come from callbacks.
-   *
-   * See `mln_map_add_custom_vector_source` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  addCustomVectorSource(
-    sourceId: string,
-    options: CustomVectorSourceOptions,
-  ): void {
-    withRegistrations((registrations) => {
-      native.mln_map_add_custom_vector_source(
-        this.#owner.id,
-        sourceId,
-        options,
-        undefined,
-      );
-      registrations.commit(rootsOf(this.#owner));
-    });
-  }
-
-  /**
    * Adds a GeoJSON source with no data.
    *
    * Give it data with `MapHandle.setGeoJsonSourceData()` or
@@ -3371,6 +3062,16 @@ export class MapHandleDiscarding {
   }
 
   /**
+   * Clears all live and cached tiles of a plugin source so they load anew.
+   *
+   * See `mln_map_clear_source_tiles` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+   */
+  clearSourceTiles(sourceId: string): void {
+    native.mln_map_clear_source_tiles(this.#owner.id, sourceId, undefined);
+  }
+
+  /**
    * Logs debugging information about the map's style and sources.
    *
    * See `mln_map_dump_debug_logs` in the
@@ -3465,17 +3166,35 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Makes a custom geometry source ask again for the tiles in `bounds` that the
-   * map still needs.
+   * Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`) expression
+   * functions on `map` so affected style properties, color ramps, and tiled
+   * layouts re-evaluate on the next frame.
    *
-   * See `mln_map_invalidate_custom_geometry_source_region` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * Pass `function_count == 0` (`functionNames` may be NULL) to invalidate all
+   * host-dependent expression functions on `map`. Otherwise, only properties,
+   * color ramps, and tiled sources referencing at least one named function are
+   * invalidated.
+   *
+   * See `mln_map_invalidate_expression_functions` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
    */
-  invalidateCustomGeometrySourceRegion(
-    sourceId: string,
-    bounds: LatLngBounds,
-  ): void {
-    native.mln_map_invalidate_custom_geometry_source_region(
+  invalidateExpressionFunctions(functionNames: readonly string[]): void {
+    native.mln_map_invalidate_expression_functions(
+      this.#owner.id,
+      functionNames,
+      undefined,
+    );
+  }
+
+  /**
+   * Makes a plugin source ask again for the tiles intersecting `bounds` that
+   * the map still needs.
+   *
+   * See `mln_map_invalidate_source_region` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+   */
+  invalidateSourceRegion(sourceId: string, bounds: LatLngBounds): void {
+    native.mln_map_invalidate_source_region(
       this.#owner.id,
       sourceId,
       bounds,
@@ -3484,53 +3203,15 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Makes a custom geometry source ask for a tile again when the map needs it.
+   * Makes a plugin source ask for a tile again when the map needs it.
    *
-   * See `mln_map_invalidate_custom_geometry_source_tile` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  invalidateCustomGeometrySourceTile(
-    sourceId: string,
-    tileId: CanonicalTileId,
-  ): void {
-    native.mln_map_invalidate_custom_geometry_source_tile(
-      this.#owner.id,
-      sourceId,
-      tileId,
-      undefined,
-    );
-  }
-
-  /**
-   * Makes a custom vector source ask again for the tiles in `bounds` that the
-   * map still needs.
+   * `tileId` uses the source's configured `scheme`.
    *
-   * See `mln_map_invalidate_custom_vector_source_region` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * See `mln_map_invalidate_source_tile` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
    */
-  invalidateCustomVectorSourceRegion(
-    sourceId: string,
-    bounds: LatLngBounds,
-  ): void {
-    native.mln_map_invalidate_custom_vector_source_region(
-      this.#owner.id,
-      sourceId,
-      bounds,
-      undefined,
-    );
-  }
-
-  /**
-   * Makes a custom vector source ask for a tile again when the map needs it.
-   *
-   * See `mln_map_invalidate_custom_vector_source_tile` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  invalidateCustomVectorSourceTile(
-    sourceId: string,
-    tileId: CanonicalTileId,
-  ): void {
-    native.mln_map_invalidate_custom_vector_source_tile(
+  invalidateSourceTile(sourceId: string, tileId: CanonicalTileId): void {
+    native.mln_map_invalidate_source_tile(
       this.#owner.id,
       sourceId,
       tileId,
@@ -3633,94 +3314,6 @@ export class MapHandleDiscarding {
    */
   setBounds(options: BoundOptions): void {
     native.mln_map_set_bounds(this.#owner.id, options, undefined);
-  }
-
-  /**
-   * Sets the data of a tile in a custom geometry source.
-   *
-   * `data` is a GeoJSON feature collection, feature, or geometry. The source
-   * ignores data for a tile that it hasn't asked for, or has since cancelled.
-   *
-   * See `mln_map_set_custom_geometry_source_tile_data` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  setCustomGeometrySourceTileData(
-    sourceId: string,
-    tileId: CanonicalTileId,
-    data: unknown,
-  ): void {
-    native.mln_map_set_custom_geometry_source_tile_data(
-      this.#owner.id,
-      sourceId,
-      tileId,
-      data,
-      undefined,
-    );
-  }
-
-  /**
-   * Reports that a tile of a custom geometry source failed to load.
-   *
-   * See `mln_map_set_custom_geometry_source_tile_error` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  setCustomGeometrySourceTileError(
-    sourceId: string,
-    tileId: CanonicalTileId,
-    message: string,
-  ): void {
-    native.mln_map_set_custom_geometry_source_tile_error(
-      this.#owner.id,
-      sourceId,
-      tileId,
-      message,
-      undefined,
-    );
-  }
-
-  /**
-   * Sets the data of a tile in a custom vector source.
-   *
-   * `data` is the tile, encoded as `encoding`. The source ignores data for a
-   * tile that it hasn't asked for, or has since cancelled.
-   *
-   * See `mln_map_set_custom_vector_source_tile_data` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  setCustomVectorSourceTileData(
-    sourceId: string,
-    tileId: CanonicalTileId,
-    encoding: StyleVectorTileEncoding,
-    data: Uint8Array,
-  ): void {
-    native.mln_map_set_custom_vector_source_tile_data(
-      this.#owner.id,
-      sourceId,
-      tileId,
-      encoding,
-      data,
-      undefined,
-    );
-  }
-
-  /**
-   * Reports that a tile of a custom vector source failed to load.
-   *
-   * See `mln_map_set_custom_vector_source_tile_error` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  setCustomVectorSourceTileError(
-    sourceId: string,
-    tileId: CanonicalTileId,
-    message: string,
-  ): void {
-    native.mln_map_set_custom_vector_source_tile_error(
-      this.#owner.id,
-      sourceId,
-      tileId,
-      message,
-      undefined,
-    );
   }
 
   /**
@@ -4275,6 +3868,181 @@ export class MapProjectionHandle extends Owner {
   }
 }
 defineDisposers(MapProjectionHandle, "release", "release");
+
+/**
+ * An immutable registry of layer types, source types, and expression functions.
+ *
+ * See `mln_registry` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+export class RegistryHandle extends Owner {
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, handle: bigint, registrations?: Registrations) {
+    super(key, handle, "RegistryHandle", { registrations });
+  }
+  /**
+   * Calls `release()`, for `await using`.
+   * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
+   */
+  declare [Symbol.asyncDispose]: () => Promise<void>;
+  /**
+   * Calls `release()`, for `using`.
+   * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
+   */
+  declare [Symbol.dispose]: () => void;
+
+  /**
+   * Releases a registry handle.
+   *
+   * Runtimes created with the registry keep their own reference to it and keep
+   * running after this call.
+   *
+   * See `mln_registry_release` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+   */
+  release(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_registry_release(handle, token),
+    );
+  }
+}
+defineDisposers(RegistryHandle, "release", "release");
+
+/**
+ * A builder that collects style and rendering registrations for a registry.
+ *
+ * See `mln_registry_builder` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+export class RegistryBuilderHandle extends Owner {
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, handle: bigint, registrations?: Registrations) {
+    super(key, handle, "RegistryBuilderHandle", { registrations });
+  }
+  /**
+   * Calls `release()`, for `await using`.
+   * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
+   */
+  declare [Symbol.asyncDispose]: () => Promise<void>;
+  /**
+   * Calls `release()`, for `using`.
+   * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
+   */
+  declare [Symbol.dispose]: () => void;
+
+  /**
+   * Builds an immutable registry from `builder`.
+   *
+   * On `Status.ok`, the builder's registrations move into the new registry. The
+   * `builder` handle remains valid until `RegistryBuilderHandle.release()`, and
+   * further mutations or build calls on it fail with `Status.invalidState`.
+   *
+   * See `mln_registry_builder_build` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidState` if the builder has already been built.
+   */
+  build(): RegistryHandle {
+    const handle = native.mln_registry_builder_build(this.id);
+    return adopt(
+      handle,
+      () => new RegistryHandle(ADOPT, handle),
+      (disposed) => native.mln_registry_release(disposed, undefined),
+    );
+  }
+
+  /**
+   * Creates an empty registry builder.
+   *
+   * Call `RegistryBuilderHandle.registerBuiltins()` to add the MapLibre Style
+   * Spec built-ins, register any additional layer or source types, and then
+   * call `RegistryBuilderHandle.build()`.
+   *
+   * See `mln_registry_builder_create` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+   */
+  static create(): RegistryBuilderHandle {
+    const handle = native.mln_registry_builder_create();
+    return adopt(
+      handle,
+      () => new RegistryBuilderHandle(ADOPT, handle),
+      (disposed) => native.mln_registry_builder_release(disposed, undefined),
+    );
+  }
+
+  /**
+   * Registers the MapLibre Style Spec built-in layer types, source types,
+   * expression functions, and projections, plus bundled layer plugins
+   * (`org.maplibre.location-puck`).
+   *
+   * See `mln_registry_builder_register_builtins` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidState` if the builder has already been built.
+   * - `Status.alreadyExists` if built-ins were already registered or collide
+   *   with a type already added to the builder.
+   */
+  registerBuiltins(): void {
+    native.mln_registry_builder_register_builtins(this.id);
+  }
+
+  /**
+   * Registers an asynchronous plugin source type on `builder`.
+   *
+   * Validation and duplicate-name checks run before any process-lifetime state
+   * is allocated.
+   *
+   * See `mln_registry_builder_register_source_type` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` if `options` or `handler` is invalid.
+   * - `Status.invalidState` if `builder` has already been built.
+   * - `Status.alreadyExists` if a source type with the same name is already
+   *   registered on `builder`.
+   */
+  registerSourceType(
+    options: PluginSourceTypeOptions,
+    handler: PluginSourceHandler,
+  ): void {
+    return withRegistrations((registrations) => {
+      native.mln_registry_builder_register_source_type(
+        this.id,
+        options,
+        handler,
+      );
+      registrations.commit();
+    });
+  }
+
+  /**
+   * Releases a registry builder.
+   *
+   * Call this even after `RegistryBuilderHandle.build()` succeeds.
+   *
+   * See `mln_registry_builder_release` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+   */
+  release(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_registry_builder_release(handle, token),
+    );
+  }
+}
+defineDisposers(RegistryBuilderHandle, "release", "release");
 
 /**
  * A render session draws a map into a surface or a texture.
@@ -4890,13 +4658,12 @@ export class RenderSessionHandle extends Owner {
    * a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in the app's
    * `Info.plist`.
    *
-   * On Android, the library follows the display through the calling thread's
-   * `AChoreographer`. Call it on a thread with an `ALooper`, such as the app's
-   * main thread, and keep that thread running its looper while the session is
-   * paced. `AChoreographer` can stop while the phone's display is off, even
-   * while a Surface on another display, such as an Android Auto projection,
-   * still shows the map. The library then keeps demanding frames from a timer
-   * on the looper, within the frame rate limit, until vsyncs arrive again.
+   * On Android, the library uses `AChoreographer` on a thread of its own, from
+   * any thread. `AChoreographer` can stop while the phone's display is off,
+   * even while a Surface on another display, such as an Android Auto
+   * projection, still shows the map. The library then keeps demanding frames
+   * from a timer on that thread, within the frame rate limit, until vsyncs
+   * arrive again.
    *
    * On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
    *
@@ -4915,12 +4682,11 @@ export class RenderSessionHandle extends Owner {
    *   `RenderSessionSnapshot.failureStatus` reports, when the session has
    *   failed.
    * - `Status.invalidState` when you attached the session with a redraw wake,
-   *   or detached, abandoned, released, or disposed it, on Android when the
-   *   calling thread has no `ALooper`, and when `options` sets `view` off the
-   *   main thread or, on iOS and tvOS, to a view in no window.
+   *   or detached, abandoned, released, or disposed it, and when `options` sets
+   *   `view` off the main thread or, on iOS and tvOS, to a view in no window.
    * - `Status.nativeError` on iOS, macOS, and tvOS when the system has no
-   *   display to follow, and on OpenHarmony when the system can't report the
-   *   display's refreshes to the process.
+   *   display to follow, and on Android and OpenHarmony when the system can't
+   *   report the display's refreshes to the process.
    */
   setFramePacing(options?: FramePacingOptions): void {
     native.mln_render_session_set_frame_pacing(this.id, options);
@@ -5590,15 +5356,12 @@ export class RuntimeHandle extends Owner {
    * Adds headers to the runtime's HTTP requests.
    *
    * The transform replaces the one set before. A redirect to another origin
-   * drops its headers. In a browser, serve the requests with
-   * `RuntimeHandle.setResourceProvider()` instead.
+   * drops its headers. In a browser, a request with added headers fails if the
+   * server redirects it, and a cross-origin one needs the server's CORS
+   * preflight to allow the headers.
    *
    * See `mln_runtime_set_http_header_transform` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the library runs in a browser.
    */
   setHttpHeaderTransform(
     transform: HttpHeaderTransform,
@@ -5838,15 +5601,12 @@ export class RuntimeHandleDiscarding {
    * Adds headers to the runtime's HTTP requests.
    *
    * The transform replaces the one set before. A redirect to another origin
-   * drops its headers. In a browser, serve the requests with
-   * `RuntimeHandle.setResourceProvider()` instead.
+   * drops its headers. In a browser, a request with added headers fails if the
+   * server redirects it, and a cross-origin one needs the server's CORS
+   * preflight to allow the headers.
    *
    * See `mln_runtime_set_http_header_transform` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the library runs in a browser.
    */
   setHttpHeaderTransform(transform: HttpHeaderTransform): void {
     withRegistrations((registrations) => {
@@ -5997,6 +5757,63 @@ export class StyleExpressionHandle extends Owner {
   }
 }
 defineDisposers(StyleExpressionHandle, "release", "release");
+
+/**
+ * A tile fetch request that a plugin source answers.
+ *
+ * See `mln_tile_request` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+export class TileRequestHandle extends Owner {
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, handle: bigint, registrations?: Registrations) {
+    super(key, handle, "TileRequestHandle", { registrations });
+  }
+  /**
+   * Calls `release()`, for `await using`.
+   * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
+   */
+  declare [Symbol.asyncDispose]: () => Promise<void>;
+  /**
+   * Calls `release()`, for `using`.
+   * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
+   */
+  declare [Symbol.dispose]: () => void;
+
+  /**
+   * Answers a plugin source tile request from any thread.
+   *
+   * See `mln_tile_request_deliver` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `response` is null or malformed, when its
+   *   payload kind does not match the source's `kind` (for example,
+   */
+  deliver(response: PluginTileResponse): void {
+    answerSync(this, (handle, token) =>
+      native.mln_tile_request_deliver(handle, token, response),
+    );
+  }
+
+  /**
+   * Releases a tile request without answering it, failing the tile load.
+   *
+   * See `mln_tile_request_release` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+   */
+  release(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_tile_request_release(handle, token),
+    );
+  }
+}
+defineDisposers(TileRequestHandle, "release", "release");
 
 /**
  * A `AndroidHardwareBufferFrame` whose native objects stay valid only while the
@@ -6646,25 +6463,6 @@ defineCallbacks([
     >;
     callback(end);
   },
-  // mln_custom_source_cancel_tile_callback
-  (target, args) => {
-    const callback = (target as CustomGeometrySourceOptions)
-      .cancelTile as NonNullable<CustomGeometrySourceOptions["cancelTile"]>;
-    const [map, sourceId, tileId] = args as Parameters<
-      NonNullable<CustomGeometrySourceOptions["cancelTile"]>
-    >;
-    const mapOwner = new MapHandle(BORROW, map as unknown as bigint, undefined);
-    callback(mapOwner, sourceId, tileId);
-  },
-  // mln_custom_source_fetch_tile_callback
-  (target, args) => {
-    const callback = (target as CustomGeometrySourceOptions).fetchTile;
-    const [map, sourceId, tileId] = args as Parameters<
-      NonNullable<CustomGeometrySourceOptions["fetchTile"]>
-    >;
-    const mapOwner = new MapHandle(BORROW, map as unknown as bigint, undefined);
-    callback(mapOwner, sourceId, tileId);
-  },
   // mln_log_callback
   (target, args) => {
     const callback = (target as LogHandler).callback;
@@ -6672,6 +6470,34 @@ defineCallbacks([
       NonNullable<LogHandler["callback"]>
     >;
     callback(severity, event, code, message);
+  },
+  // mln_plugin_source_cancel_tile_callback
+  (target, args) => {
+    const callback = (target as PluginSourceHandler).cancelTile as NonNullable<
+      PluginSourceHandler["cancelTile"]
+    >;
+    const [info] = args as Parameters<
+      NonNullable<PluginSourceHandler["cancelTile"]>
+    >;
+    callback(info);
+  },
+  // mln_plugin_source_fetch_tile_callback
+  (target, args) => {
+    const [info, request] = args as Parameters<
+      NonNullable<PluginSourceHandler["fetchTile"]>
+    >;
+    const owner = adopt(
+      request as unknown as bigint,
+      () => new TileRequestHandle(ADOPT, request as unknown as bigint),
+      (disposed) => native.mln_tile_request_release(disposed, undefined),
+    );
+    try {
+      const callback = (target as PluginSourceHandler).fetchTile;
+      callback(info, owner);
+    } catch (error) {
+      owner.release();
+      throw error;
+    }
   },
   // mln_resource_provider_callback
   (target, args) => {

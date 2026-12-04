@@ -101,12 +101,12 @@ class Harness:
     """One runtime whose events wake the test, and whose provider denies
     every request that no route serves, so no test reaches the network."""
 
-    def __init__(self) -> None:
+    def __init__(self, options: mln.RuntimeOptions | None = None) -> None:
         self.events = Signal()
         self.routes: dict[str, Route] = {}
         self._pending: list[mln.RuntimeEvent] = []
         self._maps: list[mln.MapHandle] = []
-        self.runtime = mln.RuntimeHandle.create(mln.RuntimeOptions())
+        self.runtime = mln.RuntimeHandle.create(options or mln.RuntimeOptions())
         # Both commands run before the runtime creates a map, so its first
         # events and requests reach them without waiting for completion.
         self.runtime.discarding.set_event_handler(

@@ -9,7 +9,8 @@ from .swift import TEXT_ENCODINGS, camel, doc, identifier
 def dynamic(value):
     return (
         bool(value.registration)
-        or value.kind in {"buffer", "array", "reference", "union"}
+        # A handle member leases its owner through the call's arena.
+        or value.kind in {"buffer", "array", "reference", "union", "handle"}
         or any(dynamic(f.value) for f in value.fields if f.role == "value")
     )
 
@@ -39,10 +40,19 @@ def encode_throws(value):
         return (
             value.extent is None and value.length and value.length.isdigit()
         ) or encode_throws(value.element)
-    return value.kind not in {"scalar", "enum", "native_pointer"} and dynamic(value)
+    return value.kind not in {
+        "scalar",
+        "enum",
+        "native_pointer",
+        "handle",
+    } and dynamic(value)
 
 
 def encode(values, value, source):
+    if value.kind == "handle":
+        if value.nullable:
+            return f"{source}.map {{ arena.use($0.handle) }} ?? 0"
+        return f"arena.use({source}.handle)"
     if value.kind == "enum":
         return (
             f"{value.ctype.declaration or value.native}(rawValue: {source}.rawValue)"
@@ -118,7 +128,12 @@ def encode(values, value, source):
 def field_type(values, field):
     """The public type of a record's member, optional when a mask marks it."""
     typ = values.public(field.value)
-    if field.presence and field.presence.mask and not typ.endswith("?"):
+    if (
+        field.presence
+        and field.presence.mask
+        or field.value.kind == "handle"
+        and field.value.nullable
+    ) and not typ.endswith("?"):
         typ += "?"
     return typ
 
@@ -325,7 +340,7 @@ def declaration(values, value):
                 f'    guard self.{local}.count == {f.value.length} else {{ throw MaplibreError.invalidArgument("incorrect fixed array length") }}'
             )
         optional = f.presence and f.presence.mask
-        member_type = values.public(f.value) + ("?" if optional else "")
+        member_type = field_type(values, f)
         default = field_zero(values, f, member_type)
         fields.append(
             f"{doc(values.bound, f'{value.native}.{f.name}', '  ')}  public var {local}: {member_type}"

@@ -18,9 +18,44 @@ def geojson_for_tile(tile: mln.CanonicalTileId) -> Any:
     return {"type": "FeatureCollection", "features": []}
 
 
-def network(
-    runtime: mln.RuntimeHandle, map_handle: mln.MapHandle
-) -> None:
+def plugin_source() -> mln.RuntimeHandle:
+    # #region plugin-source
+    def fetch_tile(
+        info: mln.PluginTileFetchInfo, request: mln.TileRequestHandle
+    ) -> None:
+        # This call ends the request, whatever it returns.
+        request.deliver(
+            mln.PluginTileResponseGeojsonVariant(
+                mln.PluginTileJson(
+                    json=geojson_for_tile(info.tile_id)
+                )
+            )
+        )
+
+    builder = mln.RegistryBuilderHandle.create()
+    builder.register_builtins()
+    builder.register_source_type(
+        mln.PluginSourceTypeOptions(
+            name="app-data",
+            kind_options=mln.PluginSourceTypeOptionsGeometryVariant(
+                mln.PluginGeometrySourceOptions()
+            ),
+        ),
+        mln.PluginSourceHandler(fetch_tile=fetch_tile),
+    )
+    registry = builder.build()
+    builder.release()
+
+    runtime = mln.RuntimeHandle.create(
+        mln.RuntimeOptions(registry=registry)
+    )
+    # The runtime keeps its own reference to the registry.
+    registry.release()
+    # #endregion plugin-source
+    return runtime
+
+
+def network(runtime: mln.RuntimeHandle) -> None:
     # #region headers
     # This binding takes rules only, because
     # it can't answer on a library thread.
@@ -106,22 +141,6 @@ def network(
         )
     )
     # #endregion provider
-
-    # #region custom-source
-    def fetch_tile(
-        map_handle: mln.MapHandle,
-        source_id: str,
-        tile: mln.CanonicalTileId,
-    ) -> None:
-        map_handle.discarding.set_custom_geometry_source_tile_data(
-            source_id, tile, geojson_for_tile(tile)
-        )
-
-    map_handle.discarding.add_custom_geometry_source(
-        "app-data",
-        mln.CustomGeometrySourceOptions(fetch_tile=fetch_tile),
-    )
-    # #endregion custom-source
 
     # #region status
     mln.set_network_status(mln.NetworkStatus.OFFLINE)

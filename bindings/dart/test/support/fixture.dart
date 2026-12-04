@@ -124,14 +124,8 @@ Future<RuntimeFixture> openRuntime({
   RuntimeOptions? options,
   ResourceProvider? provider,
 }) async {
-  final defaults = options ?? RuntimeOptions();
   final events = Signal();
-  final runtime = RuntimeHandle.create(
-    options: RuntimeOptions(
-      assetPath: defaults.assetPath,
-      cachePath: defaults.cachePath,
-    ),
-  );
+  final runtime = RuntimeHandle.create(options: options);
   addTearDown(() => releaseIfLive(runtime.release));
   final pending = <RuntimeEvent>[];
   await runtime.setEventHandler(

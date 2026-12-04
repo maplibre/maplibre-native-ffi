@@ -17,6 +17,4 @@ public enum StyleSourceType : uint
     GeoJson = 4,
     Image = 5,
     Video = 6,
-    CustomGeometry = 7,
-    CustomVector = 8,
 }

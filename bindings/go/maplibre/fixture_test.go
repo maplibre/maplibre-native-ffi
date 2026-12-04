@@ -112,6 +112,14 @@ func newFixture(t *testing.T) *fixture {
 func newFixtureWith(t *testing.T, options MapOptions) *fixture {
 	t.Helper()
 	f := newRuntimeFixture(t)
+	f.addMap(t, options)
+	return f
+}
+
+// addMap creates the fixture's map from options, and releases it when the
+// test ends.
+func (f *fixture) addMap(t *testing.T, options MapOptions) {
+	t.Helper()
 	f.m = createMap(t, f.runtime, options)
 	// A test may already have released its fixture owner.
 	t.Cleanup(func() {
@@ -120,15 +128,21 @@ func newFixtureWith(t *testing.T, options MapOptions) *fixture {
 			await(t, submitted(future, err))
 		}
 	})
-	return f
 }
 
 // newRuntimeFixture is newFixture without the map.
 func newRuntimeFixture(t *testing.T) *fixture {
 	t.Helper()
+	return newRuntimeFixtureWith(t, nil)
+}
+
+// newRuntimeFixtureWith is newRuntimeFixture with the runtime created from
+// options.
+func newRuntimeFixtureWith(t *testing.T, options *RuntimeOptions) *fixture {
+	t.Helper()
 	f := &fixture{pendingEvents: make(chan RuntimeEvent, 4096)}
 	// With no cache path, the runtime keeps its cache in memory.
-	runtime, err := NewRuntime(nil)
+	runtime, err := NewRuntime(options)
 	if err != nil {
 		t.Fatalf("NewRuntime: %v", err)
 	}

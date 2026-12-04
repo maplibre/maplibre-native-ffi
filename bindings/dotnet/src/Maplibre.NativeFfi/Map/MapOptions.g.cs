@@ -21,12 +21,6 @@ public sealed record MapOptions
     public MapMode MapMode { get; init; }
 
     /// <summary>
-    /// Whether the map decodes MapLibre Tiles (MLT) that use FastPFOR integer
-    /// encoding. Without it, such tiles fail to load.
-    /// </summary>
-    public bool FastPforEnabled { get; init; }
-
-    /// <summary>
     /// The events that the map reports. Without it, the map reports them all.
     /// </summary>
     public RuntimeEventFlag? EventMask { get; init; }

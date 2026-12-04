@@ -419,6 +419,10 @@ class Values:
                     continue
                 if field.value.kind == "callback":
                     raise Unsupported(f"{value.native}: callback field")
+                if field.value.kind == "handle":
+                    if direction != "in":
+                        raise Unsupported(f"{value.native}: a returned handle member")
+                    self.owners.add(owner_class(field.value.handle))
                 self.check(field.value, direction)
             (self.inputs if direction == "in" else self.outputs).add(value.native)
             self.used[value.native] = value

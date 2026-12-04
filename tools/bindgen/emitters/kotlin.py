@@ -273,6 +273,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         field=field,
         flag=flag,
         define=constant_name,
+        null="null",
         extra={
             **HANDWRITTEN,
             **{
@@ -387,7 +388,11 @@ def callback_owner(bound, receiver):
     return any(
         operation.registrations
         and (
-            (operation.receiver and receiver_value(operation).native == receiver)
+            (
+                operation.receiver
+                and not operation.registrations_outlive_receiver
+                and receiver_value(operation).native == receiver
+            )
             or any(
                 output.handle.native == receiver for output in operation.owned_outputs
             )

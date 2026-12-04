@@ -8,23 +8,25 @@ namespace Maplibre.NativeFfi.Tests;
 
 public sealed unsafe class GeneratedCallbackTests
 {
-    // The callback borrows the map that it names, so it can't release it.
+    // The fetch callback owns the request that it receives, so the binding releases the request
+    // when the callback fails.
     [Fact]
     public void GeneratedCallbacksCopyArgumentsAndContainFailures()
     {
-        (ulong Map, string SourceId, CanonicalTileId Tile)? fetched = null;
-        Exception? release = null;
-        var options = new CustomGeometrySourceOptions
+        PluginTileFetchInfo? fetched = null;
+        TileRequestHandle? owned = null;
+        var handler = new PluginSourceHandler
         {
-            FetchTile = (map, sourceId, tile) =>
+            FetchTile = (info, request) =>
             {
-                fetched = (map.Id, sourceId, tile);
-                release = Record.Exception(map.Dispose);
+                fetched = info;
+                owned = request;
+                throw new InvalidOperationException("callback failure");
             },
-            CancelTile = (_, _, _) => throw new InvalidOperationException("callback failure"),
+            CancelTile = _ => throw new InvalidOperationException("callback failure"),
         };
         using var scope = new NativeCallScope();
-        var native = GeneratedValues.NativeCustomGeometrySourceOptions(options, scope);
+        var native = GeneratedValues.NativePluginSourceHandler(handler, scope);
         var tile = new mln_canonical_tile_id
         {
             z = 1,
@@ -32,13 +34,39 @@ public sealed unsafe class GeneratedCallbackTests
             y = 3,
         };
         fixed (byte* id = "custom"u8)
+        fixed (byte* json = "{}"u8)
         {
             var sourceId = new mln_buffer_view { data = id, size = 6 };
-            native.fetch_tile(native.user_data, new MlnMap(7), sourceId, tile);
-            native.cancel_tile(native.user_data, new MlnMap(7), sourceId, tile);
+            var optionsJson = new mln_buffer_view { data = json, size = 2 };
+            var fetch = new mln_plugin_tile_fetch_info
+            {
+                size = (uint)sizeof(mln_plugin_tile_fetch_info),
+                source_id = sourceId,
+                options_json = optionsJson,
+                tile_id = tile,
+                necessity = mln_plugin_tile_necessity.MLN_PLUGIN_TILE_NECESSITY_OPTIONAL,
+            };
+            var cancel = new mln_plugin_tile_cancel_info
+            {
+                size = (uint)sizeof(mln_plugin_tile_cancel_info),
+                source_id = sourceId,
+                options_json = optionsJson,
+                tile_id = tile,
+            };
+            native.fetch_tile(native.user_data, &fetch, new MlnTileRequest(7));
+            native.cancel_tile(native.user_data, &cancel);
         }
-        Assert.Equal((7UL, "custom", new CanonicalTileId(1, 2, 3)), fetched);
-        Assert.Equal(Status.InvalidState, Assert.IsType<MaplibreException>(release).Status);
+        Assert.Equal(
+            new PluginTileFetchInfo(
+                "custom",
+                "{}",
+                new CanonicalTileId(1, 2, 3),
+                PluginTileNecessity.Optional
+            ),
+            fetched
+        );
+        Assert.Equal(7UL, owned!.Id);
+        Assert.True(owned.IsClosed);
         native.release_user_data(native.user_data);
         scope.Accept();
     }
@@ -52,17 +80,28 @@ public sealed unsafe class GeneratedCallbackTests
         var native = Prepare(() => Interlocked.Increment(ref calls));
         Gc.Collect();
 
-        native.fetch_tile(native.user_data, new MlnMap(7), default, default);
+        var fetch = new mln_plugin_tile_fetch_info
+        {
+            size = (uint)sizeof(mln_plugin_tile_fetch_info),
+        };
+        native.fetch_tile(native.user_data, &fetch, new MlnTileRequest(7));
         native.release_user_data(native.user_data);
         Assert.Equal(1, calls);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static mln_custom_geometry_source_options Prepare(Action onFetch)
+    private static mln_plugin_source_handler Prepare(Action onFetch)
     {
         using var scope = new NativeCallScope();
-        var native = GeneratedValues.NativeCustomGeometrySourceOptions(
-            new CustomGeometrySourceOptions { FetchTile = (_, _, _) => onFetch() },
+        var native = GeneratedValues.NativePluginSourceHandler(
+            new PluginSourceHandler
+            {
+                FetchTile = (_, request) =>
+                {
+                    onFetch();
+                    request.Release();
+                },
+            },
             scope
         );
         scope.Accept();

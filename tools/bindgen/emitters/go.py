@@ -181,6 +181,7 @@ def _symbols(bound) -> docs.Symbol:
         field=field,
         flag=flag,
         define=constant_name,
+        null="nil",
         extra={
             f"{COMPLETION_RESULT}.{member}": f"CommandCompletion.{name(member)}"
             for member in ("generation", "render_update_generation")

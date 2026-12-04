@@ -67,9 +67,10 @@ final class MapFixture: Sendable {
       height: 32,
       scaleFactor: 1
     ),
-    routes: [String: Data] = [:]
+    routes: [String: Data] = [:],
+    registry: RegistryHandle? = nil
   ) async throws -> MapFixture {
-    let runtime = try makeRuntime()
+    let runtime = try makeRuntime(registry: registry)
     let events = EventCopies()
     do {
       // Both commands run before the runtime creates the map, so its first
@@ -88,10 +89,13 @@ final class MapFixture: Sendable {
     }
   }
 
-  /// A runtime for a test that manages its own maps. Its cache stays in
-  /// memory, so no test writes a cache file.
-  static func makeRuntime() throws -> RuntimeHandle {
-    try RuntimeHandle.create(options: RuntimeOptions())
+  /// A runtime for a test that manages its own maps, with the types in
+  /// `registry` or the default ones. Its cache stays in memory, so no test
+  /// writes a cache file.
+  static func makeRuntime(
+    registry: RegistryHandle? = nil
+  ) throws -> RuntimeHandle {
+    try RuntimeHandle.create(options: RuntimeOptions(registry: registry))
   }
 
   /// Creates a map on `runtime` and waits until it is ready. A map that fails

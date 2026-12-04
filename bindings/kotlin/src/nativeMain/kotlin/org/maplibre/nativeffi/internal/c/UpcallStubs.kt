@@ -56,106 +56,17 @@ internal actual object UpcallStubs {
       }
     }
     .toLong()
-  actual val customGeometrySourceOptionsFetchTile: Long =
+  actual val pluginSourceHandlerFetchTile: Long =
     staticCFunction {
       userData: COpaquePointer?,
-      map: ULong,
-      sourceId: CValue<mln_buffer_view>,
-      tileId: CValue<mln_canonical_tile_id> ->
-      sourceId.useContents {
-        val sourceIdAddress = ptr.toLong()
-        tileId.useContents {
-          val tileIdAddress = ptr.toLong()
-          Upcalls.customGeometrySourceOptionsFetchTile(
-            userData.toLong(),
-            map.toLong(),
-            sourceIdAddress,
-            tileIdAddress,
-          )
-        }
-      }
+      info: CPointer<mln_plugin_tile_fetch_info>?,
+      request: ULong ->
+      Upcalls.pluginSourceHandlerFetchTile(userData.toLong(), info.toLong(), request.toLong())
     }
     .toLong()
-  actual val customGeometrySourceOptionsCancelTile: Long =
-    staticCFunction {
-      userData: COpaquePointer?,
-      map: ULong,
-      sourceId: CValue<mln_buffer_view>,
-      tileId: CValue<mln_canonical_tile_id> ->
-      sourceId.useContents {
-        val sourceIdAddress = ptr.toLong()
-        tileId.useContents {
-          val tileIdAddress = ptr.toLong()
-          Upcalls.customGeometrySourceOptionsCancelTile(
-            userData.toLong(),
-            map.toLong(),
-            sourceIdAddress,
-            tileIdAddress,
-          )
-        }
-      }
-    }
-    .toLong()
-  actual val customLayerHostPrerender: Long =
-    staticCFunction {
-      userData: COpaquePointer?,
-      parameters: CPointer<mln_custom_layer_prerender_parameters>? ->
-      Upcalls.customLayerHostPrerender(userData.toLong(), parameters.toLong())
-    }
-    .toLong()
-  actual val customLayerHostRender: Long =
-    staticCFunction {
-      userData: COpaquePointer?,
-      parameters: CPointer<mln_custom_layer_render_parameters>? ->
-      Upcalls.customLayerHostRender(userData.toLong(), parameters.toLong())
-    }
-    .toLong()
-  actual val customLayerHostDeinitialize: Long = staticCFunction { userData: COpaquePointer? ->
-    Upcalls.customLayerHostDeinitialize(userData.toLong())
-  }
-    .toLong()
-  actual val customLayerHostContextLost: Long = staticCFunction { userData: COpaquePointer? ->
-    Upcalls.customLayerHostContextLost(userData.toLong())
-  }
-    .toLong()
-  actual val customVectorSourceOptionsFetchTile: Long =
-    staticCFunction {
-      userData: COpaquePointer?,
-      map: ULong,
-      sourceId: CValue<mln_buffer_view>,
-      tileId: CValue<mln_canonical_tile_id> ->
-      sourceId.useContents {
-        val sourceIdAddress = ptr.toLong()
-        tileId.useContents {
-          val tileIdAddress = ptr.toLong()
-          Upcalls.customVectorSourceOptionsFetchTile(
-            userData.toLong(),
-            map.toLong(),
-            sourceIdAddress,
-            tileIdAddress,
-          )
-        }
-      }
-    }
-    .toLong()
-  actual val customVectorSourceOptionsCancelTile: Long =
-    staticCFunction {
-      userData: COpaquePointer?,
-      map: ULong,
-      sourceId: CValue<mln_buffer_view>,
-      tileId: CValue<mln_canonical_tile_id> ->
-      sourceId.useContents {
-        val sourceIdAddress = ptr.toLong()
-        tileId.useContents {
-          val tileIdAddress = ptr.toLong()
-          Upcalls.customVectorSourceOptionsCancelTile(
-            userData.toLong(),
-            map.toLong(),
-            sourceIdAddress,
-            tileIdAddress,
-          )
-        }
-      }
+  actual val pluginSourceHandlerCancelTile: Long =
+    staticCFunction { userData: COpaquePointer?, info: CPointer<mln_plugin_tile_cancel_info>? ->
+      Upcalls.pluginSourceHandlerCancelTile(userData.toLong(), info.toLong())
     }
     .toLong()
   actual val resourceRequestCancelHandlerCallback: Long =

@@ -11,6 +11,9 @@ import {
   MaplibreError,
   type MapHandle,
   type MapOptions,
+  type PluginSourceHandler,
+  RegistryBuilderHandle,
+  type RegistryHandle,
   ResourceKindFlag,
   type ResourceProvider,
   type ResourceResponse,
@@ -80,6 +83,27 @@ export function styleResponse(style = emptyStyle()): ResourceResponse {
     errorMessage: "",
     etag: "",
   };
+}
+
+/**
+ * Builds a registry with the built-ins and a geometry plugin source type
+ * named `name`. The caller releases the registry.
+ */
+export function pluginRegistry(
+  name: string,
+  fetchTile: PluginSourceHandler["fetchTile"],
+): RegistryHandle {
+  const builder = RegistryBuilderHandle.create();
+  try {
+    builder.registerBuiltins();
+    builder.registerSourceType(
+      { name, kindOptions: { kind: "geometry", value: {} } },
+      { fetchTile },
+    );
+    return builder.build();
+  } finally {
+    builder.release();
+  }
 }
 
 /**

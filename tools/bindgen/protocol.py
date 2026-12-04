@@ -26,6 +26,10 @@ COMPLETION_VALUE_COUNT = "value_count"
 COMPLETION_VALUE_SIZE = "value_size"
 BUFFER_VIEW = "mln_buffer_view"
 DELIVERY_QUEUE = "mln_delivery_queue"
+# The handle whose registrations move to the registry it builds. Runtimes keep
+# that registry after the host releases the builder and the registry, so a
+# binding roots the registrations as it does a global call's.
+REGISTRY_BUILDER = "mln_registry_builder"
 # The query of the C ABI version, which every runtime's version check calls, so
 # calling it skips the check.
 ABI_VERSION = "mln_c_version"

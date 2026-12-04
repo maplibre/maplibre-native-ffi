@@ -87,7 +87,13 @@ internal sealed class RenderFixture : IDisposable
             _ => RenderBackend.OpenGl,
         };
 
-    private RenderFixture(TestGraphicsBackend? backend, Configure configure, QueueLock queueLock)
+    private RenderFixture(
+        TestGraphicsBackend? backend,
+        Configure configure,
+        QueueLock queueLock,
+        RuntimeOptions runtimeOptions,
+        MapMode mapMode
+    )
     {
         Backend = backend;
         try
@@ -102,12 +108,13 @@ internal sealed class RenderFixture : IDisposable
                 for (var index = 0; index < RingDepth; index++)
                     textures.Add(Graphics.CreateTexture(Width, Height));
             }
-            Runtime = RuntimeHandle.Create(new RuntimeOptions());
+            Runtime = RuntimeHandle.Create(runtimeOptions);
             Runtime.Discarding.SetResourceProvider(NativeFixture.DenyingProvider);
             Map = Runtime.CreateMap(
                 NativeFixture.SmallMap with
                 {
                     InitialExtent = new LogicalExtent(Width, Height, 1),
+                    MapMode = mapMode,
                 }
             );
             Complete(Map.Ready);
@@ -166,23 +173,42 @@ internal sealed class RenderFixture : IDisposable
         TestGraphicsBackend backend,
         Configure configure,
         Action<RenderFixture> test
-    ) => RunOn(backend, configure, default, test);
+    ) => RunOn(backend, configure, default, new RuntimeOptions(), MapMode.Continuous, test);
 
     /// <summary>
     /// Runs a test on a session whose Vulkan device wraps the test graphics' device with
     /// <paramref name="queueLock" />, which the session alone holds.
     /// </summary>
     internal static void RunWithQueueLock(QueueLock queueLock, Action<RenderFixture> test) =>
-        RunOn(TestGraphicsBackend.Vulkan, static (_, options) => options, queueLock, test);
+        RunOn(
+            TestGraphicsBackend.Vulkan,
+            static (_, options) => options,
+            queueLock,
+            new RuntimeOptions(),
+            MapMode.Continuous,
+            test
+        );
 
     /// <summary>Runs a test on an offscreen session.</summary>
     internal static void RunOffscreen(Action<RenderFixture> test) =>
-        RunOn(null, static (_, options) => options, default, test);
+        RunOffscreen(new RuntimeOptions(), MapMode.Continuous, test);
+
+    /// <summary>
+    /// Runs a test on an offscreen session of a map in <paramref name="mapMode" />, on a runtime
+    /// created with <paramref name="runtimeOptions" />.
+    /// </summary>
+    internal static void RunOffscreen(
+        RuntimeOptions runtimeOptions,
+        MapMode mapMode,
+        Action<RenderFixture> test
+    ) => RunOn(null, static (_, options) => options, default, runtimeOptions, mapMode, test);
 
     private static void RunOn(
         TestGraphicsBackend? backend,
         Configure configure,
         QueueLock queueLock,
+        RuntimeOptions runtimeOptions,
+        MapMode mapMode,
         Action<RenderFixture> test
     )
     {
@@ -191,7 +217,13 @@ internal sealed class RenderFixture : IDisposable
         {
             try
             {
-                using var fixture = new RenderFixture(backend, configure, queueLock);
+                using var fixture = new RenderFixture(
+                    backend,
+                    configure,
+                    queueLock,
+                    runtimeOptions,
+                    mapMode
+                );
                 test(fixture);
             }
             catch (Exception error)

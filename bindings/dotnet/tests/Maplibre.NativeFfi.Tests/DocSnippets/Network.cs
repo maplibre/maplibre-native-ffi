@@ -15,7 +15,7 @@ internal static class Network
     private static string GeoJsonForTile(CanonicalTileId tile) =>
         """{"type":"FeatureCollection","features":[]}""";
 
-    internal static void Run(RuntimeHandle runtime, MapHandle map)
+    internal static void Run(RuntimeHandle runtime)
     {
         // #region headers
         runtime.Discarding.SetHttpHeaderTransform(
@@ -106,27 +106,52 @@ internal static class Network
         );
         // #endregion provider
 
-        // #region custom-source
-        map.Discarding.AddCustomGeometrySource(
-            "app-data",
-            new CustomGeometrySourceOptions
-            {
-                // Runs on a library thread.
-                FetchTile = (sourceMap, sourceId, tile) =>
-                    sourceMap.Discarding.SetCustomGeometrySourceTileData(
-                        sourceId,
-                        tile,
-                        GeoJsonForTile(tile)
-                    ),
-            }
-        );
-        // #endregion custom-source
-
         // #region status
         MaplibreNative.SetNetworkStatus(NetworkStatus.Offline);
 
         // Later, when the connection returns:
         MaplibreNative.SetNetworkStatus(NetworkStatus.Online);
         // #endregion status
+    }
+
+    internal static RuntimeHandle CreateRuntimeWithPluginSource()
+    {
+        // #region plugin-source
+        var builder = RegistryBuilderHandle.Create();
+        builder.RegisterBuiltins();
+        builder.RegisterSourceType(
+            new PluginSourceTypeOptions
+            {
+                Name = "app-data",
+                KindOptions =
+                    new PluginSourceTypeOptions.KindOptionsValue.Geometry(
+                        new PluginGeometrySourceOptions()
+                    ),
+            },
+            new PluginSourceHandler
+            {
+                // Runs on a library thread. Delivering ends the request,
+                // even when it throws.
+                FetchTile = (info, request) =>
+                    request.Deliver(
+                        new PluginTileResponse.Geojson(
+                            new PluginTileJson
+                            {
+                                Json = GeoJsonForTile(info.TileId),
+                            }
+                        )
+                    ),
+            }
+        );
+        var registry = builder.Build();
+        builder.Release();
+
+        var runtime = RuntimeHandle.Create(
+            new RuntimeOptions { Registry = registry }
+        );
+        // The runtime keeps its own reference to the registry.
+        registry.Release();
+        // #endregion plugin-source
+        return runtime;
     }
 }

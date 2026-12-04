@@ -187,15 +187,6 @@ public final class MapHandle: @unchecked Sendable, NativeReceiver, Identifiable,
     readiness = ready
   }
 
-  init(borrowing raw: mln_map) throws {
-    handle = try NativeHandleState(
-      typeName: "MapHandle",
-      handle: NativeMapHandle(raw: raw),
-      borrowed: true
-    )
-    readiness = nil
-  }
-
   /// Returns once the map is ready, and throws a ``MaplibreError`` when it
   /// fails to become ready. Asynchronous calls on the map before then wait for
   /// it.
@@ -272,6 +263,107 @@ public final class MapProjectionHandle: @unchecked Sendable, NativeReceiver,
 
   public static func == (lhs: MapProjectionHandle,
                          rhs: MapProjectionHandle) -> Bool
+  {
+    lhs.id == rhs.id
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(id)
+  }
+}
+
+struct NativeRegistryHandle: NativeHandle {
+  let raw: UInt64; func disposeAbandoned()
+    -> Bool
+  {
+    mln_registry_release(raw); return true
+  }
+}
+
+/// An immutable registry of layer types, source types, and expression
+/// functions.
+///
+/// See `mln_registry` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+public final class RegistryHandle: @unchecked Sendable, NativeReceiver,
+  Identifiable, Hashable, CustomStringConvertible
+{
+  let handle: NativeHandleState<NativeRegistryHandle>
+  init(adopting raw: mln_registry) throws {
+    handle = try NativeHandleState(
+      typeName: "RegistryHandle",
+      handle: NativeRegistryHandle(raw: raw)
+    )
+  }
+
+  /// The native handle, which no later handle in the process reuses.
+  /// It stays valid after the handle is released.
+  public var id: UInt64 {
+    handle.value.raw
+  }
+
+  /// Whether the binding has accepted a release, dispose, or discard of this
+  /// handle.
+  public var isClosed: Bool {
+    handle.isClosed
+  }
+
+  public var description: String {
+    handle.description
+  }
+
+  public static func == (lhs: RegistryHandle,
+                         rhs: RegistryHandle) -> Bool
+  {
+    lhs.id == rhs.id
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(id)
+  }
+}
+
+struct NativeRegistryBuilderHandle: NativeHandle {
+  let raw: UInt64; func disposeAbandoned()
+    -> Bool
+  {
+    mln_registry_builder_release(raw); return true
+  }
+}
+
+/// A builder that collects style and rendering registrations for a registry.
+///
+/// See `mln_registry_builder` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+public final class RegistryBuilderHandle: @unchecked Sendable, NativeReceiver,
+  Identifiable, Hashable, CustomStringConvertible
+{
+  let handle: NativeHandleState<NativeRegistryBuilderHandle>
+  init(adopting raw: mln_registry_builder) throws {
+    handle = try NativeHandleState(
+      typeName: "RegistryBuilderHandle",
+      handle: NativeRegistryBuilderHandle(raw: raw)
+    )
+  }
+
+  /// The native handle, which no later handle in the process reuses.
+  /// It stays valid after the handle is released.
+  public var id: UInt64 {
+    handle.value.raw
+  }
+
+  /// Whether the binding has accepted a release, dispose, or discard of this
+  /// handle.
+  public var isClosed: Bool {
+    handle.isClosed
+  }
+
+  public var description: String {
+    handle.description
+  }
+
+  public static func == (lhs: RegistryBuilderHandle,
+                         rhs: RegistryBuilderHandle) -> Bool
   {
     lhs.id == rhs.id
   }
@@ -540,6 +632,56 @@ public final class StyleExpressionHandle: @unchecked Sendable, NativeReceiver,
 
   public static func == (lhs: StyleExpressionHandle,
                          rhs: StyleExpressionHandle) -> Bool
+  {
+    lhs.id == rhs.id
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(id)
+  }
+}
+
+struct NativeTileRequestHandle: NativeHandle {
+  let raw: UInt64; func disposeAbandoned()
+    -> Bool
+  {
+    mln_tile_request_release(raw); return true
+  }
+}
+
+/// A tile fetch request that a plugin source answers.
+///
+/// See `mln_tile_request` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+public final class TileRequestHandle: @unchecked Sendable, NativeReceiver,
+  Identifiable, Hashable, CustomStringConvertible
+{
+  let handle: NativeHandleState<NativeTileRequestHandle>
+  init(adopting raw: mln_tile_request) throws {
+    handle = try NativeHandleState(
+      typeName: "TileRequestHandle",
+      handle: NativeTileRequestHandle(raw: raw)
+    )
+  }
+
+  /// The native handle, which no later handle in the process reuses.
+  /// It stays valid after the handle is released.
+  public var id: UInt64 {
+    handle.value.raw
+  }
+
+  /// Whether the binding has accepted a release, dispose, or discard of this
+  /// handle.
+  public var isClosed: Bool {
+    handle.isClosed
+  }
+
+  public var description: String {
+    handle.description
+  }
+
+  public static func == (lhs: TileRequestHandle,
+                         rhs: TileRequestHandle) -> Bool
   {
     lhs.id == rhs.id
   }

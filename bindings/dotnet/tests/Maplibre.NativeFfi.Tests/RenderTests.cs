@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Maplibre.NativeFfi.Internal.Pointer;
 using Xunit;
 
@@ -32,63 +32,74 @@ public sealed class RenderTests
         });
     }
 
-    // A custom layer's callbacks run on the thread that runs the session's graphics work, here the
-    // fixture's, with the render pass of the session's backend. The session deinitializes the
-    // layer once the layer leaves the style.
-    [Theory]
-    [MemberData(nameof(Backends))]
-    public void ACustomLayerDrawsInTheSessionsPassUntilItLeavesTheStyle(TestGraphicsBackend backend)
+    // A source type registered on a registry serves the style sources of its type in a runtime
+    // created with that registry. Its callback outlives the managed builder and registry handles,
+    // since native roots it until the runtime lets go of the source type, and the response that it
+    // delivers to the tile request it owns reaches the frame.
+    [Fact]
+    public void APluginSourceDeliversTilesToTheFrame()
     {
-        RenderFixture.Run(
-            backend,
+        const string Style = """
+            {"version":8,"sources":{"data":{"type":"test-data"}},"layers":[{"id":"fill","type":"fill","source":"data","paint":{"fill-color":"#ff0000"}}]}
+            """;
+        var fetches = new System.Collections.Concurrent.ConcurrentQueue<PluginTileFetchInfo>();
+        var registry = BuildPluginSourceRegistry(fetches);
+        RenderFixture.RunOffscreen(
+            new RuntimeOptions { Registry = registry },
+            MapMode.Static,
             fixture =>
             {
-                var passes = new List<CustomLayerRenderParameters.PassValue>();
-                var deinitialized = 0;
-                var host = new CustomLayerHost(
-                    Prerender: null,
-                    Render: parameters => passes.Add(parameters.Pass),
-                    Deinitialize: () => deinitialized++,
-                    ContextLost: null
-                );
+                // The runtime keeps its own reference to the registry.
+                registry.Release();
+                Gc.Collect();
                 fixture.Await(fixture.Session.Ready, "the session to be ready");
+                fixture.Await(fixture.Map.SetStyleJsonAsync(Style), "the style");
 
-                var added = fixture.Await(
-                    fixture.Map.AddCustomLayerAsync("custom", null, host),
-                    "the custom layer"
-                );
-                RenderUpdate(fixture, added);
-                Assert.NotEmpty(passes);
-                var expected = backend switch
-                {
-                    TestGraphicsBackend.Metal =>
-                        typeof(CustomLayerRenderParameters.PassValue.Metal),
-                    TestGraphicsBackend.Vulkan =>
-                        typeof(CustomLayerRenderParameters.PassValue.Vulkan),
-                    _ => typeof(CustomLayerRenderParameters.PassValue.OpenGl),
-                };
-                Assert.All(passes, pass => Assert.IsType(expected, pass));
-                Assert.Equal(0, deinitialized);
+                fixture.Await(fixture.Map.RequestStillImageAsync(), "the still image");
+                Assert.Contains(fetches, info => info.SourceId == "data");
 
-                var removed = fixture.Await(
-                    fixture.Map.RemoveStyleLayerAsync("custom"),
-                    "the layer's removal"
+                var image = fixture.Await(fixture.Session.ReadTextureAsync(), "the readback");
+                var offset = checked(
+                    (int)(image.Info.Height / 2 * image.Info.Stride + image.Info.Width / 2 * 4)
                 );
-                RenderUpdate(fixture, removed);
-                Assert.Equal(1, deinitialized);
+                Assert.Equal([255, 0, 0, 255], image.Data[offset..(offset + 4)]);
             }
         );
     }
 
-    // Renders frames until one shows the change that the completion reports.
-    private static void RenderUpdate(RenderFixture fixture, CommandCompletion completion)
+    // The handler's delegate is reachable only through native once this returns.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static RegistryHandle BuildPluginSourceRegistry(
+        System.Collections.Concurrent.ConcurrentQueue<PluginTileFetchInfo> fetches
+    )
     {
-        var elapsed = Stopwatch.StartNew();
-        while (fixture.RenderFrame().MapUpdateGeneration < completion.RenderUpdateGeneration)
-        {
-            if (elapsed.Elapsed > TestWaits.Deadline)
-                throw new TimeoutException("Timed out waiting for a frame with the change.");
-        }
+        const string World = """
+            {"type":"Feature","properties":{},"geometry":{"type":"Polygon","coordinates":[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]]]}}
+            """;
+        var builder = RegistryBuilderHandle.Create();
+        builder.RegisterBuiltins();
+        builder.RegisterSourceType(
+            new PluginSourceTypeOptions
+            {
+                Name = "test-data",
+                KindOptions = new PluginSourceTypeOptions.KindOptionsValue.Geometry(
+                    new PluginGeometrySourceOptions()
+                ),
+            },
+            new PluginSourceHandler
+            {
+                FetchTile = (info, request) =>
+                {
+                    fetches.Enqueue(info);
+                    request.Deliver(
+                        new PluginTileResponse.Geojson(new PluginTileJson { Json = World })
+                    );
+                },
+            }
+        );
+        var registry = builder.Build();
+        builder.Release();
+        return registry;
     }
 
     [Theory]

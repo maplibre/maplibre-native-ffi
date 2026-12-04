@@ -560,16 +560,12 @@ public sealed unsafe partial class RuntimeHandle
     /// </summary>
     /// <remarks>
     /// <para>The transform replaces the one set before. A redirect to another
-    /// origin drops its headers. In a browser, serve the requests with
-    /// <c>RuntimeHandle.SetResourceProviderAsync()</c> instead.</para>
+    /// origin drops its headers. In a browser, a request with added headers
+    /// fails if the server redirects it, and a cross-origin one needs the
+    /// server's CORS preflight to allow the headers.</para>
     /// <para>Runs on a library thread.</para>
     /// <para>See <c>mln_runtime_set_http_header_transform</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.Unsupported</c> when the library runs in a
-    /// browser.</description></item>
-    /// </list>
     /// </remarks>
     public Task<CommandCompletion> SetHttpHeaderTransformAsync(HttpHeaderTransform transform)
     {

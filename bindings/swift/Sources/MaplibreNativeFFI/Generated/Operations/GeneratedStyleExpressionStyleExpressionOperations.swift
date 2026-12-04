@@ -21,9 +21,9 @@ public extension StyleExpressionHandle {
   ) throws -> StyleExpressionHandle {
     var value0: mln_style_expression = 0
     return try MaplibreNativeFFI
-      .nativeInvoke { _, arena, diagnostic in mln_style_expression_create(
+      .nativeInvoke { _, arena, diagnostic in try mln_style_expression_create(
         arena.view(bindingArg0),
-        bindingArg1.map { arena.store($0.nativeValue()) },
+        bindingArg1.map { try arena.store($0.nativeValue(arena: arena)) },
         &value0,
         diagnostic
       ) } result: { try StyleExpressionHandle(adopting: value0) }

@@ -1038,11 +1038,12 @@ def validate(api: Api) -> None:
                 errors.append(f"{fcontext}: empty_variant requires a tagged union")
             # A required member is one whose zero native rejects because no
             # default suits every host. A masked member's absence already means
-            # its default, and control members are never the host's to choose.
+            # its default, and control members are never the host's to choose,
+            # except a union's tag, which the host chooses with the variant.
             if "required" in field.metadata and (
                 record.kind != "struct"
                 or "mask" in field.metadata
-                or field.metadata.get("kind") in CONTROL_FIELD_KINDS
+                or field.metadata.get("kind") in CONTROL_FIELD_KINDS - {"tag"}
                 or any(
                     item.metadata.get("stride") == field.name for item in record.fields
                 )

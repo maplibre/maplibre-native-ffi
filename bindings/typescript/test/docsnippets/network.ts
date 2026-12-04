@@ -3,11 +3,11 @@
 
 import {
   type CanonicalTileId,
-  type MapHandle,
   NetworkStatus,
+  RegistryBuilderHandle,
   ResourceKindFlag,
   ResourceResponseStatus,
-  type RuntimeHandle,
+  RuntimeHandle,
   setNetworkStatus,
   UrlMatchFlag,
 } from "../../src/index.ts";
@@ -24,10 +24,36 @@ function geojsonForTile(_tile: CanonicalTileId): unknown {
   return { type: "FeatureCollection", features: [] };
 }
 
-export function network(
-  runtime: RuntimeHandle,
-  map: MapHandle,
-): void {
+export function pluginSource(): RuntimeHandle {
+  // #region plugin-source
+  const builder = RegistryBuilderHandle.create();
+  builder.registerBuiltins();
+  builder.registerSourceType(
+    {
+      name: "app-data",
+      kindOptions: { kind: "geometry", value: {} },
+    },
+    {
+      fetchTile: (info, request) => {
+        // This call ends the request, even when it throws.
+        request.deliver({
+          kind: "geojson",
+          value: { json: geojsonForTile(info.tileId) },
+        });
+      },
+    },
+  );
+  const registry = builder.build();
+  builder.release();
+
+  const runtime = RuntimeHandle.create({ registry });
+  // The runtime keeps its own reference to the registry.
+  registry.release();
+  // #endregion plugin-source
+  return runtime;
+}
+
+export function network(runtime: RuntimeHandle): void {
   // #region headers
   // This binding takes rules only, because
   // it can't answer on a library thread.
@@ -83,18 +109,6 @@ export function network(
     },
   });
   // #endregion provider
-
-  // #region custom-source
-  map.discarding.addCustomGeometrySource("app-data", {
-    fetchTile: (map, sourceId, tile) => {
-      map.discarding.setCustomGeometrySourceTileData(
-        sourceId,
-        tile,
-        geojsonForTile(tile),
-      );
-    },
-  });
-  // #endregion custom-source
 
   // #region status
   setNetworkStatus(NetworkStatus.offline);

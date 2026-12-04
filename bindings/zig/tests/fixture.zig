@@ -160,6 +160,8 @@ pub const FixtureOptions = struct {
     asset_path: []const u8 = &.{},
     extent: maplibre.LogicalExtent = .{ .width = 32, .height = 32, .scale_factor = 1.0 },
     map_mode: maplibre.MapMode = .continuous,
+    /// The runtime's registry, or null for the default one.
+    registry: ?maplibre.Registry = null,
 };
 
 /// One runtime and one map. The runtime's event handler signals `waitForEvent`.
@@ -175,7 +177,10 @@ pub const Fixture = struct {
         const self = try testing.allocator.create(Fixture);
         errdefer testing.allocator.destroy(self);
         self.* = .{ .runtime = undefined, .map = undefined };
-        self.runtime = try maplibre.Runtime.create(.{ .asset_path = options.asset_path }, null);
+        self.runtime = try maplibre.Runtime.create(.{
+            .asset_path = options.asset_path,
+            .registry = options.registry,
+        }, null);
         errdefer releaseRuntimeHandle(&self.runtime) catch self.runtime.deinit();
         // A handler accepted before createMap receives the map's first events.
         try self.runtime.discarding().setEventHandler(.init(self, receiveEvents, null), null);

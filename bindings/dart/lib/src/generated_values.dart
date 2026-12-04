@@ -366,20 +366,30 @@ final class GestureDragAction extends _Enum {
 
   /// Draws a box that the map zooms to when the pointer lifts.
   static const boxZoom = GestureDragAction.fromRawValue(3);
+
+  /// Holds the drag when the pointer crosses its slop and reports
+  /// `GestureEventDragPending` until the host sends `GestureInputDragDecision`
+  /// (which may also arrive before the pointer crosses its slop).
+  /// `GesturePointerFlag.allowTapDrag` still takes precedence over
+  /// `drag_action`. Assign each deferred press a fresh pointer `id` while an
+  /// earlier press's decision may still arrive.
+  static const defer = GestureDragAction.fromRawValue(4);
   @override
   String toString() => switch (rawValue) {
     0 => 'GestureDragAction.pan',
     1 => 'GestureDragAction.none',
     2 => 'GestureDragAction.rotate',
     3 => 'GestureDragAction.boxZoom',
+    4 => 'GestureDragAction.defer',
     _ => 'GestureDragAction($rawValue)',
   };
 }
 
 /// What held keys select for `GestureDragAction.pan` drags and double taps
-/// (`GestureInputModes`). A drag reads the modes when it crosses slop and keeps
-/// them until it ends, and a double tap when it lifts; rotating wins over a box
-/// zoom.
+/// (`GestureInputModes`). A drag reads the modes when it crosses slop (or when
+/// `GestureInputDragDecision` resolves a pending drag to
+/// `GestureDragAction.pan`) and keeps them until it ends, and a double tap when
+/// it lifts; rotating wins over a box zoom.
 ///
 /// See `mln_gesture_mode` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -870,6 +880,39 @@ final class OpenGlContextProviderFlag
     2: 'egl',
     4: 'webGl',
   });
+}
+
+/// How urgently the map needs a tile.
+///
+/// See `mln_plugin_tile_necessity` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginTileNecessity extends _Enum {
+  const PluginTileNecessity.fromRawValue(super.rawValue);
+  static const required = PluginTileNecessity.fromRawValue(0);
+  static const optional = PluginTileNecessity.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'PluginTileNecessity.required',
+    1 => 'PluginTileNecessity.optional',
+    _ => 'PluginTileNecessity($rawValue)',
+  };
+}
+
+/// Whether a plugin source counts tile rows from the north (XYZ) or the south
+/// (TMS).
+///
+/// See `mln_plugin_tile_scheme` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginTileScheme extends _Enum {
+  const PluginTileScheme.fromRawValue(super.rawValue);
+  static const xyz = PluginTileScheme.fromRawValue(0);
+  static const tms = PluginTileScheme.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'PluginTileScheme.xyz',
+    1 => 'PluginTileScheme.tms',
+    _ => 'PluginTileScheme($rawValue)',
+  };
 }
 
 /// What kind of device a pointer is.
@@ -1693,8 +1736,6 @@ final class StyleSourceType extends _Enum {
   static const geoJson = StyleSourceType.fromRawValue(4);
   static const image = StyleSourceType.fromRawValue(5);
   static const video = StyleSourceType.fromRawValue(6);
-  static const customGeometry = StyleSourceType.fromRawValue(7);
-  static const customVector = StyleSourceType.fromRawValue(8);
   @override
   String toString() => switch (rawValue) {
     0 => 'StyleSourceType.unknown',
@@ -1704,8 +1745,6 @@ final class StyleSourceType extends _Enum {
     4 => 'StyleSourceType.geoJson',
     5 => 'StyleSourceType.image',
     6 => 'StyleSourceType.video',
-    7 => 'StyleSourceType.customGeometry',
-    8 => 'StyleSourceType.customVector',
     _ => 'StyleSourceType($rawValue)',
   };
 }
@@ -4291,6 +4330,38 @@ final class GestureDeltaEnd extends _Value {
       _describe('GestureDeltaEnd', const ['hasFling', 'fling']);
 }
 
+/// The host's decision for a pointer pressed with `GestureDragAction.defer`.
+///
+/// `drag_action` must not be `GestureDragAction.defer`. Decisions match by
+/// pointer `id`, so do not reuse an `id` across deferred presses while an
+/// earlier decision may still arrive. When it resolves a pending drag to pan or
+/// rotate, the map catches up from where the pointer went down and keeps the
+/// pointer's recent velocity for momentum.
+///
+/// See `mln_gesture_drag_decision` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDragDecision extends _Value {
+  const GestureDragDecision({
+    this.id = 0,
+    this.dragAction = const GestureDragAction.fromRawValue(0),
+  });
+  final int id;
+  final GestureDragAction dragAction;
+
+  /// A copy of this value with the given members replaced.
+  GestureDragDecision copyWith({int? id, GestureDragAction? dragAction}) =>
+      GestureDragDecision(
+        id: id ?? this.id,
+        dragAction: dragAction ?? this.dragAction,
+      );
+
+  @override
+  List<Object?> get _members => [id, dragAction];
+  @override
+  String toString() =>
+      _describe('GestureDragDecision', const ['id', 'dragAction']);
+}
+
 /// One input, in logical pixels from the map's top-left corner.
 ///
 /// When the view loses focus, the host cancels the pointers it sent and sends
@@ -4312,6 +4383,8 @@ sealed class GestureInput {
   const factory GestureInput.delta(GestureDelta value) = GestureInputDelta;
   const factory GestureInput.deltaEnd(GestureDeltaEnd value) =
       GestureInputDeltaEnd;
+  const factory GestureInput.dragDecision(GestureDragDecision value) =
+      GestureInputDragDecision;
   const factory GestureInput.deltaCancel() = GestureInputDeltaCancel;
 }
 
@@ -4381,6 +4454,16 @@ final class GestureInputDeltaEnd extends GestureInput {
   @override
   bool operator ==(Object other) =>
       other is GestureInputDeltaEnd && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GestureInputDragDecision extends GestureInput {
+  const GestureInputDragDecision(this.value) : super._();
+  final GestureDragDecision value;
+  @override
+  bool operator ==(Object other) =>
+      other is GestureInputDragDecision && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
@@ -4457,6 +4540,32 @@ final class GestureNotchEvent extends _Value {
       _describe('GestureNotchEvent', const ['axis', 'kind', 'value']);
 }
 
+/// A deferred drag that crossed its slop, waiting for
+/// `GestureInputDragDecision`.
+///
+/// See `mln_gesture_drag_pending` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDragPending extends _Value {
+  const GestureDragPending({
+    this.id = 0,
+    this.origin = const ScreenPoint(),
+    this.position = const ScreenPoint(),
+  });
+  final int id;
+
+  /// Where the pointer went down.
+  final ScreenPoint origin;
+
+  /// Where the pointer was when it crossed its slop.
+  final ScreenPoint position;
+
+  @override
+  List<Object?> get _members => [id, origin, position];
+  @override
+  String toString() =>
+      _describe('GestureDragPending', const ['id', 'origin', 'position']);
+}
+
 /// What a gesture means beyond moving the camera. Double taps and two-finger
 /// taps also zoom, as the options say.
 ///
@@ -4474,6 +4583,8 @@ sealed class GestureEvent {
       GestureEventLongPress;
   const factory GestureEvent.singleTap(GestureTap value) =
       GestureEventSingleTap;
+  const factory GestureEvent.dragPending(GestureDragPending value) =
+      GestureEventDragPending;
 }
 
 final class GestureEventTap extends GestureEvent {
@@ -4532,6 +4643,16 @@ final class GestureEventSingleTap extends GestureEvent {
   @override
   bool operator ==(Object other) =>
       other is GestureEventSingleTap && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GestureEventDragPending extends GestureEvent {
+  const GestureEventDragPending(this.value) : super._();
+  final GestureDragPending value;
+  @override
+  bool operator ==(Object other) =>
+      other is GestureEventDragPending && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
@@ -5232,131 +5353,6 @@ final class LogHandler {
   /// callback. 0 sends none. A message of these severities goes to the
   /// platform's log even when the handler's queue can't accept it.
   final LogSeverityFlag platformSeverities;
-}
-
-/// Asks for the data of a tile in a custom source.
-///
-/// `map` and `sourceId` name the source that asks. Return quickly. Once the
-/// data is ready, pass it to `MapHandle.setCustomGeometrySourceTileData()` or
-/// `MapHandle.setCustomVectorSourceTileData()`. If it fails to load, report
-/// that with `MapHandle.setCustomGeometrySourceTileError()` or
-/// `MapHandle.setCustomVectorSourceTileError()`.
-///
-/// See `mln_custom_source_fetch_tile_callback` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-typedef CustomSourceFetchTileCallback =
-    void Function(MapHandle map, String sourceId, CanonicalTileId tileId);
-
-/// Reports that a custom source no longer needs a tile.
-///
-/// `map` and `sourceId` name the source.
-///
-/// See `mln_custom_source_cancel_tile_callback` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-typedef CustomSourceCancelTileCallback =
-    void Function(MapHandle map, String sourceId, CanonicalTileId tileId);
-
-/// The callbacks and options of a custom geometry source.
-///
-/// Zoom levels are whole numbers from 0 to 32.
-///
-/// See `mln_custom_geometry_source_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class CustomGeometrySourceOptions {
-  const CustomGeometrySourceOptions({
-    required this.fetchTile,
-    this.cancelTile,
-    this.minZoom,
-    this.maxZoom,
-    this.tolerance,
-    this.tileSize,
-    this.buffer,
-    this.clip,
-    this.wrap,
-  });
-  final CustomSourceFetchTileCallback fetchTile;
-  final CustomSourceCancelTileCallback? cancelTile;
-  final double? minZoom;
-  final double? maxZoom;
-
-  /// How far, in pixels, simplified geometry can stray from the original.
-  final double? tolerance;
-
-  /// The width of a tile in pixels, a power of two no larger than 8192.
-  final int? tileSize;
-
-  /// The width in pixels of the margin around a tile that holds geometry from
-  /// beyond its edges. `buffer` times 8192 / `tile_size` must be at most 65535.
-  final int? buffer;
-
-  /// Whether to cut geometry at the outer edge of a tile's margin.
-  final bool? clip;
-
-  /// Whether to wrap geometry that crosses the antimeridian.
-  final bool? wrap;
-}
-
-/// The callbacks of a custom layer, which draws with your own GPU commands in
-/// the map's frame.
-///
-/// A session runs the callbacks only when it can hand you its commands as one
-/// of `CustomLayerRenderParametersPass`'s variants, so a session on another
-/// backend, such as WebGPU outside a browser, doesn't draw the layer. Nor does
-/// a browser WebGPU session yet: the library's WebGPU (wgpu) exposes no command
-/// encoder or render pass to hand you. Leave unset the callbacks that you don't
-/// need.
-///
-/// Runs on the thread that runs the session's graphics work: a library thread,
-/// or yours with `RenderDriverKind.callerGraphicsThread`. It can't call the
-/// library.
-///
-/// It can't call the library.
-///
-/// See `mln_custom_layer_host` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class CustomLayerHost {
-  /// Creates a native registration from [prerender], [render],
-  /// [deinitialize], [contextLost], [userData], and [releaseUserData],
-  /// which native code in the host supplies. The binding copies them
-  /// unchanged.
-  ///
-  /// The first call that carries the registration consumes it, and a later
-  /// call throws an invalid-state error. Native code releases the context
-  /// of a call that it accepts, and the binding calls [releaseUserData] for
-  /// a call that native code does not accept.
-  CustomLayerHost.native({
-    required NativePointer prerender,
-    required NativePointer render,
-    required NativePointer deinitialize,
-    required NativePointer contextLost,
-    NativePointer userData = NativePointer.nullPointer,
-    NativePointer releaseUserData = NativePointer.nullPointer,
-  }) {
-    nativeRegistrations[this] = NativeRegistration(
-      [prerender, render, deinitialize, contextLost],
-      userData,
-      releaseUserData,
-    );
-  }
-}
-
-/// The callbacks and options of a custom vector source.
-///
-/// Zoom levels are whole numbers from 0 to 32.
-///
-/// See `mln_custom_vector_source_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class CustomVectorSourceOptions {
-  const CustomVectorSourceOptions({
-    required this.fetchTile,
-    this.cancelTile,
-    this.minZoom,
-    this.maxZoom,
-  });
-  final CustomSourceFetchTileCallback fetchTile;
-  final CustomSourceCancelTileCallback? cancelTile;
-  final double? minZoom;
-  final double? maxZoom;
 }
 
 /// Options for a GeoJSON
@@ -8448,6 +8444,248 @@ final class CameraUpdate extends _Value {
       _describe('CameraUpdate', const ['mode', 'camera', 'animation']);
 }
 
+/// Default GeoJSON tiling options for a
+/// `PluginSourceTypeOptionsKindOptionsGeometry` plugin source.
+///
+/// See `mln_plugin_geometry_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginGeometrySourceOptions extends _Value {
+  const PluginGeometrySourceOptions({
+    this.buffer,
+    this.tolerance,
+    this.clip,
+    this.wrap,
+  });
+
+  /// Default GeoJSON tile buffer width in pixels (default 128). `buffer` \*
+  /// 8192 / `tile_size` must be at most 65535.
+  final int? buffer;
+
+  /// Default GeoJSON simplification tolerance in pixels (default 0.375).
+  final double? tolerance;
+
+  /// Default whether to cut GeoJSON geometry at the outer edge of a tile's
+  /// margin (default false).
+  final bool? clip;
+
+  /// Default whether to wrap GeoJSON geometry across the antimeridian (default
+  /// false).
+  final bool? wrap;
+
+  /// A copy of this value with the given members replaced.
+  PluginGeometrySourceOptions copyWith({
+    int? buffer,
+    double? tolerance,
+    bool? clip,
+    bool? wrap,
+  }) => PluginGeometrySourceOptions(
+    buffer: buffer ?? this.buffer,
+    tolerance: tolerance ?? this.tolerance,
+    clip: clip ?? this.clip,
+    wrap: wrap ?? this.wrap,
+  );
+
+  @override
+  List<Object?> get _members => [buffer, tolerance, clip, wrap];
+  @override
+  String toString() => _describe('PluginGeometrySourceOptions', const [
+    'buffer',
+    'tolerance',
+    'clip',
+    'wrap',
+  ]);
+}
+
+/// Default elevation options for a
+/// `PluginSourceTypeOptionsKindOptionsRasterDem` plugin source.
+///
+/// See `mln_plugin_raster_dem_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginRasterDemSourceOptions extends _Value {
+  const PluginRasterDemSourceOptions({this.encoding});
+
+  /// Default elevation pixel encoding (default
+  /// `StyleRasterDemEncoding.mapbox`).
+  final StyleRasterDemEncoding? encoding;
+
+  /// A copy of this value with the given members replaced.
+  PluginRasterDemSourceOptions copyWith({StyleRasterDemEncoding? encoding}) =>
+      PluginRasterDemSourceOptions(encoding: encoding ?? this.encoding);
+
+  @override
+  List<Object?> get _members => [encoding];
+  @override
+  String toString() =>
+      _describe('PluginRasterDemSourceOptions', const ['encoding']);
+}
+
+/// Configuration and defaults for a plugin source type registered with
+/// `RegistryBuilderHandle.registerSourceType()`.
+///
+/// When style JSON creates a source of this type, standard members (`minzoom`,
+/// `maxzoom`, `tileSize`, `scheme`, `bounds`, `attribution`, and kind-specific
+/// members such as `encoding`, `buffer`, `tolerance`, `clip`, and `wrap`)
+/// override these defaults for that source instance, and the raw JSON object is
+/// preserved and passed to `fetch_tile` and `cancel_tile`.
+///
+/// See `mln_plugin_source_type_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginSourceTypeOptions {
+  const PluginSourceTypeOptions({
+    required this.name,
+    this.minZoom,
+    this.maxZoom,
+    this.tileSize,
+    this.scheme,
+    this.bounds,
+    this.attribution,
+    this.fetchesOptional,
+    required this.kindOptions,
+  });
+
+  /// Style JSON `"type"` name for this source type. Must not be empty.
+  final String name;
+
+  /// Default minimum zoom level (whole number in \[0, 32\]; default 0).
+  final double? minZoom;
+
+  /// Default maximum zoom level (whole number in \[0, 32\]; default 22).
+  final double? maxZoom;
+
+  /// Default width of a tile in pixels, a power of two in \[1, 8192\] (default
+  /// 512).
+  final int? tileSize;
+
+  /// Default tile row scheme (default `PluginTileScheme.xyz`).
+  final PluginTileScheme? scheme;
+
+  /// Default geographic bounds covering this source's tiles.
+  final LatLngBounds? bounds;
+
+  /// Default attribution text.
+  final String? attribution;
+
+  /// Whether the source also fetches optional (prefetch/fallback) tiles.
+  /// Defaults to false (only required tiles are fetched).
+  final bool? fetchesOptional;
+  final PluginSourceTypeOptionsKindOptions kindOptions;
+}
+
+sealed class PluginSourceTypeOptionsKindOptions {
+  const PluginSourceTypeOptionsKindOptions._();
+}
+
+final class PluginSourceTypeOptionsKindOptionsGeometry
+    extends PluginSourceTypeOptionsKindOptions {
+  const PluginSourceTypeOptionsKindOptionsGeometry(this.value) : super._();
+  final PluginGeometrySourceOptions value;
+}
+
+final class PluginSourceTypeOptionsKindOptionsRasterDem
+    extends PluginSourceTypeOptionsKindOptions {
+  const PluginSourceTypeOptionsKindOptionsRasterDem(this.value) : super._();
+  final PluginRasterDemSourceOptions value;
+}
+
+final class PluginSourceTypeOptionsKindOptionsRaster
+    extends PluginSourceTypeOptionsKindOptions {
+  const PluginSourceTypeOptionsKindOptionsRaster() : super._();
+}
+
+/// Details of a tile fetch requested from a plugin source.
+///
+/// See `mln_plugin_tile_fetch_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginTileFetchInfo extends _Value {
+  const PluginTileFetchInfo({
+    this.sourceId = '',
+    this.optionsJson,
+    this.tileId = const CanonicalTileId(),
+    this.necessity = const PluginTileNecessity.fromRawValue(0),
+  });
+
+  /// The source's ID in the map's style.
+  final String sourceId;
+
+  /// Raw JSON of the source object from the style.
+  final Object? optionsJson;
+
+  /// Tile coordinates (z, x, y), using the source's `scheme`.
+  final CanonicalTileId tileId;
+
+  /// How urgently the map needs the tile.
+  final PluginTileNecessity necessity;
+
+  @override
+  List<Object?> get _members => [sourceId, optionsJson, tileId, necessity];
+  @override
+  String toString() => _describe('PluginTileFetchInfo', const [
+    'sourceId',
+    'optionsJson',
+    'tileId',
+    'necessity',
+  ]);
+}
+
+/// Asks a plugin source to load a tile.
+///
+/// Answer `request` now or later from any thread with
+/// `TileRequestHandle.deliver()`. Releasing `request` without an answer fails
+/// the tile load.
+///
+/// See `mln_plugin_source_fetch_tile_callback` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+typedef PluginSourceFetchTileCallback =
+    void Function(PluginTileFetchInfo info, TileRequestHandle request);
+
+/// Details of a tile fetch cancelled by the map.
+///
+/// See `mln_plugin_tile_cancel_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginTileCancelInfo extends _Value {
+  const PluginTileCancelInfo({
+    this.sourceId = '',
+    this.optionsJson,
+    this.tileId = const CanonicalTileId(),
+  });
+
+  /// The source's ID in the map's style.
+  final String sourceId;
+
+  /// Raw JSON of the source object from the style.
+  final Object? optionsJson;
+
+  /// Tile coordinates (z, x, y), using the source's `scheme`.
+  final CanonicalTileId tileId;
+
+  @override
+  List<Object?> get _members => [sourceId, optionsJson, tileId];
+  @override
+  String toString() => _describe('PluginTileCancelInfo', const [
+    'sourceId',
+    'optionsJson',
+    'tileId',
+  ]);
+}
+
+/// Reports that the map no longer needs a previously requested tile.
+///
+/// See `mln_plugin_source_cancel_tile_callback` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+typedef PluginSourceCancelTileCallback =
+    void Function(PluginTileCancelInfo info);
+
+/// Callback registration for a plugin source type, passed to
+/// `RegistryBuilderHandle.registerSourceType()`.
+///
+/// See `mln_plugin_source_handler` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginSourceHandler {
+  const PluginSourceHandler({required this.fetchTile, this.cancelTile});
+  final PluginSourceFetchTileCallback fetchTile;
+  final PluginSourceCancelTileCallback? cancelTile;
+}
+
 /// The outcome of `RenderSessionHandle.abandon()`.
 ///
 /// See `mln_render_abandon_result` in the
@@ -9033,7 +9271,11 @@ final class ResourceTransformError extends _Value {
 /// See `mln_runtime_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
 final class RuntimeOptions extends _Value {
-  const RuntimeOptions({this.assetPath = '', this.cachePath = ''});
+  const RuntimeOptions({
+    this.assetPath = '',
+    this.cachePath = '',
+    this.registry,
+  });
 
   /// The directory that `asset://` URLs load from. Empty uses the working
   /// directory, or the app's assets on Android.
@@ -9044,18 +9286,28 @@ final class RuntimeOptions extends _Value {
   /// memory.
   final String cachePath;
 
+  /// An optional registry of layer types, source types, and expression
+  /// functions. Pass `null` to use the library's default registry (the MapLibre
+  /// Style Spec built-ins plus bundled layer plugins such as
+  /// `org.maplibre.location-puck`).
+  final RegistryHandle? registry;
+
   /// A copy of this value with the given members replaced.
-  RuntimeOptions copyWith({String? assetPath, String? cachePath}) =>
-      RuntimeOptions(
-        assetPath: assetPath ?? this.assetPath,
-        cachePath: cachePath ?? this.cachePath,
-      );
+  RuntimeOptions copyWith({
+    String? assetPath,
+    String? cachePath,
+    RegistryHandle? registry,
+  }) => RuntimeOptions(
+    assetPath: assetPath ?? this.assetPath,
+    cachePath: cachePath ?? this.cachePath,
+    registry: registry ?? this.registry,
+  );
 
   @override
-  List<Object?> get _members => [assetPath, cachePath];
+  List<Object?> get _members => [assetPath, cachePath, registry];
   @override
   String toString() =>
-      _describe('RuntimeOptions', const ['assetPath', 'cachePath']);
+      _describe('RuntimeOptions', const ['assetPath', 'cachePath', 'registry']);
 }
 
 /// Options for `RuntimeHandle.createMap()`.
@@ -9066,7 +9318,6 @@ final class MapOptions extends _Value {
   const MapOptions({
     required this.initialExtent,
     this.mapMode = const MapMode.fromRawValue(0),
-    this.fastPforEnabled = false,
     this.eventMask,
     this.tileCacheEnabled,
     this.fallbackFontFaces = '',
@@ -9081,10 +9332,6 @@ final class MapOptions extends _Value {
   /// `RenderSessionHandle.resize()` while a render session is attached.
   final LogicalExtent initialExtent;
   final MapMode mapMode;
-
-  /// Whether the map decodes MapLibre Tiles (MLT) that use FastPFOR integer
-  /// encoding. Without it, such tiles fail to load.
-  final bool fastPforEnabled;
 
   /// The events that the map reports. Without it, the map reports them all.
   final RuntimeEventFlag? eventMask;
@@ -9129,7 +9376,6 @@ final class MapOptions extends _Value {
   MapOptions copyWith({
     LogicalExtent? initialExtent,
     MapMode? mapMode,
-    bool? fastPforEnabled,
     RuntimeEventFlag? eventMask,
     bool? tileCacheEnabled,
     String? fallbackFontFaces,
@@ -9140,7 +9386,6 @@ final class MapOptions extends _Value {
   }) => MapOptions(
     initialExtent: initialExtent ?? this.initialExtent,
     mapMode: mapMode ?? this.mapMode,
-    fastPforEnabled: fastPforEnabled ?? this.fastPforEnabled,
     eventMask: eventMask ?? this.eventMask,
     tileCacheEnabled: tileCacheEnabled ?? this.tileCacheEnabled,
     fallbackFontFaces: fallbackFontFaces ?? this.fallbackFontFaces,
@@ -9156,7 +9401,6 @@ final class MapOptions extends _Value {
   List<Object?> get _members => [
     initialExtent,
     mapMode,
-    fastPforEnabled,
     eventMask,
     tileCacheEnabled,
     fallbackFontFaces,
@@ -9169,7 +9413,6 @@ final class MapOptions extends _Value {
   String toString() => _describe('MapOptions', const [
     'initialExtent',
     'mapMode',
-    'fastPforEnabled',
     'eventMask',
     'tileCacheEnabled',
     'fallbackFontFaces',
@@ -10261,20 +10504,136 @@ final class StyleExpressionType extends _Value {
 /// See `mln_style_expression_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
 final class StyleExpressionOptions extends _Value {
-  const StyleExpressionOptions({this.expectedType});
+  const StyleExpressionOptions({this.expectedType, this.registry});
 
   /// The type that the result must have.
   final StyleExpressionType? expectedType;
 
+  /// The registry whose expression functions are available while parsing, or
+  /// `null` to use the MapLibre Style Spec built-in functions.
+  final RegistryHandle? registry;
+
   /// A copy of this value with the given members replaced.
-  StyleExpressionOptions copyWith({StyleExpressionType? expectedType}) =>
-      StyleExpressionOptions(expectedType: expectedType ?? this.expectedType);
+  StyleExpressionOptions copyWith({
+    StyleExpressionType? expectedType,
+    RegistryHandle? registry,
+  }) => StyleExpressionOptions(
+    expectedType: expectedType ?? this.expectedType,
+    registry: registry ?? this.registry,
+  );
 
   @override
-  List<Object?> get _members => [expectedType];
+  List<Object?> get _members => [expectedType, registry];
   @override
   String toString() =>
-      _describe('StyleExpressionOptions', const ['expectedType']);
+      _describe('StyleExpressionOptions', const ['expectedType', 'registry']);
+}
+
+/// Camera state supplied when evaluating a standalone style expression.
+///
+/// See `mln_style_expression_camera` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
+final class StyleExpressionCamera extends _Value {
+  const StyleExpressionCamera({
+    this.zoom = 0,
+    this.bearing = 0,
+    this.pitch = 0,
+    this.roll = 0,
+    this.fieldOfView = 0,
+    this.center = const LatLng(),
+    this.centerAltitude = 0,
+    this.viewportWidth = 0,
+    this.viewportHeight = 0,
+    this.metersPerPixel = 0,
+    this.isGlobe = false,
+  });
+  final double zoom;
+
+  /// Bearing in degrees clockwise from north.
+  final double bearing;
+
+  /// Pitch in degrees from nadir.
+  final double pitch;
+
+  /// Roll in degrees.
+  final double roll;
+
+  /// Vertical field of view in degrees.
+  final double fieldOfView;
+
+  /// Camera center in WGS84 degrees.
+  final LatLng center;
+
+  /// Center altitude in meters above sea level.
+  final double centerAltitude;
+
+  /// Viewport width in logical pixels.
+  final double viewportWidth;
+
+  /// Viewport height in logical pixels.
+  final double viewportHeight;
+
+  /// Ground resolution at the camera center in meters per logical pixel.
+  final double metersPerPixel;
+
+  /// True when evaluating in globe projection.
+  final bool isGlobe;
+
+  /// A copy of this value with the given members replaced.
+  StyleExpressionCamera copyWith({
+    double? zoom,
+    double? bearing,
+    double? pitch,
+    double? roll,
+    double? fieldOfView,
+    LatLng? center,
+    double? centerAltitude,
+    double? viewportWidth,
+    double? viewportHeight,
+    double? metersPerPixel,
+    bool? isGlobe,
+  }) => StyleExpressionCamera(
+    zoom: zoom ?? this.zoom,
+    bearing: bearing ?? this.bearing,
+    pitch: pitch ?? this.pitch,
+    roll: roll ?? this.roll,
+    fieldOfView: fieldOfView ?? this.fieldOfView,
+    center: center ?? this.center,
+    centerAltitude: centerAltitude ?? this.centerAltitude,
+    viewportWidth: viewportWidth ?? this.viewportWidth,
+    viewportHeight: viewportHeight ?? this.viewportHeight,
+    metersPerPixel: metersPerPixel ?? this.metersPerPixel,
+    isGlobe: isGlobe ?? this.isGlobe,
+  );
+
+  @override
+  List<Object?> get _members => [
+    zoom,
+    bearing,
+    pitch,
+    roll,
+    fieldOfView,
+    center,
+    centerAltitude,
+    viewportWidth,
+    viewportHeight,
+    metersPerPixel,
+    isGlobe,
+  ];
+  @override
+  String toString() => _describe('StyleExpressionCamera', const [
+    'zoom',
+    'bearing',
+    'pitch',
+    'roll',
+    'fieldOfView',
+    'center',
+    'centerAltitude',
+    'viewportWidth',
+    'viewportHeight',
+    'metersPerPixel',
+    'isGlobe',
+  ]);
 }
 
 /// The inputs that a style expression reads while it evaluates.
@@ -10290,6 +10649,7 @@ final class StyleExpressionInputs extends _Value {
     this.globalState,
     this.canonicalTileId,
     List<String> availableImages = const [],
+    this.camera,
   }) : availableImages = List.unmodifiable(availableImages);
   final double? zoom;
 
@@ -10312,6 +10672,9 @@ final class StyleExpressionInputs extends _Value {
   /// The IDs of the images that `image` treats as available.
   final List<String> availableImages;
 
+  /// Camera state read by custom `CAMERA` expression functions.
+  final StyleExpressionCamera? camera;
+
   /// A copy of this value with the given members replaced.
   StyleExpressionInputs copyWith({
     double? zoom,
@@ -10321,6 +10684,7 @@ final class StyleExpressionInputs extends _Value {
     Object? globalState = _unchanged,
     CanonicalTileId? canonicalTileId,
     List<String>? availableImages,
+    StyleExpressionCamera? camera,
   }) => StyleExpressionInputs(
     zoom: zoom ?? this.zoom,
     colorRampParameter: colorRampParameter ?? this.colorRampParameter,
@@ -10333,6 +10697,7 @@ final class StyleExpressionInputs extends _Value {
         : globalState,
     canonicalTileId: canonicalTileId ?? this.canonicalTileId,
     availableImages: availableImages ?? this.availableImages,
+    camera: camera ?? this.camera,
   );
 
   @override
@@ -10344,6 +10709,7 @@ final class StyleExpressionInputs extends _Value {
     globalState,
     canonicalTileId,
     availableImages,
+    camera,
   ];
   @override
   String toString() => _describe('StyleExpressionInputs', const [
@@ -10354,6 +10720,7 @@ final class StyleExpressionInputs extends _Value {
     'globalState',
     'canonicalTileId',
     'availableImages',
+    'camera',
   ]);
 }
 
@@ -10380,6 +10747,188 @@ final class StyleExpressionInfo extends _Value {
     'isFeatureConstant',
     'isZoomConstant',
   ]);
+}
+
+/// Cache timestamps for a delivered plugin source tile.
+///
+/// See `mln_plugin_tile_times` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginTileTimes extends _Value {
+  const PluginTileTimes({this.modifiedUnixMs, this.expiresUnixMs});
+  final int? modifiedUnixMs;
+  final int? expiresUnixMs;
+
+  /// A copy of this value with the given members replaced.
+  PluginTileTimes copyWith({int? modifiedUnixMs, int? expiresUnixMs}) =>
+      PluginTileTimes(
+        modifiedUnixMs: modifiedUnixMs ?? this.modifiedUnixMs,
+        expiresUnixMs: expiresUnixMs ?? this.expiresUnixMs,
+      );
+
+  @override
+  List<Object?> get _members => [modifiedUnixMs, expiresUnixMs];
+  @override
+  String toString() =>
+      _describe('PluginTileTimes', const ['modifiedUnixMs', 'expiresUnixMs']);
+}
+
+/// UTF-8 GeoJSON payload with optional cache timestamps.
+///
+/// See `mln_plugin_tile_json` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginTileJson extends _Value {
+  const PluginTileJson({this.json, this.times = const PluginTileTimes()});
+  final Object? json;
+  final PluginTileTimes times;
+
+  /// A copy of this value with the given members replaced.
+  PluginTileJson copyWith({
+    Object? json = _unchanged,
+    PluginTileTimes? times,
+  }) => PluginTileJson(
+    json: identical(json, _unchanged) ? this.json : json,
+    times: times ?? this.times,
+  );
+
+  @override
+  List<Object?> get _members => [json, times];
+  @override
+  String toString() => _describe('PluginTileJson', const ['json', 'times']);
+}
+
+/// Binary tile payload with optional cache timestamps.
+///
+/// See `mln_plugin_tile_bytes` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginTileBytes extends _Value {
+  PluginTileBytes({Uint8List? bytes, this.times = const PluginTileTimes()})
+    : bytes = Uint8List.fromList(bytes ?? const <int>[]).asUnmodifiableView();
+  final Uint8List bytes;
+  final PluginTileTimes times;
+
+  /// A copy of this value with the given members replaced.
+  PluginTileBytes copyWith({Uint8List? bytes, PluginTileTimes? times}) =>
+      PluginTileBytes(bytes: bytes ?? this.bytes, times: times ?? this.times);
+
+  @override
+  List<Object?> get _members => [bytes, times];
+  @override
+  String toString() => _describe('PluginTileBytes', const ['bytes', 'times']);
+}
+
+/// Tile failure payload.
+///
+/// See `mln_plugin_tile_error` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginTileError extends _Value {
+  const PluginTileError({this.message = '', this.retrying = false});
+  final String message;
+
+  /// When true, marks the tile eligible for retry (e.g. before a still frame).
+  final bool retrying;
+
+  /// A copy of this value with the given members replaced.
+  PluginTileError copyWith({String? message, bool? retrying}) =>
+      PluginTileError(
+        message: message ?? this.message,
+        retrying: retrying ?? this.retrying,
+      );
+
+  @override
+  List<Object?> get _members => [message, retrying];
+  @override
+  String toString() =>
+      _describe('PluginTileError', const ['message', 'retrying']);
+}
+
+/// Answer to a plugin source tile request, passed to
+/// `TileRequestHandle.deliver()`.
+///
+/// See `mln_plugin_tile_response` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+sealed class PluginTileResponse {
+  const PluginTileResponse._();
+  const factory PluginTileResponse.geojson(PluginTileJson value) =
+      PluginTileResponseGeojson;
+  const factory PluginTileResponse.mvt(PluginTileBytes value) =
+      PluginTileResponseMvt;
+  const factory PluginTileResponse.mlt(PluginTileBytes value) =
+      PluginTileResponseMlt;
+  const factory PluginTileResponse.encodedImage(PluginTileBytes value) =
+      PluginTileResponseEncodedImage;
+  const factory PluginTileResponse.empty(PluginTileTimes value) =
+      PluginTileResponseEmpty;
+  const factory PluginTileResponse.error(PluginTileError value) =
+      PluginTileResponseError;
+  const factory PluginTileResponse.missing() = PluginTileResponseMissing;
+}
+
+final class PluginTileResponseGeojson extends PluginTileResponse {
+  const PluginTileResponseGeojson(this.value) : super._();
+  final PluginTileJson value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginTileResponseGeojson && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PluginTileResponseMvt extends PluginTileResponse {
+  const PluginTileResponseMvt(this.value) : super._();
+  final PluginTileBytes value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginTileResponseMvt && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PluginTileResponseMlt extends PluginTileResponse {
+  const PluginTileResponseMlt(this.value) : super._();
+  final PluginTileBytes value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginTileResponseMlt && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PluginTileResponseEncodedImage extends PluginTileResponse {
+  const PluginTileResponseEncodedImage(this.value) : super._();
+  final PluginTileBytes value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginTileResponseEncodedImage && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PluginTileResponseEmpty extends PluginTileResponse {
+  const PluginTileResponseEmpty(this.value) : super._();
+  final PluginTileTimes value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginTileResponseEmpty && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PluginTileResponseError extends PluginTileResponse {
+  const PluginTileResponseError(this.value) : super._();
+  final PluginTileError value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginTileResponseError && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PluginTileResponseMissing extends PluginTileResponse {
+  const PluginTileResponseMissing() : super._();
+  @override
+  bool operator ==(Object other) => other is PluginTileResponseMissing;
+  @override
+  int get hashCode => (PluginTileResponseMissing).hashCode;
 }
 
 /// The size of a diagnostic message in bytes, with its terminator.

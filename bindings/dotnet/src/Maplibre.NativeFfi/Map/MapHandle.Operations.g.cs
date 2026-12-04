@@ -29,14 +29,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         state = new(handle, StartRelease, nameof(MapHandle), Abandon, retainedParent: parent);
     }
 
-    private MapHandle(MlnMap handle, bool borrowed)
-    {
-        Ready = Task.CompletedTask;
-        state = new(handle, StartRelease, nameof(MapHandle), Abandon, borrowed: borrowed);
-    }
-
-    internal static MapHandle Borrow(MlnMap handle) => new(handle, borrowed: true);
-
     internal static MapHandle Adopt(RuntimeHandle parent, MlnMap handle, Task completion) =>
         NativeHandleState<MlnMap>.Adopt(
             handle,
@@ -114,121 +106,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         );
         scope.Accept();
         return GestureRecognizerHandle.Adopt(outRecognizer);
-    }
-
-    /// <summary>
-    /// Adds a source whose GeoJSON tiles come from callbacks.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_add_custom_geometry_source</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a source named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> AddCustomGeometrySourceAsync(
-        string sourceId,
-        CustomGeometrySourceOptions options
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeOptions = NativeCustomGeometrySourceOptions(options, scope);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_add_custom_geometry_source(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            &nativeOptions,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Adds a layer that draws with your own GPU commands, through <c>host</c>.
-    /// </summary>
-    /// <remarks>
-    /// <para>The layer goes below the layer named <c>beforeLayerId</c>, or
-    /// above every layer when <c>beforeLayerId</c> is empty. Its type is
-    /// <c>custom</c>, and it takes the <c>visibility</c>, <c>minzoom</c>, and
-    /// <c>maxzoom</c> properties, but no paint properties.
-    /// <c>MapHandle.RemoveStyleLayerAsync()</c> removes it.</para>
-    /// <para>Runs on the thread that runs the session's graphics work: a
-    /// library thread, or yours with
-    /// <c>RenderDriverKind.CallerGraphicsThread</c>. It can't call the
-    /// library.</para>
-    /// <para>Runs on the thread that runs the session's graphics work, as
-    /// <c>CustomLayerPrerenderCallback</c> says. It can't call the
-    /// library.</para>
-    /// <para>See <c>mln_map_add_custom_layer</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no layer
-    /// named <c>beforeLayerId</c>.</description></item>
-    /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a layer named <c>layerId</c>.</description></item>
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> AddCustomLayerAsync(
-        string layerId,
-        string? beforeLayerId,
-        CustomLayerHost host
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeHost = NativeCustomLayerHost(host, scope);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_add_custom_layer(
-            NativeHandle,
-            scope.Utf8(layerId),
-            beforeLayerId is null ? default : scope.Utf8(beforeLayerId),
-            &nativeHost,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Adds a source whose vector tiles come from callbacks.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_add_custom_vector_source</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a source named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> AddCustomVectorSourceAsync(
-        string sourceId,
-        CustomVectorSourceOptions options
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeOptions = NativeCustomVectorSourceOptions(options, scope);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_add_custom_vector_source(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            &nativeOptions,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
     }
 
     /// <summary>
@@ -670,6 +547,33 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         var nativeStatus = NativeMethods.mln_map_cancel_camera_transitions_with_id(
             NativeHandle,
             transitionId,
+            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Clears all live and cached tiles of a plugin source so they load anew.
+    /// </summary>
+    /// <remarks>
+    /// <para>See <c>mln_map_clear_source_tiles</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.NotFound</c> when the style has no source
+    /// named <c>sourceId</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the source named
+    /// <c>sourceId</c> is not a plugin source.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<CommandCompletion> ClearSourceTilesAsync(string sourceId)
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_clear_source_tiles(
+            NativeHandle,
+            scope.Utf8(sourceId),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -1256,29 +1160,56 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Makes a custom geometry source ask again for the tiles in <c>bounds</c>
+    /// Invalidates host-dependent (<c>MLN_PLUGIN_EXPR_CAPABILITY_HOST</c>)
+    /// expression functions on <c>map</c> so affected style properties, color
+    /// ramps, and tiled layouts re-evaluate on the next frame.
+    /// </summary>
+    /// <remarks>
+    /// <para>Pass <c>function_count == 0</c> (<c>functionNames</c> may be NULL)
+    /// to invalidate all host-dependent expression functions on <c>map</c>.
+    /// Otherwise, only properties, color ramps, and tiled sources referencing
+    /// at least one named function are invalidated.</para>
+    /// <para>See <c>mln_map_invalidate_expression_functions</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html">C API reference</see>.</para>
+    /// </remarks>
+    public Task<CommandCompletion> InvalidateExpressionFunctionsAsync(string[] functionNames)
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_invalidate_expression_functions(
+            NativeHandle,
+            scope.Array<mln_buffer_view, string>(
+                functionNames,
+                static (item, scope) => scope.Utf8(item)
+            ),
+            checked((nuint)functionNames.Length),
+            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Makes a plugin source ask again for the tiles intersecting <c>bounds</c>
     /// that the map still needs.
     /// </summary>
     /// <remarks>
-    /// <para>See <c>mln_map_invalidate_custom_geometry_source_region</c> in the
-    /// <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
+    /// <para>See <c>mln_map_invalidate_source_region</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
     /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom geometry source.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when <c>bounds</c> is
+    /// invalid or the source named <c>sourceId</c> is not a plugin
+    /// source.</description></item>
     /// </list>
     /// </remarks>
-    public Task<CommandCompletion> InvalidateCustomGeometrySourceRegionAsync(
-        string sourceId,
-        LatLngBounds bounds
-    )
+    public Task<CommandCompletion> InvalidateSourceRegionAsync(string sourceId, LatLngBounds bounds)
     {
         using var scope = new NativeCallScope(this);
         mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_invalidate_custom_geometry_source_region(
+        var nativeStatus = NativeMethods.mln_map_invalidate_source_region(
             NativeHandle,
             scope.Utf8(sourceId),
             NativeLatLngBounds(bounds),
@@ -1289,94 +1220,29 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Makes a custom geometry source ask for a tile again when the map needs
-    /// it.
+    /// Makes a plugin source ask for a tile again when the map needs it.
     /// </summary>
     /// <remarks>
-    /// <para>See <c>mln_map_invalidate_custom_geometry_source_tile</c> in the
-    /// <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
+    /// <para><c>tileId</c> uses the source's configured <c>scheme</c>.</para>
+    /// <para>See <c>mln_map_invalidate_source_tile</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
     /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom geometry source.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when <c>tileId</c> is
+    /// out of range or the source named <c>sourceId</c> is not a plugin
+    /// source.</description></item>
     /// </list>
     /// </remarks>
-    public Task<CommandCompletion> InvalidateCustomGeometrySourceTileAsync(
+    public Task<CommandCompletion> InvalidateSourceTileAsync(
         string sourceId,
         CanonicalTileId tileId
     )
     {
         using var scope = new NativeCallScope(this);
         mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_invalidate_custom_geometry_source_tile(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            NativeCanonicalTileId(tileId),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Makes a custom vector source ask again for the tiles in <c>bounds</c>
-    /// that the map still needs.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_invalidate_custom_vector_source_region</c> in the
-    /// <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom vector source.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> InvalidateCustomVectorSourceRegionAsync(
-        string sourceId,
-        LatLngBounds bounds
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_invalidate_custom_vector_source_region(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            NativeLatLngBounds(bounds),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Makes a custom vector source ask for a tile again when the map needs it.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_invalidate_custom_vector_source_tile</c> in the
-    /// <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom vector source.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> InvalidateCustomVectorSourceTileAsync(
-        string sourceId,
-        CanonicalTileId tileId
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_invalidate_custom_vector_source_tile(
+        var nativeStatus = NativeMethods.mln_map_invalidate_source_tile(
             NativeHandle,
             scope.Utf8(sourceId),
             NativeCanonicalTileId(tileId),
@@ -1796,151 +1662,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         var nativeStatus = NativeMethods.mln_map_set_bounds(
             NativeHandle,
             &nativeOptions,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Sets the data of a tile in a custom geometry source.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>data</c> is a GeoJSON feature collection, feature, or geometry.
-    /// The source ignores data for a tile that it hasn't asked for, or has
-    /// since cancelled.</para>
-    /// <para>See <c>mln_map_set_custom_geometry_source_tile_data</c> in the
-    /// <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom geometry source.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetCustomGeometrySourceTileDataAsync(
-        string sourceId,
-        CanonicalTileId tileId,
-        string data
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_custom_geometry_source_tile_data(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            NativeCanonicalTileId(tileId),
-            scope.Utf8(data),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Reports that a tile of a custom geometry source failed to load.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_set_custom_geometry_source_tile_error</c> in the
-    /// <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom geometry source.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetCustomGeometrySourceTileErrorAsync(
-        string sourceId,
-        CanonicalTileId tileId,
-        string message
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_custom_geometry_source_tile_error(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            NativeCanonicalTileId(tileId),
-            scope.Utf8(message),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Sets the data of a tile in a custom vector source.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>data</c> is the tile, encoded as <c>encoding</c>. The source
-    /// ignores data for a tile that it hasn't asked for, or has since
-    /// cancelled.</para>
-    /// <para>See <c>mln_map_set_custom_vector_source_tile_data</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom vector source.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetCustomVectorSourceTileDataAsync(
-        string sourceId,
-        CanonicalTileId tileId,
-        StyleVectorTileEncoding encoding,
-        ReadOnlySpan<byte> data
-    )
-    {
-        fixed (byte* pinnedData = data)
-        {
-            using var scope = new NativeCallScope(this);
-            mln_completion nativeCompletion;
-            var nativeStatus = NativeMethods.mln_map_set_custom_vector_source_tile_data(
-                NativeHandle,
-                scope.Utf8(sourceId),
-                NativeCanonicalTileId(tileId),
-                (mln_style_vector_tile_encoding)encoding,
-                new mln_buffer_view { data = pinnedData, size = (nuint)data.Length },
-                NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-                Diagnostic
-            );
-            return scope.Accepted(nativePending.Submitted(nativeStatus));
-        }
-    }
-
-    /// <summary>
-    /// Reports that a tile of a custom vector source failed to load.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_set_custom_vector_source_tile_error</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a custom vector source.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetCustomVectorSourceTileErrorAsync(
-        string sourceId,
-        CanonicalTileId tileId,
-        string message
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_custom_vector_source_tile_error(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            NativeCanonicalTileId(tileId),
-            scope.Utf8(message),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -2630,58 +2351,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             this.owner = owner;
         }
 
-        public void AddCustomGeometrySource(string sourceId, CustomGeometrySourceOptions options)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeOptions = NativeCustomGeometrySourceOptions(options, scope);
-            Check(
-                NativeMethods.mln_map_add_custom_geometry_source(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    &nativeOptions,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void AddCustomLayer(string layerId, string? beforeLayerId, CustomLayerHost host)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeHost = NativeCustomLayerHost(host, scope);
-            Check(
-                NativeMethods.mln_map_add_custom_layer(
-                    receiverHandle,
-                    scope.Utf8(layerId),
-                    beforeLayerId is null ? default : scope.Utf8(beforeLayerId),
-                    &nativeHost,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void AddCustomVectorSource(string sourceId, CustomVectorSourceOptions options)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeOptions = NativeCustomVectorSourceOptions(options, scope);
-            Check(
-                NativeMethods.mln_map_add_custom_vector_source(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    &nativeOptions,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
         public void AddGeoJsonSource(
             string sourceId,
             GeoJsonSourceOptions? options = null,
@@ -2813,6 +2482,21 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
+        public void ClearSourceTiles(string sourceId)
+        {
+            var receiverHandle = owner.NativeHandle;
+            using var scope = new NativeCallScope(owner);
+            Check(
+                NativeMethods.mln_map_clear_source_tiles(
+                    receiverHandle,
+                    scope.Utf8(sourceId),
+                    null,
+                    Diagnostic
+                )
+            );
+            scope.Accept();
+        }
+
         public void DumpDebugLogs()
         {
             var receiverHandle = owner.NativeHandle;
@@ -2884,12 +2568,31 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void InvalidateCustomGeometrySourceRegion(string sourceId, LatLngBounds bounds)
+        public void InvalidateExpressionFunctions(string[] functionNames)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
             Check(
-                NativeMethods.mln_map_invalidate_custom_geometry_source_region(
+                NativeMethods.mln_map_invalidate_expression_functions(
+                    receiverHandle,
+                    scope.Array<mln_buffer_view, string>(
+                        functionNames,
+                        static (item, scope) => scope.Utf8(item)
+                    ),
+                    checked((nuint)functionNames.Length),
+                    null,
+                    Diagnostic
+                )
+            );
+            scope.Accept();
+        }
+
+        public void InvalidateSourceRegion(string sourceId, LatLngBounds bounds)
+        {
+            var receiverHandle = owner.NativeHandle;
+            using var scope = new NativeCallScope(owner);
+            Check(
+                NativeMethods.mln_map_invalidate_source_region(
                     receiverHandle,
                     scope.Utf8(sourceId),
                     NativeLatLngBounds(bounds),
@@ -2900,44 +2603,12 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void InvalidateCustomGeometrySourceTile(string sourceId, CanonicalTileId tileId)
+        public void InvalidateSourceTile(string sourceId, CanonicalTileId tileId)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
             Check(
-                NativeMethods.mln_map_invalidate_custom_geometry_source_tile(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    NativeCanonicalTileId(tileId),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void InvalidateCustomVectorSourceRegion(string sourceId, LatLngBounds bounds)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_invalidate_custom_vector_source_region(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    NativeLatLngBounds(bounds),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void InvalidateCustomVectorSourceTile(string sourceId, CanonicalTileId tileId)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_invalidate_custom_vector_source_tile(
+                NativeMethods.mln_map_invalidate_source_tile(
                     receiverHandle,
                     scope.Utf8(sourceId),
                     NativeCanonicalTileId(tileId),
@@ -3055,95 +2726,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             var nativeOptions = NativeBoundOptions(options);
             Check(
                 NativeMethods.mln_map_set_bounds(receiverHandle, &nativeOptions, null, Diagnostic)
-            );
-            scope.Accept();
-        }
-
-        public void SetCustomGeometrySourceTileData(
-            string sourceId,
-            CanonicalTileId tileId,
-            string data
-        )
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_custom_geometry_source_tile_data(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    NativeCanonicalTileId(tileId),
-                    scope.Utf8(data),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetCustomGeometrySourceTileError(
-            string sourceId,
-            CanonicalTileId tileId,
-            string message
-        )
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_custom_geometry_source_tile_error(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    NativeCanonicalTileId(tileId),
-                    scope.Utf8(message),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetCustomVectorSourceTileData(
-            string sourceId,
-            CanonicalTileId tileId,
-            StyleVectorTileEncoding encoding,
-            ReadOnlySpan<byte> data
-        )
-        {
-            fixed (byte* pinnedData = data)
-            {
-                var receiverHandle = owner.NativeHandle;
-                using var scope = new NativeCallScope(owner);
-                Check(
-                    NativeMethods.mln_map_set_custom_vector_source_tile_data(
-                        receiverHandle,
-                        scope.Utf8(sourceId),
-                        NativeCanonicalTileId(tileId),
-                        (mln_style_vector_tile_encoding)encoding,
-                        new mln_buffer_view { data = pinnedData, size = (nuint)data.Length },
-                        null,
-                        Diagnostic
-                    )
-                );
-                scope.Accept();
-            }
-        }
-
-        public void SetCustomVectorSourceTileError(
-            string sourceId,
-            CanonicalTileId tileId,
-            string message
-        )
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_custom_vector_source_tile_error(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    NativeCanonicalTileId(tileId),
-                    scope.Utf8(message),
-                    null,
-                    Diagnostic
-                )
             );
             scope.Accept();
         }

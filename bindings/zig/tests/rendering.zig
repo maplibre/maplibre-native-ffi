@@ -35,52 +35,54 @@ test "an offscreen session renders a frame that reads back as pixels" {
     }
 }
 
-// A fetch callback borrows its map, and so does any copy of the value that the
-// binding lends it: release and dispose fail, and with deinit they leave the
-// caller's map working.
-test "a copy of a custom source's borrowed map can't release it" {
-    const fixture = try createFixture();
-    defer fixture.destroy();
+// A source type registered on the runtime's registry receives the tile
+// requests of the style's sources of that type, and a delivered response
+// answers them.
+test "a plugin source answers the tile requests that its type receives" {
     const Probe = struct {
         claimed: std.atomic.Value(bool) = .init(false),
         fetched: support.Flag = .{},
-        dispose_error: ?anyerror = null,
-        release_error: ?anyerror = null,
-        message: [128]u8 = undefined,
-        message_len: usize = 0,
+        source_id: [32]u8 = undefined,
+        source_id_len: usize = 0,
+        deliver_error: ?anyerror = null,
 
-        fn fetchTile(self: *@This(), map: *const maplibre.Map, source_id: []const u8, tile: maplibre.CanonicalTileId) anyerror!void {
+        fn fetchTile(self: *@This(), info: maplibre.PluginTileFetchInfo, request: maplibre.TileRequest) anyerror!void {
+            var owned = request;
+            const result = owned.deliver(.{ .geojson = .{
+                .json = "{\"type\":\"FeatureCollection\",\"features\":[]}",
+            } }, null);
             if (!self.claimed.swap(true, .acq_rel)) {
-                var copied = map.*;
-                var diagnostic: maplibre.Diagnostic = .{};
-                if (copied.dispose(&diagnostic)) |_| {} else |err| self.dispose_error = err;
-                const message = diagnostic.message();
-                self.message_len = @min(message.len, self.message.len);
-                @memcpy(self.message[0..self.message_len], message[0..self.message_len]);
-                if (copied.release(null)) |released| {
-                    var future = released;
-                    future.deinit();
-                } else |err| self.release_error = err;
-                copied.deinit();
+                self.source_id_len = @min(info.source_id.len, self.source_id.len);
+                @memcpy(self.source_id[0..self.source_id_len], info.source_id[0..self.source_id_len]);
+                if (result) |_| {} else |err| self.deliver_error = err;
+                self.fetched.set();
             }
-            try map.discarding().setCustomGeometrySourceTileData(source_id, tile, "{\"type\":\"FeatureCollection\",\"features\":[]}", null);
-            self.fetched.set();
         }
     };
     var probe = Probe{};
-    try support.expectCommitted(try fixture.map.addCustomGeometrySource("custom", .init(&probe, Probe.fetchTile, null, null), null));
-    try support.expectCommitted(try fixture.map.addStyleLayerJson("{\"id\":\"dots\",\"type\":\"circle\",\"source\":\"custom\"}", null, null));
+    var builder = try maplibre.RegistryBuilder.create(null);
+    defer builder.release();
+    try builder.registerBuiltins(null);
+    try builder.registerSourceType(.{
+        .name = "test-geometry",
+        .kind_options = .{ .geometry = .{} },
+    }, .init(&probe, Probe.fetchTile, null, null), null);
+    var registry = try builder.build(null);
+    defer registry.release();
+
+    const fixture = try support.Fixture.create(.{ .extent = extent, .registry = registry });
+    defer fixture.destroy();
+    try fixture.loadStyle();
+    try support.expectCommitted(try fixture.map.addStyleSourceJson("plugin", "{\"type\":\"test-geometry\"}", null));
+    try support.expectCommitted(try fixture.map.addStyleLayerJson("{\"id\":\"dots\",\"type\":\"circle\",\"source\":\"plugin\"}", null, null));
     const offscreen = try support.TextureSession.attachOffscreen(fixture.map, extent);
     defer offscreen.destroy();
     // The map asks for its tiles as it renders.
     var frame: usize = 0;
     while (frame < 32 and !probe.fetched.isSet()) : (frame += 1) _ = try offscreen.renderFrame();
     try probe.fetched.wait();
-    try testing.expectEqual(@as(?anyerror, error.InvalidState), probe.dispose_error);
-    try testing.expectEqualStrings("Map is borrowed by a callback, which can't release it", probe.message[0..probe.message_len]);
-    try testing.expectEqual(@as(?anyerror, error.InvalidState), probe.release_error);
-    try testing.expect(!fixture.map.isClosed());
-    try support.expectCommitted(try fixture.map.requestRepaint(null));
+    try testing.expectEqualStrings("plugin", probe.source_id[0..probe.source_id_len]);
+    try testing.expectEqual(@as(?anyerror, null), probe.deliver_error);
 }
 
 // Before any demand, the drain and the acquire write null handles, which read

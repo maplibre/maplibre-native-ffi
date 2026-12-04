@@ -608,7 +608,6 @@ pub const GpuDevice = struct {
 pub const Map = struct {
     raw: u64,
     closed: bool = false,
-    borrowed: bool = false,
     pub const native_name = "mln_map";
     const methods = owner.Handle(@This(), "Map", struct {
         fn dispose(raw: u64) status.Error!void {
@@ -616,8 +615,6 @@ pub const Map = struct {
         }
     }.dispose);
     pub const adopt = methods.adopt;
-    const borrow = methods.borrow;
-    const requireOwned = methods.requireOwned;
     pub const id = methods.id;
     pub const isClosed = methods.isClosed;
     pub const format = methods.format;
@@ -640,62 +637,6 @@ pub const Map = struct {
     /// - `error.InvalidArgument` when an option is out of range.
     pub fn gestureRecognizerCreate(self: Map, allocator: std.mem.Allocator, options: ?GestureOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!GestureRecognizer {
         return call.invoke("mln_gesture_recognizer_create", .handle, self, allocator, diagnostic, .{ options, call.adopt(GestureRecognizer) });
-    }
-
-    /// Adds a source whose GeoJSON tiles come from callbacks.
-    ///
-    /// See `mln_map_add_custom_geometry_source` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.AlreadyExists` when the style already has a source named
-    ///   `source_id`.
-    /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyleUrl()`
-    ///   describes.
-    pub fn addCustomGeometrySource(self: Map, source_id: []const u8, options: CustomGeometrySourceOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_add_custom_geometry_source", .handle, self, call.command, null, diagnostic, .{ source_id, options });
-    }
-
-    /// Adds a layer that draws with your own GPU commands, through `host`.
-    ///
-    /// The layer goes below the layer named `before_layer_id`, or above every layer
-    /// when `before_layer_id` is empty. Its type is `custom`, and it takes the
-    /// `visibility`, `minzoom`, and `maxzoom` properties, but no paint properties.
-    /// `Map.removeStyleLayer()` removes it.
-    ///
-    /// Runs on the thread that runs the session's graphics work: a library thread,
-    /// or yours with `RenderDriverKind.caller_graphics_thread`. It can't call the
-    /// library.
-    ///
-    /// It can't call the library.
-    ///
-    /// See `mln_map_add_custom_layer` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.NotFound` when the style has no layer named `before_layer_id`.
-    /// - `error.AlreadyExists` when the style already has a layer named `layer_id`.
-    /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyleUrl()`
-    ///   describes.
-    pub fn addCustomLayer(self: Map, layer_id: []const u8, before_layer_id: ?[]const u8, host: CustomLayerHost, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_add_custom_layer", .handle, self, call.command, null, diagnostic, .{ layer_id, before_layer_id, host });
-    }
-
-    /// Adds a source whose vector tiles come from callbacks.
-    ///
-    /// See `mln_map_add_custom_vector_source` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.AlreadyExists` when the style already has a source named
-    ///   `source_id`.
-    /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyleUrl()`
-    ///   describes.
-    pub fn addCustomVectorSource(self: Map, source_id: []const u8, options: CustomVectorSourceOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_add_custom_vector_source", .handle, self, call.command, null, diagnostic, .{ source_id, options });
     }
 
     /// Adds a GeoJSON source with no data.
@@ -911,6 +852,20 @@ pub const Map = struct {
         return call.submit("mln_map_cancel_camera_transitions_with_id", .handle, self, call.command, null, diagnostic, .{transition_id});
     }
 
+    /// Clears all live and cached tiles of a plugin source so they load anew.
+    ///
+    /// See `mln_map_clear_source_tiles` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.NotFound` when the style has no source named `source_id`.
+    /// - `error.InvalidArgument` when the source named `source_id` is not a plugin
+    ///   source.
+    pub fn clearSourceTiles(self: Map, source_id: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+        return call.submit("mln_map_clear_source_tiles", .handle, self, call.command, null, diagnostic, .{source_id});
+    }
+
     /// Releases the map in any state, and finishes in the background.
     ///
     /// Use it from destructors and finalizers. Otherwise, use `Map.release()`.
@@ -918,7 +873,6 @@ pub const Map = struct {
     /// See `mln_map_dispose` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     pub fn dispose(self: *Map, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        try self.requireOwned(diagnostic);
         if (self.closed) return;
         try call.invoke("mln_map_dispose", .handle, self.*, null, diagnostic, .{});
         self.closed = true;
@@ -1167,62 +1121,50 @@ pub const Map = struct {
         return call.submit("mln_map_get_style_url", .handle, self, call.value(OwnedValue([]const u8), c.mln_buffer_view), allocator, diagnostic, .{});
     }
 
-    /// Makes a custom geometry source ask again for the tiles in `bounds` that the
+    /// Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`) expression
+    /// functions on `map` so affected style properties, color ramps, and tiled
+    /// layouts re-evaluate on the next frame.
+    ///
+    /// Pass `function_count == 0` (`function_names` may be NULL) to invalidate all
+    /// host-dependent expression functions on `map`. Otherwise, only properties,
+    /// color ramps, and tiled sources referencing at least one named function are
+    /// invalidated.
+    ///
+    /// See `mln_map_invalidate_expression_functions` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+    pub fn invalidateExpressionFunctions(self: Map, allocator: std.mem.Allocator, function_names: []const []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+        return call.submit("mln_map_invalidate_expression_functions", .handle, self, call.command, allocator, diagnostic, .{ function_names, function_names.len });
+    }
+
+    /// Makes a plugin source ask again for the tiles intersecting `bounds` that the
     /// map still needs.
     ///
-    /// See `mln_map_invalidate_custom_geometry_source_region` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    /// See `mln_map_invalidate_source_region` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
     ///
     /// Errors:
     ///
     /// - `error.NotFound` when the style has no source named `source_id`.
-    /// - `error.InvalidArgument` when the source named `source_id` isn't a custom
-    ///   geometry source.
-    pub fn invalidateCustomGeometrySourceRegion(self: Map, source_id: []const u8, bounds: LatLngBounds, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_invalidate_custom_geometry_source_region", .handle, self, call.command, null, diagnostic, .{ source_id, bounds });
+    /// - `error.InvalidArgument` when `bounds` is invalid or the source named
+    ///   `source_id` is not a plugin source.
+    pub fn invalidateSourceRegion(self: Map, source_id: []const u8, bounds: LatLngBounds, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+        return call.submit("mln_map_invalidate_source_region", .handle, self, call.command, null, diagnostic, .{ source_id, bounds });
     }
 
-    /// Makes a custom geometry source ask for a tile again when the map needs it.
+    /// Makes a plugin source ask for a tile again when the map needs it.
     ///
-    /// See `mln_map_invalidate_custom_geometry_source_tile` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    /// `tile_id` uses the source's configured `scheme`.
     ///
-    /// Errors:
-    ///
-    /// - `error.NotFound` when the style has no source named `source_id`.
-    /// - `error.InvalidArgument` when the source named `source_id` isn't a custom
-    ///   geometry source.
-    pub fn invalidateCustomGeometrySourceTile(self: Map, source_id: []const u8, tile_id: CanonicalTileId, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_invalidate_custom_geometry_source_tile", .handle, self, call.command, null, diagnostic, .{ source_id, tile_id });
-    }
-
-    /// Makes a custom vector source ask again for the tiles in `bounds` that the
-    /// map still needs.
-    ///
-    /// See `mln_map_invalidate_custom_vector_source_region` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    /// See `mln_map_invalidate_source_tile` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
     ///
     /// Errors:
     ///
     /// - `error.NotFound` when the style has no source named `source_id`.
-    /// - `error.InvalidArgument` when the source named `source_id` isn't a custom
-    ///   vector source.
-    pub fn invalidateCustomVectorSourceRegion(self: Map, source_id: []const u8, bounds: LatLngBounds, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_invalidate_custom_vector_source_region", .handle, self, call.command, null, diagnostic, .{ source_id, bounds });
-    }
-
-    /// Makes a custom vector source ask for a tile again when the map needs it.
-    ///
-    /// See `mln_map_invalidate_custom_vector_source_tile` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.NotFound` when the style has no source named `source_id`.
-    /// - `error.InvalidArgument` when the source named `source_id` isn't a custom
-    ///   vector source.
-    pub fn invalidateCustomVectorSourceTile(self: Map, source_id: []const u8, tile_id: CanonicalTileId, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_invalidate_custom_vector_source_tile", .handle, self, call.command, null, diagnostic, .{ source_id, tile_id });
+    /// - `error.InvalidArgument` when `tile_id` is out of range or the source named
+    ///   `source_id` is not a plugin source.
+    pub fn invalidateSourceTile(self: Map, source_id: []const u8, tile_id: CanonicalTileId, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+        return call.submit("mln_map_invalidate_source_tile", .handle, self, call.command, null, diagnostic, .{ source_id, tile_id });
     }
 
     /// Computes the area that the map would show with `camera`.
@@ -1299,7 +1241,6 @@ pub const Map = struct {
     /// See `mln_map_release` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     pub fn release(self: *Map, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(void) {
-        try self.requireOwned(diagnostic);
         const released = try call.submit("mln_map_release", .handle, self.*, call.unit, null, diagnostic, .{});
         self.closed = true;
         return released;
@@ -1426,68 +1367,6 @@ pub const Map = struct {
     ///   maximum zoom below the lowest zoom the map can show at its size.
     pub fn setBounds(self: Map, options: BoundOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_set_bounds", .handle, self, call.command, null, diagnostic, .{options});
-    }
-
-    /// Sets the data of a tile in a custom geometry source.
-    ///
-    /// `data` is a GeoJSON feature collection, feature, or geometry. The source
-    /// ignores data for a tile that it hasn't asked for, or has since cancelled.
-    ///
-    /// See `mln_map_set_custom_geometry_source_tile_data` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.NotFound` when the style has no source named `source_id`.
-    /// - `error.InvalidArgument` when the source named `source_id` isn't a custom
-    ///   geometry source.
-    pub fn setCustomGeometrySourceTileData(self: Map, source_id: []const u8, tile_id: CanonicalTileId, data: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_set_custom_geometry_source_tile_data", .handle, self, call.command, null, diagnostic, .{ source_id, tile_id, data });
-    }
-
-    /// Reports that a tile of a custom geometry source failed to load.
-    ///
-    /// See `mln_map_set_custom_geometry_source_tile_error` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.NotFound` when the style has no source named `source_id`.
-    /// - `error.InvalidArgument` when the source named `source_id` isn't a custom
-    ///   geometry source.
-    pub fn setCustomGeometrySourceTileError(self: Map, source_id: []const u8, tile_id: CanonicalTileId, message: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_set_custom_geometry_source_tile_error", .handle, self, call.command, null, diagnostic, .{ source_id, tile_id, message });
-    }
-
-    /// Sets the data of a tile in a custom vector source.
-    ///
-    /// `data` is the tile, encoded as `encoding`. The source ignores data for a
-    /// tile that it hasn't asked for, or has since cancelled.
-    ///
-    /// See `mln_map_set_custom_vector_source_tile_data` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.NotFound` when the style has no source named `source_id`.
-    /// - `error.InvalidArgument` when the source named `source_id` isn't a custom
-    ///   vector source.
-    pub fn setCustomVectorSourceTileData(self: Map, source_id: []const u8, tile_id: CanonicalTileId, encoding: StyleVectorTileEncoding, data: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_set_custom_vector_source_tile_data", .handle, self, call.command, null, diagnostic, .{ source_id, tile_id, encoding, data });
-    }
-
-    /// Reports that a tile of a custom vector source failed to load.
-    ///
-    /// See `mln_map_set_custom_vector_source_tile_error` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.NotFound` when the style has no source named `source_id`.
-    /// - `error.InvalidArgument` when the source named `source_id` isn't a custom
-    ///   vector source.
-    pub fn setCustomVectorSourceTileError(self: Map, source_id: []const u8, tile_id: CanonicalTileId, message: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
-        return call.submit("mln_map_set_custom_vector_source_tile_error", .handle, self, call.command, null, diagnostic, .{ source_id, tile_id, message });
     }
 
     /// Selects the events that the map reports.
@@ -1976,6 +1855,132 @@ pub const MapProjection = struct {
     }
 };
 
+/// An immutable registry of layer types, source types, and expression
+/// functions.
+///
+/// See `mln_registry` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+pub const Registry = struct {
+    raw: u64,
+    closed: bool = false,
+    pub const native_name = "mln_registry";
+    const methods = owner.Handle(@This(), "Registry", struct {
+        fn dispose(raw: u64) status.Error!void {
+            c.mln_registry_release(raw);
+        }
+    }.dispose);
+    pub const adopt = methods.adopt;
+    pub const id = methods.id;
+    pub const isClosed = methods.isClosed;
+    pub const format = methods.format;
+    pub const deinit = methods.deinit;
+    /// Releases a registry handle.
+    ///
+    /// Runtimes created with the registry keep their own reference to it and keep
+    /// running after this call.
+    ///
+    /// See `mln_registry_release` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+    pub fn release(self: *Registry) void {
+        if (self.closed) return;
+        c.mln_registry_release(self.raw);
+        self.closed = true;
+    }
+};
+
+/// A builder that collects style and rendering registrations for a registry.
+///
+/// See `mln_registry_builder` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+pub const RegistryBuilder = struct {
+    raw: u64,
+    closed: bool = false,
+    pub const native_name = "mln_registry_builder";
+    const methods = owner.Handle(@This(), "RegistryBuilder", struct {
+        fn dispose(raw: u64) status.Error!void {
+            c.mln_registry_builder_release(raw);
+        }
+    }.dispose);
+    pub const adopt = methods.adopt;
+    pub const id = methods.id;
+    pub const isClosed = methods.isClosed;
+    pub const format = methods.format;
+    pub const deinit = methods.deinit;
+    /// Builds an immutable registry from `builder`.
+    ///
+    /// On `Status.ok`, the builder's registrations move into the new registry. The
+    /// `builder` handle remains valid until `RegistryBuilder.release()`, and
+    /// further mutations or build calls on it fail with `error.InvalidState`.
+    ///
+    /// See `mln_registry_builder_build` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidState` if the builder has already been built.
+    pub fn build(self: RegistryBuilder, diagnostic: ?*diagnostics.Diagnostic) status.Error!Registry {
+        return call.invoke("mln_registry_builder_build", .handle, self, null, diagnostic, .{call.adopt(Registry)});
+    }
+
+    /// Creates an empty registry builder.
+    ///
+    /// Call `RegistryBuilder.registerBuiltins()` to add the MapLibre Style Spec
+    /// built-ins, register any additional layer or source types, and then call
+    /// `RegistryBuilder.build()`.
+    ///
+    /// See `mln_registry_builder_create` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+    pub fn create(diagnostic: ?*diagnostics.Diagnostic) status.Error!RegistryBuilder {
+        return call.invoke("mln_registry_builder_create", .none, {}, null, diagnostic, .{call.adopt(RegistryBuilder)});
+    }
+
+    /// Registers the MapLibre Style Spec built-in layer types, source types,
+    /// expression functions, and projections, plus bundled layer plugins
+    /// (`org.maplibre.location-puck`).
+    ///
+    /// See `mln_registry_builder_register_builtins` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidState` if the builder has already been built.
+    /// - `error.AlreadyExists` if built-ins were already registered or collide with
+    ///   a type already added to the builder.
+    pub fn registerBuiltins(self: RegistryBuilder, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        return call.invoke("mln_registry_builder_register_builtins", .handle, self, null, diagnostic, .{});
+    }
+
+    /// Registers an asynchronous plugin source type on `builder`.
+    ///
+    /// Validation and duplicate-name checks run before any process-lifetime state
+    /// is allocated.
+    ///
+    /// See `mln_registry_builder_register_source_type` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidArgument` if `options` or `handler` is invalid.
+    /// - `error.InvalidState` if `builder` has already been built.
+    /// - `error.AlreadyExists` if a source type with the same name is already
+    ///   registered on `builder`.
+    pub fn registerSourceType(self: RegistryBuilder, options: PluginSourceTypeOptions, handler: PluginSourceHandler, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        return call.invoke("mln_registry_builder_register_source_type", .handle, self, null, diagnostic, .{ options, handler });
+    }
+
+    /// Releases a registry builder.
+    ///
+    /// Call this even after `RegistryBuilder.build()` succeeds.
+    ///
+    /// See `mln_registry_builder_release` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+    pub fn release(self: *RegistryBuilder) void {
+        if (self.closed) return;
+        c.mln_registry_builder_release(self.raw);
+        self.closed = true;
+    }
+};
+
 /// A render session draws a map into a surface or a texture.
 ///
 /// See `mln_render_session` in the
@@ -2435,13 +2440,11 @@ pub const RenderSession = struct {
     /// a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in the app's
     /// `Info.plist`.
     ///
-    /// On Android, the library follows the display through the calling thread's
-    /// `AChoreographer`. Call it on a thread with an `ALooper`, such as the app's
-    /// main thread, and keep that thread running its looper while the session is
-    /// paced. `AChoreographer` can stop while the phone's display is off, even
+    /// On Android, the library uses `AChoreographer` on a thread of its own, from
+    /// any thread. `AChoreographer` can stop while the phone's display is off, even
     /// while a Surface on another display, such as an Android Auto projection,
     /// still shows the map. The library then keeps demanding frames from a timer on
-    /// the looper, within the frame rate limit, until vsyncs arrive again.
+    /// that thread, within the frame rate limit, until vsyncs arrive again.
     ///
     /// On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
     ///
@@ -2460,12 +2463,11 @@ pub const RenderSession = struct {
     ///   `RenderSessionSnapshot.failure_status` reports, when the session has
     ///   failed.
     /// - `error.InvalidState` when you attached the session with a redraw wake, or
-    ///   detached, abandoned, released, or disposed it, on Android when the calling
-    ///   thread has no `ALooper`, and when `options` sets `view` off the main
-    ///   thread or, on iOS and tvOS, to a view in no window.
+    ///   detached, abandoned, released, or disposed it, and when `options` sets
+    ///   `view` off the main thread or, on iOS and tvOS, to a view in no window.
     /// - `error.NativeError` on iOS, macOS, and tvOS when the system has no display
-    ///   to follow, and on OpenHarmony when the system can't report the display's
-    ///   refreshes to the process.
+    ///   to follow, and on Android and OpenHarmony when the system can't report the
+    ///   display's refreshes to the process.
     pub fn setFramePacing(self: RenderSession, options: ?FramePacingOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         return call.invoke("mln_render_session_set_frame_pacing", .handle, self, null, diagnostic, .{options});
     }
@@ -2915,17 +2917,14 @@ pub const Runtime = struct {
     /// Adds headers to the runtime's HTTP requests.
     ///
     /// The transform replaces the one set before. A redirect to another origin
-    /// drops its headers. In a browser, serve the requests with
-    /// `Runtime.setResourceProvider()` instead.
+    /// drops its headers. In a browser, a request with added headers fails if the
+    /// server redirects it, and a cross-origin one needs the server's CORS
+    /// preflight to allow the headers.
     ///
     /// Runs on a library thread.
     ///
     /// See `mln_runtime_set_http_header_transform` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.Unsupported` when the library runs in a browser.
     pub fn setHttpHeaderTransform(self: Runtime, allocator: std.mem.Allocator, transform: HttpHeaderTransform, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_runtime_set_http_header_transform", .handle, self, call.command, allocator, diagnostic, .{transform});
     }
@@ -3079,6 +3078,50 @@ pub const StyleExpression = struct {
     pub fn release(self: *StyleExpression) void {
         if (self.closed) return;
         c.mln_style_expression_release(self.raw);
+        self.closed = true;
+    }
+};
+
+/// A tile fetch request that a plugin source answers.
+///
+/// See `mln_tile_request` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+pub const TileRequest = struct {
+    raw: u64,
+    closed: bool = false,
+    pub const native_name = "mln_tile_request";
+    const methods = owner.Handle(@This(), "TileRequest", struct {
+        fn dispose(raw: u64) status.Error!void {
+            c.mln_tile_request_release(raw);
+        }
+    }.dispose);
+    pub const adopt = methods.adopt;
+    pub const id = methods.id;
+    pub const isClosed = methods.isClosed;
+    pub const format = methods.format;
+    pub const deinit = methods.deinit;
+    /// Answers a plugin source tile request from any thread.
+    ///
+    /// See `mln_tile_request_deliver` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidArgument` when `response` is null or malformed, when its
+    ///   payload kind does not match the source's `kind` (for example,
+    pub fn deliver(self: *TileRequest, response: PluginTileResponse, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        errdefer self.deinit();
+        try call.invoke("mln_tile_request_deliver", .handle, self.*, null, diagnostic, .{response});
+        self.closed = true;
+    }
+
+    /// Releases a tile request without answering it, failing the tile load.
+    ///
+    /// See `mln_tile_request_release` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    pub fn release(self: *TileRequest) void {
+        if (self.closed) return;
+        c.mln_tile_request_release(self.raw);
         self.closed = true;
     }
 };
@@ -3788,437 +3831,6 @@ pub const ConstrainMode = enum(u32) {
     pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
-/// The callbacks and options of a custom geometry source.
-///
-/// Zoom levels are whole numbers from 0 to 32.
-///
-/// See `mln_custom_geometry_source_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const CustomGeometrySourceOptions = struct {
-    context: ?*anyopaque = null,
-    release_context: ?*const fn (?*anyopaque) void = null,
-    fetch_tile: *const fn (context: ?*anyopaque, map: *const Map, source_id: []const u8, tile_id: CanonicalTileId) anyerror!void,
-    cancel_tile: ?*const fn (context: ?*anyopaque, map: *const Map, source_id: []const u8, tile_id: CanonicalTileId) anyerror!void = null,
-    min_zoom: ?f64 = null,
-    max_zoom: ?f64 = null,
-    /// How far, in pixels, simplified geometry can stray from the original.
-    tolerance: ?f64 = null,
-    /// The width of a tile in pixels, a power of two no larger than 8192.
-    tile_size: ?u32 = null,
-    /// The width in pixels of the margin around a tile that holds geometry from
-    /// beyond its edges. `buffer` times 8192 / `tile_size` must be at most
-    /// 65535.
-    buffer: ?u32 = null,
-    /// Whether to cut geometry at the outer edge of a tile's margin.
-    clip: ?bool = null,
-    /// Whether to wrap geometry that crosses the antimeridian.
-    wrap: ?bool = null,
-    pub fn toNative(self: CustomGeometrySourceOptions, roots: *callbacks.Roots) status.Error!c.mln_custom_geometry_source_options {
-        var raw = std.mem.zeroes(c.mln_custom_geometry_source_options);
-        raw.fields = 0;
-        raw.size = @sizeOf(c.mln_custom_geometry_source_options);
-        marshal.present(&raw.fields, c.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_MIN_ZOOM, &raw.min_zoom, self.min_zoom);
-        marshal.present(&raw.fields, c.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_MAX_ZOOM, &raw.max_zoom, self.max_zoom);
-        marshal.present(&raw.fields, c.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_TOLERANCE, &raw.tolerance, self.tolerance);
-        marshal.present(&raw.fields, c.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_TILE_SIZE, &raw.tile_size, self.tile_size);
-        marshal.present(&raw.fields, c.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_BUFFER, &raw.buffer, self.buffer);
-        marshal.present(&raw.fields, c.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_CLIP, &raw.clip, self.clip);
-        marshal.present(&raw.fields, c.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_WRAP, &raw.wrap, self.wrap);
-        raw.fetch_tile = fetch_tileTrampoline;
-        raw.cancel_tile = if (self.cancel_tile != null) cancel_tileTrampoline else null;
-        const retained = try roots.retain(CustomGeometrySourceOptions, self);
-        raw.user_data = retained;
-        raw.release_user_data = callbacks.Registration(CustomGeometrySourceOptions).releaseNative;
-        return raw;
-    }
-    fn fetch_tileTrampoline(native_arg_0: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 0), native_arg_1: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 1), native_arg_2: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 2), native_arg_3: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 3)) callconv(.c) marshal.CallbackResult(c.mln_custom_source_fetch_tile_callback) {
-        return struct {
-            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 0), callback_arg_1: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 1), callback_arg_2: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 2), callback_arg_3: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 3)) anyerror!marshal.CallbackResult(c.mln_custom_source_fetch_tile_callback) {
-                const state = callbacks.Registration(CustomGeometrySourceOptions).get(callback_arg_0);
-                const host = state.value.fetch_tile;
-                const borrowed_map = Map.borrow(callback_arg_1);
-                try host(state.value.context, &borrowed_map, try marshal.borrowView(callback_arg_2), CanonicalTileId.fromNative(callback_arg_3));
-            }
-        }.invoke(native_arg_0, native_arg_1, native_arg_2, native_arg_3) catch |err| {
-            callbacks.reportError("mln_custom_source_fetch_tile_callback", err);
-            return;
-        };
-    }
-    fn cancel_tileTrampoline(native_arg_0: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 0), native_arg_1: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 1), native_arg_2: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 2), native_arg_3: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 3)) callconv(.c) marshal.CallbackResult(c.mln_custom_source_cancel_tile_callback) {
-        return struct {
-            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 0), callback_arg_1: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 1), callback_arg_2: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 2), callback_arg_3: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 3)) anyerror!marshal.CallbackResult(c.mln_custom_source_cancel_tile_callback) {
-                const state = callbacks.Registration(CustomGeometrySourceOptions).get(callback_arg_0);
-                const host = state.value.cancel_tile orelse {
-                    return;
-                };
-                const borrowed_map = Map.borrow(callback_arg_1);
-                try host(state.value.context, &borrowed_map, try marshal.borrowView(callback_arg_2), CanonicalTileId.fromNative(callback_arg_3));
-            }
-        }.invoke(native_arg_0, native_arg_1, native_arg_2, native_arg_3) catch |err| {
-            callbacks.reportError("mln_custom_source_cancel_tile_callback", err);
-            return;
-        };
-    }
-    /// Builds a `CustomGeometrySourceOptions` whose callbacks receive `context`, a pointer, as
-    /// its own type. Each callback takes the context and then the arguments
-    /// of its field, and may return any error; pass null to leave an optional one unset.
-    /// Native runs `release`, when it is not null, once it releases the
-    /// registration.
-    pub fn init(context: anytype, comptime fetch_tile: anytype, comptime cancel_tile: anytype, comptime release: ?fn (@TypeOf(context)) void) CustomGeometrySourceOptions {
-        const Context = @TypeOf(context);
-        if (@typeInfo(Context) != .pointer) @compileError("a CustomGeometrySourceOptions context must be a pointer");
-        return .{
-            .context = @ptrCast(@constCast(context)),
-            .release_context = if (release == null) null else struct {
-                fn call(erased: ?*anyopaque) void {
-                    release.?(@as(Context, @ptrCast(@alignCast(erased.?))));
-                }
-            }.call,
-            .fetch_tile = struct {
-                fn call(erased: ?*anyopaque, argument_0: *const Map, argument_1: []const u8, argument_2: CanonicalTileId) anyerror!void {
-                    return fetch_tile(@as(Context, @ptrCast(@alignCast(erased.?))), argument_0, argument_1, argument_2);
-                }
-            }.call,
-            .cancel_tile = if (@TypeOf(cancel_tile) == @TypeOf(null)) null else struct {
-                fn call(erased: ?*anyopaque, argument_0: *const Map, argument_1: []const u8, argument_2: CanonicalTileId) anyerror!void {
-                    return cancel_tile(@as(Context, @ptrCast(@alignCast(erased.?))), argument_0, argument_1, argument_2);
-                }
-            }.call,
-        };
-    }
-};
-
-/// The GPU commands of a frame outside the map's render pass, by the backend
-/// that the session renders with.
-///
-/// An OpenGL session has no variant: its context is current, and it draws
-/// through no object that the callback needs.
-///
-/// See `mln_custom_layer_encoder_data` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const CustomLayerEncoderData = union(enum) {
-    metal: MetalCustomLayerEncoder,
-    vulkan: VulkanCustomLayerEncoder,
-    web_gpu: WebGpuCustomLayerEncoder,
-    d3d12: D3d12CustomLayerEncoder,
-    open_gl,
-    unknown: u32,
-};
-
-/// The frame that a custom layer draws into, as its callbacks get it.
-///
-/// The view and the frame projection are the ones that the frame draws the map
-/// with, so they are never newer than the frame, unlike the map's camera.
-///
-/// See `mln_custom_layer_frame` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const CustomLayerFrame = struct {
-    /// The camera, extent, and scale factor that the frame shows.
-    view: MapView = .{},
-    /// Where the frame draws the map, and the depth that it writes there.
-    frame_projection: FrameProjection = .{},
-    /// The width of the frame's attachments, in physical pixels.
-    width: u32 = 0,
-    /// The height of the frame's attachments, in physical pixels.
-    height: u32 = 0,
-    pub fn fromNative(raw: c.mln_custom_layer_frame) CustomLayerFrame {
-        return .{
-            .view = MapView.fromNative(raw.view),
-            .frame_projection = FrameProjection.fromNative(raw.frame_projection),
-            .width = raw.width,
-            .height = raw.height,
-        };
-    }
-};
-
-/// The callbacks of a custom layer, which draws with your own GPU commands in
-/// the map's frame.
-///
-/// A session runs the callbacks only when it can hand you its commands as one
-/// of `CustomLayerPassData`'s variants, so a session on another backend, such
-/// as WebGPU outside a browser, doesn't draw the layer. Nor does a browser
-/// WebGPU session yet: the library's WebGPU (wgpu) exposes no command encoder
-/// or render pass to hand you. Leave unset the callbacks that you don't need.
-///
-/// Runs on the thread that runs the session's graphics work: a library thread,
-/// or yours with `RenderDriverKind.caller_graphics_thread`. It can't call the
-/// library.
-///
-/// It can't call the library.
-///
-/// See `mln_custom_layer_host` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const CustomLayerHost = struct {
-    context: ?*anyopaque = null,
-    release_context: ?*const fn (?*anyopaque) void = null,
-    prerender: ?*const fn (context: ?*anyopaque, parameters: CustomLayerPrerenderParameters) anyerror!void = null,
-    render: ?*const fn (context: ?*anyopaque, parameters: CustomLayerRenderParameters) anyerror!void = null,
-    deinitialize: ?*const fn (context: ?*anyopaque) anyerror!void = null,
-    context_lost: ?*const fn (context: ?*anyopaque) anyerror!void = null,
-    pub fn toNative(self: CustomLayerHost, roots: *callbacks.Roots) status.Error!c.mln_custom_layer_host {
-        var raw = std.mem.zeroes(c.mln_custom_layer_host);
-        raw.size = @sizeOf(c.mln_custom_layer_host);
-        raw.prerender = if (self.prerender != null) prerenderTrampoline else null;
-        raw.render = if (self.render != null) renderTrampoline else null;
-        raw.deinitialize = if (self.deinitialize != null) deinitializeTrampoline else null;
-        raw.context_lost = if (self.context_lost != null) context_lostTrampoline else null;
-        if (!(self.prerender == null and self.render == null and self.deinitialize == null and self.context_lost == null)) {
-            const retained = try roots.retain(CustomLayerHost, self);
-            raw.user_data = retained;
-            raw.release_user_data = callbacks.Registration(CustomLayerHost).releaseNative;
-        }
-        return raw;
-    }
-    fn prerenderTrampoline(native_arg_0: marshal.CallbackArg(c.mln_custom_layer_prerender_callback, 0), native_arg_1: marshal.CallbackArg(c.mln_custom_layer_prerender_callback, 1)) callconv(.c) marshal.CallbackResult(c.mln_custom_layer_prerender_callback) {
-        return struct {
-            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_custom_layer_prerender_callback, 0), callback_arg_1: marshal.CallbackArg(c.mln_custom_layer_prerender_callback, 1)) anyerror!marshal.CallbackResult(c.mln_custom_layer_prerender_callback) {
-                const state = callbacks.Registration(CustomLayerHost).get(callback_arg_0);
-                const host = state.value.prerender orelse {
-                    return;
-                };
-                try host(state.value.context, try CustomLayerPrerenderParameters.fromNative((callback_arg_1 orelse return error.NativeError).*));
-            }
-        }.invoke(native_arg_0, native_arg_1) catch |err| {
-            callbacks.reportError("mln_custom_layer_prerender_callback", err);
-            return;
-        };
-    }
-    fn renderTrampoline(native_arg_0: marshal.CallbackArg(c.mln_custom_layer_render_callback, 0), native_arg_1: marshal.CallbackArg(c.mln_custom_layer_render_callback, 1)) callconv(.c) marshal.CallbackResult(c.mln_custom_layer_render_callback) {
-        return struct {
-            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_custom_layer_render_callback, 0), callback_arg_1: marshal.CallbackArg(c.mln_custom_layer_render_callback, 1)) anyerror!marshal.CallbackResult(c.mln_custom_layer_render_callback) {
-                const state = callbacks.Registration(CustomLayerHost).get(callback_arg_0);
-                const host = state.value.render orelse {
-                    return;
-                };
-                try host(state.value.context, try CustomLayerRenderParameters.fromNative((callback_arg_1 orelse return error.NativeError).*));
-            }
-        }.invoke(native_arg_0, native_arg_1) catch |err| {
-            callbacks.reportError("mln_custom_layer_render_callback", err);
-            return;
-        };
-    }
-    fn deinitializeTrampoline(native_arg_0: marshal.CallbackArg(c.mln_custom_layer_session_end_callback, 0)) callconv(.c) marshal.CallbackResult(c.mln_custom_layer_session_end_callback) {
-        return struct {
-            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_custom_layer_session_end_callback, 0)) anyerror!marshal.CallbackResult(c.mln_custom_layer_session_end_callback) {
-                const state = callbacks.Registration(CustomLayerHost).get(callback_arg_0);
-                const host = state.value.deinitialize orelse {
-                    return;
-                };
-                try host(state.value.context);
-            }
-        }.invoke(native_arg_0) catch |err| {
-            callbacks.reportError("mln_custom_layer_session_end_callback", err);
-            return;
-        };
-    }
-    fn context_lostTrampoline(native_arg_0: marshal.CallbackArg(c.mln_custom_layer_session_end_callback, 0)) callconv(.c) marshal.CallbackResult(c.mln_custom_layer_session_end_callback) {
-        return struct {
-            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_custom_layer_session_end_callback, 0)) anyerror!marshal.CallbackResult(c.mln_custom_layer_session_end_callback) {
-                const state = callbacks.Registration(CustomLayerHost).get(callback_arg_0);
-                const host = state.value.context_lost orelse {
-                    return;
-                };
-                try host(state.value.context);
-            }
-        }.invoke(native_arg_0) catch |err| {
-            callbacks.reportError("mln_custom_layer_session_end_callback", err);
-            return;
-        };
-    }
-    /// Builds a `CustomLayerHost` whose callbacks receive `context`, a pointer, as
-    /// its own type. Each callback takes the context and then the arguments
-    /// of its field, and may return any error; pass null to leave one unset.
-    /// Native runs `release`, when it is not null, once it releases the
-    /// registration.
-    pub fn init(context: anytype, comptime prerender: anytype, comptime render: anytype, comptime deinitialize: anytype, comptime context_lost: anytype, comptime release: ?fn (@TypeOf(context)) void) CustomLayerHost {
-        const Context = @TypeOf(context);
-        if (@typeInfo(Context) != .pointer) @compileError("a CustomLayerHost context must be a pointer");
-        return .{
-            .context = @ptrCast(@constCast(context)),
-            .release_context = if (release == null) null else struct {
-                fn call(erased: ?*anyopaque) void {
-                    release.?(@as(Context, @ptrCast(@alignCast(erased.?))));
-                }
-            }.call,
-            .prerender = if (@TypeOf(prerender) == @TypeOf(null)) null else struct {
-                fn call(erased: ?*anyopaque, argument_0: CustomLayerPrerenderParameters) anyerror!void {
-                    return prerender(@as(Context, @ptrCast(@alignCast(erased.?))), argument_0);
-                }
-            }.call,
-            .render = if (@TypeOf(render) == @TypeOf(null)) null else struct {
-                fn call(erased: ?*anyopaque, argument_0: CustomLayerRenderParameters) anyerror!void {
-                    return render(@as(Context, @ptrCast(@alignCast(erased.?))), argument_0);
-                }
-            }.call,
-            .deinitialize = if (@TypeOf(deinitialize) == @TypeOf(null)) null else struct {
-                fn call(erased: ?*anyopaque) anyerror!void {
-                    return deinitialize(@as(Context, @ptrCast(@alignCast(erased.?))));
-                }
-            }.call,
-            .context_lost = if (@TypeOf(context_lost) == @TypeOf(null)) null else struct {
-                fn call(erased: ?*anyopaque) anyerror!void {
-                    return context_lost(@as(Context, @ptrCast(@alignCast(erased.?))));
-                }
-            }.call,
-        };
-    }
-};
-
-/// The map's render pass at a custom layer's place in the style, by the backend
-/// that the session renders with.
-///
-/// See `mln_custom_layer_pass_data` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const CustomLayerPassData = union(enum) {
-    metal: MetalCustomLayerPass,
-    vulkan: VulkanCustomLayerPass,
-    open_gl: OpenGlCustomLayerPass,
-    web_gpu: WebGpuCustomLayerPass,
-    d3d12: D3d12CustomLayerPass,
-    unknown: u32,
-};
-
-/// What a custom layer's prerender callback gets.
-///
-/// See `mln_custom_layer_prerender_parameters` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const CustomLayerPrerenderParameters = struct {
-    encoder: CustomLayerEncoderData = .{ .unknown = 0 },
-    frame: CustomLayerFrame = .{},
-
-    /// Borrows the record's text, which native lends until the callback returns.
-    pub fn fromNative(raw: c.mln_custom_layer_prerender_parameters) status.Error!CustomLayerPrerenderParameters {
-        return .{
-            .encoder = switch (raw.backend) {
-                c.MLN_RENDER_BACKEND_METAL => .{ .metal = MetalCustomLayerEncoder.fromNative(raw.encoder.metal) },
-                c.MLN_RENDER_BACKEND_VULKAN => .{ .vulkan = VulkanCustomLayerEncoder.fromNative(raw.encoder.vulkan) },
-                c.MLN_RENDER_BACKEND_WEB_GPU => .{ .web_gpu = WebGpuCustomLayerEncoder.fromNative(raw.encoder.web_gpu) },
-                c.MLN_RENDER_BACKEND_D3D12 => .{ .d3d12 = D3d12CustomLayerEncoder.fromNative(raw.encoder.d3d12) },
-                c.MLN_RENDER_BACKEND_OPEN_GL => .open_gl,
-                else => |tag| .{ .unknown = @intCast(tag) },
-            },
-            .frame = CustomLayerFrame.fromNative(raw.frame),
-        };
-    }
-};
-
-/// What a custom layer's render callback gets.
-///
-/// See `mln_custom_layer_render_parameters` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const CustomLayerRenderParameters = struct {
-    pass: CustomLayerPassData = .{ .unknown = 0 },
-    frame: CustomLayerFrame = .{},
-    /// The depth that a 2D layer at the layer's place in the style writes, as
-    /// `FrameProjection` describes, between `frame.frame_projection.far_depth`
-    /// and 1.
-    ///
-    /// The map draws the opaque fragments of its 2D layers before the render
-    /// callback runs, those above the custom layer too. A fragment that you
-    /// draw at this depth, tested with less-or-equal, stays under those above
-    /// that wrote depth.
-    layer_depth: f64 = 0,
-
-    /// Borrows the record's text, which native lends until the callback returns.
-    pub fn fromNative(raw: c.mln_custom_layer_render_parameters) status.Error!CustomLayerRenderParameters {
-        return .{
-            .pass = switch (raw.backend) {
-                c.MLN_RENDER_BACKEND_METAL => .{ .metal = MetalCustomLayerPass.fromNative(raw.pass.metal) },
-                c.MLN_RENDER_BACKEND_VULKAN => .{ .vulkan = VulkanCustomLayerPass.fromNative(raw.pass.vulkan) },
-                c.MLN_RENDER_BACKEND_OPEN_GL => .{ .open_gl = OpenGlCustomLayerPass.fromNative(raw.pass.open_gl) },
-                c.MLN_RENDER_BACKEND_WEB_GPU => .{ .web_gpu = try WebGpuCustomLayerPass.fromNative(raw.pass.web_gpu) },
-                c.MLN_RENDER_BACKEND_D3D12 => .{ .d3d12 = D3d12CustomLayerPass.fromNative(raw.pass.d3d12) },
-                else => |tag| .{ .unknown = @intCast(tag) },
-            },
-            .frame = CustomLayerFrame.fromNative(raw.frame),
-            .layer_depth = raw.layer_depth,
-        };
-    }
-};
-
-/// The callbacks and options of a custom vector source.
-///
-/// Zoom levels are whole numbers from 0 to 32.
-///
-/// See `mln_custom_vector_source_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const CustomVectorSourceOptions = struct {
-    context: ?*anyopaque = null,
-    release_context: ?*const fn (?*anyopaque) void = null,
-    fetch_tile: *const fn (context: ?*anyopaque, map: *const Map, source_id: []const u8, tile_id: CanonicalTileId) anyerror!void,
-    cancel_tile: ?*const fn (context: ?*anyopaque, map: *const Map, source_id: []const u8, tile_id: CanonicalTileId) anyerror!void = null,
-    min_zoom: ?f64 = null,
-    max_zoom: ?f64 = null,
-    pub fn toNative(self: CustomVectorSourceOptions, roots: *callbacks.Roots) status.Error!c.mln_custom_vector_source_options {
-        var raw = std.mem.zeroes(c.mln_custom_vector_source_options);
-        raw.fields = 0;
-        raw.size = @sizeOf(c.mln_custom_vector_source_options);
-        marshal.present(&raw.fields, c.MLN_CUSTOM_VECTOR_SOURCE_OPTION_MIN_ZOOM, &raw.min_zoom, self.min_zoom);
-        marshal.present(&raw.fields, c.MLN_CUSTOM_VECTOR_SOURCE_OPTION_MAX_ZOOM, &raw.max_zoom, self.max_zoom);
-        raw.fetch_tile = fetch_tileTrampoline;
-        raw.cancel_tile = if (self.cancel_tile != null) cancel_tileTrampoline else null;
-        const retained = try roots.retain(CustomVectorSourceOptions, self);
-        raw.user_data = retained;
-        raw.release_user_data = callbacks.Registration(CustomVectorSourceOptions).releaseNative;
-        return raw;
-    }
-    fn fetch_tileTrampoline(native_arg_0: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 0), native_arg_1: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 1), native_arg_2: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 2), native_arg_3: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 3)) callconv(.c) marshal.CallbackResult(c.mln_custom_source_fetch_tile_callback) {
-        return struct {
-            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 0), callback_arg_1: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 1), callback_arg_2: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 2), callback_arg_3: marshal.CallbackArg(c.mln_custom_source_fetch_tile_callback, 3)) anyerror!marshal.CallbackResult(c.mln_custom_source_fetch_tile_callback) {
-                const state = callbacks.Registration(CustomVectorSourceOptions).get(callback_arg_0);
-                const host = state.value.fetch_tile;
-                const borrowed_map = Map.borrow(callback_arg_1);
-                try host(state.value.context, &borrowed_map, try marshal.borrowView(callback_arg_2), CanonicalTileId.fromNative(callback_arg_3));
-            }
-        }.invoke(native_arg_0, native_arg_1, native_arg_2, native_arg_3) catch |err| {
-            callbacks.reportError("mln_custom_source_fetch_tile_callback", err);
-            return;
-        };
-    }
-    fn cancel_tileTrampoline(native_arg_0: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 0), native_arg_1: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 1), native_arg_2: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 2), native_arg_3: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 3)) callconv(.c) marshal.CallbackResult(c.mln_custom_source_cancel_tile_callback) {
-        return struct {
-            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 0), callback_arg_1: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 1), callback_arg_2: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 2), callback_arg_3: marshal.CallbackArg(c.mln_custom_source_cancel_tile_callback, 3)) anyerror!marshal.CallbackResult(c.mln_custom_source_cancel_tile_callback) {
-                const state = callbacks.Registration(CustomVectorSourceOptions).get(callback_arg_0);
-                const host = state.value.cancel_tile orelse {
-                    return;
-                };
-                const borrowed_map = Map.borrow(callback_arg_1);
-                try host(state.value.context, &borrowed_map, try marshal.borrowView(callback_arg_2), CanonicalTileId.fromNative(callback_arg_3));
-            }
-        }.invoke(native_arg_0, native_arg_1, native_arg_2, native_arg_3) catch |err| {
-            callbacks.reportError("mln_custom_source_cancel_tile_callback", err);
-            return;
-        };
-    }
-    /// Builds a `CustomVectorSourceOptions` whose callbacks receive `context`, a pointer, as
-    /// its own type. Each callback takes the context and then the arguments
-    /// of its field, and may return any error; pass null to leave an optional one unset.
-    /// Native runs `release`, when it is not null, once it releases the
-    /// registration.
-    pub fn init(context: anytype, comptime fetch_tile: anytype, comptime cancel_tile: anytype, comptime release: ?fn (@TypeOf(context)) void) CustomVectorSourceOptions {
-        const Context = @TypeOf(context);
-        if (@typeInfo(Context) != .pointer) @compileError("a CustomVectorSourceOptions context must be a pointer");
-        return .{
-            .context = @ptrCast(@constCast(context)),
-            .release_context = if (release == null) null else struct {
-                fn call(erased: ?*anyopaque) void {
-                    release.?(@as(Context, @ptrCast(@alignCast(erased.?))));
-                }
-            }.call,
-            .fetch_tile = struct {
-                fn call(erased: ?*anyopaque, argument_0: *const Map, argument_1: []const u8, argument_2: CanonicalTileId) anyerror!void {
-                    return fetch_tile(@as(Context, @ptrCast(@alignCast(erased.?))), argument_0, argument_1, argument_2);
-                }
-            }.call,
-            .cancel_tile = if (@TypeOf(cancel_tile) == @TypeOf(null)) null else struct {
-                fn call(erased: ?*anyopaque, argument_0: *const Map, argument_1: []const u8, argument_2: CanonicalTileId) anyerror!void {
-                    return cancel_tile(@as(Context, @ptrCast(@alignCast(erased.?))), argument_0, argument_1, argument_2);
-                }
-            }.call,
-        };
-    }
-};
-
 /// A D3D12 texture of a borrowed ring.
 ///
 /// See `mln_d3d12_borrowed_texture` in the
@@ -4365,67 +3977,6 @@ pub const D3d12CompositionTarget = struct {
             .logical_size = LogicalSize.fromNative(raw.logical_size),
             .kind = D3d12CompositionKind.fromNative(raw.kind),
             .object = raw.object,
-        };
-    }
-};
-
-/// The frame's D3D12 command list, outside the map's render pass.
-///
-/// Record work such as copies and render passes of your own, with the barriers
-/// that it needs, and leave the resources that you use in the states that you
-/// found them in. Don't close or execute `command_list`. After the callback
-/// returns, the map sets its own descriptor heaps and root signature again.
-///
-/// See `mln_d3d12_custom_layer_encoder` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const D3d12CustomLayerEncoder = struct {
-    /// The `ID3D12Device` that the session renders on, to make objects with.
-    device: ?*anyopaque = null,
-    /// The frame's `ID3D12GraphicsCommandList`, outside a render pass.
-    command_list: ?*anyopaque = null,
-    pub fn fromNative(raw: c.mln_d3d12_custom_layer_encoder) D3d12CustomLayerEncoder {
-        return .{
-            .device = raw.device,
-            .command_list = raw.command_list,
-        };
-    }
-};
-
-/// The map's D3D12 render pass, at a custom layer's place in the style.
-///
-/// Set your own pipeline state, root signature, descriptor heaps, vertex and
-/// index buffers, primitive topology, viewport, scissor rectangle, and stencil
-/// reference, with pipeline states for `color_format` and
-/// `depth_stencil_format`, and draw. After the callback returns, the map sets
-/// again what its own draws need. Record nothing that a render pass can't hold,
-/// such as barriers, copies, or other render targets, and don't end the pass.
-///
-/// See `mln_d3d12_custom_layer_pass` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const D3d12CustomLayerPass = struct {
-    /// The `ID3D12Device` that the session renders on, to make objects with.
-    device: ?*anyopaque = null,
-    /// The frame's `ID3D12GraphicsCommandList`, in the render pass that
-    /// `BeginRenderPass` began.
-    command_list: ?*anyopaque = null,
-    /// The `D3D12_CPU_DESCRIPTOR_HANDLE` of the pass's render target view.
-    render_target_view: u64 = 0,
-    /// The `DXGI_FORMAT` of the pass's color attachment.
-    color_format: u32 = 0,
-    /// The `D3D12_CPU_DESCRIPTOR_HANDLE` of the pass's depth-stencil view, or 0
-    /// when it has none.
-    depth_stencil_view: u64 = 0,
-    /// The `DXGI_FORMAT` of the pass's depth-stencil attachment, or
-    /// `DXGI_FORMAT_UNKNOWN` when it has none.
-    depth_stencil_format: u32 = 0,
-    pub fn fromNative(raw: c.mln_d3d12_custom_layer_pass) D3d12CustomLayerPass {
-        return .{
-            .device = raw.device,
-            .command_list = raw.command_list,
-            .render_target_view = raw.render_target_view,
-            .color_format = raw.color_format,
-            .depth_stencil_view = raw.depth_stencil_view,
-            .depth_stencil_format = raw.depth_stencil_format,
         };
     }
 };
@@ -5427,9 +4978,43 @@ pub const GestureDragAction = enum(u32) {
     rotate = 2,
     /// Draws a box that the map zooms to when the pointer lifts.
     box_zoom = 3,
+    /// Holds the drag when the pointer crosses its slop and reports
+    /// `GestureEvent.drag_pending` until the host sends
+    /// `GestureInput.drag_decision` (which may also arrive before the pointer
+    /// crosses its slop). `GesturePointerFlag.allow_tap_drag` still takes
+    /// precedence over `drag_action`. Assign each deferred press a fresh
+    /// pointer `id` while an earlier press's decision may still arrive.
+    @"defer" = 4,
     _,
     pub const fromNative = marshal.EnumMethods(@This()).fromNative;
     pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
+/// The host's decision for a pointer pressed with `GestureDragAction.@"defer"`.
+///
+/// `drag_action` must not be `GestureDragAction.@"defer"`. Decisions match by
+/// pointer `id`, so do not reuse an `id` across deferred presses while an
+/// earlier decision may still arrive. When it resolves a pending drag to pan or
+/// rotate, the map catches up from where the pointer went down and keeps the
+/// pointer's recent velocity for momentum.
+///
+/// See `mln_gesture_drag_decision` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureDragDecision = struct {
+    id: u32 = 0,
+    drag_action: GestureDragAction = .pan,
+    pub fn toNative(self: GestureDragDecision) c.mln_gesture_drag_decision {
+        var raw = std.mem.zeroes(c.mln_gesture_drag_decision);
+        raw.id = self.id;
+        raw.drag_action = self.drag_action.toNative();
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_drag_decision) GestureDragDecision {
+        return .{
+            .id = raw.id,
+            .drag_action = GestureDragAction.fromNative(raw.drag_action),
+        };
+    }
 };
 
 /// How single-pointer drags move the camera.
@@ -5465,6 +5050,26 @@ pub const GestureDragOptions = struct {
     }
 };
 
+/// A deferred drag that crossed its slop, waiting for
+/// `GestureInput.drag_decision`.
+///
+/// See `mln_gesture_drag_pending` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureDragPending = struct {
+    id: u32 = 0,
+    /// Where the pointer went down.
+    origin: ScreenPoint = .{},
+    /// Where the pointer was when it crossed its slop.
+    position: ScreenPoint = .{},
+    pub fn fromNative(raw: c.mln_gesture_drag_pending) GestureDragPending {
+        return .{
+            .id = raw.id,
+            .origin = ScreenPoint.fromNative(raw.origin),
+            .position = ScreenPoint.fromNative(raw.position),
+        };
+    }
+};
+
 /// What a gesture means beyond moving the camera. Double taps and two-finger
 /// taps also zoom, as the options say.
 ///
@@ -5477,6 +5082,7 @@ pub const GestureEvent = union(enum) {
     notch: GestureNotchEvent,
     long_press: GestureTap,
     single_tap: GestureTap,
+    drag_pending: GestureDragPending,
     unknown: u32,
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_event) status.Error!GestureEvent {
@@ -5488,6 +5094,7 @@ pub const GestureEvent = union(enum) {
             c.MLN_GESTURE_EVENT_NOTCH => .{ .notch = GestureNotchEvent.fromNative(raw.data.notch) },
             c.MLN_GESTURE_EVENT_LONG_PRESS => .{ .long_press = GestureTap.fromNative(raw.data.long_press) },
             c.MLN_GESTURE_EVENT_SINGLE_TAP => .{ .single_tap = GestureTap.fromNative(raw.data.single_tap) },
+            c.MLN_GESTURE_EVENT_DRAG_PENDING => .{ .drag_pending = GestureDragPending.fromNative(raw.data.drag_pending) },
             else => |tag| .{ .unknown = @intCast(tag) },
         };
     }
@@ -5549,6 +5156,7 @@ pub const GestureInput = union(enum) {
     modes: GestureMode,
     delta: GestureDelta,
     delta_end: GestureDeltaEnd,
+    drag_decision: GestureDragDecision,
     delta_cancel,
 
     pub fn toNative(self: GestureInput) status.Error!c.mln_gesture_input {
@@ -5583,6 +5191,10 @@ pub const GestureInput = union(enum) {
                 raw.type = c.MLN_GESTURE_INPUT_DELTA_END;
                 raw.data.delta_end = item.toNative();
             },
+            .drag_decision => |item| {
+                raw.type = c.MLN_GESTURE_INPUT_DRAG_DECISION;
+                raw.data.drag_decision = item.toNative();
+            },
             .delta_cancel => raw.type = c.MLN_GESTURE_INPUT_DELTA_CANCEL,
         }
         return raw;
@@ -5598,6 +5210,7 @@ pub const GestureInput = union(enum) {
             c.MLN_GESTURE_INPUT_MODES => .{ .modes = GestureMode.fromNative(raw.data.modes) },
             c.MLN_GESTURE_INPUT_DELTA => .{ .delta = GestureDelta.fromNative(raw.data.delta) },
             c.MLN_GESTURE_INPUT_DELTA_END => .{ .delta_end = GestureDeltaEnd.fromNative(raw.data.delta_end) },
+            c.MLN_GESTURE_INPUT_DRAG_DECISION => .{ .drag_decision = GestureDragDecision.fromNative(raw.data.drag_decision) },
             c.MLN_GESTURE_INPUT_DELTA_CANCEL => .delta_cancel,
             else => return error.NativeError,
         };
@@ -5660,9 +5273,10 @@ pub const GestureMetrics = struct {
 };
 
 /// What held keys select for `GestureDragAction.pan` drags and double taps
-/// (`GestureInput.modes`). A drag reads the modes when it crosses slop and
-/// keeps them until it ends, and a double tap when it lifts; rotating wins over
-/// a box zoom.
+/// (`GestureInput.modes`). A drag reads the modes when it crosses slop (or when
+/// `GestureInput.drag_decision` resolves a pending drag to
+/// `GestureDragAction.pan`) and keeps them until it ends, and a double tap when
+/// it lifts; rotating wins over a box zoom.
 ///
 /// See `mln_gesture_mode` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -6793,9 +6407,6 @@ pub const MapOptions = struct {
     /// `RenderSession.resize()` while a render session is attached.
     initial_extent: LogicalExtent,
     map_mode: MapMode = .continuous,
-    /// Whether the map decodes MapLibre Tiles (MLT) that use FastPFOR integer
-    /// encoding. Without it, such tiles fail to load.
-    fast_pfor_enabled: bool = false,
     /// The events that the map reports. Without it, the map reports them all.
     event_mask: ?RuntimeEventFlag = null,
     /// Whether the map keeps tiles in memory after they leave the view, so they
@@ -6835,7 +6446,6 @@ pub const MapOptions = struct {
         raw.size = @sizeOf(c.mln_map_options);
         raw.initial_extent = self.initial_extent.toNative();
         raw.map_mode = self.map_mode.toNative();
-        raw.fast_pfor_enabled = self.fast_pfor_enabled;
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_EVENT_MASK, &raw.event_mask, self.event_mask);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_TILE_CACHE_ENABLED, &raw.tile_cache_enabled, self.tile_cache_enabled);
         raw.fallback_font_faces = marshal.view(self.fallback_font_faces);
@@ -6850,7 +6460,6 @@ pub const MapOptions = struct {
         return .{
             .initial_extent = LogicalExtent.fromNative(raw.initial_extent),
             .map_mode = MapMode.fromNative(raw.map_mode),
-            .fast_pfor_enabled = raw.fast_pfor_enabled,
             .event_mask = if (raw.fields & c.MLN_MAP_OPTION_EVENT_MASK != 0) RuntimeEventFlag.fromNative(raw.event_mask) else null,
             .tile_cache_enabled = if (raw.fields & c.MLN_MAP_OPTION_TILE_CACHE_ENABLED != 0) raw.tile_cache_enabled else null,
             .fallback_font_faces = try marshal.copyView(allocator, raw.fallback_font_faces),
@@ -7207,59 +6816,6 @@ pub const MetalBorrowedTexturesTarget = struct {
                 for (try marshal.nativeSlice(c.mln_metal_borrowed_texture, raw.depth_textures, raw.depth_texture_count), 0..) |item, index| copied[index] = MetalBorrowedTexture.fromNative(item);
                 break :blk copied;
             },
-        };
-    }
-};
-
-/// The frame's Metal command buffer, outside the map's render pass.
-///
-/// End each encoder that you make on `command_buffer` before the callback
-/// returns, and don't commit the buffer.
-///
-/// See `mln_metal_custom_layer_encoder` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const MetalCustomLayerEncoder = struct {
-    /// The frame's `MTLCommandBuffer`, with no encoder open.
-    command_buffer: ?*anyopaque = null,
-    pub fn fromNative(raw: c.mln_metal_custom_layer_encoder) MetalCustomLayerEncoder {
-        return .{
-            .command_buffer = raw.command_buffer,
-        };
-    }
-};
-
-/// The map's Metal render pass, at a custom layer's place in the style.
-///
-/// Set your own pipeline state, depth-stencil state, buffers, textures, and
-/// samplers on `encoder`, and any other state that your draws need. After the
-/// callback returns, the map sets the state that its own draws need again.
-/// Don't end `encoder`.
-///
-/// See `mln_metal_custom_layer_pass` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const MetalCustomLayerPass = struct {
-    /// The pass's `MTLRenderCommandEncoder`.
-    encoder: ?*anyopaque = null,
-    /// The `MTLCommandBuffer` that `encoder` encodes into. Don't commit it.
-    command_buffer: ?*anyopaque = null,
-    /// The `MTLPixelFormat` of the pass's color attachment.
-    color_format: u64 = 0,
-    /// The `MTLPixelFormat` of the pass's depth attachment, or
-    /// `MTLPixelFormatInvalid` when it has none.
-    depth_format: u64 = 0,
-    /// The `MTLPixelFormat` of the pass's stencil attachment, or
-    /// `MTLPixelFormatInvalid` when it has none.
-    stencil_format: u64 = 0,
-    /// The sample count of the pass's attachments.
-    sample_count: u32 = 0,
-    pub fn fromNative(raw: c.mln_metal_custom_layer_pass) MetalCustomLayerPass {
-        return .{
-            .encoder = raw.encoder,
-            .command_buffer = raw.command_buffer,
-            .color_format = raw.color_format,
-            .depth_format = raw.depth_format,
-            .stencil_format = raw.stencil_format,
-            .sample_count = raw.sample_count,
         };
     }
 };
@@ -7977,32 +7533,6 @@ pub const OpenGlContextProviderFlag = struct {
     pub const toNative = methods.toNative;
 };
 
-/// The map's OpenGL framebuffer, at a custom layer's place in the style.
-///
-/// The session's context is current, with `framebuffer` bound and the viewport
-/// covering it. You can change the program, the vertex array, the buffers bound
-/// to each target, the framebuffer, the viewport, the active texture unit and
-/// the textures bound to each unit, the uniform buffer bindings, and the
-/// scissor, depth, stencil, blend, color mask, cull face, and line width state.
-/// After the callback returns, the map sets again what its own draws need of
-/// these. The vertex array bound when the callback starts is 0, so bind your
-/// own before you set vertex attributes. Leave any other state as you found it,
-/// such as the sampler objects bound to texture units, the pixel pack and
-/// unpack buffers and parameters, polygon offset, and rasterizer discard. Don't
-/// clear or invalidate the framebuffer's attachments.
-///
-/// See `mln_open_gl_custom_layer_pass` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const OpenGlCustomLayerPass = struct {
-    /// The framebuffer that the map draws into, or 0 for the default one.
-    framebuffer: u32 = 0,
-    pub fn fromNative(raw: c.mln_open_gl_custom_layer_pass) OpenGlCustomLayerPass {
-        return .{
-            .framebuffer = raw.framebuffer,
-        };
-    }
-};
-
 /// Your OpenGL surface to present to, with the context that
 /// `GpuDevice.wrapOpenGl()` wrapped.
 ///
@@ -8060,6 +7590,458 @@ pub const OpenGlTextureFrame = struct {
             .target = raw.target,
             .depth_texture = raw.depth_texture,
             .depth_internal_format = raw.depth_internal_format,
+        };
+    }
+};
+
+/// Default GeoJSON tiling options for a `PluginSourceKindOptions.geometry`
+/// plugin source.
+///
+/// See `mln_plugin_geometry_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginGeometrySourceOptions = struct {
+    /// Default GeoJSON tile buffer width in pixels (default 128). `buffer` \*
+    /// 8192 / `tile_size` must be at most 65535.
+    buffer: ?u32 = null,
+    /// Default GeoJSON simplification tolerance in pixels (default 0.375).
+    tolerance: ?f64 = null,
+    /// Default whether to cut GeoJSON geometry at the outer edge of a tile's
+    /// margin (default false).
+    clip: ?bool = null,
+    /// Default whether to wrap GeoJSON geometry across the antimeridian
+    /// (default false).
+    wrap: ?bool = null,
+    pub fn toNative(self: PluginGeometrySourceOptions) c.mln_plugin_geometry_source_options {
+        var raw = std.mem.zeroes(c.mln_plugin_geometry_source_options);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_BUFFER, &raw.buffer, self.buffer);
+        marshal.present(&raw.fields, c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_TOLERANCE, &raw.tolerance, self.tolerance);
+        marshal.present(&raw.fields, c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_CLIP, &raw.clip, self.clip);
+        marshal.present(&raw.fields, c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP, &raw.wrap, self.wrap);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_plugin_geometry_source_options) PluginGeometrySourceOptions {
+        return .{
+            .buffer = if (raw.fields & c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_BUFFER != 0) raw.buffer else null,
+            .tolerance = if (raw.fields & c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_TOLERANCE != 0) raw.tolerance else null,
+            .clip = if (raw.fields & c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_CLIP != 0) raw.clip else null,
+            .wrap = if (raw.fields & c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP != 0) raw.wrap else null,
+        };
+    }
+};
+
+/// Default elevation options for a `PluginSourceKindOptions.raster_dem` plugin
+/// source.
+///
+/// See `mln_plugin_raster_dem_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginRasterDemSourceOptions = struct {
+    /// Default elevation pixel encoding (default
+    /// `StyleRasterDemEncoding.mapbox`).
+    encoding: ?StyleRasterDemEncoding = null,
+    pub fn toNative(self: PluginRasterDemSourceOptions) c.mln_plugin_raster_dem_source_options {
+        var raw = std.mem.zeroes(c.mln_plugin_raster_dem_source_options);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_PLUGIN_RASTER_DEM_SOURCE_OPTION_ENCODING, &raw.encoding, self.encoding);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_plugin_raster_dem_source_options) PluginRasterDemSourceOptions {
+        return .{
+            .encoding = if (raw.fields & c.MLN_PLUGIN_RASTER_DEM_SOURCE_OPTION_ENCODING != 0) StyleRasterDemEncoding.fromNative(raw.encoding) else null,
+        };
+    }
+};
+
+/// Callback registration for a plugin source type, passed to
+/// `RegistryBuilder.registerSourceType()`.
+///
+/// See `mln_plugin_source_handler` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginSourceHandler = struct {
+    context: ?*anyopaque = null,
+    release_context: ?*const fn (?*anyopaque) void = null,
+    fetch_tile: *const fn (context: ?*anyopaque, info: PluginTileFetchInfo, request: TileRequest) anyerror!void,
+    cancel_tile: ?*const fn (context: ?*anyopaque, info: PluginTileCancelInfo) anyerror!void = null,
+    pub fn toNative(self: PluginSourceHandler, roots: *callbacks.Roots) status.Error!c.mln_plugin_source_handler {
+        var raw = std.mem.zeroes(c.mln_plugin_source_handler);
+        raw.size = @sizeOf(c.mln_plugin_source_handler);
+        raw.fetch_tile = fetch_tileTrampoline;
+        raw.cancel_tile = if (self.cancel_tile != null) cancel_tileTrampoline else null;
+        const retained = try roots.retain(PluginSourceHandler, self);
+        raw.user_data = retained;
+        raw.release_user_data = callbacks.Registration(PluginSourceHandler).releaseNative;
+        return raw;
+    }
+    fn fetch_tileTrampoline(native_arg_0: marshal.CallbackArg(c.mln_plugin_source_fetch_tile_callback, 0), native_arg_1: marshal.CallbackArg(c.mln_plugin_source_fetch_tile_callback, 1), native_arg_2: marshal.CallbackArg(c.mln_plugin_source_fetch_tile_callback, 2)) callconv(.c) marshal.CallbackResult(c.mln_plugin_source_fetch_tile_callback) {
+        return struct {
+            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_plugin_source_fetch_tile_callback, 0), callback_arg_1: marshal.CallbackArg(c.mln_plugin_source_fetch_tile_callback, 1), callback_arg_2: marshal.CallbackArg(c.mln_plugin_source_fetch_tile_callback, 2)) anyerror!marshal.CallbackResult(c.mln_plugin_source_fetch_tile_callback) {
+                const state = callbacks.Registration(PluginSourceHandler).get(callback_arg_0);
+                const host = state.value.fetch_tile;
+                var ownership_transferred = false;
+                var owned_request = TileRequest.adopt(callback_arg_2);
+                defer if (!ownership_transferred) {
+                    owned_request.release();
+                };
+                try host(state.value.context, try PluginTileFetchInfo.fromNative((callback_arg_1 orelse return error.NativeError).*), owned_request);
+                ownership_transferred = true;
+            }
+        }.invoke(native_arg_0, native_arg_1, native_arg_2) catch |err| {
+            callbacks.reportError("mln_plugin_source_fetch_tile_callback", err);
+            return;
+        };
+    }
+    fn cancel_tileTrampoline(native_arg_0: marshal.CallbackArg(c.mln_plugin_source_cancel_tile_callback, 0), native_arg_1: marshal.CallbackArg(c.mln_plugin_source_cancel_tile_callback, 1)) callconv(.c) marshal.CallbackResult(c.mln_plugin_source_cancel_tile_callback) {
+        return struct {
+            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_plugin_source_cancel_tile_callback, 0), callback_arg_1: marshal.CallbackArg(c.mln_plugin_source_cancel_tile_callback, 1)) anyerror!marshal.CallbackResult(c.mln_plugin_source_cancel_tile_callback) {
+                const state = callbacks.Registration(PluginSourceHandler).get(callback_arg_0);
+                const host = state.value.cancel_tile orelse {
+                    return;
+                };
+                try host(state.value.context, try PluginTileCancelInfo.fromNative((callback_arg_1 orelse return error.NativeError).*));
+            }
+        }.invoke(native_arg_0, native_arg_1) catch |err| {
+            callbacks.reportError("mln_plugin_source_cancel_tile_callback", err);
+            return;
+        };
+    }
+    /// Builds a `PluginSourceHandler` whose callbacks receive `context`, a pointer, as
+    /// its own type. Each callback takes the context and then the arguments
+    /// of its field, and may return any error; pass null to leave an optional one unset.
+    /// Native runs `release`, when it is not null, once it releases the
+    /// registration.
+    pub fn init(context: anytype, comptime fetch_tile: anytype, comptime cancel_tile: anytype, comptime release: ?fn (@TypeOf(context)) void) PluginSourceHandler {
+        const Context = @TypeOf(context);
+        if (@typeInfo(Context) != .pointer) @compileError("a PluginSourceHandler context must be a pointer");
+        return .{
+            .context = @ptrCast(@constCast(context)),
+            .release_context = if (release == null) null else struct {
+                fn call(erased: ?*anyopaque) void {
+                    release.?(@as(Context, @ptrCast(@alignCast(erased.?))));
+                }
+            }.call,
+            .fetch_tile = struct {
+                fn call(erased: ?*anyopaque, argument_0: PluginTileFetchInfo, argument_1: TileRequest) anyerror!void {
+                    return fetch_tile(@as(Context, @ptrCast(@alignCast(erased.?))), argument_0, argument_1);
+                }
+            }.call,
+            .cancel_tile = if (@TypeOf(cancel_tile) == @TypeOf(null)) null else struct {
+                fn call(erased: ?*anyopaque, argument_0: PluginTileCancelInfo) anyerror!void {
+                    return cancel_tile(@as(Context, @ptrCast(@alignCast(erased.?))), argument_0);
+                }
+            }.call,
+        };
+    }
+};
+
+/// Kind-specific defaults for a plugin source type, tagged by `kind`.
+///
+/// See `mln_plugin_source_kind_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginSourceKindOptions = union(enum) {
+    geometry: PluginGeometrySourceOptions,
+    raster_dem: PluginRasterDemSourceOptions,
+    raster,
+};
+
+/// Configuration and defaults for a plugin source type registered with
+/// `RegistryBuilder.registerSourceType()`.
+///
+/// When style JSON creates a source of this type, standard members (`minzoom`,
+/// `maxzoom`, `tileSize`, `scheme`, `bounds`, `attribution`, and kind-specific
+/// members such as `encoding`, `buffer`, `tolerance`, `clip`, and `wrap`)
+/// override these defaults for that source instance, and the raw JSON object is
+/// preserved and passed to `fetch_tile` and `cancel_tile`.
+///
+/// See `mln_plugin_source_type_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginSourceTypeOptions = struct {
+    /// Style JSON `"type"` name for this source type. Must not be empty.
+    name: []const u8,
+    /// Kind-specific default options, tagged by `kind`.
+    kind_options: PluginSourceKindOptions,
+    /// Default minimum zoom level (whole number in \[0, 32\]; default 0).
+    min_zoom: ?f64 = null,
+    /// Default maximum zoom level (whole number in \[0, 32\]; default 22).
+    max_zoom: ?f64 = null,
+    /// Default width of a tile in pixels, a power of two in \[1, 8192\]
+    /// (default 512).
+    tile_size: ?u32 = null,
+    /// Default tile row scheme (default `PluginTileScheme.xyz`).
+    scheme: ?PluginTileScheme = null,
+    /// Default geographic bounds covering this source's tiles.
+    bounds: ?LatLngBounds = null,
+    /// Default attribution text.
+    attribution: ?[]const u8 = null,
+    /// Whether the source also fetches optional (prefetch/fallback) tiles.
+    /// Defaults to false (only required tiles are fetched).
+    fetches_optional: ?bool = null,
+    pub fn toNative(self: PluginSourceTypeOptions) status.Error!c.mln_plugin_source_type_options {
+        var raw = std.mem.zeroes(c.mln_plugin_source_type_options);
+        raw.fields = 0;
+        raw.size = @sizeOf(c.mln_plugin_source_type_options);
+        raw.name = marshal.view(self.name);
+        switch (self.kind_options) {
+            .geometry => |item| {
+                raw.kind = c.MLN_PLUGIN_SOURCE_KIND_GEOMETRY;
+                raw.kind_options.geometry = item.toNative();
+            },
+            .raster_dem => |item| {
+                raw.kind = c.MLN_PLUGIN_SOURCE_KIND_RASTER_DEM;
+                raw.kind_options.raster_dem = item.toNative();
+            },
+            .raster => raw.kind = c.MLN_PLUGIN_SOURCE_KIND_RASTER,
+        }
+        marshal.present(&raw.fields, c.MLN_PLUGIN_SOURCE_TYPE_OPTION_MIN_ZOOM, &raw.min_zoom, self.min_zoom);
+        marshal.present(&raw.fields, c.MLN_PLUGIN_SOURCE_TYPE_OPTION_MAX_ZOOM, &raw.max_zoom, self.max_zoom);
+        marshal.present(&raw.fields, c.MLN_PLUGIN_SOURCE_TYPE_OPTION_TILE_SIZE, &raw.tile_size, self.tile_size);
+        marshal.present(&raw.fields, c.MLN_PLUGIN_SOURCE_TYPE_OPTION_SCHEME, &raw.scheme, self.scheme);
+        marshal.present(&raw.fields, c.MLN_PLUGIN_SOURCE_TYPE_OPTION_BOUNDS, &raw.bounds, self.bounds);
+        if (self.attribution) |item| {
+            raw.fields |= c.MLN_PLUGIN_SOURCE_TYPE_OPTION_ATTRIBUTION;
+            raw.attribution = marshal.view(item);
+        }
+        marshal.present(&raw.fields, c.MLN_PLUGIN_SOURCE_TYPE_OPTION_FETCHES_OPTIONAL, &raw.fetches_optional, self.fetches_optional);
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_plugin_source_type_options) status.Error!PluginSourceTypeOptions {
+        return .{
+            .name = try marshal.copyView(allocator, raw.name),
+            .kind_options = switch (raw.kind) {
+                c.MLN_PLUGIN_SOURCE_KIND_GEOMETRY => .{ .geometry = PluginGeometrySourceOptions.fromNative(raw.kind_options.geometry) },
+                c.MLN_PLUGIN_SOURCE_KIND_RASTER_DEM => .{ .raster_dem = PluginRasterDemSourceOptions.fromNative(raw.kind_options.raster_dem) },
+                c.MLN_PLUGIN_SOURCE_KIND_RASTER => .raster,
+                else => return error.NativeError,
+            },
+            .min_zoom = if (raw.fields & c.MLN_PLUGIN_SOURCE_TYPE_OPTION_MIN_ZOOM != 0) raw.min_zoom else null,
+            .max_zoom = if (raw.fields & c.MLN_PLUGIN_SOURCE_TYPE_OPTION_MAX_ZOOM != 0) raw.max_zoom else null,
+            .tile_size = if (raw.fields & c.MLN_PLUGIN_SOURCE_TYPE_OPTION_TILE_SIZE != 0) raw.tile_size else null,
+            .scheme = if (raw.fields & c.MLN_PLUGIN_SOURCE_TYPE_OPTION_SCHEME != 0) PluginTileScheme.fromNative(raw.scheme) else null,
+            .bounds = if (raw.fields & c.MLN_PLUGIN_SOURCE_TYPE_OPTION_BOUNDS != 0) LatLngBounds.fromNative(raw.bounds) else null,
+            .attribution = if (raw.fields & c.MLN_PLUGIN_SOURCE_TYPE_OPTION_ATTRIBUTION != 0) try marshal.copyView(allocator, raw.attribution) else null,
+            .fetches_optional = if (raw.fields & c.MLN_PLUGIN_SOURCE_TYPE_OPTION_FETCHES_OPTIONAL != 0) raw.fetches_optional else null,
+        };
+    }
+};
+
+/// Binary tile payload with optional cache timestamps.
+///
+/// See `mln_plugin_tile_bytes` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginTileBytes = struct {
+    bytes: []const u8 = &.{},
+    times: PluginTileTimes = .{},
+    pub fn toNative(self: PluginTileBytes) status.Error!c.mln_plugin_tile_bytes {
+        var raw = std.mem.zeroes(c.mln_plugin_tile_bytes);
+        raw.bytes = marshal.view(self.bytes);
+        raw.times = self.times.toNative();
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_plugin_tile_bytes) status.Error!PluginTileBytes {
+        return .{
+            .bytes = try marshal.copyView(allocator, raw.bytes),
+            .times = PluginTileTimes.fromNative(raw.times),
+        };
+    }
+};
+
+/// Details of a tile fetch cancelled by the map.
+///
+/// See `mln_plugin_tile_cancel_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginTileCancelInfo = struct {
+    /// The source's ID in the map's style.
+    source_id: []const u8 = &.{},
+    /// Raw JSON of the source object from the style.
+    options_json: []const u8 = &.{},
+    /// Tile coordinates (z, x, y), using the source's `scheme`.
+    tile_id: CanonicalTileId = .{},
+
+    /// Borrows the record's text, which native lends until the callback returns.
+    pub fn fromNative(raw: c.mln_plugin_tile_cancel_info) status.Error!PluginTileCancelInfo {
+        return .{
+            .source_id = try marshal.borrowView(raw.source_id),
+            .options_json = try marshal.borrowView(raw.options_json),
+            .tile_id = CanonicalTileId.fromNative(raw.tile_id),
+        };
+    }
+};
+
+/// Tile failure payload.
+///
+/// See `mln_plugin_tile_error` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginTileError = struct {
+    message: []const u8 = &.{},
+    /// When true, marks the tile eligible for retry (e.g. before a still
+    /// frame).
+    retrying: bool = false,
+    pub fn toNative(self: PluginTileError) status.Error!c.mln_plugin_tile_error {
+        var raw = std.mem.zeroes(c.mln_plugin_tile_error);
+        raw.message = marshal.view(self.message);
+        raw.retrying = self.retrying;
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_plugin_tile_error) status.Error!PluginTileError {
+        return .{
+            .message = try marshal.copyView(allocator, raw.message),
+            .retrying = raw.retrying,
+        };
+    }
+};
+
+/// Details of a tile fetch requested from a plugin source.
+///
+/// See `mln_plugin_tile_fetch_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginTileFetchInfo = struct {
+    /// The source's ID in the map's style.
+    source_id: []const u8 = &.{},
+    /// Raw JSON of the source object from the style.
+    options_json: []const u8 = &.{},
+    /// Tile coordinates (z, x, y), using the source's `scheme`.
+    tile_id: CanonicalTileId = .{},
+    /// How urgently the map needs the tile.
+    necessity: PluginTileNecessity = .required,
+
+    /// Borrows the record's text, which native lends until the callback returns.
+    pub fn fromNative(raw: c.mln_plugin_tile_fetch_info) status.Error!PluginTileFetchInfo {
+        return .{
+            .source_id = try marshal.borrowView(raw.source_id),
+            .options_json = try marshal.borrowView(raw.options_json),
+            .tile_id = CanonicalTileId.fromNative(raw.tile_id),
+            .necessity = PluginTileNecessity.fromNative(raw.necessity),
+        };
+    }
+};
+
+/// UTF-8 GeoJSON payload with optional cache timestamps.
+///
+/// See `mln_plugin_tile_json` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginTileJson = struct {
+    json: []const u8 = &.{},
+    times: PluginTileTimes = .{},
+    pub fn toNative(self: PluginTileJson) status.Error!c.mln_plugin_tile_json {
+        var raw = std.mem.zeroes(c.mln_plugin_tile_json);
+        raw.json = marshal.view(self.json);
+        raw.times = self.times.toNative();
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_plugin_tile_json) status.Error!PluginTileJson {
+        return .{
+            .json = try marshal.copyView(allocator, raw.json),
+            .times = PluginTileTimes.fromNative(raw.times),
+        };
+    }
+};
+
+/// How urgently the map needs a tile.
+///
+/// See `mln_plugin_tile_necessity` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginTileNecessity = enum(u32) {
+    required = 0,
+    optional = 1,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
+/// Answer to a plugin source tile request, passed to `TileRequest.deliver()`.
+///
+/// See `mln_plugin_tile_response` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginTileResponse = union(enum) {
+    geojson: PluginTileJson,
+    mvt: PluginTileBytes,
+    mlt: PluginTileBytes,
+    encoded_image: PluginTileBytes,
+    empty: PluginTileTimes,
+    @"error": PluginTileError,
+    missing,
+
+    pub fn toNative(self: PluginTileResponse) status.Error!c.mln_plugin_tile_response {
+        var raw = std.mem.zeroes(c.mln_plugin_tile_response);
+        raw.size = @sizeOf(c.mln_plugin_tile_response);
+        switch (self) {
+            .geojson => |item| {
+                raw.kind = c.MLN_PLUGIN_TILE_RESPONSE_GEOJSON;
+                raw.data.geojson = try item.toNative();
+            },
+            .mvt => |item| {
+                raw.kind = c.MLN_PLUGIN_TILE_RESPONSE_MVT;
+                raw.data.mvt = try item.toNative();
+            },
+            .mlt => |item| {
+                raw.kind = c.MLN_PLUGIN_TILE_RESPONSE_MLT;
+                raw.data.mlt = try item.toNative();
+            },
+            .encoded_image => |item| {
+                raw.kind = c.MLN_PLUGIN_TILE_RESPONSE_ENCODED_IMAGE;
+                raw.data.encoded_image = try item.toNative();
+            },
+            .empty => |item| {
+                raw.kind = c.MLN_PLUGIN_TILE_RESPONSE_EMPTY;
+                raw.data.empty = item.toNative();
+            },
+            .@"error" => |item| {
+                raw.kind = c.MLN_PLUGIN_TILE_RESPONSE_ERROR;
+                raw.data.@"error" = try item.toNative();
+            },
+            .missing => raw.kind = c.MLN_PLUGIN_TILE_RESPONSE_MISSING,
+        }
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_plugin_tile_response) status.Error!PluginTileResponse {
+        return switch (raw.kind) {
+            c.MLN_PLUGIN_TILE_RESPONSE_GEOJSON => .{ .geojson = try PluginTileJson.fromNative(allocator, raw.data.geojson) },
+            c.MLN_PLUGIN_TILE_RESPONSE_MVT => .{ .mvt = try PluginTileBytes.fromNative(allocator, raw.data.mvt) },
+            c.MLN_PLUGIN_TILE_RESPONSE_MLT => .{ .mlt = try PluginTileBytes.fromNative(allocator, raw.data.mlt) },
+            c.MLN_PLUGIN_TILE_RESPONSE_ENCODED_IMAGE => .{ .encoded_image = try PluginTileBytes.fromNative(allocator, raw.data.encoded_image) },
+            c.MLN_PLUGIN_TILE_RESPONSE_EMPTY => .{ .empty = PluginTileTimes.fromNative(raw.data.empty) },
+            c.MLN_PLUGIN_TILE_RESPONSE_ERROR => .{ .@"error" = try PluginTileError.fromNative(allocator, raw.data.@"error") },
+            c.MLN_PLUGIN_TILE_RESPONSE_MISSING => .missing,
+            else => return error.NativeError,
+        };
+    }
+};
+
+/// Whether a plugin source counts tile rows from the north (XYZ) or the south
+/// (TMS).
+///
+/// See `mln_plugin_tile_scheme` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginTileScheme = enum(u32) {
+    xyz = 0,
+    tms = 1,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
+/// Cache timestamps for a delivered plugin source tile.
+///
+/// See `mln_plugin_tile_times` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+pub const PluginTileTimes = struct {
+    modified_unix_ms: ?i64 = null,
+    expires_unix_ms: ?i64 = null,
+    pub fn toNative(self: PluginTileTimes) c.mln_plugin_tile_times {
+        var raw = std.mem.zeroes(c.mln_plugin_tile_times);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_PLUGIN_TILE_TIMES_MODIFIED, &raw.modified_unix_ms, self.modified_unix_ms);
+        marshal.present(&raw.fields, c.MLN_PLUGIN_TILE_TIMES_EXPIRES, &raw.expires_unix_ms, self.expires_unix_ms);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_plugin_tile_times) PluginTileTimes {
+        return .{
+            .modified_unix_ms = if (raw.fields & c.MLN_PLUGIN_TILE_TIMES_MODIFIED != 0) raw.modified_unix_ms else null,
+            .expires_unix_ms = if (raw.fields & c.MLN_PLUGIN_TILE_TIMES_EXPIRES != 0) raw.expires_unix_ms else null,
         };
     }
 };
@@ -9931,19 +9913,18 @@ pub const RuntimeOptions = struct {
     /// offline regions. Its directory must be writable. Empty keeps the cache
     /// in memory.
     cache_path: []const u8 = &.{},
+    /// An optional registry of layer types, source types, and expression
+    /// functions. Pass `null` to use the library's default registry (the
+    /// MapLibre Style Spec built-ins plus bundled layer plugins such as
+    /// `org.maplibre.location-puck`).
+    registry: ?Registry = null,
     pub fn toNative(self: RuntimeOptions) status.Error!c.mln_runtime_options {
         var raw = std.mem.zeroes(c.mln_runtime_options);
         raw.size = @sizeOf(c.mln_runtime_options);
         raw.asset_path = marshal.view(self.asset_path);
         raw.cache_path = marshal.view(self.cache_path);
+        raw.registry = if (self.registry) |handle| handle.raw else 0;
         return raw;
-    }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_runtime_options) status.Error!RuntimeOptions {
-        return .{
-            .asset_path = try marshal.copyView(allocator, raw.asset_path),
-            .cache_path = try marshal.copyView(allocator, raw.cache_path),
-        };
     }
 };
 
@@ -10109,6 +10090,64 @@ pub const Status = enum(i32) {
     pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
+/// Camera state supplied when evaluating a standalone style expression.
+///
+/// See `mln_style_expression_camera` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
+pub const StyleExpressionCamera = struct {
+    zoom: f64 = 0,
+    /// Bearing in degrees clockwise from north.
+    bearing: f64 = 0,
+    /// Pitch in degrees from nadir.
+    pitch: f64 = 0,
+    /// Roll in degrees.
+    roll: f64 = 0,
+    /// Vertical field of view in degrees.
+    field_of_view: f64 = 0,
+    /// Camera center in WGS84 degrees.
+    center: LatLng = .{},
+    /// Center altitude in meters above sea level.
+    center_altitude: f64 = 0,
+    /// Viewport width in logical pixels.
+    viewport_width: f64 = 0,
+    /// Viewport height in logical pixels.
+    viewport_height: f64 = 0,
+    /// Ground resolution at the camera center in meters per logical pixel.
+    meters_per_pixel: f64 = 0,
+    /// True when evaluating in globe projection.
+    is_globe: bool = false,
+    pub fn toNative(self: StyleExpressionCamera) c.mln_style_expression_camera {
+        var raw = std.mem.zeroes(c.mln_style_expression_camera);
+        raw.zoom = self.zoom;
+        raw.bearing = self.bearing;
+        raw.pitch = self.pitch;
+        raw.roll = self.roll;
+        raw.field_of_view = self.field_of_view;
+        raw.center = self.center.toNative();
+        raw.center_altitude = self.center_altitude;
+        raw.viewport_width = self.viewport_width;
+        raw.viewport_height = self.viewport_height;
+        raw.meters_per_pixel = self.meters_per_pixel;
+        raw.is_globe = self.is_globe;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_style_expression_camera) StyleExpressionCamera {
+        return .{
+            .zoom = raw.zoom,
+            .bearing = raw.bearing,
+            .pitch = raw.pitch,
+            .roll = raw.roll,
+            .field_of_view = raw.field_of_view,
+            .center = LatLng.fromNative(raw.center),
+            .center_altitude = raw.center_altitude,
+            .viewport_width = raw.viewport_width,
+            .viewport_height = raw.viewport_height,
+            .meters_per_pixel = raw.meters_per_pixel,
+            .is_globe = raw.is_globe,
+        };
+    }
+};
+
 /// What a style expression's result depends on.
 ///
 /// See `mln_style_expression_info` in the
@@ -10147,6 +10186,8 @@ pub const StyleExpressionInputs = struct {
     canonical_tile_id: ?CanonicalTileId = null,
     /// The IDs of the images that `image` treats as available.
     available_images: []const []const u8 = &.{},
+    /// Camera state read by custom `CAMERA` expression functions.
+    camera: ?StyleExpressionCamera = null,
     pub fn toNative(self: StyleExpressionInputs, allocator: std.mem.Allocator) status.Error!c.mln_style_expression_inputs {
         var raw = std.mem.zeroes(c.mln_style_expression_inputs);
         raw.fields = 0;
@@ -10163,6 +10204,7 @@ pub const StyleExpressionInputs = struct {
             break :blk items.ptr;
         };
         raw.available_image_count = std.math.cast(@TypeOf(raw.available_image_count), self.available_images.len) orelse return error.InvalidArgument;
+        marshal.present(&raw.fields, c.MLN_STYLE_EXPRESSION_INPUT_CAMERA, &raw.camera, self.camera);
         return raw;
     }
 
@@ -10179,6 +10221,7 @@ pub const StyleExpressionInputs = struct {
                 for (try marshal.nativeSlice(c.mln_buffer_view, raw.available_images, raw.available_image_count), 0..) |item, index| copied[index] = try marshal.copyView(allocator, item);
                 break :blk copied;
             },
+            .camera = if (raw.fields & c.MLN_STYLE_EXPRESSION_INPUT_CAMERA != 0) StyleExpressionCamera.fromNative(raw.camera) else null,
         };
     }
 };
@@ -10190,17 +10233,16 @@ pub const StyleExpressionInputs = struct {
 pub const StyleExpressionOptions = struct {
     /// The type that the result must have.
     expected_type: ?StyleExpressionType = null,
+    /// The registry whose expression functions are available while parsing, or
+    /// `null` to use the MapLibre Style Spec built-in functions.
+    registry: ?Registry = null,
     pub fn toNative(self: StyleExpressionOptions) c.mln_style_expression_options {
         var raw = std.mem.zeroes(c.mln_style_expression_options);
         raw.fields = 0;
         raw.size = @sizeOf(c.mln_style_expression_options);
         marshal.present(&raw.fields, c.MLN_STYLE_EXPRESSION_OPTION_EXPECTED_TYPE, &raw.expected_type, self.expected_type);
+        marshal.present(&raw.fields, c.MLN_STYLE_EXPRESSION_OPTION_REGISTRY, &raw.registry, self.registry);
         return raw;
-    }
-    pub fn fromNative(raw: c.mln_style_expression_options) StyleExpressionOptions {
-        return .{
-            .expected_type = if (raw.fields & c.MLN_STYLE_EXPRESSION_OPTION_EXPECTED_TYPE != 0) StyleExpressionType.fromNative(raw.expected_type) else null,
-        };
     }
 };
 
@@ -10513,8 +10555,6 @@ pub const StyleSourceType = enum(u32) {
     geo_json = 4,
     image = 5,
     video = 6,
-    custom_geometry = 7,
-    custom_vector = 8,
     _,
     pub const fromNative = marshal.EnumMethods(@This()).fromNative;
     pub const toNative = marshal.EnumMethods(@This()).toNative;
@@ -10962,74 +11002,6 @@ pub const VulkanContextDescriptor = struct {
             .graphics_queue_family_index = raw.graphics_queue_family_index,
             .get_instance_proc_addr = raw.get_instance_proc_addr,
             .get_device_proc_addr = raw.get_device_proc_addr,
-        };
-    }
-};
-
-/// The frame's Vulkan command buffer, outside the map's render pass.
-///
-/// Record work such as copies, compute dispatches, and render passes of your
-/// own, with the barriers that it needs. The map's render pass loads its
-/// attachments after a barrier of its own, but it doesn't wait for writes to
-/// your images: give those the barriers that your later reads need. Don't end
-/// or submit `command_buffer`.
-///
-/// See `mln_vulkan_custom_layer_encoder` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const VulkanCustomLayerEncoder = struct {
-    /// The device that the session renders on. Make the objects that your
-    /// commands use on `context.device`. Don't submit to
-    /// `context.graphics_queue` from a callback.
-    context: VulkanContextDescriptor,
-    /// The frame's `VkCommandBuffer`, recording outside a render pass.
-    command_buffer: ?*anyopaque = null,
-    pub fn fromNative(raw: c.mln_vulkan_custom_layer_encoder) VulkanCustomLayerEncoder {
-        return .{
-            .context = VulkanContextDescriptor.fromNative(raw.context),
-            .command_buffer = raw.command_buffer,
-        };
-    }
-};
-
-/// The map's Vulkan render pass, at a custom layer's place in the style.
-///
-/// Record draws into `command_buffer`, with pipelines that you make for
-/// `render_pass`, `subpass`, and `sample_count`. Bind your own pipeline,
-/// descriptor sets, vertex and index buffers, and push constants, and set the
-/// dynamic state that your pipelines have, such as the viewport and scissor.
-/// After the callback returns, the map binds and sets again what its own draws
-/// need. Your pipeline layouts can differ from the map's. Record nothing that a
-/// render pass can't hold, and don't end the render pass.
-///
-/// See `mln_vulkan_custom_layer_pass` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const VulkanCustomLayerPass = struct {
-    /// The device that the session renders on. Make the objects that your
-    /// commands use on `context.device`. Don't submit to
-    /// `context.graphics_queue` from a callback.
-    context: VulkanContextDescriptor,
-    /// The frame's `VkCommandBuffer`, recording inside `render_pass`.
-    command_buffer: ?*anyopaque = null,
-    /// The `VkRenderPass` that `command_buffer` records in.
-    render_pass: u64 = 0,
-    /// The index of the subpass that `command_buffer` records in.
-    subpass: u32 = 0,
-    /// The `VkSampleCountFlagBits` of the render pass's attachments.
-    sample_count: u32 = 0,
-    /// The `VkFormat` of the render pass's color attachment.
-    color_format: u32 = 0,
-    /// The `VkFormat` of the render pass's depth-stencil attachment, or
-    /// `VK_FORMAT_UNDEFINED` when it has none.
-    depth_stencil_format: u32 = 0,
-    pub fn fromNative(raw: c.mln_vulkan_custom_layer_pass) VulkanCustomLayerPass {
-        return .{
-            .context = VulkanContextDescriptor.fromNative(raw.context),
-            .command_buffer = raw.command_buffer,
-            .render_pass = raw.render_pass,
-            .subpass = raw.subpass,
-            .sample_count = raw.sample_count,
-            .color_format = raw.color_format,
-            .depth_stencil_format = raw.depth_stencil_format,
         };
     }
 };
@@ -11496,59 +11468,6 @@ pub const WebGpuBorrowedTexturesTarget = struct {
     }
 };
 
-/// The frame's WebGPU command encoder, outside the map's render pass.
-///
-/// End each pass that you begin on `encoder` before the callback returns, and
-/// don't finish the encoder.
-///
-/// See `mln_web_gpu_custom_layer_encoder` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const WebGpuCustomLayerEncoder = struct {
-    /// The `GPUDevice` that the session renders on.
-    device: u32 = 0,
-    /// The frame's `GPUCommandEncoder`, with no pass open.
-    encoder: u32 = 0,
-    pub fn fromNative(raw: c.mln_web_gpu_custom_layer_encoder) WebGpuCustomLayerEncoder {
-        return .{
-            .device = raw.device,
-            .encoder = raw.encoder,
-        };
-    }
-};
-
-/// The map's WebGPU render pass, at a custom layer's place in the style.
-///
-/// Set your own pipeline, bind groups, vertex and index buffers, viewport,
-/// scissor rectangle, and stencil reference on `encoder`. After the callback
-/// returns, the map sets again what its own draws need. Don't end `encoder`.
-///
-/// See `mln_web_gpu_custom_layer_pass` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-pub const WebGpuCustomLayerPass = struct {
-    /// The `GPUDevice` that the session renders on.
-    device: u32 = 0,
-    /// The pass's `GPURenderPassEncoder`.
-    encoder: u32 = 0,
-    /// The `GPUTextureFormat` of the pass's color attachment.
-    color_format: []const u8 = &.{},
-    /// The `GPUTextureFormat` of the pass's depth-stencil attachment, or empty
-    /// when it has none.
-    depth_stencil_format: []const u8 = &.{},
-    /// The sample count of the pass's attachments.
-    sample_count: u32 = 0,
-
-    /// Borrows the record's text, which native lends until the callback returns.
-    pub fn fromNative(raw: c.mln_web_gpu_custom_layer_pass) status.Error!WebGpuCustomLayerPass {
-        return .{
-            .device = raw.device,
-            .encoder = raw.encoder,
-            .color_format = try marshal.borrowView(raw.color_format),
-            .depth_stencil_format = try marshal.borrowView(raw.depth_stencil_format),
-            .sample_count = raw.sample_count,
-        };
-    }
-};
-
 /// Your WGL context, which each session's context shares objects with.
 ///
 /// See `mln_wgl_context_descriptor` in the
@@ -11801,21 +11720,6 @@ pub fn supportedRenderBackendMask() RenderBackendFlag {
 
 pub const MapDiscarding = struct {
     receiver: Map,
-    pub fn addCustomGeometrySource(self: MapDiscarding, source_id: []const u8, options: CustomGeometrySourceOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        const map = self.receiver;
-        return call.discard("mln_map_add_custom_geometry_source", .handle, map, null, diagnostic, .{ source_id, options });
-    }
-
-    pub fn addCustomLayer(self: MapDiscarding, layer_id: []const u8, before_layer_id: ?[]const u8, host: CustomLayerHost, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        const map = self.receiver;
-        return call.discard("mln_map_add_custom_layer", .handle, map, null, diagnostic, .{ layer_id, before_layer_id, host });
-    }
-
-    pub fn addCustomVectorSource(self: MapDiscarding, source_id: []const u8, options: CustomVectorSourceOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        const map = self.receiver;
-        return call.discard("mln_map_add_custom_vector_source", .handle, map, null, diagnostic, .{ source_id, options });
-    }
-
     pub fn addGeoJsonSource(self: MapDiscarding, source_id: []const u8, options: ?GeoJsonSourceOptions, attribution: ?[]const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_add_geo_json_source", .handle, map, null, diagnostic, .{ source_id, options, attribution });
@@ -11856,6 +11760,11 @@ pub const MapDiscarding = struct {
         return call.discard("mln_map_cancel_camera_transitions_with_id", .handle, map, null, diagnostic, .{transition_id});
     }
 
+    pub fn clearSourceTiles(self: MapDiscarding, source_id: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        const map = self.receiver;
+        return call.discard("mln_map_clear_source_tiles", .handle, map, null, diagnostic, .{source_id});
+    }
+
     pub fn dumpDebugLogs(self: MapDiscarding, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_dump_debug_logs", .handle, map, null, diagnostic, .{});
@@ -11881,24 +11790,19 @@ pub const MapDiscarding = struct {
         return call.discard("mln_map_fit_camera_to_lat_lngs", .handle, map, allocator, diagnostic, .{ coordinates, coordinates.len, update });
     }
 
-    pub fn invalidateCustomGeometrySourceRegion(self: MapDiscarding, source_id: []const u8, bounds: LatLngBounds, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+    pub fn invalidateExpressionFunctions(self: MapDiscarding, allocator: std.mem.Allocator, function_names: []const []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
-        return call.discard("mln_map_invalidate_custom_geometry_source_region", .handle, map, null, diagnostic, .{ source_id, bounds });
+        return call.discard("mln_map_invalidate_expression_functions", .handle, map, allocator, diagnostic, .{ function_names, function_names.len });
     }
 
-    pub fn invalidateCustomGeometrySourceTile(self: MapDiscarding, source_id: []const u8, tile_id: CanonicalTileId, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+    pub fn invalidateSourceRegion(self: MapDiscarding, source_id: []const u8, bounds: LatLngBounds, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
-        return call.discard("mln_map_invalidate_custom_geometry_source_tile", .handle, map, null, diagnostic, .{ source_id, tile_id });
+        return call.discard("mln_map_invalidate_source_region", .handle, map, null, diagnostic, .{ source_id, bounds });
     }
 
-    pub fn invalidateCustomVectorSourceRegion(self: MapDiscarding, source_id: []const u8, bounds: LatLngBounds, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+    pub fn invalidateSourceTile(self: MapDiscarding, source_id: []const u8, tile_id: CanonicalTileId, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
-        return call.discard("mln_map_invalidate_custom_vector_source_region", .handle, map, null, diagnostic, .{ source_id, bounds });
-    }
-
-    pub fn invalidateCustomVectorSourceTile(self: MapDiscarding, source_id: []const u8, tile_id: CanonicalTileId, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        const map = self.receiver;
-        return call.discard("mln_map_invalidate_custom_vector_source_tile", .handle, map, null, diagnostic, .{ source_id, tile_id });
+        return call.discard("mln_map_invalidate_source_tile", .handle, map, null, diagnostic, .{ source_id, tile_id });
     }
 
     pub fn moveStyleLayer(self: MapDiscarding, layer_id: []const u8, before_layer_id: ?[]const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
@@ -11939,26 +11843,6 @@ pub const MapDiscarding = struct {
     pub fn setBounds(self: MapDiscarding, options: BoundOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_set_bounds", .handle, map, null, diagnostic, .{options});
-    }
-
-    pub fn setCustomGeometrySourceTileData(self: MapDiscarding, source_id: []const u8, tile_id: CanonicalTileId, data: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        const map = self.receiver;
-        return call.discard("mln_map_set_custom_geometry_source_tile_data", .handle, map, null, diagnostic, .{ source_id, tile_id, data });
-    }
-
-    pub fn setCustomGeometrySourceTileError(self: MapDiscarding, source_id: []const u8, tile_id: CanonicalTileId, message: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        const map = self.receiver;
-        return call.discard("mln_map_set_custom_geometry_source_tile_error", .handle, map, null, diagnostic, .{ source_id, tile_id, message });
-    }
-
-    pub fn setCustomVectorSourceTileData(self: MapDiscarding, source_id: []const u8, tile_id: CanonicalTileId, encoding: StyleVectorTileEncoding, data: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        const map = self.receiver;
-        return call.discard("mln_map_set_custom_vector_source_tile_data", .handle, map, null, diagnostic, .{ source_id, tile_id, encoding, data });
-    }
-
-    pub fn setCustomVectorSourceTileError(self: MapDiscarding, source_id: []const u8, tile_id: CanonicalTileId, message: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        const map = self.receiver;
-        return call.discard("mln_map_set_custom_vector_source_tile_error", .handle, map, null, diagnostic, .{ source_id, tile_id, message });
     }
 
     pub fn setEventMask(self: MapDiscarding, mask: RuntimeEventFlag, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {

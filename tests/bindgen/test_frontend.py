@@ -367,6 +367,41 @@ mln_status mln_resize(mln_map map, double scale, mln_diagnostic *out_diagnostic)
                 "mln_status mln_resize(mln_diagnostic *out_diagnostic, mln_map map);\n"
             )
 
+    def test_native_only_declarations_leave_the_model(self):
+        source = """
+typedef enum BIND("native_only=true") plugin_kind : unsigned {
+  PLUGIN_DRAW = 1,
+} plugin_kind;
+typedef struct plugin_desc { plugin_kind kind; } plugin_desc
+  BIND("native_only=true");
+BIND("native_only=true")
+mln_status mln_plugin_register(const plugin_desc *desc, mln_diagnostic *out_diagnostic);
+mln_status mln_resize(double scale, mln_diagnostic *out_diagnostic);
+"""
+        api = parse(source)
+        validate(api)
+        self.assertEqual([function.name for function in api.functions], ["mln_resize"])
+        self.assertNotIn("plugin_desc", api.records_by_name)
+        self.assertNotIn("plugin_kind", api.enums_by_name)
+        self.assertEqual(
+            set(api.native_only),
+            {"mln_plugin_register", "plugin_desc", "plugin_kind", "PLUGIN_DRAW"},
+        )
+        with self.assertRaisesRegex(
+            ModelError, "plugin_desc: a declaration without native_only reaches it"
+        ):
+            parse(
+                source
+                + "mln_status mln_describe(const plugin_desc *desc, mln_diagnostic *out_diagnostic);\n"
+            )
+        with self.assertRaisesRegex(ModelError, "native_only takes only true"):
+            parse(
+                source.replace(
+                    'BIND("native_only=true")\nmln_status',
+                    'BIND("native_only=false")\nmln_status',
+                )
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

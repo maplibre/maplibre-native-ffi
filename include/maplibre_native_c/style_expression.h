@@ -55,6 +55,7 @@ typedef enum MLN_BINDING(
   "kind=bitmask"
 ) mln_style_expression_option_field : uint32_t {
   MLN_STYLE_EXPRESSION_OPTION_EXPECTED_TYPE = 1U << 0U,
+  MLN_STYLE_EXPRESSION_OPTION_REGISTRY = 1U << 1U,
 } mln_style_expression_option_field;
 
 /** A set of mln_style_expression_option_field bits. */
@@ -67,7 +68,38 @@ typedef struct mln_style_expression_options {
   /** The type that the result must have. */
   mln_style_expression_type expected_type
     MLN_BINDING("mask=fields;bit=MLN_STYLE_EXPRESSION_OPTION_EXPECTED_TYPE");
+  /**
+   * The registry whose expression functions are available while parsing, or
+   * MLN_HANDLE_NULL to use the MapLibre Style Spec built-in functions.
+   */
+  mln_registry registry
+    MLN_BINDING("mask=fields;bit=MLN_STYLE_EXPRESSION_OPTION_REGISTRY");
 } mln_style_expression_options;
+
+/** Camera state supplied when evaluating a standalone style expression. */
+typedef struct mln_style_expression_camera {
+  double zoom;
+  /** Bearing in degrees clockwise from north. */
+  double bearing;
+  /** Pitch in degrees from nadir. */
+  double pitch;
+  /** Roll in degrees. */
+  double roll;
+  /** Vertical field of view in degrees. */
+  double field_of_view;
+  /** Camera center in WGS84 degrees. */
+  mln_lat_lng center;
+  /** Center altitude in meters above sea level. */
+  double center_altitude;
+  /** Viewport width in logical pixels. */
+  double viewport_width;
+  /** Viewport height in logical pixels. */
+  double viewport_height;
+  /** Ground resolution at the camera center in meters per logical pixel. */
+  double meters_per_pixel;
+  /** True when evaluating in globe projection. */
+  bool is_globe;
+} mln_style_expression_camera;
 
 /** The fields that mln_style_expression_inputs sets. */
 typedef enum MLN_BINDING(
@@ -76,6 +108,7 @@ typedef enum MLN_BINDING(
   MLN_STYLE_EXPRESSION_INPUT_ZOOM = 1U << 0U,
   MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER = 1U << 1U,
   MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID = 1U << 3U,
+  MLN_STYLE_EXPRESSION_INPUT_CAMERA = 1U << 4U,
 } mln_style_expression_input_field;
 
 /** A set of mln_style_expression_input_field bits. */
@@ -110,6 +143,9 @@ typedef struct mln_style_expression_inputs {
   const mln_buffer_view* available_images
     MLN_BINDING("length=available_image_count");
   size_t available_image_count;
+  /** Camera state read by custom `CAMERA` expression functions. */
+  mln_style_expression_camera camera
+    MLN_BINDING("mask=fields;bit=MLN_STYLE_EXPRESSION_INPUT_CAMERA");
 } mln_style_expression_inputs;
 
 /** What a style expression's result depends on. */

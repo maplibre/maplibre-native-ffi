@@ -31,4 +31,15 @@ public enum GestureDragAction : uint
     /// Draws a box that the map zooms to when the pointer lifts.
     /// </summary>
     BoxZoom = 3,
+
+    /// <summary>
+    /// Holds the drag when the pointer crosses its slop and reports
+    /// <c>GestureEvent.DragPending</c> until the host sends
+    /// <c>GestureInput.DragDecision</c> (which may also arrive before the
+    /// pointer crosses its slop). <c>GesturePointerFlag.AllowTapDrag</c> still
+    /// takes precedence over <c>drag_action</c>. Assign each deferred press a
+    /// fresh pointer <c>id</c> while an earlier press's decision may still
+    /// arrive.
+    /// </summary>
+    Defer = 4,
 }

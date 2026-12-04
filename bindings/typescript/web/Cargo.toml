@@ -28,9 +28,9 @@ test = []
 
 [dependencies]
 js-sys = "0.3.107"
-mln-rs-c = { path = "../../../third_party/mln-rs/crates/mln_c", default-features = false }
+mln-rs-c = { path = "../../../third_party/mln-rs/ffi/c", default-features = false }
 # The browser glue, `mln_runtime::web`: its tile workers.
-mln-rs-runtime = { path = "../../../third_party/mln-rs/crates/mln_runtime", default-features = false }
+mln-rs-runtime = { path = "../../../third_party/mln-rs/ffi/runtime", default-features = false }
 # The version that mln-rs locks, which .config/mise.web.toml's wasm-bindgen
 # matches.
 wasm-bindgen = "=0.2.130"

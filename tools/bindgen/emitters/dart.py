@@ -164,6 +164,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         field=field,
         flag=flag,
         define=constant_name,
+        null="null",
         extra={
             f"{COMPLETION_RESULT}.{name}": f"CommandCompletion.{camel(name)}"
             for name in ("generation", "render_update_generation")
@@ -235,7 +236,12 @@ def _lower(api: Api | BoundApi):
                 _, discarded = lower_function(plan, local_values, discard=True)
                 methods[owner + "Discarding"].append(discarded)
             generated.append(plan.name)
-            if owner != "Globals" and plan.registrations and not plan.owned_outputs:
+            if (
+                owner != "Globals"
+                and plan.registrations
+                and not plan.owned_outputs
+                and not plan.registrations_outlive_receiver
+            ):
                 root_owners.add(owner)
         except Unsupported as error:
             unsupported[plan.name] = f"{plan.function.location}: {error}"

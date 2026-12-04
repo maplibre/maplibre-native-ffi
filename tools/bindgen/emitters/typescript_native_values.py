@@ -74,7 +74,12 @@ class NativeValues:
     def read(
         self, value: ValuePlan, js: str, target: str, path: str, fail: str
     ) -> list[str]:
-        if value.kind in {"scalar", "enum", "handle", "native_pointer"}:
+        if value.kind == "handle":
+            # A record holds the handle object, as the caller passes it.
+            return [
+                f"{{ uint64_t number = 0; if (!mln_ts_read_handle(call, {js}, &number, {path})) {fail}; {target} = ({value.native})number; }}"
+            ]
+        if value.kind in {"scalar", "enum", "native_pointer"}:
             scalar = self.values.carrier(value)
             if value.kind == "native_pointer":
                 return [

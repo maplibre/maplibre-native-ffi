@@ -49,7 +49,7 @@ private constructor(
    */
   public fun handle(input: GestureInput, timeMs: Double): GestureResult =
     nativeRead(this, binding) {
-      val out = sized(w(200, 200, 156), w(8, 8, 4))
+      val out = sized(w(264, 264, 220), w(8, 8, 4))
       check(
         C.mln_gesture_recognizer_handle(handle, writeGestureInput(input), timeMs, out, diagnostic),
       )
@@ -91,7 +91,7 @@ private constructor(
    */
   public fun tick(timeMs: Double): GestureResult =
     nativeRead(this, binding) {
-      val out = sized(w(200, 200, 156), w(8, 8, 4))
+      val out = sized(w(264, 264, 220), w(8, 8, 4))
       check(C.mln_gesture_recognizer_tick(handle, timeMs, out, diagnostic))
       readGestureResult(out)
     }

@@ -298,53 +298,6 @@ internal actual object C {
       word(outDiagnostic),
     )
 
-  actual fun mln_map_add_custom_geometry_source(
-    map: Long,
-    sourceId: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_add_custom_geometry_source(
-      bigInt(map),
-      word(sourceId),
-      word(options),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_map_add_custom_layer(
-    map: Long,
-    layerId: Long,
-    beforeLayerId: Long,
-    host: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_add_custom_layer(
-      bigInt(map),
-      word(layerId),
-      word(beforeLayerId),
-      word(host),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_map_add_custom_vector_source(
-    map: Long,
-    sourceId: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_add_custom_vector_source(
-      bigInt(map),
-      word(sourceId),
-      word(options),
-      word(completion),
-      word(outDiagnostic),
-    )
-
   actual fun mln_map_add_geo_json_source(
     map: Long,
     sourceId: Long,
@@ -509,6 +462,19 @@ internal actual object C {
     mln_kw_mln_map_cancel_camera_transitions_with_id(
       bigInt(map),
       bigInt(transitionId),
+      word(completion),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_clear_source_tiles(
+    map: Long,
+    sourceId: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_clear_source_tiles(
+      bigInt(map),
+      word(sourceId),
       word(completion),
       word(outDiagnostic),
     )
@@ -697,14 +663,29 @@ internal actual object C {
   actual fun mln_map_get_style_url(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_get_style_url(bigInt(map), word(completion), word(outDiagnostic))
 
-  actual fun mln_map_invalidate_custom_geometry_source_region(
+  actual fun mln_map_invalidate_expression_functions(
+    map: Long,
+    functionNames: Long,
+    functionCount: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_invalidate_expression_functions(
+      bigInt(map),
+      word(functionNames),
+      word(functionCount),
+      word(completion),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_invalidate_source_region(
     map: Long,
     sourceId: Long,
     bounds: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int =
-    mln_kw_mln_map_invalidate_custom_geometry_source_region(
+    mln_kw_mln_map_invalidate_source_region(
       bigInt(map),
       word(sourceId),
       word(bounds),
@@ -712,44 +693,14 @@ internal actual object C {
       word(outDiagnostic),
     )
 
-  actual fun mln_map_invalidate_custom_geometry_source_tile(
+  actual fun mln_map_invalidate_source_tile(
     map: Long,
     sourceId: Long,
     tileId: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int =
-    mln_kw_mln_map_invalidate_custom_geometry_source_tile(
-      bigInt(map),
-      word(sourceId),
-      word(tileId),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_map_invalidate_custom_vector_source_region(
-    map: Long,
-    sourceId: Long,
-    bounds: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_invalidate_custom_vector_source_region(
-      bigInt(map),
-      word(sourceId),
-      word(bounds),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_map_invalidate_custom_vector_source_tile(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_invalidate_custom_vector_source_tile(
+    mln_kw_mln_map_invalidate_source_tile(
       bigInt(map),
       word(sourceId),
       word(tileId),
@@ -1016,76 +967,6 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int =
     mln_kw_mln_map_set_bounds(bigInt(map), word(options), word(completion), word(outDiagnostic))
-
-  actual fun mln_map_set_custom_geometry_source_tile_data(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    data: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_set_custom_geometry_source_tile_data(
-      bigInt(map),
-      word(sourceId),
-      word(tileId),
-      word(data),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_map_set_custom_geometry_source_tile_error(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    message: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_set_custom_geometry_source_tile_error(
-      bigInt(map),
-      word(sourceId),
-      word(tileId),
-      word(message),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_map_set_custom_vector_source_tile_data(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    encoding: Int,
-    data: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_set_custom_vector_source_tile_data(
-      bigInt(map),
-      word(sourceId),
-      word(tileId),
-      encoding,
-      word(data),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_map_set_custom_vector_source_tile_error(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    message: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_set_custom_vector_source_tile_error(
-      bigInt(map),
-      word(sourceId),
-      word(tileId),
-      word(message),
-      word(completion),
-      word(outDiagnostic),
-    )
 
   actual fun mln_map_set_event_mask(
     map: Long,
@@ -1385,6 +1266,40 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int =
     mln_kw_mln_projected_meters_for_lat_lng(word(coordinate), word(outMeters), word(outDiagnostic))
+
+  actual fun mln_registry_builder_build(
+    builder: Long,
+    outRegistry: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_registry_builder_build(bigInt(builder), word(outRegistry), word(outDiagnostic))
+
+  actual fun mln_registry_builder_create(outBuilder: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_registry_builder_create(word(outBuilder), word(outDiagnostic))
+
+  actual fun mln_registry_builder_register_builtins(builder: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_registry_builder_register_builtins(bigInt(builder), word(outDiagnostic))
+
+  actual fun mln_registry_builder_register_source_type(
+    builder: Long,
+    options: Long,
+    handler: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_registry_builder_register_source_type(
+      bigInt(builder),
+      word(options),
+      word(handler),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_registry_builder_release(builder: Long) {
+    mln_kw_mln_registry_builder_release(bigInt(builder))
+  }
+
+  actual fun mln_registry_release(registry: Long) {
+    mln_kw_mln_registry_release(bigInt(registry))
+  }
 
   actual fun mln_render_frame_batch_release(batch: Long) {
     mln_kw_mln_render_frame_batch_release(bigInt(batch))
@@ -2009,6 +1924,13 @@ internal actual object C {
 
   actual fun mln_supported_render_backend_mask(): Int = mln_kw_mln_supported_render_backend_mask()
 
+  actual fun mln_tile_request_deliver(request: Long, response: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_tile_request_deliver(bigInt(request), word(response), word(outDiagnostic))
+
+  actual fun mln_tile_request_release(request: Long) {
+    mln_kw_mln_tile_request_release(bigInt(request))
+  }
+
   actual fun mln_web_alloc(size: Long, align: Long): Long =
     unsignedWord(mln_kw_mln_web_alloc(word(size), word(align)))
 
@@ -2212,40 +2134,6 @@ private fun mln_kw_mln_logical_extent_physical_size(p0: Int, p1: Int, p2: Int, p
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_logical_extent_physical_size(p0, p1, p2, p3)",
   )
 
-private fun mln_kw_mln_map_add_custom_geometry_source(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_add_custom_geometry_source(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_map_add_custom_layer(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-  p5: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_add_custom_layer(p0, p1, p2, p3, p4, p5)",
-  )
-
-private fun mln_kw_mln_map_add_custom_vector_source(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_add_custom_vector_source(p0, p1, p2, p3, p4)",
-  )
-
 private fun mln_kw_mln_map_add_geo_json_source(
   p0: JsBigInt,
   p1: Int,
@@ -2363,6 +2251,11 @@ private fun mln_kw_mln_map_cancel_camera_transitions_with_id(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_cancel_camera_transitions_with_id(p0, p1, p2, p3)",
   )
 
+private fun mln_kw_mln_map_clear_source_tiles(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_clear_source_tiles(p0, p1, p2, p3)",
+  )
+
 private fun mln_kw_mln_map_dispose(p0: JsBigInt, p1: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_dispose(p0, p1)")
 
@@ -2469,7 +2362,7 @@ private fun mln_kw_mln_map_get_style_transition_options(p0: JsBigInt, p1: Int, p
 private fun mln_kw_mln_map_get_style_url(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_style_url(p0, p1, p2)")
 
-private fun mln_kw_mln_map_invalidate_custom_geometry_source_region(
+private fun mln_kw_mln_map_invalidate_expression_functions(
   p0: JsBigInt,
   p1: Int,
   p2: Int,
@@ -2477,10 +2370,10 @@ private fun mln_kw_mln_map_invalidate_custom_geometry_source_region(
   p4: Int,
 ): Int =
   js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_invalidate_custom_geometry_source_region(p0, p1, p2, p3, p4)",
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_invalidate_expression_functions(p0, p1, p2, p3, p4)",
   )
 
-private fun mln_kw_mln_map_invalidate_custom_geometry_source_tile(
+private fun mln_kw_mln_map_invalidate_source_region(
   p0: JsBigInt,
   p1: Int,
   p2: Int,
@@ -2488,10 +2381,10 @@ private fun mln_kw_mln_map_invalidate_custom_geometry_source_tile(
   p4: Int,
 ): Int =
   js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_invalidate_custom_geometry_source_tile(p0, p1, p2, p3, p4)",
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_invalidate_source_region(p0, p1, p2, p3, p4)",
   )
 
-private fun mln_kw_mln_map_invalidate_custom_vector_source_region(
+private fun mln_kw_mln_map_invalidate_source_tile(
   p0: JsBigInt,
   p1: Int,
   p2: Int,
@@ -2499,18 +2392,7 @@ private fun mln_kw_mln_map_invalidate_custom_vector_source_region(
   p4: Int,
 ): Int =
   js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_invalidate_custom_vector_source_region(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_map_invalidate_custom_vector_source_tile(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_invalidate_custom_vector_source_tile(p0, p1, p2, p3, p4)",
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_invalidate_source_tile(p0, p1, p2, p3, p4)",
   )
 
 private fun mln_kw_mln_map_lat_lng_bounds_for_camera(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
@@ -2668,55 +2550,6 @@ private fun mln_kw_mln_map_resize(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int 
 
 private fun mln_kw_mln_map_set_bounds(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_bounds(p0, p1, p2, p3)")
-
-private fun mln_kw_mln_map_set_custom_geometry_source_tile_data(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-  p5: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_custom_geometry_source_tile_data(p0, p1, p2, p3, p4, p5)",
-  )
-
-private fun mln_kw_mln_map_set_custom_geometry_source_tile_error(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-  p5: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_custom_geometry_source_tile_error(p0, p1, p2, p3, p4, p5)",
-  )
-
-private fun mln_kw_mln_map_set_custom_vector_source_tile_data(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-  p5: Int,
-  p6: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_custom_vector_source_tile_data(p0, p1, p2, p3, p4, p5, p6)",
-  )
-
-private fun mln_kw_mln_map_set_custom_vector_source_tile_error(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-  p5: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_custom_vector_source_tile_error(p0, p1, p2, p3, p4, p5)",
-  )
 
 private fun mln_kw_mln_map_set_event_mask(p0: JsBigInt, p1: JsBigInt, p2: Int, p3: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_event_mask(p0, p1, p2, p3)")
@@ -2908,6 +2741,33 @@ private fun mln_kw_mln_projected_meters_for_lat_lng(p0: Int, p1: Int, p2: Int): 
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_projected_meters_for_lat_lng(p0, p1, p2)",
   )
+
+private fun mln_kw_mln_registry_builder_build(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_registry_builder_build(p0, p1, p2)")
+
+private fun mln_kw_mln_registry_builder_create(p0: Int, p1: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_registry_builder_create(p0, p1)")
+
+private fun mln_kw_mln_registry_builder_register_builtins(p0: JsBigInt, p1: Int): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_registry_builder_register_builtins(p0, p1)",
+  )
+
+private fun mln_kw_mln_registry_builder_register_source_type(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_registry_builder_register_source_type(p0, p1, p2, p3)",
+  )
+
+private fun mln_kw_mln_registry_builder_release(p0: JsBigInt): Unit =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_registry_builder_release(p0)")
+
+private fun mln_kw_mln_registry_release(p0: JsBigInt): Unit =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_registry_release(p0)")
 
 private fun mln_kw_mln_render_frame_batch_release(p0: JsBigInt): Unit =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_frame_batch_release(p0)")
@@ -3320,6 +3180,12 @@ private fun mln_kw_mln_style_expression_release(p0: JsBigInt): Unit =
 
 private fun mln_kw_mln_supported_render_backend_mask(): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_supported_render_backend_mask()")
+
+private fun mln_kw_mln_tile_request_deliver(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_tile_request_deliver(p0, p1, p2)")
+
+private fun mln_kw_mln_tile_request_release(p0: JsBigInt): Unit =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_tile_request_release(p0)")
 
 private fun mln_kw_mln_web_alloc(p0: Int, p1: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_web_alloc(p0, p1)")

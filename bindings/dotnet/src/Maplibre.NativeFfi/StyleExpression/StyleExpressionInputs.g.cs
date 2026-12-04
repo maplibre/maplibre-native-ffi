@@ -51,4 +51,9 @@ public sealed record StyleExpressionInputs
         init => AvailableImagesStorage = ValueArray.From(value);
     }
     internal ValueArray<string> AvailableImagesStorage { get; init; }
+
+    /// <summary>
+    /// Camera state read by custom <c>CAMERA</c> expression functions.
+    /// </summary>
+    public StyleExpressionCamera? Camera { get; init; }
 }

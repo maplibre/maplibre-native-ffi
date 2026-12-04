@@ -929,6 +929,17 @@ Pointer<raw.mln_gesture_delta_end> _writeGestureDeltaEnd(
   return result;
 }
 
+Pointer<raw.mln_gesture_drag_decision> _writeGestureDragDecision(
+  GestureDragDecision value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_drag_decision>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_drag_decision>();
+  result.ref.id = _nativeInteger(value.id, 0, 4294967295);
+  result.ref.drag_action = value.dragAction.rawValue;
+  return result;
+}
+
 Pointer<raw.mln_gesture_input> _writeGestureInput(
   GestureInput value,
   Allocator arena, {
@@ -967,6 +978,12 @@ Pointer<raw.mln_gesture_input> _writeGestureInput(
     case GestureInputDeltaEnd():
       result.ref.type = 7;
       result.ref.data.delta_end = _writeGestureDeltaEnd(value.value, arena).ref;
+    case GestureInputDragDecision():
+      result.ref.type = 9;
+      result.ref.data.drag_decision = _writeGestureDragDecision(
+        value.value,
+        arena,
+      ).ref;
     case GestureInputDeltaCancel():
       result.ref.type = 8;
   }
@@ -999,6 +1016,14 @@ GestureNotchEvent _readGestureNotchEvent(raw.mln_gesture_notch_event source) =>
       value: source.value,
     );
 
+GestureDragPending _readGestureDragPending(
+  raw.mln_gesture_drag_pending source,
+) => GestureDragPending(
+  id: source.id,
+  origin: _readScreenPoint(source.origin),
+  position: _readScreenPoint(source.position),
+);
+
 GestureEvent _readGestureEvent(
   raw.mln_gesture_event source, {
   Uint8List Function()? rawRecord,
@@ -1009,6 +1034,9 @@ GestureEvent _readGestureEvent(
   4 => GestureEvent.notch(_readGestureNotchEvent(source.data.notch)),
   5 => GestureEvent.longPress(_readGestureTap(source.data.long_press)),
   6 => GestureEvent.singleTap(_readGestureTap(source.data.single_tap)),
+  7 => GestureEvent.dragPending(
+    _readGestureDragPending(source.data.drag_pending),
+  ),
   final tag => GestureEventUnknown(
     tag,
     rawRecord?.call() ??
@@ -1334,172 +1362,6 @@ _NativeRegistration<raw.mln_log_handler> _prepareLogHandler(
       #mln_log_callback: value.callback,
     });
     result.ref.callback = _deliverLogCallback;
-    result.ref.queue = isolateDeliveryQueue.handle;
-    result.ref.user_data = registered.userData;
-    result.ref.release_user_data = dispatchedRelease;
-    return _NativeRegistration(result, registered.reject, arena.releaseAll);
-  } catch (_) {
-    registration?.reject();
-    arena.releaseAll();
-    rethrow;
-  }
-}
-
-final raw.mln_custom_source_fetch_tile_callback
-_deliverCustomSourceFetchTileCallback = isolateCallable(
-  NativeCallable<
-    raw.mln_custom_source_fetch_tile_callbackFunction
-  >.isolateLocal((
-    Pointer<Void> userData,
-    int map,
-    raw.mln_buffer_view sourceId,
-    raw.mln_canonical_tile_id tileId,
-  ) {
-    runDispatched<CustomSourceFetchTileCallback>(
-      userData,
-      #mln_custom_source_fetch_tile_callback,
-      (callback) {
-        if (callback != null) {
-          callback(
-            MapHandle._borrowed(_NativeMap(map)),
-            utf8.decode(_copyBufferView(sourceId)),
-            _readCanonicalTileId(tileId),
-          );
-        }
-      },
-    );
-  }),
-);
-
-final raw.mln_custom_source_cancel_tile_callback
-_deliverCustomSourceCancelTileCallback = isolateCallable(
-  NativeCallable<
-    raw.mln_custom_source_cancel_tile_callbackFunction
-  >.isolateLocal((
-    Pointer<Void> userData,
-    int map,
-    raw.mln_buffer_view sourceId,
-    raw.mln_canonical_tile_id tileId,
-  ) {
-    runDispatched<CustomSourceCancelTileCallback>(
-      userData,
-      #mln_custom_source_cancel_tile_callback,
-      (callback) {
-        if (callback != null) {
-          callback(
-            MapHandle._borrowed(_NativeMap(map)),
-            utf8.decode(_copyBufferView(sourceId)),
-            _readCanonicalTileId(tileId),
-          );
-        }
-      },
-    );
-  }),
-);
-
-_NativeRegistration<raw.mln_custom_geometry_source_options>
-_prepareCustomGeometrySourceOptions(
-  CustomGeometrySourceOptions value,
-  _CallbackRoots roots,
-) {
-  final arena = Arena();
-  DeliveryRegistration? registration;
-  try {
-    final result = arena<raw.mln_custom_geometry_source_options>();
-    result.ref.size = sizeOf<raw.mln_custom_geometry_source_options>();
-    if (value.minZoom != null) {
-      result.ref.fields |= raw.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_MIN_ZOOM;
-      result.ref.min_zoom = value.minZoom!;
-    }
-    if (value.maxZoom != null) {
-      result.ref.fields |= raw.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_MAX_ZOOM;
-      result.ref.max_zoom = value.maxZoom!;
-    }
-    if (value.tolerance != null) {
-      result.ref.fields |= raw.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_TOLERANCE;
-      result.ref.tolerance = value.tolerance!;
-    }
-    if (value.tileSize != null) {
-      result.ref.fields |= raw.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_TILE_SIZE;
-      result.ref.tile_size = _nativeInteger(value.tileSize!, 0, 4294967295);
-    }
-    if (value.buffer != null) {
-      result.ref.fields |= raw.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_BUFFER;
-      result.ref.buffer = _nativeInteger(value.buffer!, 0, 4294967295);
-    }
-    if (value.clip != null) {
-      result.ref.fields |= raw.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_CLIP;
-      result.ref.clip = value.clip!;
-    }
-    if (value.wrap != null) {
-      result.ref.fields |= raw.MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_WRAP;
-      result.ref.wrap = value.wrap!;
-    }
-    final registered = registration = roots.registerQueued({
-      #mln_custom_source_fetch_tile_callback: value.fetchTile,
-      if (value.cancelTile != null)
-        #mln_custom_source_cancel_tile_callback: value.cancelTile!,
-    });
-    result.ref.fetch_tile = _deliverCustomSourceFetchTileCallback;
-    if (value.cancelTile != null) {
-      result.ref.cancel_tile = _deliverCustomSourceCancelTileCallback;
-    }
-    result.ref.queue = isolateDeliveryQueue.handle;
-    result.ref.user_data = registered.userData;
-    result.ref.release_user_data = dispatchedRelease;
-    return _NativeRegistration(result, registered.reject, arena.releaseAll);
-  } catch (_) {
-    registration?.reject();
-    arena.releaseAll();
-    rethrow;
-  }
-}
-
-_NativeRegistration<raw.mln_custom_layer_host> _prepareCustomLayerHost(
-  CustomLayerHost value,
-) {
-  final native = _takeNativeRegistration(value)!;
-  final arena = Arena();
-  final result = arena<raw.mln_custom_layer_host>();
-  result.ref.size = sizeOf<raw.mln_custom_layer_host>();
-  result.ref.prerender = Pointer.fromAddress(native.callbacks[0].address);
-  result.ref.render = Pointer.fromAddress(native.callbacks[1].address);
-  result.ref.deinitialize = Pointer.fromAddress(native.callbacks[2].address);
-  result.ref.context_lost = Pointer.fromAddress(native.callbacks[3].address);
-  result.ref.user_data = Pointer.fromAddress(native.userData.address);
-  result.ref.release_user_data = Pointer.fromAddress(
-    native.releaseUserData.address,
-  );
-  return _NativeRegistration(result, native.release, arena.releaseAll);
-}
-
-_NativeRegistration<raw.mln_custom_vector_source_options>
-_prepareCustomVectorSourceOptions(
-  CustomVectorSourceOptions value,
-  _CallbackRoots roots,
-) {
-  final arena = Arena();
-  DeliveryRegistration? registration;
-  try {
-    final result = arena<raw.mln_custom_vector_source_options>();
-    result.ref.size = sizeOf<raw.mln_custom_vector_source_options>();
-    if (value.minZoom != null) {
-      result.ref.fields |= raw.MLN_CUSTOM_VECTOR_SOURCE_OPTION_MIN_ZOOM;
-      result.ref.min_zoom = value.minZoom!;
-    }
-    if (value.maxZoom != null) {
-      result.ref.fields |= raw.MLN_CUSTOM_VECTOR_SOURCE_OPTION_MAX_ZOOM;
-      result.ref.max_zoom = value.maxZoom!;
-    }
-    final registered = registration = roots.registerQueued({
-      #mln_custom_source_fetch_tile_callback: value.fetchTile,
-      if (value.cancelTile != null)
-        #mln_custom_source_cancel_tile_callback: value.cancelTile!,
-    });
-    result.ref.fetch_tile = _deliverCustomSourceFetchTileCallback;
-    if (value.cancelTile != null) {
-      result.ref.cancel_tile = _deliverCustomSourceCancelTileCallback;
-    }
     result.ref.queue = isolateDeliveryQueue.handle;
     result.ref.user_data = registered.userData;
     result.ref.release_user_data = dispatchedRelease;
@@ -3007,6 +2869,196 @@ Pointer<raw.mln_camera_update> _writeCameraUpdate(
   return result;
 }
 
+Pointer<raw.mln_plugin_geometry_source_options>
+_writePluginGeometrySourceOptions(
+  PluginGeometrySourceOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_geometry_source_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_geometry_source_options>();
+  if (value.buffer != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_BUFFER;
+    result.ref.buffer = _nativeInteger(value.buffer!, 0, 4294967295);
+  }
+  if (value.tolerance != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_TOLERANCE;
+    result.ref.tolerance = value.tolerance!;
+  }
+  if (value.clip != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_CLIP;
+    result.ref.clip = value.clip!;
+  }
+  if (value.wrap != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP;
+    result.ref.wrap = value.wrap!;
+  }
+  return result;
+}
+
+Pointer<raw.mln_plugin_raster_dem_source_options>
+_writePluginRasterDemSourceOptions(
+  PluginRasterDemSourceOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_raster_dem_source_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_raster_dem_source_options>();
+  if (value.encoding != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_RASTER_DEM_SOURCE_OPTION_ENCODING;
+    result.ref.encoding = value.encoding!.rawValue;
+  }
+  return result;
+}
+
+Pointer<raw.mln_plugin_source_type_options> _writePluginSourceTypeOptions(
+  PluginSourceTypeOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_source_type_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_source_type_options>();
+  result.ref.size = sizeOf<raw.mln_plugin_source_type_options>();
+  result.ref.name = nativeStringView(value.name, arena).value;
+  if (value.minZoom != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_SOURCE_TYPE_OPTION_MIN_ZOOM;
+    result.ref.min_zoom = value.minZoom!;
+  }
+  if (value.maxZoom != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_SOURCE_TYPE_OPTION_MAX_ZOOM;
+    result.ref.max_zoom = value.maxZoom!;
+  }
+  if (value.tileSize != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_SOURCE_TYPE_OPTION_TILE_SIZE;
+    result.ref.tile_size = _nativeInteger(value.tileSize!, 0, 4294967295);
+  }
+  if (value.scheme != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_SOURCE_TYPE_OPTION_SCHEME;
+    result.ref.scheme = value.scheme!.rawValue;
+  }
+  if (value.bounds != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_SOURCE_TYPE_OPTION_BOUNDS;
+    result.ref.bounds = _writeLatLngBounds(value.bounds!, arena).ref;
+  }
+  if (value.attribution != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_SOURCE_TYPE_OPTION_ATTRIBUTION;
+    result.ref.attribution = nativeStringView(value.attribution!, arena).value;
+  }
+  if (value.fetchesOptional != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_SOURCE_TYPE_OPTION_FETCHES_OPTIONAL;
+    result.ref.fetches_optional = value.fetchesOptional!;
+  }
+  switch (value.kindOptions) {
+    case PluginSourceTypeOptionsKindOptionsGeometry(:final value):
+      result.ref.kind = 1;
+      result.ref.kind_options.geometry = _writePluginGeometrySourceOptions(
+        value,
+        arena,
+      ).ref;
+    case PluginSourceTypeOptionsKindOptionsRasterDem(:final value):
+      result.ref.kind = 3;
+      result.ref.kind_options.raster_dem = _writePluginRasterDemSourceOptions(
+        value,
+        arena,
+      ).ref;
+    case PluginSourceTypeOptionsKindOptionsRaster():
+      result.ref.kind = 2;
+  }
+  return result;
+}
+
+PluginTileFetchInfo _readPluginTileFetchInfo(
+  raw.mln_plugin_tile_fetch_info source,
+) => PluginTileFetchInfo(
+  sourceId: utf8.decode(_copyBufferView(source.source_id)),
+  optionsJson: _decodeJsonView(source.options_json),
+  tileId: _readCanonicalTileId(source.tile_id),
+  necessity: PluginTileNecessity.fromRawValue(source.necessity),
+);
+
+final raw.mln_plugin_source_fetch_tile_callback
+_deliverPluginSourceFetchTileCallback = isolateCallable(
+  NativeCallable<
+    raw.mln_plugin_source_fetch_tile_callbackFunction
+  >.isolateLocal((
+    Pointer<Void> userData,
+    Pointer<raw.mln_plugin_tile_fetch_info> info,
+    int request,
+  ) {
+    runDispatched<PluginSourceFetchTileCallback>(
+      userData,
+      #mln_plugin_source_fetch_tile_callback,
+      (callback) {
+        final owner = TileRequestHandle._(_NativeTileRequest(request));
+        if (callback == null) {
+          owner.release();
+          return;
+        }
+        try {
+          callback(_readPluginTileFetchInfo(info.ref), owner);
+        } catch (_) {
+          owner.release();
+          rethrow;
+        }
+      },
+    );
+  }),
+);
+
+PluginTileCancelInfo _readPluginTileCancelInfo(
+  raw.mln_plugin_tile_cancel_info source,
+) => PluginTileCancelInfo(
+  sourceId: utf8.decode(_copyBufferView(source.source_id)),
+  optionsJson: _decodeJsonView(source.options_json),
+  tileId: _readCanonicalTileId(source.tile_id),
+);
+
+final raw.mln_plugin_source_cancel_tile_callback
+_deliverPluginSourceCancelTileCallback = isolateCallable(
+  NativeCallable<
+    raw.mln_plugin_source_cancel_tile_callbackFunction
+  >.isolateLocal((
+    Pointer<Void> userData,
+    Pointer<raw.mln_plugin_tile_cancel_info> info,
+  ) {
+    runDispatched<PluginSourceCancelTileCallback>(
+      userData,
+      #mln_plugin_source_cancel_tile_callback,
+      (callback) {
+        if (callback != null) {
+          callback(_readPluginTileCancelInfo(info.ref));
+        }
+      },
+    );
+  }),
+);
+
+_NativeRegistration<raw.mln_plugin_source_handler> _preparePluginSourceHandler(
+  PluginSourceHandler value,
+  _CallbackRoots roots,
+) {
+  final arena = Arena();
+  DeliveryRegistration? registration;
+  try {
+    final result = arena<raw.mln_plugin_source_handler>();
+    result.ref.size = sizeOf<raw.mln_plugin_source_handler>();
+    final registered = registration = roots.registerQueued({
+      #mln_plugin_source_fetch_tile_callback: value.fetchTile,
+      if (value.cancelTile != null)
+        #mln_plugin_source_cancel_tile_callback: value.cancelTile!,
+    });
+    result.ref.fetch_tile = _deliverPluginSourceFetchTileCallback;
+    if (value.cancelTile != null) {
+      result.ref.cancel_tile = _deliverPluginSourceCancelTileCallback;
+    }
+    result.ref.queue = isolateDeliveryQueue.handle;
+    result.ref.user_data = registered.userData;
+    result.ref.release_user_data = dispatchedRelease;
+    return _NativeRegistration(result, registered.reject, arena.releaseAll);
+  } catch (_) {
+    registration?.reject();
+    arena.releaseAll();
+    rethrow;
+  }
+}
+
 RenderAbandonResult _readRenderAbandonResult(
   raw.mln_render_abandon_result source,
 ) => RenderAbandonResult(
@@ -3310,6 +3362,7 @@ Pointer<raw.mln_runtime_options> _writeRuntimeOptions(
   result.ref.size = sizeOf<raw.mln_runtime_options>();
   result.ref.asset_path = nativeStringView(value.assetPath, arena).value;
   result.ref.cache_path = nativeStringView(value.cachePath, arena).value;
+  result.ref.registry = (value.registry?._handle.raw ?? 0);
   return result;
 }
 
@@ -3325,7 +3378,6 @@ Pointer<raw.mln_map_options> _writeMapOptions(
     arena,
   ).ref;
   result.ref.map_mode = value.mapMode.rawValue;
-  result.ref.fast_pfor_enabled = value.fastPforEnabled;
   if (value.eventMask != null) {
     result.ref.fields |= raw.MLN_MAP_OPTION_EVENT_MASK;
     result.ref.event_mask = value.eventMask!.rawValue;
@@ -4015,6 +4067,30 @@ Pointer<raw.mln_style_expression_options> _writeStyleExpressionOptions(
       arena,
     ).ref;
   }
+  if (value.registry != null) {
+    result.ref.fields |= raw.MLN_STYLE_EXPRESSION_OPTION_REGISTRY;
+    result.ref.registry = value.registry!._handle.raw;
+  }
+  return result;
+}
+
+Pointer<raw.mln_style_expression_camera> _writeStyleExpressionCamera(
+  StyleExpressionCamera value,
+  Allocator arena, {
+  Pointer<raw.mln_style_expression_camera>? into,
+}) {
+  final result = into ?? arena<raw.mln_style_expression_camera>();
+  result.ref.zoom = value.zoom;
+  result.ref.bearing = value.bearing;
+  result.ref.pitch = value.pitch;
+  result.ref.roll = value.roll;
+  result.ref.field_of_view = value.fieldOfView;
+  result.ref.center = _writeLatLng(value.center, arena).ref;
+  result.ref.center_altitude = value.centerAltitude;
+  result.ref.viewport_width = value.viewportWidth;
+  result.ref.viewport_height = value.viewportHeight;
+  result.ref.meters_per_pixel = value.metersPerPixel;
+  result.ref.is_globe = value.isGlobe;
   return result;
 }
 
@@ -4061,6 +4137,10 @@ Pointer<raw.mln_style_expression_inputs> _writeStyleExpressionInputs(
       arena,
     ).value;
   }
+  if (value.camera != null) {
+    result.ref.fields |= raw.MLN_STYLE_EXPRESSION_INPUT_CAMERA;
+    result.ref.camera = _writeStyleExpressionCamera(value.camera!, arena).ref;
+  }
   return result;
 }
 
@@ -4070,6 +4150,91 @@ StyleExpressionInfo _readStyleExpressionInfo(
   isFeatureConstant: source.is_feature_constant,
   isZoomConstant: source.is_zoom_constant,
 );
+
+Pointer<raw.mln_plugin_tile_times> _writePluginTileTimes(
+  PluginTileTimes value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_tile_times>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_tile_times>();
+  if (value.modifiedUnixMs != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_TILE_TIMES_MODIFIED;
+    result.ref.modified_unix_ms = value.modifiedUnixMs!;
+  }
+  if (value.expiresUnixMs != null) {
+    result.ref.fields |= raw.MLN_PLUGIN_TILE_TIMES_EXPIRES;
+    result.ref.expires_unix_ms = value.expiresUnixMs!;
+  }
+  return result;
+}
+
+Pointer<raw.mln_plugin_tile_json> _writePluginTileJson(
+  PluginTileJson value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_tile_json>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_tile_json>();
+  result.ref.json = _nativeJsonView(value.json, arena, member: true);
+  result.ref.times = _writePluginTileTimes(value.times, arena).ref;
+  return result;
+}
+
+Pointer<raw.mln_plugin_tile_bytes> _writePluginTileBytes(
+  PluginTileBytes value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_tile_bytes>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_tile_bytes>();
+  result.ref.bytes = nativeBufferView(value.bytes, arena);
+  result.ref.times = _writePluginTileTimes(value.times, arena).ref;
+  return result;
+}
+
+Pointer<raw.mln_plugin_tile_error> _writePluginTileError(
+  PluginTileError value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_tile_error>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_tile_error>();
+  result.ref.message = nativeStringView(value.message, arena).value;
+  result.ref.retrying = value.retrying;
+  return result;
+}
+
+Pointer<raw.mln_plugin_tile_response> _writePluginTileResponse(
+  PluginTileResponse value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_tile_response>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_tile_response>();
+  result.ref.size = sizeOf<raw.mln_plugin_tile_response>();
+  switch (value) {
+    case PluginTileResponseGeojson():
+      result.ref.kind = 1;
+      result.ref.data.geojson = _writePluginTileJson(value.value, arena).ref;
+    case PluginTileResponseMvt():
+      result.ref.kind = 2;
+      result.ref.data.mvt = _writePluginTileBytes(value.value, arena).ref;
+    case PluginTileResponseMlt():
+      result.ref.kind = 3;
+      result.ref.data.mlt = _writePluginTileBytes(value.value, arena).ref;
+    case PluginTileResponseEncodedImage():
+      result.ref.kind = 4;
+      result.ref.data.encoded_image = _writePluginTileBytes(
+        value.value,
+        arena,
+      ).ref;
+    case PluginTileResponseEmpty():
+      result.ref.kind = 5;
+      result.ref.data.empty = _writePluginTileTimes(value.value, arena).ref;
+    case PluginTileResponseError():
+      result.ref.kind = 7;
+      result.ref.data.error = _writePluginTileError(value.value, arena).ref;
+    case PluginTileResponseMissing():
+      result.ref.kind = 6;
+  }
+  return result;
+}
 
 final _resultCameraOptions = _CompletionValue(
   sizeOf<raw.mln_camera_options>(),
@@ -5268,59 +5433,6 @@ final class GpuDeviceHandle implements Finalizable {
 extension type MapHandleDiscarding._(MapHandle _owner) {
   _NativeMap get _handle => _owner._handle;
   _CallbackRoots get _callbackRoots => _owner._callbackRoots;
-  void addCustomGeometrySource(
-    String sourceId,
-    CustomGeometrySourceOptions options,
-  ) => _discard((arena, completion) {
-    final registrations = _NativeRegistrations(_callbackRoots);
-    return registrations.run(
-      () => raw.mln_map_add_custom_geometry_source(
-        _handle.raw,
-        nativeStringView(sourceId, arena).value,
-        registrations.add(
-          _prepareCustomGeometrySourceOptions(options, registrations.roots),
-        ),
-        completion,
-        nativeDiagnostic,
-      ),
-    );
-  });
-  void addCustomLayer(
-    String layerId,
-    CustomLayerHost host, {
-    String? beforeLayerId,
-  }) => _discard((arena, completion) {
-    final registrations = _NativeRegistrations(_callbackRoots);
-    return registrations.run(
-      () => raw.mln_map_add_custom_layer(
-        _handle.raw,
-        nativeStringView(layerId, arena).value,
-        beforeLayerId == null
-            ? arena<raw.mln_buffer_view>().ref
-            : nativeStringView(beforeLayerId, arena).value,
-        registrations.add(_prepareCustomLayerHost(host)),
-        completion,
-        nativeDiagnostic,
-      ),
-    );
-  });
-  void addCustomVectorSource(
-    String sourceId,
-    CustomVectorSourceOptions options,
-  ) => _discard((arena, completion) {
-    final registrations = _NativeRegistrations(_callbackRoots);
-    return registrations.run(
-      () => raw.mln_map_add_custom_vector_source(
-        _handle.raw,
-        nativeStringView(sourceId, arena).value,
-        registrations.add(
-          _prepareCustomVectorSourceOptions(options, registrations.roots),
-        ),
-        completion,
-        nativeDiagnostic,
-      ),
-    );
-  });
   void addGeoJsonSource(
     String sourceId, {
     GeoJsonSourceOptions? options,
@@ -5412,6 +5524,14 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
+  void clearSourceTiles(String sourceId) => _discard(
+    (arena, completion) => raw.mln_map_clear_source_tiles(
+      _handle.raw,
+      nativeStringView(sourceId, arena).value,
+      completion,
+      nativeDiagnostic,
+    ),
+  );
   void dumpDebugLogs() => _discard(
     (arena, completion) =>
         raw.mln_map_dump_debug_logs(_handle.raw, completion, nativeDiagnostic),
@@ -5473,11 +5593,27 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
           ),
         );
       });
-  void invalidateCustomGeometrySourceRegion(
-    String sourceId,
-    LatLngBounds bounds,
-  ) => _discard(
-    (arena, completion) => raw.mln_map_invalidate_custom_geometry_source_region(
+  void invalidateExpressionFunctions(List<String> functionNames) =>
+      _discard((arena, completion) {
+        final nativefunctionNames = arena<raw.mln_buffer_view>(
+          functionNames.isEmpty ? 1 : functionNames.length,
+        );
+        for (var index = 0; index < functionNames.length; index++) {
+          nativefunctionNames[index] = nativeStringView(
+            functionNames[index],
+            arena,
+          ).value;
+        }
+        return raw.mln_map_invalidate_expression_functions(
+          _handle.raw,
+          nativefunctionNames,
+          functionNames.length,
+          completion,
+          nativeDiagnostic,
+        );
+      });
+  void invalidateSourceRegion(String sourceId, LatLngBounds bounds) => _discard(
+    (arena, completion) => raw.mln_map_invalidate_source_region(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
       _writeLatLngBounds(bounds, arena).ref,
@@ -5485,42 +5621,16 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void invalidateCustomGeometrySourceTile(
-    String sourceId,
-    CanonicalTileId tileId,
-  ) => _discard(
-    (arena, completion) => raw.mln_map_invalidate_custom_geometry_source_tile(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void invalidateCustomVectorSourceRegion(
-    String sourceId,
-    LatLngBounds bounds,
-  ) => _discard(
-    (arena, completion) => raw.mln_map_invalidate_custom_vector_source_region(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeLatLngBounds(bounds, arena).ref,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void invalidateCustomVectorSourceTile(
-    String sourceId,
-    CanonicalTileId tileId,
-  ) => _discard(
-    (arena, completion) => raw.mln_map_invalidate_custom_vector_source_tile(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
+  void invalidateSourceTile(String sourceId, CanonicalTileId tileId) =>
+      _discard(
+        (arena, completion) => raw.mln_map_invalidate_source_tile(
+          _handle.raw,
+          nativeStringView(sourceId, arena).value,
+          _writeCanonicalTileId(tileId, arena).ref,
+          completion,
+          nativeDiagnostic,
+        ),
+      );
   void moveStyleLayer(String layerId, {String? beforeLayerId}) => _discard(
     (arena, completion) => raw.mln_map_move_style_layer(
       _handle.raw,
@@ -5580,64 +5690,6 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
     (arena, completion) => raw.mln_map_set_bounds(
       _handle.raw,
       _writeBoundOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setCustomGeometrySourceTileData(
-    String sourceId,
-    CanonicalTileId tileId,
-    Object? data,
-  ) => _discard(
-    (arena, completion) => raw.mln_map_set_custom_geometry_source_tile_data(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      _nativeJsonView(data, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setCustomGeometrySourceTileError(
-    String sourceId,
-    CanonicalTileId tileId,
-    String message,
-  ) => _discard(
-    (arena, completion) => raw.mln_map_set_custom_geometry_source_tile_error(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      nativeStringView(message, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setCustomVectorSourceTileData(
-    String sourceId,
-    CanonicalTileId tileId,
-    StyleVectorTileEncoding encoding,
-    Uint8List data,
-  ) => _discard(
-    (arena, completion) => raw.mln_map_set_custom_vector_source_tile_data(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      encoding.rawValue,
-      nativeBufferView(data, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setCustomVectorSourceTileError(
-    String sourceId,
-    CanonicalTileId tileId,
-    String message,
-  ) => _discard(
-    (arena, completion) => raw.mln_map_set_custom_vector_source_tile_error(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      nativeStringView(message, arena).value,
       completion,
       nativeDiagnostic,
     ),
@@ -5864,15 +5916,10 @@ extension type const _NativeMap(int raw) implements NativeHandle {}
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
 final class MapHandle implements Finalizable, _CallbackRootOwner {
   MapHandle._(RuntimeHandle parent, _NativeMap handle, this.ready)
-    : _state = NativeHandleState(handle, 'MapHandle')..retain(parent),
-      _callbackRoots = _CallbackRoots();
-  MapHandle._borrowed(_NativeMap handle)
-    : _state = NativeHandleState(handle, 'MapHandle', borrowed: true),
-      _callbackRoots = _globalCallbackRoots,
-      ready = Future<void>.value();
+    : _state = NativeHandleState(handle, 'MapHandle')..retain(parent);
   // Roots this owner's callback registrations for as long as it lives.
   @override
-  final _CallbackRoots _callbackRoots;
+  final _callbackRoots = _CallbackRoots();
   final NativeHandleState<_NativeMap> _state;
   _NativeMap get _handle => _state.handle;
   MapHandleDiscarding get discarding => MapHandleDiscarding._(this);
@@ -5930,107 +5977,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
           },
         );
       });
-
-  /// Adds a source whose GeoJSON tiles come from callbacks.
-  ///
-  /// See `mln_map_add_custom_geometry_source` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.alreadyExists` when the style already has a source named
-  ///   `sourceId`.
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> addCustomGeometrySource(
-    String sourceId,
-    CustomGeometrySourceOptions options,
-  ) => _command((arena, completion) {
-    final registrations = _NativeRegistrations(_callbackRoots);
-    return registrations.run(
-      () => raw.mln_map_add_custom_geometry_source(
-        _handle.raw,
-        nativeStringView(sourceId, arena).value,
-        registrations.add(
-          _prepareCustomGeometrySourceOptions(options, registrations.roots),
-        ),
-        completion,
-        nativeDiagnostic,
-      ),
-    );
-  });
-
-  /// Adds a layer that draws with your own GPU commands, through `host`.
-  ///
-  /// The layer goes below the layer named `beforeLayerId`, or above every layer
-  /// when `beforeLayerId` is empty. Its type is `custom`, and it takes the
-  /// `visibility`, `minzoom`, and `maxzoom` properties, but no paint
-  /// properties. `MapHandle.removeStyleLayer()` removes it.
-  ///
-  /// Runs on the thread that runs the session's graphics work: a library
-  /// thread, or yours with `RenderDriverKind.callerGraphicsThread`. It can't
-  /// call the library.
-  ///
-  /// It can't call the library.
-  ///
-  /// See `mln_map_add_custom_layer` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no layer named `beforeLayerId`.
-  /// - `Status.alreadyExists` when the style already has a layer named
-  ///   `layerId`.
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> addCustomLayer(
-    String layerId,
-    CustomLayerHost host, {
-    String? beforeLayerId,
-  }) => _command((arena, completion) {
-    final registrations = _NativeRegistrations(_callbackRoots);
-    return registrations.run(
-      () => raw.mln_map_add_custom_layer(
-        _handle.raw,
-        nativeStringView(layerId, arena).value,
-        beforeLayerId == null
-            ? arena<raw.mln_buffer_view>().ref
-            : nativeStringView(beforeLayerId, arena).value,
-        registrations.add(_prepareCustomLayerHost(host)),
-        completion,
-        nativeDiagnostic,
-      ),
-    );
-  });
-
-  /// Adds a source whose vector tiles come from callbacks.
-  ///
-  /// See `mln_map_add_custom_vector_source` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.alreadyExists` when the style already has a source named
-  ///   `sourceId`.
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> addCustomVectorSource(
-    String sourceId,
-    CustomVectorSourceOptions options,
-  ) => _command((arena, completion) {
-    final registrations = _NativeRegistrations(_callbackRoots);
-    return registrations.run(
-      () => raw.mln_map_add_custom_vector_source(
-        _handle.raw,
-        nativeStringView(sourceId, arena).value,
-        registrations.add(
-          _prepareCustomVectorSourceOptions(options, registrations.roots),
-        ),
-        completion,
-        nativeDiagnostic,
-      ),
-    );
-  });
 
   /// Adds a GeoJSON source with no data.
   ///
@@ -6382,6 +6328,25 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
           nativeDiagnostic,
         ),
       );
+
+  /// Clears all live and cached tiles of a plugin source so they load anew.
+  ///
+  /// See `mln_map_clear_source_tiles` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` is not a
+  ///   plugin source.
+  Future<CommandCompletion> clearSourceTiles(String sourceId) => _command(
+    (arena, completion) => raw.mln_map_clear_source_tiles(
+      _handle.raw,
+      nativeStringView(sourceId, arena).value,
+      completion,
+      nativeDiagnostic,
+    ),
+  );
 
   /// Releases the map in any state, and finishes in the background.
   ///
@@ -6756,22 +6721,54 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         raw.mln_map_get_style_url(_handle.raw, completion, nativeDiagnostic),
   );
 
-  /// Makes a custom geometry source ask again for the tiles in `bounds` that
+  /// Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`) expression
+  /// functions on `map` so affected style properties, color ramps, and tiled
+  /// layouts re-evaluate on the next frame.
+  ///
+  /// Pass `function_count == 0` (`functionNames` may be NULL) to invalidate all
+  /// host-dependent expression functions on `map`. Otherwise, only properties,
+  /// color ramps, and tiled sources referencing at least one named function are
+  /// invalidated.
+  ///
+  /// See `mln_map_invalidate_expression_functions` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+  Future<CommandCompletion> invalidateExpressionFunctions(
+    List<String> functionNames,
+  ) => _command((arena, completion) {
+    final nativefunctionNames = arena<raw.mln_buffer_view>(
+      functionNames.isEmpty ? 1 : functionNames.length,
+    );
+    for (var index = 0; index < functionNames.length; index++) {
+      nativefunctionNames[index] = nativeStringView(
+        functionNames[index],
+        arena,
+      ).value;
+    }
+    return raw.mln_map_invalidate_expression_functions(
+      _handle.raw,
+      nativefunctionNames,
+      functionNames.length,
+      completion,
+      nativeDiagnostic,
+    );
+  });
+
+  /// Makes a plugin source ask again for the tiles intersecting `bounds` that
   /// the map still needs.
   ///
-  /// See `mln_map_invalidate_custom_geometry_source_region` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  /// See `mln_map_invalidate_source_region` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
   ///
   /// Errors:
   ///
   /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   geometry source.
-  Future<CommandCompletion> invalidateCustomGeometrySourceRegion(
+  /// - `Status.invalidArgument` when `bounds` is invalid or the source named
+  ///   `sourceId` is not a plugin source.
+  Future<CommandCompletion> invalidateSourceRegion(
     String sourceId,
     LatLngBounds bounds,
   ) => _command(
-    (arena, completion) => raw.mln_map_invalidate_custom_geometry_source_region(
+    (arena, completion) => raw.mln_map_invalidate_source_region(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
       _writeLatLngBounds(bounds, arena).ref,
@@ -6780,68 +6777,23 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Makes a custom geometry source ask for a tile again when the map needs it.
+  /// Makes a plugin source ask for a tile again when the map needs it.
   ///
-  /// See `mln_map_invalidate_custom_geometry_source_tile` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  /// `tileId` uses the source's configured `scheme`.
+  ///
+  /// See `mln_map_invalidate_source_tile` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
   ///
   /// Errors:
   ///
   /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   geometry source.
-  Future<CommandCompletion> invalidateCustomGeometrySourceTile(
+  /// - `Status.invalidArgument` when `tileId` is out of range or the source
+  ///   named `sourceId` is not a plugin source.
+  Future<CommandCompletion> invalidateSourceTile(
     String sourceId,
     CanonicalTileId tileId,
   ) => _command(
-    (arena, completion) => raw.mln_map_invalidate_custom_geometry_source_tile(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Makes a custom vector source ask again for the tiles in `bounds` that the
-  /// map still needs.
-  ///
-  /// See `mln_map_invalidate_custom_vector_source_region` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   vector source.
-  Future<CommandCompletion> invalidateCustomVectorSourceRegion(
-    String sourceId,
-    LatLngBounds bounds,
-  ) => _command(
-    (arena, completion) => raw.mln_map_invalidate_custom_vector_source_region(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeLatLngBounds(bounds, arena).ref,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Makes a custom vector source ask for a tile again when the map needs it.
-  ///
-  /// See `mln_map_invalidate_custom_vector_source_tile` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   vector source.
-  Future<CommandCompletion> invalidateCustomVectorSourceTile(
-    String sourceId,
-    CanonicalTileId tileId,
-  ) => _command(
-    (arena, completion) => raw.mln_map_invalidate_custom_vector_source_tile(
+    (arena, completion) => raw.mln_map_invalidate_source_tile(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
       _writeCanonicalTileId(tileId, arena).ref,
@@ -7129,114 +7081,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     (arena, completion) => raw.mln_map_set_bounds(
       _handle.raw,
       _writeBoundOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Sets the data of a tile in a custom geometry source.
-  ///
-  /// `data` is a GeoJSON feature collection, feature, or geometry. The source
-  /// ignores data for a tile that it hasn't asked for, or has since cancelled.
-  ///
-  /// See `mln_map_set_custom_geometry_source_tile_data` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   geometry source.
-  Future<CommandCompletion> setCustomGeometrySourceTileData(
-    String sourceId,
-    CanonicalTileId tileId,
-    Object? data,
-  ) => _command(
-    (arena, completion) => raw.mln_map_set_custom_geometry_source_tile_data(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      _nativeJsonView(data, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Reports that a tile of a custom geometry source failed to load.
-  ///
-  /// See `mln_map_set_custom_geometry_source_tile_error` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   geometry source.
-  Future<CommandCompletion> setCustomGeometrySourceTileError(
-    String sourceId,
-    CanonicalTileId tileId,
-    String message,
-  ) => _command(
-    (arena, completion) => raw.mln_map_set_custom_geometry_source_tile_error(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      nativeStringView(message, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Sets the data of a tile in a custom vector source.
-  ///
-  /// `data` is the tile, encoded as `encoding`. The source ignores data for a
-  /// tile that it hasn't asked for, or has since cancelled.
-  ///
-  /// See `mln_map_set_custom_vector_source_tile_data` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   vector source.
-  Future<CommandCompletion> setCustomVectorSourceTileData(
-    String sourceId,
-    CanonicalTileId tileId,
-    StyleVectorTileEncoding encoding,
-    Uint8List data,
-  ) => _command(
-    (arena, completion) => raw.mln_map_set_custom_vector_source_tile_data(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      encoding.rawValue,
-      nativeBufferView(data, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Reports that a tile of a custom vector source failed to load.
-  ///
-  /// See `mln_map_set_custom_vector_source_tile_error` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a custom
-  ///   vector source.
-  Future<CommandCompletion> setCustomVectorSourceTileError(
-    String sourceId,
-    CanonicalTileId tileId,
-    String message,
-  ) => _command(
-    (arena, completion) => raw.mln_map_set_custom_vector_source_tile_error(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
-      nativeStringView(message, arena).value,
       completion,
       nativeDiagnostic,
     ),
@@ -8059,6 +7903,186 @@ final class MapProjectionHandle implements Finalizable {
   });
 }
 
+/// Issued native handle id.
+extension type const _NativeRegistry(int raw) implements NativeHandle {}
+
+/// Owner of one native handle.
+///
+/// An immutable registry of layer types, source types, and expression
+/// functions.
+///
+/// See `mln_registry` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+final class RegistryHandle implements Finalizable {
+  RegistryHandle._(_NativeRegistry handle)
+    : _state = NativeHandleState(handle, 'RegistryHandle');
+  final NativeHandleState<_NativeRegistry> _state;
+  // ignore: unused_element
+  _NativeRegistry get _handle => _state.handle;
+
+  /// The native handle id.
+  int get id => _state.handleId;
+
+  /// Whether the binding has accepted a release, dispose, or discard of
+  /// this handle.
+  bool get isClosed => _state.isClosed;
+
+  @override
+  String toString() =>
+      'RegistryHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
+
+  /// Releases a registry handle.
+  ///
+  /// Runtimes created with the registry keep their own reference to it and keep
+  /// running after this call.
+  ///
+  /// See `mln_registry_release` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+  void release() => _state.close((handle) {
+    raw.mln_registry_release(handle.raw);
+    return nativeStatusOk;
+  });
+}
+
+/// Issued native handle id.
+extension type const _NativeRegistryBuilder(int raw) implements NativeHandle {}
+
+/// Owner of one native handle.
+///
+/// A builder that collects style and rendering registrations for a registry.
+///
+/// See `mln_registry_builder` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+final class RegistryBuilderHandle implements Finalizable {
+  RegistryBuilderHandle._(_NativeRegistryBuilder handle)
+    : _state = NativeHandleState(handle, 'RegistryBuilderHandle');
+  final NativeHandleState<_NativeRegistryBuilder> _state;
+  _NativeRegistryBuilder get _handle => _state.handle;
+
+  /// The native handle id.
+  int get id => _state.handleId;
+
+  /// Whether the binding has accepted a release, dispose, or discard of
+  /// this handle.
+  bool get isClosed => _state.isClosed;
+
+  @override
+  String toString() =>
+      'RegistryBuilderHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
+
+  /// Builds an immutable registry from `builder`.
+  ///
+  /// On `Status.ok`, the builder's registrations move into the new registry.
+  /// The `builder` handle remains valid until
+  /// `RegistryBuilderHandle.release()`, and further mutations or build calls on
+  /// it fail with `Status.invalidState`.
+  ///
+  /// See `mln_registry_builder_build` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidState` if the builder has already been built.
+  RegistryHandle build() => withNativeArena((arena) {
+    final outRegistry = arena<Uint64>();
+    _check(
+      raw.mln_registry_builder_build(
+        _handle.raw,
+        outRegistry,
+        nativeDiagnostic,
+      ),
+    );
+    return _adoptOwned(
+      outRegistry.value,
+      () => RegistryHandle._(_NativeRegistry(outRegistry.value)),
+      (handle) {
+        raw.mln_registry_release(handle);
+      },
+    );
+  });
+
+  /// Creates an empty registry builder.
+  ///
+  /// Call `RegistryBuilderHandle.registerBuiltins()` to add the MapLibre Style
+  /// Spec built-ins, register any additional layer or source types, and then
+  /// call `RegistryBuilderHandle.build()`.
+  ///
+  /// See `mln_registry_builder_create` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+  static RegistryBuilderHandle create() => withNativeArena((arena) {
+    ensureAbiVersion();
+    final outBuilder = arena<Uint64>();
+    _check(raw.mln_registry_builder_create(outBuilder, nativeDiagnostic));
+    return _adoptOwned(
+      outBuilder.value,
+      () => RegistryBuilderHandle._(_NativeRegistryBuilder(outBuilder.value)),
+      (handle) {
+        raw.mln_registry_builder_release(handle);
+      },
+    );
+  });
+
+  /// Registers the MapLibre Style Spec built-in layer types, source types,
+  /// expression functions, and projections, plus bundled layer plugins
+  /// (`org.maplibre.location-puck`).
+  ///
+  /// See `mln_registry_builder_register_builtins` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidState` if the builder has already been built.
+  /// - `Status.alreadyExists` if built-ins were already registered or collide
+  ///   with a type already added to the builder.
+  void registerBuiltins() => _check(
+    raw.mln_registry_builder_register_builtins(_handle.raw, nativeDiagnostic),
+  );
+
+  /// Registers an asynchronous plugin source type on `builder`.
+  ///
+  /// Validation and duplicate-name checks run before any process-lifetime state
+  /// is allocated.
+  ///
+  /// See `mln_registry_builder_register_source_type` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` if `options` or `handler` is invalid.
+  /// - `Status.invalidState` if `builder` has already been built.
+  /// - `Status.alreadyExists` if a source type with the same name is already
+  ///   registered on `builder`.
+  void registerSourceType(
+    PluginSourceTypeOptions options,
+    PluginSourceHandler handler,
+  ) => withNativeArena((arena) {
+    final registrations = _NativeRegistrations(_globalCallbackRoots);
+    _check(
+      registrations.run(
+        () => raw.mln_registry_builder_register_source_type(
+          _handle.raw,
+          _writePluginSourceTypeOptions(options, arena),
+          registrations.add(
+            _preparePluginSourceHandler(handler, registrations.roots),
+          ),
+          nativeDiagnostic,
+        ),
+      ),
+    );
+  });
+
+  /// Releases a registry builder.
+  ///
+  /// Call this even after `RegistryBuilderHandle.build()` succeeds.
+  ///
+  /// See `mln_registry_builder_release` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+  void release() => _state.close((handle) {
+    raw.mln_registry_builder_release(handle.raw);
+    return nativeStatusOk;
+  });
+}
+
 extension type RenderSessionHandleDiscarding._(RenderSessionHandle _owner) {
   _NativeRenderSession get _handle => _owner._handle;
   void resize(LogicalExtent extent) => _discard(
@@ -8695,13 +8719,12 @@ final class RenderSessionHandle implements Finalizable {
   /// iPhone, a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in
   /// the app's `Info.plist`.
   ///
-  /// On Android, the library follows the display through the calling thread's
-  /// `AChoreographer`. Call it on a thread with an `ALooper`, such as the app's
-  /// main thread, and keep that thread running its looper while the session is
-  /// paced. `AChoreographer` can stop while the phone's display is off, even
-  /// while a Surface on another display, such as an Android Auto projection,
-  /// still shows the map. The library then keeps demanding frames from a timer
-  /// on the looper, within the frame rate limit, until vsyncs arrive again.
+  /// On Android, the library uses `AChoreographer` on a thread of its own, from
+  /// any thread. `AChoreographer` can stop while the phone's display is off,
+  /// even while a Surface on another display, such as an Android Auto
+  /// projection, still shows the map. The library then keeps demanding frames
+  /// from a timer on that thread, within the frame rate limit, until vsyncs
+  /// arrive again.
   ///
   /// On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
   ///
@@ -8720,12 +8743,12 @@ final class RenderSessionHandle implements Finalizable {
   ///   `RenderSessionSnapshot.failureStatus` reports, when the session has
   ///   failed.
   /// - `Status.invalidState` when you attached the session with a redraw wake,
-  ///   or detached, abandoned, released, or disposed it, on Android when the
-  ///   calling thread has no `ALooper`, and when `options` sets `view` off the
-  ///   main thread or, on iOS and tvOS, to a view in no window.
+  ///   or detached, abandoned, released, or disposed it, and when `options`
+  ///   sets `view` off the main thread or, on iOS and tvOS, to a view in no
+  ///   window.
   /// - `Status.nativeError` on iOS, macOS, and tvOS when the system has no
-  ///   display to follow, and on OpenHarmony when the system can't report the
-  ///   display's refreshes to the process.
+  ///   display to follow, and on Android and OpenHarmony when the system can't
+  ///   report the display's refreshes to the process.
   void setFramePacing({FramePacingOptions? options}) => withNativeArena((
     arena,
   ) {
@@ -9459,15 +9482,12 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   /// Adds headers to the runtime's HTTP requests.
   ///
   /// The transform replaces the one set before. A redirect to another origin
-  /// drops its headers. In a browser, serve the requests with
-  /// `RuntimeHandle.setResourceProvider()` instead.
+  /// drops its headers. In a browser, a request with added headers fails if the
+  /// server redirects it, and a cross-origin one needs the server's CORS
+  /// preflight to allow the headers.
   ///
   /// See `mln_runtime_set_http_header_transform` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when the library runs in a browser.
   Future<CommandCompletion> setHttpHeaderTransform(
     HttpHeaderTransform transform,
   ) => _command((arena, completion) {
@@ -9739,6 +9759,62 @@ final class StyleExpressionHandle implements Finalizable {
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
   void release() => _state.close((handle) {
     raw.mln_style_expression_release(handle.raw);
+    return nativeStatusOk;
+  });
+}
+
+/// Issued native handle id.
+extension type const _NativeTileRequest(int raw) implements NativeHandle {}
+
+/// Owner of one native handle.
+///
+/// A tile fetch request that a plugin source answers.
+///
+/// See `mln_tile_request` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+final class TileRequestHandle implements Finalizable {
+  TileRequestHandle._(_NativeTileRequest handle)
+    : _state = NativeHandleState(handle, 'TileRequestHandle');
+  final NativeHandleState<_NativeTileRequest> _state;
+  // ignore: unused_element
+  _NativeTileRequest get _handle => _state.handle;
+
+  /// The native handle id.
+  int get id => _state.handleId;
+
+  /// Whether the binding has accepted a release, dispose, or discard of
+  /// this handle.
+  bool get isClosed => _state.isClosed;
+
+  @override
+  String toString() =>
+      'TileRequestHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
+
+  /// Answers a plugin source tile request from any thread.
+  ///
+  /// See `mln_tile_request_deliver` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `response` is null or malformed, when its
+  ///   payload kind does not match the source's `kind` (for example,
+  void deliver(PluginTileResponse response) => _state.answer(
+    (handle) => withNativeArena(
+      (arena) => raw.mln_tile_request_deliver(
+        handle.raw,
+        _writePluginTileResponse(response, arena),
+        nativeDiagnostic,
+      ),
+    ),
+  );
+
+  /// Releases a tile request without answering it, failing the tile load.
+  ///
+  /// See `mln_tile_request_release` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+  void release() => _state.close((handle) {
+    raw.mln_tile_request_release(handle.raw);
     return nativeStatusOk;
   });
 }

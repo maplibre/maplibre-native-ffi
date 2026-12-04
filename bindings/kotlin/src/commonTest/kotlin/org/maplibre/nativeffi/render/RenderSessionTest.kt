@@ -10,15 +10,20 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.maplibre.nativeffi.CustomGeometrySourceOptions
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
-import org.maplibre.nativeffi.MapMode
-import org.maplibre.nativeffi.MaplibreException
+import org.maplibre.nativeffi.PluginGeometrySourceOptions
+import org.maplibre.nativeffi.PluginSourceHandler
+import org.maplibre.nativeffi.PluginSourceTypeOptions
+import org.maplibre.nativeffi.PluginSourceTypeOptionsKindOptions
+import org.maplibre.nativeffi.PluginTileJson
+import org.maplibre.nativeffi.PluginTileResponse
+import org.maplibre.nativeffi.RegistryBuilderHandle
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderResult
 import org.maplibre.nativeffi.RenderSessionAttachOptions
 import org.maplibre.nativeffi.RenderSessionState
+import org.maplibre.nativeffi.RuntimeOptions
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.assertFailsWithStatus
 import org.maplibre.nativeffi.awaitWithin
@@ -64,43 +69,40 @@ class RenderSessionTest {
 
   @OptIn(ExperimentalAtomicApi::class)
   @Test
-  fun aCustomSourceAnswersThroughTheMapItBorrows() = runSuspendTest {
-    // A continuous map asks for its tiles as it renders.
-    withOffscreenSession(mapMode = MapMode.CONTINUOUS) {
-      val map = mapFixture.map
-      val calls = AtomicReference(emptyList<Triple<ULong, String, Status?>>())
-      setStyle(RED_BACKGROUND_STYLE)
-      complete(
-        map.addCustomGeometrySource(
-          "custom",
-          CustomGeometrySourceOptions(
-            fetchTile = { borrowed, sourceId, tile ->
-              borrowed.discarding.setCustomGeometrySourceTileData(
-                sourceId,
-                tile,
-                """{"type":"FeatureCollection","features":[]}""",
+  fun aPluginSourceRendersTheTileThatItsRequestDelivers() = runSuspendTest {
+    val fetchedSources = AtomicReference(emptyList<String>())
+    val registry =
+      RegistryBuilderHandle.create().use { builder ->
+        builder.registerBuiltins()
+        builder.registerSourceType(
+          PluginSourceTypeOptions(
+            name = "test-points",
+            kindOptions =
+              PluginSourceTypeOptionsKindOptions.Geometry(PluginGeometrySourceOptions()),
+          ),
+          PluginSourceHandler(
+            fetchTile = { info, request ->
+              fetchedSources.update { it + info.sourceId }
+              request.deliver(
+                PluginTileResponse.Geojson(PluginTileJson(json = CENTER_POINT_GEOJSON)),
               )
-              // The callback borrows the map, so it can't release it.
-              val refusal =
-                try {
-                  borrowed.dispose()
-                  null
-                } catch (error: MaplibreException) {
-                  error.status
-                }
-              calls.update { it + Triple(borrowed.id, sourceId, refusal) }
             },
           ),
-        ),
-        "the source",
-      )
-      complete(
-        map.addStyleLayerJson("""{"id":"dots","type":"circle","source":"custom"}"""),
-        "the layer",
-      )
-      renderUntil("a tile fetch") { calls.load().isNotEmpty() }
-      assertEquals(Triple(map.id, "custom", Status.INVALID_STATE), calls.load().first())
-      assertFalse(map.isClosed)
+        )
+        builder.build()
+      }
+    registry.use {
+      withOffscreenSession(runtimeOptions = RuntimeOptions(registry = registry)) {
+        // With the builder and the registry released, only the runtime keeps the source type.
+        registry.release()
+        setStyle(GREEN_POINT_STYLE)
+        // A still image waits for the tiles it shows.
+        renderStill()
+        assertEquals(RenderResult.RENDERED, renderFrame().disposition)
+
+        assertEquals("points", fetchedSources.load().first())
+        assertEquals(listOf(0, 255, 0, 255), centerPixel())
+      }
     }
   }
 
@@ -207,3 +209,28 @@ class RenderSessionTest {
 /** A style that paints every pixel opaque red. */
 internal const val RED_BACKGROUND_STYLE =
   """{"version":8,"sources":{},"layers":[{"id":"bg","type":"background","paint":{"background-color":"#ff0000"}}]}"""
+
+/** A style that draws the `test-points` plugin source as green circles over a red background. */
+private const val GREEN_POINT_STYLE =
+  """{"version":8,"sources":{"points":{"type":"test-points"}},"layers":[""" +
+    """{"id":"bg","type":"background","paint":{"background-color":"#ff0000"}},""" +
+    """{"id":"dots","type":"circle","source":"points",""" +
+    """"paint":{"circle-color":"#00ff00","circle-radius":64}}]}"""
+
+/** One point at the center of the default camera. */
+private const val CENTER_POINT_GEOJSON =
+  """{"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[0,0]}}"""
+
+/**
+ * The RGBA bytes of the center pixel of the last frame: read back from the session's texture, or in
+ * a browser, captured from the canvas.
+ */
+private suspend fun RenderSessionFixture.centerPixel(): List<Int>? {
+  val canvas = canvas
+  if (canvas != null) return canvas.centerPixel
+  val readback = complete(session.readTexture())
+  val center =
+    readback.info.height.toInt() / 2 * readback.info.stride.toInt() +
+      readback.info.width.toInt() / 2 * 4
+  return readback.data.copyOfRange(center, center + 4).map { it.toInt() and 0xff }
+}

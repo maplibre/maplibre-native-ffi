@@ -244,7 +244,7 @@ class Values:
     def public_type(self, plan: ValuePlan) -> str:
         if plan.kind == "handle":
             assert plan.handle is not None
-            return pascal(plan.handle.stem) + "Handle"
+            return pascal(plan.handle.stem) + "Handle" + ("?" if plan.nullable else "")
         if plan.kind == "callback":
             return public_name(plan.native) + ("?" if plan.nullable else "")
         if plan.kind == "native_pointer":
@@ -395,6 +395,9 @@ class Values:
             )
         if plan.kind == "native_pointer":
             return f"(void*){expression}.Address"
+        if plan.kind == "handle":
+            use = "UseOptional" if plan.nullable else "Use"
+            return f"scope.{use}({expression})"
         if plan.kind == "enum":
             return f"({self.native_type(plan)}){expression}"
         if plan.kind == "scalar":
@@ -499,7 +502,7 @@ class Values:
     def needs_scope(self, plan: ValuePlan) -> bool:
         return (
             bool(plan.registration)
-            or plan.kind in {"buffer", "array", "reference"}
+            or plan.kind in {"buffer", "array", "reference", "handle"}
             or (
                 plan.kind in {"record", "union"}
                 and any(self.needs_scope(field.value) for field in self.fields(plan))
@@ -512,7 +515,8 @@ class Values:
         if plan.response:
             return False
         return (
-            plan.kind in {"scalar", "enum", "buffer", "native_pointer", "callback"}
+            plan.kind
+            in {"scalar", "enum", "buffer", "native_pointer", "callback", "handle"}
             or (
                 plan.kind in {"array", "reference"}
                 and plan.element is not None

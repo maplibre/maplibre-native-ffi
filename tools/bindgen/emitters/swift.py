@@ -196,6 +196,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         field=field,
         flag=flag,
         define=constant_name,
+        null="nil",
         extra={
             f"{COMPLETION_RESULT}.{member}": f"CommandCompletion.{camel(member)}"
             for member in ("generation", "render_update_generation")

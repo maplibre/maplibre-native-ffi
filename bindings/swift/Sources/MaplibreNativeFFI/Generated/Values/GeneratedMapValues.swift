@@ -1195,9 +1195,6 @@ public struct MapOptions: Equatable, Hashable, Sendable {
   /// `RenderSessionHandle.resize()` while a render session is attached.
   public var initialExtent: LogicalExtent
   public var mapMode: MapMode
-  /// Whether the map decodes MapLibre Tiles (MLT) that use FastPFOR integer
-  /// encoding. Without it, such tiles fail to load.
-  public var fastPforEnabled: Bool
   /// The events that the map reports. Without it, the map reports them all.
   public var eventMask: RuntimeEventFlag?
   /// Whether the map keeps tiles in memory after they leave the view, so they
@@ -1233,7 +1230,6 @@ public struct MapOptions: Equatable, Hashable, Sendable {
   public init(
     initialExtent: LogicalExtent,
     mapMode: MapMode = .init(rawValue: 0),
-    fastPforEnabled: Bool = false,
     eventMask: RuntimeEventFlag? = nil,
     tileCacheEnabled: Bool? = nil,
     fallbackFontFaces: String = "",
@@ -1244,7 +1240,6 @@ public struct MapOptions: Equatable, Hashable, Sendable {
   ) {
     self.initialExtent = initialExtent
     self.mapMode = mapMode
-    self.fastPforEnabled = fastPforEnabled
     self.eventMask = eventMask
     self.tileCacheEnabled = tileCacheEnabled
     self.fallbackFontFaces = fallbackFontFaces
@@ -1260,7 +1255,6 @@ public struct MapOptions: Equatable, Hashable, Sendable {
     raw.size = UInt32(MemoryLayout<mln_map_options>.size)
     raw.initial_extent = initialExtent.nativeValue()
     raw.map_mode = mln_map_mode(rawValue: mapMode.rawValue)
-    raw.fast_pfor_enabled = fastPforEnabled
     if let item = eventMask {
       raw.fields |= MLN_MAP_OPTION_EVENT_MASK.rawValue; raw.event_mask = item
         .rawValue

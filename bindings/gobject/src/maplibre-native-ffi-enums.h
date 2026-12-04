@@ -406,6 +406,14 @@ GType maplibre_native_ffi_gesture_axis_get_type(void) G_GNUC_CONST;
  *   down tilts it.
  * @MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_BOX_ZOOM: Draws a box that the map zooms to
  *   when the pointer lifts.
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_DEFER: Holds the drag when the pointer
+ *   crosses its slop and reports
+ *   `maplibre_native_ffi_gesture_event_get_drag_pending` until the host sends
+ *   `maplibre_native_ffi_gesture_input_get_drag_decision` (which may also
+ *   arrive before the pointer crosses its slop).
+ *   `MAPLIBRE_NATIVE_FFI_GESTURE_POINTER_ALLOW_TAP_DRAG` still takes precedence
+ *   over `drag_action`. Assign each deferred press a fresh pointer `id` while
+ *   an earlier press's decision may still arrive.
  *
  * What a single-pointer drag does once the pointer crosses its slop.
  *
@@ -417,6 +425,7 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_NONE = 1,
   MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_ROTATE = 2,
   MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_BOX_ZOOM = 3,
+  MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_DEFER = 4,
 } MaplibreNativeFfiGestureDragAction;
 
 GType maplibre_native_ffi_gesture_drag_action_get_type(void) G_GNUC_CONST;
@@ -434,8 +443,10 @@ GType maplibre_native_ffi_gesture_drag_action_get_type(void) G_GNUC_CONST;
  *
  * What held keys select for `MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_PAN` drags and
  * double taps (`maplibre_native_ffi_gesture_input_get_modes`). A drag reads the
- * modes when it crosses slop and keeps them until it ends, and a double tap
- * when it lifts; rotating wins over a box zoom.
+ * modes when it crosses slop (or when
+ * `maplibre_native_ffi_gesture_input_get_drag_decision` resolves a pending drag
+ * to `MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_PAN`) and keeps them until it ends, and
+ * a double tap when it lifts; rotating wins over a box zoom.
  *
  * See `mln_gesture_mode` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -905,6 +916,45 @@ GType maplibre_native_ffi_open_gl_context_provider_flag_get_type(
 ) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_OPEN_GL_CONTEXT_PROVIDER_FLAG \
   (maplibre_native_ffi_open_gl_context_provider_flag_get_type())
+
+/**
+ * MaplibreNativeFfiPluginTileNecessity:
+ * @MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_NECESSITY_REQUIRED:
+ * @MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_NECESSITY_OPTIONAL:
+ *
+ * How urgently the map needs a tile.
+ *
+ * See `mln_plugin_tile_necessity` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_NECESSITY_REQUIRED = 0,
+  MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_NECESSITY_OPTIONAL = 1,
+} MaplibreNativeFfiPluginTileNecessity;
+
+GType maplibre_native_ffi_plugin_tile_necessity_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_NECESSITY \
+  (maplibre_native_ffi_plugin_tile_necessity_get_type())
+
+/**
+ * MaplibreNativeFfiPluginTileScheme:
+ * @MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_SCHEME_XYZ:
+ * @MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_SCHEME_TMS:
+ *
+ * Whether a plugin source counts tile rows from the north (XYZ) or the south
+ * (TMS).
+ *
+ * See `mln_plugin_tile_scheme` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_SCHEME_XYZ = 0,
+  MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_SCHEME_TMS = 1,
+} MaplibreNativeFfiPluginTileScheme;
+
+GType maplibre_native_ffi_plugin_tile_scheme_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_SCHEME \
+  (maplibre_native_ffi_plugin_tile_scheme_get_type())
 
 /**
  * MaplibreNativeFfiPointerKind:
@@ -1683,8 +1733,6 @@ GType maplibre_native_ffi_style_raster_dem_encoding_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_GEO_JSON:
  * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_IMAGE:
  * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_VIDEO:
- * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_CUSTOM_GEOMETRY:
- * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_CUSTOM_VECTOR:
  *
  * The type of a style source.
  *
@@ -1699,8 +1747,6 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_GEO_JSON = 4,
   MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_IMAGE = 5,
   MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_VIDEO = 6,
-  MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_CUSTOM_GEOMETRY = 7,
-  MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_CUSTOM_VECTOR = 8,
 } MaplibreNativeFfiStyleSourceType;
 
 GType maplibre_native_ffi_style_source_type_get_type(void) G_GNUC_CONST;

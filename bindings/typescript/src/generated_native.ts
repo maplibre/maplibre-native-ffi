@@ -10,9 +10,6 @@ import type {
   CameraOptions,
   CameraUpdate,
   CanonicalTileId,
-  CustomGeometrySourceOptions,
-  CustomLayerHost,
-  CustomVectorSourceOptions,
   D3d12DeviceDescriptor,
   D3d12TextureFrame,
   DmaBufFrame,
@@ -54,6 +51,9 @@ import type {
   OpenGlContextDescriptor,
   OpenGlContextProviderFlag,
   OpenGlTextureFrame,
+  PluginSourceHandler,
+  PluginSourceTypeOptions,
+  PluginTileResponse,
   PremultipliedRgba8Image,
   ProjectedMeters,
   ProjectionModeOptions,
@@ -81,7 +81,6 @@ import type {
   StyleExpressionOptions,
   StyleImageOptions,
   StyleTransitionOptions,
-  StyleVectorTileEncoding,
   VulkanDeviceDescriptor,
   VulkanTextureFrame,
   WebGlTextureFrame,
@@ -162,25 +161,6 @@ export interface NativeOperations {
     readonly width: number;
     readonly height: number;
   };
-  mln_map_add_custom_geometry_source(
-    map: bigint,
-    sourceId: string,
-    options: CustomGeometrySourceOptions,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_add_custom_layer(
-    map: bigint,
-    layerId: string,
-    beforeLayerId: string | undefined,
-    host: CustomLayerHost | undefined,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_add_custom_vector_source(
-    map: bigint,
-    sourceId: string,
-    options: CustomVectorSourceOptions,
-    completion: NativeCompletion | undefined,
-  ): void;
   mln_map_add_geo_json_source(
     map: bigint,
     sourceId: string,
@@ -248,6 +228,11 @@ export interface NativeOperations {
   mln_map_cancel_camera_transitions_with_id(
     map: bigint,
     transitionId: bigint,
+    completion: NativeCompletion | undefined,
+  ): void;
+  mln_map_clear_source_tiles(
+    map: bigint,
+    sourceId: string,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_dispose(map: bigint, token: object | undefined): void;
@@ -330,25 +315,18 @@ export interface NativeOperations {
     completion: NativeCompletion,
   ): void;
   mln_map_get_style_url(map: bigint, completion: NativeCompletion): void;
-  mln_map_invalidate_custom_geometry_source_region(
+  mln_map_invalidate_expression_functions(
+    map: bigint,
+    functionNames: readonly string[],
+    completion: NativeCompletion | undefined,
+  ): void;
+  mln_map_invalidate_source_region(
     map: bigint,
     sourceId: string,
     bounds: LatLngBounds,
     completion: NativeCompletion | undefined,
   ): void;
-  mln_map_invalidate_custom_geometry_source_tile(
-    map: bigint,
-    sourceId: string,
-    tileId: CanonicalTileId,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_invalidate_custom_vector_source_region(
-    map: bigint,
-    sourceId: string,
-    bounds: LatLngBounds,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_invalidate_custom_vector_source_tile(
+  mln_map_invalidate_source_tile(
     map: bigint,
     sourceId: string,
     tileId: CanonicalTileId,
@@ -451,35 +429,6 @@ export interface NativeOperations {
   mln_map_set_bounds(
     map: bigint,
     options: BoundOptions,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_custom_geometry_source_tile_data(
-    map: bigint,
-    sourceId: string,
-    tileId: CanonicalTileId,
-    data: unknown,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_custom_geometry_source_tile_error(
-    map: bigint,
-    sourceId: string,
-    tileId: CanonicalTileId,
-    message: string,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_custom_vector_source_tile_data(
-    map: bigint,
-    sourceId: string,
-    tileId: CanonicalTileId,
-    encoding: StyleVectorTileEncoding,
-    data: Uint8Array,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_custom_vector_source_tile_error(
-    map: bigint,
-    sourceId: string,
-    tileId: CanonicalTileId,
-    message: string,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_event_mask(
@@ -605,6 +554,19 @@ export interface NativeOperations {
   mln_network_set_status(status: NetworkStatus): void;
   mln_open_gl_supported_context_provider_mask(): OpenGlContextProviderFlag;
   mln_projected_meters_for_lat_lng(coordinate: LatLng): ProjectedMeters;
+  mln_registry_builder_build(builder: bigint): bigint;
+  mln_registry_builder_create(): bigint;
+  mln_registry_builder_register_builtins(builder: bigint): void;
+  mln_registry_builder_register_source_type(
+    builder: bigint,
+    options: PluginSourceTypeOptions,
+    handler: PluginSourceHandler,
+  ): void;
+  mln_registry_builder_release(
+    builder: bigint,
+    token: object | undefined,
+  ): void;
+  mln_registry_release(registry: bigint, token: object | undefined): void;
   mln_render_session_abandon(session: bigint): RenderAbandonResult;
   mln_render_session_acquire_frame(session: bigint): bigint | undefined;
   mln_render_session_barrier(
@@ -856,6 +818,12 @@ export interface NativeOperations {
     token: object | undefined,
   ): void;
   mln_supported_render_backend_mask(): RenderBackendFlag;
+  mln_tile_request_deliver(
+    request: bigint,
+    token: object | undefined,
+    response: PluginTileResponse,
+  ): void;
+  mln_tile_request_release(request: bigint, token: object | undefined): void;
   mln_web_alloc(size: bigint, align: bigint): bigint;
   mln_web_free(pointer: bigint, size: bigint, align: bigint): void;
   mln_web_object_release(object: number): void;

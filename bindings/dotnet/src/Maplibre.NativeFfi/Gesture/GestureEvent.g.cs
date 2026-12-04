@@ -26,6 +26,8 @@ public abstract record GestureEvent
 
     public sealed record SingleTap(GestureTap Value) : GestureEvent;
 
+    public sealed record DragPending(GestureDragPending Value) : GestureEvent;
+
     public sealed record Unknown : GestureEvent
     {
         private readonly byte[] bytes;

@@ -3,12 +3,17 @@
 package org.maplibre.nativeffi.docsnippets
 
 import org.maplibre.nativeffi.CanonicalTileId
-import org.maplibre.nativeffi.CustomGeometrySourceOptions
 import org.maplibre.nativeffi.HttpHeader
 import org.maplibre.nativeffi.HttpHeaderRule
 import org.maplibre.nativeffi.HttpHeaderTransform
-import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.NetworkStatus
+import org.maplibre.nativeffi.PluginGeometrySourceOptions
+import org.maplibre.nativeffi.PluginSourceHandler
+import org.maplibre.nativeffi.PluginSourceTypeOptions
+import org.maplibre.nativeffi.PluginSourceTypeOptionsKindOptions
+import org.maplibre.nativeffi.PluginTileJson
+import org.maplibre.nativeffi.PluginTileResponse
+import org.maplibre.nativeffi.RegistryBuilderHandle
 import org.maplibre.nativeffi.ResourceKindFlag
 import org.maplibre.nativeffi.ResourceProvider
 import org.maplibre.nativeffi.ResourceResponse
@@ -17,6 +22,7 @@ import org.maplibre.nativeffi.ResourceRoute
 import org.maplibre.nativeffi.ResourceTransform
 import org.maplibre.nativeffi.ResourceTransformRule
 import org.maplibre.nativeffi.RuntimeHandle
+import org.maplibre.nativeffi.RuntimeOptions
 import org.maplibre.nativeffi.UrlMatchFlag
 import org.maplibre.nativeffi.UrlQueryParameter
 import org.maplibre.nativeffi.setHttpHeaderTransform
@@ -30,7 +36,41 @@ private fun findTile(url: String): ByteArray? = null
 private fun geojsonForTile(tile: CanonicalTileId): String =
   """{"type": "FeatureCollection", "features": []}"""
 
-private fun network(runtime: RuntimeHandle, map: MapHandle) {
+private fun networkPluginSource(): RuntimeHandle {
+  // #region plugin-source
+  val builder = RegistryBuilderHandle.create()
+  builder.registerBuiltins()
+  builder.registerSourceType(
+    PluginSourceTypeOptions(
+      name = "app-data",
+      kindOptions =
+        PluginSourceTypeOptionsKindOptions.Geometry(
+          PluginGeometrySourceOptions(),
+        ),
+    ),
+    PluginSourceHandler(
+      fetchTile = { info, request ->
+        // This call ends the request, even when it throws.
+        request.deliver(
+          PluginTileResponse.Geojson(
+            PluginTileJson(json = geojsonForTile(info.tileId)),
+          ),
+        )
+      },
+    ),
+  )
+  val registry = builder.build()
+  builder.release()
+
+  val runtime =
+    RuntimeHandle.create(RuntimeOptions(registry = registry))
+  // The runtime keeps its own reference to the registry.
+  registry.release()
+  // #endregion plugin-source
+  return runtime
+}
+
+private fun network(runtime: RuntimeHandle) {
   // #region headers
   runtime.discarding.setHttpHeaderTransform(
     HttpHeaderTransform(
@@ -107,21 +147,6 @@ private fun network(runtime: RuntimeHandle, map: MapHandle) {
     },
   )
   // #endregion provider
-
-  // #region custom-source
-  map.discarding.addCustomGeometrySource(
-    "app-data",
-    CustomGeometrySourceOptions(
-      fetchTile = { sourceMap, sourceId, tile ->
-        sourceMap.discarding.setCustomGeometrySourceTileData(
-          sourceId,
-          tile,
-          geojsonForTile(tile),
-        )
-      },
-    ),
-  )
-  // #endregion custom-source
 
   // #region status
   setNetworkStatus(NetworkStatus.OFFLINE)

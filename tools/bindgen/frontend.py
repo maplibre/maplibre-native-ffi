@@ -632,7 +632,9 @@ def extract_headers(
         raise ModelError(diagnostics)
     extractor = Extractor(include_directory)
     api = extractor.extract(unit)
-    api = replace(api, constants=tuple(extractor.constants(unit, filename, source)))
+    api = without_native_only(
+        replace(api, constants=tuple(extractor.constants(unit, filename, source)))
+    )
     if classify_interfaces:
         if C_VERSION not in api.constants_by_name:
             raise ModelError([f"{include_directory}: no header defines {C_VERSION}"])
@@ -697,6 +699,114 @@ def extract_headers(
             runtime_types=tuple(sorted(runtime_types - public_types)),
         )
     return with_delivery_types(api)
+
+
+NATIVE_ONLY = "native_only"
+
+
+def without_native_only(api: Api) -> Api:
+    """Drop the declarations that carry `native_only=true`.
+
+    They expose the renderer's internals to plugins written in native
+    languages. The Swift and Zig bindings import the C headers, which declare
+    them, and the other bindings leave them out. A declaration that remains
+    must not reach one.
+    """
+    typedefs = api.typedefs_by_name
+
+    def native(item) -> bool:
+        metadata = getattr(item, "metadata", None)
+        if metadata is None:
+            # A record's annotation is on its typedef.
+            metadata = getattr(typedefs.get(item.name), "metadata", {})
+        return metadata.get(NATIVE_ONLY) == "true"
+
+    errors = [
+        f"{item.location}: {item.name}: native_only takes only true"
+        for kind in (api.functions, api.enums, api.typedefs)
+        for item in kind
+        if item.metadata.get(NATIVE_ONLY, "true") != "true"
+    ]
+    dropped = {
+        item.name
+        for kind in (api.functions, api.records, api.enums, api.typedefs)
+        for item in kind
+        if native(item)
+    }
+    if not dropped and not errors:
+        return api
+
+    def without(items):
+        return tuple(item for item in items if item.name not in dropped)
+
+    def strip(item):
+        metadata = getattr(item, "metadata", None)
+        if metadata is None or NATIVE_ONLY not in metadata:
+            return item
+        return replace(
+            item,
+            metadata={
+                key: value for key, value in metadata.items() if key != NATIVE_ONLY
+            },
+        )
+
+    kept = replace(
+        api,
+        native_only=tuple(
+            sorted(
+                dropped
+                | {
+                    value.name
+                    for enum in api.enums
+                    if enum.name in dropped
+                    for value in enum.values
+                }
+            )
+        ),
+        functions=without(api.functions),
+        records=without(api.records),
+        enums=tuple(strip(enum) for enum in without(api.enums)),
+        typedefs=tuple(strip(typedef) for typedef in without(api.typedefs)),
+    )
+    reached = reachable_types(api, kept.functions)
+    for record in kept.records:
+        reached |= reachable_types(
+            api,
+            (
+                Function(
+                    record.name,
+                    field.type,
+                    (),
+                    {},
+                    field.location,
+                )
+                for field in record.fields
+            ),
+        )
+    for typedef in kept.typedefs:
+        reached |= reachable_types(
+            api,
+            (
+                Function(typedef.name, typedef.type, (), {}, typedef.location),
+                *(
+                    Function(typedef.name, parameter.type, (), {}, typedef.location)
+                    for parameter in typedef.parameters
+                ),
+            ),
+        )
+    locations = {
+        item.name: item.location
+        for kind in (kept.functions, kept.records, kept.typedefs)
+        for item in kind
+    }
+    errors += [
+        f"{name}: a declaration without native_only reaches it"
+        for name in sorted(reached & dropped)
+    ]
+    del locations
+    if errors:
+        raise ModelError(errors)
+    return kept
 
 
 def delivery_functions(api: Api) -> set[str]:

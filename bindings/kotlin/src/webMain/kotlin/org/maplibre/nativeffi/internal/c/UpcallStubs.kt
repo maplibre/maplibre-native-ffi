@@ -31,45 +31,11 @@ internal actual object UpcallStubs {
   actual val logHandlerCallback: Long
     get() = upcallFunction("mln_log_callback")
 
-  actual val customGeometrySourceOptionsFetchTile: Long
-    get() = upcallFunction("mln_custom_source_fetch_tile_callback")
+  actual val pluginSourceHandlerFetchTile: Long
+    get() = upcallFunction("mln_plugin_source_fetch_tile_callback")
 
-  actual val customGeometrySourceOptionsCancelTile: Long
-    get() = upcallFunction("mln_custom_source_cancel_tile_callback")
-
-  actual val customLayerHostPrerender: Long
-    get() =
-      throw MaplibreException(
-        Status.UNSUPPORTED,
-        "customLayerHostPrerender needs Kotlin on a native thread, which the browser cannot run",
-      )
-
-  actual val customLayerHostRender: Long
-    get() =
-      throw MaplibreException(
-        Status.UNSUPPORTED,
-        "customLayerHostRender needs Kotlin on a native thread, which the browser cannot run",
-      )
-
-  actual val customLayerHostDeinitialize: Long
-    get() =
-      throw MaplibreException(
-        Status.UNSUPPORTED,
-        "customLayerHostDeinitialize needs Kotlin on a native thread, which the browser cannot run",
-      )
-
-  actual val customLayerHostContextLost: Long
-    get() =
-      throw MaplibreException(
-        Status.UNSUPPORTED,
-        "customLayerHostContextLost needs Kotlin on a native thread, which the browser cannot run",
-      )
-
-  actual val customVectorSourceOptionsFetchTile: Long
-    get() = upcallFunction("mln_custom_source_fetch_tile_callback")
-
-  actual val customVectorSourceOptionsCancelTile: Long
-    get() = upcallFunction("mln_custom_source_cancel_tile_callback")
+  actual val pluginSourceHandlerCancelTile: Long
+    get() = upcallFunction("mln_plugin_source_cancel_tile_callback")
 
   actual val resourceRequestCancelHandlerCallback: Long
     get() = upcallFunction("mln_resource_request_cancel_callback")

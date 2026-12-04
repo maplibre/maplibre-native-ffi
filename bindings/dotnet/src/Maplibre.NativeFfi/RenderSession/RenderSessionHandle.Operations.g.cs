@@ -878,14 +878,12 @@ public sealed unsafe partial class RenderSessionHandle
     /// refresh rate. On iPhone, a rate above 60 needs
     /// <c>CADisableMinimumFrameDurationOnPhone</c> in the app's
     /// <c>Info.plist</c>.</para>
-    /// <para>On Android, the library follows the display through the calling
-    /// thread's <c>AChoreographer</c>. Call it on a thread with an
-    /// <c>ALooper</c>, such as the app's main thread, and keep that thread
-    /// running its looper while the session is paced. <c>AChoreographer</c> can
-    /// stop while the phone's display is off, even while a Surface on another
-    /// display, such as an Android Auto projection, still shows the map. The
-    /// library then keeps demanding frames from a timer on the looper, within
-    /// the frame rate limit, until vsyncs arrive again.</para>
+    /// <para>On Android, the library uses <c>AChoreographer</c> on a thread of
+    /// its own, from any thread. <c>AChoreographer</c> can stop while the
+    /// phone's display is off, even while a Surface on another display, such as
+    /// an Android Auto projection, still shows the map. The library then keeps
+    /// demanding frames from a timer on that thread, within the frame rate
+    /// limit, until vsyncs arrive again.</para>
     /// <para>On OpenHarmony, the library uses <c>OH_NativeVSync</c>, from any
     /// thread.</para>
     /// <para>See <c>mln_render_session_set_frame_pacing</c> in the <see
@@ -905,12 +903,11 @@ public sealed unsafe partial class RenderSessionHandle
     /// reports, when the session has failed.</description></item>
     /// <item><description><c>Status.InvalidState</c> when you attached the
     /// session with a redraw wake, or detached, abandoned, released, or
-    /// disposed it, on Android when the calling thread has no <c>ALooper</c>,
-    /// and when <c>options</c> sets <c>view</c> off the main thread or, on iOS
-    /// and tvOS, to a view in no window.</description></item>
+    /// disposed it, and when <c>options</c> sets <c>view</c> off the main
+    /// thread or, on iOS and tvOS, to a view in no window.</description></item>
     /// <item><description><c>Status.NativeError</c> on iOS, macOS, and tvOS
-    /// when the system has no display to follow, and on OpenHarmony when the
-    /// system can't report the display's refreshes to the
+    /// when the system has no display to follow, and on Android and OpenHarmony
+    /// when the system can't report the display's refreshes to the
     /// process.</description></item>
     /// </list>
     /// </remarks>

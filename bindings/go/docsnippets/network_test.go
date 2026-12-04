@@ -22,7 +22,7 @@ func geojsonForTile(tile maplibre.CanonicalTileID) string {
 	return `{"type": "FeatureCollection", "features": []}`
 }
 
-func network(runtime *maplibre.RuntimeHandle, m *maplibre.MapHandle) error {
+func network(runtime *maplibre.RuntimeHandle) error {
 	// #region headers
 	headers := maplibre.HTTPHeaderTransform{
 		Rules: []maplibre.HTTPHeaderRule{{
@@ -109,25 +109,6 @@ func network(runtime *maplibre.RuntimeHandle, m *maplibre.MapHandle) error {
 	}
 	// #endregion provider
 
-	// #region custom-source
-	source := maplibre.CustomGeometrySourceOptions{
-		FetchTile: func(
-			m *maplibre.MapHandle, sourceID string, tile maplibre.CanonicalTileID,
-		) {
-			err := m.Discarding().SetCustomGeometrySourceTileData(
-				sourceID, tile, geojsonForTile(tile),
-			)
-			if err != nil {
-				log.Print(err)
-			}
-		},
-	}
-	err = m.Discarding().AddCustomGeometrySource("app-data", source)
-	if err != nil {
-		return err
-	}
-	// #endregion custom-source
-
 	// #region status
 	err = maplibre.SetNetworkStatus(maplibre.NetworkStatusOffline)
 	if err != nil {
@@ -143,7 +124,57 @@ func network(runtime *maplibre.RuntimeHandle, m *maplibre.MapHandle) error {
 	return nil
 }
 
+func networkPluginSource() (*maplibre.RuntimeHandle, error) {
+	// #region plugin-source
+	builder, err := maplibre.NewRegistryBuilder()
+	if err != nil {
+		return nil, err
+	}
+	defer builder.Release()
+	err = builder.RegisterBuiltins()
+	if err != nil {
+		return nil, err
+	}
+
+	options := maplibre.PluginSourceTypeOptions{
+		Name:        "app-data",
+		KindOptions: maplibre.PluginSourceTypeOptionsKindOptionsGeometryVariant{},
+	}
+	handler := maplibre.PluginSourceHandler{
+		FetchTile: func(
+			info maplibre.PluginTileFetchInfo,
+			request *maplibre.TileRequestHandle,
+		) {
+			response := maplibre.PluginTileResponseGeojsonVariant{
+				Value: maplibre.PluginTileJSON{JSON: geojsonForTile(info.TileID)},
+			}
+			// This call ends the request, whatever it returns.
+			if err := request.Deliver(response); err != nil {
+				log.Print(err)
+			}
+		},
+	}
+	err = builder.RegisterSourceType(options, handler)
+	if err != nil {
+		return nil, err
+	}
+
+	registry, err := builder.Build()
+	if err != nil {
+		return nil, err
+	}
+	// The runtime keeps its own reference to the registry.
+	defer registry.Release()
+
+	runtime, err := maplibre.NewRuntime(&maplibre.RuntimeOptions{
+		Registry: registry,
+	})
+	// #endregion plugin-source
+	return runtime, err
+}
+
 // An example without an output comment compiles but never runs.
 func Example_network() {
-	_ = network(nil, nil)
+	_ = network(nil)
+	_, _ = networkPluginSource()
 }

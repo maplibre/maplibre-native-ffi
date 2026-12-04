@@ -18,6 +18,14 @@ def dynamic(value):
     )
 
 
+def input_only(value):
+    """Whether an input holds what a binding lends native for the call: a
+    callback registration or a handle. Native never returns one."""
+    return bool(value.registration) or any(
+        field.value.kind == "handle" for field in value.fields if field.public
+    )
+
+
 def slice_of(values, value):
     """The array field of a `kind=slice` record, which Zig presents as a slice
     in place of the record."""
@@ -84,8 +92,8 @@ def encode(values, value, source, depth=0):
         else:
             storage = f"const items = try allocator.alloc({native}, {source}.len);"
         return f"blk: {{ {storage} for ({source}, 0..) |{item}, index| items[index] = {encode(values, value.element, item, depth + 1)}; break :blk items{'' if inline else '.ptr'}; }}"
-    if value.kind in {"scalar", "native_pointer"}:
-        return source
+    if value.kind in {"scalar", "native_pointer", "handle"}:
+        return values.materialize(value, source)
     return to_native(value, source)
 
 
@@ -339,11 +347,10 @@ def declaration(values, value):
             writes.append(submit(values, union, union, f"self.{local}", raw))
             continue
         optional = field.presence and field.presence.mask
-        public_type = values.public(field.value)
         default = "null" if optional else field_default(values, field)
         fields.append(
             doc(values.bound, f"{value.native}.{field.name}", "    ")
-            + f"    {local}: {'?' if optional else ''}{public_type}"
+            + f"    {local}: {values.field_type(field)}"
             + (f" = {default}" if default is not None else "")
             + ","
         )
@@ -403,7 +410,7 @@ def declaration(values, value):
         }};
     }}
 """
-        if not value.registration or value.native in values.bound.returned
+        if value.native in values.bound.returned or not input_only(value)
         else ""
     )
     if copy and required_callbacks(value):

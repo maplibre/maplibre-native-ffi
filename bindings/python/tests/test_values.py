@@ -213,7 +213,7 @@ def test_caller_sized_text_returns_results_longer_than_its_first_storage() -> No
 
 
 def test_inputs_take_any_sequence_or_byte_buffer_and_require_their_subject(
-    map_handle: mln.MapHandle,
+    harness: Harness, map_handle: mln.MapHandle
 ) -> None:
     # An input record keeps a tuple and bytes, so it stays hashable.
     options = mln.RenderedFeatureQueryOptions(layer_ids=["roads"])
@@ -227,22 +227,22 @@ def test_inputs_take_any_sequence_or_byte_buffer_and_require_their_subject(
     with pytest.raises(TypeError, match="not str"):
         mln.RenderedFeatureQueryOptions(layer_ids=typing.cast(typing.Any, "roads"))
 
-    result(map_handle.set_style_json(EMPTY_STYLE))
-    result(
-        map_handle.add_custom_vector_source(
-            "custom", mln.CustomVectorSourceOptions(fetch_tile=lambda *_: None)
-        )
-    )
-    tile = mln.CanonicalTileId(z=0, x=0, y=0)
     # A parameter copies a buffer that is not bytes before native reads it.
-    result(
-        map_handle.set_custom_vector_source_tile_data(
-            "custom",
-            tile,
-            mln.StyleVectorTileEncoding.MVT,
-            memoryview(bytearray(b"\x1a\x00")),
+    region = result(
+        harness.runtime.create_offline_region(
+            mln.OfflineRegionDefinitionGeometryVariant(
+                mln.OfflineGeometryRegionDefinition(
+                    style_url="app://style.json",
+                    geometry={"type": "Point", "coordinates": [0, 0]},
+                    min_zoom=0,
+                    max_zoom=0,
+                    pixel_ratio=1,
+                )
+            ),
+            memoryview(bytearray(b"name")),
         )
     )
+    assert region.metadata == b"name"
     with pytest.raises(TypeError, match="not str"):
         map_handle.camera_for_lat_lngs(typing.cast(typing.Any, "coordinates"))
     # The logical extent is the subject of a resize, which has no default.

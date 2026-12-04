@@ -638,7 +638,7 @@ class Values:
             if self.transparent(value):
                 return type_name(value.native)
             return f"{type_name(value.native)}*"
-        if kind == "union":
+        if kind in {"union", "handle"}:
             return f"{type_name(value.native)}*"
         raise Unsupported(f"GObject: a {kind} member")
 
@@ -681,6 +681,8 @@ class Values:
         if value.kind in {"record", "union"} and not self.transparent(value):
             prefix = symbol_name(value.native)
             return f"  {place} = {source} != NULL ? {prefix}_copy({source}) : NULL;\n"
+        if value.kind == "handle":
+            return f"  {place} = {source} != NULL ? g_object_ref({source}) : NULL;\n"
         return ""
 
     def free(self, value: ValuePlan, place: str) -> str:
@@ -694,7 +696,7 @@ class Values:
             if element.kind == "record":
                 return f"  g_clear_pointer(&{place}, g_ptr_array_unref);\n"
             return f"  g_strfreev({place});\n"
-        if self.is_object(value):
+        if self.is_object(value) or value.kind == "handle":
             return f"  g_clear_object(&{place});\n"
         if value.kind in {"record", "union"} and not self.transparent(value):
             return f"  g_clear_pointer(&{place}, {symbol_name(value.native)}_free);\n"
@@ -727,6 +729,8 @@ class Values:
                 f"(transfer none) (array zero-terminated=1){nullable}: the texts",
             )
         name = type_name(value.native)
+        if kind == "handle":
+            return f"{name}*", place, "(transfer none) (nullable): the handle"
         if kind == "record" and self.transparent(value):
             # The member lives in the value, which a getter takes as const,
             # and a binding copies it out.
@@ -816,6 +820,18 @@ class Values:
             )
         type_ = type_name(value.native)
         prefix = symbol_name(value.native)
+        if kind == "handle":
+            check = check_macro(value.native)
+            return (
+                [(f"{type_}*", name)],
+                {name: "(nullable): the handle, or %NULL"},
+                (
+                    f"  g_return_if_fail({name} == NULL || {check}({name}));\n"
+                    f"  {type_}* previous = {place};\n"
+                    f"  {place} = {name} != NULL ? g_object_ref({name}) : NULL;\n"
+                    "  if (previous != NULL) g_object_unref(previous);\n"
+                ),
+            )
         if kind == "record" and self.transparent(value):
             return (
                 [(f"const {type_}*", name)],
@@ -885,6 +901,11 @@ class Values:
                 f"    {target} = items;\n    {count} = count;\n  }}\n"
             )
         prefix = symbol_name(value.native)
+        if kind == "handle":
+            return (
+                f"  {target} = {place} != NULL ? ({value.native}){prefix}_get_id({place})"
+                " : MLN_HANDLE_NULL;\n"
+            )
         if kind == "record":
             if self.transparent(value):
                 return f"  {prefix}_to_native(&{place}, &{target}, call);\n"
@@ -1331,7 +1352,7 @@ class Values:
             return "pointer"
         if self.text(value):
             return "string"
-        if self.is_object(value):
+        if self.is_object(value) or kind == "handle":
             return "object"
         return "boxed"
 
@@ -1409,6 +1430,9 @@ class Values:
         elif kind == "record" and self.transparent(value):
             compare = f"memcmp(&{place}, value, sizeof {place}) != 0"
             before = f"  {place} = *value;\n"
+        elif kind == "handle":
+            compare = f"previous != {place}"
+            before = "  if (previous != NULL) g_object_unref(previous);\n"
         if compare:
             assert before in body
             body = body.replace(before, f"  gboolean changed = {compare};\n" + before)

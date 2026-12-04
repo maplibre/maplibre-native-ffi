@@ -67,6 +67,9 @@ typedef struct _MaplibreNativeFfiGestureRecognizer
 typedef struct _MaplibreNativeFfiGpuDevice MaplibreNativeFfiGpuDevice;
 typedef struct _MaplibreNativeFfiMap MaplibreNativeFfiMap;
 typedef struct _MaplibreNativeFfiMapProjection MaplibreNativeFfiMapProjection;
+typedef struct _MaplibreNativeFfiRegistry MaplibreNativeFfiRegistry;
+typedef struct _MaplibreNativeFfiRegistryBuilder
+  MaplibreNativeFfiRegistryBuilder;
 typedef struct _MaplibreNativeFfiRenderSession MaplibreNativeFfiRenderSession;
 typedef struct _MaplibreNativeFfiResourceRequest
   MaplibreNativeFfiResourceRequest;
@@ -75,6 +78,7 @@ typedef struct _MaplibreNativeFfiResourceTransformRequest
 typedef struct _MaplibreNativeFfiRuntime MaplibreNativeFfiRuntime;
 typedef struct _MaplibreNativeFfiStyleExpression
   MaplibreNativeFfiStyleExpression;
+typedef struct _MaplibreNativeFfiTileRequest MaplibreNativeFfiTileRequest;
 #define MAPLIBRE_NATIVE_FFI_TYPE_ANDROID_WINDOW_TARGET \
   (maplibre_native_ffi_android_window_target_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -125,51 +129,6 @@ G_DECLARE_FINAL_TYPE(
 G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiCameraUpdate, maplibre_native_ffi_camera_update,
   MAPLIBRE_NATIVE_FFI, CAMERA_UPDATE, GObject
-)
-#define MAPLIBRE_NATIVE_FFI_TYPE_CUSTOM_GEOMETRY_SOURCE_OPTIONS \
-  (maplibre_native_ffi_custom_geometry_source_options_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiCustomGeometrySourceOptions,
-  maplibre_native_ffi_custom_geometry_source_options, MAPLIBRE_NATIVE_FFI,
-  CUSTOM_GEOMETRY_SOURCE_OPTIONS, GObject
-)
-typedef struct _MaplibreNativeFfiMetalCustomLayerEncoder
-  MaplibreNativeFfiMetalCustomLayerEncoder;
-#define MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_CONTEXT_DESCRIPTOR \
-  (maplibre_native_ffi_vulkan_context_descriptor_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiVulkanContextDescriptor,
-  maplibre_native_ffi_vulkan_context_descriptor, MAPLIBRE_NATIVE_FFI,
-  VULKAN_CONTEXT_DESCRIPTOR, GObject
-)
-typedef struct _MaplibreNativeFfiVulkanCustomLayerEncoder
-  MaplibreNativeFfiVulkanCustomLayerEncoder;
-typedef struct _MaplibreNativeFfiD3d12CustomLayerEncoder
-  MaplibreNativeFfiD3d12CustomLayerEncoder;
-typedef struct _MaplibreNativeFfiCustomLayerEncoderData
-  MaplibreNativeFfiCustomLayerEncoderData;
-typedef struct _MaplibreNativeFfiCustomLayerHost
-  MaplibreNativeFfiCustomLayerHost;
-typedef struct _MaplibreNativeFfiMetalCustomLayerPass
-  MaplibreNativeFfiMetalCustomLayerPass;
-typedef struct _MaplibreNativeFfiVulkanCustomLayerPass
-  MaplibreNativeFfiVulkanCustomLayerPass;
-typedef struct _MaplibreNativeFfiWebGpuCustomLayerPass
-  MaplibreNativeFfiWebGpuCustomLayerPass;
-typedef struct _MaplibreNativeFfiD3d12CustomLayerPass
-  MaplibreNativeFfiD3d12CustomLayerPass;
-typedef struct _MaplibreNativeFfiCustomLayerPassData
-  MaplibreNativeFfiCustomLayerPassData;
-typedef struct _MaplibreNativeFfiCustomLayerPrerenderParameters
-  MaplibreNativeFfiCustomLayerPrerenderParameters;
-typedef struct _MaplibreNativeFfiCustomLayerRenderParameters
-  MaplibreNativeFfiCustomLayerRenderParameters;
-#define MAPLIBRE_NATIVE_FFI_TYPE_CUSTOM_VECTOR_SOURCE_OPTIONS \
-  (maplibre_native_ffi_custom_vector_source_options_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiCustomVectorSourceOptions,
-  maplibre_native_ffi_custom_vector_source_options, MAPLIBRE_NATIVE_FFI,
-  CUSTOM_VECTOR_SOURCE_OPTIONS, GObject
 )
 #define MAPLIBRE_NATIVE_FFI_TYPE_D3D12_BORROWED_TEXTURE \
   (maplibre_native_ffi_d3d12_borrowed_texture_get_type())
@@ -333,6 +292,13 @@ G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiGpuDeviceOptions, maplibre_native_ffi_gpu_device_options,
   MAPLIBRE_NATIVE_FFI, GPU_DEVICE_OPTIONS, GObject
 )
+#define MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_CONTEXT_DESCRIPTOR \
+  (maplibre_native_ffi_vulkan_context_descriptor_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiVulkanContextDescriptor,
+  maplibre_native_ffi_vulkan_context_descriptor, MAPLIBRE_NATIVE_FFI,
+  VULKAN_CONTEXT_DESCRIPTOR, GObject
+)
 typedef struct _MaplibreNativeFfiGpuDeviceVulkanContextResult
   MaplibreNativeFfiGpuDeviceVulkanContextResult;
 #define MAPLIBRE_NATIVE_FFI_TYPE_HTTP_HEADER \
@@ -452,6 +418,61 @@ G_DECLARE_FINAL_TYPE(
   maplibre_native_ffi_open_gl_surface_target, MAPLIBRE_NATIVE_FFI,
   OPEN_GL_SURFACE_TARGET, GObject
 )
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_GEOMETRY_SOURCE_OPTIONS \
+  (maplibre_native_ffi_plugin_geometry_source_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiPluginGeometrySourceOptions,
+  maplibre_native_ffi_plugin_geometry_source_options, MAPLIBRE_NATIVE_FFI,
+  PLUGIN_GEOMETRY_SOURCE_OPTIONS, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_RASTER_DEM_SOURCE_OPTIONS \
+  (maplibre_native_ffi_plugin_raster_dem_source_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiPluginRasterDemSourceOptions,
+  maplibre_native_ffi_plugin_raster_dem_source_options, MAPLIBRE_NATIVE_FFI,
+  PLUGIN_RASTER_DEM_SOURCE_OPTIONS, GObject
+)
+typedef struct _MaplibreNativeFfiPluginSourceHandler
+  MaplibreNativeFfiPluginSourceHandler;
+typedef struct _MaplibreNativeFfiPluginSourceKindOptions
+  MaplibreNativeFfiPluginSourceKindOptions;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_SOURCE_TYPE_OPTIONS \
+  (maplibre_native_ffi_plugin_source_type_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiPluginSourceTypeOptions,
+  maplibre_native_ffi_plugin_source_type_options, MAPLIBRE_NATIVE_FFI,
+  PLUGIN_SOURCE_TYPE_OPTIONS, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_TIMES \
+  (maplibre_native_ffi_plugin_tile_times_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiPluginTileTimes, maplibre_native_ffi_plugin_tile_times,
+  MAPLIBRE_NATIVE_FFI, PLUGIN_TILE_TIMES, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_BYTES \
+  (maplibre_native_ffi_plugin_tile_bytes_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiPluginTileBytes, maplibre_native_ffi_plugin_tile_bytes,
+  MAPLIBRE_NATIVE_FFI, PLUGIN_TILE_BYTES, GObject
+)
+typedef struct _MaplibreNativeFfiPluginTileCancelInfo
+  MaplibreNativeFfiPluginTileCancelInfo;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_ERROR \
+  (maplibre_native_ffi_plugin_tile_error_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiPluginTileError, maplibre_native_ffi_plugin_tile_error,
+  MAPLIBRE_NATIVE_FFI, PLUGIN_TILE_ERROR, GObject
+)
+typedef struct _MaplibreNativeFfiPluginTileFetchInfo
+  MaplibreNativeFfiPluginTileFetchInfo;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_JSON \
+  (maplibre_native_ffi_plugin_tile_json_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiPluginTileJson, maplibre_native_ffi_plugin_tile_json,
+  MAPLIBRE_NATIVE_FFI, PLUGIN_TILE_JSON, GObject
+)
+typedef struct _MaplibreNativeFfiPluginTileResponse
+  MaplibreNativeFfiPluginTileResponse;
 #define MAPLIBRE_NATIVE_FFI_TYPE_PREMULTIPLIED_RGBA8_IMAGE \
   (maplibre_native_ffi_premultiplied_rgba8_image_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -855,123 +876,52 @@ typedef struct {
 } MaplibreNativeFfiCanonicalTileId;
 
 /**
- * MaplibreNativeFfiWebGpuCustomLayerEncoder:
- * @device: The `GPUDevice` that the session renders on.
- * @encoder: The frame's `GPUCommandEncoder`, with no pass open.
+ * MaplibreNativeFfiDmaBufFormat:
+ * @fourcc: A DRM fourcc code, such as DRM_FORMAT_ABGR8888.
+ * @modifier: A DRM format modifier, such as DRM_FORMAT_MOD_LINEAR.
  *
- * The frame's WebGPU command encoder, outside the map's render pass.
+ * A DRM format and modifier that you can import.
  *
- * End each pass that you begin on `encoder` before the callback returns, and
- * don't finish the encoder.
- *
- * See `mln_web_gpu_custom_layer_encoder` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * See `mln_dma_buf_format` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 typedef struct {
-  guint32 device;
-  guint32 encoder;
-} MaplibreNativeFfiWebGpuCustomLayerEncoder;
+  guint32 fourcc;
+  guint64 modifier;
+} MaplibreNativeFfiDmaBufFormat;
 
 /**
- * MaplibreNativeFfiLogicalExtent:
- * @width: width
- * @height: height
- * @scale_factor: scale_factor
+ * MaplibreNativeFfiDmaBufPlane:
+ * @fd: The file descriptor of the dmabuf that holds the plane. The planes of a
+ *   buffer often share one.
+ * @offset: The bytes from the start of the dmabuf to the plane's first byte.
+ * @stride: The bytes from the start of one row to the start of the next.
  *
- * A size in logical pixels, and the physical pixels in each logical pixel.
+ * Where one plane of a dmabuf keeps its data.
  *
- * See `mln_logical_extent` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ * See `mln_dma_buf_plane` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 typedef struct {
-  guint32 width;
-  guint32 height;
-  gdouble scale_factor;
-} MaplibreNativeFfiLogicalExtent;
+  gint32 fd;
+  guint32 offset;
+  guint32 stride;
+} MaplibreNativeFfiDmaBufPlane;
 
 /**
- * MaplibreNativeFfiProjectionMode:
- * @axonometric: axonometric
- * @x_skew: x_skew
- * @y_skew: y_skew
+ * MaplibreNativeFfiFrameDemand:
+ * @flags: flags
+ * @token: A value of your choice that the demand's frame result carries.
  *
- * A map's whole projection mode.
+ * A demand for one frame.
  *
- * Its members mean the same as those of
- * `MaplibreNativeFfiProjectionModeOptions`.
- *
- * See `mln_projection_mode` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ * See `mln_frame_demand` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
  */
 typedef struct {
-  gboolean axonometric;
-  gdouble x_skew;
-  gdouble y_skew;
-} MaplibreNativeFfiProjectionMode;
-
-/**
- * MaplibreNativeFfiMapViewport:
- * @north_orientation: north_orientation
- * @constrain_mode: constrain_mode
- * @frustum_offset: frustum_offset
- * @center_clamped_to_ground: center_clamped_to_ground
- * @globe_free_bearing: globe_free_bearing
- *
- * A map's whole viewport.
- *
- * Its members mean the same as those of `MaplibreNativeFfiMapViewportOptions`.
- *
- * See `mln_map_viewport` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-typedef struct {
-  MaplibreNativeFfiNorthOrientation north_orientation;
-  MaplibreNativeFfiConstrainMode constrain_mode;
-  MaplibreNativeFfiEdgeInsets frustum_offset;
-  gboolean center_clamped_to_ground;
-  gboolean globe_free_bearing;
-} MaplibreNativeFfiMapViewport;
-
-/**
- * MaplibreNativeFfiProjectionDefinition:
- * @from: from
- * @to: to
- * @transition: How far `from` has turned into `to`, from 0 to 1. Ignored when
- *   `from` equals `to`. A value outside that range holds at the nearer end.
- *
- * A style's projection at one zoom: `from` turning into `to`.
- *
- * A zeroed definition is Mercator.
- *
- * See `mln_projection_definition` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-typedef struct {
-  MaplibreNativeFfiProjectionType from;
-  MaplibreNativeFfiProjectionType to;
-  gdouble transition;
-} MaplibreNativeFfiProjectionDefinition;
-
-/**
- * MaplibreNativeFfiMapView:
- * @camera: camera
- * @extent: extent
- * @projection_mode: projection_mode
- * @viewport: viewport
- * @projection: The style's projection at the camera's zoom.
- *
- * One view of a map: its camera, size, and projection.
- *
- * See `mln_map_view` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-typedef struct {
-  MaplibreNativeFfiCamera camera;
-  MaplibreNativeFfiLogicalExtent extent;
-  MaplibreNativeFfiProjectionMode projection_mode;
-  MaplibreNativeFfiMapViewport viewport;
-  MaplibreNativeFfiProjectionDefinition projection;
-} MaplibreNativeFfiMapView;
+  MaplibreNativeFfiFrameDemandFlag flags;
+  guint64 token;
+} MaplibreNativeFfiFrameDemand;
 
 /**
  * MaplibreNativeFfiVec4:
@@ -1080,103 +1030,6 @@ typedef struct {
   gdouble far_depth;
   gboolean globe;
 } MaplibreNativeFfiFrameProjection;
-
-/**
- * MaplibreNativeFfiCustomLayerFrame:
- * @view: The camera, extent, and scale factor that the frame shows.
- * @frame_projection: Where the frame draws the map, and the depth that it
- *   writes there.
- * @width: The width of the frame's attachments, in physical pixels.
- * @height: The height of the frame's attachments, in physical pixels.
- *
- * The frame that a custom layer draws into, as its callbacks get it.
- *
- * The view and the frame projection are the ones that the frame draws the map
- * with, so they are never newer than the frame, unlike the map's camera.
- *
- * See `mln_custom_layer_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-typedef struct {
-  MaplibreNativeFfiMapView view;
-  MaplibreNativeFfiFrameProjection frame_projection;
-  guint32 width;
-  guint32 height;
-} MaplibreNativeFfiCustomLayerFrame;
-
-/**
- * MaplibreNativeFfiOpenGlCustomLayerPass:
- * @framebuffer: The framebuffer that the map draws into, or 0 for the default
- *   one.
- *
- * The map's OpenGL framebuffer, at a custom layer's place in the style.
- *
- * The session's context is current, with `framebuffer` bound and the viewport
- * covering it. You can change the program, the vertex array, the buffers bound
- * to each target, the framebuffer, the viewport, the active texture unit and
- * the textures bound to each unit, the uniform buffer bindings, and the
- * scissor, depth, stencil, blend, color mask, cull face, and line width state.
- * After the callback returns, the map sets again what its own draws need of
- * these. The vertex array bound when the callback starts is 0, so bind your own
- * before you set vertex attributes. Leave any other state as you found it, such
- * as the sampler objects bound to texture units, the pixel pack and unpack
- * buffers and parameters, polygon offset, and rasterizer discard. Don't clear
- * or invalidate the framebuffer's attachments.
- *
- * See `mln_open_gl_custom_layer_pass` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-typedef struct {
-  guint32 framebuffer;
-} MaplibreNativeFfiOpenGlCustomLayerPass;
-
-/**
- * MaplibreNativeFfiDmaBufFormat:
- * @fourcc: A DRM fourcc code, such as DRM_FORMAT_ABGR8888.
- * @modifier: A DRM format modifier, such as DRM_FORMAT_MOD_LINEAR.
- *
- * A DRM format and modifier that you can import.
- *
- * See `mln_dma_buf_format` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-typedef struct {
-  guint32 fourcc;
-  guint64 modifier;
-} MaplibreNativeFfiDmaBufFormat;
-
-/**
- * MaplibreNativeFfiDmaBufPlane:
- * @fd: The file descriptor of the dmabuf that holds the plane. The planes of a
- *   buffer often share one.
- * @offset: The bytes from the start of the dmabuf to the plane's first byte.
- * @stride: The bytes from the start of one row to the start of the next.
- *
- * Where one plane of a dmabuf keeps its data.
- *
- * See `mln_dma_buf_plane` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-typedef struct {
-  gint32 fd;
-  guint32 offset;
-  guint32 stride;
-} MaplibreNativeFfiDmaBufPlane;
-
-/**
- * MaplibreNativeFfiFrameDemand:
- * @flags: flags
- * @token: A value of your choice that the demand's frame result carries.
- *
- * A demand for one frame.
- *
- * See `mln_frame_demand` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- */
-typedef struct {
-  MaplibreNativeFfiFrameDemandFlag flags;
-  guint64 token;
-} MaplibreNativeFfiFrameDemand;
 
 /**
  * MaplibreNativeFfiVec3:
@@ -1335,6 +1188,46 @@ typedef struct {
   gboolean has_fling;
   MaplibreNativeFfiGestureFling fling;
 } MaplibreNativeFfiGestureDeltaEnd;
+
+/**
+ * MaplibreNativeFfiGestureDragDecision:
+ * @id: id
+ * @drag_action: drag_action
+ *
+ * The host's decision for a pointer pressed with
+ * `MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_DEFER`.
+ *
+ * `drag_action` must not be `MAPLIBRE_NATIVE_FFI_GESTURE_DRAG_DEFER`. Decisions
+ * match by pointer `id`, so do not reuse an `id` across deferred presses while
+ * an earlier decision may still arrive. When it resolves a pending drag to pan
+ * or rotate, the map catches up from where the pointer went down and keeps the
+ * pointer's recent velocity for momentum.
+ *
+ * See `mln_gesture_drag_decision` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+typedef struct {
+  guint32 id;
+  MaplibreNativeFfiGestureDragAction drag_action;
+} MaplibreNativeFfiGestureDragDecision;
+
+/**
+ * MaplibreNativeFfiGestureDragPending:
+ * @id: id
+ * @origin: Where the pointer went down.
+ * @position: Where the pointer was when it crossed its slop.
+ *
+ * A deferred drag that crossed its slop, waiting for
+ * `maplibre_native_ffi_gesture_input_get_drag_decision`.
+ *
+ * See `mln_gesture_drag_pending` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+typedef struct {
+  guint32 id;
+  MaplibreNativeFfiScreenPoint origin;
+  MaplibreNativeFfiScreenPoint position;
+} MaplibreNativeFfiGestureDragPending;
 
 /**
  * MaplibreNativeFfiGestureTap:
@@ -1505,6 +1398,23 @@ typedef struct {
 } MaplibreNativeFfiImageStretch;
 
 /**
+ * MaplibreNativeFfiLogicalExtent:
+ * @width: width
+ * @height: height
+ * @scale_factor: scale_factor
+ *
+ * A size in logical pixels, and the physical pixels in each logical pixel.
+ *
+ * See `mln_logical_extent` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  guint32 width;
+  guint32 height;
+  gdouble scale_factor;
+} MaplibreNativeFfiLogicalExtent;
+
+/**
  * MaplibreNativeFfiMapProjectionCameraResult:
  * @camera: camera
  *
@@ -1559,6 +1469,90 @@ typedef struct {
   gdouble lod_zoom_shift;
   MaplibreNativeFfiTileLodMode lod_mode;
 } MaplibreNativeFfiMapTileSettings;
+
+/**
+ * MaplibreNativeFfiProjectionMode:
+ * @axonometric: axonometric
+ * @x_skew: x_skew
+ * @y_skew: y_skew
+ *
+ * A map's whole projection mode.
+ *
+ * Its members mean the same as those of
+ * `MaplibreNativeFfiProjectionModeOptions`.
+ *
+ * See `mln_projection_mode` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  gboolean axonometric;
+  gdouble x_skew;
+  gdouble y_skew;
+} MaplibreNativeFfiProjectionMode;
+
+/**
+ * MaplibreNativeFfiMapViewport:
+ * @north_orientation: north_orientation
+ * @constrain_mode: constrain_mode
+ * @frustum_offset: frustum_offset
+ * @center_clamped_to_ground: center_clamped_to_ground
+ * @globe_free_bearing: globe_free_bearing
+ *
+ * A map's whole viewport.
+ *
+ * Its members mean the same as those of `MaplibreNativeFfiMapViewportOptions`.
+ *
+ * See `mln_map_viewport` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  MaplibreNativeFfiNorthOrientation north_orientation;
+  MaplibreNativeFfiConstrainMode constrain_mode;
+  MaplibreNativeFfiEdgeInsets frustum_offset;
+  gboolean center_clamped_to_ground;
+  gboolean globe_free_bearing;
+} MaplibreNativeFfiMapViewport;
+
+/**
+ * MaplibreNativeFfiProjectionDefinition:
+ * @from: from
+ * @to: to
+ * @transition: How far `from` has turned into `to`, from 0 to 1. Ignored when
+ *   `from` equals `to`. A value outside that range holds at the nearer end.
+ *
+ * A style's projection at one zoom: `from` turning into `to`.
+ *
+ * A zeroed definition is Mercator.
+ *
+ * See `mln_projection_definition` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  MaplibreNativeFfiProjectionType from;
+  MaplibreNativeFfiProjectionType to;
+  gdouble transition;
+} MaplibreNativeFfiProjectionDefinition;
+
+/**
+ * MaplibreNativeFfiMapView:
+ * @camera: camera
+ * @extent: extent
+ * @projection_mode: projection_mode
+ * @viewport: viewport
+ * @projection: The style's projection at the camera's zoom.
+ *
+ * One view of a map: its camera, size, and projection.
+ *
+ * See `mln_map_view` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  MaplibreNativeFfiCamera camera;
+  MaplibreNativeFfiLogicalExtent extent;
+  MaplibreNativeFfiProjectionMode projection_mode;
+  MaplibreNativeFfiMapViewport viewport;
+  MaplibreNativeFfiProjectionDefinition projection;
+} MaplibreNativeFfiMapView;
 
 /**
  * MaplibreNativeFfiMapSnapshot:
@@ -2087,6 +2081,40 @@ typedef struct {
 } MaplibreNativeFfiRuntimeEventOfflineRegionResponseError;
 
 /**
+ * MaplibreNativeFfiStyleExpressionCamera:
+ * @zoom: zoom
+ * @bearing: Bearing in degrees clockwise from north.
+ * @pitch: Pitch in degrees from nadir.
+ * @roll: Roll in degrees.
+ * @field_of_view: Vertical field of view in degrees.
+ * @center: Camera center in WGS84 degrees.
+ * @center_altitude: Center altitude in meters above sea level.
+ * @viewport_width: Viewport width in logical pixels.
+ * @viewport_height: Viewport height in logical pixels.
+ * @meters_per_pixel: Ground resolution at the camera center in meters per
+ *   logical pixel.
+ * @is_globe: True when evaluating in globe projection.
+ *
+ * Camera state supplied when evaluating a standalone style expression.
+ *
+ * See `mln_style_expression_camera` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
+ */
+typedef struct {
+  gdouble zoom;
+  gdouble bearing;
+  gdouble pitch;
+  gdouble roll;
+  gdouble field_of_view;
+  MaplibreNativeFfiLatLng center;
+  gdouble center_altitude;
+  gdouble viewport_width;
+  gdouble viewport_height;
+  gdouble meters_per_pixel;
+  gboolean is_globe;
+} MaplibreNativeFfiStyleExpressionCamera;
+
+/**
  * MaplibreNativeFfiStyleExpressionInfo:
  * @is_feature_constant: True when the result doesn't depend on the feature or
  *   its state.
@@ -2156,127 +2184,6 @@ typedef void (*MaplibreNativeFfiCameraTransitionEndCallback)(
 );
 
 /**
- * MaplibreNativeFfiCustomLayerPrerenderCallback:
- * @parameters: (transfer none): the value
- * @user_data: (closure): the data that the callback's setter received
- *
- * Records a custom layer's GPU work that can't run in the map's render pass,
- * such as drawing into textures of your own.
- *
- * Each frame that shows the layer runs the prerender callbacks of its custom
- * layers, from the bottom of the style to the top, before the map begins its
- * render pass, and so before any render callback.
- *
- * Runs on the thread that runs the session's graphics work: a library thread,
- * or yours with `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD`. It
- * can't call the library.
- *
- * See `mln_custom_layer_prerender_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-typedef void (*MaplibreNativeFfiCustomLayerPrerenderCallback)(
-  MaplibreNativeFfiCustomLayerPrerenderParameters* parameters,
-  gpointer user_data
-);
-
-/**
- * MaplibreNativeFfiCustomLayerRenderCallback:
- * @parameters: (transfer none): the value
- * @user_data: (closure): the data that the callback's setter received
- *
- * Draws a custom layer into the map's render pass, at its place in the style.
- *
- * The map draws its layers below the custom layer before the callback, and
- * those above it after, except for the opaque fragments of 2D layers, which it
- * draws before either, as
- * `maplibre_native_ffi_custom_layer_render_parameters_get_layer_depth`
- * describes. Draw through `frame.frame_projection.matrix` to depth-test against
- * the map's 3D layers.
- *
- * Runs on the thread that runs the session's graphics work, as
- * `MaplibreNativeFfiCustomLayerPrerenderCallback` says. It can't call the
- * library.
- *
- * See `mln_custom_layer_render_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-typedef void (*MaplibreNativeFfiCustomLayerRenderCallback)(
-  MaplibreNativeFfiCustomLayerRenderParameters* parameters, gpointer user_data
-);
-
-/**
- * MaplibreNativeFfiCustomLayerSessionEndCallback:
- * @user_data: (closure): the data that the callback's setter received
- *
- * Tells a custom layer that a session stopped drawing it.
- *
- * `deinitialize` runs once a session that ran the layer's prerender or render
- * callback stops drawing the layer: when the layer leaves the style, or the
- * session detaches, is released, or replaces its device's backend. Destroy the
- * GPU objects that you made for that session then. The session's GPU no longer
- * uses them, and an OpenGL session's context is current. `context_lost` runs
- * instead when the session is abandoned. Its graphics objects may be gone
- * already, so forget yours without destroying them.
- *
- * A later prerender or render callback is for a new session, which can render
- * on another device or backend.
- *
- * Runs on the thread that runs the session's graphics work, as
- * `MaplibreNativeFfiCustomLayerPrerenderCallback` says. It can't call the
- * library.
- *
- * See `mln_custom_layer_session_end_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-typedef void (*MaplibreNativeFfiCustomLayerSessionEndCallback)(
-  gpointer user_data
-);
-
-/**
- * MaplibreNativeFfiCustomSourceCancelTileCallback:
- * @map: (transfer none): the handle
- * @source_id: (transfer none): the text
- * @tile_id: (transfer none): the value
- * @user_data: (closure): the data that the callback's setter received
- *
- * Reports that a custom source no longer needs a tile.
- *
- * `map` and `source_id` name the source.
- *
- * See `mln_custom_source_cancel_tile_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-typedef void (*MaplibreNativeFfiCustomSourceCancelTileCallback)(
-  MaplibreNativeFfiMap* map, const char* source_id,
-  MaplibreNativeFfiCanonicalTileId* tile_id, gpointer user_data
-);
-
-/**
- * MaplibreNativeFfiCustomSourceFetchTileCallback:
- * @map: (transfer none): the handle
- * @source_id: (transfer none): the text
- * @tile_id: (transfer none): the value
- * @user_data: (closure): the data that the callback's setter received
- *
- * Asks for the data of a tile in a custom source.
- *
- * `map` and `source_id` name the source that asks. Return quickly. Once the
- * data is ready, pass it to
- * `maplibre_native_ffi_map_set_custom_geometry_source_tile_data_async()` or
- * `maplibre_native_ffi_map_set_custom_vector_source_tile_data_async()`. If it
- * fails to load, report that with
- * `maplibre_native_ffi_map_set_custom_geometry_source_tile_error_async()` or
- * `maplibre_native_ffi_map_set_custom_vector_source_tile_error_async()`.
- *
- * See `mln_custom_source_fetch_tile_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-typedef void (*MaplibreNativeFfiCustomSourceFetchTileCallback)(
-  MaplibreNativeFfiMap* map, const char* source_id,
-  MaplibreNativeFfiCanonicalTileId* tile_id, gpointer user_data
-);
-
-/**
  * MaplibreNativeFfiLogCallback:
  * @severity: the value
  * @event: the value
@@ -2294,6 +2201,40 @@ typedef void (*MaplibreNativeFfiCustomSourceFetchTileCallback)(
 typedef void (*MaplibreNativeFfiLogCallback)(
   MaplibreNativeFfiLogSeverity severity, MaplibreNativeFfiLogEvent event,
   gint64 code, const char* message, gpointer user_data
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceCancelTileCallback:
+ * @info: (transfer none): the value
+ * @user_data: (closure): the data that the callback's setter received
+ *
+ * Reports that the map no longer needs a previously requested tile.
+ *
+ * See `mln_plugin_source_cancel_tile_callback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+typedef void (*MaplibreNativeFfiPluginSourceCancelTileCallback)(
+  MaplibreNativeFfiPluginTileCancelInfo* info, gpointer user_data
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceFetchTileCallback:
+ * @info: (transfer none): the value
+ * @request: (transfer none): the handle
+ * @user_data: (closure): the data that the callback's setter received
+ *
+ * Asks a plugin source to load a tile.
+ *
+ * Answer `request` now or later from any thread with
+ * `maplibre_native_ffi_tile_request_deliver()`. Releasing `request` without an
+ * answer fails the tile load.
+ *
+ * See `mln_plugin_source_fetch_tile_callback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+typedef void (*MaplibreNativeFfiPluginSourceFetchTileCallback)(
+  MaplibreNativeFfiPluginTileFetchInfo* info,
+  MaplibreNativeFfiTileRequest* request, gpointer user_data
 );
 
 /**
@@ -4352,2352 +4293,6 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
 )
 
 /**
- * MaplibreNativeFfiCustomGeometrySourceOptions:
- *
- * The callbacks and options of a custom geometry source.
- *
- * Zoom levels are whole numbers from 0 to 32.
- *
- * A member that a `has_` method reports on is unset until its property or
- * setter sets it.
- *
- * See `mln_custom_geometry_source_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-/**
- * maplibre_native_ffi_custom_geometry_source_options_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiCustomGeometrySourceOptions` whose members are zero, empty, or unset.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiCustomGeometrySourceOptions*
-maplibre_native_ffi_custom_geometry_source_options_new(void);
-
-/**
- * MaplibreNativeFfiCustomGeometrySourceOptions:min-zoom: (setter set_min_zoom) (getter get_min_zoom)
- *
- * The `min_zoom` member.
- */
-/**
- * maplibre_native_ffi_custom_geometry_source_options_get_min_zoom: (get-property min-zoom)
- *
- * Gets `MaplibreNativeFfiCustomGeometrySourceOptions:min-zoom`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_custom_geometry_source_options_get_min_zoom(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_has_min_zoom:
- *
- * Whether `MaplibreNativeFfiCustomGeometrySourceOptions:min-zoom` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_custom_geometry_source_options_has_min_zoom(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_set_min_zoom: (set-property min-zoom)
- *
- * Sets `MaplibreNativeFfiCustomGeometrySourceOptions:min-zoom`.
- */
-void maplibre_native_ffi_custom_geometry_source_options_set_min_zoom(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiCustomGeometrySourceOptions:max-zoom: (setter set_max_zoom) (getter get_max_zoom)
- *
- * The `max_zoom` member.
- */
-/**
- * maplibre_native_ffi_custom_geometry_source_options_get_max_zoom: (get-property max-zoom)
- *
- * Gets `MaplibreNativeFfiCustomGeometrySourceOptions:max-zoom`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_custom_geometry_source_options_get_max_zoom(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_has_max_zoom:
- *
- * Whether `MaplibreNativeFfiCustomGeometrySourceOptions:max-zoom` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_custom_geometry_source_options_has_max_zoom(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_set_max_zoom: (set-property max-zoom)
- *
- * Sets `MaplibreNativeFfiCustomGeometrySourceOptions:max-zoom`.
- */
-void maplibre_native_ffi_custom_geometry_source_options_set_max_zoom(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiCustomGeometrySourceOptions:tolerance: (setter set_tolerance) (getter get_tolerance)
- *
- * How far, in pixels, simplified geometry can stray from the original.
- */
-/**
- * maplibre_native_ffi_custom_geometry_source_options_get_tolerance: (get-property tolerance)
- *
- * Gets `MaplibreNativeFfiCustomGeometrySourceOptions:tolerance`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_custom_geometry_source_options_get_tolerance(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_has_tolerance:
- *
- * Whether `MaplibreNativeFfiCustomGeometrySourceOptions:tolerance` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_custom_geometry_source_options_has_tolerance(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_set_tolerance: (set-property tolerance)
- *
- * Sets `MaplibreNativeFfiCustomGeometrySourceOptions:tolerance`.
- */
-void maplibre_native_ffi_custom_geometry_source_options_set_tolerance(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiCustomGeometrySourceOptions:tile-size: (setter set_tile_size) (getter get_tile_size)
- *
- * The width of a tile in pixels, a power of two no larger than 8192.
- */
-/**
- * maplibre_native_ffi_custom_geometry_source_options_get_tile_size: (get-property tile-size)
- *
- * Gets `MaplibreNativeFfiCustomGeometrySourceOptions:tile-size`.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_custom_geometry_source_options_get_tile_size(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_has_tile_size:
- *
- * Whether `MaplibreNativeFfiCustomGeometrySourceOptions:tile-size` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_custom_geometry_source_options_has_tile_size(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_set_tile_size: (set-property tile-size)
- *
- * Sets `MaplibreNativeFfiCustomGeometrySourceOptions:tile-size`.
- */
-void maplibre_native_ffi_custom_geometry_source_options_set_tile_size(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self, guint32 value
-);
-
-/**
- * MaplibreNativeFfiCustomGeometrySourceOptions:buffer: (setter set_buffer) (getter get_buffer)
- *
- * The width in pixels of the margin around a tile that holds geometry from
- * beyond its edges. `buffer` times 8192 / `tile_size` must be at most 65535.
- */
-/**
- * maplibre_native_ffi_custom_geometry_source_options_get_buffer: (get-property buffer)
- *
- * Gets `MaplibreNativeFfiCustomGeometrySourceOptions:buffer`.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_custom_geometry_source_options_get_buffer(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_has_buffer:
- *
- * Whether `MaplibreNativeFfiCustomGeometrySourceOptions:buffer` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_custom_geometry_source_options_has_buffer(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_set_buffer: (set-property buffer)
- *
- * Sets `MaplibreNativeFfiCustomGeometrySourceOptions:buffer`.
- */
-void maplibre_native_ffi_custom_geometry_source_options_set_buffer(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self, guint32 value
-);
-
-/**
- * MaplibreNativeFfiCustomGeometrySourceOptions:clip: (setter set_clip) (getter get_clip)
- *
- * Whether to cut geometry at the outer edge of a tile's margin.
- */
-/**
- * maplibre_native_ffi_custom_geometry_source_options_get_clip: (get-property clip)
- *
- * Gets `MaplibreNativeFfiCustomGeometrySourceOptions:clip`.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_custom_geometry_source_options_get_clip(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_has_clip:
- *
- * Whether `MaplibreNativeFfiCustomGeometrySourceOptions:clip` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_custom_geometry_source_options_has_clip(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_set_clip: (set-property clip)
- *
- * Sets `MaplibreNativeFfiCustomGeometrySourceOptions:clip`.
- */
-void maplibre_native_ffi_custom_geometry_source_options_set_clip(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self, gboolean value
-);
-
-/**
- * MaplibreNativeFfiCustomGeometrySourceOptions:wrap: (setter set_wrap) (getter get_wrap)
- *
- * Whether to wrap geometry that crosses the antimeridian.
- */
-/**
- * maplibre_native_ffi_custom_geometry_source_options_get_wrap: (get-property wrap)
- *
- * Gets `MaplibreNativeFfiCustomGeometrySourceOptions:wrap`.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_custom_geometry_source_options_get_wrap(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_has_wrap:
- *
- * Whether `MaplibreNativeFfiCustomGeometrySourceOptions:wrap` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_custom_geometry_source_options_has_wrap(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_set_wrap: (set-property wrap)
- *
- * Sets `MaplibreNativeFfiCustomGeometrySourceOptions:wrap`.
- */
-void maplibre_native_ffi_custom_geometry_source_options_set_wrap(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self, gboolean value
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_set_fetch_tile:
- * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
- * @user_data: the data to pass to `callback`
- * @notify: the function that frees `user_data` after the last call
- *
- * Asks for the data of a tile in a custom source.
- *
- * `map` and `source_id` name the source that asks. Return quickly. Once the
- * data is ready, pass it to
- * `maplibre_native_ffi_map_set_custom_geometry_source_tile_data_async()` or
- * `maplibre_native_ffi_map_set_custom_vector_source_tile_data_async()`. If it
- * fails to load, report that with
- * `maplibre_native_ffi_map_set_custom_geometry_source_tile_error_async()` or
- * `maplibre_native_ffi_map_set_custom_vector_source_tile_error_async()`.
- *
- * See `mln_custom_source_fetch_tile_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_custom_geometry_source_options_set_fetch_tile(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self,
-  MaplibreNativeFfiCustomSourceFetchTileCallback callback, gpointer user_data,
-  GDestroyNotify notify
-);
-
-/**
- * maplibre_native_ffi_custom_geometry_source_options_set_cancel_tile:
- * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
- * @user_data: the data to pass to `callback`
- * @notify: the function that frees `user_data` after the last call
- *
- * Reports that a custom source no longer needs a tile.
- *
- * `map` and `source_id` name the source.
- *
- * See `mln_custom_source_cancel_tile_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_custom_geometry_source_options_set_cancel_tile(
-  MaplibreNativeFfiCustomGeometrySourceOptions* self,
-  MaplibreNativeFfiCustomSourceCancelTileCallback callback, gpointer user_data,
-  GDestroyNotify notify
-);
-
-/**
- * MaplibreNativeFfiMetalCustomLayerEncoder:
- *
- * The frame's Metal command buffer, outside the map's render pass.
- *
- * End each encoder that you make on `command_buffer` before the callback
- * returns, and don't commit the buffer.
- *
- * See `mln_metal_custom_layer_encoder` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_metal_custom_layer_encoder_get_type(
-  void
-) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_METAL_CUSTOM_LAYER_ENCODER \
-  (maplibre_native_ffi_metal_custom_layer_encoder_get_type())
-
-/**
- * maplibre_native_ffi_metal_custom_layer_encoder_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiMetalCustomLayerEncoder` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiMetalCustomLayerEncoder*
-maplibre_native_ffi_metal_custom_layer_encoder_new(void);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_encoder_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiMetalCustomLayerEncoder*
-maplibre_native_ffi_metal_custom_layer_encoder_copy(
-  const MaplibreNativeFfiMetalCustomLayerEncoder* self
-);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_encoder_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_metal_custom_layer_encoder_free(
-  MaplibreNativeFfiMetalCustomLayerEncoder* self
-);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_encoder_get_command_buffer:
- *
- * The frame's `MTLCommandBuffer`, with no encoder open.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_metal_custom_layer_encoder_get_command_buffer(
-  const MaplibreNativeFfiMetalCustomLayerEncoder* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiMetalCustomLayerEncoder,
-  maplibre_native_ffi_metal_custom_layer_encoder_free
-)
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:
- *
- * The Vulkan device and queue that a render session uses.
- *
- * Keep these objects alive until a detach or release of the session completes,
- * or an abandon of it returns.
- *
- * See `mln_vulkan_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiVulkanContextDescriptor` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiVulkanContextDescriptor*
-maplibre_native_ffi_vulkan_context_descriptor_new(void);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:instance: (setter set_instance) (getter get_instance)
- *
- * A `VkInstance`.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_instance: (get-property instance)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:instance`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_instance(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_instance: (set-property instance)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:instance`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_instance(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:physical-device: (setter set_physical_device) (getter get_physical_device)
- *
- * A `VkPhysicalDevice`.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_physical_device: (get-property physical-device)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:physical-device`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_physical_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_physical_device: (set-property physical-device)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:physical-device`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_physical_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:device: (setter set_device) (getter get_device)
- *
- * A `VkDevice`.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_device: (get-property device)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:device`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_device: (set-property device)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:device`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:graphics-queue: (setter set_graphics_queue) (getter get_graphics_queue)
- *
- * A `VkQueue` from `graphics_queue_family_index` that supports graphics. If you
- * submit to it too, give the device your `MaplibreNativeFfiQueueLock`.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue: (get-property graphics-queue)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue: (set-property graphics-queue)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index: (setter set_graphics_queue_family_index) (getter get_graphics_queue_family_index)
- *
- * The `graphics_queue_family_index` member.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue_family_index: (get-property graphics-queue-family-index)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index`.
- *
- * Returns: the value
- */
-guint32
-maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue_family_index(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index: (set-property graphics-queue-family-index)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index(
-  MaplibreNativeFfiVulkanContextDescriptor* self, guint32 value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr: (setter set_get_instance_proc_addr) (getter get_get_instance_proc_addr)
- *
- * Your `vkGetInstanceProcAddr`, or null to use the Vulkan loader's.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_get_instance_proc_addr: (get-property get-instance-proc-addr)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr`.
- *
- * Returns: the value
- */
-gpointer
-maplibre_native_ffi_vulkan_context_descriptor_get_get_instance_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr: (set-property get-instance-proc-addr)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr: (setter set_get_device_proc_addr) (getter get_get_device_proc_addr)
- *
- * Your `vkGetDeviceProcAddr`, or null to look it up from the instance.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_get_device_proc_addr: (get-property get-device-proc-addr)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_get_device_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr: (set-property get-device-proc-addr)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanCustomLayerEncoder:
- *
- * The frame's Vulkan command buffer, outside the map's render pass.
- *
- * Record work such as copies, compute dispatches, and render passes of your
- * own, with the barriers that it needs. The map's render pass loads its
- * attachments after a barrier of its own, but it doesn't wait for writes to
- * your images: give those the barriers that your later reads need. Don't end or
- * submit `command_buffer`.
- *
- * See `mln_vulkan_custom_layer_encoder` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_vulkan_custom_layer_encoder_get_type(
-  void
-) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_CUSTOM_LAYER_ENCODER \
-  (maplibre_native_ffi_vulkan_custom_layer_encoder_get_type())
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_encoder_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiVulkanCustomLayerEncoder` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiVulkanCustomLayerEncoder*
-maplibre_native_ffi_vulkan_custom_layer_encoder_new(void);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_encoder_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiVulkanCustomLayerEncoder*
-maplibre_native_ffi_vulkan_custom_layer_encoder_copy(
-  const MaplibreNativeFfiVulkanCustomLayerEncoder* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_encoder_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_vulkan_custom_layer_encoder_free(
-  MaplibreNativeFfiVulkanCustomLayerEncoder* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_encoder_get_context:
- *
- * The device that the session renders on. Make the objects that your commands
- * use on `context.device`. Don't submit to `context.graphics_queue` from a
- * callback.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiVulkanContextDescriptor*
-maplibre_native_ffi_vulkan_custom_layer_encoder_get_context(
-  const MaplibreNativeFfiVulkanCustomLayerEncoder* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_encoder_get_command_buffer:
- *
- * The frame's `VkCommandBuffer`, recording outside a render pass.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_custom_layer_encoder_get_command_buffer(
-  const MaplibreNativeFfiVulkanCustomLayerEncoder* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiVulkanCustomLayerEncoder,
-  maplibre_native_ffi_vulkan_custom_layer_encoder_free
-)
-
-GType maplibre_native_ffi_web_gpu_custom_layer_encoder_get_type(
-  void
-) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GPU_CUSTOM_LAYER_ENCODER \
-  (maplibre_native_ffi_web_gpu_custom_layer_encoder_get_type())
-
-/**
- * maplibre_native_ffi_web_gpu_custom_layer_encoder_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiWebGpuCustomLayerEncoder*
-maplibre_native_ffi_web_gpu_custom_layer_encoder_copy(
-  const MaplibreNativeFfiWebGpuCustomLayerEncoder* self
-);
-
-/**
- * maplibre_native_ffi_web_gpu_custom_layer_encoder_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_web_gpu_custom_layer_encoder_free(
-  MaplibreNativeFfiWebGpuCustomLayerEncoder* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiWebGpuCustomLayerEncoder,
-  maplibre_native_ffi_web_gpu_custom_layer_encoder_free
-)
-
-/**
- * MaplibreNativeFfiD3d12CustomLayerEncoder:
- *
- * The frame's D3D12 command list, outside the map's render pass.
- *
- * Record work such as copies and render passes of your own, with the barriers
- * that it needs, and leave the resources that you use in the states that you
- * found them in. Don't close or execute `command_list`. After the callback
- * returns, the map sets its own descriptor heaps and root signature again.
- *
- * See `mln_d3d12_custom_layer_encoder` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_d3d12_custom_layer_encoder_get_type(
-  void
-) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_D3D12_CUSTOM_LAYER_ENCODER \
-  (maplibre_native_ffi_d3d12_custom_layer_encoder_get_type())
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_encoder_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiD3d12CustomLayerEncoder` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiD3d12CustomLayerEncoder*
-maplibre_native_ffi_d3d12_custom_layer_encoder_new(void);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_encoder_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiD3d12CustomLayerEncoder*
-maplibre_native_ffi_d3d12_custom_layer_encoder_copy(
-  const MaplibreNativeFfiD3d12CustomLayerEncoder* self
-);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_encoder_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_d3d12_custom_layer_encoder_free(
-  MaplibreNativeFfiD3d12CustomLayerEncoder* self
-);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_encoder_get_device:
- *
- * The `ID3D12Device` that the session renders on, to make objects with.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_d3d12_custom_layer_encoder_get_device(
-  const MaplibreNativeFfiD3d12CustomLayerEncoder* self
-);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_encoder_get_command_list:
- *
- * The frame's `ID3D12GraphicsCommandList`, outside a render pass.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_d3d12_custom_layer_encoder_get_command_list(
-  const MaplibreNativeFfiD3d12CustomLayerEncoder* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiD3d12CustomLayerEncoder,
-  maplibre_native_ffi_d3d12_custom_layer_encoder_free
-)
-
-/**
- * MaplibreNativeFfiCustomLayerEncoderData:
- *
- * The GPU commands of a frame outside the map's render pass, by the backend
- * that the session renders with.
- *
- * An OpenGL session has no variant: its context is current, and it draws
- * through no object that the callback needs.
- *
- * See `mln_custom_layer_encoder_data` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_custom_layer_encoder_data_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_CUSTOM_LAYER_ENCODER_DATA \
-  (maplibre_native_ffi_custom_layer_encoder_data_get_type())
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiCustomLayerEncoderData*
-maplibre_native_ffi_custom_layer_encoder_data_copy(
-  const MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_custom_layer_encoder_data_free(
-  MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_is_metal:
- *
- * Whether the value holds `maplibre_native_ffi_custom_layer_encoder_data_get_metal`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_custom_layer_encoder_data_is_metal(
-  const MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_get_metal:
- *
- * The `metal` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiMetalCustomLayerEncoder*
-maplibre_native_ffi_custom_layer_encoder_data_get_metal(
-  const MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_is_vulkan:
- *
- * Whether the value holds `maplibre_native_ffi_custom_layer_encoder_data_get_vulkan`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_custom_layer_encoder_data_is_vulkan(
-  const MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_get_vulkan:
- *
- * The `vulkan` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiVulkanCustomLayerEncoder*
-maplibre_native_ffi_custom_layer_encoder_data_get_vulkan(
-  const MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_is_web_gpu:
- *
- * Whether the value holds `maplibre_native_ffi_custom_layer_encoder_data_get_web_gpu`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_custom_layer_encoder_data_is_web_gpu(
-  const MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_get_web_gpu:
- *
- * The `web_gpu` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiWebGpuCustomLayerEncoder*
-maplibre_native_ffi_custom_layer_encoder_data_get_web_gpu(
-  const MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_is_d3d12:
- *
- * Whether the value holds `maplibre_native_ffi_custom_layer_encoder_data_get_d3d12`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_custom_layer_encoder_data_is_d3d12(
-  const MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_get_d3d12:
- *
- * The `d3d12` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiD3d12CustomLayerEncoder*
-maplibre_native_ffi_custom_layer_encoder_data_get_d3d12(
-  const MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_encoder_data_is_open_gl:
- *
- * Whether the value is the `open_gl` variant.
- *
- * Returns: whether the value is the variant
- */
-gboolean maplibre_native_ffi_custom_layer_encoder_data_is_open_gl(
-  const MaplibreNativeFfiCustomLayerEncoderData* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiCustomLayerEncoderData,
-  maplibre_native_ffi_custom_layer_encoder_data_free
-)
-
-GType maplibre_native_ffi_logical_extent_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_LOGICAL_EXTENT \
-  (maplibre_native_ffi_logical_extent_get_type())
-
-/**
- * maplibre_native_ffi_logical_extent_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiLogicalExtent* maplibre_native_ffi_logical_extent_copy(
-  const MaplibreNativeFfiLogicalExtent* self
-);
-
-/**
- * maplibre_native_ffi_logical_extent_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_logical_extent_free(
-  MaplibreNativeFfiLogicalExtent* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiLogicalExtent, maplibre_native_ffi_logical_extent_free
-)
-
-GType maplibre_native_ffi_projection_mode_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_PROJECTION_MODE \
-  (maplibre_native_ffi_projection_mode_get_type())
-
-/**
- * maplibre_native_ffi_projection_mode_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiProjectionMode* maplibre_native_ffi_projection_mode_copy(
-  const MaplibreNativeFfiProjectionMode* self
-);
-
-/**
- * maplibre_native_ffi_projection_mode_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_projection_mode_free(
-  MaplibreNativeFfiProjectionMode* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiProjectionMode, maplibre_native_ffi_projection_mode_free
-)
-
-GType maplibre_native_ffi_map_viewport_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_MAP_VIEWPORT \
-  (maplibre_native_ffi_map_viewport_get_type())
-
-/**
- * maplibre_native_ffi_map_viewport_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiMapViewport* maplibre_native_ffi_map_viewport_copy(
-  const MaplibreNativeFfiMapViewport* self
-);
-
-/**
- * maplibre_native_ffi_map_viewport_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_map_viewport_free(MaplibreNativeFfiMapViewport* self);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiMapViewport, maplibre_native_ffi_map_viewport_free
-)
-
-GType maplibre_native_ffi_projection_definition_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_PROJECTION_DEFINITION \
-  (maplibre_native_ffi_projection_definition_get_type())
-
-/**
- * maplibre_native_ffi_projection_definition_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiProjectionDefinition*
-maplibre_native_ffi_projection_definition_copy(
-  const MaplibreNativeFfiProjectionDefinition* self
-);
-
-/**
- * maplibre_native_ffi_projection_definition_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_projection_definition_free(
-  MaplibreNativeFfiProjectionDefinition* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiProjectionDefinition,
-  maplibre_native_ffi_projection_definition_free
-)
-
-GType maplibre_native_ffi_map_view_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_MAP_VIEW \
-  (maplibre_native_ffi_map_view_get_type())
-
-/**
- * maplibre_native_ffi_map_view_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiMapView* maplibre_native_ffi_map_view_copy(
-  const MaplibreNativeFfiMapView* self
-);
-
-/**
- * maplibre_native_ffi_map_view_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_map_view_free(MaplibreNativeFfiMapView* self);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiMapView, maplibre_native_ffi_map_view_free
-)
-
-GType maplibre_native_ffi_vec4_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_VEC4 (maplibre_native_ffi_vec4_get_type())
-
-/**
- * maplibre_native_ffi_vec4_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiVec4* maplibre_native_ffi_vec4_copy(
-  const MaplibreNativeFfiVec4* self
-);
-
-/**
- * maplibre_native_ffi_vec4_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_vec4_free(MaplibreNativeFfiVec4* self);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiVec4, maplibre_native_ffi_vec4_free
-)
-
-GType maplibre_native_ffi_mat4_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_MAT4 (maplibre_native_ffi_mat4_get_type())
-
-/**
- * maplibre_native_ffi_mat4_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiMat4* maplibre_native_ffi_mat4_copy(
-  const MaplibreNativeFfiMat4* self
-);
-
-/**
- * maplibre_native_ffi_mat4_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_mat4_free(MaplibreNativeFfiMat4* self);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiMat4, maplibre_native_ffi_mat4_free
-)
-
-GType maplibre_native_ffi_frame_projection_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_FRAME_PROJECTION \
-  (maplibre_native_ffi_frame_projection_get_type())
-
-/**
- * maplibre_native_ffi_frame_projection_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiFrameProjection* maplibre_native_ffi_frame_projection_copy(
-  const MaplibreNativeFfiFrameProjection* self
-);
-
-/**
- * maplibre_native_ffi_frame_projection_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_frame_projection_free(
-  MaplibreNativeFfiFrameProjection* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiFrameProjection, maplibre_native_ffi_frame_projection_free
-)
-
-GType maplibre_native_ffi_custom_layer_frame_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_CUSTOM_LAYER_FRAME \
-  (maplibre_native_ffi_custom_layer_frame_get_type())
-
-/**
- * maplibre_native_ffi_custom_layer_frame_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiCustomLayerFrame* maplibre_native_ffi_custom_layer_frame_copy(
-  const MaplibreNativeFfiCustomLayerFrame* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_frame_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_custom_layer_frame_free(
-  MaplibreNativeFfiCustomLayerFrame* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiCustomLayerFrame, maplibre_native_ffi_custom_layer_frame_free
-)
-
-/**
- * MaplibreNativeFfiCustomLayerHost:
- *
- * The callbacks of a custom layer, which draws with your own GPU commands in
- * the map's frame.
- *
- * A session runs the callbacks only when it can hand you its commands as one of
- * `MaplibreNativeFfiCustomLayerPassData`'s variants, so a session on another
- * backend, such as WebGPU outside a browser, doesn't draw the layer. Nor does a
- * browser WebGPU session yet: the library's WebGPU (wgpu) exposes no command
- * encoder or render pass to hand you. Leave unset the callbacks that you don't
- * need.
- *
- * Runs on the thread that runs the session's graphics work: a library thread,
- * or yours with `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD`. It
- * can't call the library.
- *
- * Runs on the thread that runs the session's graphics work, as
- * `MaplibreNativeFfiCustomLayerPrerenderCallback` says. It can't call the
- * library.
- *
- * See `mln_custom_layer_host` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_custom_layer_host_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_CUSTOM_LAYER_HOST \
-  (maplibre_native_ffi_custom_layer_host_get_type())
-
-/**
- * maplibre_native_ffi_custom_layer_host_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiCustomLayerHost` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiCustomLayerHost* maplibre_native_ffi_custom_layer_host_new(
-  void
-);
-
-/**
- * maplibre_native_ffi_custom_layer_host_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiCustomLayerHost* maplibre_native_ffi_custom_layer_host_copy(
-  const MaplibreNativeFfiCustomLayerHost* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_host_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_custom_layer_host_free(
-  MaplibreNativeFfiCustomLayerHost* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_host_set_prerender: (skip)
- * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
- * @user_data: the data to pass to `callback`
- * @notify: the function that frees `user_data` after the last call
- *
- * Records a custom layer's GPU work that can't run in the map's render pass,
- * such as drawing into textures of your own.
- *
- * Each frame that shows the layer runs the prerender callbacks of its custom
- * layers, from the bottom of the style to the top, before the map begins its
- * render pass, and so before any render callback.
- *
- * Runs on the thread that runs the session's graphics work: a library thread,
- * or yours with `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD`. It
- * can't call the library.
- *
- * See `mln_custom_layer_prerender_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_custom_layer_host_set_prerender(
-  MaplibreNativeFfiCustomLayerHost* self,
-  MaplibreNativeFfiCustomLayerPrerenderCallback callback, gpointer user_data,
-  GDestroyNotify notify
-);
-
-/**
- * maplibre_native_ffi_custom_layer_host_set_render: (skip)
- * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
- * @user_data: the data to pass to `callback`
- * @notify: the function that frees `user_data` after the last call
- *
- * Draws a custom layer into the map's render pass, at its place in the style.
- *
- * The map draws its layers below the custom layer before the callback, and
- * those above it after, except for the opaque fragments of 2D layers, which it
- * draws before either, as
- * `maplibre_native_ffi_custom_layer_render_parameters_get_layer_depth`
- * describes. Draw through `frame.frame_projection.matrix` to depth-test against
- * the map's 3D layers.
- *
- * Runs on the thread that runs the session's graphics work, as
- * `MaplibreNativeFfiCustomLayerPrerenderCallback` says. It can't call the
- * library.
- *
- * See `mln_custom_layer_render_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_custom_layer_host_set_render(
-  MaplibreNativeFfiCustomLayerHost* self,
-  MaplibreNativeFfiCustomLayerRenderCallback callback, gpointer user_data,
-  GDestroyNotify notify
-);
-
-/**
- * maplibre_native_ffi_custom_layer_host_set_deinitialize: (skip)
- * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
- * @user_data: the data to pass to `callback`
- * @notify: the function that frees `user_data` after the last call
- *
- * Tells a custom layer that a session stopped drawing it.
- *
- * `deinitialize` runs once a session that ran the layer's prerender or render
- * callback stops drawing the layer: when the layer leaves the style, or the
- * session detaches, is released, or replaces its device's backend. Destroy the
- * GPU objects that you made for that session then. The session's GPU no longer
- * uses them, and an OpenGL session's context is current. `context_lost` runs
- * instead when the session is abandoned. Its graphics objects may be gone
- * already, so forget yours without destroying them.
- *
- * A later prerender or render callback is for a new session, which can render
- * on another device or backend.
- *
- * Runs on the thread that runs the session's graphics work, as
- * `MaplibreNativeFfiCustomLayerPrerenderCallback` says. It can't call the
- * library.
- *
- * See `mln_custom_layer_session_end_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_custom_layer_host_set_deinitialize(
-  MaplibreNativeFfiCustomLayerHost* self,
-  MaplibreNativeFfiCustomLayerSessionEndCallback callback, gpointer user_data,
-  GDestroyNotify notify
-);
-
-/**
- * maplibre_native_ffi_custom_layer_host_set_context_lost: (skip)
- * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
- * @user_data: the data to pass to `callback`
- * @notify: the function that frees `user_data` after the last call
- *
- * Tells a custom layer that a session stopped drawing it.
- *
- * `deinitialize` runs once a session that ran the layer's prerender or render
- * callback stops drawing the layer: when the layer leaves the style, or the
- * session detaches, is released, or replaces its device's backend. Destroy the
- * GPU objects that you made for that session then. The session's GPU no longer
- * uses them, and an OpenGL session's context is current. `context_lost` runs
- * instead when the session is abandoned. Its graphics objects may be gone
- * already, so forget yours without destroying them.
- *
- * A later prerender or render callback is for a new session, which can render
- * on another device or backend.
- *
- * Runs on the thread that runs the session's graphics work, as
- * `MaplibreNativeFfiCustomLayerPrerenderCallback` says. It can't call the
- * library.
- *
- * See `mln_custom_layer_session_end_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_custom_layer_host_set_context_lost(
-  MaplibreNativeFfiCustomLayerHost* self,
-  MaplibreNativeFfiCustomLayerSessionEndCallback callback, gpointer user_data,
-  GDestroyNotify notify
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiCustomLayerHost, maplibre_native_ffi_custom_layer_host_free
-)
-
-/**
- * MaplibreNativeFfiMetalCustomLayerPass:
- *
- * The map's Metal render pass, at a custom layer's place in the style.
- *
- * Set your own pipeline state, depth-stencil state, buffers, textures, and
- * samplers on `encoder`, and any other state that your draws need. After the
- * callback returns, the map sets the state that its own draws need again. Don't
- * end `encoder`.
- *
- * See `mln_metal_custom_layer_pass` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_metal_custom_layer_pass_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_METAL_CUSTOM_LAYER_PASS \
-  (maplibre_native_ffi_metal_custom_layer_pass_get_type())
-
-/**
- * maplibre_native_ffi_metal_custom_layer_pass_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiMetalCustomLayerPass` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiMetalCustomLayerPass*
-maplibre_native_ffi_metal_custom_layer_pass_new(void);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_pass_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiMetalCustomLayerPass*
-maplibre_native_ffi_metal_custom_layer_pass_copy(
-  const MaplibreNativeFfiMetalCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_pass_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_metal_custom_layer_pass_free(
-  MaplibreNativeFfiMetalCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_pass_get_encoder:
- *
- * The pass's `MTLRenderCommandEncoder`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_metal_custom_layer_pass_get_encoder(
-  const MaplibreNativeFfiMetalCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_pass_get_command_buffer:
- *
- * The `MTLCommandBuffer` that `encoder` encodes into. Don't commit it.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_metal_custom_layer_pass_get_command_buffer(
-  const MaplibreNativeFfiMetalCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_pass_get_color_format:
- *
- * The `MTLPixelFormat` of the pass's color attachment.
- *
- * Returns: the value
- */
-guint64 maplibre_native_ffi_metal_custom_layer_pass_get_color_format(
-  const MaplibreNativeFfiMetalCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_pass_get_depth_format:
- *
- * The `MTLPixelFormat` of the pass's depth attachment, or
- * `MTLPixelFormatInvalid` when it has none.
- *
- * Returns: the value
- */
-guint64 maplibre_native_ffi_metal_custom_layer_pass_get_depth_format(
-  const MaplibreNativeFfiMetalCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_pass_get_stencil_format:
- *
- * The `MTLPixelFormat` of the pass's stencil attachment, or
- * `MTLPixelFormatInvalid` when it has none.
- *
- * Returns: the value
- */
-guint64 maplibre_native_ffi_metal_custom_layer_pass_get_stencil_format(
-  const MaplibreNativeFfiMetalCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_metal_custom_layer_pass_get_sample_count:
- *
- * The sample count of the pass's attachments.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_metal_custom_layer_pass_get_sample_count(
-  const MaplibreNativeFfiMetalCustomLayerPass* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiMetalCustomLayerPass,
-  maplibre_native_ffi_metal_custom_layer_pass_free
-)
-
-/**
- * MaplibreNativeFfiVulkanCustomLayerPass:
- *
- * The map's Vulkan render pass, at a custom layer's place in the style.
- *
- * Record draws into `command_buffer`, with pipelines that you make for
- * `render_pass`, `subpass`, and `sample_count`. Bind your own pipeline,
- * descriptor sets, vertex and index buffers, and push constants, and set the
- * dynamic state that your pipelines have, such as the viewport and scissor.
- * After the callback returns, the map binds and sets again what its own draws
- * need. Your pipeline layouts can differ from the map's. Record nothing that a
- * render pass can't hold, and don't end the render pass.
- *
- * See `mln_vulkan_custom_layer_pass` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_vulkan_custom_layer_pass_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_CUSTOM_LAYER_PASS \
-  (maplibre_native_ffi_vulkan_custom_layer_pass_get_type())
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_pass_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiVulkanCustomLayerPass` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiVulkanCustomLayerPass*
-maplibre_native_ffi_vulkan_custom_layer_pass_new(void);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_pass_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiVulkanCustomLayerPass*
-maplibre_native_ffi_vulkan_custom_layer_pass_copy(
-  const MaplibreNativeFfiVulkanCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_pass_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_vulkan_custom_layer_pass_free(
-  MaplibreNativeFfiVulkanCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_pass_get_context:
- *
- * The device that the session renders on. Make the objects that your commands
- * use on `context.device`. Don't submit to `context.graphics_queue` from a
- * callback.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiVulkanContextDescriptor*
-maplibre_native_ffi_vulkan_custom_layer_pass_get_context(
-  const MaplibreNativeFfiVulkanCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_pass_get_command_buffer:
- *
- * The frame's `VkCommandBuffer`, recording inside `render_pass`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_custom_layer_pass_get_command_buffer(
-  const MaplibreNativeFfiVulkanCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_pass_get_render_pass:
- *
- * The `VkRenderPass` that `command_buffer` records in.
- *
- * Returns: the value
- */
-guint64 maplibre_native_ffi_vulkan_custom_layer_pass_get_render_pass(
-  const MaplibreNativeFfiVulkanCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_pass_get_subpass:
- *
- * The index of the subpass that `command_buffer` records in.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_vulkan_custom_layer_pass_get_subpass(
-  const MaplibreNativeFfiVulkanCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_pass_get_sample_count:
- *
- * The `VkSampleCountFlagBits` of the render pass's attachments.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_vulkan_custom_layer_pass_get_sample_count(
-  const MaplibreNativeFfiVulkanCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_pass_get_color_format:
- *
- * The `VkFormat` of the render pass's color attachment.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_vulkan_custom_layer_pass_get_color_format(
-  const MaplibreNativeFfiVulkanCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_custom_layer_pass_get_depth_stencil_format:
- *
- * The `VkFormat` of the render pass's depth-stencil attachment, or
- * `VK_FORMAT_UNDEFINED` when it has none.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_vulkan_custom_layer_pass_get_depth_stencil_format(
-  const MaplibreNativeFfiVulkanCustomLayerPass* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiVulkanCustomLayerPass,
-  maplibre_native_ffi_vulkan_custom_layer_pass_free
-)
-
-GType maplibre_native_ffi_open_gl_custom_layer_pass_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_OPEN_GL_CUSTOM_LAYER_PASS \
-  (maplibre_native_ffi_open_gl_custom_layer_pass_get_type())
-
-/**
- * maplibre_native_ffi_open_gl_custom_layer_pass_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiOpenGlCustomLayerPass*
-maplibre_native_ffi_open_gl_custom_layer_pass_copy(
-  const MaplibreNativeFfiOpenGlCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_open_gl_custom_layer_pass_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_open_gl_custom_layer_pass_free(
-  MaplibreNativeFfiOpenGlCustomLayerPass* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiOpenGlCustomLayerPass,
-  maplibre_native_ffi_open_gl_custom_layer_pass_free
-)
-
-/**
- * MaplibreNativeFfiWebGpuCustomLayerPass:
- *
- * The map's WebGPU render pass, at a custom layer's place in the style.
- *
- * Set your own pipeline, bind groups, vertex and index buffers, viewport,
- * scissor rectangle, and stencil reference on `encoder`. After the callback
- * returns, the map sets again what its own draws need. Don't end `encoder`.
- *
- * See `mln_web_gpu_custom_layer_pass` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_web_gpu_custom_layer_pass_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GPU_CUSTOM_LAYER_PASS \
-  (maplibre_native_ffi_web_gpu_custom_layer_pass_get_type())
-
-/**
- * maplibre_native_ffi_web_gpu_custom_layer_pass_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiWebGpuCustomLayerPass` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiWebGpuCustomLayerPass*
-maplibre_native_ffi_web_gpu_custom_layer_pass_new(void);
-
-/**
- * maplibre_native_ffi_web_gpu_custom_layer_pass_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiWebGpuCustomLayerPass*
-maplibre_native_ffi_web_gpu_custom_layer_pass_copy(
-  const MaplibreNativeFfiWebGpuCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_web_gpu_custom_layer_pass_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_web_gpu_custom_layer_pass_free(
-  MaplibreNativeFfiWebGpuCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_web_gpu_custom_layer_pass_get_device:
- *
- * The `GPUDevice` that the session renders on.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_web_gpu_custom_layer_pass_get_device(
-  const MaplibreNativeFfiWebGpuCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_web_gpu_custom_layer_pass_get_encoder:
- *
- * The pass's `GPURenderPassEncoder`.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_web_gpu_custom_layer_pass_get_encoder(
-  const MaplibreNativeFfiWebGpuCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_web_gpu_custom_layer_pass_get_color_format:
- *
- * The `GPUTextureFormat` of the pass's color attachment.
- *
- * Returns: (transfer none): the text
- */
-const char* maplibre_native_ffi_web_gpu_custom_layer_pass_get_color_format(
-  const MaplibreNativeFfiWebGpuCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_web_gpu_custom_layer_pass_get_depth_stencil_format:
- *
- * The `GPUTextureFormat` of the pass's depth-stencil attachment, or empty when
- * it has none.
- *
- * Returns: (transfer none): the text
- */
-const char*
-maplibre_native_ffi_web_gpu_custom_layer_pass_get_depth_stencil_format(
-  const MaplibreNativeFfiWebGpuCustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_web_gpu_custom_layer_pass_get_sample_count:
- *
- * The sample count of the pass's attachments.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_web_gpu_custom_layer_pass_get_sample_count(
-  const MaplibreNativeFfiWebGpuCustomLayerPass* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiWebGpuCustomLayerPass,
-  maplibre_native_ffi_web_gpu_custom_layer_pass_free
-)
-
-/**
- * MaplibreNativeFfiD3d12CustomLayerPass:
- *
- * The map's D3D12 render pass, at a custom layer's place in the style.
- *
- * Set your own pipeline state, root signature, descriptor heaps, vertex and
- * index buffers, primitive topology, viewport, scissor rectangle, and stencil
- * reference, with pipeline states for `color_format` and
- * `depth_stencil_format`, and draw. After the callback returns, the map sets
- * again what its own draws need. Record nothing that a render pass can't hold,
- * such as barriers, copies, or other render targets, and don't end the pass.
- *
- * See `mln_d3d12_custom_layer_pass` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_d3d12_custom_layer_pass_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_D3D12_CUSTOM_LAYER_PASS \
-  (maplibre_native_ffi_d3d12_custom_layer_pass_get_type())
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_pass_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiD3d12CustomLayerPass` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiD3d12CustomLayerPass*
-maplibre_native_ffi_d3d12_custom_layer_pass_new(void);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_pass_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiD3d12CustomLayerPass*
-maplibre_native_ffi_d3d12_custom_layer_pass_copy(
-  const MaplibreNativeFfiD3d12CustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_pass_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_d3d12_custom_layer_pass_free(
-  MaplibreNativeFfiD3d12CustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_pass_get_device:
- *
- * The `ID3D12Device` that the session renders on, to make objects with.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_d3d12_custom_layer_pass_get_device(
-  const MaplibreNativeFfiD3d12CustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_pass_get_command_list:
- *
- * The frame's `ID3D12GraphicsCommandList`, in the render pass that
- * `BeginRenderPass` began.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_d3d12_custom_layer_pass_get_command_list(
-  const MaplibreNativeFfiD3d12CustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_pass_get_render_target_view:
- *
- * The `D3D12_CPU_DESCRIPTOR_HANDLE` of the pass's render target view.
- *
- * Returns: the value
- */
-guint64 maplibre_native_ffi_d3d12_custom_layer_pass_get_render_target_view(
-  const MaplibreNativeFfiD3d12CustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_pass_get_color_format:
- *
- * The `DXGI_FORMAT` of the pass's color attachment.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_d3d12_custom_layer_pass_get_color_format(
-  const MaplibreNativeFfiD3d12CustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_pass_get_depth_stencil_view:
- *
- * The `D3D12_CPU_DESCRIPTOR_HANDLE` of the pass's depth-stencil view, or 0 when
- * it has none.
- *
- * Returns: the value
- */
-guint64 maplibre_native_ffi_d3d12_custom_layer_pass_get_depth_stencil_view(
-  const MaplibreNativeFfiD3d12CustomLayerPass* self
-);
-
-/**
- * maplibre_native_ffi_d3d12_custom_layer_pass_get_depth_stencil_format:
- *
- * The `DXGI_FORMAT` of the pass's depth-stencil attachment, or
- * `DXGI_FORMAT_UNKNOWN` when it has none.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_d3d12_custom_layer_pass_get_depth_stencil_format(
-  const MaplibreNativeFfiD3d12CustomLayerPass* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiD3d12CustomLayerPass,
-  maplibre_native_ffi_d3d12_custom_layer_pass_free
-)
-
-/**
- * MaplibreNativeFfiCustomLayerPassData:
- *
- * The map's render pass at a custom layer's place in the style, by the backend
- * that the session renders with.
- *
- * See `mln_custom_layer_pass_data` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_custom_layer_pass_data_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_CUSTOM_LAYER_PASS_DATA \
-  (maplibre_native_ffi_custom_layer_pass_data_get_type())
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiCustomLayerPassData*
-maplibre_native_ffi_custom_layer_pass_data_copy(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_custom_layer_pass_data_free(
-  MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_is_metal:
- *
- * Whether the value holds `maplibre_native_ffi_custom_layer_pass_data_get_metal`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_custom_layer_pass_data_is_metal(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_get_metal:
- *
- * The `metal` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiMetalCustomLayerPass*
-maplibre_native_ffi_custom_layer_pass_data_get_metal(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_is_vulkan:
- *
- * Whether the value holds `maplibre_native_ffi_custom_layer_pass_data_get_vulkan`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_custom_layer_pass_data_is_vulkan(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_get_vulkan:
- *
- * The `vulkan` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiVulkanCustomLayerPass*
-maplibre_native_ffi_custom_layer_pass_data_get_vulkan(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_is_open_gl:
- *
- * Whether the value holds `maplibre_native_ffi_custom_layer_pass_data_get_open_gl`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_custom_layer_pass_data_is_open_gl(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_get_open_gl:
- *
- * The `open_gl` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiOpenGlCustomLayerPass*
-maplibre_native_ffi_custom_layer_pass_data_get_open_gl(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_is_web_gpu:
- *
- * Whether the value holds `maplibre_native_ffi_custom_layer_pass_data_get_web_gpu`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_custom_layer_pass_data_is_web_gpu(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_get_web_gpu:
- *
- * The `web_gpu` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiWebGpuCustomLayerPass*
-maplibre_native_ffi_custom_layer_pass_data_get_web_gpu(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_is_d3d12:
- *
- * Whether the value holds `maplibre_native_ffi_custom_layer_pass_data_get_d3d12`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_custom_layer_pass_data_is_d3d12(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_pass_data_get_d3d12:
- *
- * The `d3d12` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiD3d12CustomLayerPass*
-maplibre_native_ffi_custom_layer_pass_data_get_d3d12(
-  const MaplibreNativeFfiCustomLayerPassData* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiCustomLayerPassData,
-  maplibre_native_ffi_custom_layer_pass_data_free
-)
-
-/**
- * MaplibreNativeFfiCustomLayerPrerenderParameters:
- *
- * What a custom layer's prerender callback gets.
- *
- * See `mln_custom_layer_prerender_parameters` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_custom_layer_prerender_parameters_get_type(
-  void
-) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_CUSTOM_LAYER_PRERENDER_PARAMETERS \
-  (maplibre_native_ffi_custom_layer_prerender_parameters_get_type())
-
-/**
- * maplibre_native_ffi_custom_layer_prerender_parameters_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiCustomLayerPrerenderParameters` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiCustomLayerPrerenderParameters*
-maplibre_native_ffi_custom_layer_prerender_parameters_new(void);
-
-/**
- * maplibre_native_ffi_custom_layer_prerender_parameters_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiCustomLayerPrerenderParameters*
-maplibre_native_ffi_custom_layer_prerender_parameters_copy(
-  const MaplibreNativeFfiCustomLayerPrerenderParameters* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_prerender_parameters_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_custom_layer_prerender_parameters_free(
-  MaplibreNativeFfiCustomLayerPrerenderParameters* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_prerender_parameters_get_encoder:
- *
- * The `encoder` member.
- *
- * Returns: (transfer none) (nullable): the value
- */
-MaplibreNativeFfiCustomLayerEncoderData*
-maplibre_native_ffi_custom_layer_prerender_parameters_get_encoder(
-  const MaplibreNativeFfiCustomLayerPrerenderParameters* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_prerender_parameters_get_frame:
- *
- * The `frame` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiCustomLayerFrame*
-maplibre_native_ffi_custom_layer_prerender_parameters_get_frame(
-  const MaplibreNativeFfiCustomLayerPrerenderParameters* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiCustomLayerPrerenderParameters,
-  maplibre_native_ffi_custom_layer_prerender_parameters_free
-)
-
-/**
- * MaplibreNativeFfiCustomLayerRenderParameters:
- *
- * What a custom layer's render callback gets.
- *
- * See `mln_custom_layer_render_parameters` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-GType maplibre_native_ffi_custom_layer_render_parameters_get_type(
-  void
-) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_CUSTOM_LAYER_RENDER_PARAMETERS \
-  (maplibre_native_ffi_custom_layer_render_parameters_get_type())
-
-/**
- * maplibre_native_ffi_custom_layer_render_parameters_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiCustomLayerRenderParameters` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiCustomLayerRenderParameters*
-maplibre_native_ffi_custom_layer_render_parameters_new(void);
-
-/**
- * maplibre_native_ffi_custom_layer_render_parameters_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiCustomLayerRenderParameters*
-maplibre_native_ffi_custom_layer_render_parameters_copy(
-  const MaplibreNativeFfiCustomLayerRenderParameters* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_render_parameters_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_custom_layer_render_parameters_free(
-  MaplibreNativeFfiCustomLayerRenderParameters* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_render_parameters_get_pass:
- *
- * The `pass` member.
- *
- * Returns: (transfer none) (nullable): the value
- */
-MaplibreNativeFfiCustomLayerPassData*
-maplibre_native_ffi_custom_layer_render_parameters_get_pass(
-  const MaplibreNativeFfiCustomLayerRenderParameters* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_render_parameters_get_frame:
- *
- * The `frame` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiCustomLayerFrame*
-maplibre_native_ffi_custom_layer_render_parameters_get_frame(
-  const MaplibreNativeFfiCustomLayerRenderParameters* self
-);
-
-/**
- * maplibre_native_ffi_custom_layer_render_parameters_get_layer_depth:
- *
- * The depth that a 2D layer at the layer's place in the style writes, as
- * `MaplibreNativeFfiFrameProjection` describes, between
- * `frame.frame_projection.far_depth` and 1.
- *
- * The map draws the opaque fragments of its 2D layers before the render
- * callback runs, those above the custom layer too. A fragment that you draw at
- * this depth, tested with less-or-equal, stays under those above that wrote
- * depth.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_custom_layer_render_parameters_get_layer_depth(
-  const MaplibreNativeFfiCustomLayerRenderParameters* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiCustomLayerRenderParameters,
-  maplibre_native_ffi_custom_layer_render_parameters_free
-)
-
-/**
- * MaplibreNativeFfiCustomVectorSourceOptions:
- *
- * The callbacks and options of a custom vector source.
- *
- * Zoom levels are whole numbers from 0 to 32.
- *
- * A member that a `has_` method reports on is unset until its property or
- * setter sets it.
- *
- * See `mln_custom_vector_source_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-/**
- * maplibre_native_ffi_custom_vector_source_options_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiCustomVectorSourceOptions` whose members are zero, empty, or unset.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiCustomVectorSourceOptions*
-maplibre_native_ffi_custom_vector_source_options_new(void);
-
-/**
- * MaplibreNativeFfiCustomVectorSourceOptions:min-zoom: (setter set_min_zoom) (getter get_min_zoom)
- *
- * The `min_zoom` member.
- */
-/**
- * maplibre_native_ffi_custom_vector_source_options_get_min_zoom: (get-property min-zoom)
- *
- * Gets `MaplibreNativeFfiCustomVectorSourceOptions:min-zoom`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_custom_vector_source_options_get_min_zoom(
-  MaplibreNativeFfiCustomVectorSourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_vector_source_options_has_min_zoom:
- *
- * Whether `MaplibreNativeFfiCustomVectorSourceOptions:min-zoom` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_custom_vector_source_options_has_min_zoom(
-  MaplibreNativeFfiCustomVectorSourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_vector_source_options_set_min_zoom: (set-property min-zoom)
- *
- * Sets `MaplibreNativeFfiCustomVectorSourceOptions:min-zoom`.
- */
-void maplibre_native_ffi_custom_vector_source_options_set_min_zoom(
-  MaplibreNativeFfiCustomVectorSourceOptions* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiCustomVectorSourceOptions:max-zoom: (setter set_max_zoom) (getter get_max_zoom)
- *
- * The `max_zoom` member.
- */
-/**
- * maplibre_native_ffi_custom_vector_source_options_get_max_zoom: (get-property max-zoom)
- *
- * Gets `MaplibreNativeFfiCustomVectorSourceOptions:max-zoom`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_custom_vector_source_options_get_max_zoom(
-  MaplibreNativeFfiCustomVectorSourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_vector_source_options_has_max_zoom:
- *
- * Whether `MaplibreNativeFfiCustomVectorSourceOptions:max-zoom` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_custom_vector_source_options_has_max_zoom(
-  MaplibreNativeFfiCustomVectorSourceOptions* self
-);
-
-/**
- * maplibre_native_ffi_custom_vector_source_options_set_max_zoom: (set-property max-zoom)
- *
- * Sets `MaplibreNativeFfiCustomVectorSourceOptions:max-zoom`.
- */
-void maplibre_native_ffi_custom_vector_source_options_set_max_zoom(
-  MaplibreNativeFfiCustomVectorSourceOptions* self, gdouble value
-);
-
-/**
- * maplibre_native_ffi_custom_vector_source_options_set_fetch_tile:
- * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
- * @user_data: the data to pass to `callback`
- * @notify: the function that frees `user_data` after the last call
- *
- * Asks for the data of a tile in a custom source.
- *
- * `map` and `source_id` name the source that asks. Return quickly. Once the
- * data is ready, pass it to
- * `maplibre_native_ffi_map_set_custom_geometry_source_tile_data_async()` or
- * `maplibre_native_ffi_map_set_custom_vector_source_tile_data_async()`. If it
- * fails to load, report that with
- * `maplibre_native_ffi_map_set_custom_geometry_source_tile_error_async()` or
- * `maplibre_native_ffi_map_set_custom_vector_source_tile_error_async()`.
- *
- * See `mln_custom_source_fetch_tile_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_custom_vector_source_options_set_fetch_tile(
-  MaplibreNativeFfiCustomVectorSourceOptions* self,
-  MaplibreNativeFfiCustomSourceFetchTileCallback callback, gpointer user_data,
-  GDestroyNotify notify
-);
-
-/**
- * maplibre_native_ffi_custom_vector_source_options_set_cancel_tile:
- * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
- * @user_data: the data to pass to `callback`
- * @notify: the function that frees `user_data` after the last call
- *
- * Reports that a custom source no longer needs a tile.
- *
- * `map` and `source_id` name the source.
- *
- * See `mln_custom_source_cancel_tile_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_custom_vector_source_options_set_cancel_tile(
-  MaplibreNativeFfiCustomVectorSourceOptions* self,
-  MaplibreNativeFfiCustomSourceCancelTileCallback callback, gpointer user_data,
-  GDestroyNotify notify
-);
-
-/**
  * MaplibreNativeFfiD3d12BorrowedTexture:
  *
  * A D3D12 texture of a borrowed ring.
@@ -8009,6 +5604,87 @@ gboolean maplibre_native_ffi_frame_pacing_options_has_view(
 void maplibre_native_ffi_frame_pacing_options_set_view(
   MaplibreNativeFfiFramePacingOptions* self, gpointer value
 );
+
+GType maplibre_native_ffi_vec4_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_VEC4 (maplibre_native_ffi_vec4_get_type())
+
+/**
+ * maplibre_native_ffi_vec4_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiVec4* maplibre_native_ffi_vec4_copy(
+  const MaplibreNativeFfiVec4* self
+);
+
+/**
+ * maplibre_native_ffi_vec4_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_vec4_free(MaplibreNativeFfiVec4* self);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiVec4, maplibre_native_ffi_vec4_free
+)
+
+GType maplibre_native_ffi_mat4_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_MAT4 (maplibre_native_ffi_mat4_get_type())
+
+/**
+ * maplibre_native_ffi_mat4_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiMat4* maplibre_native_ffi_mat4_copy(
+  const MaplibreNativeFfiMat4* self
+);
+
+/**
+ * maplibre_native_ffi_mat4_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_mat4_free(MaplibreNativeFfiMat4* self);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiMat4, maplibre_native_ffi_mat4_free
+)
+
+GType maplibre_native_ffi_frame_projection_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_FRAME_PROJECTION \
+  (maplibre_native_ffi_frame_projection_get_type())
+
+/**
+ * maplibre_native_ffi_frame_projection_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiFrameProjection* maplibre_native_ffi_frame_projection_copy(
+  const MaplibreNativeFfiFrameProjection* self
+);
+
+/**
+ * maplibre_native_ffi_frame_projection_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_frame_projection_free(
+  MaplibreNativeFfiFrameProjection* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiFrameProjection, maplibre_native_ffi_frame_projection_free
+)
 
 GType maplibre_native_ffi_vec3_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_VEC3 (maplibre_native_ffi_vec3_get_type())
@@ -10940,6 +8616,68 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiGestureDeltaEnd, maplibre_native_ffi_gesture_delta_end_free
 )
 
+GType maplibre_native_ffi_gesture_drag_decision_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DRAG_DECISION \
+  (maplibre_native_ffi_gesture_drag_decision_get_type())
+
+/**
+ * maplibre_native_ffi_gesture_drag_decision_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGestureDragDecision*
+maplibre_native_ffi_gesture_drag_decision_copy(
+  const MaplibreNativeFfiGestureDragDecision* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_drag_decision_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gesture_drag_decision_free(
+  MaplibreNativeFfiGestureDragDecision* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGestureDragDecision,
+  maplibre_native_ffi_gesture_drag_decision_free
+)
+
+GType maplibre_native_ffi_gesture_drag_pending_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DRAG_PENDING \
+  (maplibre_native_ffi_gesture_drag_pending_get_type())
+
+/**
+ * maplibre_native_ffi_gesture_drag_pending_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGestureDragPending*
+maplibre_native_ffi_gesture_drag_pending_copy(
+  const MaplibreNativeFfiGestureDragPending* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_drag_pending_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gesture_drag_pending_free(
+  MaplibreNativeFfiGestureDragPending* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGestureDragPending,
+  maplibre_native_ffi_gesture_drag_pending_free
+)
+
 GType maplibre_native_ffi_gesture_tap_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_TAP \
   (maplibre_native_ffi_gesture_tap_get_type())
@@ -11162,6 +8900,29 @@ gboolean maplibre_native_ffi_gesture_event_is_single_tap(
  * Returns: (transfer none): the value
  */
 MaplibreNativeFfiGestureTap* maplibre_native_ffi_gesture_event_get_single_tap(
+  const MaplibreNativeFfiGestureEvent* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_event_is_drag_pending:
+ *
+ * Whether the value holds `maplibre_native_ffi_gesture_event_get_drag_pending`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gesture_event_is_drag_pending(
+  const MaplibreNativeFfiGestureEvent* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_event_get_drag_pending:
+ *
+ * The `drag_pending` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureDragPending*
+maplibre_native_ffi_gesture_event_get_drag_pending(
   const MaplibreNativeFfiGestureEvent* self
 );
 
@@ -11507,6 +9268,42 @@ gboolean maplibre_native_ffi_gesture_input_is_delta_end(
  */
 MaplibreNativeFfiGestureDeltaEnd*
 maplibre_native_ffi_gesture_input_get_delta_end(
+  const MaplibreNativeFfiGestureInput* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_input_new_drag_decision: (constructor)
+ * @value: the value
+ *
+ * The `drag_decision` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGestureInput*
+maplibre_native_ffi_gesture_input_new_drag_decision(
+  const MaplibreNativeFfiGestureDragDecision* value
+);
+
+/**
+ * maplibre_native_ffi_gesture_input_is_drag_decision:
+ *
+ * Whether the value holds `maplibre_native_ffi_gesture_input_get_drag_decision`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gesture_input_is_drag_decision(
+  const MaplibreNativeFfiGestureInput* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_input_get_drag_decision:
+ *
+ * The `drag_decision` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureDragDecision*
+maplibre_native_ffi_gesture_input_get_drag_decision(
   const MaplibreNativeFfiGestureInput* self
 );
 
@@ -12531,6 +10328,205 @@ void maplibre_native_ffi_gpu_device_options_set_queue_lock(
 );
 
 /**
+ * MaplibreNativeFfiVulkanContextDescriptor:
+ *
+ * The Vulkan device and queue that a render session uses.
+ *
+ * Keep these objects alive until a detach or release of the session completes,
+ * or an abandon of it returns.
+ *
+ * See `mln_vulkan_context_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiVulkanContextDescriptor` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiVulkanContextDescriptor*
+maplibre_native_ffi_vulkan_context_descriptor_new(void);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:instance: (setter set_instance) (getter get_instance)
+ *
+ * A `VkInstance`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_instance: (get-property instance)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:instance`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_instance(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_instance: (set-property instance)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:instance`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_instance(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:physical-device: (setter set_physical_device) (getter get_physical_device)
+ *
+ * A `VkPhysicalDevice`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_physical_device: (get-property physical-device)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:physical-device`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_physical_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_physical_device: (set-property physical-device)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:physical-device`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_physical_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:device: (setter set_device) (getter get_device)
+ *
+ * A `VkDevice`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_device: (get-property device)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:device`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_device: (set-property device)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:device`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:graphics-queue: (setter set_graphics_queue) (getter get_graphics_queue)
+ *
+ * A `VkQueue` from `graphics_queue_family_index` that supports graphics. If you
+ * submit to it too, give the device your `MaplibreNativeFfiQueueLock`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue: (get-property graphics-queue)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue: (set-property graphics-queue)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index: (setter set_graphics_queue_family_index) (getter get_graphics_queue_family_index)
+ *
+ * The `graphics_queue_family_index` member.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue_family_index: (get-property graphics-queue-family-index)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index`.
+ *
+ * Returns: the value
+ */
+guint32
+maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue_family_index(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index: (set-property graphics-queue-family-index)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index(
+  MaplibreNativeFfiVulkanContextDescriptor* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr: (setter set_get_instance_proc_addr) (getter get_get_instance_proc_addr)
+ *
+ * Your `vkGetInstanceProcAddr`, or null to use the Vulkan loader's.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_get_instance_proc_addr: (get-property get-instance-proc-addr)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr`.
+ *
+ * Returns: the value
+ */
+gpointer
+maplibre_native_ffi_vulkan_context_descriptor_get_get_instance_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr: (set-property get-instance-proc-addr)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr: (setter set_get_device_proc_addr) (getter get_get_device_proc_addr)
+ *
+ * Your `vkGetDeviceProcAddr`, or null to look it up from the instance.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_get_device_proc_addr: (get-property get-device-proc-addr)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_get_device_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr: (set-property get-device-proc-addr)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
  * MaplibreNativeFfiGpuDeviceVulkanContextResult:
  *
  * The Vulkan objects of a device, as
@@ -13104,6 +11100,35 @@ void maplibre_native_ffi_log_handler_set_callback(
   gpointer user_data, GDestroyNotify notify
 );
 
+GType maplibre_native_ffi_logical_extent_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_LOGICAL_EXTENT \
+  (maplibre_native_ffi_logical_extent_get_type())
+
+/**
+ * maplibre_native_ffi_logical_extent_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiLogicalExtent* maplibre_native_ffi_logical_extent_copy(
+  const MaplibreNativeFfiLogicalExtent* self
+);
+
+/**
+ * maplibre_native_ffi_logical_extent_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_logical_extent_free(
+  MaplibreNativeFfiLogicalExtent* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiLogicalExtent, maplibre_native_ffi_logical_extent_free
+)
+
 /**
  * MaplibreNativeFfiMapOptions:
  *
@@ -13177,32 +11202,6 @@ MaplibreNativeFfiMapMode maplibre_native_ffi_map_options_get_map_mode(
  */
 void maplibre_native_ffi_map_options_set_map_mode(
   MaplibreNativeFfiMapOptions* self, MaplibreNativeFfiMapMode value
-);
-
-/**
- * MaplibreNativeFfiMapOptions:fast-pfor-enabled: (setter set_fast_pfor_enabled) (getter get_fast_pfor_enabled)
- *
- * Whether the map decodes MapLibre Tiles (MLT) that use FastPFOR integer
- * encoding. Without it, such tiles fail to load.
- */
-/**
- * maplibre_native_ffi_map_options_get_fast_pfor_enabled: (get-property fast-pfor-enabled)
- *
- * Gets `MaplibreNativeFfiMapOptions:fast-pfor-enabled`.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_map_options_get_fast_pfor_enabled(
-  MaplibreNativeFfiMapOptions* self
-);
-
-/**
- * maplibre_native_ffi_map_options_set_fast_pfor_enabled: (set-property fast-pfor-enabled)
- *
- * Sets `MaplibreNativeFfiMapOptions:fast-pfor-enabled`.
- */
-void maplibre_native_ffi_map_options_set_fast_pfor_enabled(
-  MaplibreNativeFfiMapOptions* self, gboolean value
 );
 
 /**
@@ -13561,6 +11560,120 @@ void maplibre_native_ffi_map_tile_settings_free(
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiMapTileSettings, maplibre_native_ffi_map_tile_settings_free
+)
+
+GType maplibre_native_ffi_projection_mode_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PROJECTION_MODE \
+  (maplibre_native_ffi_projection_mode_get_type())
+
+/**
+ * maplibre_native_ffi_projection_mode_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiProjectionMode* maplibre_native_ffi_projection_mode_copy(
+  const MaplibreNativeFfiProjectionMode* self
+);
+
+/**
+ * maplibre_native_ffi_projection_mode_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_projection_mode_free(
+  MaplibreNativeFfiProjectionMode* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiProjectionMode, maplibre_native_ffi_projection_mode_free
+)
+
+GType maplibre_native_ffi_map_viewport_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_MAP_VIEWPORT \
+  (maplibre_native_ffi_map_viewport_get_type())
+
+/**
+ * maplibre_native_ffi_map_viewport_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiMapViewport* maplibre_native_ffi_map_viewport_copy(
+  const MaplibreNativeFfiMapViewport* self
+);
+
+/**
+ * maplibre_native_ffi_map_viewport_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_map_viewport_free(MaplibreNativeFfiMapViewport* self);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiMapViewport, maplibre_native_ffi_map_viewport_free
+)
+
+GType maplibre_native_ffi_projection_definition_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PROJECTION_DEFINITION \
+  (maplibre_native_ffi_projection_definition_get_type())
+
+/**
+ * maplibre_native_ffi_projection_definition_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiProjectionDefinition*
+maplibre_native_ffi_projection_definition_copy(
+  const MaplibreNativeFfiProjectionDefinition* self
+);
+
+/**
+ * maplibre_native_ffi_projection_definition_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_projection_definition_free(
+  MaplibreNativeFfiProjectionDefinition* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiProjectionDefinition,
+  maplibre_native_ffi_projection_definition_free
+)
+
+GType maplibre_native_ffi_map_view_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_MAP_VIEW \
+  (maplibre_native_ffi_map_view_get_type())
+
+/**
+ * maplibre_native_ffi_map_view_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiMapView* maplibre_native_ffi_map_view_copy(
+  const MaplibreNativeFfiMapView* self
+);
+
+/**
+ * maplibre_native_ffi_map_view_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_map_view_free(MaplibreNativeFfiMapView* self);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiMapView, maplibre_native_ffi_map_view_free
 )
 
 GType maplibre_native_ffi_map_snapshot_get_type(void) G_GNUC_CONST;
@@ -15966,6 +14079,1564 @@ void maplibre_native_ffi_open_gl_texture_frame_free(
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiOpenGlTextureFrame,
   maplibre_native_ffi_open_gl_texture_frame_free
+)
+
+/**
+ * MaplibreNativeFfiPluginGeometrySourceOptions:
+ *
+ * Default GeoJSON tiling options for a
+ * `maplibre_native_ffi_plugin_source_kind_options_get_geometry` plugin source.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_plugin_geometry_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginGeometrySourceOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginGeometrySourceOptions*
+maplibre_native_ffi_plugin_geometry_source_options_new(void);
+
+/**
+ * MaplibreNativeFfiPluginGeometrySourceOptions:buffer: (setter set_buffer) (getter get_buffer)
+ *
+ * Default GeoJSON tile buffer width in pixels (default 128). `buffer` \* 8192 /
+ * `tile_size` must be at most 65535.
+ */
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_get_buffer: (get-property buffer)
+ *
+ * Gets `MaplibreNativeFfiPluginGeometrySourceOptions:buffer`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_plugin_geometry_source_options_get_buffer(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_has_buffer:
+ *
+ * Whether `MaplibreNativeFfiPluginGeometrySourceOptions:buffer` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_geometry_source_options_has_buffer(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_set_buffer: (set-property buffer)
+ *
+ * Sets `MaplibreNativeFfiPluginGeometrySourceOptions:buffer`.
+ */
+void maplibre_native_ffi_plugin_geometry_source_options_set_buffer(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiPluginGeometrySourceOptions:tolerance: (setter set_tolerance) (getter get_tolerance)
+ *
+ * Default GeoJSON simplification tolerance in pixels (default 0.375).
+ */
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_get_tolerance: (get-property tolerance)
+ *
+ * Gets `MaplibreNativeFfiPluginGeometrySourceOptions:tolerance`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_plugin_geometry_source_options_get_tolerance(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_has_tolerance:
+ *
+ * Whether `MaplibreNativeFfiPluginGeometrySourceOptions:tolerance` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_geometry_source_options_has_tolerance(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_set_tolerance: (set-property tolerance)
+ *
+ * Sets `MaplibreNativeFfiPluginGeometrySourceOptions:tolerance`.
+ */
+void maplibre_native_ffi_plugin_geometry_source_options_set_tolerance(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiPluginGeometrySourceOptions:clip: (setter set_clip) (getter get_clip)
+ *
+ * Default whether to cut GeoJSON geometry at the outer edge of a tile's margin
+ * (default false).
+ */
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_get_clip: (get-property clip)
+ *
+ * Gets `MaplibreNativeFfiPluginGeometrySourceOptions:clip`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_plugin_geometry_source_options_get_clip(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_has_clip:
+ *
+ * Whether `MaplibreNativeFfiPluginGeometrySourceOptions:clip` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_geometry_source_options_has_clip(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_set_clip: (set-property clip)
+ *
+ * Sets `MaplibreNativeFfiPluginGeometrySourceOptions:clip`.
+ */
+void maplibre_native_ffi_plugin_geometry_source_options_set_clip(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiPluginGeometrySourceOptions:wrap: (setter set_wrap) (getter get_wrap)
+ *
+ * Default whether to wrap GeoJSON geometry across the antimeridian (default
+ * false).
+ */
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_get_wrap: (get-property wrap)
+ *
+ * Gets `MaplibreNativeFfiPluginGeometrySourceOptions:wrap`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_plugin_geometry_source_options_get_wrap(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_has_wrap:
+ *
+ * Whether `MaplibreNativeFfiPluginGeometrySourceOptions:wrap` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_geometry_source_options_has_wrap(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_geometry_source_options_set_wrap: (set-property wrap)
+ *
+ * Sets `MaplibreNativeFfiPluginGeometrySourceOptions:wrap`.
+ */
+void maplibre_native_ffi_plugin_geometry_source_options_set_wrap(
+  MaplibreNativeFfiPluginGeometrySourceOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiPluginRasterDemSourceOptions:
+ *
+ * Default elevation options for a
+ * `maplibre_native_ffi_plugin_source_kind_options_get_raster_dem` plugin
+ * source.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_plugin_raster_dem_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+/**
+ * maplibre_native_ffi_plugin_raster_dem_source_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginRasterDemSourceOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginRasterDemSourceOptions*
+maplibre_native_ffi_plugin_raster_dem_source_options_new(void);
+
+/**
+ * MaplibreNativeFfiPluginRasterDemSourceOptions:encoding: (setter set_encoding) (getter get_encoding)
+ *
+ * Default elevation pixel encoding (default
+ * `MAPLIBRE_NATIVE_FFI_STYLE_RASTER_DEM_ENCODING_MAPBOX`).
+ */
+/**
+ * maplibre_native_ffi_plugin_raster_dem_source_options_get_encoding: (get-property encoding)
+ *
+ * Gets `MaplibreNativeFfiPluginRasterDemSourceOptions:encoding`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiStyleRasterDemEncoding
+maplibre_native_ffi_plugin_raster_dem_source_options_get_encoding(
+  MaplibreNativeFfiPluginRasterDemSourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_raster_dem_source_options_has_encoding:
+ *
+ * Whether `MaplibreNativeFfiPluginRasterDemSourceOptions:encoding` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_raster_dem_source_options_has_encoding(
+  MaplibreNativeFfiPluginRasterDemSourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_raster_dem_source_options_set_encoding: (set-property encoding)
+ *
+ * Sets `MaplibreNativeFfiPluginRasterDemSourceOptions:encoding`.
+ */
+void maplibre_native_ffi_plugin_raster_dem_source_options_set_encoding(
+  MaplibreNativeFfiPluginRasterDemSourceOptions* self,
+  MaplibreNativeFfiStyleRasterDemEncoding value
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceHandler:
+ *
+ * Callback registration for a plugin source type, passed to
+ * `maplibre_native_ffi_registry_builder_register_source_type()`.
+ *
+ * See `mln_plugin_source_handler` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+GType maplibre_native_ffi_plugin_source_handler_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_SOURCE_HANDLER \
+  (maplibre_native_ffi_plugin_source_handler_get_type())
+
+/**
+ * maplibre_native_ffi_plugin_source_handler_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginSourceHandler` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginSourceHandler*
+maplibre_native_ffi_plugin_source_handler_new(void);
+
+/**
+ * maplibre_native_ffi_plugin_source_handler_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiPluginSourceHandler*
+maplibre_native_ffi_plugin_source_handler_copy(
+  const MaplibreNativeFfiPluginSourceHandler* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_handler_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_plugin_source_handler_free(
+  MaplibreNativeFfiPluginSourceHandler* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_handler_set_fetch_tile:
+ * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
+ * @user_data: the data to pass to `callback`
+ * @notify: the function that frees `user_data` after the last call
+ *
+ * Asks a plugin source to load a tile.
+ *
+ * Answer `request` now or later from any thread with
+ * `maplibre_native_ffi_tile_request_deliver()`. Releasing `request` without an
+ * answer fails the tile load.
+ *
+ * See `mln_plugin_source_fetch_tile_callback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+void maplibre_native_ffi_plugin_source_handler_set_fetch_tile(
+  MaplibreNativeFfiPluginSourceHandler* self,
+  MaplibreNativeFfiPluginSourceFetchTileCallback callback, gpointer user_data,
+  GDestroyNotify notify
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_handler_set_cancel_tile:
+ * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
+ * @user_data: the data to pass to `callback`
+ * @notify: the function that frees `user_data` after the last call
+ *
+ * Reports that the map no longer needs a previously requested tile.
+ *
+ * See `mln_plugin_source_cancel_tile_callback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+void maplibre_native_ffi_plugin_source_handler_set_cancel_tile(
+  MaplibreNativeFfiPluginSourceHandler* self,
+  MaplibreNativeFfiPluginSourceCancelTileCallback callback, gpointer user_data,
+  GDestroyNotify notify
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiPluginSourceHandler,
+  maplibre_native_ffi_plugin_source_handler_free
+)
+
+/**
+ * MaplibreNativeFfiPluginSourceKindOptions:
+ *
+ * Kind-specific defaults for a plugin source type, tagged by `kind`.
+ *
+ * See `mln_plugin_source_kind_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+GType maplibre_native_ffi_plugin_source_kind_options_get_type(
+  void
+) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_SOURCE_KIND_OPTIONS \
+  (maplibre_native_ffi_plugin_source_kind_options_get_type())
+
+/**
+ * maplibre_native_ffi_plugin_source_kind_options_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiPluginSourceKindOptions*
+maplibre_native_ffi_plugin_source_kind_options_copy(
+  const MaplibreNativeFfiPluginSourceKindOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_kind_options_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_plugin_source_kind_options_free(
+  MaplibreNativeFfiPluginSourceKindOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_kind_options_new_geometry: (constructor)
+ * @value: the value
+ *
+ * The `geometry` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginSourceKindOptions*
+maplibre_native_ffi_plugin_source_kind_options_new_geometry(
+  MaplibreNativeFfiPluginGeometrySourceOptions* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_kind_options_is_geometry:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_source_kind_options_get_geometry`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_source_kind_options_is_geometry(
+  const MaplibreNativeFfiPluginSourceKindOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_kind_options_get_geometry:
+ *
+ * The `geometry` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginGeometrySourceOptions*
+maplibre_native_ffi_plugin_source_kind_options_get_geometry(
+  const MaplibreNativeFfiPluginSourceKindOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_kind_options_new_raster_dem: (constructor)
+ * @value: the value
+ *
+ * The `raster_dem` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginSourceKindOptions*
+maplibre_native_ffi_plugin_source_kind_options_new_raster_dem(
+  MaplibreNativeFfiPluginRasterDemSourceOptions* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_kind_options_is_raster_dem:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_source_kind_options_get_raster_dem`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_source_kind_options_is_raster_dem(
+  const MaplibreNativeFfiPluginSourceKindOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_kind_options_get_raster_dem:
+ *
+ * The `raster_dem` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginRasterDemSourceOptions*
+maplibre_native_ffi_plugin_source_kind_options_get_raster_dem(
+  const MaplibreNativeFfiPluginSourceKindOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_kind_options_new_raster: (constructor)
+ *
+ * The `raster` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginSourceKindOptions*
+maplibre_native_ffi_plugin_source_kind_options_new_raster(void);
+
+/**
+ * maplibre_native_ffi_plugin_source_kind_options_is_raster:
+ *
+ * Whether the value is the `raster` variant.
+ *
+ * Returns: whether the value is the variant
+ */
+gboolean maplibre_native_ffi_plugin_source_kind_options_is_raster(
+  const MaplibreNativeFfiPluginSourceKindOptions* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiPluginSourceKindOptions,
+  maplibre_native_ffi_plugin_source_kind_options_free
+)
+
+/**
+ * MaplibreNativeFfiPluginSourceTypeOptions:
+ *
+ * Configuration and defaults for a plugin source type registered with
+ * `maplibre_native_ffi_registry_builder_register_source_type()`.
+ *
+ * When style JSON creates a source of this type, standard members (`minzoom`,
+ * `maxzoom`, `tileSize`, `scheme`, `bounds`, `attribution`, and kind-specific
+ * members such as `encoding`, `buffer`, `tolerance`, `clip`, and `wrap`)
+ * override these defaults for that source instance, and the raw JSON object is
+ * preserved and passed to `fetch_tile` and `cancel_tile`.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_plugin_source_type_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+/**
+ * maplibre_native_ffi_plugin_source_type_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginSourceTypeOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginSourceTypeOptions*
+maplibre_native_ffi_plugin_source_type_options_new(void);
+
+/**
+ * MaplibreNativeFfiPluginSourceTypeOptions:name: (setter set_name) (getter get_name)
+ *
+ * Style JSON `"type"` name for this source type. Must not be empty.
+ */
+/**
+ * maplibre_native_ffi_plugin_source_type_options_get_name: (get-property name)
+ *
+ * Gets `MaplibreNativeFfiPluginSourceTypeOptions:name`.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_source_type_options_get_name(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_set_name: (set-property name)
+ * @value: the UTF-8 text
+ *
+ * Sets `MaplibreNativeFfiPluginSourceTypeOptions:name`.
+ */
+void maplibre_native_ffi_plugin_source_type_options_set_name(
+  MaplibreNativeFfiPluginSourceTypeOptions* self, const char* value
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceTypeOptions:kind-options: (setter set_kind_options) (getter get_kind_options)
+ *
+ * Kind-specific default options, tagged by `kind`.
+ */
+/**
+ * maplibre_native_ffi_plugin_source_type_options_get_kind_options: (get-property kind-options)
+ *
+ * Gets `MaplibreNativeFfiPluginSourceTypeOptions:kind-options`.
+ *
+ * Returns: (transfer none) (nullable): the value
+ */
+MaplibreNativeFfiPluginSourceKindOptions*
+maplibre_native_ffi_plugin_source_type_options_get_kind_options(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_set_kind_options: (set-property kind-options)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiPluginSourceTypeOptions:kind-options`.
+ */
+void maplibre_native_ffi_plugin_source_type_options_set_kind_options(
+  MaplibreNativeFfiPluginSourceTypeOptions* self,
+  const MaplibreNativeFfiPluginSourceKindOptions* value
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceTypeOptions:min-zoom: (setter set_min_zoom) (getter get_min_zoom)
+ *
+ * Default minimum zoom level (whole number in \[0, 32\]; default 0).
+ */
+/**
+ * maplibre_native_ffi_plugin_source_type_options_get_min_zoom: (get-property min-zoom)
+ *
+ * Gets `MaplibreNativeFfiPluginSourceTypeOptions:min-zoom`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_plugin_source_type_options_get_min_zoom(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_has_min_zoom:
+ *
+ * Whether `MaplibreNativeFfiPluginSourceTypeOptions:min-zoom` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_source_type_options_has_min_zoom(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_set_min_zoom: (set-property min-zoom)
+ *
+ * Sets `MaplibreNativeFfiPluginSourceTypeOptions:min-zoom`.
+ */
+void maplibre_native_ffi_plugin_source_type_options_set_min_zoom(
+  MaplibreNativeFfiPluginSourceTypeOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceTypeOptions:max-zoom: (setter set_max_zoom) (getter get_max_zoom)
+ *
+ * Default maximum zoom level (whole number in \[0, 32\]; default 22).
+ */
+/**
+ * maplibre_native_ffi_plugin_source_type_options_get_max_zoom: (get-property max-zoom)
+ *
+ * Gets `MaplibreNativeFfiPluginSourceTypeOptions:max-zoom`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_plugin_source_type_options_get_max_zoom(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_has_max_zoom:
+ *
+ * Whether `MaplibreNativeFfiPluginSourceTypeOptions:max-zoom` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_source_type_options_has_max_zoom(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_set_max_zoom: (set-property max-zoom)
+ *
+ * Sets `MaplibreNativeFfiPluginSourceTypeOptions:max-zoom`.
+ */
+void maplibre_native_ffi_plugin_source_type_options_set_max_zoom(
+  MaplibreNativeFfiPluginSourceTypeOptions* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceTypeOptions:tile-size: (setter set_tile_size) (getter get_tile_size)
+ *
+ * Default width of a tile in pixels, a power of two in \[1, 8192\] (default
+ * 512).
+ */
+/**
+ * maplibre_native_ffi_plugin_source_type_options_get_tile_size: (get-property tile-size)
+ *
+ * Gets `MaplibreNativeFfiPluginSourceTypeOptions:tile-size`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_plugin_source_type_options_get_tile_size(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_has_tile_size:
+ *
+ * Whether `MaplibreNativeFfiPluginSourceTypeOptions:tile-size` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_source_type_options_has_tile_size(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_set_tile_size: (set-property tile-size)
+ *
+ * Sets `MaplibreNativeFfiPluginSourceTypeOptions:tile-size`.
+ */
+void maplibre_native_ffi_plugin_source_type_options_set_tile_size(
+  MaplibreNativeFfiPluginSourceTypeOptions* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceTypeOptions:scheme: (setter set_scheme) (getter get_scheme)
+ *
+ * Default tile row scheme (default
+ * `MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_SCHEME_XYZ`).
+ */
+/**
+ * maplibre_native_ffi_plugin_source_type_options_get_scheme: (get-property scheme)
+ *
+ * Gets `MaplibreNativeFfiPluginSourceTypeOptions:scheme`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiPluginTileScheme
+maplibre_native_ffi_plugin_source_type_options_get_scheme(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_has_scheme:
+ *
+ * Whether `MaplibreNativeFfiPluginSourceTypeOptions:scheme` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_source_type_options_has_scheme(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_set_scheme: (set-property scheme)
+ *
+ * Sets `MaplibreNativeFfiPluginSourceTypeOptions:scheme`.
+ */
+void maplibre_native_ffi_plugin_source_type_options_set_scheme(
+  MaplibreNativeFfiPluginSourceTypeOptions* self,
+  MaplibreNativeFfiPluginTileScheme value
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceTypeOptions:bounds: (setter set_bounds) (getter get_bounds)
+ *
+ * Default geographic bounds covering this source's tiles.
+ */
+/**
+ * maplibre_native_ffi_plugin_source_type_options_get_bounds: (get-property bounds)
+ *
+ * Gets `MaplibreNativeFfiPluginSourceTypeOptions:bounds`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiLatLngBounds*
+maplibre_native_ffi_plugin_source_type_options_get_bounds(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_has_bounds:
+ *
+ * Whether `MaplibreNativeFfiPluginSourceTypeOptions:bounds` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_source_type_options_has_bounds(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_set_bounds: (set-property bounds)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiPluginSourceTypeOptions:bounds`.
+ */
+void maplibre_native_ffi_plugin_source_type_options_set_bounds(
+  MaplibreNativeFfiPluginSourceTypeOptions* self,
+  const MaplibreNativeFfiLatLngBounds* value
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceTypeOptions:attribution: (setter set_attribution) (getter get_attribution)
+ *
+ * Default attribution text.
+ */
+/**
+ * maplibre_native_ffi_plugin_source_type_options_get_attribution: (get-property attribution)
+ *
+ * Gets `MaplibreNativeFfiPluginSourceTypeOptions:attribution`.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_source_type_options_get_attribution(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_has_attribution:
+ *
+ * Whether `MaplibreNativeFfiPluginSourceTypeOptions:attribution` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_source_type_options_has_attribution(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_set_attribution: (set-property attribution)
+ * @value: the UTF-8 text
+ *
+ * Sets `MaplibreNativeFfiPluginSourceTypeOptions:attribution`.
+ */
+void maplibre_native_ffi_plugin_source_type_options_set_attribution(
+  MaplibreNativeFfiPluginSourceTypeOptions* self, const char* value
+);
+
+/**
+ * MaplibreNativeFfiPluginSourceTypeOptions:fetches-optional: (setter set_fetches_optional) (getter get_fetches_optional)
+ *
+ * Whether the source also fetches optional (prefetch/fallback) tiles. Defaults
+ * to false (only required tiles are fetched).
+ */
+/**
+ * maplibre_native_ffi_plugin_source_type_options_get_fetches_optional: (get-property fetches-optional)
+ *
+ * Gets `MaplibreNativeFfiPluginSourceTypeOptions:fetches-optional`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_plugin_source_type_options_get_fetches_optional(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_has_fetches_optional:
+ *
+ * Whether `MaplibreNativeFfiPluginSourceTypeOptions:fetches-optional` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_source_type_options_has_fetches_optional(
+  MaplibreNativeFfiPluginSourceTypeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_source_type_options_set_fetches_optional: (set-property fetches-optional)
+ *
+ * Sets `MaplibreNativeFfiPluginSourceTypeOptions:fetches-optional`.
+ */
+void maplibre_native_ffi_plugin_source_type_options_set_fetches_optional(
+  MaplibreNativeFfiPluginSourceTypeOptions* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiPluginTileTimes:
+ *
+ * Cache timestamps for a delivered plugin source tile.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_plugin_tile_times` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_times_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginTileTimes` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileTimes* maplibre_native_ffi_plugin_tile_times_new(
+  void
+);
+
+/**
+ * MaplibreNativeFfiPluginTileTimes:modified-unix-ms: (setter set_modified_unix_ms) (getter get_modified_unix_ms)
+ *
+ * The `modified_unix_ms` member.
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_times_get_modified_unix_ms: (get-property modified-unix-ms)
+ *
+ * Gets `MaplibreNativeFfiPluginTileTimes:modified-unix-ms`.
+ *
+ * Returns: the value
+ */
+gint64 maplibre_native_ffi_plugin_tile_times_get_modified_unix_ms(
+  MaplibreNativeFfiPluginTileTimes* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_times_has_modified_unix_ms:
+ *
+ * Whether `MaplibreNativeFfiPluginTileTimes:modified-unix-ms` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_tile_times_has_modified_unix_ms(
+  MaplibreNativeFfiPluginTileTimes* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_times_set_modified_unix_ms: (set-property modified-unix-ms)
+ *
+ * Sets `MaplibreNativeFfiPluginTileTimes:modified-unix-ms`.
+ */
+void maplibre_native_ffi_plugin_tile_times_set_modified_unix_ms(
+  MaplibreNativeFfiPluginTileTimes* self, gint64 value
+);
+
+/**
+ * MaplibreNativeFfiPluginTileTimes:expires-unix-ms: (setter set_expires_unix_ms) (getter get_expires_unix_ms)
+ *
+ * The `expires_unix_ms` member.
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_times_get_expires_unix_ms: (get-property expires-unix-ms)
+ *
+ * Gets `MaplibreNativeFfiPluginTileTimes:expires-unix-ms`.
+ *
+ * Returns: the value
+ */
+gint64 maplibre_native_ffi_plugin_tile_times_get_expires_unix_ms(
+  MaplibreNativeFfiPluginTileTimes* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_times_has_expires_unix_ms:
+ *
+ * Whether `MaplibreNativeFfiPluginTileTimes:expires-unix-ms` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_plugin_tile_times_has_expires_unix_ms(
+  MaplibreNativeFfiPluginTileTimes* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_times_set_expires_unix_ms: (set-property expires-unix-ms)
+ *
+ * Sets `MaplibreNativeFfiPluginTileTimes:expires-unix-ms`.
+ */
+void maplibre_native_ffi_plugin_tile_times_set_expires_unix_ms(
+  MaplibreNativeFfiPluginTileTimes* self, gint64 value
+);
+
+/**
+ * MaplibreNativeFfiPluginTileBytes:
+ *
+ * Binary tile payload with optional cache timestamps.
+ *
+ * See `mln_plugin_tile_bytes` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_bytes_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginTileBytes` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileBytes* maplibre_native_ffi_plugin_tile_bytes_new(
+  void
+);
+
+/**
+ * MaplibreNativeFfiPluginTileBytes:bytes: (setter set_bytes) (getter get_bytes)
+ *
+ * The `bytes` member.
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_bytes_get_bytes: (get-property bytes)
+ *
+ * Gets `MaplibreNativeFfiPluginTileBytes:bytes`.
+ *
+ * Returns: (transfer none) (nullable): the bytes
+ */
+GBytes* maplibre_native_ffi_plugin_tile_bytes_get_bytes(
+  MaplibreNativeFfiPluginTileBytes* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_bytes_set_bytes: (set-property bytes)
+ * @value: (nullable): the bytes
+ *
+ * Sets `MaplibreNativeFfiPluginTileBytes:bytes`.
+ */
+void maplibre_native_ffi_plugin_tile_bytes_set_bytes(
+  MaplibreNativeFfiPluginTileBytes* self, GBytes* value
+);
+
+/**
+ * MaplibreNativeFfiPluginTileBytes:times: (setter set_times) (getter get_times)
+ *
+ * The `times` member.
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_bytes_get_times: (get-property times)
+ *
+ * Gets `MaplibreNativeFfiPluginTileBytes:times`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginTileTimes*
+maplibre_native_ffi_plugin_tile_bytes_get_times(
+  MaplibreNativeFfiPluginTileBytes* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_bytes_set_times: (set-property times)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiPluginTileBytes:times`.
+ */
+void maplibre_native_ffi_plugin_tile_bytes_set_times(
+  MaplibreNativeFfiPluginTileBytes* self,
+  MaplibreNativeFfiPluginTileTimes* value
+);
+
+/**
+ * MaplibreNativeFfiPluginTileCancelInfo:
+ *
+ * Details of a tile fetch cancelled by the map.
+ *
+ * See `mln_plugin_tile_cancel_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+GType maplibre_native_ffi_plugin_tile_cancel_info_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_CANCEL_INFO \
+  (maplibre_native_ffi_plugin_tile_cancel_info_get_type())
+
+/**
+ * maplibre_native_ffi_plugin_tile_cancel_info_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginTileCancelInfo` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileCancelInfo*
+maplibre_native_ffi_plugin_tile_cancel_info_new(void);
+
+/**
+ * maplibre_native_ffi_plugin_tile_cancel_info_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiPluginTileCancelInfo*
+maplibre_native_ffi_plugin_tile_cancel_info_copy(
+  const MaplibreNativeFfiPluginTileCancelInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_cancel_info_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_plugin_tile_cancel_info_free(
+  MaplibreNativeFfiPluginTileCancelInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_cancel_info_get_source_id:
+ *
+ * The source's ID in the map's style.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_tile_cancel_info_get_source_id(
+  const MaplibreNativeFfiPluginTileCancelInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_cancel_info_get_options_json:
+ *
+ * Raw JSON of the source object from the style.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_tile_cancel_info_get_options_json(
+  const MaplibreNativeFfiPluginTileCancelInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_cancel_info_get_tile_id:
+ *
+ * Tile coordinates (z, x, y), using the source's `scheme`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiCanonicalTileId*
+maplibre_native_ffi_plugin_tile_cancel_info_get_tile_id(
+  const MaplibreNativeFfiPluginTileCancelInfo* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiPluginTileCancelInfo,
+  maplibre_native_ffi_plugin_tile_cancel_info_free
+)
+
+/**
+ * MaplibreNativeFfiPluginTileError:
+ *
+ * Tile failure payload.
+ *
+ * See `mln_plugin_tile_error` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_error_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginTileError` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileError* maplibre_native_ffi_plugin_tile_error_new(
+  void
+);
+
+/**
+ * MaplibreNativeFfiPluginTileError:message: (setter set_message) (getter get_message)
+ *
+ * The `message` member.
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_error_get_message: (get-property message)
+ *
+ * Gets `MaplibreNativeFfiPluginTileError:message`.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_tile_error_get_message(
+  MaplibreNativeFfiPluginTileError* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_error_set_message: (set-property message)
+ * @value: the UTF-8 text
+ *
+ * Sets `MaplibreNativeFfiPluginTileError:message`.
+ */
+void maplibre_native_ffi_plugin_tile_error_set_message(
+  MaplibreNativeFfiPluginTileError* self, const char* value
+);
+
+/**
+ * MaplibreNativeFfiPluginTileError:retrying: (setter set_retrying) (getter get_retrying)
+ *
+ * When true, marks the tile eligible for retry (e.g. before a still frame).
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_error_get_retrying: (get-property retrying)
+ *
+ * Gets `MaplibreNativeFfiPluginTileError:retrying`.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_plugin_tile_error_get_retrying(
+  MaplibreNativeFfiPluginTileError* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_error_set_retrying: (set-property retrying)
+ *
+ * Sets `MaplibreNativeFfiPluginTileError:retrying`.
+ */
+void maplibre_native_ffi_plugin_tile_error_set_retrying(
+  MaplibreNativeFfiPluginTileError* self, gboolean value
+);
+
+/**
+ * MaplibreNativeFfiPluginTileFetchInfo:
+ *
+ * Details of a tile fetch requested from a plugin source.
+ *
+ * See `mln_plugin_tile_fetch_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+GType maplibre_native_ffi_plugin_tile_fetch_info_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_FETCH_INFO \
+  (maplibre_native_ffi_plugin_tile_fetch_info_get_type())
+
+/**
+ * maplibre_native_ffi_plugin_tile_fetch_info_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginTileFetchInfo` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileFetchInfo*
+maplibre_native_ffi_plugin_tile_fetch_info_new(void);
+
+/**
+ * maplibre_native_ffi_plugin_tile_fetch_info_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiPluginTileFetchInfo*
+maplibre_native_ffi_plugin_tile_fetch_info_copy(
+  const MaplibreNativeFfiPluginTileFetchInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_fetch_info_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_plugin_tile_fetch_info_free(
+  MaplibreNativeFfiPluginTileFetchInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_fetch_info_get_source_id:
+ *
+ * The source's ID in the map's style.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_tile_fetch_info_get_source_id(
+  const MaplibreNativeFfiPluginTileFetchInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_fetch_info_get_options_json:
+ *
+ * Raw JSON of the source object from the style.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_tile_fetch_info_get_options_json(
+  const MaplibreNativeFfiPluginTileFetchInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_fetch_info_get_tile_id:
+ *
+ * Tile coordinates (z, x, y), using the source's `scheme`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiCanonicalTileId*
+maplibre_native_ffi_plugin_tile_fetch_info_get_tile_id(
+  const MaplibreNativeFfiPluginTileFetchInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_fetch_info_get_necessity:
+ *
+ * How urgently the map needs the tile.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiPluginTileNecessity
+maplibre_native_ffi_plugin_tile_fetch_info_get_necessity(
+  const MaplibreNativeFfiPluginTileFetchInfo* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiPluginTileFetchInfo,
+  maplibre_native_ffi_plugin_tile_fetch_info_free
+)
+
+/**
+ * MaplibreNativeFfiPluginTileJson:
+ *
+ * UTF-8 GeoJSON payload with optional cache timestamps.
+ *
+ * See `mln_plugin_tile_json` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_json_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginTileJson` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileJson* maplibre_native_ffi_plugin_tile_json_new(void);
+
+/**
+ * MaplibreNativeFfiPluginTileJson:json: (setter set_json) (getter get_json)
+ *
+ * The `json` member.
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_json_get_json: (get-property json)
+ *
+ * Gets `MaplibreNativeFfiPluginTileJson:json`.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_tile_json_get_json(
+  MaplibreNativeFfiPluginTileJson* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_json_set_json: (set-property json)
+ * @value: the UTF-8 text
+ *
+ * Sets `MaplibreNativeFfiPluginTileJson:json`.
+ */
+void maplibre_native_ffi_plugin_tile_json_set_json(
+  MaplibreNativeFfiPluginTileJson* self, const char* value
+);
+
+/**
+ * MaplibreNativeFfiPluginTileJson:times: (setter set_times) (getter get_times)
+ *
+ * The `times` member.
+ */
+/**
+ * maplibre_native_ffi_plugin_tile_json_get_times: (get-property times)
+ *
+ * Gets `MaplibreNativeFfiPluginTileJson:times`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginTileTimes*
+maplibre_native_ffi_plugin_tile_json_get_times(
+  MaplibreNativeFfiPluginTileJson* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_json_set_times: (set-property times)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiPluginTileJson:times`.
+ */
+void maplibre_native_ffi_plugin_tile_json_set_times(
+  MaplibreNativeFfiPluginTileJson* self, MaplibreNativeFfiPluginTileTimes* value
+);
+
+/**
+ * MaplibreNativeFfiPluginTileResponse:
+ *
+ * Answer to a plugin source tile request, passed to
+ * `maplibre_native_ffi_tile_request_deliver()`.
+ *
+ * See `mln_plugin_tile_response` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+GType maplibre_native_ffi_plugin_tile_response_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_RESPONSE \
+  (maplibre_native_ffi_plugin_tile_response_get_type())
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiPluginTileResponse*
+maplibre_native_ffi_plugin_tile_response_copy(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_plugin_tile_response_free(
+  MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_new_geojson: (constructor)
+ * @value: the value
+ *
+ * The `geojson` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileResponse*
+maplibre_native_ffi_plugin_tile_response_new_geojson(
+  MaplibreNativeFfiPluginTileJson* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_is_geojson:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_tile_response_get_geojson`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_tile_response_is_geojson(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_get_geojson:
+ *
+ * The `geojson` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginTileJson*
+maplibre_native_ffi_plugin_tile_response_get_geojson(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_new_mvt: (constructor)
+ * @value: the value
+ *
+ * The `mvt` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileResponse*
+maplibre_native_ffi_plugin_tile_response_new_mvt(
+  MaplibreNativeFfiPluginTileBytes* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_is_mvt:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_tile_response_get_mvt`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_tile_response_is_mvt(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_get_mvt:
+ *
+ * The `mvt` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginTileBytes*
+maplibre_native_ffi_plugin_tile_response_get_mvt(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_new_mlt: (constructor)
+ * @value: the value
+ *
+ * The `mlt` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileResponse*
+maplibre_native_ffi_plugin_tile_response_new_mlt(
+  MaplibreNativeFfiPluginTileBytes* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_is_mlt:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_tile_response_get_mlt`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_tile_response_is_mlt(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_get_mlt:
+ *
+ * The `mlt` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginTileBytes*
+maplibre_native_ffi_plugin_tile_response_get_mlt(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_new_encoded_image: (constructor)
+ * @value: the value
+ *
+ * The `encoded_image` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileResponse*
+maplibre_native_ffi_plugin_tile_response_new_encoded_image(
+  MaplibreNativeFfiPluginTileBytes* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_is_encoded_image:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_tile_response_get_encoded_image`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_tile_response_is_encoded_image(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_get_encoded_image:
+ *
+ * The `encoded_image` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginTileBytes*
+maplibre_native_ffi_plugin_tile_response_get_encoded_image(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_new_empty: (constructor)
+ * @value: the value
+ *
+ * The `empty` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileResponse*
+maplibre_native_ffi_plugin_tile_response_new_empty(
+  MaplibreNativeFfiPluginTileTimes* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_is_empty:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_tile_response_get_empty`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_tile_response_is_empty(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_get_empty:
+ *
+ * The `empty` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginTileTimes*
+maplibre_native_ffi_plugin_tile_response_get_empty(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_new_error: (constructor)
+ * @value: the value
+ *
+ * The `error` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileResponse*
+maplibre_native_ffi_plugin_tile_response_new_error(
+  MaplibreNativeFfiPluginTileError* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_is_error:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_tile_response_get_error`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_tile_response_is_error(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_get_error:
+ *
+ * The `error` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginTileError*
+maplibre_native_ffi_plugin_tile_response_get_error(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_new_missing: (constructor)
+ *
+ * No tile at this ID; allows the map to fall back to ancestor tiles.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginTileResponse*
+maplibre_native_ffi_plugin_tile_response_new_missing(void);
+
+/**
+ * maplibre_native_ffi_plugin_tile_response_is_missing:
+ *
+ * Whether the value is the `missing` variant.
+ *
+ * Returns: whether the value is the variant
+ */
+gboolean maplibre_native_ffi_plugin_tile_response_is_missing(
+  const MaplibreNativeFfiPluginTileResponse* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiPluginTileResponse,
+  maplibre_native_ffi_plugin_tile_response_free
 )
 
 /**
@@ -21262,6 +20933,34 @@ void maplibre_native_ffi_runtime_options_set_cache_path(
 );
 
 /**
+ * MaplibreNativeFfiRuntimeOptions:registry: (setter set_registry) (getter get_registry)
+ *
+ * An optional registry of layer types, source types, and expression functions.
+ * Pass `NULL` to use the library's default registry (the MapLibre Style Spec
+ * built-ins plus bundled layer plugins such as `org.maplibre.location-puck`).
+ */
+/**
+ * maplibre_native_ffi_runtime_options_get_registry: (get-property registry)
+ *
+ * Gets `MaplibreNativeFfiRuntimeOptions:registry`.
+ *
+ * Returns: (transfer none) (nullable): the handle
+ */
+MaplibreNativeFfiRegistry* maplibre_native_ffi_runtime_options_get_registry(
+  MaplibreNativeFfiRuntimeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_options_set_registry: (set-property registry)
+ * @value: (nullable): the handle, or %NULL
+ *
+ * Sets `MaplibreNativeFfiRuntimeOptions:registry`.
+ */
+void maplibre_native_ffi_runtime_options_set_registry(
+  MaplibreNativeFfiRuntimeOptions* self, MaplibreNativeFfiRegistry* value
+);
+
+/**
  * MaplibreNativeFfiSourceFeature:
  *
  * A feature that a source feature query found.
@@ -21415,6 +21114,37 @@ const char* maplibre_native_ffi_source_feature_query_options_get_filter(
 void maplibre_native_ffi_source_feature_query_options_set_filter(
   MaplibreNativeFfiSourceFeatureQueryOptions* self, const char* value
 );
+
+GType maplibre_native_ffi_style_expression_camera_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_STYLE_EXPRESSION_CAMERA \
+  (maplibre_native_ffi_style_expression_camera_get_type())
+
+/**
+ * maplibre_native_ffi_style_expression_camera_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiStyleExpressionCamera*
+maplibre_native_ffi_style_expression_camera_copy(
+  const MaplibreNativeFfiStyleExpressionCamera* self
+);
+
+/**
+ * maplibre_native_ffi_style_expression_camera_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_style_expression_camera_free(
+  MaplibreNativeFfiStyleExpressionCamera* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiStyleExpressionCamera,
+  maplibre_native_ffi_style_expression_camera_free
+)
 
 GType maplibre_native_ffi_style_expression_info_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_STYLE_EXPRESSION_INFO \
@@ -21685,6 +21415,45 @@ void maplibre_native_ffi_style_expression_inputs_set_available_images(
   MaplibreNativeFfiStyleExpressionInputs* self, const char* const* value
 );
 
+/**
+ * MaplibreNativeFfiStyleExpressionInputs:camera: (setter set_camera) (getter get_camera)
+ *
+ * Camera state read by custom `CAMERA` expression functions.
+ */
+/**
+ * maplibre_native_ffi_style_expression_inputs_get_camera: (get-property camera)
+ *
+ * Gets `MaplibreNativeFfiStyleExpressionInputs:camera`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiStyleExpressionCamera*
+maplibre_native_ffi_style_expression_inputs_get_camera(
+  MaplibreNativeFfiStyleExpressionInputs* self
+);
+
+/**
+ * maplibre_native_ffi_style_expression_inputs_has_camera:
+ *
+ * Whether `MaplibreNativeFfiStyleExpressionInputs:camera` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_style_expression_inputs_has_camera(
+  MaplibreNativeFfiStyleExpressionInputs* self
+);
+
+/**
+ * maplibre_native_ffi_style_expression_inputs_set_camera: (set-property camera)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiStyleExpressionInputs:camera`.
+ */
+void maplibre_native_ffi_style_expression_inputs_set_camera(
+  MaplibreNativeFfiStyleExpressionInputs* self,
+  const MaplibreNativeFfiStyleExpressionCamera* value
+);
+
 GType maplibre_native_ffi_style_expression_type_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_STYLE_EXPRESSION_TYPE \
   (maplibre_native_ffi_style_expression_type_get_type())
@@ -21774,6 +21543,46 @@ gboolean maplibre_native_ffi_style_expression_options_has_expected_type(
 void maplibre_native_ffi_style_expression_options_set_expected_type(
   MaplibreNativeFfiStyleExpressionOptions* self,
   const MaplibreNativeFfiStyleExpressionType* value
+);
+
+/**
+ * MaplibreNativeFfiStyleExpressionOptions:registry: (setter set_registry) (getter get_registry)
+ *
+ * The registry whose expression functions are available while parsing, or
+ * `NULL` to use the MapLibre Style Spec built-in functions.
+ */
+/**
+ * maplibre_native_ffi_style_expression_options_get_registry: (get-property registry)
+ *
+ * Gets `MaplibreNativeFfiStyleExpressionOptions:registry`.
+ *
+ * Returns: (transfer none) (nullable): the handle
+ */
+MaplibreNativeFfiRegistry*
+maplibre_native_ffi_style_expression_options_get_registry(
+  MaplibreNativeFfiStyleExpressionOptions* self
+);
+
+/**
+ * maplibre_native_ffi_style_expression_options_has_registry:
+ *
+ * Whether `MaplibreNativeFfiStyleExpressionOptions:registry` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_style_expression_options_has_registry(
+  MaplibreNativeFfiStyleExpressionOptions* self
+);
+
+/**
+ * maplibre_native_ffi_style_expression_options_set_registry: (set-property registry)
+ * @value: (nullable): the handle, or %NULL
+ *
+ * Sets `MaplibreNativeFfiStyleExpressionOptions:registry`.
+ */
+void maplibre_native_ffi_style_expression_options_set_registry(
+  MaplibreNativeFfiStyleExpressionOptions* self,
+  MaplibreNativeFfiRegistry* value
 );
 
 /**

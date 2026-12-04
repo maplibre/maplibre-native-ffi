@@ -212,6 +212,17 @@ class TranslateTests(unittest.TestCase):
                 "Copies `mln_queue` state. It runs later.", self.symbols, "mln_thing"
             )
 
+    def test_a_native_only_name_keeps_its_c_spelling(self):
+        doc = Doc(
+            "mln_value",
+            "Copies values that read `MLN_PLUGIN_HOST`. It skips `mln_queue`.",
+            native=frozenset({"MLN_PLUGIN_HOST"}),
+        )
+        self.assertEqual(
+            docs.markdown_lines(doc, 80, self.symbols),
+            ["Copies values that read `MLN_PLUGIN_HOST`."],
+        )
+
     def test_every_renderer_translates_its_summary(self):
         doc = Doc("mln_x", "Ends with `MLN_GESTURE_PHASE_CANCEL`.")
         for comment in (

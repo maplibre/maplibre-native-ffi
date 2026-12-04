@@ -1,6 +1,6 @@
 # Builds the C library from mln-rs, the Rust port of MapLibre Native that the
-# third_party/mln-rs submodule vendors. Its `mln_c` crate (package mln-rs-c)
-# defines the C API in crates/mln_c/include and implements it. Cargo builds the
+# third_party/mln-rs submodule vendors. Its `ffi/c` crate (package mln-rs-c)
+# defines the C API in ffi/c/include and implements it. Cargo builds the
 # crate as a shared library and a static archive for the preset's Rust target,
 # and this file gives both the names, install names, and symbols that the
 # package has always had, so the CMake package, pkg-config, the artifact
@@ -27,7 +27,7 @@ set(MLN_FFI_SHIM_PERMISSIONS
 # until `mise run sync-c-headers` brings it in line.
 function(mln_ffi_check_mln_rs_headers)
   set(ours "${PROJECT_SOURCE_DIR}/include")
-  set(theirs "${MLN_FFI_MLN_RS_DIR}/crates/mln_c/include")
+  set(theirs "${MLN_FFI_MLN_RS_DIR}/ffi/c/include")
   if(NOT IS_DIRECTORY "${theirs}")
     message(
       FATAL_ERROR
@@ -57,7 +57,7 @@ function(mln_ffi_check_mln_rs_headers)
     list(JOIN differences "\n  " differences)
     message(
       FATAL_ERROR
-        "include/ and third_party/mln-rs/crates/mln_c/include differ:\n  ${differences}\n"
+        "include/ and third_party/mln-rs/ffi/c/include differ:\n  ${differences}\n"
         "include/ is a copy of mln-rs's headers: run `mise run sync-c-headers`. "
         "To change the C API, change mln-rs. See the development overview.")
   endif()
@@ -506,9 +506,11 @@ function(mln_ffi_add_c_api_library target)
     rust_sources
     CONFIGURE_DEPENDS
     "${MLN_FFI_MLN_RS_DIR}/crates/*.rs"
-    "${MLN_FFI_MLN_RS_DIR}/vendor/*.rs"
+    "${MLN_FFI_MLN_RS_DIR}/ffi/*.rs"
+    "${MLN_FFI_MLN_RS_DIR}/patches/*.rs"
     "${MLN_FFI_MLN_RS_DIR}/crates/*/Cargo.toml"
-    "${MLN_FFI_MLN_RS_DIR}/vendor/*/Cargo.toml")
+    "${MLN_FFI_MLN_RS_DIR}/ffi/*/Cargo.toml"
+    "${MLN_FFI_MLN_RS_DIR}/patches/*/Cargo.toml")
   set(cargo_outputs "${MLN_FFI_cargo_static}")
   if(MLN_FFI_cargo_shared)
     list(APPEND cargo_outputs "${MLN_FFI_cargo_shared}")
@@ -690,7 +692,7 @@ function(mln_ffi_add_mln_rs_components target)
 
   set(inventory "${CMAKE_CURRENT_BINARY_DIR}/rust-components.json")
   set(license_config "${PROJECT_SOURCE_DIR}/cmake/about.toml")
-  set(manifest "${MLN_FFI_MLN_RS_DIR}/crates/mln_c/Cargo.toml")
+  set(manifest "${MLN_FFI_MLN_RS_DIR}/ffi/c/Cargo.toml")
   set_property(
     DIRECTORY
     APPEND

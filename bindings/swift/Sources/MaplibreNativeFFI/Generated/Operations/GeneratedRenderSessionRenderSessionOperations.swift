@@ -473,13 +473,12 @@ public extension RenderSessionHandle {
   /// iPhone, a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in
   /// the app's `Info.plist`.
   ///
-  /// On Android, the library follows the display through the calling thread's
-  /// `AChoreographer`. Call it on a thread with an `ALooper`, such as the app's
-  /// main thread, and keep that thread running its looper while the session is
-  /// paced. `AChoreographer` can stop while the phone's display is off, even
-  /// while a Surface on another display, such as an Android Auto projection,
-  /// still shows the map. The library then keeps demanding frames from a timer
-  /// on the looper, within the frame rate limit, until vsyncs arrive again.
+  /// On Android, the library uses `AChoreographer` on a thread of its own, from
+  /// any thread. `AChoreographer` can stop while the phone's display is off,
+  /// even while a Surface on another display, such as an Android Auto
+  /// projection, still shows the map. The library then keeps demanding frames
+  /// from a timer on that thread, within the frame rate limit, until vsyncs
+  /// arrive again.
   ///
   /// On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
   ///
@@ -498,12 +497,12 @@ public extension RenderSessionHandle {
   ///   `RenderSessionSnapshot.failureStatus` reports, when the session has
   ///   failed.
   /// - `Status.invalidState` when you attached the session with a redraw wake,
-  ///   or detached, abandoned, released, or disposed it, on Android when the
-  ///   calling thread has no `ALooper`, and when `options` sets `view` off the
-  ///   main thread or, on iOS and tvOS, to a view in no window.
+  ///   or detached, abandoned, released, or disposed it, and when `options`
+  ///   sets `view` off the main thread or, on iOS and tvOS, to a view in no
+  ///   window.
   /// - `Status.nativeError` on iOS, macOS, and tvOS when the system has no
-  ///   display to follow, and on OpenHarmony when the system can't report the
-  ///   display's refreshes to the process.
+  ///   display to follow, and on Android and OpenHarmony when the system can't
+  ///   report the display's refreshes to the process.
   func setFramePacing(options bindingArg0: FramePacingOptions? = nil) throws {
     try nativeInvoke { raw, arena, diagnostic in
       mln_render_session_set_frame_pacing(

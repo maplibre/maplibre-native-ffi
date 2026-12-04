@@ -3,7 +3,6 @@
 
 package org.maplibre.nativeffi.internal.c
 
-import org.maplibre.nativeffi.internal.callback.CallbackRoots
 import org.maplibre.nativeffi.internal.callback.isCallbackRoot
 
 /**
@@ -28,42 +27,17 @@ internal object DispatchedUpcalls {
           argLong(arguments, 3),
           unsignedWord(argInt(arguments, 4)),
         )
-      "mln_custom_source_fetch_tile_callback" ->
-        when (CallbackRoots.get(unsignedWord(argInt(arguments, 0)))?.value) {
-          is org.maplibre.nativeffi.CustomGeometrySourceOptions ->
-            Upcalls.customGeometrySourceOptionsFetchTile(
-              unsignedWord(argInt(arguments, 0)),
-              argLong(arguments, 1),
-              unsignedWord(argInt(arguments, 2)),
-              unsignedWord(argInt(arguments, 3)),
-            )
-          is org.maplibre.nativeffi.CustomVectorSourceOptions ->
-            Upcalls.customVectorSourceOptionsFetchTile(
-              unsignedWord(argInt(arguments, 0)),
-              argLong(arguments, 1),
-              unsignedWord(argInt(arguments, 2)),
-              unsignedWord(argInt(arguments, 3)),
-            )
-          else -> Unit
-        }
-      "mln_custom_source_cancel_tile_callback" ->
-        when (CallbackRoots.get(unsignedWord(argInt(arguments, 0)))?.value) {
-          is org.maplibre.nativeffi.CustomGeometrySourceOptions ->
-            Upcalls.customGeometrySourceOptionsCancelTile(
-              unsignedWord(argInt(arguments, 0)),
-              argLong(arguments, 1),
-              unsignedWord(argInt(arguments, 2)),
-              unsignedWord(argInt(arguments, 3)),
-            )
-          is org.maplibre.nativeffi.CustomVectorSourceOptions ->
-            Upcalls.customVectorSourceOptionsCancelTile(
-              unsignedWord(argInt(arguments, 0)),
-              argLong(arguments, 1),
-              unsignedWord(argInt(arguments, 2)),
-              unsignedWord(argInt(arguments, 3)),
-            )
-          else -> Unit
-        }
+      "mln_plugin_source_fetch_tile_callback" ->
+        Upcalls.pluginSourceHandlerFetchTile(
+          unsignedWord(argInt(arguments, 0)),
+          unsignedWord(argInt(arguments, 1)),
+          argLong(arguments, 2),
+        )
+      "mln_plugin_source_cancel_tile_callback" ->
+        Upcalls.pluginSourceHandlerCancelTile(
+          unsignedWord(argInt(arguments, 0)),
+          unsignedWord(argInt(arguments, 1)),
+        )
       "mln_resource_request_cancel_callback" ->
         Upcalls.resourceRequestCancelHandlerCallback(
           unsignedWord(argInt(arguments, 0)),

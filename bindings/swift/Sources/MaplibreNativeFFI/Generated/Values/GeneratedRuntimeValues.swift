@@ -1752,9 +1752,19 @@ public struct RuntimeOptions: Equatable, Hashable, Sendable {
   /// offline regions. Its directory must be writable. Empty keeps the cache in
   /// memory.
   public var cachePath: String
-  public init(assetPath: String = "", cachePath: String = "") {
+  /// An optional registry of layer types, source types, and expression
+  /// functions. Pass `nil` to use the library's default registry (the MapLibre
+  /// Style Spec built-ins plus bundled layer plugins such as
+  /// `org.maplibre.location-puck`).
+  public var registry: RegistryHandle?
+  public init(
+    assetPath: String = "",
+    cachePath: String = "",
+    registry: RegistryHandle? = nil
+  ) {
     self.assetPath = assetPath
     self.cachePath = cachePath
+    self.registry = registry
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_runtime_options {
@@ -1762,6 +1772,7 @@ public struct RuntimeOptions: Equatable, Hashable, Sendable {
     raw.size = UInt32(MemoryLayout<mln_runtime_options>.size)
     raw.asset_path = arena.view(assetPath)
     raw.cache_path = arena.view(cachePath)
+    raw.registry = registry.map { arena.use($0.handle) } ?? 0
     return raw
   }
 }

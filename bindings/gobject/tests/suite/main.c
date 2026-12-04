@@ -759,83 +759,104 @@ static void a_session_renders_pixels_that_the_library_reads_back(void) {
 }
 
 typedef struct {
+  GThread* thread;
   gboolean fetched;
-  gboolean release_finished;
-  gboolean refused;
-  gboolean answered;
+  gboolean delivered;
+  gboolean on_main_context;
+  char* source_id;
 } SourceCase;
 
-static void refused_release(
-  GObject* source, GAsyncResult* result, gpointer data
-) {
-  SourceCase* state = data;
-  g_autoptr(GError) error = NULL;
-  g_assert_false(maplibre_native_ffi_map_release_finish(
-    MAPLIBRE_NATIVE_FFI_MAP(source), result, &error
-  ));
-  state->refused = g_error_matches(
-    error, MAPLIBRE_NATIVE_FFI_ERROR, MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE
-  );
-  state->release_finished = TRUE;
-}
-
-static void tile_answered(
-  GObject* source, GAsyncResult* result, gpointer data
-) {
-  SourceCase* state = data;
-  g_autoptr(GError) error = NULL;
-  g_autoptr(MaplibreNativeFfiCommandCompletion) completion =
-    maplibre_native_ffi_map_set_custom_geometry_source_tile_data_finish(
-      MAPLIBRE_NATIVE_FFI_MAP(source), result, &error
-    );
-  g_assert_no_error(error);
-  state->answered = TRUE;
-}
-
 static void fetch_tile(
-  MaplibreNativeFfiMap* map, const char* source_id,
-  MaplibreNativeFfiCanonicalTileId* tile_id, gpointer user_data
+  MaplibreNativeFfiPluginTileFetchInfo* info,
+  MaplibreNativeFfiTileRequest* request, gpointer user_data
 ) {
   SourceCase* state = user_data;
-  g_assert_cmpstr(source_id, ==, "custom");
+  g_autoptr(MaplibreNativeFfiPluginTileJson) json = g_object_new(
+    MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_JSON, "json",
+    "{\"type\":\"FeatureCollection\",\"features\":[]}", NULL
+  );
+  g_autoptr(MaplibreNativeFfiPluginTileResponse) response =
+    maplibre_native_ffi_plugin_tile_response_new_geojson(json);
+  g_autoptr(GError) error = NULL;
+  const gboolean delivered =
+    maplibre_native_ffi_tile_request_deliver(request, response, &error);
   if (state->fetched) return;
   state->fetched = TRUE;
-  // The callback lends the map, which it can use but not release.
-  maplibre_native_ffi_map_dispose(map);
-  maplibre_native_ffi_map_release_async(map, refused_release, state);
-  maplibre_native_ffi_map_set_custom_geometry_source_tile_data_async(
-    map, source_id, tile_id, "{\"type\":\"FeatureCollection\",\"features\":[]}",
-    tile_answered, state
-  );
+  state->delivered = delivered && error == NULL;
+  state->on_main_context = g_thread_self() == state->thread;
+  state->source_id =
+    g_strdup(maplibre_native_ffi_plugin_tile_fetch_info_get_source_id(info));
 }
 
-static void a_custom_source_answers_through_the_map_it_borrows(void) {
-  SourceCase state = {0};
+/**
+ * Builds a registry with the built-ins and a geometry source type named
+ * `test-geometry` whose tile requests `fetch_tile` answers.
+ */
+static MaplibreNativeFfiRegistry* create_source_registry(SourceCase* state) {
+  g_autoptr(GError) error = NULL;
+  g_autoptr(MaplibreNativeFfiRegistryBuilder) builder =
+    maplibre_native_ffi_registry_builder_create(&error);
+  g_assert_no_error(error);
+  g_assert_true(
+    maplibre_native_ffi_registry_builder_register_builtins(builder, &error)
+  );
+  g_assert_no_error(error);
+  g_autoptr(MaplibreNativeFfiPluginGeometrySourceOptions) geometry =
+    maplibre_native_ffi_plugin_geometry_source_options_new();
+  g_autoptr(MaplibreNativeFfiPluginSourceKindOptions) kind =
+    maplibre_native_ffi_plugin_source_kind_options_new_geometry(geometry);
+  g_autoptr(MaplibreNativeFfiPluginSourceTypeOptions) options = g_object_new(
+    MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_SOURCE_TYPE_OPTIONS, "name",
+    "test-geometry", "kind-options", kind, NULL
+  );
+  g_autoptr(MaplibreNativeFfiPluginSourceHandler) handler =
+    maplibre_native_ffi_plugin_source_handler_new();
+  maplibre_native_ffi_plugin_source_handler_set_fetch_tile(
+    handler, fetch_tile, state, NULL
+  );
+  g_assert_true(maplibre_native_ffi_registry_builder_register_source_type(
+    builder, options, handler, &error
+  ));
+  g_assert_no_error(error);
+  MaplibreNativeFfiRegistry* registry =
+    maplibre_native_ffi_registry_builder_build(builder, &error);
+  g_assert_no_error(error);
+  return registry;
+}
+
+static void a_plugin_source_answers_its_tile_requests_on_the_main_context(
+  void
+) {
+  SourceCase state = {.thread = g_thread_self()};
   Target target = {.thread = g_thread_self()};
-  target.runtime = create_runtime();
+  {
+    g_autoptr(MaplibreNativeFfiRuntimeOptions) options =
+      maplibre_native_ffi_runtime_options_new();
+    // The options hold the registry for the runtime's creation.
+    MaplibreNativeFfiRegistry* registry = create_source_registry(&state);
+    maplibre_native_ffi_runtime_options_set_registry(options, registry);
+    g_object_unref(registry);
+    g_autoptr(GError) error = NULL;
+    target.runtime = maplibre_native_ffi_runtime_create(options, &error);
+    g_assert_no_error(error);
+  }
   target.map = create_map(target.runtime, 0, 32, 16);
   attach_offscreen(&target);
-  set_style(target.map, empty_style);
-
-  g_autoptr(MaplibreNativeFfiCustomGeometrySourceOptions) source =
-    maplibre_native_ffi_custom_geometry_source_options_new();
-  maplibre_native_ffi_custom_geometry_source_options_set_fetch_tile(
-    source, fetch_tile, &state, NULL
+  set_style(
+    target.map,
+    "{\"version\":8,\"sources\":{\"plugin\":{\"type\":\"test-geometry\"}},"
+    "\"layers\":[{\"id\":\"dots\",\"type\":\"circle\",\"source\":"
+    "\"plugin\"}]}"
   );
-  maplibre_native_ffi_map_add_custom_geometry_source_async(
-    target.map, "custom", source, NULL, NULL
-  );
-  maplibre_native_ffi_map_add_style_layer_json_async(
-    target.map, "{\"id\":\"custom\",\"type\":\"circle\",\"source\":\"custom\"}",
-    NULL, NULL, NULL
-  );
+  // The map asks for its tiles as it renders.
   while (!state.fetched) {
     g_autoptr(MaplibreNativeFfiRenderFrameResult) frame = render(&target);
   }
-  wait_for(&state.answered, "a tile answer");
-  wait_for(&state.release_finished, "a refused release");
-  g_assert_true(state.refused);
+  g_assert_cmpstr(state.source_id, ==, "plugin");
+  g_assert_true(state.on_main_context);
+  g_assert_true(state.delivered);
   release_target(&target);
+  g_free(state.source_id);
 }
 
 static void attach_borrowed(Target* target, uint32_t backend) {
@@ -1119,8 +1140,8 @@ int main(int argc, char** argv) {
     a_session_renders_pixels_that_the_library_reads_back
   );
   g_test_add_func(
-    "/render/a-custom-source-answers-through-the-map-it-borrows",
-    a_custom_source_answers_through_the_map_it_borrows
+    "/render/a-plugin-source-answers-its-tile-requests-on-the-main-context",
+    a_plugin_source_answers_its_tile_requests_on_the_main_context
   );
   g_test_add_func(
     "/render/a-borrowed-texture-session-lends-its-frames",

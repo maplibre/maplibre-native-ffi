@@ -30,54 +30,17 @@ internal actual object UpcallStubs {
       JAVA_LONG,
       mln_buffer_view,
     )
-  actual val customGeometrySourceOptionsFetchTile: Long =
+  actual val pluginSourceHandlerFetchTile: Long =
     Ffm.upcall(
       Upcalls::class.java,
-      "customGeometrySourceOptionsFetchTile",
+      "pluginSourceHandlerFetchTile",
       null,
       JAVA_LONG,
       JAVA_LONG,
-      mln_buffer_view,
-      mln_canonical_tile_id,
+      JAVA_LONG,
     )
-  actual val customGeometrySourceOptionsCancelTile: Long =
-    Ffm.upcall(
-      Upcalls::class.java,
-      "customGeometrySourceOptionsCancelTile",
-      null,
-      JAVA_LONG,
-      JAVA_LONG,
-      mln_buffer_view,
-      mln_canonical_tile_id,
-    )
-  actual val customLayerHostPrerender: Long =
-    Ffm.upcall(Upcalls::class.java, "customLayerHostPrerender", null, JAVA_LONG, JAVA_LONG)
-  actual val customLayerHostRender: Long =
-    Ffm.upcall(Upcalls::class.java, "customLayerHostRender", null, JAVA_LONG, JAVA_LONG)
-  actual val customLayerHostDeinitialize: Long =
-    Ffm.upcall(Upcalls::class.java, "customLayerHostDeinitialize", null, JAVA_LONG)
-  actual val customLayerHostContextLost: Long =
-    Ffm.upcall(Upcalls::class.java, "customLayerHostContextLost", null, JAVA_LONG)
-  actual val customVectorSourceOptionsFetchTile: Long =
-    Ffm.upcall(
-      Upcalls::class.java,
-      "customVectorSourceOptionsFetchTile",
-      null,
-      JAVA_LONG,
-      JAVA_LONG,
-      mln_buffer_view,
-      mln_canonical_tile_id,
-    )
-  actual val customVectorSourceOptionsCancelTile: Long =
-    Ffm.upcall(
-      Upcalls::class.java,
-      "customVectorSourceOptionsCancelTile",
-      null,
-      JAVA_LONG,
-      JAVA_LONG,
-      mln_buffer_view,
-      mln_canonical_tile_id,
-    )
+  actual val pluginSourceHandlerCancelTile: Long =
+    Ffm.upcall(Upcalls::class.java, "pluginSourceHandlerCancelTile", null, JAVA_LONG, JAVA_LONG)
   actual val resourceRequestCancelHandlerCallback: Long =
     Ffm.upcall(
       Upcalls::class.java,

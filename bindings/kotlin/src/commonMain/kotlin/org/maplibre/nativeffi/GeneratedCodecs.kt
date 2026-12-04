@@ -199,30 +199,35 @@ internal fun NativeArena.writeLatLng(value: LatLng): Long =
   allocate(16, w(8, 8, 4)).also { putLatLng(it, value) }
 
 @JvmSynthetic
-internal fun NativeArena.putRuntimeOptions(target: Long, value: RuntimeOptions) {
-  writeU32(target, w(20, 40).toUInt())
+internal fun NativeCall.putRuntimeOptions(target: Long, value: RuntimeOptions) {
+  writeU32(target, w(32, 48, 28).toUInt())
   putView(target + w(4, 8), value.assetPath)
   putView(target + w(12, 24), value.cachePath)
+  writeAddress(target + w(24, 40, 20), value.registry?.let { argument(it, it.binding) } ?: 0L)
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeRuntimeOptions(value: RuntimeOptions): Long =
-  allocate(w(20, 40), w(4, 8)).also { putRuntimeOptions(it, value) }
+internal fun NativeCall.writeRuntimeOptions(value: RuntimeOptions): Long =
+  allocate(w(32, 48, 28), w(8, 8, 4)).also { putRuntimeOptions(it, value) }
 
 @JvmSynthetic
-internal fun NativeArena.putStyleExpressionOptions(target: Long, value: StyleExpressionOptions) {
-  writeU32(target, 20.toUInt())
+internal fun NativeCall.putStyleExpressionOptions(target: Long, value: StyleExpressionOptions) {
+  writeU32(target, w(32, 32, 28).toUInt())
   var fields = 0u
   value.expectedType?.let {
     fields = fields or 1u
     putStyleExpressionType(target + 8, it)
   }
+  value.registry?.let {
+    fields = fields or 2u
+    writeAddress(target + w(24, 24, 20), argument(it, it.binding))
+  }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeStyleExpressionOptions(value: StyleExpressionOptions): Long =
-  allocate(20, 4).also { putStyleExpressionOptions(it, value) }
+internal fun NativeCall.writeStyleExpressionOptions(value: StyleExpressionOptions): Long =
+  allocate(w(32, 32, 28), w(8, 8, 4)).also { putStyleExpressionOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putGestureOptions(target: Long, value: GestureOptions) {
@@ -235,131 +240,6 @@ internal fun NativeArena.putGestureOptions(target: Long, value: GestureOptions) 
 @JvmSynthetic
 internal fun NativeArena.writeGestureOptions(value: GestureOptions): Long =
   allocate(w(880, 904, 824), w(8, 8, 4)).also { putGestureOptions(it, value) }
-
-@JvmSynthetic
-internal fun NativeCall.putCustomGeometrySourceOptions(
-  target: Long,
-  value: CustomGeometrySourceOptions,
-) {
-  var fields = 0u
-  writeU32(target, w(72, 88, 68).toUInt())
-  value.minZoom?.let {
-    fields = fields or 1u
-    writeF64(target + w(24, 32, 20), it)
-  }
-  value.maxZoom?.let {
-    fields = fields or 2u
-    writeF64(target + w(32, 40, 28), it)
-  }
-  value.tolerance?.let {
-    fields = fields or 4u
-    writeF64(target + w(40, 48, 36), it)
-  }
-  value.tileSize?.let {
-    fields = fields or 8u
-    writeU32(target + w(48, 56, 44), it)
-  }
-  value.buffer?.let {
-    fields = fields or 16u
-    writeU32(target + w(52, 60, 48), it)
-  }
-  value.clip?.let {
-    fields = fields or 32u
-    writeBool(target + w(56, 64, 52), it)
-  }
-  value.wrap?.let {
-    fields = fields or 64u
-    writeBool(target + w(57, 65, 53), it)
-  }
-  writeU32(target + 4, fields)
-  writeAddress(target + w(16, 24), registrations.register(value))
-  writeAddress(target + 8, UpcallStubs.customGeometrySourceOptionsFetchTile)
-  writeAddress(
-    target + w(12, 16),
-    if (value.cancelTile == null) 0L else UpcallStubs.customGeometrySourceOptionsCancelTile,
-  )
-  writeAddress(target + w(60, 72, 56), UpcallStubs.releaseRoot)
-  writeI64(target + w(64, 80, 60), HostDelivery.queue)
-}
-
-@JvmSynthetic
-internal fun NativeCall.writeCustomGeometrySourceOptions(value: CustomGeometrySourceOptions): Long =
-  allocate(w(72, 88, 68), w(8, 8, 4)).also { putCustomGeometrySourceOptions(it, value) }
-
-@JvmSynthetic
-internal fun NativeCall.putCustomLayerHost(target: Long, value: CustomLayerHost) {
-  writeU32(target, w(28, 56).toUInt())
-  val native = value.bindingNative
-  if (native != null) {
-    registrations.native(native)
-    writeAddress(target + w(4, 8), native.functions[0])
-    writeAddress(target + w(8, 16), native.functions[1])
-    writeAddress(target + w(12, 24), native.functions[2])
-    writeAddress(target + w(16, 32), native.functions[3])
-    writeAddress(target + w(20, 40), native.userData)
-    writeAddress(target + w(24, 48), native.releaseUserData)
-    return
-  }
-  if (
-    value.prerender == null &&
-      value.render == null &&
-      value.deinitialize == null &&
-      value.contextLost == null
-  )
-    return
-  writeAddress(target + w(20, 40), registrations.register(value))
-  writeAddress(
-    target + w(4, 8),
-    if (value.prerender == null) 0L else UpcallStubs.customLayerHostPrerender,
-  )
-  writeAddress(
-    target + w(8, 16),
-    if (value.render == null) 0L else UpcallStubs.customLayerHostRender,
-  )
-  writeAddress(
-    target + w(12, 24),
-    if (value.deinitialize == null) 0L else UpcallStubs.customLayerHostDeinitialize,
-  )
-  writeAddress(
-    target + w(16, 32),
-    if (value.contextLost == null) 0L else UpcallStubs.customLayerHostContextLost,
-  )
-  writeAddress(target + w(24, 48), UpcallStubs.releaseRoot)
-}
-
-@JvmSynthetic
-internal fun NativeCall.writeCustomLayerHost(value: CustomLayerHost): Long =
-  allocate(w(28, 56), w(4, 8)).also { putCustomLayerHost(it, value) }
-
-@JvmSynthetic
-internal fun NativeCall.putCustomVectorSourceOptions(
-  target: Long,
-  value: CustomVectorSourceOptions,
-) {
-  var fields = 0u
-  writeU32(target, w(56, 64, 48).toUInt())
-  value.minZoom?.let {
-    fields = fields or 1u
-    writeF64(target + w(24, 32, 20), it)
-  }
-  value.maxZoom?.let {
-    fields = fields or 2u
-    writeF64(target + w(32, 40, 28), it)
-  }
-  writeU32(target + 4, fields)
-  writeAddress(target + w(16, 24), registrations.register(value))
-  writeAddress(target + 8, UpcallStubs.customVectorSourceOptionsFetchTile)
-  writeAddress(
-    target + w(12, 16),
-    if (value.cancelTile == null) 0L else UpcallStubs.customVectorSourceOptionsCancelTile,
-  )
-  writeAddress(target + w(40, 48, 36), UpcallStubs.releaseRoot)
-  writeI64(target + w(48, 56, 40), HostDelivery.queue)
-}
-
-@JvmSynthetic
-internal fun NativeCall.writeCustomVectorSourceOptions(value: CustomVectorSourceOptions): Long =
-  allocate(w(56, 64, 48), w(8, 8, 4)).also { putCustomVectorSourceOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putGeoJsonSourceOptions(target: Long, value: GeoJsonSourceOptions) {
@@ -944,6 +824,10 @@ internal fun NativeArena.putGestureInput(target: Long, value: GestureInput) {
       writeU32(target + 4, 7u)
       putGestureDeltaEnd(target + 8, variant.value)
     }
+    is GestureInput.DragDecision -> {
+      writeU32(target + 4, 9u)
+      putGestureDragDecision(target + 8, variant.value)
+    }
     GestureInput.DeltaCancel -> writeU32(target + 4, 8u)
   }
 }
@@ -961,6 +845,74 @@ internal fun NativeArena.putScreenPoint(target: Long, value: ScreenPoint) {
 @JvmSynthetic
 internal fun NativeArena.writeScreenPoint(value: ScreenPoint): Long =
   allocate(16, w(8, 8, 4)).also { putScreenPoint(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putPluginSourceTypeOptions(target: Long, value: PluginSourceTypeOptions) {
+  writeU32(target, w(120, 136, 108).toUInt())
+  var fields = 0u
+  putView(target + 8, value.name)
+  when (val variant = value.kindOptions) {
+    is PluginSourceTypeOptionsKindOptions.Geometry -> {
+      writeU32(target + w(16, 24), 1u)
+      putPluginGeometrySourceOptions(target + w(24, 32, 20), variant.value)
+    }
+    is PluginSourceTypeOptionsKindOptions.RasterDem -> {
+      writeU32(target + w(16, 24), 3u)
+      putPluginRasterDemSourceOptions(target + w(24, 32, 20), variant.value)
+    }
+    PluginSourceTypeOptionsKindOptions.Raster -> writeU32(target + w(16, 24), 2u)
+  }
+  value.minZoom?.let {
+    fields = fields or 1u
+    writeF64(target + w(48, 56, 40), it)
+  }
+  value.maxZoom?.let {
+    fields = fields or 2u
+    writeF64(target + w(56, 64, 48), it)
+  }
+  value.tileSize?.let {
+    fields = fields or 4u
+    writeU32(target + w(64, 72, 56), it)
+  }
+  value.scheme?.let {
+    fields = fields or 8u
+    writeU32(target + w(68, 76, 60), it.rawValue)
+  }
+  value.bounds?.let {
+    fields = fields or 16u
+    putLatLngBounds(target + w(72, 80, 64), it)
+  }
+  value.attribution?.let {
+    fields = fields or 32u
+    putView(target + w(104, 112, 96), it)
+  }
+  value.fetchesOptional?.let {
+    fields = fields or 64u
+    writeBool(target + w(112, 128, 104), it)
+  }
+  writeU32(target + 4, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writePluginSourceTypeOptions(value: PluginSourceTypeOptions): Long =
+  allocate(w(120, 136, 108), w(8, 8, 4)).also { putPluginSourceTypeOptions(it, value) }
+
+@JvmSynthetic
+internal fun NativeCall.putPluginSourceHandler(target: Long, value: PluginSourceHandler) {
+  writeU32(target, w(32, 48, 28).toUInt())
+  writeAddress(target + w(12, 24), registrations.register(value))
+  writeAddress(target + w(4, 8), UpcallStubs.pluginSourceHandlerFetchTile)
+  writeAddress(
+    target + w(8, 16),
+    if (value.cancelTile == null) 0L else UpcallStubs.pluginSourceHandlerCancelTile,
+  )
+  writeAddress(target + w(16, 32), UpcallStubs.releaseRoot)
+  writeI64(target + w(24, 40, 20), HostDelivery.queue)
+}
+
+@JvmSynthetic
+internal fun NativeCall.writePluginSourceHandler(value: PluginSourceHandler): Long =
+  allocate(w(32, 48, 28), w(8, 8, 4)).also { putPluginSourceHandler(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putFrameDemand(target: Long, value: FrameDemand) {
@@ -1133,42 +1085,41 @@ internal fun NativeArena.writeResourceTransformError(value: ResourceTransformErr
 
 @JvmSynthetic
 internal fun NativeArena.putMapOptions(target: Long, value: MapOptions) {
-  writeU32(target, w(72, 80, 68).toUInt())
+  writeU32(target, w(72, 80, 64).toUInt())
   var fields = 0u
   putLogicalExtent(target + 8, value.initialExtent)
   writeU32(target + 24, value.mapMode.rawValue)
-  writeBool(target + 28, value.fastPforEnabled)
   value.eventMask?.let {
     fields = fields or 1u
-    writeU64(target + 32, it.rawValue)
+    writeU64(target + w(32, 32, 28), it.rawValue)
   }
   value.tileCacheEnabled?.let {
     fields = fields or 2u
-    writeBool(target + 40, it)
+    writeBool(target + w(40, 40, 36), it)
   }
-  putView(target + w(44, 48), value.fallbackFontFaces)
+  putView(target + w(44, 48, 40), value.fallbackFontFaces)
   value.systemFontsEnabled?.let {
     fields = fields or 4u
-    writeBool(target + w(52, 64), it)
+    writeBool(target + w(52, 64, 48), it)
   }
   value.localIdeographsEnabled?.let {
     fields = fields or 8u
-    writeBool(target + w(53, 65), it)
+    writeBool(target + w(53, 65, 49), it)
   }
   value.terrainSkirtLength?.let {
     fields = fields or 16u
-    writeU32(target + w(56, 68), it.rawValue)
+    writeU32(target + w(56, 68, 52), it.rawValue)
   }
   value.terrainDrapeMemoryLimit?.let {
     fields = fields or 32u
-    writeU64(target + w(64, 72, 60), it)
+    writeU64(target + w(64, 72, 56), it)
   }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeMapOptions(value: MapOptions): Long =
-  allocate(w(72, 80, 68), w(8, 8, 4)).also { putMapOptions(it, value) }
+  allocate(w(72, 80, 64), w(8, 8, 4)).also { putMapOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putOfflineRegionDefinition(target: Long, value: OfflineRegionDefinition) {
@@ -1243,7 +1194,7 @@ internal fun NativeCall.writeResourceTransform(value: ResourceTransform): Long =
 
 @JvmSynthetic
 internal fun NativeArena.putStyleExpressionInputs(target: Long, value: StyleExpressionInputs) {
-  writeU32(target, w(72, 104, 68).toUInt())
+  writeU32(target, w(168, 200, 160).toUInt())
   var fields = 0u
   value.zoom?.let {
     fields = fields or 1u
@@ -1268,12 +1219,52 @@ internal fun NativeArena.putStyleExpressionInputs(target: Long, value: StyleExpr
     },
   )
   writeSize(target + w(64, 96), value.availableImages.size.toULong())
+  value.camera?.let {
+    fields = fields or 16u
+    putStyleExpressionCamera(target + w(72, 104, 68), it)
+  }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeStyleExpressionInputs(value: StyleExpressionInputs): Long =
-  allocate(w(72, 104, 68), w(8, 8, 4)).also { putStyleExpressionInputs(it, value) }
+  allocate(w(168, 200, 160), w(8, 8, 4)).also { putStyleExpressionInputs(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putPluginTileResponse(target: Long, value: PluginTileResponse) {
+  writeU32(target, w(40, 48, 36).toUInt())
+  when (val variant = value) {
+    is PluginTileResponse.Geojson -> {
+      writeU32(target + 4, 1u)
+      putPluginTileJson(target + 8, variant.value)
+    }
+    is PluginTileResponse.Mvt -> {
+      writeU32(target + 4, 2u)
+      putPluginTileBytes(target + 8, variant.value)
+    }
+    is PluginTileResponse.Mlt -> {
+      writeU32(target + 4, 3u)
+      putPluginTileBytes(target + 8, variant.value)
+    }
+    is PluginTileResponse.EncodedImage -> {
+      writeU32(target + 4, 4u)
+      putPluginTileBytes(target + 8, variant.value)
+    }
+    is PluginTileResponse.Empty -> {
+      writeU32(target + 4, 5u)
+      putPluginTileTimes(target + 8, variant.value)
+    }
+    is PluginTileResponse.Error -> {
+      writeU32(target + 4, 7u)
+      putPluginTileError(target + 8, variant.value)
+    }
+    PluginTileResponse.Missing -> writeU32(target + 4, 6u)
+  }
+}
+
+@JvmSynthetic
+internal fun NativeArena.writePluginTileResponse(value: PluginTileResponse): Long =
+  allocate(w(40, 48, 36), w(8, 8, 4)).also { putPluginTileResponse(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putHttpHeaderRule(target: Long, value: HttpHeaderRule) {
@@ -1650,7 +1641,7 @@ internal fun readGestureResult(source: Long): GestureResult =
         readSize(source + w(64, 64, 56)).also {
           check(it.toLong() in 0L..4L) { "native count exceeds its array" }
         },
-        w(32, 32, 24).toLong(),
+        w(48, 48, 40).toLong(),
       ) { item ->
         readGestureEvent(item)
       },
@@ -2484,6 +2475,64 @@ internal fun NativeArena.writeGestureDeltaEnd(value: GestureDeltaEnd): Long =
   allocate(w(72, 72, 64), w(8, 8, 4)).also { putGestureDeltaEnd(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putGestureDragDecision(target: Long, value: GestureDragDecision) {
+  writeU32(target, value.id)
+  writeU32(target + 4, value.dragAction.rawValue)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGestureDragDecision(value: GestureDragDecision): Long =
+  allocate(8, 4).also { putGestureDragDecision(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putPluginGeometrySourceOptions(
+  target: Long,
+  value: PluginGeometrySourceOptions,
+) {
+  var fields = 0u
+  value.buffer?.let {
+    fields = fields or 1u
+    writeU32(target + 4, it)
+  }
+  value.tolerance?.let {
+    fields = fields or 2u
+    writeF64(target + 8, it)
+  }
+  value.clip?.let {
+    fields = fields or 4u
+    writeBool(target + 16, it)
+  }
+  value.wrap?.let {
+    fields = fields or 8u
+    writeBool(target + 17, it)
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writePluginGeometrySourceOptions(
+  value: PluginGeometrySourceOptions,
+): Long = allocate(w(24, 24, 20), w(8, 8, 4)).also { putPluginGeometrySourceOptions(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putPluginRasterDemSourceOptions(
+  target: Long,
+  value: PluginRasterDemSourceOptions,
+) {
+  var fields = 0u
+  value.encoding?.let {
+    fields = fields or 1u
+    writeU32(target + 4, it.rawValue)
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writePluginRasterDemSourceOptions(
+  value: PluginRasterDemSourceOptions,
+): Long = allocate(8, 4).also { putPluginRasterDemSourceOptions(it, value) }
+
+@JvmSynthetic
 internal fun NativeArena.putScreenBox(target: Long, value: ScreenBox) {
   putScreenPoint(target, value.min)
   putScreenPoint(target + 16, value.max)
@@ -2569,6 +2618,73 @@ internal fun NativeArena.writeResourceTransformRule(value: ResourceTransformRule
   allocate(w(28, 48), w(4, 8)).also { putResourceTransformRule(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putStyleExpressionCamera(target: Long, value: StyleExpressionCamera) {
+  writeF64(target, value.zoom)
+  writeF64(target + 8, value.bearing)
+  writeF64(target + 16, value.pitch)
+  writeF64(target + 24, value.roll)
+  writeF64(target + 32, value.fieldOfView)
+  putLatLng(target + 40, value.center)
+  writeF64(target + 56, value.centerAltitude)
+  writeF64(target + 64, value.viewportWidth)
+  writeF64(target + 72, value.viewportHeight)
+  writeF64(target + 80, value.metersPerPixel)
+  writeBool(target + 88, value.isGlobe)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeStyleExpressionCamera(value: StyleExpressionCamera): Long =
+  allocate(w(96, 96, 92), w(8, 8, 4)).also { putStyleExpressionCamera(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putPluginTileJson(target: Long, value: PluginTileJson) {
+  putView(target, value.json)
+  putPluginTileTimes(target + w(8, 16), value.times)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writePluginTileJson(value: PluginTileJson): Long =
+  allocate(w(32, 40, 28), w(8, 8, 4)).also { putPluginTileJson(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putPluginTileBytes(target: Long, value: PluginTileBytes) {
+  putView(target, value.bytes)
+  putPluginTileTimes(target + w(8, 16), value.times)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writePluginTileBytes(value: PluginTileBytes): Long =
+  allocate(w(32, 40, 28), w(8, 8, 4)).also { putPluginTileBytes(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putPluginTileTimes(target: Long, value: PluginTileTimes) {
+  var fields = 0u
+  value.modifiedUnixMs?.let {
+    fields = fields or 1u
+    writeI64(target + w(8, 8, 4), it)
+  }
+  value.expiresUnixMs?.let {
+    fields = fields or 2u
+    writeI64(target + w(16, 16, 12), it)
+  }
+  writeU32(target, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writePluginTileTimes(value: PluginTileTimes): Long =
+  allocate(w(24, 24, 20), w(8, 8, 4)).also { putPluginTileTimes(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putPluginTileError(target: Long, value: PluginTileError) {
+  putView(target, value.message)
+  writeBool(target + w(8, 16), value.retrying)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writePluginTileError(value: PluginTileError): Long =
+  allocate(w(12, 24), w(4, 8)).also { putPluginTileError(it, value) }
+
+@JvmSynthetic
 internal fun NativeArena.putHttpHeader(target: Long, value: HttpHeader) {
   putView(target, value.name)
   putView(target + w(8, 16), value.value)
@@ -2579,52 +2695,20 @@ internal fun NativeArena.writeHttpHeader(value: HttpHeader): Long =
   allocate(w(16, 32), w(4, 8)).also { putHttpHeader(it, value) }
 
 @JvmSynthetic
-internal fun readCanonicalTileId(source: Long): CanonicalTileId =
-  CanonicalTileId(z = readU32(source), x = readU32(source + 4), y = readU32(source + 8))
-
-@JvmSynthetic
-internal fun readCustomLayerPrerenderParameters(source: Long): CustomLayerPrerenderParameters =
-  CustomLayerPrerenderParameters(
-    encoder =
-      readU32(source + 4).let { tag ->
-        when (tag) {
-          1u -> CustomLayerPrerenderParametersEncoder.Metal(readMetalCustomLayerEncoder(source + 8))
-          2u ->
-            CustomLayerPrerenderParametersEncoder.Vulkan(readVulkanCustomLayerEncoder(source + 8))
-          4u ->
-            CustomLayerPrerenderParametersEncoder.WebGpu(readWebGpuCustomLayerEncoder(source + 8))
-          5u -> CustomLayerPrerenderParametersEncoder.D3d12(readD3d12CustomLayerEncoder(source + 8))
-          3u -> CustomLayerPrerenderParametersEncoder.OpenGl
-          else ->
-            CustomLayerPrerenderParametersEncoder.Unknown(
-              tag,
-              NativeMemory.getBytes(source + 8, w(32, 64)),
-            )
-        }
-      },
-    frame = readCustomLayerFrame(source + w(40, 72)),
+internal fun readPluginTileFetchInfo(source: Long): PluginTileFetchInfo =
+  PluginTileFetchInfo(
+    sourceId = readViewString(source + w(4, 8)),
+    optionsJson = readViewString(source + w(12, 24)),
+    tileId = readCanonicalTileId(source + w(20, 40)),
+    necessity = PluginTileNecessity.of(readU32(source + w(32, 52))),
   )
 
 @JvmSynthetic
-internal fun readCustomLayerRenderParameters(source: Long): CustomLayerRenderParameters =
-  CustomLayerRenderParameters(
-    pass =
-      readU32(source + 4).let { tag ->
-        when (tag) {
-          1u -> CustomLayerRenderParametersPass.Metal(readMetalCustomLayerPass(source + 8))
-          2u -> CustomLayerRenderParametersPass.Vulkan(readVulkanCustomLayerPass(source + 8))
-          3u -> CustomLayerRenderParametersPass.OpenGl(readOpenGlCustomLayerPass(source + 8))
-          4u -> CustomLayerRenderParametersPass.WebGpu(readWebGpuCustomLayerPass(source + 8))
-          5u -> CustomLayerRenderParametersPass.D3d12(readD3d12CustomLayerPass(source + 8))
-          else ->
-            CustomLayerRenderParametersPass.Unknown(
-              tag,
-              NativeMemory.getBytes(source + 8, w(56, 88)),
-            )
-        }
-      },
-    frame = readCustomLayerFrame(source + w(64, 96)),
-    layerDepth = readF64(source + w(448, 480, 428)),
+internal fun readPluginTileCancelInfo(source: Long): PluginTileCancelInfo =
+  PluginTileCancelInfo(
+    sourceId = readViewString(source + w(4, 8)),
+    optionsJson = readViewString(source + w(12, 24)),
+    tileId = readCanonicalTileId(source + w(20, 40)),
   )
 
 @JvmSynthetic
@@ -2799,7 +2883,8 @@ internal fun readGestureEvent(source: Long): GestureEvent =
       4u -> GestureEvent.Notch(readGestureNotchEvent(source + w(8, 8, 4)))
       5u -> GestureEvent.LongPress(readGestureTap(source + w(8, 8, 4)))
       6u -> GestureEvent.SingleTap(readGestureTap(source + w(8, 8, 4)))
-      else -> GestureEvent.Unknown(tag, NativeMemory.getBytes(source + w(8, 8, 4), w(24, 24, 20)))
+      7u -> GestureEvent.DragPending(readGestureDragPending(source + w(8, 8, 4)))
+      else -> GestureEvent.Unknown(tag, NativeMemory.getBytes(source + w(8, 8, 4), w(40, 40, 36)))
     }
   }
 
@@ -3157,83 +3242,8 @@ internal fun NativeArena.writeUrlQueryParameter(value: UrlQueryParameter): Long 
   allocate(w(16, 32), w(4, 8)).also { putUrlQueryParameter(it, value) }
 
 @JvmSynthetic
-internal fun readMetalCustomLayerEncoder(source: Long): MetalCustomLayerEncoder =
-  MetalCustomLayerEncoder(commandBuffer = NativePointer.ofAddress(readAddress(source)))
-
-@JvmSynthetic
-internal fun readVulkanCustomLayerEncoder(source: Long): VulkanCustomLayerEncoder =
-  VulkanCustomLayerEncoder(
-    context = readVulkanContextDescriptor(source),
-    commandBuffer = NativePointer.ofAddress(readAddress(source + w(28, 56))),
-  )
-
-@JvmSynthetic
-internal fun readWebGpuCustomLayerEncoder(source: Long): WebGpuCustomLayerEncoder =
-  WebGpuCustomLayerEncoder(device = readU32(source), encoder = readU32(source + 4))
-
-@JvmSynthetic
-internal fun readD3d12CustomLayerEncoder(source: Long): D3d12CustomLayerEncoder =
-  D3d12CustomLayerEncoder(
-    device = NativePointer.ofAddress(readAddress(source)),
-    commandList = NativePointer.ofAddress(readAddress(source + w(4, 8))),
-  )
-
-@JvmSynthetic
-internal fun readCustomLayerFrame(source: Long): CustomLayerFrame =
-  CustomLayerFrame(
-    view = readMapView(source),
-    frameProjection = readFrameProjection(source + w(208, 208, 196)),
-    width = readU32(source + w(376, 376, 356)),
-    height = readU32(source + w(380, 380, 360)),
-  )
-
-@JvmSynthetic
-internal fun readMetalCustomLayerPass(source: Long): MetalCustomLayerPass =
-  MetalCustomLayerPass(
-    encoder = NativePointer.ofAddress(readAddress(source)),
-    commandBuffer = NativePointer.ofAddress(readAddress(source + w(4, 8))),
-    colorFormat = readU64(source + w(8, 16)),
-    depthFormat = readU64(source + w(16, 24)),
-    stencilFormat = readU64(source + w(24, 32)),
-    sampleCount = readU32(source + w(32, 40)),
-  )
-
-@JvmSynthetic
-internal fun readVulkanCustomLayerPass(source: Long): VulkanCustomLayerPass =
-  VulkanCustomLayerPass(
-    context = readVulkanContextDescriptor(source),
-    commandBuffer = NativePointer.ofAddress(readAddress(source + w(28, 56))),
-    renderPass = readU64(source + w(32, 64)),
-    subpass = readU32(source + w(40, 72)),
-    sampleCount = readU32(source + w(44, 76)),
-    colorFormat = readU32(source + w(48, 80)),
-    depthStencilFormat = readU32(source + w(52, 84)),
-  )
-
-@JvmSynthetic
-internal fun readOpenGlCustomLayerPass(source: Long): OpenGlCustomLayerPass =
-  OpenGlCustomLayerPass(framebuffer = readU32(source))
-
-@JvmSynthetic
-internal fun readWebGpuCustomLayerPass(source: Long): WebGpuCustomLayerPass =
-  WebGpuCustomLayerPass(
-    device = readU32(source),
-    encoder = readU32(source + 4),
-    colorFormat = readViewString(source + 8),
-    depthStencilFormat = readViewString(source + w(16, 24)),
-    sampleCount = readU32(source + w(24, 40)),
-  )
-
-@JvmSynthetic
-internal fun readD3d12CustomLayerPass(source: Long): D3d12CustomLayerPass =
-  D3d12CustomLayerPass(
-    device = NativePointer.ofAddress(readAddress(source)),
-    commandList = NativePointer.ofAddress(readAddress(source + w(4, 8))),
-    renderTargetView = readU64(source + w(8, 16)),
-    colorFormat = readU32(source + w(16, 24)),
-    depthStencilView = readU64(source + w(24, 32, 20)),
-    depthStencilFormat = readU32(source + w(32, 40, 28)),
-  )
+internal fun readCanonicalTileId(source: Long): CanonicalTileId =
+  CanonicalTileId(z = readU32(source), x = readU32(source + 4), y = readU32(source + 8))
 
 @JvmSynthetic
 internal fun readRuntimeEvent(source: Long): RuntimeEvent =
@@ -3337,6 +3347,14 @@ internal fun readGestureNotchEvent(source: Long): GestureNotchEvent =
     axis = GestureAxis.of(readU32(source)),
     kind = readU32(source + 4),
     value = readF64(source + 8),
+  )
+
+@JvmSynthetic
+internal fun readGestureDragPending(source: Long): GestureDragPending =
+  GestureDragPending(
+    id = readU32(source),
+    origin = readScreenPoint(source + w(8, 8, 4)),
+    position = readScreenPoint(source + w(24, 24, 20)),
   )
 
 @JvmSynthetic

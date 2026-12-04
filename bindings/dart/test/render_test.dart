@@ -113,65 +113,76 @@ void main() {
     skip: _testGraphicsSkip,
   );
 
-  test(
-    "a custom source answers through the map it borrows, which it can't release",
-    () async {
-      final map = await openRenderMap(emptyStyle);
-      final calls = <(int, String, Object?)>[];
-      await within(
-        map.addCustomGeometrySource(
-          'custom',
-          CustomGeometrySourceOptions(
-            fetchTile: (borrowed, sourceId, tile) {
-              borrowed.discarding.setCustomGeometrySourceTileData(
-                sourceId,
-                tile,
-                {'type': 'FeatureCollection', 'features': <Object?>[]},
-              );
-              Object? refusal;
-              try {
-                borrowed.dispose();
-              } on MaplibreException catch (error) {
-                refusal = error;
-              }
-              calls.add((borrowed.id, sourceId, refusal));
-            },
-          ),
+  test('a plugin source type draws the tiles that it delivers', () async {
+    final fetches = <PluginTileFetchInfo>[];
+    final builder = RegistryBuilderHandle.create();
+    builder.registerBuiltins();
+    builder.registerSourceType(
+      const PluginSourceTypeOptions(
+        name: 'test.dots',
+        kindOptions: PluginSourceTypeOptionsKindOptionsGeometry(
+          PluginGeometrySourceOptions(),
         ),
-        'source add',
-      );
-      await within(
-        map.addStyleLayerJson({
-          'id': 'dots',
-          'type': 'circle',
-          'source': 'custom',
-        }),
-        'layer add',
-      );
-      final worker = await WorkerSession.attach(map);
-      // The map asks for its tiles as it renders, and the source fetches them
-      // on a worker thread in its own time.
-      final deadline = DateTime.now().add(waitDeadline);
-      while (calls.isEmpty) {
-        if (DateTime.now().isAfter(deadline)) {
-          fail('timed out waiting for the source to fetch a tile');
-        }
-        await worker.renderFrame();
+      ),
+      PluginSourceHandler(
+        fetchTile: (info, request) {
+          request.deliver(
+            PluginTileResponse.geojson(
+              PluginTileJson(
+                json: {
+                  'type': 'FeatureCollection',
+                  'features': [
+                    {
+                      'type': 'Feature',
+                      'properties': {'name': 'dot'},
+                      'geometry': {
+                        'type': 'Point',
+                        'coordinates': [0, 0],
+                      },
+                    },
+                  ],
+                },
+              ),
+            ),
+          );
+          fetches.add(info);
+        },
+      ),
+    );
+    final registry = builder.build();
+    builder.release();
+    final map = await openRenderMap({
+      'version': 8,
+      'sources': {
+        'dots': {'type': 'test.dots', 'size': 3},
+      },
+      'layers': [
+        {'id': 'dots', 'type': 'circle', 'source': 'dots'},
+      ],
+    }, options: RuntimeOptions(registry: registry));
+    // The runtime keeps its own reference to the registry.
+    registry.release();
+    final worker = await WorkerSession.attach(map);
+    // The map asks for its tiles as it renders, and draws them once they
+    // arrive.
+    final deadline = DateTime.now().add(waitDeadline);
+    var features = <SourceFeature>[];
+    while (features.isEmpty) {
+      if (DateTime.now().isAfter(deadline)) {
+        fail('timed out waiting for the plugin tile');
       }
-      final (id, sourceId, refusal) = calls.first;
-      expect(id, map.id);
-      expect(sourceId, 'custom');
-      expect(
-        refusal,
-        isA<MaplibreException>().having(
-          (error) => error.status,
-          'status',
-          Status.invalidState,
-        ),
+      await worker.renderFrame();
+      features = await within(
+        worker.session.querySourceFeatures('dots'),
+        'source query',
       );
-      expect(map.isClosed, isFalse);
-    },
-  );
+    }
+    expect(features.map((feature) => (feature.feature as Map)['properties']), [
+      {'name': 'dot'},
+    ]);
+    expect(fetches.first.sourceId, 'dots');
+    expect(fetches.first.optionsJson, {'type': 'test.dots', 'size': 3});
+  });
 
   test('a drain before any demand returns no results', () async {
     final map = await openRenderMap(_redStyle);

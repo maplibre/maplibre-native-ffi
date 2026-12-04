@@ -8,14 +8,29 @@ const _style = {
   'layers': <Object?>[],
 };
 
-/// Registers each kind of long-lived callback: the log callback, an event
-/// wake, a resource transform, a resource provider, and a custom source.
+/// Registers each kind of long-lived callback: the log callback, a plugin
+/// source type, an event wake, a resource transform, and a resource provider.
 ///
 /// Each registration that native confirms returns a future, and that pending
 /// completion is what keeps the isolate alive until it resolves.
 Future<(RuntimeHandle, MapHandle)> _register() async {
   setLogCallback(LogHandler(callback: (_, _, _, _) {}));
-  final runtime = RuntimeHandle.create();
+  final builder = RegistryBuilderHandle.create();
+  builder.registerSourceType(
+    const PluginSourceTypeOptions(
+      name: 'liveness',
+      kindOptions: PluginSourceTypeOptionsKindOptionsGeometry(
+        PluginGeometrySourceOptions(),
+      ),
+    ),
+    PluginSourceHandler(fetchTile: (_, request) => request.release()),
+  );
+  final registry = builder.build();
+  builder.release();
+  final runtime = RuntimeHandle.create(
+    options: RuntimeOptions(registry: registry),
+  );
+  registry.release();
   await runtime.setResourceTransform(
     ResourceTransform(callback: (_, _, request) => request.release()),
   );
@@ -30,10 +45,6 @@ Future<(RuntimeHandle, MapHandle)> _register() async {
   final map = runtime.createMap(testMapOptions());
   await map.ready;
   await map.setStyleJson(_style);
-  await map.addCustomGeometrySource(
-    'source',
-    CustomGeometrySourceOptions(fetchTile: (_, _, _) {}),
-  );
   return (runtime, map);
 }
 

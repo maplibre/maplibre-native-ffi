@@ -307,6 +307,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         field=field,
         flag=flag,
         define=constant_name,
+        null="None",
         extra={
             f"{COMPLETION_RESULT}.{name}": f"CommandCompletion.{name}"
             for name in ("generation", "render_update_generation")
