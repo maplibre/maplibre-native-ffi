@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import ctypes
+import gc
 import subprocess
 import sys
 import threading
@@ -492,6 +493,32 @@ def test_a_session_renders_pixels_the_binding_reads_back(harness: Harness) -> No
         assert image.data[:4] == RED_PIXEL
 
 
+def dots_registry(
+    fetch_tile: Callable[[mln.PluginTileFetchInfo, mln.TileRequestHandle], None],
+) -> mln.RegistryHandle:
+    """A registry of the `test.dots` geometry type, whose callback keeps the
+    released builder reachable, so the two form a cycle."""
+    builder = mln.RegistryBuilderHandle.create()
+
+    def fetch(info: mln.PluginTileFetchInfo, request: mln.TileRequestHandle) -> None:
+        assert builder.is_closed
+        fetch_tile(info, request)
+
+    builder.register_builtins()
+    builder.register_source_type(
+        mln.PluginSourceTypeOptions(
+            name="test.dots",
+            kind_options=mln.PluginSourceTypeOptionsGeometryVariant(
+                mln.PluginGeometrySourceOptions()
+            ),
+        ),
+        mln.PluginSourceHandler(fetch_tile=fetch),
+    )
+    registry = builder.build()
+    builder.release()
+    return registry
+
+
 def test_a_plugin_source_type_draws_the_tiles_that_it_delivers() -> None:
     fetches: list[mln.PluginTileFetchInfo] = []
     point = {
@@ -512,19 +539,10 @@ def test_a_plugin_source_type_draws_the_tiles_that_it_delivers() -> None:
         )
         fetches.append(info)
 
-    builder = mln.RegistryBuilderHandle.create()
-    builder.register_builtins()
-    builder.register_source_type(
-        mln.PluginSourceTypeOptions(
-            name="test.dots",
-            kind_options=mln.PluginSourceTypeOptionsGeometryVariant(
-                mln.PluginGeometrySourceOptions()
-            ),
-        ),
-        mln.PluginSourceHandler(fetch_tile=fetch_tile),
-    )
-    registry = builder.build()
-    builder.release()
+    registry = dots_registry(fetch_tile)
+    # Only collection reclaims the builder and its callback, and the runtime
+    # still needs the callback.
+    gc.collect()
     harness = Harness(mln.RuntimeOptions(registry=registry))
     # The runtime keeps its own reference to the registry.
     registry.release()

@@ -203,7 +203,7 @@ internal fun NativeCall.putRuntimeOptions(target: Long, value: RuntimeOptions) {
   writeU32(target, w(32, 48, 28).toUInt())
   putView(target + w(4, 8), value.assetPath)
   putView(target + w(12, 24), value.cachePath)
-  writeAddress(target + w(24, 40, 20), value.registry?.let { argument(it, it.binding) } ?: 0L)
+  writeI64(target + w(24, 40, 20), value.registry?.let { argument(it, it.binding) } ?: 0L)
 }
 
 @JvmSynthetic
@@ -220,7 +220,7 @@ internal fun NativeCall.putStyleExpressionOptions(target: Long, value: StyleExpr
   }
   value.registry?.let {
     fields = fields or 2u
-    writeAddress(target + w(24, 24, 20), argument(it, it.binding))
+    writeI64(target + w(24, 24, 20), argument(it, it.binding))
   }
   writeU32(target + 4, fields)
 }

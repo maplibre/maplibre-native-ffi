@@ -773,6 +773,9 @@ class Values:
         if value.kind in {"scalar", "enum"}:
             raw = expression + (".rawValue" if value.kind == "enum" else "")
             return self.write_scalar(value, address, raw)
+        if value.kind == "handle":
+            # A handle is 64 bits on every target, unlike an address.
+            return f"writeI64({address}, {self.argument(value, expression)})"
         return f"writeAddress({address}, {self.argument(value, expression)})"
 
     def receiver(self, value):

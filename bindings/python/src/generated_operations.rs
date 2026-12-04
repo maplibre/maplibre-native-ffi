@@ -8099,8 +8099,7 @@ impl RegistryBuilderHandle {
                 )
             })
         }?;
-        let callback_roots = call.accept_callbacks();
-        self.state().retain_callback_roots(callback_roots);
+        call.accept_callbacks();
         Ok(py.None())
     }
     #[pyo3(signature = ())]
