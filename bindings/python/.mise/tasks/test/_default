@@ -2,7 +2,7 @@
 #MISE description="Test the Python binding against a native preset's install, with one of its render backends."
 #MISE extends="ffi:test"
 #MISE depends=[{ task = ":_install", args = ["{{usage.preset}}"] }]
-#MISE env={ MLN_FFI_MUSL_TEST_IMAGE = "python:{{vars.python_version}}-alpine3.24" }
+#MISE env={ MLN_FFI_MUSL_TEST_IMAGE = "python:{{vars.python_version}}-alpine3.23" }
 #MISE shell="bash"
 set -euo pipefail
 

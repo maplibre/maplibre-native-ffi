@@ -106,8 +106,9 @@ case "$preset" in
     ;;
   linux-musl-*)
     # The host packs and type-checks; Alpine runs the addon and consumer with
-    # musl runtimes. The official Node image supplies Node on x64 and arm64.
-    MLN_FFI_MUSL_TEST_IMAGE="node:$(node --version | sed 's/^v//')-alpine"
+    # musl runtimes. The official Node image supplies Node on x64 and arm64,
+    # on the Alpine release that run-musl-test.sh names.
+    MLN_FFI_MUSL_TEST_IMAGE="node:$(node --version | sed 's/^v//')-alpine3.23"
     export MLN_FFI_MUSL_TEST_IMAGE
     "$MISE_MONOREPO_ROOT/scripts/run-musl-test.sh" "$preset" env \
       MAPLIBRE_NATIVE_FFI_ADDON="$MAPLIBRE_NATIVE_FFI_ADDON" \

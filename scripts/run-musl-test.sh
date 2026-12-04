@@ -3,6 +3,10 @@
 # graphics implementation share the ABI that the executable targets. The
 # container gets the drivers of MLN_FFI_TEST_BACKEND, vulkan or opengl, and
 # the executable gets MLN_FFI_DEVICE_TIMEOUT seconds, or 300.
+#
+# A binding that runs in its runtime's official image pins it to Alpine 3.23.
+# Alpine 3.24's lavapipe (Mesa 26.1.6, LLVM 22.1.3) segfaults in its shader JIT
+# now and then on arm64; Alpine edge's Mesa 26.3.1 and LLVM 23 don't.
 set -euo pipefail
 
 # The preset comes first, as for the other device runners, though the container
