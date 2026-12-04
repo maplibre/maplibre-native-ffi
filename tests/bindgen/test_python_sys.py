@@ -27,8 +27,9 @@ def check_exports():
 class PythonSysTests(unittest.TestCase):
     def test_declarations_cover_every_exported_function(self):
         """The crate declares exactly the functions the library exports, the
-        delivery protocol and binding-support exports included."""
-        expected = check_exports().declared_functions()
+        delivery protocol and binding-support exports included, except those
+        that only native plugins use."""
+        expected = check_exports().declared_functions() - set(real_api().native_only)
         declared = re.findall(
             r"\bpub fn (mln_\w+)\(",
             (SYS / "lib.rs").read_text() + (SYS / "generated.rs").read_text(),

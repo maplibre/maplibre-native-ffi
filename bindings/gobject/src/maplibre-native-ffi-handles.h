@@ -660,139 +660,6 @@ maplibre_native_ffi_map_gesture_recognizer_create(
 );
 
 /**
- * maplibre_native_ffi_map_add_custom_geometry_source_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Adds a source whose GeoJSON tiles come from callbacks.
- *
- * See `mln_map_add_custom_geometry_source` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` when the style already has a
- *   source named `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_add_custom_geometry_source_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  MaplibreNativeFfiCustomGeometrySourceOptions* options,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_add_custom_geometry_source_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_add_custom_geometry_source_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_add_custom_geometry_source_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_add_custom_layer_async:
- * @layer_id: the UTF-8 text
- * @before_layer_id: (nullable): the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Adds a layer that draws with your own GPU commands, through `host`.
- *
- * The layer goes below the layer named `before_layer_id`, or above every layer
- * when `before_layer_id` is empty. Its type is `custom`, and it takes the
- * `visibility`, `minzoom`, and `maxzoom` properties, but no paint properties.
- * `maplibre_native_ffi_map_remove_style_layer_async()` removes it.
- *
- * Runs on the thread that runs the session's graphics work: a library thread,
- * or yours with `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD`. It
- * can't call the library.
- *
- * Runs on the thread that runs the session's graphics work, as
- * `MaplibreNativeFfiCustomLayerPrerenderCallback` says. It can't call the
- * library.
- *
- * See `mln_map_add_custom_layer` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no layer named
- *   `before_layer_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` when the style already has a
- *   layer named `layer_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_add_custom_layer_async(
-  MaplibreNativeFfiMap* self, const char* layer_id, const char* before_layer_id,
-  const MaplibreNativeFfiCustomLayerHost* host, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_add_custom_layer_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_add_custom_layer_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_add_custom_layer_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_add_custom_vector_source_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Adds a source whose vector tiles come from callbacks.
- *
- * See `mln_map_add_custom_vector_source` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` when the style already has a
- *   source named `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_add_custom_vector_source_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  MaplibreNativeFfiCustomVectorSourceOptions* options,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_add_custom_vector_source_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_add_custom_vector_source_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_add_custom_vector_source_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
  * maplibre_native_ffi_map_add_geo_json_source_async:
  * @source_id: the UTF-8 text
  * @options: (nullable): the value, or %NULL
@@ -1270,6 +1137,44 @@ void maplibre_native_ffi_map_cancel_camera_transitions_with_id_async(
  */
 MaplibreNativeFfiCommandCompletion*
 maplibre_native_ffi_map_cancel_camera_transitions_with_id_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_clear_source_tiles_async:
+ * @source_id: the UTF-8 text
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Clears all live and cached tiles of a plugin source so they load anew.
+ *
+ * See `mln_map_clear_source_tiles` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
+ *   `source_id`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
+ *   `source_id` is not a plugin source.
+ *
+ * Without `callback`, nothing reports whether the call succeeds.
+ */
+void maplibre_native_ffi_map_clear_source_tiles_async(
+  MaplibreNativeFfiMap* self, const char* source_id,
+  GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_clear_source_tiles_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_clear_source_tiles_async` started.
+ *
+ * Returns: (transfer full): the command's completion, or %NULL with `error` set
+ */
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_clear_source_tiles_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -1909,160 +1814,121 @@ char* maplibre_native_ffi_map_get_style_url_finish(
 );
 
 /**
- * maplibre_native_ffi_map_invalidate_custom_geometry_source_region_async:
+ * maplibre_native_ffi_map_invalidate_expression_functions_async:
+ * @function_names: (array zero-terminated=1): the texts
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`) expression
+ * functions on `map` so affected style properties, color ramps, and tiled
+ * layouts re-evaluate on the next frame.
+ *
+ * Pass `function_count == 0` (`function_names` may be NULL) to invalidate all
+ * host-dependent expression functions on `map`. Otherwise, only properties,
+ * color ramps, and tiled sources referencing at least one named function are
+ * invalidated.
+ *
+ * See `mln_map_invalidate_expression_functions` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+ *
+ * Without `callback`, nothing reports whether the call succeeds.
+ */
+void maplibre_native_ffi_map_invalidate_expression_functions_async(
+  MaplibreNativeFfiMap* self, const char* const* function_names,
+  GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_invalidate_expression_functions_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_invalidate_expression_functions_async` started.
+ *
+ * Returns: (transfer full): the command's completion, or %NULL with `error` set
+ */
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_invalidate_expression_functions_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_invalidate_source_region_async:
  * @source_id: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Makes a custom geometry source ask again for the tiles in `bounds` that the
+ * Makes a plugin source ask again for the tiles intersecting `bounds` that the
  * map still needs.
  *
- * See `mln_map_invalidate_custom_geometry_source_region` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * See `mln_map_invalidate_source_region` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  *
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
  *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a custom geometry source.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `bounds` is invalid or
+ *   the source named `source_id` is not a plugin source.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
-void maplibre_native_ffi_map_invalidate_custom_geometry_source_region_async(
+void maplibre_native_ffi_map_invalidate_source_region_async(
   MaplibreNativeFfiMap* self, const char* source_id,
   const MaplibreNativeFfiLatLngBounds* bounds, GAsyncReadyCallback callback,
   gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_invalidate_custom_geometry_source_region_finish:
+ * maplibre_native_ffi_map_invalidate_source_region_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_invalidate_custom_geometry_source_region_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_invalidate_source_region_async` started.
  *
  * Returns: (transfer full): the command's completion, or %NULL with `error` set
  */
 MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_invalidate_custom_geometry_source_region_finish(
+maplibre_native_ffi_map_invalidate_source_region_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
 /**
- * maplibre_native_ffi_map_invalidate_custom_geometry_source_tile_async:
+ * maplibre_native_ffi_map_invalidate_source_tile_async:
  * @source_id: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Makes a custom geometry source ask for a tile again when the map needs it.
+ * Makes a plugin source ask for a tile again when the map needs it.
  *
- * See `mln_map_invalidate_custom_geometry_source_tile` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * `tile_id` uses the source's configured `scheme`.
+ *
+ * See `mln_map_invalidate_source_tile` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  *
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
  *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a custom geometry source.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `tile_id` is out of range
+ *   or the source named `source_id` is not a plugin source.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
-void maplibre_native_ffi_map_invalidate_custom_geometry_source_tile_async(
+void maplibre_native_ffi_map_invalidate_source_tile_async(
   MaplibreNativeFfiMap* self, const char* source_id,
   const MaplibreNativeFfiCanonicalTileId* tile_id, GAsyncReadyCallback callback,
   gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_invalidate_custom_geometry_source_tile_finish:
+ * maplibre_native_ffi_map_invalidate_source_tile_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_invalidate_custom_geometry_source_tile_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_invalidate_source_tile_async` started.
  *
  * Returns: (transfer full): the command's completion, or %NULL with `error` set
  */
 MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_invalidate_custom_geometry_source_tile_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_invalidate_custom_vector_source_region_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Makes a custom vector source ask again for the tiles in `bounds` that the map
- * still needs.
- *
- * See `mln_map_invalidate_custom_vector_source_region` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a custom vector source.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_invalidate_custom_vector_source_region_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiLatLngBounds* bounds, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_invalidate_custom_vector_source_region_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_invalidate_custom_vector_source_region_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_invalidate_custom_vector_source_region_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_invalidate_custom_vector_source_tile_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Makes a custom vector source ask for a tile again when the map needs it.
- *
- * See `mln_map_invalidate_custom_vector_source_tile` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a custom vector source.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_invalidate_custom_vector_source_tile_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiCanonicalTileId* tile_id, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_invalidate_custom_vector_source_tile_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_invalidate_custom_vector_source_tile_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_invalidate_custom_vector_source_tile_finish(
+maplibre_native_ffi_map_invalidate_source_tile_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -2198,13 +2064,11 @@ maplibre_native_ffi_map_move_style_layer_finish(
  * it.
  *
  * `view` is the view to convert for, such as a frame result's, or null for the
- * map's current view. Over terrain, coordinates convert on the ground that the
- * map drew. The projection doesn't follow the map, so create a new one after
- * the map's view or terrain changes.
- *
- * When the map's style projection is a registered one, such as `identity`,
- * coordinates convert in it for any `view`, even one from before the style
- * projection changed: a view doesn't record a registered projection.
+ * map's current view. A view doesn't record a registered projection, so a
+ * non-null `view` converts on `view->projection` (Mercator or a globe); pass
+ * null to convert in the map's current registered projection. Over terrain,
+ * coordinates convert on the ground that the map drew. The projection doesn't
+ * follow the map, so create a new one after the map's view or terrain changes.
  *
  * See `mln_map_projection_create` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -2551,173 +2415,6 @@ void maplibre_native_ffi_map_set_bounds_async(
  * Returns: (transfer full): the command's completion, or %NULL with `error` set
  */
 MaplibreNativeFfiCommandCompletion* maplibre_native_ffi_map_set_bounds_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_custom_geometry_source_tile_data_async:
- * @source_id: the UTF-8 text
- * @data: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Sets the data of a tile in a custom geometry source.
- *
- * `data` is a GeoJSON feature collection, feature, or geometry. The source
- * ignores data for a tile that it hasn't asked for, or has since cancelled.
- *
- * See `mln_map_set_custom_geometry_source_tile_data` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a custom geometry source.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_custom_geometry_source_tile_data_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiCanonicalTileId* tile_id, const char* data,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_custom_geometry_source_tile_data_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_custom_geometry_source_tile_data_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_custom_geometry_source_tile_data_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_custom_geometry_source_tile_error_async:
- * @source_id: the UTF-8 text
- * @message: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reports that a tile of a custom geometry source failed to load.
- *
- * See `mln_map_set_custom_geometry_source_tile_error` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a custom geometry source.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_custom_geometry_source_tile_error_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiCanonicalTileId* tile_id, const char* message,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_custom_geometry_source_tile_error_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_custom_geometry_source_tile_error_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_custom_geometry_source_tile_error_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_custom_vector_source_tile_data_async:
- * @source_id: the UTF-8 text
- * @data: the bytes
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Sets the data of a tile in a custom vector source.
- *
- * `data` is the tile, encoded as `encoding`. The source ignores data for a tile
- * that it hasn't asked for, or has since cancelled.
- *
- * See `mln_map_set_custom_vector_source_tile_data` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a custom vector source.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_custom_vector_source_tile_data_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiCanonicalTileId* tile_id,
-  MaplibreNativeFfiStyleVectorTileEncoding encoding, GBytes* data,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_custom_vector_source_tile_data_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_custom_vector_source_tile_data_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_custom_vector_source_tile_data_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_custom_vector_source_tile_error_async:
- * @source_id: the UTF-8 text
- * @message: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reports that a tile of a custom vector source failed to load.
- *
- * See `mln_map_set_custom_vector_source_tile_error` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a custom vector source.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_custom_vector_source_tile_error_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiCanonicalTileId* tile_id, const char* message,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_custom_vector_source_tile_error_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_custom_vector_source_tile_error_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_custom_vector_source_tile_error_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -3847,6 +3544,183 @@ gboolean maplibre_native_ffi_map_projection_set_camera(
 );
 
 /**
+ * MaplibreNativeFfiRegistry:
+ *
+ * An immutable registry of layer types, source types, expression functions, and
+ * projections.
+ *
+ * See `mln_registry` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+#define MAPLIBRE_NATIVE_FFI_TYPE_REGISTRY \
+  (maplibre_native_ffi_registry_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiRegistry, maplibre_native_ffi_registry, MAPLIBRE_NATIVE_FFI,
+  REGISTRY, GObject
+)
+
+/**
+ * maplibre_native_ffi_registry_get_id:
+ *
+ * The handle's ID, which runtime events name as their source.
+ *
+ * Returns: the ID
+ */
+guint64 maplibre_native_ffi_registry_get_id(MaplibreNativeFfiRegistry* self);
+
+/**
+ * maplibre_native_ffi_registry_release:
+ *
+ * Releases a registry handle.
+ *
+ * Runtimes created with the registry keep their own reference to it and keep
+ * running after this call.
+ *
+ * The object calls this when it is disposed, unless it was released. Later
+ * calls fail as on any released handle.
+ *
+ * See `mln_registry_release` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+void maplibre_native_ffi_registry_release(MaplibreNativeFfiRegistry* self);
+
+/**
+ * MaplibreNativeFfiRegistryBuilder:
+ *
+ * A builder that collects style and rendering registrations for a registry.
+ *
+ * See `mln_registry_builder` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+#define MAPLIBRE_NATIVE_FFI_TYPE_REGISTRY_BUILDER \
+  (maplibre_native_ffi_registry_builder_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiRegistryBuilder, maplibre_native_ffi_registry_builder,
+  MAPLIBRE_NATIVE_FFI, REGISTRY_BUILDER, GObject
+)
+
+/**
+ * maplibre_native_ffi_registry_builder_get_id:
+ *
+ * The handle's ID, which runtime events name as their source.
+ *
+ * Returns: the ID
+ */
+guint64 maplibre_native_ffi_registry_builder_get_id(
+  MaplibreNativeFfiRegistryBuilder* self
+);
+
+/**
+ * maplibre_native_ffi_registry_builder_build:
+ *
+ * Builds an immutable registry from `builder`.
+ *
+ * On `0`, the builder's registrations move into the new registry. The `builder`
+ * handle remains valid until `maplibre_native_ffi_registry_builder_release()`,
+ * and further mutations or build calls on it fail with
+ * `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE`.
+ *
+ * See `mln_registry_builder_build` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` if the builder has already been
+ *   built.
+ *
+ * Returns: (transfer full): the object
+ */
+MaplibreNativeFfiRegistry* maplibre_native_ffi_registry_builder_build(
+  MaplibreNativeFfiRegistryBuilder* self, GError** error
+);
+
+/**
+ * maplibre_native_ffi_registry_builder_create: (constructor)
+ *
+ * Creates an empty registry builder.
+ *
+ * Call `maplibre_native_ffi_registry_builder_register_builtins()` to add the
+ * MapLibre Style Spec built-ins, register any additional layer or source types,
+ * and then call `maplibre_native_ffi_registry_builder_build()`.
+ *
+ * See `mln_registry_builder_create` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ *
+ * Returns: (transfer full): the object
+ */
+MaplibreNativeFfiRegistryBuilder* maplibre_native_ffi_registry_builder_create(
+  GError** error
+);
+
+/**
+ * maplibre_native_ffi_registry_builder_register_builtins:
+ *
+ * Registers the MapLibre Style Spec built-in layer types, source types,
+ * expression functions, and projections, plus bundled layer plugins
+ * (`org.maplibre.location-puck`).
+ *
+ * See `mln_registry_builder_register_builtins` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` if the builder has already been
+ *   built.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` if built-ins were already
+ *   registered or collide with a type already added to the builder.
+ *
+ * Returns: %TRUE on success, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_registry_builder_register_builtins(
+  MaplibreNativeFfiRegistryBuilder* self, GError** error
+);
+
+/**
+ * maplibre_native_ffi_registry_builder_register_source_type:
+ *
+ * Registers an asynchronous plugin source type on `builder`.
+ *
+ * Validation and duplicate-name checks run before any process-lifetime state is
+ * allocated.
+ *
+ * See `mln_registry_builder_register_source_type` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` if `options` or `handler` is
+ *   invalid.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` if `builder` has already been
+ *   built.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` if a source type with the same
+ *   name is already registered on `builder`.
+ *
+ * Returns: %TRUE on success, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_registry_builder_register_source_type(
+  MaplibreNativeFfiRegistryBuilder* self,
+  MaplibreNativeFfiPluginSourceTypeOptions* options,
+  const MaplibreNativeFfiPluginSourceHandler* handler, GError** error
+);
+
+/**
+ * maplibre_native_ffi_registry_builder_release:
+ *
+ * Releases a registry builder.
+ *
+ * Call this even after `maplibre_native_ffi_registry_builder_build()` succeeds.
+ *
+ * The object calls this when it is disposed, unless it was released. Later
+ * calls fail as on any released handle.
+ *
+ * See `mln_registry_builder_release` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+void maplibre_native_ffi_registry_builder_release(
+  MaplibreNativeFfiRegistryBuilder* self
+);
+
+/**
  * MaplibreNativeFfiRenderSession:
  *
  * A render session draws a map into a surface or a texture.
@@ -4669,13 +4543,11 @@ gboolean maplibre_native_ffi_render_session_service_driver_work(
  * On iPhone, a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in
  * the app's `Info.plist`.
  *
- * On Android, the library follows the display through the calling thread's
- * `AChoreographer`. Call it on a thread with an `ALooper`, such as the app's
- * main thread, and keep that thread running its looper while the session is
- * paced. `AChoreographer` can stop while the phone's display is off, even while
- * a Surface on another display, such as an Android Auto projection, still shows
- * the map. The library then keeps demanding frames from a timer on the looper,
- * within the frame rate limit, until vsyncs arrive again.
+ * On Android, the library uses `AChoreographer` on a thread of its own, from
+ * any thread. `AChoreographer` can stop while the phone's display is off, even
+ * while a Surface on another display, such as an Android Auto projection, still
+ * shows the map. The library then keeps demanding frames from a timer on that
+ * thread, within the frame rate limit, until vsyncs arrive again.
  *
  * On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
  *
@@ -4695,12 +4567,12 @@ gboolean maplibre_native_ffi_render_session_service_driver_work(
  *   `MaplibreNativeFfiRenderSessionSnapshot.failure_status` reports, when the
  *   session has failed.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when you attached the session
- *   with a redraw wake, or detached, abandoned, released, or disposed it, on
- *   Android when the calling thread has no `ALooper`, and when `options` sets
- *   `view` off the main thread or, on iOS and tvOS, to a view in no window.
+ *   with a redraw wake, or detached, abandoned, released, or disposed it, and
+ *   when `options` sets `view` off the main thread or, on iOS and tvOS, to a
+ *   view in no window.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` on iOS, macOS, and tvOS when the
- *   system has no display to follow, and on OpenHarmony when the system can't
- *   report the display's refreshes to the process.
+ *   system has no display to follow, and on Android and OpenHarmony when the
+ *   system can't report the display's refreshes to the process.
  *
  * Returns: %TRUE on success, or %FALSE with `error` set
  */
@@ -5604,15 +5476,12 @@ maplibre_native_ffi_runtime_set_event_handler_finish(
  * Adds headers to the runtime's HTTP requests.
  *
  * The transform replaces the one set before. A redirect to another origin drops
- * its headers. In a browser, serve the requests with
- * `maplibre_native_ffi_runtime_set_resource_provider_async()` instead.
+ * its headers. In a browser, a request with added headers fails if the server
+ * redirects it, and a cross-origin one needs the server's CORS preflight to
+ * allow the headers.
  *
  * See `mln_runtime_set_http_header_transform` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the library runs in a browser.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -5965,6 +5834,70 @@ maplibre_native_ffi_style_expression_get_info(
  */
 void maplibre_native_ffi_style_expression_release(
   MaplibreNativeFfiStyleExpression* self
+);
+
+/**
+ * MaplibreNativeFfiTileRequest:
+ *
+ * A tile fetch request that a plugin source answers.
+ *
+ * See `mln_tile_request` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+#define MAPLIBRE_NATIVE_FFI_TYPE_TILE_REQUEST \
+  (maplibre_native_ffi_tile_request_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiTileRequest, maplibre_native_ffi_tile_request,
+  MAPLIBRE_NATIVE_FFI, TILE_REQUEST, GObject
+)
+
+/**
+ * maplibre_native_ffi_tile_request_get_id:
+ *
+ * The handle's ID, which runtime events name as their source.
+ *
+ * Returns: the ID
+ */
+guint64 maplibre_native_ffi_tile_request_get_id(
+  MaplibreNativeFfiTileRequest* self
+);
+
+/**
+ * maplibre_native_ffi_tile_request_deliver:
+ *
+ * Answers a plugin source tile request from any thread.
+ *
+ * See `mln_tile_request_deliver` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `response` is null or
+ *   malformed, when its payload kind does not match the source's `kind` (for
+ *   example, GeoJSON/MVT/MLT for a raster source or encoded image bytes for a
+ *   geometry source), when GeoJSON fails to parse, or when encoded image bytes
+ *   are empty.
+ *
+ * Returns: %TRUE on success, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_tile_request_deliver(
+  MaplibreNativeFfiTileRequest* self,
+  const MaplibreNativeFfiPluginTileResponse* response, GError** error
+);
+
+/**
+ * maplibre_native_ffi_tile_request_release:
+ *
+ * Releases a tile request without answering it, failing the tile load.
+ *
+ * The object calls this when it is disposed, unless it was released. Later
+ * calls fail as on any released handle.
+ *
+ * See `mln_tile_request_release` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+void maplibre_native_ffi_tile_request_release(
+  MaplibreNativeFfiTileRequest* self
 );
 
 /**

@@ -77,21 +77,25 @@ private func destroy(
 }
 
 /// Attaches an offscreen session to a map showing `style` and runs `body`
-/// once the attach completes, tearing the session down afterwards.
+/// once the attach completes, tearing the session down afterwards. The map's
+/// runtime uses `registry`, or the default one.
 private func withOffscreenSession<Result>(
   style: String = emptyStyle,
+  registry: RegistryHandle? = nil,
   _ body: (AttachedSession) async throws -> Result
 ) async throws -> Result {
-  try await attachOffscreenSession(style: style).use(body)
+  try await attachOffscreenSession(style: style, registry: registry).use(body)
 }
 
 /// Attaches an offscreen session to a map showing `style` and returns it once
 /// the attach completes. The session renders on a device of its own and drives
-/// itself on a core worker.
+/// itself on a core worker. The map's runtime uses `registry`, or the default
+/// one.
 private func attachOffscreenSession(
-  style: String = emptyStyle
+  style: String = emptyStyle,
+  registry: RegistryHandle? = nil
 ) async throws -> AttachedSession {
-  let fixture = try await MapFixture.make()
+  let fixture = try await MapFixture.make(registry: registry)
   let session: RenderSessionHandle
   do {
     try await fixture.map.setStyleJson(style)
@@ -215,46 +219,41 @@ private func attachBorrowedTexture(
   }
 }
 
-/// A custom source's callback answers through the map that it borrows, which
-/// it can't release.
-@Test func aCustomSourceAnswersThroughTheMapItBorrows() async throws {
-  try await withOffscreenSession { rendered in
-    let map = rendered.fixture.map
-    let calls = LockedBox<[(
-      id: UInt64,
-      sourceId: String,
-      refusal: Status?
-    )]>([])
-    try await map.addCustomGeometrySource(
-      "custom",
-      options: CustomGeometrySourceOptions(
-        fetchTile: { borrowed, sourceId, tile in
-          try? borrowed.discarding.setCustomGeometrySourceTileData(
-            sourceId,
-            tileId: tile,
-            data: #"{"type": "FeatureCollection", "features": []}"#
-          )
-          var refusal: Status?
-          do { try borrowed.dispose() } catch {
-            refusal = (error as? MaplibreError)?.status
-          }
-          calls.update { $0.append((borrowed.id, sourceId, refusal)) }
-        }
-      )
-    )
-    try await map.addStyleLayerJson(
-      #"{"id": "dots", "type": "circle", "source": "custom"}"#
-    )
+/// A plugin source type registered on the runtime's registry receives the
+/// map's tile requests and answers them by delivering a response.
+@Test func aPluginSourceAnswersTheTileRequestsItReceives() async throws {
+  let fetches = LockedBox<[(sourceId: String, delivered: Bool)]>([])
+  let builder = try RegistryBuilderHandle.create()
+  defer { builder.release() }
+  try builder.registerBuiltins()
+  try builder.registerSourceType(
+    options: PluginSourceTypeOptions(
+      name: "test-geometry",
+      kindOptions: .geometry(PluginGeometrySourceOptions())
+    ),
+    handler: PluginSourceHandler(fetchTile: { info, request in
+      let delivered = (try? request.deliver(response: .geojson(PluginTileJson(
+        json: #"{"type": "FeatureCollection", "features": []}"#
+      )))) != nil
+      fetches.update { $0.append((info.sourceId, delivered)) }
+    })
+  )
+  let registry = try builder.build()
+  defer { registry.release() }
+  let style = #"""
+  {"version": 8,
+   "sources": {"plugin": {"type": "test-geometry"}},
+   "layers": [{"id": "dots", "type": "circle", "source": "plugin"}]}
+  """#
+  try await withOffscreenSession(style: style, registry: registry) { rendered in
     // The map asks for its tiles as it renders.
-    for _ in 0 ..< 32 where calls.value.isEmpty {
+    for _ in 0 ..< 32 where fetches.value.isEmpty {
       try await rendered.session.awaitRenderedFrame()
     }
-    await awaitCondition("a tile fetch") { !calls.value.isEmpty }
-    let first = try #require(calls.value.first)
-    #expect(first.id == map.id)
-    #expect(first.sourceId == "custom")
-    #expect(first.refusal == .invalidState)
-    #expect(!map.isClosed)
+    await awaitCondition("a tile fetch") { !fetches.value.isEmpty }
+    let first = try #require(fetches.value.first)
+    #expect(first.sourceId == "plugin")
+    #expect(first.delivered)
   }
 }
 

@@ -563,6 +563,15 @@ typedef enum mln_gesture_drag_action : uint32_t {
   MLN_GESTURE_DRAG_ROTATE = 2,
   /** Draws a box that the map zooms to when the pointer lifts. */
   MLN_GESTURE_DRAG_BOX_ZOOM = 3,
+  /**
+   * Holds the drag when the pointer crosses its slop and reports
+   * MLN_GESTURE_EVENT_DRAG_PENDING until the host sends
+   * MLN_GESTURE_INPUT_DRAG_DECISION (which may also arrive before the pointer
+   * crosses its slop). MLN_GESTURE_POINTER_ALLOW_TAP_DRAG still takes
+   * precedence over `drag_action`. Assign each deferred press a fresh pointer
+   * `id` while an earlier press's decision may still arrive.
+   */
+  MLN_GESTURE_DRAG_DEFER = 4,
 } mln_gesture_drag_action;
 
 /** Per-pointer gesture capabilities on MLN_GESTURE_INPUT_POINTER_DOWN. */
@@ -584,9 +593,10 @@ typedef uint32_t mln_gesture_pointer_flags;
 
 /**
  * What held keys select for MLN_GESTURE_DRAG_PAN drags and double taps
- * (MLN_GESTURE_INPUT_MODES). A drag reads the modes when it crosses slop and
- * keeps them until it ends, and a double tap when it lifts; rotating wins over
- * a box zoom.
+ * (MLN_GESTURE_INPUT_MODES). A drag reads the modes when it crosses slop (or
+ * when MLN_GESTURE_INPUT_DRAG_DECISION resolves a pending drag to
+ * MLN_GESTURE_DRAG_PAN) and keeps them until it ends, and a double tap when it
+ * lifts; rotating wins over a box zoom.
  */
 typedef enum MLN_BINDING("kind=bitmask") mln_gesture_mode : uint32_t {
   /** Sideways turns the map and up and down tilts it. */
@@ -619,6 +629,12 @@ typedef enum mln_gesture_input_type : uint32_t {
    * camera's animations stop. During a pointer gesture it does nothing.
    */
   MLN_GESTURE_INPUT_DELTA_CANCEL = 8,
+  /**
+   * Resolves a pointer's MLN_GESTURE_DRAG_DEFER with a concrete drag action,
+   * before slop is crossed or in response to MLN_GESTURE_EVENT_DRAG_PENDING.
+   * Ignored when the pointer is no longer waiting on a decision.
+   */
+  MLN_GESTURE_INPUT_DRAG_DECISION = 9,
 } mln_gesture_input_type;
 
 /**
@@ -709,6 +725,20 @@ typedef struct mln_gesture_delta_end {
   mln_gesture_fling fling;
 } mln_gesture_delta_end;
 
+/**
+ * The host's decision for a pointer pressed with MLN_GESTURE_DRAG_DEFER.
+ *
+ * `drag_action` must not be MLN_GESTURE_DRAG_DEFER. Decisions match by pointer
+ * `id`, so do not reuse an `id` across deferred presses while an earlier
+ * decision may still arrive. When it resolves a pending drag to pan or rotate,
+ * the map catches up from where the pointer went down and keeps the pointer's
+ * recent velocity for momentum.
+ */
+typedef struct mln_gesture_drag_decision {
+  uint32_t id;
+  mln_gesture_drag_action drag_action;
+} mln_gesture_drag_decision;
+
 /** The input of an mln_gesture_input. */
 typedef union mln_gesture_input_data {
   mln_gesture_pointer_down pointer_down
@@ -723,6 +753,8 @@ typedef union mln_gesture_input_data {
   mln_gesture_delta delta MLN_BINDING("variant=MLN_GESTURE_INPUT_DELTA");
   mln_gesture_delta_end delta_end
     MLN_BINDING("variant=MLN_GESTURE_INPUT_DELTA_END");
+  mln_gesture_drag_decision drag_decision
+    MLN_BINDING("variant=MLN_GESTURE_INPUT_DRAG_DECISION");
 } mln_gesture_input_data;
 
 /**
@@ -768,6 +800,11 @@ typedef enum mln_gesture_event_type : uint32_t {
    * when that interval is zero, or when a later press cannot pair with it).
    */
   MLN_GESTURE_EVENT_SINGLE_TAP = 6,
+  /**
+   * A pointer pressed with MLN_GESTURE_DRAG_DEFER crossed its slop and waits
+   * for MLN_GESTURE_INPUT_DRAG_DECISION, even when panning is disabled.
+   */
+  MLN_GESTURE_EVENT_DRAG_PENDING = 7,
 } mln_gesture_event_type;
 
 /** A tap, at `position`, by the pointer `id`. */
@@ -793,6 +830,18 @@ typedef struct mln_gesture_notch_event {
   double value;
 } mln_gesture_notch_event;
 
+/**
+ * A deferred drag that crossed its slop, waiting for
+ * MLN_GESTURE_INPUT_DRAG_DECISION.
+ */
+typedef struct mln_gesture_drag_pending {
+  uint32_t id;
+  /** Where the pointer went down. */
+  mln_screen_point origin;
+  /** Where the pointer was when it crossed its slop. */
+  mln_screen_point position;
+} mln_gesture_drag_pending;
+
 /** The event of an mln_gesture_event. */
 typedef union mln_gesture_event_data {
   mln_gesture_tap tap MLN_BINDING("variant=MLN_GESTURE_EVENT_TAP");
@@ -805,6 +854,8 @@ typedef union mln_gesture_event_data {
     MLN_BINDING("variant=MLN_GESTURE_EVENT_LONG_PRESS");
   mln_gesture_tap single_tap
     MLN_BINDING("variant=MLN_GESTURE_EVENT_SINGLE_TAP");
+  mln_gesture_drag_pending drag_pending
+    MLN_BINDING("variant=MLN_GESTURE_EVENT_DRAG_PENDING");
 } mln_gesture_event_data;
 
 /**

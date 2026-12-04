@@ -84,7 +84,12 @@ file(
   "${MLN_FFI_ROOT}/include/*.h"
   "${MLN_FFI_ROOT}/third_party/mln-rs/crates/*.rs"
   "${MLN_FFI_ROOT}/third_party/mln-rs/crates/*.js"
-  "${MLN_FFI_ROOT}/third_party/mln-rs/crates/*/Cargo.toml")
+  "${MLN_FFI_ROOT}/third_party/mln-rs/crates/*/Cargo.toml"
+  "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*.rs"
+  "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*.js"
+  "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*/Cargo.toml"
+  "${MLN_FFI_ROOT}/third_party/mln-rs/patches/*.rs"
+  "${MLN_FFI_ROOT}/third_party/mln-rs/patches/*/Cargo.toml")
 list(
   APPEND MLN_FFI_WEB_SOURCES "${MLN_FFI_WEB_CRATE}/Cargo.toml"
   "${MLN_FFI_WEB_CRATE}/Cargo.lock" "${MLN_FFI_WEB_CRATE}/build.rs"

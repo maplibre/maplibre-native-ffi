@@ -52,7 +52,9 @@ mln_status read_values(values *out BIND("direction=out"), mln_diagnostic *out_di
                     },
                 )
 
-    def test_every_binding_names_the_public_constants_but_not_the_runtime_s(self):
+    def test_every_binding_names_the_public_constants_and_spells_the_null_handle(
+        self,
+    ):
         bound = compile_api(
             parse(
                 """
@@ -68,22 +70,23 @@ mln_status read_values(values *out BIND("direction=out"), mln_diagnostic *out_di
             [constant.name for constant in bound.public_constants],
             ["MLN_DEPTH", "MLN_DIAGNOSTIC_MESSAGE_CAPACITY"],
         )
-        for binding in (
-            "dart",
-            "dotnet",
-            "go",
-            "gobject",
-            "kotlin",
-            "python",
-            "swift",
-            "zig",
+        # A binding presents the null handle as an absent handle.
+        for binding, null in (
+            ("dart", "null"),
+            ("dotnet", "null"),
+            ("go", "nil"),
+            ("gobject", "NULL"),
+            ("kotlin", "null"),
+            ("python", "None"),
+            ("swift", "nil"),
+            ("zig", "null"),
         ):
             with self.subTest(binding=binding):
                 emitter = importlib.import_module(f"tools.bindgen.emitters.{binding}")
                 symbol = emitter.symbols(bound)
                 self.assertIsNotNone(symbol("MLN_DEPTH"))
                 self.assertIsNone(symbol("MLN_C_VERSION"))
-                self.assertIsNone(symbol("MLN_HANDLE_NULL"))
+                self.assertEqual(symbol("MLN_HANDLE_NULL"), null)
 
     def test_every_binding_spells_a_bitmask_set_as_its_flags(self):
         bound = compile_api(parse(groups=("defaults",)))
@@ -341,6 +344,32 @@ mln_status write_options(const options *value, mln_diagnostic *out_diagnostic);
                 require_complete=True,
             )
 
+    def test_a_handle_member_is_absent_at_the_null_handle_unless_required(self):
+        source = """
+typedef unsigned long long mln_registry BIND("kind=handle;release=mln_registry_release");
+void mln_registry_release(mln_registry registry);
+typedef enum BIND("kind=bitmask") field : unsigned { PICKED = 1 } field;
+typedef unsigned fields;
+typedef struct options {
+  unsigned size;
+  fields fields;
+  mln_registry fallback;
+  mln_registry picked BIND("mask=fields;bit=PICKED");
+  mln_registry needed BIND("required=true");
+} options;
+mln_status write_options(const options *value, mln_diagnostic *out_diagnostic);
+"""
+        operations = bind(parse(source), require_complete=True).operations
+        value = (
+            next(plan for plan in operations if plan.name == "write_options")
+            .inputs[0]
+            .value.element
+        )
+        nullable = {
+            field.name: field.value.nullable for field in value.fields if field.public
+        }
+        self.assertEqual(nullable, {"fallback": True, "picked": False, "needed": False})
+
     def test_a_required_member_is_an_unmasked_struct_value(self):
         source = """
 typedef enum BIND("kind=bitmask") field : unsigned { ZOOM = 1 } field;
@@ -366,6 +395,22 @@ mln_status write_options(const options *value, mln_diagnostic *out_diagnostic);
         required = {field.name: field.required for field in value.fields}
         self.assertTrue(required["width"])
         self.assertFalse(required["zoom"])
+        # The variant that a host picks sets the tag, which C may mark
+        # required for its own callers.
+        tagged = (
+            bind(
+                parse(
+                    source.replace("choice tag;", 'choice tag BIND("required=true");')
+                ),
+                require_complete=True,
+            )
+            .operations[0]
+            .inputs[0]
+            .value.element
+        )
+        self.assertFalse(
+            next(field for field in tagged.fields if field.name == "tag").required
+        )
         self.assertTrue(
             bind(
                 parse(
@@ -391,7 +436,6 @@ mln_status write_options(const options *value, mln_diagnostic *out_diagnostic);
                 "unsigned long item_count;",
                 'unsigned long item_count BIND("required=true");',
             ),
-            ("choice tag;", 'choice tag BIND("required=true");'),
             ("fields fields;", 'fields fields BIND("required=true");'),
             (
                 'double text BIND("variant=TEXT")',

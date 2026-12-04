@@ -6,6 +6,7 @@ const maplibre = @import("maplibre_native_ffi");
 
 comptime {
     _ = &network;
+    _ = &networkPluginSource;
 }
 
 fn withApiKey(url: []const u8, buffer: []u8) ![]const u8 {
@@ -51,23 +52,42 @@ fn serveTile(
 }
 // #endregion provider
 
-// #region custom-source
+// #region plugin-source
 fn fetchTile(
     _: ?*anyopaque,
-    map: *const maplibre.Map,
-    source_id: []const u8,
-    tile: maplibre.CanonicalTileId,
+    info: maplibre.PluginTileFetchInfo,
+    request: maplibre.TileRequest,
 ) anyerror!void {
-    try map.discarding().setCustomGeometrySourceTileData(
-        source_id,
-        tile,
-        geojsonForTile(tile),
+    var owned = request;
+    // This call ends the request, whatever it returns.
+    try owned.deliver(.{ .geojson = .{
+        .json = geojsonForTile(info.tile_id),
+    } }, null);
+}
+// #endregion plugin-source
+
+fn networkPluginSource() !maplibre.Runtime {
+    // #region plugin-source
+    var builder = try maplibre.RegistryBuilder.create(null);
+    defer builder.release();
+    try builder.registerBuiltins(null);
+    try builder.registerSourceType(
+        .{
+            .name = "app-data",
+            .kind_options = .{ .geometry = .{} },
+        },
+        .{ .fetch_tile = fetchTile },
         null,
     );
-}
-// #endregion custom-source
 
-fn network(allocator: std.mem.Allocator, runtime: maplibre.Runtime, map: *const maplibre.Map) !void {
+    var registry = try builder.build(null);
+    // The runtime keeps its own reference to the registry.
+    defer registry.release();
+    return maplibre.Runtime.create(.{ .registry = registry }, null);
+    // #endregion plugin-source
+}
+
+fn network(allocator: std.mem.Allocator, runtime: maplibre.Runtime) !void {
     // #region headers
     try runtime.discarding().setHttpHeaderTransform(allocator, .{
         .rules = &.{.{
@@ -112,14 +132,6 @@ fn network(allocator: std.mem.Allocator, runtime: maplibre.Runtime, map: *const 
         }},
     }, null);
     // #endregion provider
-
-    // #region custom-source
-    try map.discarding().addCustomGeometrySource(
-        "app-data",
-        .{ .fetch_tile = fetchTile },
-        null,
-    );
-    // #endregion custom-source
 
     // #region status
     try maplibre.setNetworkStatus(.offline, null);

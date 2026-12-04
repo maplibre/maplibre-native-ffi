@@ -822,8 +822,11 @@ def disposer(handle) -> str:
 
 
 def holder(entry: Lowered) -> str:
-    """Where a call's accepted registrations live: its receiver, or the realm."""
-    return "rootsOf(this)" if entry.owner else ""
+    """Where a call's accepted registrations live: its receiver, or the realm
+    for a global call and for registrations that outlive their receiver."""
+    if entry.owner and not entry.plan.registrations_outlive_receiver:
+        return "rootsOf(this)"
+    return ""
 
 
 def method_body(bound, values, entry: Lowered, discard=False) -> list[str]:

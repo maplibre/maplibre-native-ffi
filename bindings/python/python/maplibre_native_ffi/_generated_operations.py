@@ -21,9 +21,6 @@ from ._generated_values import (
     CameraQueryResult,
     CameraUpdate,
     CanonicalTileId,
-    CustomGeometrySourceOptions,
-    CustomLayerHost,
-    CustomVectorSourceOptions,
     D3d12DeviceDescriptor,
     D3d12TextureFrame,
     DmaBufFrame,
@@ -58,7 +55,6 @@ from ._generated_values import (
     MapViewportOptions,
     MetalDeviceDescriptor,
     MetalTextureFrame,
-    NativeCustomLayerHost,
     NetworkStatus,
     OfflineRegionDefinition,
     OfflineRegionDownloadState,
@@ -69,6 +65,9 @@ from ._generated_values import (
     OpenGlContextDescriptor,
     OpenGlContextProviderFlag,
     OpenGlTextureFrame,
+    PluginSourceHandler,
+    PluginSourceTypeOptions,
+    PluginTileResponse,
     PremultipliedRgba8Image,
     ProjectedMeters,
     ProjectionModeOptions,
@@ -101,7 +100,6 @@ from ._generated_values import (
     StyleLayerInfo,
     StyleSourceInfo,
     StyleTransitionOptions,
-    StyleVectorTileEncoding,
     TextureReadbackResult,
     VulkanDeviceDescriptor,
     VulkanTextureFrame,
@@ -116,6 +114,8 @@ if TYPE_CHECKING:
         GpuDeviceHandle,
         MapHandle,
         MapProjectionHandle,
+        RegistryBuilderHandle,
+        RegistryHandle,
         RenderSessionHandle,
         RuntimeHandle,
         StyleExpressionHandle,
@@ -725,73 +725,6 @@ class _MapHandleOperations(GeneratedOperations):
             None,
         )
 
-    def add_custom_geometry_source(
-        self, source_id: str, options: CustomGeometrySourceOptions
-    ) -> Future[CommandCompletion]:
-        """Adds a source whose GeoJSON tiles come from callbacks.
-
-        See `mln_map_add_custom_geometry_source` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-
-        Errors:
-
-        - `Status.ALREADY_EXISTS` when the style already has a source named
-          `source_id`.
-        - `Status.INVALID_STATE` while the style isn't loaded, as
-          `MapHandle.set_style_url()` describes.
-        """
-        return self._native.add_custom_geometry_source(source_id, options)
-
-    def add_custom_layer(
-        self,
-        layer_id: str,
-        before_layer_id: str | None,
-        host: CustomLayerHost | NativeCustomLayerHost,
-    ) -> Future[CommandCompletion]:
-        """Adds a layer that draws with your own GPU commands, through `host`.
-
-        The layer goes below the layer named `before_layer_id`, or above
-        every layer when `before_layer_id` is empty. Its type is `custom`,
-        and it takes the `visibility`, `minzoom`, and `maxzoom` properties,
-        but no paint properties. `MapHandle.remove_style_layer()` removes it.
-
-        Runs on the thread that runs the session's graphics work: a library
-        thread, or yours with `RenderDriverKind.CALLER_GRAPHICS_THREAD`. It
-        can't call the library.
-
-        It can't call the library.
-
-        See `mln_map_add_custom_layer` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-
-        Errors:
-
-        - `Status.NOT_FOUND` when the style has no layer named
-          `before_layer_id`.
-        - `Status.ALREADY_EXISTS` when the style already has a layer named
-          `layer_id`.
-        - `Status.INVALID_STATE` while the style isn't loaded, as
-          `MapHandle.set_style_url()` describes.
-        """
-        return self._native.add_custom_layer(layer_id, before_layer_id, host)
-
-    def add_custom_vector_source(
-        self, source_id: str, options: CustomVectorSourceOptions
-    ) -> Future[CommandCompletion]:
-        """Adds a source whose vector tiles come from callbacks.
-
-        See `mln_map_add_custom_vector_source` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-
-        Errors:
-
-        - `Status.ALREADY_EXISTS` when the style already has a source named
-          `source_id`.
-        - `Status.INVALID_STATE` while the style isn't loaded, as
-          `MapHandle.set_style_url()` describes.
-        """
-        return self._native.add_custom_vector_source(source_id, options)
-
     def add_geo_json_source(
         self,
         source_id: str,
@@ -1048,6 +981,21 @@ class _MapHandleOperations(GeneratedOperations):
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
         """
         return self._native.cancel_camera_transitions_with_id(transition_id)
+
+    def clear_source_tiles(self, source_id: str) -> Future[CommandCompletion]:
+        """Clears all live and cached tiles of a plugin source so they load
+        anew.
+
+        See `mln_map_clear_source_tiles` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+
+        Errors:
+
+        - `Status.NOT_FOUND` when the style has no source named `source_id`.
+        - `Status.INVALID_ARGUMENT` when the source named `source_id` is not
+          a plugin source.
+        """
+        return self._native.clear_source_tiles(source_id)
 
     def dump_debug_logs(self) -> Future[CommandCompletion]:
         """Logs debugging information about the map's style and sources.
@@ -1326,73 +1274,57 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.get_style_url()
 
-    def invalidate_custom_geometry_source_region(
+    def invalidate_expression_functions(
+        self, function_names: Sequence[str]
+    ) -> Future[CommandCompletion]:
+        """Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`)
+        expression functions on `map` so affected style properties, color
+        ramps, and tiled layouts re-evaluate on the next frame.
+
+        Pass `function_count == 0` (`function_names` may be NULL) to
+        invalidate all host-dependent expression functions on `map`.
+        Otherwise, only properties, color ramps, and tiled sources
+        referencing at least one named function are invalidated.
+
+        See `mln_map_invalidate_expression_functions` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+        """
+        return self._native.invalidate_expression_functions(function_names)
+
+    def invalidate_source_region(
         self, source_id: str, bounds: LatLngBounds
     ) -> Future[CommandCompletion]:
-        """Makes a custom geometry source ask again for the tiles in `bounds`
+        """Makes a plugin source ask again for the tiles intersecting `bounds`
         that the map still needs.
 
-        See `mln_map_invalidate_custom_geometry_source_region` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+        See `mln_map_invalidate_source_region` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 
         Errors:
 
         - `Status.NOT_FOUND` when the style has no source named `source_id`.
-        - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
-          custom geometry source.
+        - `Status.INVALID_ARGUMENT` when `bounds` is invalid or the source
+          named `source_id` is not a plugin source.
         """
-        return self._native.invalidate_custom_geometry_source_region(source_id, bounds)
+        return self._native.invalidate_source_region(source_id, bounds)
 
-    def invalidate_custom_geometry_source_tile(
+    def invalidate_source_tile(
         self, source_id: str, tile_id: CanonicalTileId
     ) -> Future[CommandCompletion]:
-        """Makes a custom geometry source ask for a tile again when the map
-        needs it.
+        """Makes a plugin source ask for a tile again when the map needs it.
 
-        See `mln_map_invalidate_custom_geometry_source_tile` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+        `tile_id` uses the source's configured `scheme`.
 
-        Errors:
-
-        - `Status.NOT_FOUND` when the style has no source named `source_id`.
-        - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
-          custom geometry source.
-        """
-        return self._native.invalidate_custom_geometry_source_tile(source_id, tile_id)
-
-    def invalidate_custom_vector_source_region(
-        self, source_id: str, bounds: LatLngBounds
-    ) -> Future[CommandCompletion]:
-        """Makes a custom vector source ask again for the tiles in `bounds` that
-        the map still needs.
-
-        See `mln_map_invalidate_custom_vector_source_region` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+        See `mln_map_invalidate_source_tile` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 
         Errors:
 
         - `Status.NOT_FOUND` when the style has no source named `source_id`.
-        - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
-          custom vector source.
+        - `Status.INVALID_ARGUMENT` when `tile_id` is out of range or the
+          source named `source_id` is not a plugin source.
         """
-        return self._native.invalidate_custom_vector_source_region(source_id, bounds)
-
-    def invalidate_custom_vector_source_tile(
-        self, source_id: str, tile_id: CanonicalTileId
-    ) -> Future[CommandCompletion]:
-        """Makes a custom vector source ask for a tile again when the map needs
-        it.
-
-        See `mln_map_invalidate_custom_vector_source_tile` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-
-        Errors:
-
-        - `Status.NOT_FOUND` when the style has no source named `source_id`.
-        - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
-          custom vector source.
-        """
-        return self._native.invalidate_custom_vector_source_tile(source_id, tile_id)
+        return self._native.invalidate_source_tile(source_id, tile_id)
 
     def lat_lng_bounds_for_camera(self, camera: CameraOptions) -> Future[LatLngBounds]:
         """Computes the area that the map would show with `camera`.
@@ -1455,14 +1387,12 @@ class _MapHandleOperations(GeneratedOperations):
         view of it.
 
         `view` is the view to convert for, such as a frame result's, or null
-        for the map's current view. Over terrain, coordinates convert on the
+        for the map's current view. A view doesn't record a registered
+        projection, so a non-null `view` converts on `view->projection`
+        (Mercator or a globe); pass null to convert in the map's current
+        registered projection. Over terrain, coordinates convert on the
         ground that the map drew. The projection doesn't follow the map, so
         create a new one after the map's view or terrain changes.
-
-        When the map's style projection is a registered one, such as
-        `identity`, coordinates convert in it for any `view`, even one from
-        before the style projection changed: a view doesn't record a
-        registered projection.
 
         See `mln_map_projection_create` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -1616,89 +1546,6 @@ class _MapHandleOperations(GeneratedOperations):
           can show at its size.
         """
         return self._native.set_bounds(options)
-
-    def set_custom_geometry_source_tile_data(
-        self, source_id: str, tile_id: CanonicalTileId, data: Any
-    ) -> Future[CommandCompletion]:
-        """Sets the data of a tile in a custom geometry source.
-
-        `data` is a GeoJSON feature collection, feature, or geometry. The
-        source ignores data for a tile that it hasn't asked for, or has since
-        cancelled.
-
-        See `mln_map_set_custom_geometry_source_tile_data` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-
-        Errors:
-
-        - `Status.NOT_FOUND` when the style has no source named `source_id`.
-        - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
-          custom geometry source.
-        """
-        return self._native.set_custom_geometry_source_tile_data(
-            source_id, tile_id, data
-        )
-
-    def set_custom_geometry_source_tile_error(
-        self, source_id: str, tile_id: CanonicalTileId, message: str
-    ) -> Future[CommandCompletion]:
-        """Reports that a tile of a custom geometry source failed to load.
-
-        See `mln_map_set_custom_geometry_source_tile_error` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-
-        Errors:
-
-        - `Status.NOT_FOUND` when the style has no source named `source_id`.
-        - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
-          custom geometry source.
-        """
-        return self._native.set_custom_geometry_source_tile_error(
-            source_id, tile_id, message
-        )
-
-    def set_custom_vector_source_tile_data(
-        self,
-        source_id: str,
-        tile_id: CanonicalTileId,
-        encoding: StyleVectorTileEncoding,
-        data: Buffer,
-    ) -> Future[CommandCompletion]:
-        """Sets the data of a tile in a custom vector source.
-
-        `data` is the tile, encoded as `encoding`. The source ignores data
-        for a tile that it hasn't asked for, or has since cancelled.
-
-        See `mln_map_set_custom_vector_source_tile_data` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-
-        Errors:
-
-        - `Status.NOT_FOUND` when the style has no source named `source_id`.
-        - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
-          custom vector source.
-        """
-        return self._native.set_custom_vector_source_tile_data(
-            source_id, tile_id, encoding, data
-        )
-
-    def set_custom_vector_source_tile_error(
-        self, source_id: str, tile_id: CanonicalTileId, message: str
-    ) -> Future[CommandCompletion]:
-        """Reports that a tile of a custom vector source failed to load.
-
-        See `mln_map_set_custom_vector_source_tile_error` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-
-        Errors:
-
-        - `Status.NOT_FOUND` when the style has no source named `source_id`.
-        - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
-          custom vector source.
-        """
-        return self._native.set_custom_vector_source_tile_error(
-            source_id, tile_id, message
-        )
 
     def set_event_mask(self, mask: RuntimeEventFlag) -> Future[CommandCompletion]:
         """Selects the events that the map reports.
@@ -2240,6 +2087,103 @@ class _MapProjectionHandleOperations(GeneratedOperations):
         return self._native.set_camera(camera)
 
 
+class _RegistryBuilderHandleOperations(GeneratedOperations):
+    _native: _native._RegistryBuilderHandle
+
+    def build(self) -> RegistryHandle:
+        """Builds an immutable registry from `builder`.
+
+        On `Status.OK`, the builder's registrations move into the new
+        registry. The `builder` handle remains valid until
+        `RegistryBuilderHandle.release()`, and further mutations or build
+        calls on it fail with `Status.INVALID_STATE`.
+
+        See `mln_registry_builder_build` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_STATE` if the builder has already been built.
+        """
+        return _adopt_value(self._native.build(), "RegistryHandle", None)
+
+    @classmethod
+    def create(cls) -> RegistryBuilderHandle:
+        """Creates an empty registry builder.
+
+        Call `RegistryBuilderHandle.register_builtins()` to add the MapLibre
+        Style Spec built-ins, register any additional layer or source types,
+        and then call `RegistryBuilderHandle.build()`.
+
+        See `mln_registry_builder_create` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+        """
+        return _adopt_value(
+            _native._RegistryBuilderHandle.create(), "RegistryBuilderHandle", None
+        )
+
+    def register_builtins(self) -> None:
+        """Registers the MapLibre Style Spec built-in layer types, source types,
+        expression functions, and projections, plus bundled layer plugins
+        (`org.maplibre.location-puck`).
+
+        See `mln_registry_builder_register_builtins` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_STATE` if the builder has already been built.
+        - `Status.ALREADY_EXISTS` if built-ins were already registered or
+          collide with a type already added to the builder.
+        """
+        return self._native.register_builtins()
+
+    def register_source_type(
+        self, options: PluginSourceTypeOptions, handler: PluginSourceHandler
+    ) -> None:
+        """Registers an asynchronous plugin source type on `builder`.
+
+        Validation and duplicate-name checks run before any process-lifetime
+        state is allocated.
+
+        See `mln_registry_builder_register_source_type` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` if `options` or `handler` is invalid.
+        - `Status.INVALID_STATE` if `builder` has already been built.
+        - `Status.ALREADY_EXISTS` if a source type with the same name is
+          already registered on `builder`.
+        """
+        return self._native.register_source_type(options, handler)
+
+    def release(self) -> None:
+        """Releases a registry builder.
+
+        Call this even after `RegistryBuilderHandle.build()` succeeds.
+
+        See `mln_registry_builder_release` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+        """
+        return self._native.release()
+
+
+class _RegistryHandleOperations(GeneratedOperations):
+    _native: _native._RegistryHandle
+
+    def release(self) -> None:
+        """Releases a registry handle.
+
+        Runtimes created with the registry keep their own reference to it and
+        keep running after this call.
+
+        See `mln_registry_release` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+        """
+        return self._native.release()
+
+
 class _RenderSessionHandleOperations(GeneratedOperations):
     _native: _native._RenderSessionHandle
 
@@ -2713,14 +2657,12 @@ class _RenderSessionHandleOperations(GeneratedOperations):
         refresh rate. On iPhone, a rate above 60 needs
         `CADisableMinimumFrameDurationOnPhone` in the app's `Info.plist`.
 
-        On Android, the library follows the display through the calling
-        thread's `AChoreographer`. Call it on a thread with an `ALooper`,
-        such as the app's main thread, and keep that thread running its
-        looper while the session is paced. `AChoreographer` can stop while
-        the phone's display is off, even while a Surface on another display,
-        such as an Android Auto projection, still shows the map. The library
-        then keeps demanding frames from a timer on the looper, within the
-        frame rate limit, until vsyncs arrive again.
+        On Android, the library uses `AChoreographer` on a thread of its own,
+        from any thread. `AChoreographer` can stop while the phone's display
+        is off, even while a Surface on another display, such as an Android
+        Auto projection, still shows the map. The library then keeps
+        demanding frames from a timer on that thread, within the frame rate
+        limit, until vsyncs arrive again.
 
         On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
 
@@ -2739,13 +2681,12 @@ class _RenderSessionHandleOperations(GeneratedOperations):
           `RenderSessionSnapshot.failure_status` reports, when the session
           has failed.
         - `Status.INVALID_STATE` when you attached the session with a redraw
-          wake, or detached, abandoned, released, or disposed it, on Android
-          when the calling thread has no `ALooper`, and when `options` sets
-          `view` off the main thread or, on iOS and tvOS, to a view in no
-          window.
+          wake, or detached, abandoned, released, or disposed it, and when
+          `options` sets `view` off the main thread or, on iOS and tvOS, to a
+          view in no window.
         - `Status.NATIVE_ERROR` on iOS, macOS, and tvOS when the system has
-          no display to follow, and on OpenHarmony when the system can't
-          report the display's refreshes to the process.
+          no display to follow, and on Android and OpenHarmony when the
+          system can't report the display's refreshes to the process.
         """
         return self._native.set_frame_pacing(options)
 
@@ -3167,15 +3108,12 @@ class _RuntimeHandleOperations(GeneratedOperations):
         """Adds headers to the runtime's HTTP requests.
 
         The transform replaces the one set before. A redirect to another
-        origin drops its headers. In a browser, serve the requests with
-        `RuntimeHandle.set_resource_provider()` instead.
+        origin drops its headers. In a browser, a request with added headers
+        fails if the server redirects it, and a cross-origin one needs the
+        server's CORS preflight to allow the headers.
 
         See `mln_runtime_set_http_header_transform` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-
-        Errors:
-
-        - `Status.UNSUPPORTED` when the library runs in a browser.
         """
         return self._native.set_http_header_transform(transform)
 
@@ -3337,6 +3275,34 @@ class _StyleExpressionHandleOperations(GeneratedOperations):
 
         See `mln_style_expression_release` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
+        """
+        return self._native.release()
+
+
+class _TileRequestHandleOperations(GeneratedOperations):
+    _native: _native._TileRequestHandle
+
+    def deliver(self, response: PluginTileResponse) -> None:
+        """Answers a plugin source tile request from any thread.
+
+        See `mln_tile_request_deliver` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `response` is null or malformed,
+          when its payload kind does not match the source's `kind` (for
+          example, GeoJSON/MVT/MLT for a raster source or encoded image bytes
+          for a geometry source), when GeoJSON fails to parse, or when
+          encoded image bytes are empty.
+        """
+        return _answer(self, lambda: self._native.deliver(response))
+
+    def release(self) -> None:
+        """Releases a tile request without answering it, failing the tile load.
+
+        See `mln_tile_request_release` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
         """
         return self._native.release()
 
@@ -3519,50 +3485,6 @@ class MapHandleDiscarding:
     def __init__(self, owner: _MapHandleOperations):
         self._native = owner._native
 
-    def add_custom_geometry_source(
-        self, source_id: str, options: CustomGeometrySourceOptions
-    ) -> None:
-        """Adds a source whose GeoJSON tiles come from callbacks.
-
-        See `mln_map_add_custom_geometry_source` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native._discard_add_custom_geometry_source(source_id, options)
-
-    def add_custom_layer(
-        self,
-        layer_id: str,
-        before_layer_id: str | None,
-        host: CustomLayerHost | NativeCustomLayerHost,
-    ) -> None:
-        """Adds a layer that draws with your own GPU commands, through `host`.
-
-        The layer goes below the layer named `before_layer_id`, or above
-        every layer when `before_layer_id` is empty. Its type is `custom`,
-        and it takes the `visibility`, `minzoom`, and `maxzoom` properties,
-        but no paint properties. `MapHandle.remove_style_layer()` removes it.
-
-        Runs on the thread that runs the session's graphics work: a library
-        thread, or yours with `RenderDriverKind.CALLER_GRAPHICS_THREAD`. It
-        can't call the library.
-
-        It can't call the library.
-
-        See `mln_map_add_custom_layer` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native._discard_add_custom_layer(layer_id, before_layer_id, host)
-
-    def add_custom_vector_source(
-        self, source_id: str, options: CustomVectorSourceOptions
-    ) -> None:
-        """Adds a source whose vector tiles come from callbacks.
-
-        See `mln_map_add_custom_vector_source` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native._discard_add_custom_vector_source(source_id, options)
-
     def add_geo_json_source(
         self,
         source_id: str,
@@ -3688,6 +3610,15 @@ class MapHandleDiscarding:
         """
         return self._native._discard_cancel_camera_transitions_with_id(transition_id)
 
+    def clear_source_tiles(self, source_id: str) -> None:
+        """Clears all live and cached tiles of a plugin source so they load
+        anew.
+
+        See `mln_map_clear_source_tiles` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+        """
+        return self._native._discard_clear_source_tiles(source_id)
+
     def dump_debug_logs(self) -> None:
         """Logs debugging information about the map's style and sources.
 
@@ -3750,57 +3681,39 @@ class MapHandleDiscarding:
         """
         return self._native._discard_fit_camera_to_lat_lngs(coordinates, update)
 
-    def invalidate_custom_geometry_source_region(
-        self, source_id: str, bounds: LatLngBounds
-    ) -> None:
-        """Makes a custom geometry source ask again for the tiles in `bounds`
+    def invalidate_expression_functions(self, function_names: Sequence[str]) -> None:
+        """Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`)
+        expression functions on `map` so affected style properties, color
+        ramps, and tiled layouts re-evaluate on the next frame.
+
+        Pass `function_count == 0` (`function_names` may be NULL) to
+        invalidate all host-dependent expression functions on `map`.
+        Otherwise, only properties, color ramps, and tiled sources
+        referencing at least one named function are invalidated.
+
+        See `mln_map_invalidate_expression_functions` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+        """
+        return self._native._discard_invalidate_expression_functions(function_names)
+
+    def invalidate_source_region(self, source_id: str, bounds: LatLngBounds) -> None:
+        """Makes a plugin source ask again for the tiles intersecting `bounds`
         that the map still needs.
 
-        See `mln_map_invalidate_custom_geometry_source_region` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+        See `mln_map_invalidate_source_region` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
         """
-        return self._native._discard_invalidate_custom_geometry_source_region(
-            source_id, bounds
-        )
+        return self._native._discard_invalidate_source_region(source_id, bounds)
 
-    def invalidate_custom_geometry_source_tile(
-        self, source_id: str, tile_id: CanonicalTileId
-    ) -> None:
-        """Makes a custom geometry source ask for a tile again when the map
-        needs it.
+    def invalidate_source_tile(self, source_id: str, tile_id: CanonicalTileId) -> None:
+        """Makes a plugin source ask for a tile again when the map needs it.
 
-        See `mln_map_invalidate_custom_geometry_source_tile` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+        `tile_id` uses the source's configured `scheme`.
+
+        See `mln_map_invalidate_source_tile` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
         """
-        return self._native._discard_invalidate_custom_geometry_source_tile(
-            source_id, tile_id
-        )
-
-    def invalidate_custom_vector_source_region(
-        self, source_id: str, bounds: LatLngBounds
-    ) -> None:
-        """Makes a custom vector source ask again for the tiles in `bounds` that
-        the map still needs.
-
-        See `mln_map_invalidate_custom_vector_source_region` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native._discard_invalidate_custom_vector_source_region(
-            source_id, bounds
-        )
-
-    def invalidate_custom_vector_source_tile(
-        self, source_id: str, tile_id: CanonicalTileId
-    ) -> None:
-        """Makes a custom vector source ask for a tile again when the map needs
-        it.
-
-        See `mln_map_invalidate_custom_vector_source_tile` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native._discard_invalidate_custom_vector_source_tile(
-            source_id, tile_id
-        )
+        return self._native._discard_invalidate_source_tile(source_id, tile_id)
 
     def move_style_layer(
         self, layer_id: str, before_layer_id: str | None = None
@@ -3881,65 +3794,6 @@ class MapHandleDiscarding:
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
         """
         return self._native._discard_set_bounds(options)
-
-    def set_custom_geometry_source_tile_data(
-        self, source_id: str, tile_id: CanonicalTileId, data: Any
-    ) -> None:
-        """Sets the data of a tile in a custom geometry source.
-
-        `data` is a GeoJSON feature collection, feature, or geometry. The
-        source ignores data for a tile that it hasn't asked for, or has since
-        cancelled.
-
-        See `mln_map_set_custom_geometry_source_tile_data` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native._discard_set_custom_geometry_source_tile_data(
-            source_id, tile_id, data
-        )
-
-    def set_custom_geometry_source_tile_error(
-        self, source_id: str, tile_id: CanonicalTileId, message: str
-    ) -> None:
-        """Reports that a tile of a custom geometry source failed to load.
-
-        See `mln_map_set_custom_geometry_source_tile_error` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native._discard_set_custom_geometry_source_tile_error(
-            source_id, tile_id, message
-        )
-
-    def set_custom_vector_source_tile_data(
-        self,
-        source_id: str,
-        tile_id: CanonicalTileId,
-        encoding: StyleVectorTileEncoding,
-        data: Buffer,
-    ) -> None:
-        """Sets the data of a tile in a custom vector source.
-
-        `data` is the tile, encoded as `encoding`. The source ignores data
-        for a tile that it hasn't asked for, or has since cancelled.
-
-        See `mln_map_set_custom_vector_source_tile_data` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native._discard_set_custom_vector_source_tile_data(
-            source_id, tile_id, encoding, data
-        )
-
-    def set_custom_vector_source_tile_error(
-        self, source_id: str, tile_id: CanonicalTileId, message: str
-    ) -> None:
-        """Reports that a tile of a custom vector source failed to load.
-
-        See `mln_map_set_custom_vector_source_tile_error` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-        """
-        return self._native._discard_set_custom_vector_source_tile_error(
-            source_id, tile_id, message
-        )
 
     def set_event_mask(self, mask: RuntimeEventFlag) -> None:
         """Selects the events that the map reports.
@@ -4298,15 +4152,12 @@ class RuntimeHandleDiscarding:
         """Adds headers to the runtime's HTTP requests.
 
         The transform replaces the one set before. A redirect to another
-        origin drops its headers. In a browser, serve the requests with
-        `RuntimeHandle.set_resource_provider()` instead.
+        origin drops its headers. In a browser, a request with added headers
+        fails if the server redirects it, and a cross-origin one needs the
+        server's CORS preflight to allow the headers.
 
         See `mln_runtime_set_http_header_transform` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-
-        Errors:
-
-        - `Status.UNSUPPORTED` when the library runs in a browser.
         """
         return self._native._discard_set_http_header_transform(transform)
 

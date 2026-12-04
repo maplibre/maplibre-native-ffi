@@ -17,6 +17,8 @@ def field_default(values, field) -> str | None:
     value = field.value
     if field.required:
         return None
+    if value.kind == "handle" and value.nullable:
+        return "null"
     if value.kind == "enum":
         if value.enum_kind == "bitmask":
             return ".{}"
@@ -203,11 +205,24 @@ class Values:
         )
 
     def materialize(self, value, source):
+        if value.kind == "handle":
+            # A record lends the caller's handle for the call.
+            if value.nullable:
+                return f"if ({source}) |handle| handle.raw else 0"
+            return f"{source}.raw"
         return (
             source
             if value.kind in {"scalar", "native_pointer"}
             else f"{source}.toNative()"
         )
+
+    def field_type(self, field) -> str:
+        """A member's type, optional when a mask or a null handle can leave it
+        out."""
+        optional = (field.presence and field.presence.mask) or (
+            field.value.kind == "handle" and field.value.nullable
+        )
+        return ("?" if optional else "") + self.public(field.value)
 
     def result(self, name, fields, summary):
         """Names the struct that a call with several results returns."""
@@ -291,7 +306,7 @@ class Values:
             initial = "null" if optional else field_default(self, field)
             fields.append(
                 doc(self.bound, f"{value.native}.{field.name}", "    ")
-                + f"    {local}: {'?' if optional else ''}{self.public(field.value)}"
+                + f"    {local}: {self.field_type(field)}"
                 + (f" = {initial}" if initial is not None else "")
                 + ","
             )
@@ -321,14 +336,21 @@ class Values:
             if value.native in self.bound.inputs
             else ""
         )
-        rendered = f"""pub const {public} = struct {{
-{chr(10).join(fields)}
-{encoder}    pub fn fromNative(raw: c.{value.native}) {public} {{
+        from .zig_dynamic_values import input_only
+
+        decoder = (
+            f"""    pub fn fromNative(raw: c.{value.native}) {public} {{
         return .{{
 {chr(10).join(copies)}
         }};
     }}
-{self.to_options(value)}}};
+"""
+            if value.native in self.bound.returned or not input_only(value)
+            else ""
+        )
+        rendered = f"""pub const {public} = struct {{
+{chr(10).join(fields)}
+{encoder}{decoder}{self.to_options(value)}}};
 """
 
         return rendered

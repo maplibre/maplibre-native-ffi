@@ -22,10 +22,13 @@ const _frameAttempts = 8;
 
 final _size = LogicalSize(width: renderSize, height: renderSize);
 
-/// Opens a runtime and a map sized for the render targets, with [style]
-/// committed. Teardowns release both.
-Future<MapHandle> openRenderMap(Object? style) async {
-  final runtime = await openRuntime();
+/// Opens a runtime with [options] and a map sized for the render targets,
+/// with [style] committed. Teardowns release both.
+Future<MapHandle> openRenderMap(
+  Object? style, {
+  RuntimeOptions? options,
+}) async {
+  final runtime = await openRuntime(options: options);
   final map = await runtime.openMap(
     MapOptions(
       initialExtent: LogicalExtent(

@@ -47,8 +47,8 @@ draw through Homebrew's MoltenVK and a copy of ANGLE that the test task
 downloads, since a host supplies both and the package carries neither. A release
 build takes a few minutes, most of it in link-time optimization.
 
-mln-rs defines the C API in `crates/mln_c/include`, and `include/` is a copy.
-After the submodule changes the headers, run `mise run sync-c-headers`, then
+mln-rs defines the C API in `ffi/c/include`, and `include/` is a copy. After the
+submodule changes the headers, run `mise run sync-c-headers`, then
 `mise run bindings:generate`. Configuring a preset fails while `include/`
 differs from mln-rs's headers.
 

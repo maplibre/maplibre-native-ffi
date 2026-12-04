@@ -129,6 +129,9 @@ class Api:
     # The records, enums, typedefs, and constants that only the runtime
     # interface declares.
     runtime_types: tuple[str, ...] = ()
+    # The declarations and enum values that carry native_only, which the
+    # frontend leaves out.
+    native_only: tuple[str, ...] = ()
 
     @property
     def public_functions(self) -> tuple[Function, ...]:

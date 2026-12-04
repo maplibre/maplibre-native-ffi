@@ -262,6 +262,19 @@ bool mln_ts_read_u64(
   return lossless || fail_as(call, true, path, "a bigint from 0 to 2^64-1");
 }
 
+bool mln_ts_read_handle(
+  mln_ts_call* call, napi_value value, uint64_t* out, const char* path
+) {
+  napi_value id = NULL;
+  if (
+    type_of(call, value) != napi_object ||
+    napi_get_named_property(call->env, value, "id", &id) != napi_ok
+  ) {
+    return fail_type(call, path, "a handle");
+  }
+  return mln_ts_read_u64(call, id, out, path);
+}
+
 bool mln_ts_read_i64(
   mln_ts_call* call, napi_value value, int64_t* out, const char* path
 ) {

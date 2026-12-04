@@ -71,11 +71,10 @@ public fun GpuDeviceHandle.Companion.wrapWebGpu(context: WebGpuContextDescriptor
   }
 
 /**
- * Allocates `size` bytes of the instance's memory, aligned to `align`, a power of two, for the
- * descriptors and buffers that you pass the library.
+ * Allocates `size` bytes of linear memory aligned to `align`, a power of two.
  *
- * Returns null when `size` is 0, `align` isn't a power of two, or the memory can't grow. The
- * memory's `buffer` detaches when it grows, so make new views of it after each call.
+ * Returns null when `size` is 0, `align` isn't a power of two, or allocation fails. Growing memory
+ * detaches existing `ArrayBuffer` views; recreate views after each call.
  *
  * See `mln_web_alloc` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/web_8h.html).
@@ -87,7 +86,9 @@ public fun webAlloc(size: ULong, align: ULong): NativePointer =
   }
 
 /**
- * Frees what `webAlloc()` allocated, with the same `size` and `align`. Freeing null does nothing.
+ * Frees memory allocated by `webAlloc()` with the same `size` and `align`.
+ *
+ * Freeing null does nothing.
  *
  * See `mln_web_free` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/web_8h.html).
@@ -96,7 +97,9 @@ public fun webFree(pointer: NativePointer, size: ULong, align: ULong): Unit =
   nativeCall(null, null) { C.mln_web_free(pointer.address, size.toLong(), align.toLong()) }
 
 /**
- * Releases a handle that you made. Releasing 0, or a handle that names no object, does nothing.
+ * Releases a handle created with `mlnWebObjectInsert()`.
+ *
+ * Releasing `0` or an unknown handle does nothing.
  *
  * See `mln_web_object_release` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/web_8h.html).

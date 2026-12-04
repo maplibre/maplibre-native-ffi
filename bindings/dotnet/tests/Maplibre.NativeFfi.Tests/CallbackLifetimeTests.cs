@@ -42,34 +42,6 @@ public sealed class CallbackLifetimeTests
                 },
             }
         );
-
-    // Native holds a strong root until the registration is released.
-    [Fact]
-    public async Task ACallbackKeepsItsReceiverAliveUntilExplicitRelease()
-    {
-        var runtime = RuntimeHandle.Create(new RuntimeOptions());
-        var map = RegisterCallbackCapturingItsMap(runtime);
-
-        Gc.Collect();
-
-        await ((MapHandle)map.Target!).ReleaseAsync();
-        await runtime.ReleaseAsync();
-    }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference RegisterCallbackCapturingItsMap(RuntimeHandle runtime)
-    {
-        var map = runtime.CreateMap(NativeFixture.SmallMap);
-        map.Ready.GetAwaiter().GetResult();
-        map.SetStyleJsonAsync(NativeFixture.EmptyStyle).GetAwaiter().GetResult();
-        map.AddCustomGeometrySourceAsync(
-                "captured-map",
-                new CustomGeometrySourceOptions { FetchTile = (_, _, _) => GC.KeepAlive(map) }
-            )
-            .GetAwaiter()
-            .GetResult();
-        return new WeakReference(map);
-    }
 }
 
 #pragma warning restore xUnit1031

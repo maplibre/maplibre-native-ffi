@@ -418,6 +418,13 @@ typedef struct mln_runtime_options {
    * memory.
    */
   mln_buffer_view cache_path;
+  /**
+   * An optional registry of layer types, source types, and expression
+   * functions. Pass MLN_HANDLE_NULL to use the library's default registry
+   * (the MapLibre Style Spec built-ins plus bundled layer plugins such as
+   * `org.maplibre.location-puck`).
+   */
+  mln_registry registry;
 } mln_runtime_options;
 
 /** Statistics about the frames that a map renders. */
@@ -1169,11 +1176,9 @@ MLN_API void mln_resource_transform_request_release(
  * Adds headers to the runtime's HTTP requests.
  *
  * The transform replaces the one set before. A redirect to another origin
- * drops its headers. In a browser, serve the requests with
- * mln_runtime_set_resource_provider() instead.
- *
- * Returns:
- * - MLN_STATUS_UNSUPPORTED when the library runs in a browser.
+ * drops its headers. In a browser, a request with added headers fails if the
+ * server redirects it, and a cross-origin one needs the server's CORS
+ * preflight to allow the headers.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_runtime_set_http_header_transform(

@@ -4,7 +4,8 @@ CameraBounds struct
 CameraQueryResult struct
 CameraTransitionEnd struct
 CanonicalTileId struct
-CustomLayerFrame struct
+CrsBounds struct
+CrsPoint struct
 DmaBufFormat struct
 DmaBufPlane struct
 EdgeInsets struct
@@ -13,6 +14,8 @@ FrameProjection struct
 FreeCamera struct
 GestureDelta struct
 GestureDeltaEnd struct
+GestureDragDecision struct
+GestureDragPending struct
 GestureFling struct
 GestureNotch struct
 GestureNotchEvent struct
@@ -38,7 +41,6 @@ OfflineRegionStatus struct
 OffscreenTarget struct
 OpaqueFdFrame struct
 OpenGlBorrowedTexture struct
-OpenGlCustomLayerPass struct
 OpenGlTextureFrame struct
 ProjectedMeters struct
 ProjectionDefinition struct
@@ -57,6 +59,7 @@ RuntimeEventOfflineRegionStatus struct
 RuntimeEventRenderFrame struct
 ScreenBox struct
 ScreenPoint struct
+StyleExpressionCamera struct
 StyleExpressionInfo struct
 StyleExpressionType struct
 TextureImageInfo struct
@@ -69,7 +72,6 @@ VulkanSurfaceTarget struct
 WebGlBorrowedTexture struct
 WebGlContextDescriptor struct
 WebGpuBorrowedTexture struct
-WebGpuCustomLayerEncoder struct
 CommandCompletion struct
 AndroidWindowTarget.logical_size#property no_accessor_method
 AnimationOptions.easing#property no_accessor_method
@@ -95,9 +97,11 @@ OfflineTilePyramidRegionDefinition.bounds#property no_accessor_method
 OhosWindowTarget.logical_size#property no_accessor_method
 OpenGlBorrowedTexturesTarget.logical_size#property no_accessor_method
 OpenGlSurfaceTarget.logical_size#property no_accessor_method
+PluginSourceTypeOptions.bounds#property no_accessor_method
 RenderedFeatureQueryOptions.layer_ids#property no_accessor_method
 SourceFeatureQueryOptions.source_layer_ids#property no_accessor_method
 StyleExpressionInputs.available_images#property no_accessor_method
+StyleExpressionInputs.camera#property no_accessor_method
 StyleExpressionInputs.canonical_tile_id#property no_accessor_method
 StyleExpressionOptions.expected_type#property no_accessor_method
 StyleImageOptions.content#property no_accessor_method

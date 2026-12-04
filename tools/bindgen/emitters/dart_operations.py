@@ -314,12 +314,13 @@ def register(plan: OperationPlan, method: Method):
     if not plan.status:
         raise Unsupported("registration requires an admission status")
     # The receiver roots the callbacks it registers, an adopted owner roots
-    # those of its call, and the isolate roots a global call's.
+    # those of its call, and the isolate roots a global call's and those that
+    # outlive their receiver.
     roots = (
         "_CallbackRoots()"
         if plan.owned_outputs
         else "_callbackRoots"
-        if method.receiver
+        if method.receiver and not plan.registrations_outlive_receiver
         else "_globalCallbackRoots"
     )
     transaction = [f"final registrations = _NativeRegistrations({roots});"]

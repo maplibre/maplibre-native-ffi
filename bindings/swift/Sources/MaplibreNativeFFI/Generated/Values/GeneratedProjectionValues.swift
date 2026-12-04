@@ -3,6 +3,43 @@
 internal import MaplibreNativeC
 import Foundation
 
+/// An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
+/// max.y`, with `y` growing north/up).
+///
+/// See `mln_crs_bounds` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+public struct CrsBounds: Equatable, Hashable, Sendable {
+  public var min: CrsPoint
+  public var max: CrsPoint
+  public init(min: CrsPoint = .init(), max: CrsPoint = .init()) {
+    self.min = min
+    self.max = max
+  }
+
+  init(raw: mln_crs_bounds) {
+    self.min = CrsPoint(raw: raw.min)
+    self.max = CrsPoint(raw: raw.max)
+  }
+}
+
+/// A 2D point in a coordinate reference system's planar coordinates.
+///
+/// See `mln_crs_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+public struct CrsPoint: Equatable, Hashable, Sendable {
+  public var x: Double
+  public var y: Double
+  public init(x: Double = 0, y: Double = 0) {
+    self.x = x
+    self.y = y
+  }
+
+  init(raw: mln_crs_point) {
+    x = raw.x
+    y = raw.y
+  }
+}
+
 /// A projection's camera, as `MapProjectionHandle.getCamera()` reports it.
 ///
 /// See `mln_map_projection_camera_result` in the

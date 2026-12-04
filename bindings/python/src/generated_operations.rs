@@ -177,96 +177,21 @@ fn generated_copy_mln_canonical_tile_id(
     Ok(dict.into_any().unbind())
 }
 
-unsafe extern "C" fn generated_callback_mln_custom_geometry_source_options_fetch_tile(
-    user_data: *mut std::ffi::c_void,
-    map: sys::mln_map,
-    source_id: sys::mln_buffer_view,
-    tile_id: sys::mln_canonical_tile_id,
-) {
-    let outcome = generated_invoke(
-        || (),
-        |py| {
-            let Some(callback) = (unsafe { generated_get_callback(py, user_data, 0) }) else {
-                return Ok(());
-            };
-            let _result = callback.bind(py).call1((
-                MapHandle::borrow(py, map)?,
-                generated_text(py, source_id)?,
-                generated_copy_mln_canonical_tile_id(py, &tile_id)?,
-            ))?;
-            Ok(())
-        },
-    );
-    outcome
+fn generated_copy_mln_crs_bounds(
+    py: Python<'_>,
+    value: &sys::mln_crs_bounds,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("min", generated_copy_mln_crs_point(py, &value.min)?)?;
+    dict.set_item("max", generated_copy_mln_crs_point(py, &value.max)?)?;
+    Ok(dict.into_any().unbind())
 }
 
-unsafe extern "C" fn generated_callback_mln_custom_geometry_source_options_cancel_tile(
-    user_data: *mut std::ffi::c_void,
-    map: sys::mln_map,
-    source_id: sys::mln_buffer_view,
-    tile_id: sys::mln_canonical_tile_id,
-) {
-    let outcome = generated_invoke(
-        || (),
-        |py| {
-            let Some(callback) = (unsafe { generated_get_callback(py, user_data, 1) }) else {
-                return Ok(());
-            };
-            let _result = callback.bind(py).call1((
-                MapHandle::borrow(py, map)?,
-                generated_text(py, source_id)?,
-                generated_copy_mln_canonical_tile_id(py, &tile_id)?,
-            ))?;
-            Ok(())
-        },
-    );
-    outcome
-}
-
-unsafe extern "C" fn generated_callback_mln_custom_vector_source_options_fetch_tile(
-    user_data: *mut std::ffi::c_void,
-    map: sys::mln_map,
-    source_id: sys::mln_buffer_view,
-    tile_id: sys::mln_canonical_tile_id,
-) {
-    let outcome = generated_invoke(
-        || (),
-        |py| {
-            let Some(callback) = (unsafe { generated_get_callback(py, user_data, 0) }) else {
-                return Ok(());
-            };
-            let _result = callback.bind(py).call1((
-                MapHandle::borrow(py, map)?,
-                generated_text(py, source_id)?,
-                generated_copy_mln_canonical_tile_id(py, &tile_id)?,
-            ))?;
-            Ok(())
-        },
-    );
-    outcome
-}
-
-unsafe extern "C" fn generated_callback_mln_custom_vector_source_options_cancel_tile(
-    user_data: *mut std::ffi::c_void,
-    map: sys::mln_map,
-    source_id: sys::mln_buffer_view,
-    tile_id: sys::mln_canonical_tile_id,
-) {
-    let outcome = generated_invoke(
-        || (),
-        |py| {
-            let Some(callback) = (unsafe { generated_get_callback(py, user_data, 1) }) else {
-                return Ok(());
-            };
-            let _result = callback.bind(py).call1((
-                MapHandle::borrow(py, map)?,
-                generated_text(py, source_id)?,
-                generated_copy_mln_canonical_tile_id(py, &tile_id)?,
-            ))?;
-            Ok(())
-        },
-    );
-    outcome
+fn generated_copy_mln_crs_point(py: Python<'_>, value: &sys::mln_crs_point) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("x", generated_value(py, value.x)?)?;
+    dict.set_item("y", generated_value(py, value.y)?)?;
+    Ok(dict.into_any().unbind())
 }
 
 fn generated_copy_mln_d3d12_texture_frame(
@@ -464,6 +389,23 @@ fn generated_copy_mln_geo_json_source_options(
     Ok(dict.into_any().unbind())
 }
 
+fn generated_copy_mln_gesture_drag_pending(
+    py: Python<'_>,
+    value: &sys::mln_gesture_drag_pending,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("id", generated_value(py, value.id)?)?;
+    dict.set_item(
+        "origin",
+        generated_copy_mln_screen_point(py, &value.origin)?,
+    )?;
+    dict.set_item(
+        "position",
+        generated_copy_mln_screen_point(py, &value.position)?,
+    )?;
+    Ok(dict.into_any().unbind())
+}
+
 fn generated_copy_mln_gesture_event(
     py: Python<'_>,
     value: &sys::mln_gesture_event,
@@ -498,6 +440,11 @@ fn generated_copy_mln_gesture_event(
             py,
             "single_tap",
             generated_copy_mln_gesture_tap(py, &(unsafe { value.data.single_tap }))?,
+        )?,
+        sys::MLN_GESTURE_EVENT_DRAG_PENDING => generated_variant(
+            py,
+            "drag_pending",
+            generated_copy_mln_gesture_drag_pending(py, &(unsafe { value.data.drag_pending }))?,
         )?,
         tag => generated_unknown_variant(py, tag)?,
     })
@@ -1057,6 +1004,105 @@ fn generated_copy_mln_open_gl_texture_frame(
     dict.set_item(
         "depth_internal_format",
         generated_value(py, value.depth_internal_format)?,
+    )?;
+    Ok(dict.into_any().unbind())
+}
+
+unsafe extern "C" fn generated_callback_mln_plugin_source_handler_fetch_tile(
+    user_data: *mut std::ffi::c_void,
+    info: *const sys::mln_plugin_tile_fetch_info,
+    request: sys::mln_tile_request,
+) {
+    let request_adopted = std::cell::Cell::new(false);
+    let outcome = generated_invoke(
+        || {
+            if !request_adopted.get() {
+                unsafe { sys::mln_tile_request_release(request) };
+            }
+        },
+        |py| {
+            let request_owner = unsafe { TileRequestHandle::adopt(py, request, Vec::new()) };
+            request_adopted.set(true);
+            let request_owner = request_owner?;
+            let Some(callback) = (unsafe { generated_get_callback(py, user_data, 0) }) else {
+                return Ok(());
+            };
+            let _result = callback.bind(py).call1((
+                {
+                    if info.is_null() {
+                        return Err(native_error("null record pointer"));
+                    }
+                    {
+                        let referenced = unsafe { *info };
+                        generated_copy_mln_plugin_tile_fetch_info(py, &referenced)?
+                    }
+                },
+                request_owner,
+            ))?;
+            Ok(())
+        },
+    );
+    outcome
+}
+
+unsafe extern "C" fn generated_callback_mln_plugin_source_handler_cancel_tile(
+    user_data: *mut std::ffi::c_void,
+    info: *const sys::mln_plugin_tile_cancel_info,
+) {
+    let outcome = generated_invoke(
+        || (),
+        |py| {
+            let Some(callback) = (unsafe { generated_get_callback(py, user_data, 1) }) else {
+                return Ok(());
+            };
+            let _result = callback.bind(py).call1(({
+                if info.is_null() {
+                    return Err(native_error("null record pointer"));
+                }
+                {
+                    let referenced = unsafe { *info };
+                    generated_copy_mln_plugin_tile_cancel_info(py, &referenced)?
+                }
+            },))?;
+            Ok(())
+        },
+    );
+    outcome
+}
+
+fn generated_copy_mln_plugin_tile_cancel_info(
+    py: Python<'_>,
+    value: &sys::mln_plugin_tile_cancel_info,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("source_id", generated_text(py, value.source_id)?)?;
+    dict.set_item("options_json", generated_json(py, value.options_json)?)?;
+    dict.set_item(
+        "tile_id",
+        generated_copy_mln_canonical_tile_id(py, &value.tile_id)?,
+    )?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_plugin_tile_fetch_info(
+    py: Python<'_>,
+    value: &sys::mln_plugin_tile_fetch_info,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("source_id", generated_text(py, value.source_id)?)?;
+    dict.set_item("options_json", generated_json(py, value.options_json)?)?;
+    dict.set_item(
+        "tile_id",
+        generated_copy_mln_canonical_tile_id(py, &value.tile_id)?,
+    )?;
+    dict.set_item("necessity", generated_value(py, value.necessity)?)?;
+    dict.set_item(
+        "projection_name",
+        generated_text(py, value.projection_name)?,
+    )?;
+    dict.set_item(
+        "tile_bounds",
+        generated_copy_mln_crs_bounds(py, &value.tile_bounds)?,
     )?;
     Ok(dict.into_any().unbind())
 }
@@ -2250,120 +2296,6 @@ fn generated_input_mln_canonical_tile_id<'py>(
     Ok(raw)
 }
 
-fn generated_input_mln_custom_geometry_source_options<'py>(
-    value: &Bound<'py, PyAny>,
-    storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_custom_geometry_source_options> {
-    let mut raw: sys::mln_custom_geometry_source_options = unsafe { std::mem::zeroed() };
-    raw.size = std::mem::size_of::<sys::mln_custom_geometry_source_options>() as _;
-    raw.fields = 0;
-    if let Some(field) = generated_present(value, "min_zoom")? {
-        raw.min_zoom = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_MIN_ZOOM;
-    }
-    if let Some(field) = generated_present(value, "max_zoom")? {
-        raw.max_zoom = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_MAX_ZOOM;
-    }
-    if let Some(field) = generated_present(value, "tolerance")? {
-        raw.tolerance = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_TOLERANCE;
-    }
-    if let Some(field) = generated_present(value, "tile_size")? {
-        raw.tile_size = field.extract::<u32>()?;
-        raw.fields |= sys::MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_TILE_SIZE;
-    }
-    if let Some(field) = generated_present(value, "buffer")? {
-        raw.buffer = field.extract::<u32>()?;
-        raw.fields |= sys::MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_BUFFER;
-    }
-    if let Some(field) = generated_present(value, "clip")? {
-        raw.clip = field.extract::<bool>()?;
-        raw.fields |= sys::MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_CLIP;
-    }
-    if let Some(field) = generated_present(value, "wrap")? {
-        raw.wrap = field.extract::<bool>()?;
-        raw.fields |= sys::MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_WRAP;
-    }
-    let fetch_tile_enabled = !value.getattr("fetch_tile")?.is_none();
-    let cancel_tile_enabled = !value.getattr("cancel_tile")?.is_none();
-    if fetch_tile_enabled || cancel_tile_enabled {
-        raw.user_data = storage.register_callbacks(vec![
-            value.getattr("_invoke_fetch_tile")?.unbind(),
-            value.getattr("_invoke_cancel_tile")?.unbind(),
-        ]);
-        raw.release_user_data = Some(generated_release_callbacks);
-        raw.queue = generated_dispatch_queue()?;
-        raw.fetch_tile = if fetch_tile_enabled {
-            Some(generated_callback_mln_custom_geometry_source_options_fetch_tile)
-        } else {
-            None
-        };
-        raw.cancel_tile = if cancel_tile_enabled {
-            Some(generated_callback_mln_custom_geometry_source_options_cancel_tile)
-        } else {
-            None
-        };
-    }
-    Ok(raw)
-}
-
-fn generated_input_mln_custom_layer_host<'py>(
-    value: &Bound<'py, PyAny>,
-    storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_custom_layer_host> {
-    let mut raw: sys::mln_custom_layer_host = unsafe { std::mem::zeroed() };
-    raw.size = std::mem::size_of::<sys::mln_custom_layer_host>() as _;
-    if let Some(native) = storage.native_registration(value, "mln_custom_layer_host")? {
-        raw.user_data = native.user_data as _;
-        raw.release_user_data = unsafe { std::mem::transmute::<usize, _>(native.release) };
-        raw.prerender = unsafe { std::mem::transmute::<usize, _>(native.callbacks[0]) };
-        raw.render = unsafe { std::mem::transmute::<usize, _>(native.callbacks[1]) };
-        raw.deinitialize = unsafe { std::mem::transmute::<usize, _>(native.callbacks[2]) };
-        raw.context_lost = unsafe { std::mem::transmute::<usize, _>(native.callbacks[3]) };
-        return Ok(raw);
-    }
-    Ok(raw)
-}
-
-fn generated_input_mln_custom_vector_source_options<'py>(
-    value: &Bound<'py, PyAny>,
-    storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_custom_vector_source_options> {
-    let mut raw: sys::mln_custom_vector_source_options = unsafe { std::mem::zeroed() };
-    raw.size = std::mem::size_of::<sys::mln_custom_vector_source_options>() as _;
-    raw.fields = 0;
-    if let Some(field) = generated_present(value, "min_zoom")? {
-        raw.min_zoom = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_CUSTOM_VECTOR_SOURCE_OPTION_MIN_ZOOM;
-    }
-    if let Some(field) = generated_present(value, "max_zoom")? {
-        raw.max_zoom = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_CUSTOM_VECTOR_SOURCE_OPTION_MAX_ZOOM;
-    }
-    let fetch_tile_enabled = !value.getattr("fetch_tile")?.is_none();
-    let cancel_tile_enabled = !value.getattr("cancel_tile")?.is_none();
-    if fetch_tile_enabled || cancel_tile_enabled {
-        raw.user_data = storage.register_callbacks(vec![
-            value.getattr("_invoke_fetch_tile")?.unbind(),
-            value.getattr("_invoke_cancel_tile")?.unbind(),
-        ]);
-        raw.release_user_data = Some(generated_release_callbacks);
-        raw.queue = generated_dispatch_queue()?;
-        raw.fetch_tile = if fetch_tile_enabled {
-            Some(generated_callback_mln_custom_vector_source_options_fetch_tile)
-        } else {
-            None
-        };
-        raw.cancel_tile = if cancel_tile_enabled {
-            Some(generated_callback_mln_custom_vector_source_options_cancel_tile)
-        } else {
-            None
-        };
-    }
-    Ok(raw)
-}
-
 fn generated_input_mln_d3d12_borrowed_texture<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2762,6 +2694,19 @@ fn generated_input_mln_gesture_delta_options<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_gesture_drag_decision<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_drag_decision> {
+    let _ = storage;
+    let mut raw: sys::mln_gesture_drag_decision = unsafe { std::mem::zeroed() };
+    raw.id = value.getattr("id")?.extract::<u32>()?;
+    raw.drag_action = value
+        .getattr("drag_action")?
+        .extract::<sys::mln_gesture_drag_action>()?;
+    Ok(raw)
+}
+
 fn generated_input_mln_gesture_drag_options<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2838,6 +2783,10 @@ fn generated_input_mln_gesture_input<'py>(
         sys::MLN_GESTURE_INPUT_DELTA_END => {
             raw.data.delta_end =
                 generated_input_mln_gesture_delta_end(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GESTURE_INPUT_DRAG_DECISION => {
+            raw.data.drag_decision =
+                generated_input_mln_gesture_drag_decision(&field.getattr("value")?, storage)?;
         }
         _ => {}
     }
@@ -3245,7 +3194,6 @@ fn generated_input_mln_map_options<'py>(
     raw.initial_extent =
         generated_input_mln_logical_extent(&value.getattr("initial_extent")?, storage)?;
     raw.map_mode = value.getattr("map_mode")?.extract::<sys::mln_map_mode>()?;
-    raw.fast_pfor_enabled = value.getattr("fast_pfor_enabled")?.extract::<bool>()?;
     if let Some(field) = generated_present(value, "event_mask")? {
         raw.event_mask = field.extract::<sys::mln_runtime_event_flags>()?;
         raw.fields |= sys::MLN_MAP_OPTION_EVENT_MASK;
@@ -3650,6 +3598,219 @@ fn generated_input_mln_open_gl_surface_target<'py>(
     let mut raw: sys::mln_open_gl_surface_target = unsafe { std::mem::zeroed() };
     raw.logical_size = generated_input_mln_logical_size(&value.getattr("logical_size")?, storage)?;
     raw.surface = value.getattr("surface")?.extract::<usize>()? as _;
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_geometry_source_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_geometry_source_options> {
+    let _ = storage;
+    let mut raw: sys::mln_plugin_geometry_source_options = unsafe { std::mem::zeroed() };
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "buffer")? {
+        raw.buffer = field.extract::<u32>()?;
+        raw.fields |= sys::MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_BUFFER;
+    }
+    if let Some(field) = generated_present(value, "tolerance")? {
+        raw.tolerance = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_TOLERANCE;
+    }
+    if let Some(field) = generated_present(value, "clip")? {
+        raw.clip = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_CLIP;
+    }
+    if let Some(field) = generated_present(value, "wrap")? {
+        raw.wrap = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP;
+    }
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_raster_dem_source_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_raster_dem_source_options> {
+    let _ = storage;
+    let mut raw: sys::mln_plugin_raster_dem_source_options = unsafe { std::mem::zeroed() };
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "encoding")? {
+        raw.encoding = field.extract::<sys::mln_style_raster_dem_encoding>()?;
+        raw.fields |= sys::MLN_PLUGIN_RASTER_DEM_SOURCE_OPTION_ENCODING;
+    }
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_source_handler<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_source_handler> {
+    let mut raw: sys::mln_plugin_source_handler = unsafe { std::mem::zeroed() };
+    raw.size = std::mem::size_of::<sys::mln_plugin_source_handler>() as _;
+    let fetch_tile_enabled = !value.getattr("fetch_tile")?.is_none();
+    let cancel_tile_enabled = !value.getattr("cancel_tile")?.is_none();
+    if fetch_tile_enabled || cancel_tile_enabled {
+        raw.user_data = storage.register_callbacks(vec![
+            value.getattr("_invoke_fetch_tile")?.unbind(),
+            value.getattr("_invoke_cancel_tile")?.unbind(),
+        ]);
+        raw.release_user_data = Some(generated_release_callbacks);
+        raw.queue = generated_dispatch_queue()?;
+        raw.fetch_tile = if fetch_tile_enabled {
+            Some(generated_callback_mln_plugin_source_handler_fetch_tile)
+        } else {
+            None
+        };
+        raw.cancel_tile = if cancel_tile_enabled {
+            Some(generated_callback_mln_plugin_source_handler_cancel_tile)
+        } else {
+            None
+        };
+    }
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_source_type_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_source_type_options> {
+    let mut raw: sys::mln_plugin_source_type_options = unsafe { std::mem::zeroed() };
+    raw.size = std::mem::size_of::<sys::mln_plugin_source_type_options>() as _;
+    raw.fields = 0;
+    raw.name = storage.buffer(value.getattr("name")?, true)?;
+    let field = value.getattr("kind_options")?;
+    let tag = field.getattr("_tag")?.extract::<u32>()?;
+    match tag {
+        sys::MLN_PLUGIN_SOURCE_KIND_GEOMETRY => {
+            raw.kind_options.geometry = generated_input_mln_plugin_geometry_source_options(
+                &field.getattr("value")?,
+                storage,
+            )?;
+        }
+        sys::MLN_PLUGIN_SOURCE_KIND_RASTER_DEM => {
+            raw.kind_options.raster_dem = generated_input_mln_plugin_raster_dem_source_options(
+                &field.getattr("value")?,
+                storage,
+            )?;
+        }
+        _ => {}
+    }
+    raw.kind = tag;
+    if let Some(field) = generated_present(value, "min_zoom")? {
+        raw.min_zoom = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_PLUGIN_SOURCE_TYPE_OPTION_MIN_ZOOM;
+    }
+    if let Some(field) = generated_present(value, "max_zoom")? {
+        raw.max_zoom = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_PLUGIN_SOURCE_TYPE_OPTION_MAX_ZOOM;
+    }
+    if let Some(field) = generated_present(value, "tile_size")? {
+        raw.tile_size = field.extract::<u32>()?;
+        raw.fields |= sys::MLN_PLUGIN_SOURCE_TYPE_OPTION_TILE_SIZE;
+    }
+    if let Some(field) = generated_present(value, "scheme")? {
+        raw.scheme = field.extract::<sys::mln_plugin_tile_scheme>()?;
+        raw.fields |= sys::MLN_PLUGIN_SOURCE_TYPE_OPTION_SCHEME;
+    }
+    if let Some(field) = generated_present(value, "bounds")? {
+        raw.bounds = generated_input_mln_lat_lng_bounds(&field, storage)?;
+        raw.fields |= sys::MLN_PLUGIN_SOURCE_TYPE_OPTION_BOUNDS;
+    }
+    if let Some(field) = generated_present(value, "attribution")? {
+        raw.attribution = storage.buffer(field, true)?;
+        raw.fields |= sys::MLN_PLUGIN_SOURCE_TYPE_OPTION_ATTRIBUTION;
+    }
+    if let Some(field) = generated_present(value, "fetches_optional")? {
+        raw.fetches_optional = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_PLUGIN_SOURCE_TYPE_OPTION_FETCHES_OPTIONAL;
+    }
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_tile_bytes<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_tile_bytes> {
+    let mut raw: sys::mln_plugin_tile_bytes = unsafe { std::mem::zeroed() };
+    raw.bytes = storage.buffer(value.getattr("bytes")?, false)?;
+    raw.times = generated_input_mln_plugin_tile_times(&value.getattr("times")?, storage)?;
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_tile_error<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_tile_error> {
+    let mut raw: sys::mln_plugin_tile_error = unsafe { std::mem::zeroed() };
+    raw.message = storage.buffer(value.getattr("message")?, true)?;
+    raw.retrying = value.getattr("retrying")?.extract::<bool>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_tile_json<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_tile_json> {
+    let mut raw: sys::mln_plugin_tile_json = unsafe { std::mem::zeroed() };
+    raw.json = storage.json(value.getattr("json")?, true)?;
+    raw.times = generated_input_mln_plugin_tile_times(&value.getattr("times")?, storage)?;
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_tile_response<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_tile_response> {
+    let mut raw: sys::mln_plugin_tile_response = unsafe { std::mem::zeroed() };
+    raw.size = std::mem::size_of::<sys::mln_plugin_tile_response>() as _;
+    let field = value;
+    let tag = field.getattr("_tag")?.extract::<u32>()?;
+    match tag {
+        sys::MLN_PLUGIN_TILE_RESPONSE_GEOJSON => {
+            raw.data.geojson =
+                generated_input_mln_plugin_tile_json(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_PLUGIN_TILE_RESPONSE_MVT => {
+            raw.data.mvt =
+                generated_input_mln_plugin_tile_bytes(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_PLUGIN_TILE_RESPONSE_MLT => {
+            raw.data.mlt =
+                generated_input_mln_plugin_tile_bytes(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_PLUGIN_TILE_RESPONSE_ENCODED_IMAGE => {
+            raw.data.encoded_image =
+                generated_input_mln_plugin_tile_bytes(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_PLUGIN_TILE_RESPONSE_EMPTY => {
+            raw.data.empty =
+                generated_input_mln_plugin_tile_times(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_PLUGIN_TILE_RESPONSE_ERROR => {
+            raw.data.error =
+                generated_input_mln_plugin_tile_error(&field.getattr("value")?, storage)?;
+        }
+        _ => {}
+    }
+    raw.kind = tag;
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_tile_times<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_tile_times> {
+    let _ = storage;
+    let mut raw: sys::mln_plugin_tile_times = unsafe { std::mem::zeroed() };
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "modified_unix_ms")? {
+        raw.modified_unix_ms = field.extract::<i64>()?;
+        raw.fields |= sys::MLN_PLUGIN_TILE_TIMES_MODIFIED;
+    }
+    if let Some(field) = generated_present(value, "expires_unix_ms")? {
+        raw.expires_unix_ms = field.extract::<i64>()?;
+        raw.fields |= sys::MLN_PLUGIN_TILE_TIMES_EXPIRES;
+    }
     Ok(raw)
 }
 
@@ -4124,6 +4285,15 @@ fn generated_input_mln_runtime_options<'py>(
     raw.size = std::mem::size_of::<sys::mln_runtime_options>() as _;
     raw.asset_path = storage.buffer(value.getattr("asset_path")?, true)?;
     raw.cache_path = storage.buffer(value.getattr("cache_path")?, true)?;
+    let field = value.getattr("registry")?;
+    raw.registry = if field.is_none() {
+        sys::mln_registry(0)
+    } else {
+        field
+            .getattr("_native")?
+            .extract::<PyRef<'_, RegistryHandle>>()?
+            .input()
+    };
     Ok(raw)
 }
 
@@ -4182,6 +4352,25 @@ fn generated_input_mln_source_feature_query_options<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_style_expression_camera<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_style_expression_camera> {
+    let mut raw: sys::mln_style_expression_camera = unsafe { std::mem::zeroed() };
+    raw.zoom = value.getattr("zoom")?.extract::<f64>()?;
+    raw.bearing = value.getattr("bearing")?.extract::<f64>()?;
+    raw.pitch = value.getattr("pitch")?.extract::<f64>()?;
+    raw.roll = value.getattr("roll")?.extract::<f64>()?;
+    raw.field_of_view = value.getattr("field_of_view")?.extract::<f64>()?;
+    raw.center = generated_input_mln_lat_lng(&value.getattr("center")?, storage)?;
+    raw.center_altitude = value.getattr("center_altitude")?.extract::<f64>()?;
+    raw.viewport_width = value.getattr("viewport_width")?.extract::<f64>()?;
+    raw.viewport_height = value.getattr("viewport_height")?.extract::<f64>()?;
+    raw.meters_per_pixel = value.getattr("meters_per_pixel")?.extract::<f64>()?;
+    raw.is_globe = value.getattr("is_globe")?.extract::<bool>()?;
+    Ok(raw)
+}
+
 fn generated_input_mln_style_expression_inputs<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -4211,6 +4400,10 @@ fn generated_input_mln_style_expression_inputs<'py>(
         raw.available_image_count = generated_length(items.len())?;
         storage.keep_array(items)
     };
+    if let Some(field) = generated_present(value, "camera")? {
+        raw.camera = generated_input_mln_style_expression_camera(&field, storage)?;
+        raw.fields |= sys::MLN_STYLE_EXPRESSION_INPUT_CAMERA;
+    }
     Ok(raw)
 }
 
@@ -4224,6 +4417,13 @@ fn generated_input_mln_style_expression_options<'py>(
     if let Some(field) = generated_present(value, "expected_type")? {
         raw.expected_type = generated_input_mln_style_expression_type(&field, storage)?;
         raw.fields |= sys::MLN_STYLE_EXPRESSION_OPTION_EXPECTED_TYPE;
+    }
+    if let Some(field) = generated_present(value, "registry")? {
+        raw.registry = field
+            .getattr("_native")?
+            .extract::<PyRef<'_, RegistryHandle>>()?
+            .input();
+        raw.fields |= sys::MLN_STYLE_EXPRESSION_OPTION_REGISTRY;
     }
     Ok(raw)
 }
@@ -4645,6 +4845,18 @@ unsafe extern "C" fn generated_dispose_mln_map_projection(
     sys::MLN_STATUS_OK
 }
 
+unsafe extern "C" fn generated_dispose_mln_registry(handle: sys::mln_registry) -> sys::mln_status {
+    unsafe { sys::mln_registry_release(handle) };
+    sys::MLN_STATUS_OK
+}
+
+unsafe extern "C" fn generated_dispose_mln_registry_builder(
+    handle: sys::mln_registry_builder,
+) -> sys::mln_status {
+    unsafe { sys::mln_registry_builder_release(handle) };
+    sys::MLN_STATUS_OK
+}
+
 unsafe extern "C" fn generated_dispose_mln_render_frame_batch(
     handle: sys::mln_render_frame_batch,
 ) -> sys::mln_status {
@@ -4680,6 +4892,13 @@ unsafe extern "C" fn generated_dispose_mln_style_expression(
     handle: sys::mln_style_expression,
 ) -> sys::mln_status {
     unsafe { sys::mln_style_expression_release(handle) };
+    sys::MLN_STATUS_OK
+}
+
+unsafe extern "C" fn generated_dispose_mln_tile_request(
+    handle: sys::mln_tile_request,
+) -> sys::mln_status {
+    unsafe { sys::mln_tile_request_release(handle) };
     sys::MLN_STATUS_OK
 }
 
@@ -5122,180 +5341,6 @@ impl MapHandle {
             })
         }?;
         unsafe { GestureRecognizerHandle::adopt(py, out_recognizer, Vec::new()) }
-    }
-    #[pyo3(signature = (source_id, options))]
-    fn add_custom_geometry_source(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        options: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let options_value =
-            generated_input_mln_custom_geometry_source_options(&options.clone(), storage)?;
-        let handle = self.input();
-        let future = unsafe {
-            call.command(|completion, diagnostic| {
-                sys::mln_map_add_custom_geometry_source(
-                    handle,
-                    source_id_value,
-                    &options_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }?;
-        let callback_roots = call.accept_callbacks();
-        self.state().retain_callback_roots(callback_roots);
-        Ok(future)
-    }
-    #[pyo3(signature = (source_id, options))]
-    fn _discard_add_custom_geometry_source(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        options: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let options_value =
-            generated_input_mln_custom_geometry_source_options(&options.clone(), storage)?;
-        let handle = self.input();
-        let future = unsafe {
-            call.discard(|completion, diagnostic| {
-                sys::mln_map_add_custom_geometry_source(
-                    handle,
-                    source_id_value,
-                    &options_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }?;
-        let callback_roots = call.accept_callbacks();
-        self.state().retain_callback_roots(callback_roots);
-        Ok(future)
-    }
-    #[pyo3(signature = (layer_id, before_layer_id, host))]
-    fn add_custom_layer(
-        &self,
-        py: Python<'_>,
-        layer_id: &Bound<'_, PyAny>,
-        before_layer_id: Option<Bound<'_, PyAny>>,
-        host: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let layer_id_value = storage.buffer(layer_id.clone(), true)?;
-        let before_layer_id = before_layer_id.unwrap_or_else(|| py.None().into_bound(py));
-        let before_layer_id_value = storage.buffer(before_layer_id.clone(), true)?;
-        let host_value = generated_input_mln_custom_layer_host(&host.clone(), storage)?;
-        let handle = self.input();
-        let future = unsafe {
-            call.command(|completion, diagnostic| {
-                sys::mln_map_add_custom_layer(
-                    handle,
-                    layer_id_value,
-                    before_layer_id_value,
-                    &host_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }?;
-        let callback_roots = call.accept_callbacks();
-        self.state().retain_callback_roots(callback_roots);
-        Ok(future)
-    }
-    #[pyo3(signature = (layer_id, before_layer_id, host))]
-    fn _discard_add_custom_layer(
-        &self,
-        py: Python<'_>,
-        layer_id: &Bound<'_, PyAny>,
-        before_layer_id: Option<Bound<'_, PyAny>>,
-        host: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let layer_id_value = storage.buffer(layer_id.clone(), true)?;
-        let before_layer_id = before_layer_id.unwrap_or_else(|| py.None().into_bound(py));
-        let before_layer_id_value = storage.buffer(before_layer_id.clone(), true)?;
-        let host_value = generated_input_mln_custom_layer_host(&host.clone(), storage)?;
-        let handle = self.input();
-        let future = unsafe {
-            call.discard(|completion, diagnostic| {
-                sys::mln_map_add_custom_layer(
-                    handle,
-                    layer_id_value,
-                    before_layer_id_value,
-                    &host_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }?;
-        let callback_roots = call.accept_callbacks();
-        self.state().retain_callback_roots(callback_roots);
-        Ok(future)
-    }
-    #[pyo3(signature = (source_id, options))]
-    fn add_custom_vector_source(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        options: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let options_value =
-            generated_input_mln_custom_vector_source_options(&options.clone(), storage)?;
-        let handle = self.input();
-        let future = unsafe {
-            call.command(|completion, diagnostic| {
-                sys::mln_map_add_custom_vector_source(
-                    handle,
-                    source_id_value,
-                    &options_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }?;
-        let callback_roots = call.accept_callbacks();
-        self.state().retain_callback_roots(callback_roots);
-        Ok(future)
-    }
-    #[pyo3(signature = (source_id, options))]
-    fn _discard_add_custom_vector_source(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        options: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let options_value =
-            generated_input_mln_custom_vector_source_options(&options.clone(), storage)?;
-        let handle = self.input();
-        let future = unsafe {
-            call.discard(|completion, diagnostic| {
-                sys::mln_map_add_custom_vector_source(
-                    handle,
-                    source_id_value,
-                    &options_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }?;
-        let callback_roots = call.accept_callbacks();
-        self.state().retain_callback_roots(callback_roots);
-        Ok(future)
     }
     #[pyo3(signature = (source_id, options=None, attribution=None))]
     fn add_geo_json_source(
@@ -5775,6 +5820,38 @@ impl MapHandle {
                     completion,
                     diagnostic,
                 )
+            })
+        }
+    }
+    #[pyo3(signature = (source_id))]
+    fn clear_source_tiles(
+        &self,
+        py: Python<'_>,
+        source_id: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let source_id_value = storage.buffer(source_id.clone(), true)?;
+        let handle = self.input();
+        unsafe {
+            call.command(|completion, diagnostic| {
+                sys::mln_map_clear_source_tiles(handle, source_id_value, completion, diagnostic)
+            })
+        }
+    }
+    #[pyo3(signature = (source_id))]
+    fn _discard_clear_source_tiles(
+        &self,
+        py: Python<'_>,
+        source_id: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let source_id_value = storage.buffer(source_id.clone(), true)?;
+        let handle = self.input();
+        unsafe {
+            call.discard(|completion, diagnostic| {
+                sys::mln_map_clear_source_tiles(handle, source_id_value, completion, diagnostic)
             })
         }
     }
@@ -6312,8 +6389,54 @@ impl MapHandle {
             )
         }
     }
+    #[pyo3(signature = (function_names))]
+    fn invalidate_expression_functions(
+        &self,
+        py: Python<'_>,
+        function_names: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let function_names_values =
+            generated_items(function_names, |item| storage.buffer(item, true))?;
+        let handle = self.input();
+        unsafe {
+            call.command(|completion, diagnostic| {
+                sys::mln_map_invalidate_expression_functions(
+                    handle,
+                    function_names_values.as_ptr(),
+                    function_names_values.len(),
+                    completion,
+                    diagnostic,
+                )
+            })
+        }
+    }
+    #[pyo3(signature = (function_names))]
+    fn _discard_invalidate_expression_functions(
+        &self,
+        py: Python<'_>,
+        function_names: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let function_names_values =
+            generated_items(function_names, |item| storage.buffer(item, true))?;
+        let handle = self.input();
+        unsafe {
+            call.discard(|completion, diagnostic| {
+                sys::mln_map_invalidate_expression_functions(
+                    handle,
+                    function_names_values.as_ptr(),
+                    function_names_values.len(),
+                    completion,
+                    diagnostic,
+                )
+            })
+        }
+    }
     #[pyo3(signature = (source_id, bounds))]
-    fn invalidate_custom_geometry_source_region(
+    fn invalidate_source_region(
         &self,
         py: Python<'_>,
         source_id: &Bound<'_, PyAny>,
@@ -6326,7 +6449,7 @@ impl MapHandle {
         let handle = self.input();
         unsafe {
             call.command(|completion, diagnostic| {
-                sys::mln_map_invalidate_custom_geometry_source_region(
+                sys::mln_map_invalidate_source_region(
                     handle,
                     source_id_value,
                     bounds_value,
@@ -6337,7 +6460,7 @@ impl MapHandle {
         }
     }
     #[pyo3(signature = (source_id, bounds))]
-    fn _discard_invalidate_custom_geometry_source_region(
+    fn _discard_invalidate_source_region(
         &self,
         py: Python<'_>,
         source_id: &Bound<'_, PyAny>,
@@ -6350,7 +6473,7 @@ impl MapHandle {
         let handle = self.input();
         unsafe {
             call.discard(|completion, diagnostic| {
-                sys::mln_map_invalidate_custom_geometry_source_region(
+                sys::mln_map_invalidate_source_region(
                     handle,
                     source_id_value,
                     bounds_value,
@@ -6361,7 +6484,7 @@ impl MapHandle {
         }
     }
     #[pyo3(signature = (source_id, tile_id))]
-    fn invalidate_custom_geometry_source_tile(
+    fn invalidate_source_tile(
         &self,
         py: Python<'_>,
         source_id: &Bound<'_, PyAny>,
@@ -6374,7 +6497,7 @@ impl MapHandle {
         let handle = self.input();
         unsafe {
             call.command(|completion, diagnostic| {
-                sys::mln_map_invalidate_custom_geometry_source_tile(
+                sys::mln_map_invalidate_source_tile(
                     handle,
                     source_id_value,
                     tile_id_value,
@@ -6385,7 +6508,7 @@ impl MapHandle {
         }
     }
     #[pyo3(signature = (source_id, tile_id))]
-    fn _discard_invalidate_custom_geometry_source_tile(
+    fn _discard_invalidate_source_tile(
         &self,
         py: Python<'_>,
         source_id: &Bound<'_, PyAny>,
@@ -6398,103 +6521,7 @@ impl MapHandle {
         let handle = self.input();
         unsafe {
             call.discard(|completion, diagnostic| {
-                sys::mln_map_invalidate_custom_geometry_source_tile(
-                    handle,
-                    source_id_value,
-                    tile_id_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, bounds))]
-    fn invalidate_custom_vector_source_region(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        bounds: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let bounds_value = generated_input_mln_lat_lng_bounds(&bounds.clone(), storage)?;
-        let handle = self.input();
-        unsafe {
-            call.command(|completion, diagnostic| {
-                sys::mln_map_invalidate_custom_vector_source_region(
-                    handle,
-                    source_id_value,
-                    bounds_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, bounds))]
-    fn _discard_invalidate_custom_vector_source_region(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        bounds: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let bounds_value = generated_input_mln_lat_lng_bounds(&bounds.clone(), storage)?;
-        let handle = self.input();
-        unsafe {
-            call.discard(|completion, diagnostic| {
-                sys::mln_map_invalidate_custom_vector_source_region(
-                    handle,
-                    source_id_value,
-                    bounds_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, tile_id))]
-    fn invalidate_custom_vector_source_tile(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        tile_id: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let tile_id_value = generated_input_mln_canonical_tile_id(&tile_id.clone(), storage)?;
-        let handle = self.input();
-        unsafe {
-            call.command(|completion, diagnostic| {
-                sys::mln_map_invalidate_custom_vector_source_tile(
-                    handle,
-                    source_id_value,
-                    tile_id_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, tile_id))]
-    fn _discard_invalidate_custom_vector_source_tile(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        tile_id: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let tile_id_value = generated_input_mln_canonical_tile_id(&tile_id.clone(), storage)?;
-        let handle = self.input();
-        unsafe {
-            call.discard(|completion, diagnostic| {
-                sys::mln_map_invalidate_custom_vector_source_tile(
+                sys::mln_map_invalidate_source_tile(
                     handle,
                     source_id_value,
                     tile_id_value,
@@ -6877,226 +6904,6 @@ impl MapHandle {
         unsafe {
             call.discard(|completion, diagnostic| {
                 sys::mln_map_set_bounds(handle, &options_value, completion, diagnostic)
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, tile_id, data))]
-    fn set_custom_geometry_source_tile_data(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        tile_id: &Bound<'_, PyAny>,
-        data: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let tile_id_value = generated_input_mln_canonical_tile_id(&tile_id.clone(), storage)?;
-        let data_value = storage.json(data.clone(), false)?;
-        let handle = self.input();
-        unsafe {
-            call.command(|completion, diagnostic| {
-                sys::mln_map_set_custom_geometry_source_tile_data(
-                    handle,
-                    source_id_value,
-                    tile_id_value,
-                    data_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, tile_id, data))]
-    fn _discard_set_custom_geometry_source_tile_data(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        tile_id: &Bound<'_, PyAny>,
-        data: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let tile_id_value = generated_input_mln_canonical_tile_id(&tile_id.clone(), storage)?;
-        let data_value = storage.json(data.clone(), false)?;
-        let handle = self.input();
-        unsafe {
-            call.discard(|completion, diagnostic| {
-                sys::mln_map_set_custom_geometry_source_tile_data(
-                    handle,
-                    source_id_value,
-                    tile_id_value,
-                    data_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, tile_id, message))]
-    fn set_custom_geometry_source_tile_error(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        tile_id: &Bound<'_, PyAny>,
-        message: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let tile_id_value = generated_input_mln_canonical_tile_id(&tile_id.clone(), storage)?;
-        let message_value = storage.buffer(message.clone(), true)?;
-        let handle = self.input();
-        unsafe {
-            call.command(|completion, diagnostic| {
-                sys::mln_map_set_custom_geometry_source_tile_error(
-                    handle,
-                    source_id_value,
-                    tile_id_value,
-                    message_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, tile_id, message))]
-    fn _discard_set_custom_geometry_source_tile_error(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        tile_id: &Bound<'_, PyAny>,
-        message: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let tile_id_value = generated_input_mln_canonical_tile_id(&tile_id.clone(), storage)?;
-        let message_value = storage.buffer(message.clone(), true)?;
-        let handle = self.input();
-        unsafe {
-            call.discard(|completion, diagnostic| {
-                sys::mln_map_set_custom_geometry_source_tile_error(
-                    handle,
-                    source_id_value,
-                    tile_id_value,
-                    message_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, tile_id, encoding, data))]
-    fn set_custom_vector_source_tile_data(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        tile_id: &Bound<'_, PyAny>,
-        encoding: sys::mln_style_vector_tile_encoding,
-        data: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let tile_id_value = generated_input_mln_canonical_tile_id(&tile_id.clone(), storage)?;
-        let data_value = storage.buffer(data.clone(), false)?;
-        let handle = self.input();
-        unsafe {
-            call.command(|completion, diagnostic| {
-                sys::mln_map_set_custom_vector_source_tile_data(
-                    handle,
-                    source_id_value,
-                    tile_id_value,
-                    encoding,
-                    data_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, tile_id, encoding, data))]
-    fn _discard_set_custom_vector_source_tile_data(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        tile_id: &Bound<'_, PyAny>,
-        encoding: sys::mln_style_vector_tile_encoding,
-        data: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let tile_id_value = generated_input_mln_canonical_tile_id(&tile_id.clone(), storage)?;
-        let data_value = storage.buffer(data.clone(), false)?;
-        let handle = self.input();
-        unsafe {
-            call.discard(|completion, diagnostic| {
-                sys::mln_map_set_custom_vector_source_tile_data(
-                    handle,
-                    source_id_value,
-                    tile_id_value,
-                    encoding,
-                    data_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, tile_id, message))]
-    fn set_custom_vector_source_tile_error(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        tile_id: &Bound<'_, PyAny>,
-        message: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let tile_id_value = generated_input_mln_canonical_tile_id(&tile_id.clone(), storage)?;
-        let message_value = storage.buffer(message.clone(), true)?;
-        let handle = self.input();
-        unsafe {
-            call.command(|completion, diagnostic| {
-                sys::mln_map_set_custom_vector_source_tile_error(
-                    handle,
-                    source_id_value,
-                    tile_id_value,
-                    message_value,
-                    completion,
-                    diagnostic,
-                )
-            })
-        }
-    }
-    #[pyo3(signature = (source_id, tile_id, message))]
-    fn _discard_set_custom_vector_source_tile_error(
-        &self,
-        py: Python<'_>,
-        source_id: &Bound<'_, PyAny>,
-        tile_id: &Bound<'_, PyAny>,
-        message: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let tile_id_value = generated_input_mln_canonical_tile_id(&tile_id.clone(), storage)?;
-        let message_value = storage.buffer(message.clone(), true)?;
-        let handle = self.input();
-        unsafe {
-            call.discard(|completion, diagnostic| {
-                sys::mln_map_set_custom_vector_source_tile_error(
-                    handle,
-                    source_id_value,
-                    tile_id_value,
-                    message_value,
-                    completion,
-                    diagnostic,
-                )
             })
         }
     }
@@ -8255,6 +8062,117 @@ impl MapProjectionHandle {
                 sys::mln_map_projection_set_camera(handle, &camera_value, diagnostic)
             })
         }?;
+        Ok(py.None())
+    }
+}
+
+#[pymethods]
+impl RegistryBuilderHandle {
+    #[pyo3(signature = ())]
+    fn build(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let handle = self.input();
+        let mut out_registry: sys::mln_registry = unsafe { std::mem::zeroed() };
+        unsafe {
+            call.status(|diagnostic| {
+                sys::mln_registry_builder_build(handle, &mut out_registry, diagnostic)
+            })
+        }?;
+        unsafe { RegistryHandle::adopt(py, out_registry, Vec::new()) }
+    }
+    #[staticmethod]
+    #[pyo3(signature = ())]
+    fn create(py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let mut out_builder: sys::mln_registry_builder = unsafe { std::mem::zeroed() };
+        unsafe {
+            call.status(|diagnostic| sys::mln_registry_builder_create(&mut out_builder, diagnostic))
+        }?;
+        unsafe { RegistryBuilderHandle::adopt(py, out_builder, Vec::new()) }
+    }
+    #[pyo3(signature = ())]
+    fn register_builtins(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let handle = self.input();
+        unsafe {
+            call.status(|diagnostic| {
+                sys::mln_registry_builder_register_builtins(handle, diagnostic)
+            })
+        }?;
+        Ok(py.None())
+    }
+    #[pyo3(signature = (options, handler))]
+    fn register_source_type(
+        &self,
+        py: Python<'_>,
+        options: &Bound<'_, PyAny>,
+        handler: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let options_value =
+            generated_input_mln_plugin_source_type_options(&options.clone(), storage)?;
+        let handler_value = generated_input_mln_plugin_source_handler(&handler.clone(), storage)?;
+        let handle = self.input();
+        unsafe {
+            call.status(|diagnostic| {
+                sys::mln_registry_builder_register_source_type(
+                    handle,
+                    &options_value,
+                    &handler_value,
+                    diagnostic,
+                )
+            })
+        }?;
+        call.accept_callbacks();
+        Ok(py.None())
+    }
+    #[pyo3(signature = ())]
+    fn _dispose(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let Some(mut reservation) = self.reserve(true)? else {
+            return Ok(py.None());
+        };
+        let handle = reservation.handle();
+        unsafe { call.run(|| sys::mln_registry_builder_release(handle)) };
+        reservation.commit();
+        Ok(py.None())
+    }
+    #[pyo3(signature = ())]
+    fn release(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let Some(mut reservation) = self.reserve(true)? else {
+            return Ok(py.None());
+        };
+        let handle = reservation.handle();
+        unsafe { call.run(|| sys::mln_registry_builder_release(handle)) };
+        reservation.commit();
+        Ok(py.None())
+    }
+}
+
+#[pymethods]
+impl RegistryHandle {
+    #[pyo3(signature = ())]
+    fn _dispose(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let Some(mut reservation) = self.reserve(true)? else {
+            return Ok(py.None());
+        };
+        let handle = reservation.handle();
+        unsafe { call.run(|| sys::mln_registry_release(handle)) };
+        reservation.commit();
+        Ok(py.None())
+    }
+    #[pyo3(signature = ())]
+    fn release(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let Some(mut reservation) = self.reserve(true)? else {
+            return Ok(py.None());
+        };
+        let handle = reservation.handle();
+        unsafe { call.run(|| sys::mln_registry_release(handle)) };
+        reservation.commit();
         Ok(py.None())
     }
 }
@@ -9680,6 +9598,50 @@ impl StyleExpressionHandle {
         Ok(py.None())
     }
 }
+
+#[pymethods]
+impl TileRequestHandle {
+    #[pyo3(signature = (response))]
+    fn deliver(&self, py: Python<'_>, response: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let response_value = generated_input_mln_plugin_tile_response(&response.clone(), storage)?;
+        let Some(mut reservation) = self.reserve(false)? else {
+            return Ok(py.None());
+        };
+        let handle = reservation.handle();
+        let result = unsafe {
+            call.status(|diagnostic| {
+                sys::mln_tile_request_deliver(handle, &response_value, diagnostic)
+            })
+        };
+        reservation.commit();
+        result?;
+        Ok(py.None())
+    }
+    #[pyo3(signature = ())]
+    fn _dispose(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let Some(mut reservation) = self.reserve(true)? else {
+            return Ok(py.None());
+        };
+        let handle = reservation.handle();
+        unsafe { call.run(|| sys::mln_tile_request_release(handle)) };
+        reservation.commit();
+        Ok(py.None())
+    }
+    #[pyo3(signature = ())]
+    fn release(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let Some(mut reservation) = self.reserve(true)? else {
+            return Ok(py.None());
+        };
+        let handle = reservation.handle();
+        unsafe { call.run(|| sys::mln_tile_request_release(handle)) };
+        reservation.commit();
+        Ok(py.None())
+    }
+}
 generated_owner!(
     AcquiredFrameHandle,
     "_AcquiredFrameHandle",
@@ -9717,6 +9679,18 @@ generated_owner!(
     Some(generated_dispose_mln_map_projection)
 );
 generated_owner!(
+    RegistryHandle,
+    "_RegistryHandle",
+    mln_registry,
+    Some(generated_dispose_mln_registry)
+);
+generated_owner!(
+    RegistryBuilderHandle,
+    "_RegistryBuilderHandle",
+    mln_registry_builder,
+    Some(generated_dispose_mln_registry_builder)
+);
+generated_owner!(
     RenderSessionHandle,
     "_RenderSessionHandle",
     mln_render_session,
@@ -9745,6 +9719,12 @@ generated_owner!(
     "_StyleExpressionHandle",
     mln_style_expression,
     Some(generated_dispose_mln_style_expression)
+);
+generated_owner!(
+    TileRequestHandle,
+    "_TileRequestHandle",
+    mln_tile_request,
+    Some(generated_dispose_mln_tile_request)
 );
 #[pyfunction]
 #[pyo3(signature = (jni_env, context))]
@@ -9921,11 +9901,14 @@ fn register_generated_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<GpuDeviceHandle>()?;
     module.add_class::<MapHandle>()?;
     module.add_class::<MapProjectionHandle>()?;
+    module.add_class::<RegistryHandle>()?;
+    module.add_class::<RegistryBuilderHandle>()?;
     module.add_class::<RenderSessionHandle>()?;
     module.add_class::<ResourceRequestHandle>()?;
     module.add_class::<ResourceTransformRequestHandle>()?;
     module.add_class::<RuntimeHandle>()?;
     module.add_class::<StyleExpressionHandle>()?;
+    module.add_class::<TileRequestHandle>()?;
     module.add_function(wrap_pyfunction!(init_android, module)?)?;
     module.add_function(wrap_pyfunction!(c_version, module)?)?;
     module.add_function(wrap_pyfunction!(camera_for_tile, module)?)?;

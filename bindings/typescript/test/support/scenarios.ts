@@ -10,7 +10,12 @@ import {
   RuntimeHandle,
   UrlMatchFlag,
 } from "../../src/index.ts";
-import { openRuntime, styleResponse, styleRoute } from "./fixture.ts";
+import {
+  openRuntime,
+  pluginRegistry,
+  styleResponse,
+  styleRoute,
+} from "./fixture.ts";
 import { renderExtent, demandFrame, TestSession } from "./graphics.ts";
 import { bounded, callbackArrival } from "./harness.ts";
 import { backgroundStyle, emptyStyle } from "./styles.ts";
@@ -23,37 +28,38 @@ export async function loadStyle(): Promise<void> {
 }
 
 /**
- * Serves `scheme://style.json` through a routed provider with a custom
- * geometry source, renders until the source fetches a tile, and returns every
- * request URL and tile that this realm's callbacks received.
+ * Serves `scheme://style.json` through a routed provider with a plugin source,
+ * renders until the source fetches a tile, and returns every request URL and
+ * tile that this realm's callbacks received.
  */
 export async function routeRequests(
   scheme: string,
 ): Promise<{ requests: string[]; tiles: string[] }> {
   const requests: string[] = [];
   const tiles: string[] = [];
+  const registry = pluginRegistry("test.tiles", ({ tileId }, request) => {
+    tiles.push(`${scheme}/${tileId.z}/${tileId.x}/${tileId.y}`);
+    request.deliver({ kind: "empty", value: {} });
+  });
   const fixture = await openRuntime({
+    runtime: { registry },
     provider: {
       routes: [{ flags: UrlMatchFlag.glob, url: `${scheme}://**` }],
       callback(request, handle) {
         requests.push(request.requestedUrl);
-        handle.complete(styleResponse());
+        handle.complete(
+          styleResponse({
+            version: 8,
+            sources: { tiles: { type: "test.tiles" } },
+            layers: [{ id: "fill", type: "fill", source: "tiles" }],
+          }),
+        );
       },
     },
   });
+  registry.release();
   const map = await fixture.openMap({ initialExtent: renderExtent });
   await bounded(map.setStyleUrl(`${scheme}://style.json`), "a command");
-  await bounded(
-    map.addCustomGeometrySource("custom", {
-      fetchTile: (_map, _sourceId, tile) =>
-        tiles.push(`${scheme}/${tile.z}/${tile.x}/${tile.y}`),
-    }),
-    "a command",
-  );
-  await bounded(
-    map.addStyleLayerJson({ id: "fill", type: "fill", source: "custom" }),
-    "a command",
-  );
   const worker = await TestSession.offscreen(map);
   for (let frame = 0; frame < 32 && tiles.length === 0; frame++) {
     await worker.renderFrame();
@@ -83,7 +89,6 @@ export async function burst(started: () => void): Promise<never> {
           endHandler: { callback: () => ended++ },
         },
       }),
-      map.addCustomGeometrySource(`source-${round}`, { fetchTile() {} }),
       map.getCamera(),
     ];
     if (round === 0) {
@@ -106,7 +111,9 @@ const liveWork: object[] = [];
  */
 export async function liveNativeWork(): Promise<RenderSessionHandle> {
   setLogCallback({ callback: () => {} });
-  const runtime = RuntimeHandle.create();
+  const registry = pluginRegistry("test.tiles", () => {});
+  const runtime = RuntimeHandle.create({ registry });
+  registry.release();
   await runtime.setEventHandler({ callback: () => {} });
   let hold!: (handle: ResourceRequestHandle) => void;
   const held = new Promise<ResourceRequestHandle>(
@@ -133,7 +140,7 @@ export async function liveNativeWork(): Promise<RenderSessionHandle> {
   await map.ready;
   await bounded(map.setStyleJson(backgroundStyle()), "a command");
   await bounded(
-    map.addCustomGeometrySource("custom", { fetchTile() {} }),
+    map.addStyleSourceJson("tiles", { type: "test.tiles" }),
     "a command",
   );
   const worker = await TestSession.offscreen(map);

@@ -72,18 +72,57 @@ static void serve_tile(
 }
 // #endregion provider
 
-// #region custom-source
+// #region plugin-source
 static void fetch_tile(
-  void* user_data, mln_map map, mln_buffer_view source_id,
-  mln_canonical_tile_id tile
+  void* user_data, const mln_plugin_tile_fetch_info* info,
+  mln_tile_request request
 ) {
   (void)user_data;
-  mln_map_set_custom_geometry_source_tile_data(
-    map, source_id, tile,
-    mln_buffer_view_from_cstr(geojson_for_tile(tile)), NULL, NULL
-  );
+  const mln_plugin_tile_response response = {
+    .size = sizeof(mln_plugin_tile_response),
+    .kind = MLN_PLUGIN_TILE_RESPONSE_GEOJSON,
+    .data.geojson.json =
+      mln_buffer_view_from_cstr(geojson_for_tile(info->tile_id)),
+  };
+  // This call ends the request, whatever it returns.
+  mln_tile_request_deliver(request, &response, NULL);
 }
-// #endregion custom-source
+// #endregion plugin-source
+
+void mln_doc_network_plugin_source(mln_runtime* out_runtime);
+
+void mln_doc_network_plugin_source(mln_runtime* out_runtime) {
+  // #region plugin-source
+  mln_registry_builder builder = MLN_HANDLE_NULL;
+  mln_registry_builder_create(&builder, NULL);
+  mln_registry_builder_register_builtins(builder, NULL);
+
+  const mln_plugin_source_type_options options = {
+    .size = sizeof(mln_plugin_source_type_options),
+    .name = mln_buffer_view_from_cstr("app-data"),
+    .kind = MLN_PLUGIN_SOURCE_KIND_GEOMETRY,
+  };
+  const mln_plugin_source_handler handler = {
+    .size = sizeof(mln_plugin_source_handler),
+    .fetch_tile = fetch_tile,
+  };
+  mln_registry_builder_register_source_type(
+    builder, &options, &handler, NULL
+  );
+
+  mln_registry registry = MLN_HANDLE_NULL;
+  mln_registry_builder_build(builder, &registry, NULL);
+  mln_registry_builder_release(builder);
+
+  const mln_runtime_options runtime_options = {
+    .size = sizeof(mln_runtime_options),
+    .registry = registry,
+  };
+  mln_runtime_create(&runtime_options, out_runtime, NULL);
+  // The runtime keeps its own reference to the registry.
+  mln_registry_release(registry);
+  // #endregion plugin-source
+}
 
 void mln_doc_network(mln_runtime runtime, mln_map map);
 
@@ -170,19 +209,6 @@ void mln_doc_network(mln_runtime runtime, mln_map map) {
 
     mln_runtime_set_resource_provider(runtime, &provider, NULL, NULL);
     // #endregion provider
-  }
-
-  {
-    // #region custom-source
-    const mln_custom_geometry_source_options options = {
-      .size = sizeof(mln_custom_geometry_source_options),
-      .fetch_tile = fetch_tile,
-    };
-
-    mln_map_add_custom_geometry_source(
-      map, mln_buffer_view_from_cstr("app-data"), &options, NULL, NULL
-    );
-    // #endregion custom-source
   }
 
   // #region status

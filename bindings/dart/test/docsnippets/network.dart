@@ -15,7 +15,41 @@ Object? geojsonForTile(CanonicalTileId tile) => {
   'features': <Object?>[],
 };
 
-void network(RuntimeHandle runtime, MapHandle map) {
+RuntimeHandle pluginSource() {
+  // #region plugin-source
+  final builder = RegistryBuilderHandle.create();
+  builder.registerBuiltins();
+  builder.registerSourceType(
+    const PluginSourceTypeOptions(
+      name: 'app-data',
+      kindOptions: PluginSourceTypeOptionsKindOptionsGeometry(
+        PluginGeometrySourceOptions(),
+      ),
+    ),
+    PluginSourceHandler(
+      fetchTile: (info, request) {
+        // This call ends the request, whatever it returns.
+        request.deliver(
+          PluginTileResponse.geojson(
+            PluginTileJson(json: geojsonForTile(info.tileId)),
+          ),
+        );
+      },
+    ),
+  );
+  final registry = builder.build();
+  builder.release();
+
+  final runtime = RuntimeHandle.create(
+    options: RuntimeOptions(registry: registry),
+  );
+  // The runtime keeps its own reference to the registry.
+  registry.release();
+  // #endregion plugin-source
+  return runtime;
+}
+
+void network(RuntimeHandle runtime) {
   // #region headers
   // This binding takes rules only, because
   // it can't answer on a library thread.
@@ -89,21 +123,6 @@ void network(RuntimeHandle runtime, MapHandle map) {
     ),
   );
   // #endregion provider
-
-  // #region custom-source
-  map.discarding.addCustomGeometrySource(
-    'app-data',
-    CustomGeometrySourceOptions(
-      fetchTile: (sourceMap, sourceId, tile) {
-        sourceMap.discarding.setCustomGeometrySourceTileData(
-          sourceId,
-          tile,
-          geojsonForTile(tile),
-        );
-      },
-    ),
-  );
-  // #endregion custom-source
 
   // #region status
   setNetworkStatus(NetworkStatus.offline);

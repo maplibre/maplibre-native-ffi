@@ -19,18 +19,16 @@ import org.maplibre.nativeffi.internal.memory.*
 public class MapHandle
 private constructor(
   handle: Long,
-  @Suppress("unused") private val parent: RuntimeHandle?,
+  @Suppress("unused") private val parent: RuntimeHandle,
   /**
    * Completes once the map is ready, and fails with a [MaplibreException] when it fails to become
    * ready. Asynchronous calls on the map before then wait for it.
    */
   public val ready: Completion<Unit>,
-  borrowed: Boolean,
 ) : AsyncReleasable, AutoCloseable {
   @get:JvmSynthetic
-  internal val binding = HandleState("MapHandle", handle, GeneratedOwnerDisposal::map, borrowed)
-  @Suppress("unused")
-  private val cleanup = if (borrowed) null else disposeWhenUnreachable(this, binding)
+  internal val binding = HandleState("MapHandle", handle, GeneratedOwnerDisposal::map)
+  @Suppress("unused") private val cleanup = disposeWhenUnreachable(this, binding)
   /**
    * The native handle value, which runtime events report as their source. It stays readable after
    * release, so events drained later still match this handle.
@@ -51,9 +49,7 @@ private constructor(
     dispose()
   }
 
-  @get:JvmSynthetic
-  internal val bindingCallbacks: CallbackOwner =
-    if (binding.borrowed) CallbackOwner.global else CallbackOwner()
+  @get:JvmSynthetic internal val bindingCallbacks: CallbackOwner = CallbackOwner()
 
   /**
    * Creates a gesture recognizer that moves `map`'s camera.
@@ -81,100 +77,6 @@ private constructor(
         ),
       )
       adopt(out, GeneratedOwnerDisposal::gestureRecognizer) { GestureRecognizerHandle.wrap(it) }
-    }
-
-  /**
-   * Adds a source whose GeoJSON tiles come from callbacks.
-   *
-   * See `mln_map_add_custom_geometry_source` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.ALREADY_EXISTS` when the style already has a source named `sourceId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun addCustomGeometrySource(
-    sourceId: String,
-    options: CustomGeometrySourceOptions,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding, bindingCallbacks) {
-      check(
-        C.mln_map_add_custom_geometry_source(
-          handle,
-          view(sourceId),
-          writeCustomGeometrySourceOptions(options),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Adds a layer that draws with your own GPU commands, through `host`.
-   *
-   * The layer goes below the layer named `beforeLayerId`, or above every layer when `beforeLayerId`
-   * is empty. Its type is `custom`, and it takes the `visibility`, `minzoom`, and `maxzoom`
-   * properties, but no paint properties. `MapHandle.removeStyleLayer()` removes it.
-   *
-   * Runs on the thread that runs the session's graphics work: a library thread, or yours with
-   * `RenderDriverKind.CALLER_GRAPHICS_THREAD`. It can't call the library.
-   *
-   * Runs on the thread that runs the session's graphics work, as `CustomLayerPrerenderCallback`
-   * says. It can't call the library.
-   *
-   * See `mln_map_add_custom_layer` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no layer named `beforeLayerId`.
-   * - `Status.ALREADY_EXISTS` when the style already has a layer named `layerId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun addCustomLayer(
-    layerId: String,
-    beforeLayerId: String? = null,
-    host: CustomLayerHost,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding, bindingCallbacks) {
-      check(
-        C.mln_map_add_custom_layer(
-          handle,
-          view(layerId),
-          view(beforeLayerId),
-          writeCustomLayerHost(host),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Adds a source whose vector tiles come from callbacks.
-   *
-   * See `mln_map_add_custom_vector_source` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.ALREADY_EXISTS` when the style already has a source named `sourceId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun addCustomVectorSource(
-    sourceId: String,
-    options: CustomVectorSourceOptions,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding, bindingCallbacks) {
-      check(
-        C.mln_map_add_custom_vector_source(
-          handle,
-          view(sourceId),
-          writeCustomVectorSourceOptions(options),
-          completion,
-          diagnostic,
-        ),
-      )
     }
 
   /**
@@ -513,6 +415,22 @@ private constructor(
           diagnostic,
         ),
       )
+    }
+
+  /**
+   * Clears all live and cached tiles of a plugin source so they load anew.
+   *
+   * See `mln_map_clear_source_tiles` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
+   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` is not a plugin source.
+   */
+  public fun clearSourceTiles(sourceId: String): Completion<CommandCompletion> =
+    nativeCommand(this, binding) {
+      check(C.mln_map_clear_source_tiles(handle, view(sourceId), completion, diagnostic))
     }
 
   /**
@@ -931,23 +849,52 @@ private constructor(
     }
 
   /**
-   * Makes a custom geometry source ask again for the tiles in `bounds` that the map still needs.
+   * Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`) expression functions on `map` so
+   * affected style properties, color ramps, and tiled layouts re-evaluate on the next frame.
    *
-   * See `mln_map_invalidate_custom_geometry_source_region` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * Pass `function_count == 0` (`functionNames` may be NULL) to invalidate all host-dependent
+   * expression functions on `map`. Otherwise, only properties, color ramps, and tiled sources
+   * referencing at least one named function are invalidated.
+   *
+   * See `mln_map_invalidate_expression_functions` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+   */
+  public fun invalidateExpressionFunctions(
+    functionNames: List<String>,
+  ): Completion<CommandCompletion> =
+    nativeCommand(this, binding) {
+      check(
+        C.mln_map_invalidate_expression_functions(
+          handle,
+          array(functionNames, 2 * NativeMemory.addressSize, NativeMemory.addressSize) { at, item ->
+            putView(at, item)
+          },
+          functionNames.size.toLong(),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
+   * Makes a plugin source ask again for the tiles intersecting `bounds` that the map still needs.
+   *
+   * See `mln_map_invalidate_source_region` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
    *
    * Errors:
    *
    * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom geometry source.
+   * - `Status.INVALID_ARGUMENT` when `bounds` is invalid or the source named `sourceId` is not a
+   *   plugin source.
    */
-  public fun invalidateCustomGeometrySourceRegion(
+  public fun invalidateSourceRegion(
     sourceId: String,
     bounds: LatLngBounds,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
-        C.mln_map_invalidate_custom_geometry_source_region(
+        C.mln_map_invalidate_source_region(
           handle,
           view(sourceId),
           writeLatLngBounds(bounds),
@@ -958,77 +905,26 @@ private constructor(
     }
 
   /**
-   * Makes a custom geometry source ask for a tile again when the map needs it.
+   * Makes a plugin source ask for a tile again when the map needs it.
    *
-   * See `mln_map_invalidate_custom_geometry_source_tile` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * `tileId` uses the source's configured `scheme`.
+   *
+   * See `mln_map_invalidate_source_tile` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
    *
    * Errors:
    *
    * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom geometry source.
+   * - `Status.INVALID_ARGUMENT` when `tileId` is out of range or the source named `sourceId` is not
+   *   a plugin source.
    */
-  public fun invalidateCustomGeometrySourceTile(
+  public fun invalidateSourceTile(
     sourceId: String,
     tileId: CanonicalTileId,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
-        C.mln_map_invalidate_custom_geometry_source_tile(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Makes a custom vector source ask again for the tiles in `bounds` that the map still needs.
-   *
-   * See `mln_map_invalidate_custom_vector_source_region` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom vector source.
-   */
-  public fun invalidateCustomVectorSourceRegion(
-    sourceId: String,
-    bounds: LatLngBounds,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_invalidate_custom_vector_source_region(
-          handle,
-          view(sourceId),
-          writeLatLngBounds(bounds),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Makes a custom vector source ask for a tile again when the map needs it.
-   *
-   * See `mln_map_invalidate_custom_vector_source_tile` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom vector source.
-   */
-  public fun invalidateCustomVectorSourceTile(
-    sourceId: String,
-    tileId: CanonicalTileId,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_invalidate_custom_vector_source_tile(
+        C.mln_map_invalidate_source_tile(
           handle,
           view(sourceId),
           writeCanonicalTileId(tileId),
@@ -1139,12 +1035,10 @@ private constructor(
    * Creates a projection that converts coordinates as a map does, for one view of it.
    *
    * `view` is the view to convert for, such as a frame result's, or null for the map's current
-   * view. Over terrain, coordinates convert on the ground that the map drew. The projection doesn't
-   * follow the map, so create a new one after the map's view or terrain changes.
-   *
-   * When the map's style projection is a registered one, such as `identity`, coordinates convert in
-   * it for any `view`, even one from before the style projection changed: a view doesn't record a
-   * registered projection.
+   * view. A view doesn't record a registered projection, so a non-null `view` converts on
+   * `view->projection` (Mercator or a globe); pass null to convert in the map's current registered
+   * projection. Over terrain, coordinates convert on the ground that the map drew. The projection
+   * doesn't follow the map, so create a new one after the map's view or terrain changes.
    *
    * See `mln_map_projection_create` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -1320,130 +1214,6 @@ private constructor(
   public fun setBounds(options: BoundOptions): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(C.mln_map_set_bounds(handle, writeBoundOptions(options), completion, diagnostic))
-    }
-
-  /**
-   * Sets the data of a tile in a custom geometry source.
-   *
-   * `data` is a GeoJSON feature collection, feature, or geometry. The source ignores data for a
-   * tile that it hasn't asked for, or has since cancelled.
-   *
-   * See `mln_map_set_custom_geometry_source_tile_data` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom geometry source.
-   */
-  public fun setCustomGeometrySourceTileData(
-    sourceId: String,
-    tileId: CanonicalTileId,
-    data: String,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_custom_geometry_source_tile_data(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
-          view(data),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Reports that a tile of a custom geometry source failed to load.
-   *
-   * See `mln_map_set_custom_geometry_source_tile_error` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom geometry source.
-   */
-  public fun setCustomGeometrySourceTileError(
-    sourceId: String,
-    tileId: CanonicalTileId,
-    message: String,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_custom_geometry_source_tile_error(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
-          view(message),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Sets the data of a tile in a custom vector source.
-   *
-   * `data` is the tile, encoded as `encoding`. The source ignores data for a tile that it hasn't
-   * asked for, or has since cancelled.
-   *
-   * See `mln_map_set_custom_vector_source_tile_data` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom vector source.
-   */
-  public fun setCustomVectorSourceTileData(
-    sourceId: String,
-    tileId: CanonicalTileId,
-    encoding: StyleVectorTileEncoding,
-    data: ByteArray,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_custom_vector_source_tile_data(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
-          encoding.rawValue.toInt(),
-          view(data),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Reports that a tile of a custom vector source failed to load.
-   *
-   * See `mln_map_set_custom_vector_source_tile_error` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a custom vector source.
-   */
-  public fun setCustomVectorSourceTileError(
-    sourceId: String,
-    tileId: CanonicalTileId,
-    message: String,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_custom_vector_source_tile_error(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
-          view(message),
-          completion,
-          diagnostic,
-        ),
-      )
     }
 
   /**
@@ -1990,10 +1760,9 @@ private constructor(
     @JvmSynthetic
     internal fun wrap(
       handle: Long,
-      parent: RuntimeHandle?,
+      parent: RuntimeHandle,
       ready: Completion<Unit> = Completion.completed(Unit),
-      borrowed: Boolean = false,
-    ): MapHandle = MapHandle(handle, parent, ready, borrowed)
+    ): MapHandle = MapHandle(handle, parent, ready)
   }
 }
 
@@ -2006,53 +1775,6 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
   @get:JvmSynthetic
   internal val bindingCallbacks
     get() = owner.bindingCallbacks
-
-  /** [MapHandle.addCustomGeometrySource] without its completion. */
-  public fun addCustomGeometrySource(sourceId: String, options: CustomGeometrySourceOptions): Unit =
-    nativeDiscard(owner, binding, bindingCallbacks) {
-      check(
-        C.mln_map_add_custom_geometry_source(
-          handle,
-          view(sourceId),
-          writeCustomGeometrySourceOptions(options),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.addCustomLayer] without its completion. */
-  public fun addCustomLayer(
-    layerId: String,
-    beforeLayerId: String? = null,
-    host: CustomLayerHost,
-  ): Unit =
-    nativeDiscard(owner, binding, bindingCallbacks) {
-      check(
-        C.mln_map_add_custom_layer(
-          handle,
-          view(layerId),
-          view(beforeLayerId),
-          writeCustomLayerHost(host),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.addCustomVectorSource] without its completion. */
-  public fun addCustomVectorSource(sourceId: String, options: CustomVectorSourceOptions): Unit =
-    nativeDiscard(owner, binding, bindingCallbacks) {
-      check(
-        C.mln_map_add_custom_vector_source(
-          handle,
-          view(sourceId),
-          writeCustomVectorSourceOptions(options),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
 
   /** [MapHandle.addGeoJsonSource] without its completion. */
   public fun addGeoJsonSource(
@@ -2153,6 +1875,12 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
       )
     }
 
+  /** [MapHandle.clearSourceTiles] without its completion. */
+  public fun clearSourceTiles(sourceId: String): Unit =
+    nativeDiscard(owner, binding) {
+      check(C.mln_map_clear_source_tiles(handle, view(sourceId), completion, diagnostic))
+    }
+
   /** [MapHandle.dumpDebugLogs] without its completion. */
   public fun dumpDebugLogs(): Unit =
     nativeDiscard(owner, binding) {
@@ -2208,11 +1936,27 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
       )
     }
 
-  /** [MapHandle.invalidateCustomGeometrySourceRegion] without its completion. */
-  public fun invalidateCustomGeometrySourceRegion(sourceId: String, bounds: LatLngBounds): Unit =
+  /** [MapHandle.invalidateExpressionFunctions] without its completion. */
+  public fun invalidateExpressionFunctions(functionNames: List<String>): Unit =
     nativeDiscard(owner, binding) {
       check(
-        C.mln_map_invalidate_custom_geometry_source_region(
+        C.mln_map_invalidate_expression_functions(
+          handle,
+          array(functionNames, 2 * NativeMemory.addressSize, NativeMemory.addressSize) { at, item ->
+            putView(at, item)
+          },
+          functionNames.size.toLong(),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /** [MapHandle.invalidateSourceRegion] without its completion. */
+  public fun invalidateSourceRegion(sourceId: String, bounds: LatLngBounds): Unit =
+    nativeDiscard(owner, binding) {
+      check(
+        C.mln_map_invalidate_source_region(
           handle,
           view(sourceId),
           writeLatLngBounds(bounds),
@@ -2222,39 +1966,11 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
       )
     }
 
-  /** [MapHandle.invalidateCustomGeometrySourceTile] without its completion. */
-  public fun invalidateCustomGeometrySourceTile(sourceId: String, tileId: CanonicalTileId): Unit =
+  /** [MapHandle.invalidateSourceTile] without its completion. */
+  public fun invalidateSourceTile(sourceId: String, tileId: CanonicalTileId): Unit =
     nativeDiscard(owner, binding) {
       check(
-        C.mln_map_invalidate_custom_geometry_source_tile(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.invalidateCustomVectorSourceRegion] without its completion. */
-  public fun invalidateCustomVectorSourceRegion(sourceId: String, bounds: LatLngBounds): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_invalidate_custom_vector_source_region(
-          handle,
-          view(sourceId),
-          writeLatLngBounds(bounds),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.invalidateCustomVectorSourceTile] without its completion. */
-  public fun invalidateCustomVectorSourceTile(sourceId: String, tileId: CanonicalTileId): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_invalidate_custom_vector_source_tile(
+        C.mln_map_invalidate_source_tile(
           handle,
           view(sourceId),
           writeCanonicalTileId(tileId),
@@ -2325,84 +2041,6 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
   public fun setBounds(options: BoundOptions): Unit =
     nativeDiscard(owner, binding) {
       check(C.mln_map_set_bounds(handle, writeBoundOptions(options), completion, diagnostic))
-    }
-
-  /** [MapHandle.setCustomGeometrySourceTileData] without its completion. */
-  public fun setCustomGeometrySourceTileData(
-    sourceId: String,
-    tileId: CanonicalTileId,
-    data: String,
-  ): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_custom_geometry_source_tile_data(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
-          view(data),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.setCustomGeometrySourceTileError] without its completion. */
-  public fun setCustomGeometrySourceTileError(
-    sourceId: String,
-    tileId: CanonicalTileId,
-    message: String,
-  ): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_custom_geometry_source_tile_error(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
-          view(message),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.setCustomVectorSourceTileData] without its completion. */
-  public fun setCustomVectorSourceTileData(
-    sourceId: String,
-    tileId: CanonicalTileId,
-    encoding: StyleVectorTileEncoding,
-    data: ByteArray,
-  ): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_custom_vector_source_tile_data(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
-          encoding.rawValue.toInt(),
-          view(data),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.setCustomVectorSourceTileError] without its completion. */
-  public fun setCustomVectorSourceTileError(
-    sourceId: String,
-    tileId: CanonicalTileId,
-    message: String,
-  ): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_custom_vector_source_tile_error(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
-          view(message),
-          completion,
-          diagnostic,
-        ),
-      )
     }
 
   /** [MapHandle.setEventMask] without its completion. */

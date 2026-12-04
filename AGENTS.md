@@ -27,14 +27,13 @@ require one. Don't repeat validation that native code already does.
 
 The library is [mln-rs](https://github.com/maplibre/mln-rs), the Rust port of
 MapLibre Native, at the `third_party/mln-rs` submodule's pinned commit. Its
-`crates/mln_c` crate defines the C API in its headers and implements it, and the
-native build compiles it with Cargo. Answer questions about library behavior
-from that source. `include/` is a copy of those headers, which
-`mise run sync-c-headers` refreshes; configuring a preset fails while the two
-differ. If the submodule is empty, run `mise deps` to check it out. Every
-`mise run`, `mise exec`, and commit hook does the same, and a change of pin
-discards edits in the submodule. Make a change to mln-rs in mln-rs, and update
-the pin once it merges.
+`ffi/c` crate defines the C API in its headers and implements it, and the native
+build compiles it with Cargo. Answer questions about library behavior from that
+source. `include/` is a copy of those headers, which `mise run sync-c-headers`
+refreshes; configuring a preset fails while the two differ. If the submodule is
+empty, run `mise deps` to check it out. Every `mise run`, `mise exec`, and
+commit hook does the same, and a change of pin discards edits in the submodule.
+Make a change to mln-rs in mln-rs, and update the pin once it merges.
 
 After a rebase, run `mise deps` before you stage anything.
 `git submodule update` skips this submodule. Before you push, check

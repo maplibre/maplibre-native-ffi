@@ -218,11 +218,6 @@ typedef struct mln_map_options {
    */
   mln_logical_extent initial_extent MLN_BINDING("required=true");
   mln_map_mode map_mode;
-  /**
-   * Whether the map decodes MapLibre Tiles (MLT) that use FastPFOR integer
-   * encoding. Without it, such tiles fail to load.
-   */
-  bool fast_pfor_enabled;
   /** The events that the map reports. Without it, the map reports them all. */
   mln_runtime_event_flags event_mask
     MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_EVENT_MASK");

@@ -3,7 +3,7 @@ title: Network
 description:
   Change requests, serve resources and tiles from your code, and set the network
   status.
-# Scope: transforming and serving requests, custom sources whose tiles your code
+# Scope: transforming and serving requests, plugin sources whose tiles your code
 # supplies, and the network status.
 ---
 
@@ -26,8 +26,8 @@ to other servers in the style.
 For values that change, such as a token that expires, give the transform a
 callback instead. It sets the headers of each request.
 
-In a browser and on OpenHarmony, serve the requests with a
-[resource provider](#serve-resources) to add headers instead.
+On OpenHarmony, serve the requests with a [resource provider](#serve-resources)
+to add headers instead.
 
 <Snippet page="network" region="headers" />
 
@@ -71,24 +71,28 @@ Answer each request with its bytes through
 
 <Snippet page="network" region="provider" />
 
-## Add a custom source
+## Add a plugin source
 
-For tiles that don't come from a URL, such as data your code computes, add a
-custom source. The map asks your code for each tile it needs, by zoom, x, and y.
-A source added with [](api:mln_map_add_custom_geometry_source) takes GeoJSON for
-each tile. For encoded vector tiles, add a custom vector source with
-[](api:mln_map_add_custom_vector_source) instead.
+For tiles that don't come from a URL, such as data your code computes, register
+a plugin source type. The map asks your code for each tile it needs, by zoom, x,
+and y. The type's kind sets what each tile holds: GeoJSON or vector tile data
+for geometry, or an image for raster and raster DEM sources.
 
-Add the source after the map's style loads, then add a layer that draws it, as
-in [Style](/maplibre-native-ffi/guides/style/).
+A runtime takes its source types from a registry when you create it. Create a
+registry builder, and register the built-in types and then your own with
+[](api:mln_registry_builder_register_source_type). Build the registry, and pass
+it to [](api:mln_runtime_create).
 
-Each request names its map and source. Answer it with the tile's data through
-[](api:mln_map_set_custom_geometry_source_tile_data). When your data for a tile
-changes, invalidate the tile with
-[](api:mln_map_invalidate_custom_geometry_source_tile), and the map asks for it
-again.
+A source in the style uses the type by its name, as in `"type": "app-data"`. Add
+a layer that draws the source, as in
+[Style](/maplibre-native-ffi/guides/style/).
 
-<Snippet page="network" region="custom-source" />
+Answer each tile request with the tile's data through
+[](api:mln_tile_request_deliver). You can answer later, and from any thread.
+When your data for a tile changes, invalidate the tile with
+[](api:mln_map_invalidate_source_tile), and the map asks for it again.
+
+<Snippet page="network" region="plugin-source" />
 
 ## Set the network status
 

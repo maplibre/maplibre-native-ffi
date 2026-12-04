@@ -9,11 +9,14 @@ from ._generated_operations import (
     _GpuDeviceHandleOperations,
     _MapHandleOperations,
     _MapProjectionHandleOperations,
+    _RegistryBuilderHandleOperations,
+    _RegistryHandleOperations,
     _RenderSessionHandleOperations,
     _ResourceRequestHandleOperations,
     _ResourceTransformRequestHandleOperations,
     _RuntimeHandleOperations,
     _StyleExpressionHandleOperations,
+    _TileRequestHandleOperations,
 )
 from ._lifecycle import NativeHandleMixin, ScopedHandleMixin
 
@@ -155,6 +158,59 @@ class MapProjectionHandle(_MapProjectionHandleOperations, ScopedHandleMixin):
 
     __module__ = "maplibre_native_ffi"
     _handle_name = "MapProjectionHandle"
+
+    def __init__(self):
+        raise TypeError("native handles are returned by their owning operations")
+
+    @classmethod
+    def _from_native(cls, native, parent=None):
+        owner = cls.__new__(cls)
+        owner._native = native
+        owner._parent = parent
+        return owner
+
+    @property
+    def id(self) -> int:
+        """The native handle value. It stays readable after release."""
+        return int(self._native.id)
+
+
+class RegistryHandle(_RegistryHandleOperations, ScopedHandleMixin):
+    """An immutable registry of layer types, source types, expression functions,
+    and projections.
+
+    See `mln_registry` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+    """
+
+    __module__ = "maplibre_native_ffi"
+    _handle_name = "RegistryHandle"
+
+    def __init__(self):
+        raise TypeError("native handles are returned by their owning operations")
+
+    @classmethod
+    def _from_native(cls, native, parent=None):
+        owner = cls.__new__(cls)
+        owner._native = native
+        owner._parent = parent
+        return owner
+
+    @property
+    def id(self) -> int:
+        """The native handle value. It stays readable after release."""
+        return int(self._native.id)
+
+
+class RegistryBuilderHandle(_RegistryBuilderHandleOperations, ScopedHandleMixin):
+    """A builder that collects style and rendering registrations for a registry.
+
+    See `mln_registry_builder` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+    """
+
+    __module__ = "maplibre_native_ffi"
+    _handle_name = "RegistryBuilderHandle"
 
     def __init__(self):
         raise TypeError("native handles are returned by their owning operations")
@@ -325,6 +381,32 @@ class StyleExpressionHandle(_StyleExpressionHandleOperations, ScopedHandleMixin)
 
     __module__ = "maplibre_native_ffi"
     _handle_name = "StyleExpressionHandle"
+
+    def __init__(self):
+        raise TypeError("native handles are returned by their owning operations")
+
+    @classmethod
+    def _from_native(cls, native, parent=None):
+        owner = cls.__new__(cls)
+        owner._native = native
+        owner._parent = parent
+        return owner
+
+    @property
+    def id(self) -> int:
+        """The native handle value. It stays readable after release."""
+        return int(self._native.id)
+
+
+class TileRequestHandle(_TileRequestHandleOperations, ScopedHandleMixin):
+    """A tile fetch request that a plugin source answers.
+
+    See `mln_tile_request` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+    """
+
+    __module__ = "maplibre_native_ffi"
+    _handle_name = "TileRequestHandle"
 
     def __init__(self):
         raise TypeError("native handles are returned by their owning operations")

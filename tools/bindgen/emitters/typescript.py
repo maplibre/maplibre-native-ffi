@@ -201,6 +201,7 @@ def _symbols(bound: BoundApi, values: Values, lowered: list[Lowered]) -> docs.Sy
         field=field,
         flag=flag,
         define=constant_name,
+        null="undefined",
         extra={
             f"{COMPLETION_RESULT}.{name}": f"CommandCompletion.{identifier(name)}"
             for name in ("generation", "render_update_generation")

@@ -16,7 +16,44 @@ namespace Network {
 		return "{\"type\":\"FeatureCollection\",\"features\":[]}";
 	}
 
-	public void network (Runtime runtime, Map map) throws GLib.Error {
+	public Runtime network_plugin_source () throws GLib.Error {
+		// #region plugin-source
+		var builder = new RegistryBuilder.create ();
+		builder.register_builtins ();
+
+		var options = new PluginSourceTypeOptions () {
+			name = "app-data",
+			kind_options = new PluginSourceKindOptions.geometry (
+				new PluginGeometrySourceOptions ()
+			),
+		};
+		var handler = new PluginSourceHandler ();
+		handler.set_fetch_tile ((info, request) => {
+			var json = new PluginTileJson () {
+				json = geojson_for_tile (info.get_tile_id ()),
+			};
+			try {
+				// This call ends the request, whatever it returns.
+				request.deliver (new PluginTileResponse.geojson (json));
+			} catch (GLib.Error error) {
+				warning ("%s", error.message);
+			}
+		});
+		builder.register_source_type (options, handler);
+
+		var registry = builder.build ();
+		builder.release ();
+
+		var runtime = new Runtime.create (new RuntimeOptions () {
+			registry = registry,
+		});
+		// The runtime keeps its own reference to the registry.
+		registry.release ();
+		// #endregion plugin-source
+		return runtime;
+	}
+
+	public void network (Runtime runtime) throws GLib.Error {
 		// #region headers
 		// This library takes rules only, because it can't answer
 		// on a library thread.
@@ -86,16 +123,6 @@ namespace Network {
 		});
 		runtime.set_resource_provider_async.begin (provider);
 		// #endregion provider
-
-		// #region custom-source
-		var source = new CustomGeometrySourceOptions ();
-		source.set_fetch_tile ((source_map, source_id, tile) => {
-			source_map.set_custom_geometry_source_tile_data_async.begin (
-				source_id, tile, geojson_for_tile (tile)
-			);
-		});
-		map.add_custom_geometry_source_async.begin ("app-data", source);
-		// #endregion custom-source
 
 		// #region status
 		set_network_status (NetworkStatus.OFFLINE);

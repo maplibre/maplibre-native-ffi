@@ -1,5 +1,5 @@
-// Offscreen sessions on a core worker, a borrowed texture serviced on the
-// JavaScript thread, the scope of a frame view, a drain that finds nothing,
+// Offscreen sessions on a core worker, a plugin source's delivered tiles, a
+// borrowed texture serviced on the JavaScript thread, the scope of a frame view, a drain that finds nothing,
 // and the native registrations that attach options and GPU devices take.
 
 import assert from "node:assert/strict";
@@ -9,11 +9,13 @@ import {
   GpuSyncKind,
   type MapHandle,
   MaplibreError,
+  type PluginTileFetchInfo,
   QueueLock,
+  type SourceFeature,
   Status,
   Wake,
 } from "../src/index.ts";
-import { openRuntime } from "./support/fixture.ts";
+import { openRuntime, pluginRegistry } from "./support/fixture.ts";
 import {
   attachCallerSession,
   attachSession,
@@ -78,43 +80,52 @@ test(
   { needs: ["disposers"] },
 );
 
-test("a custom source answers through the map it borrows, which it can't release", async () => {
-  const map = await openRenderMap();
-  const calls: [bigint, string, unknown][] = [];
+test("a plugin source draws the tiles that its requests deliver after the callback returns", async () => {
+  const fetches: PluginTileFetchInfo[] = [];
+  const point = {
+    type: "Feature",
+    properties: { name: "dot" },
+    geometry: { type: "Point", coordinates: [0, 0] },
+  };
+  const registry = pluginRegistry("test.dots", (info, request) => {
+    fetches.push(info);
+    // The callback owns the request, so it can answer in a later turn.
+    void Promise.resolve().then(() =>
+      request.deliver({
+        kind: "geojson",
+        value: { json: { type: "FeatureCollection", features: [point] } },
+      }),
+    );
+  });
+  const fixture = await openRuntime({ runtime: { registry } });
+  // The runtime keeps its own reference to the registry.
+  registry.release();
+  const map = await fixture.openMap({ initialExtent: renderExtent });
   await bounded(
-    map.addCustomGeometrySource("custom", {
-      fetchTile: (borrowed, sourceId, tile) => {
-        borrowed.discarding.setCustomGeometrySourceTileData(sourceId, tile, {
-          type: "FeatureCollection",
-          features: [],
-        });
-        let refusal: unknown;
-        try {
-          borrowed.dispose();
-        } catch (error) {
-          refusal = error;
-        }
-        calls.push([borrowed.id, sourceId, refusal]);
-      },
+    map.setStyleJson({
+      version: 8,
+      sources: { dots: { type: "test.dots", size: 3 } },
+      layers: [{ id: "dots", type: "circle", source: "dots" }],
     }),
     "a command",
   );
-  await bounded(
-    map.addStyleLayerJson({ id: "dots", type: "circle", source: "custom" }),
-    "a command",
-  );
   const worker = await TestSession.offscreen(map);
-  // The map asks for its tiles as it renders.
-  for (let frame = 0; frame < 32 && calls.length === 0; frame++) {
+  // The map asks for its tiles as it renders, and draws them once they
+  // arrive.
+  let features: readonly SourceFeature[] = [];
+  for (let frame = 0; frame < 32 && features.length === 0; frame++) {
     await worker.renderFrame();
+    features = await bounded(
+      worker.session.querySourceFeatures("dots"),
+      "a query",
+    );
   }
-  assert.ok(calls.length > 0, "the source fetched no tile");
-  const [id, sourceId, refusal] = calls[0]!;
-  assert.equal(id, map.id);
-  assert.equal(sourceId, "custom");
-  assert.ok(refusal instanceof MaplibreError, String(refusal));
-  assert.equal(refusal.status, Status.invalidState);
-  assert.equal(map.isClosed, false);
+  assert.deepEqual(
+    features.map((feature) => (feature.feature as typeof point).properties),
+    [{ name: "dot" }],
+  );
+  assert.equal(fetches[0]!.sourceId, "dots");
+  assert.deepEqual(fetches[0]!.optionsJson, { type: "test.dots", size: 3 });
 });
 
 test("a drain before any demand returns no results", async () => {

@@ -82,7 +82,7 @@ public sealed unsafe partial class StyleExpressionHandle
         using var scope = new NativeCallScope(null);
         var nativeOptions = options is null
             ? default(mln_style_expression_options)
-            : NativeStyleExpressionOptions(options);
+            : NativeStyleExpressionOptions(options, scope);
         MlnStyleExpression outExpression = default;
         Check(
             NativeMethods.mln_style_expression_create(

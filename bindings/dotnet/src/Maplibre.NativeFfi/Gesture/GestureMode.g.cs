@@ -3,9 +3,10 @@ namespace Maplibre.NativeFfi;
 
 /// <summary>
 /// What held keys select for <c>GestureDragAction.Pan</c> drags and double taps
-/// (<c>GestureInput.Modes</c>). A drag reads the modes when it crosses slop and
-/// keeps them until it ends, and a double tap when it lifts; rotating wins over
-/// a box zoom.
+/// (<c>GestureInput.Modes</c>). A drag reads the modes when it crosses slop (or
+/// when <c>GestureInput.DragDecision</c> resolves a pending drag to
+/// <c>GestureDragAction.Pan</c>) and keeps them until it ends, and a double tap
+/// when it lifts; rotating wins over a box zoom.
 /// </summary>
 /// <remarks>
 /// See <c>mln_gesture_mode</c> in the <see

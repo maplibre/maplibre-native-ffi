@@ -131,6 +131,10 @@ bool mln_ts_read_u64(
 bool mln_ts_read_i64(
   mln_ts_call* call, napi_value value, int64_t* out, const char* path
 );
+/** The `id` of a handle object, which a record member holds. */
+bool mln_ts_read_handle(
+  mln_ts_call* call, napi_value value, uint64_t* out, const char* path
+);
 /** A NUL-terminated copy of a string, which rejects an embedded NUL. */
 bool mln_ts_read_text(
   mln_ts_call* call, napi_value value, const char** out, const char* path

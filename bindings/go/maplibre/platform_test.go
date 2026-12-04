@@ -39,14 +39,29 @@ func exitWithLiveHandles(t *testing.T) {
 	if err := SetLogCallback(LogHandler{Callback: func(LogSeverity, LogEvent, int64, string) {}}); err != nil {
 		t.Fatal(err)
 	}
-	// The process exits before the fixture's cleanups can release anything.
-	f := newFixture(t)
+	// The process exits before the fixture's cleanups can release anything,
+	// and before anything releases the registry and its source type.
+	builder, err := NewRegistryBuilder()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := builder.RegisterSourceType(
+		PluginSourceTypeOptions{Name: "live", KindOptions: PluginSourceTypeOptionsKindOptionsGeometryVariant{}},
+		PluginSourceHandler{FetchTile: func(_ PluginTileFetchInfo, request *TileRequestHandle) { _ = request.Release() }},
+	); err != nil {
+		t.Fatal(err)
+	}
+	registry, err := builder.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newRuntimeFixtureWith(t, &RuntimeOptions{Registry: registry})
+	f.addMap(t, testMapOptions())
 	f.serveStyle(t, "custom://style.json")
 	if _, err := f.m.SetStyleURL("custom://style.json"); err != nil {
 		t.Fatal(err)
 	}
 	f.awaitEvent(t, "the style load", isStyleLoaded)
-	await(t, submitted(f.m.AddCustomGeometrySource("live", CustomGeometrySourceOptions{FetchTile: func(*MapHandle, string, CanonicalTileID) {}})))
 	_, _ = os.Stdout.WriteString("exiting with live handles\n")
 	os.Exit(0)
 }

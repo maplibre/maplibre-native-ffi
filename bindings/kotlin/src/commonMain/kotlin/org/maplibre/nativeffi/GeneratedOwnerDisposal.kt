@@ -32,6 +32,16 @@ internal object GeneratedOwnerDisposal {
   }
 
   @JvmSynthetic
+  fun registry(handle: Long) {
+    C.mln_registry_release(handle)
+  }
+
+  @JvmSynthetic
+  fun registryBuilder(handle: Long) {
+    C.mln_registry_builder_release(handle)
+  }
+
+  @JvmSynthetic
   fun renderSession(handle: Long) {
     NativeDiagnostics.check { diagnostic -> C.mln_render_session_dispose(handle, diagnostic) }
   }
@@ -54,5 +64,10 @@ internal object GeneratedOwnerDisposal {
   @JvmSynthetic
   fun styleExpression(handle: Long) {
     C.mln_style_expression_release(handle)
+  }
+
+  @JvmSynthetic
+  fun tileRequest(handle: Long) {
+    C.mln_tile_request_release(handle)
   }
 }

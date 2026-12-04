@@ -3,6 +3,89 @@
 internal import MaplibreNativeC
 import Foundation
 
+/// Camera state supplied when evaluating a standalone style expression.
+///
+/// See `mln_style_expression_camera` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
+public struct StyleExpressionCamera: Equatable, Hashable, Sendable {
+  public var zoom: Double
+  /// Bearing in degrees clockwise from north.
+  public var bearing: Double
+  /// Pitch in degrees from nadir.
+  public var pitch: Double
+  /// Roll in degrees.
+  public var roll: Double
+  /// Vertical field of view in degrees.
+  public var fieldOfView: Double
+  /// Camera center in WGS84 degrees.
+  public var center: LatLng
+  /// Center altitude in meters above sea level.
+  public var centerAltitude: Double
+  /// Viewport width in logical pixels.
+  public var viewportWidth: Double
+  /// Viewport height in logical pixels.
+  public var viewportHeight: Double
+  /// Ground resolution at the camera center in meters per logical pixel.
+  public var metersPerPixel: Double
+  /// True when evaluating in globe projection.
+  public var isGlobe: Bool
+  public init(
+    zoom: Double = 0,
+    bearing: Double = 0,
+    pitch: Double = 0,
+    roll: Double = 0,
+    fieldOfView: Double = 0,
+    center: LatLng = .init(),
+    centerAltitude: Double = 0,
+    viewportWidth: Double = 0,
+    viewportHeight: Double = 0,
+    metersPerPixel: Double = 0,
+    isGlobe: Bool = false
+  ) {
+    self.zoom = zoom
+    self.bearing = bearing
+    self.pitch = pitch
+    self.roll = roll
+    self.fieldOfView = fieldOfView
+    self.center = center
+    self.centerAltitude = centerAltitude
+    self.viewportWidth = viewportWidth
+    self.viewportHeight = viewportHeight
+    self.metersPerPixel = metersPerPixel
+    self.isGlobe = isGlobe
+  }
+
+  init(raw: mln_style_expression_camera) {
+    zoom = raw.zoom
+    bearing = raw.bearing
+    pitch = raw.pitch
+    roll = raw.roll
+    fieldOfView = raw.field_of_view
+    center = LatLng(raw: raw.center)
+    centerAltitude = raw.center_altitude
+    viewportWidth = raw.viewport_width
+    viewportHeight = raw.viewport_height
+    metersPerPixel = raw.meters_per_pixel
+    isGlobe = raw.is_globe
+  }
+
+  func nativeValue() -> mln_style_expression_camera {
+    var raw = mln_style_expression_camera()
+    raw.zoom = zoom
+    raw.bearing = bearing
+    raw.pitch = pitch
+    raw.roll = roll
+    raw.field_of_view = fieldOfView
+    raw.center = center.nativeValue()
+    raw.center_altitude = centerAltitude
+    raw.viewport_width = viewportWidth
+    raw.viewport_height = viewportHeight
+    raw.meters_per_pixel = metersPerPixel
+    raw.is_globe = isGlobe
+    return raw
+  }
+}
+
 /// What a style expression's result depends on.
 ///
 /// See `mln_style_expression_info` in the
@@ -42,6 +125,8 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
   public var canonicalTileId: CanonicalTileId?
   /// The IDs of the images that `image` treats as available.
   public var availableImages: [String]
+  /// Camera state read by custom `CAMERA` expression functions.
+  public var camera: StyleExpressionCamera?
   public init(
     zoom: Double? = nil,
     colorRampParameter: Double? = nil,
@@ -49,7 +134,8 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
     featureState: String = "",
     globalState: String = "",
     canonicalTileId: CanonicalTileId? = nil,
-    availableImages: [String] = []
+    availableImages: [String] = [],
+    camera: StyleExpressionCamera? = nil
   ) {
     self.zoom = zoom
     self.colorRampParameter = colorRampParameter
@@ -58,6 +144,7 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
     self.globalState = globalState
     self.canonicalTileId = canonicalTileId
     self.availableImages = availableImages
+    self.camera = camera
   }
 
   func nativeValue(arena: NativeInputArena) throws
@@ -83,6 +170,10 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
     raw.available_images = arena.array(availableImages.map { arena.view($0) })
     raw.available_image_count = try NativeInputArena
       .count(availableImages.count)
+    if let item = camera {
+      raw.fields |= MLN_STYLE_EXPRESSION_INPUT_CAMERA.rawValue; raw
+        .camera = item.nativeValue()
+    }
     return raw
   }
 }
@@ -94,22 +185,30 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
 public struct StyleExpressionOptions: Equatable, Hashable, Sendable {
   /// The type that the result must have.
   public var expectedType: StyleExpressionType?
-  public init(expectedType: StyleExpressionType? = nil) {
+  /// The registry whose expression functions are available while parsing, or
+  /// `nil` to use the MapLibre Style Spec built-in functions.
+  public var registry: RegistryHandle?
+  public init(
+    expectedType: StyleExpressionType? = nil,
+    registry: RegistryHandle? = nil
+  ) {
     self.expectedType = expectedType
+    self.registry = registry
   }
 
-  init(raw: mln_style_expression_options) {
-    expectedType = raw.fields & MLN_STYLE_EXPRESSION_OPTION_EXPECTED_TYPE
-      .rawValue != 0 ? StyleExpressionType(raw: raw.expected_type) : nil
-  }
-
-  func nativeValue() -> mln_style_expression_options {
+  func nativeValue(arena: NativeInputArena) throws
+    -> mln_style_expression_options
+  {
     var raw = mln_style_expression_options()
     raw.fields = 0
     raw.size = UInt32(MemoryLayout<mln_style_expression_options>.size)
     if let item = expectedType {
       raw.fields |= MLN_STYLE_EXPRESSION_OPTION_EXPECTED_TYPE.rawValue; raw
         .expected_type = item.nativeValue()
+    }
+    if let item = registry {
+      raw.fields |= MLN_STYLE_EXPRESSION_OPTION_REGISTRY.rawValue; raw
+        .registry = arena.use(item.handle)
     }
     return raw
   }

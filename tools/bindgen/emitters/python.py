@@ -307,6 +307,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         field=field,
         flag=flag,
         define=constant_name,
+        null="None",
         extra={
             f"{COMPLETION_RESULT}.{name}": f"CommandCompletion.{name}"
             for name in ("generation", "render_update_generation")
@@ -843,11 +844,15 @@ def operation(
             if declined
             else "call.accept_callbacks()"
         )
-        if not has_owned_output and not receiver:
+        # Registrations that outlive their receiver stay out of its collection
+        # graph, as a global call's do, so collecting the receiver leaves
+        # their callbacks in place.
+        rooted = receiver and not plan.registrations_outlive_receiver
+        if not has_owned_output and not rooted:
             body.insert(accepted, f"        {accept};")
         else:
             body.insert(accepted, f"        let callback_roots = {accept};")
-        if not has_owned_output and receiver:
+        if not has_owned_output and rooted:
             body.insert(
                 accepted + 1,
                 "        self.state().retain_callback_roots(callback_roots);",

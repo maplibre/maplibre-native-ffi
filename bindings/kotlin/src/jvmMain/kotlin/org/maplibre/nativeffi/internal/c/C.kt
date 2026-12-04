@@ -164,37 +164,6 @@ internal actual object C {
       JAVA_LONG,
       JAVA_LONG,
     )
-  private val mln_map_add_custom_geometry_source =
-    Ffm.downcall(
-      "mln_map_add_custom_geometry_source",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_buffer_view,
-      JAVA_LONG,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_add_custom_layer =
-    Ffm.downcall(
-      "mln_map_add_custom_layer",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_buffer_view,
-      mln_buffer_view,
-      JAVA_LONG,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_add_custom_vector_source =
-    Ffm.downcall(
-      "mln_map_add_custom_vector_source",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_buffer_view,
-      JAVA_LONG,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
   private val mln_map_add_geo_json_source =
     Ffm.downcall(
       "mln_map_add_geo_json_source",
@@ -293,6 +262,15 @@ internal actual object C {
       JAVA_INT,
       JAVA_LONG,
       JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
+  private val mln_map_clear_source_tiles =
+    Ffm.downcall(
+      "mln_map_clear_source_tiles",
+      JAVA_INT,
+      JAVA_LONG,
+      mln_buffer_view,
       JAVA_LONG,
       JAVA_LONG,
     )
@@ -410,9 +388,19 @@ internal actual object C {
     Ffm.downcall("mln_map_get_style_transition_options", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_map_get_style_url =
     Ffm.downcall("mln_map_get_style_url", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
-  private val mln_map_invalidate_custom_geometry_source_region =
+  private val mln_map_invalidate_expression_functions =
     Ffm.downcall(
-      "mln_map_invalidate_custom_geometry_source_region",
+      "mln_map_invalidate_expression_functions",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
+  private val mln_map_invalidate_source_region =
+    Ffm.downcall(
+      "mln_map_invalidate_source_region",
       JAVA_INT,
       JAVA_LONG,
       mln_buffer_view,
@@ -420,29 +408,9 @@ internal actual object C {
       JAVA_LONG,
       JAVA_LONG,
     )
-  private val mln_map_invalidate_custom_geometry_source_tile =
+  private val mln_map_invalidate_source_tile =
     Ffm.downcall(
-      "mln_map_invalidate_custom_geometry_source_tile",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_buffer_view,
-      mln_canonical_tile_id,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_invalidate_custom_vector_source_region =
-    Ffm.downcall(
-      "mln_map_invalidate_custom_vector_source_region",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_buffer_view,
-      mln_lat_lng_bounds,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_invalidate_custom_vector_source_tile =
-    Ffm.downcall(
-      "mln_map_invalidate_custom_vector_source_tile",
+      "mln_map_invalidate_source_tile",
       JAVA_INT,
       JAVA_LONG,
       mln_buffer_view,
@@ -611,51 +579,6 @@ internal actual object C {
     Ffm.downcall("mln_map_resize", JAVA_INT, JAVA_LONG, mln_logical_extent, JAVA_LONG, JAVA_LONG)
   private val mln_map_set_bounds =
     Ffm.downcall("mln_map_set_bounds", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG)
-  private val mln_map_set_custom_geometry_source_tile_data =
-    Ffm.downcall(
-      "mln_map_set_custom_geometry_source_tile_data",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_buffer_view,
-      mln_canonical_tile_id,
-      mln_buffer_view,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_set_custom_geometry_source_tile_error =
-    Ffm.downcall(
-      "mln_map_set_custom_geometry_source_tile_error",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_buffer_view,
-      mln_canonical_tile_id,
-      mln_buffer_view,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_set_custom_vector_source_tile_data =
-    Ffm.downcall(
-      "mln_map_set_custom_vector_source_tile_data",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_buffer_view,
-      mln_canonical_tile_id,
-      JAVA_INT,
-      mln_buffer_view,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_set_custom_vector_source_tile_error =
-    Ffm.downcall(
-      "mln_map_set_custom_vector_source_tile_error",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_buffer_view,
-      mln_canonical_tile_id,
-      mln_buffer_view,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
   private val mln_map_set_event_mask =
     Ffm.downcall("mln_map_set_event_mask", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_map_set_feature_state =
@@ -847,6 +770,24 @@ internal actual object C {
     Ffm.downcall("mln_open_gl_supported_context_provider_mask", JAVA_INT)
   private val mln_projected_meters_for_lat_lng =
     Ffm.downcall("mln_projected_meters_for_lat_lng", JAVA_INT, mln_lat_lng, JAVA_LONG, JAVA_LONG)
+  private val mln_registry_builder_build =
+    Ffm.downcall("mln_registry_builder_build", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_registry_builder_create =
+    Ffm.downcall("mln_registry_builder_create", JAVA_INT, JAVA_LONG, JAVA_LONG)
+  private val mln_registry_builder_register_builtins =
+    Ffm.downcall("mln_registry_builder_register_builtins", JAVA_INT, JAVA_LONG, JAVA_LONG)
+  private val mln_registry_builder_register_source_type =
+    Ffm.downcall(
+      "mln_registry_builder_register_source_type",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
+  private val mln_registry_builder_release =
+    Ffm.downcall("mln_registry_builder_release", null, JAVA_LONG)
+  private val mln_registry_release = Ffm.downcall("mln_registry_release", null, JAVA_LONG)
   private val mln_render_frame_batch_release =
     Ffm.downcall("mln_render_frame_batch_release", null, JAVA_LONG)
   private val mln_render_session_abandon =
@@ -1207,6 +1148,9 @@ internal actual object C {
     Ffm.downcall("mln_style_expression_release", null, JAVA_LONG)
   private val mln_supported_render_backend_mask =
     Ffm.downcall("mln_supported_render_backend_mask", JAVA_INT)
+  private val mln_tile_request_deliver =
+    Ffm.downcall("mln_tile_request_deliver", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_tile_request_release = Ffm.downcall("mln_tile_request_release", null, JAVA_LONG)
   private val mln_web_alloc = Ffm.downcall("mln_web_alloc", JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_web_free = Ffm.downcall("mln_web_free", null, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_web_object_release = Ffm.downcall("mln_web_object_release", null, JAVA_INT)
@@ -1462,53 +1406,6 @@ internal actual object C {
       outDiagnostic,
     ) as Int
 
-  actual fun mln_map_add_custom_geometry_source(
-    map: Long,
-    sourceId: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_add_custom_geometry_source.invokeExact(
-      map,
-      Ffm.value(sourceId, mln_buffer_view),
-      options,
-      completion,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_add_custom_layer(
-    map: Long,
-    layerId: Long,
-    beforeLayerId: Long,
-    host: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_add_custom_layer.invokeExact(
-      map,
-      Ffm.value(layerId, mln_buffer_view),
-      Ffm.value(beforeLayerId, mln_buffer_view),
-      host,
-      completion,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_add_custom_vector_source(
-    map: Long,
-    sourceId: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_add_custom_vector_source.invokeExact(
-      map,
-      Ffm.value(sourceId, mln_buffer_view),
-      options,
-      completion,
-      outDiagnostic,
-    ) as Int
-
   actual fun mln_map_add_geo_json_source(
     map: Long,
     sourceId: Long,
@@ -1659,6 +1556,19 @@ internal actual object C {
     mln_map_cancel_camera_transitions_with_id.invokeExact(
       map,
       transitionId,
+      completion,
+      outDiagnostic,
+    ) as Int
+
+  actual fun mln_map_clear_source_tiles(
+    map: Long,
+    sourceId: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_map_clear_source_tiles.invokeExact(
+      map,
+      Ffm.value(sourceId, mln_buffer_view),
       completion,
       outDiagnostic,
     ) as Int
@@ -1840,14 +1750,29 @@ internal actual object C {
   actual fun mln_map_get_style_url(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_map_get_style_url.invokeExact(map, completion, outDiagnostic) as Int
 
-  actual fun mln_map_invalidate_custom_geometry_source_region(
+  actual fun mln_map_invalidate_expression_functions(
+    map: Long,
+    functionNames: Long,
+    functionCount: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_map_invalidate_expression_functions.invokeExact(
+      map,
+      functionNames,
+      functionCount,
+      completion,
+      outDiagnostic,
+    ) as Int
+
+  actual fun mln_map_invalidate_source_region(
     map: Long,
     sourceId: Long,
     bounds: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int =
-    mln_map_invalidate_custom_geometry_source_region.invokeExact(
+    mln_map_invalidate_source_region.invokeExact(
       map,
       Ffm.value(sourceId, mln_buffer_view),
       Ffm.value(bounds, mln_lat_lng_bounds),
@@ -1855,44 +1780,14 @@ internal actual object C {
       outDiagnostic,
     ) as Int
 
-  actual fun mln_map_invalidate_custom_geometry_source_tile(
+  actual fun mln_map_invalidate_source_tile(
     map: Long,
     sourceId: Long,
     tileId: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int =
-    mln_map_invalidate_custom_geometry_source_tile.invokeExact(
-      map,
-      Ffm.value(sourceId, mln_buffer_view),
-      Ffm.value(tileId, mln_canonical_tile_id),
-      completion,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_invalidate_custom_vector_source_region(
-    map: Long,
-    sourceId: Long,
-    bounds: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_invalidate_custom_vector_source_region.invokeExact(
-      map,
-      Ffm.value(sourceId, mln_buffer_view),
-      Ffm.value(bounds, mln_lat_lng_bounds),
-      completion,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_invalidate_custom_vector_source_tile(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_invalidate_custom_vector_source_tile.invokeExact(
+    mln_map_invalidate_source_tile.invokeExact(
       map,
       Ffm.value(sourceId, mln_buffer_view),
       Ffm.value(tileId, mln_canonical_tile_id),
@@ -2144,76 +2039,6 @@ internal actual object C {
     completion: Long,
     outDiagnostic: Long,
   ): Int = mln_map_set_bounds.invokeExact(map, options, completion, outDiagnostic) as Int
-
-  actual fun mln_map_set_custom_geometry_source_tile_data(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    data: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_set_custom_geometry_source_tile_data.invokeExact(
-      map,
-      Ffm.value(sourceId, mln_buffer_view),
-      Ffm.value(tileId, mln_canonical_tile_id),
-      Ffm.value(data, mln_buffer_view),
-      completion,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_set_custom_geometry_source_tile_error(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    message: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_set_custom_geometry_source_tile_error.invokeExact(
-      map,
-      Ffm.value(sourceId, mln_buffer_view),
-      Ffm.value(tileId, mln_canonical_tile_id),
-      Ffm.value(message, mln_buffer_view),
-      completion,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_set_custom_vector_source_tile_data(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    encoding: Int,
-    data: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_set_custom_vector_source_tile_data.invokeExact(
-      map,
-      Ffm.value(sourceId, mln_buffer_view),
-      Ffm.value(tileId, mln_canonical_tile_id),
-      encoding,
-      Ffm.value(data, mln_buffer_view),
-      completion,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_set_custom_vector_source_tile_error(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    message: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_set_custom_vector_source_tile_error.invokeExact(
-      map,
-      Ffm.value(sourceId, mln_buffer_view),
-      Ffm.value(tileId, mln_canonical_tile_id),
-      Ffm.value(message, mln_buffer_view),
-      completion,
-      outDiagnostic,
-    ) as Int
 
   actual fun mln_map_set_event_mask(
     map: Long,
@@ -2497,6 +2322,35 @@ internal actual object C {
       outMeters,
       outDiagnostic,
     ) as Int
+
+  actual fun mln_registry_builder_build(
+    builder: Long,
+    outRegistry: Long,
+    outDiagnostic: Long,
+  ): Int = mln_registry_builder_build.invokeExact(builder, outRegistry, outDiagnostic) as Int
+
+  actual fun mln_registry_builder_create(outBuilder: Long, outDiagnostic: Long): Int =
+    mln_registry_builder_create.invokeExact(outBuilder, outDiagnostic) as Int
+
+  actual fun mln_registry_builder_register_builtins(builder: Long, outDiagnostic: Long): Int =
+    mln_registry_builder_register_builtins.invokeExact(builder, outDiagnostic) as Int
+
+  actual fun mln_registry_builder_register_source_type(
+    builder: Long,
+    options: Long,
+    handler: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_registry_builder_register_source_type.invokeExact(builder, options, handler, outDiagnostic)
+      as Int
+
+  actual fun mln_registry_builder_release(builder: Long) {
+    mln_registry_builder_release.invoke(builder)
+  }
+
+  actual fun mln_registry_release(registry: Long) {
+    mln_registry_release.invoke(registry)
+  }
 
   actual fun mln_render_frame_batch_release(batch: Long) {
     mln_render_frame_batch_release.invoke(batch)
@@ -3027,6 +2881,13 @@ internal actual object C {
 
   actual fun mln_supported_render_backend_mask(): Int =
     mln_supported_render_backend_mask.invokeExact() as Int
+
+  actual fun mln_tile_request_deliver(request: Long, response: Long, outDiagnostic: Long): Int =
+    mln_tile_request_deliver.invokeExact(request, response, outDiagnostic) as Int
+
+  actual fun mln_tile_request_release(request: Long) {
+    mln_tile_request_release.invoke(request)
+  }
 
   actual fun mln_web_alloc(size: Long, align: Long): Long =
     mln_web_alloc.invokeExact(size, align) as Long

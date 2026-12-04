@@ -12,9 +12,10 @@ from ._operation import _adopt_value
 
 if TYPE_CHECKING:
     from ._generated_owners import (
-        MapHandle,
+        RegistryHandle,
         ResourceRequestHandle,
         ResourceTransformRequestHandle,
+        TileRequestHandle,
     )
 
 
@@ -124,6 +125,16 @@ class GestureInputDeltaEndVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class GestureInputDragDecisionVariant:
+    value: GestureDragDecision
+    _tag = 9
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(GestureDragDecision._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
 class GestureInputDeltaCancelVariant:
     """The platform took the deltas under way away: nothing continues, and the
     camera's animations stop. During a pointer gesture it does nothing.
@@ -190,6 +201,16 @@ class GestureEventSingleTapVariant:
     @classmethod
     def _from_native(cls, raw):
         return cls(GestureTap._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GestureEventDragPendingVariant:
+    value: GestureDragPending
+    _tag = 7
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(GestureDragPending._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -445,6 +466,31 @@ class FeatureIdDoubleValueVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class PluginSourceTypeOptionsGeometryVariant:
+    value: PluginGeometrySourceOptions
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PluginGeometrySourceOptions._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginSourceTypeOptionsRasterDemVariant:
+    value: PluginRasterDemSourceOptions
+    _tag = 3
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PluginRasterDemSourceOptions._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginSourceTypeOptionsRasterVariant:
+    _tag = 2
+
+
+@dataclass(frozen=True, slots=True)
 class RenderedQueryGeometryPointVariant:
     value: ScreenPoint
     _tag = 1
@@ -592,6 +638,73 @@ class RuntimeEventSpriteVariant:
     @classmethod
     def _from_native(cls, raw):
         return cls(RuntimeEventSprite._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileResponseGeojsonVariant:
+    value: PluginTileJson
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PluginTileJson._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileResponseMvtVariant:
+    value: PluginTileBytes
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PluginTileBytes._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileResponseMltVariant:
+    value: PluginTileBytes
+    _tag = 3
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PluginTileBytes._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileResponseEncodedImageVariant:
+    value: PluginTileBytes
+    _tag = 4
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PluginTileBytes._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileResponseEmptyVariant:
+    value: PluginTileTimes
+    _tag = 5
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PluginTileTimes._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileResponseErrorVariant:
+    value: PluginTileError
+    _tag = 7
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PluginTileError._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileResponseMissingVariant:
+    """No tile at this ID; allows the map to fall back to ancestor tiles."""
+
+    _tag = 6
 
 
 class CacheDatabaseOperation(UnknownIntEnum):
@@ -776,13 +889,15 @@ class GestureDragAction(UnknownIntEnum):
     NONE = 1
     ROTATE = 2
     BOX_ZOOM = 3
+    DEFER = 4
 
 
 class GestureMode(IntFlag):
     """What held keys select for `GestureDragAction.PAN` drags and double taps
     (`GestureInputModesVariant`). A drag reads the modes when it crosses slop
-    and keeps them until it ends, and a double tap when it lifts; rotating
-    wins over a box zoom.
+    (or when `GestureInputDragDecisionVariant` resolves a pending drag to
+    `GestureDragAction.PAN`) and keeps them until it ends, and a double tap
+    when it lifts; rotating wins over a box zoom.
 
     See `mln_gesture_mode` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1028,6 +1143,29 @@ class OpenGlContextProviderFlag(IntFlag):
     WGL = 1
     EGL = 2
     WEB_GL = 4
+
+
+class PluginTileNecessity(UnknownIntEnum):
+    """How urgently the map needs a tile.
+
+    See `mln_plugin_tile_necessity` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    REQUIRED = 0
+    OPTIONAL = 1
+
+
+class PluginTileScheme(UnknownIntEnum):
+    """Whether a plugin source counts tile rows from the north (XYZ) or the
+    south (TMS).
+
+    See `mln_plugin_tile_scheme` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    XYZ = 0
+    TMS = 1
 
 
 class PointerKind(UnknownIntEnum):
@@ -1470,8 +1608,6 @@ class StyleSourceType(UnknownIntEnum):
     GEO_JSON = 4
     IMAGE = 5
     VIDEO = 6
-    CUSTOM_GEOMETRY = 7
-    CUSTOM_VECTOR = 8
 
 
 class StyleTileScheme(UnknownIntEnum):
@@ -2081,145 +2217,40 @@ class CanonicalTileId:
 
 
 @dataclass(frozen=True, slots=True)
-class CustomGeometrySourceOptions:
-    """The callbacks and options of a custom geometry source.
+class CrsBounds:
+    """An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
+    max.y`, with `y` growing north/up).
 
-    Zoom levels are whole numbers from 0 to 32.
-
-    See `mln_custom_geometry_source_options` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    See `mln_crs_bounds` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
     """
 
-    fetch_tile: CustomSourceFetchTileCallback
-    cancel_tile: CustomSourceCancelTileCallback | None = None
-    min_zoom: float | None = None
+    min: CrsPoint
 
-    max_zoom: float | None = None
-
-    tolerance: float | None = None
-    """How far, in pixels, simplified geometry can stray from the original."""
-
-    tile_size: int | None = None
-    """The width of a tile in pixels, a power of two no larger than 8192."""
-
-    buffer: int | None = None
-    """The width in pixels of the margin around a tile that holds geometry from
-    beyond its edges. `buffer` times 8192 / `tile_size` must be at most
-    65535.
-    """
-
-    clip: bool | None = None
-    """Whether to cut geometry at the outer edge of a tile's margin."""
-
-    wrap: bool | None = None
-    """Whether to wrap geometry that crosses the antimeridian."""
-
-    def _invoke_fetch_tile(self, map, source_id, tile_id):
-        callback = self.fetch_tile
-        map = _adopt_value(map, "MapHandle")
-        return callback(map, source_id, CanonicalTileId._from_native(tile_id))
-
-    def _invoke_cancel_tile(self, map, source_id, tile_id):
-        callback = self.cancel_tile
-        assert callback is not None
-        map = _adopt_value(map, "MapHandle")
-        return callback(map, source_id, CanonicalTileId._from_native(tile_id))
-
-
-@dataclass(frozen=True, slots=True)
-class CustomLayerHost:
-    """The callbacks of a custom layer, which draws with your own GPU commands
-    in the map's frame.
-
-    Nor does a browser WebGPU session yet: the library's WebGPU (wgpu)
-    exposes no command encoder or render pass to hand you. Leave unset the
-    callbacks that you don't need.
-
-    Runs on the thread that runs the session's graphics work: a library
-    thread, or yours with `RenderDriverKind.CALLER_GRAPHICS_THREAD`. It can't
-    call the library.
-
-    It can't call the library.
-
-    See `mln_custom_layer_host` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    """
+    max: CrsPoint
 
     @classmethod
-    def native(
-        cls,
-        prerender: int,
-        render: int,
-        deinitialize: int,
-        context_lost: int,
-        user_data: int = 0,
-        release_user_data: int = 0,
-    ) -> NativeCustomLayerHost:
-        """A native registration, whose function pointers, context, and release
-        the host's native code supplies as addresses. Zero is null. The
-        binding copies each address unchanged, and native code validates
-        them.
-        """
-        from . import _native
-
-        return NativeCustomLayerHost._from_registration(
-            _native._NativeRegistration(
-                "mln_custom_layer_host",
-                (prerender, render, deinitialize, context_lost),
-                user_data,
-                release_user_data,
-            )
+    def _from_native(cls, raw):
+        return cls(
+            min=CrsPoint._from_native(raw["min"]), max=CrsPoint._from_native(raw["max"])
         )
 
 
-class NativeCustomLayerHost:
-    """A native `CustomLayerHost` from `CustomLayerHost.native`, accepted
-    wherever a `CustomLayerHost` is.
+@dataclass(frozen=True, slots=True)
+class CrsPoint:
+    """A 2D point in a coordinate reference system's planar coordinates.
 
-    The first call that carries it consumes it. Native code releases the
-    context of a call that it accepts, and the binding releases the context
-    of a call that native code does not accept. A second call raises an
-    invalid-state error.
+    See `mln_crs_point` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
     """
 
-    __slots__ = ("_registration",)
+    x: float
 
-    def __init__(self):
-        raise TypeError("native registrations come from CustomLayerHost.native")
+    y: float
 
     @classmethod
-    def _from_registration(cls, registration):
-        value = cls.__new__(cls)
-        value._registration = registration
-        return value
-
-
-@dataclass(frozen=True, slots=True)
-class CustomVectorSourceOptions:
-    """The callbacks and options of a custom vector source.
-
-    Zoom levels are whole numbers from 0 to 32.
-
-    See `mln_custom_vector_source_options` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    """
-
-    fetch_tile: CustomSourceFetchTileCallback
-    cancel_tile: CustomSourceCancelTileCallback | None = None
-    min_zoom: float | None = None
-
-    max_zoom: float | None = None
-
-    def _invoke_fetch_tile(self, map, source_id, tile_id):
-        callback = self.fetch_tile
-        map = _adopt_value(map, "MapHandle")
-        return callback(map, source_id, CanonicalTileId._from_native(tile_id))
-
-    def _invoke_cancel_tile(self, map, source_id, tile_id):
-        callback = self.cancel_tile
-        assert callback is not None
-        map = _adopt_value(map, "MapHandle")
-        return callback(map, source_id, CanonicalTileId._from_native(tile_id))
+    def _from_native(cls, raw):
+        return cls(x=raw["x"], y=raw["y"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -3246,6 +3277,29 @@ class GestureDeltaOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class GestureDragDecision:
+    """The host's decision for a pointer pressed with `GestureDragAction.DEFER`.
+
+    `drag_action` must not be `GestureDragAction.DEFER`. Decisions match by
+    pointer `id`, so do not reuse an `id` across deferred presses while an
+    earlier decision may still arrive. When it resolves a pending drag to pan
+    or rotate, the map catches up from where the pointer went down and keeps
+    the pointer's recent velocity for momentum.
+
+    See `mln_gesture_drag_decision` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    id: int = 0
+
+    drag_action: GestureDragAction = GestureDragAction.PAN
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(id=raw["id"], drag_action=GestureDragAction(raw["drag_action"]))
+
+
+@dataclass(frozen=True, slots=True)
 class GestureDragOptions:
     """How single-pointer drags move the camera.
 
@@ -3277,6 +3331,32 @@ class GestureDragOptions:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class GestureDragPending:
+    """A deferred drag that crossed its slop, waiting for
+    `GestureInputDragDecisionVariant`.
+
+    See `mln_gesture_drag_pending` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    id: int
+
+    origin: ScreenPoint
+    """Where the pointer went down."""
+
+    position: ScreenPoint
+    """Where the pointer was when it crossed its slop."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            id=raw["id"],
+            origin=ScreenPoint._from_native(raw["origin"]),
+            position=ScreenPoint._from_native(raw["position"]),
+        )
+
+
 type GestureEvent = (
     GestureEventTapVariant
     | GestureEventDoubleTapVariant
@@ -3284,6 +3364,7 @@ type GestureEvent = (
     | GestureEventNotchVariant
     | GestureEventLongPressVariant
     | GestureEventSingleTapVariant
+    | GestureEventDragPendingVariant
     | UnknownVariant
 )
 """What a gesture means beyond moving the camera. Double taps and two-finger
@@ -3343,6 +3424,7 @@ type GestureInput = (
     | GestureInputModesVariant
     | GestureInputDeltaVariant
     | GestureInputDeltaEndVariant
+    | GestureInputDragDecisionVariant
     | GestureInputDeltaCancelVariant
 )
 """One input, in logical pixels from the map's top-left corner.
@@ -3677,6 +3759,7 @@ class GestureResult:
                         "notch": GestureEventNotchVariant,
                         "long_press": GestureEventLongPressVariant,
                         "single_tap": GestureEventSingleTapVariant,
+                        "drag_pending": GestureEventDragPendingVariant,
                     },
                     None,
                 )
@@ -4184,11 +4267,6 @@ class MapOptions:
 
     map_mode: MapMode = MapMode.CONTINUOUS
 
-    fast_pfor_enabled: bool = False
-    """Whether the map decodes MapLibre Tiles (MLT) that use FastPFOR integer
-    encoding. Without it, such tiles fail to load.
-    """
-
     event_mask: RuntimeEventFlag | None = None
     """The events that the map reports. Without it, the map reports them all."""
 
@@ -4239,7 +4317,6 @@ class MapOptions:
         return cls(
             initial_extent=LogicalExtent._from_native(raw["initial_extent"]),
             map_mode=MapMode(raw["map_mode"]),
-            fast_pfor_enabled=raw["fast_pfor_enabled"],
             event_mask=_maybe(RuntimeEventFlag, raw["event_mask"]),
             tile_cache_enabled=raw["tile_cache_enabled"],
             fallback_font_faces=raw["fallback_font_faces"],
@@ -5301,6 +5378,318 @@ class OpenGlTextureFrame:
             target=raw["target"],
             depth_texture=raw["depth_texture"],
             depth_internal_format=raw["depth_internal_format"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PluginGeometrySourceOptions:
+    """Default GeoJSON tiling options for a
+    `PluginSourceTypeOptionsGeometryVariant` plugin source.
+
+    See `mln_plugin_geometry_source_options` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    buffer: int | None = None
+    """Default GeoJSON tile buffer width in pixels (default 128). `buffer` \\*
+    8192 / `tile_size` must be at most 65535.
+    """
+
+    tolerance: float | None = None
+    """Default GeoJSON simplification tolerance in pixels (default 0.375)."""
+
+    clip: bool | None = None
+    """Default whether to cut GeoJSON geometry at the outer edge of a tile's
+    margin (default false).
+    """
+
+    wrap: bool | None = None
+    """Default whether to wrap GeoJSON geometry across the antimeridian (default
+    false).
+    """
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            buffer=raw["buffer"],
+            tolerance=raw["tolerance"],
+            clip=raw["clip"],
+            wrap=raw["wrap"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PluginRasterDemSourceOptions:
+    """Default elevation options for a `PluginSourceTypeOptionsRasterDemVariant`
+    plugin source.
+
+    See `mln_plugin_raster_dem_source_options` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    encoding: StyleRasterDemEncoding | None = None
+    """Default elevation pixel encoding (default
+    `StyleRasterDemEncoding.MAPBOX`).
+    """
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(encoding=_maybe(StyleRasterDemEncoding, raw["encoding"]))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginSourceHandler:
+    """Callback registration for a plugin source type, passed to
+    `RegistryBuilderHandle.register_source_type()`.
+
+    See `mln_plugin_source_handler` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    fetch_tile: PluginSourceFetchTileCallback
+    cancel_tile: PluginSourceCancelTileCallback | None = None
+
+    def _invoke_fetch_tile(self, info, request):
+        callback = self.fetch_tile
+        request = _adopt_value(request, "TileRequestHandle")
+        try:
+            return callback(PluginTileFetchInfo._from_native(info), request)
+        except BaseException:
+            request.release()
+            raise
+
+    def _invoke_cancel_tile(self, info):
+        callback = self.cancel_tile
+        assert callback is not None
+        return callback(PluginTileCancelInfo._from_native(info))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginSourceTypeOptions:
+    """Configuration and defaults for a plugin source type registered with
+    `RegistryBuilderHandle.register_source_type()`.
+
+    When style JSON creates a source of this type, standard members
+    (`minzoom`, `maxzoom`, `tileSize`, `scheme`, `bounds`, `attribution`, and
+    kind-specific members such as `encoding`, `buffer`, `tolerance`, `clip`,
+    and `wrap`) override these defaults for that source instance, and the raw
+    JSON object is preserved and passed to `fetch_tile` and `cancel_tile`.
+
+    See `mln_plugin_source_type_options` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    name: str
+    """Style JSON `"type"` name for this source type. Must not be empty."""
+
+    kind_options: (
+        PluginSourceTypeOptionsGeometryVariant
+        | PluginSourceTypeOptionsRasterDemVariant
+        | PluginSourceTypeOptionsRasterVariant
+    )
+    """Kind-specific default options, tagged by `kind`."""
+
+    min_zoom: float | None = None
+    """Default minimum zoom level (whole number in \\[0, 32\\]; default 0)."""
+
+    max_zoom: float | None = None
+    """Default maximum zoom level (whole number in \\[0, 32\\]; default 22)."""
+
+    tile_size: int | None = None
+    """Default width of a tile in pixels, a power of two in \\[1, 8192\\] (default
+    512).
+    """
+
+    scheme: PluginTileScheme | None = None
+    """Default tile row scheme (default `PluginTileScheme.XYZ`)."""
+
+    bounds: LatLngBounds | None = None
+    """Default geographic bounds covering this source's tiles."""
+
+    attribution: str | None = None
+    """Default attribution text."""
+
+    fetches_optional: bool | None = None
+    """Whether the source also fetches optional (prefetch/fallback) tiles.
+    Defaults to false (only required tiles are fetched).
+    """
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            name=raw["name"],
+            kind_options=_copy_variant(
+                raw["kind_options"],
+                {
+                    "geometry": PluginSourceTypeOptionsGeometryVariant,
+                    "raster_dem": PluginSourceTypeOptionsRasterDemVariant,
+                },
+                2,
+                PluginSourceTypeOptionsRasterVariant,
+            ),
+            min_zoom=raw["min_zoom"],
+            max_zoom=raw["max_zoom"],
+            tile_size=raw["tile_size"],
+            scheme=_maybe(PluginTileScheme, raw["scheme"]),
+            bounds=_maybe(LatLngBounds._from_native, raw["bounds"]),
+            attribution=raw["attribution"],
+            fetches_optional=raw["fetches_optional"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileBytes:
+    """Binary tile payload with optional cache timestamps.
+
+    See `mln_plugin_tile_bytes` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    bytes: Buffer = b""
+
+    times: PluginTileTimes = field(default_factory=lambda: PluginTileTimes())
+
+    def __post_init__(self):
+        object.__setattr__(self, "bytes", _bytes(self.bytes))
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(bytes=raw["bytes"], times=PluginTileTimes._from_native(raw["times"]))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileCancelInfo:
+    """Details of a tile fetch cancelled by the map.
+
+    See `mln_plugin_tile_cancel_info` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    source_id: str
+    """The source's ID in the map's style."""
+
+    options_json: Any
+    """Raw JSON of the source object from the style."""
+
+    tile_id: CanonicalTileId
+    """Tile coordinates (z, x, y), using the source's `scheme`."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            source_id=raw["source_id"],
+            options_json=raw["options_json"],
+            tile_id=CanonicalTileId._from_native(raw["tile_id"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileError:
+    """Tile failure payload.
+
+    See `mln_plugin_tile_error` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    message: str = ""
+
+    retrying: bool = False
+    """When true, marks the tile eligible for retry (e.g. before a still frame)."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(message=raw["message"], retrying=raw["retrying"])
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileFetchInfo:
+    """Details of a tile fetch requested from a plugin source.
+
+    See `mln_plugin_tile_fetch_info` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    source_id: str
+    """The source's ID in the map's style."""
+
+    options_json: Any
+    """Raw JSON of the source object from the style."""
+
+    tile_id: CanonicalTileId
+    """Tile coordinates (z, x, y), using the source's `scheme`."""
+
+    necessity: PluginTileNecessity
+    """How urgently the map needs the tile."""
+
+    projection_name: str
+    """Active map projection name (`"mercator"` or a registered CRS name)."""
+
+    tile_bounds: CrsBounds
+    """Tile bounding box in the active projection's CRS coordinates."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            source_id=raw["source_id"],
+            options_json=raw["options_json"],
+            tile_id=CanonicalTileId._from_native(raw["tile_id"]),
+            necessity=PluginTileNecessity(raw["necessity"]),
+            projection_name=raw["projection_name"],
+            tile_bounds=CrsBounds._from_native(raw["tile_bounds"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileJson:
+    """UTF-8 GeoJSON payload with optional cache timestamps.
+
+    See `mln_plugin_tile_json` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    json: Any = None
+
+    times: PluginTileTimes = field(default_factory=lambda: PluginTileTimes())
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(json=raw["json"], times=PluginTileTimes._from_native(raw["times"]))
+
+
+type PluginTileResponse = (
+    PluginTileResponseGeojsonVariant
+    | PluginTileResponseMvtVariant
+    | PluginTileResponseMltVariant
+    | PluginTileResponseEncodedImageVariant
+    | PluginTileResponseEmptyVariant
+    | PluginTileResponseErrorVariant
+    | PluginTileResponseMissingVariant
+)
+"""Answer to a plugin source tile request, passed to
+`TileRequestHandle.deliver()`.
+
+See `mln_plugin_tile_response` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class PluginTileTimes:
+    """Cache timestamps for a delivered plugin source tile.
+
+    See `mln_plugin_tile_times` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    modified_unix_ms: int | None = None
+
+    expires_unix_ms: int | None = None
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            modified_unix_ms=raw["modified_unix_ms"],
+            expires_unix_ms=raw["expires_unix_ms"],
         )
 
 
@@ -6490,9 +6879,12 @@ class RuntimeOptions:
     memory.
     """
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(asset_path=raw["asset_path"], cache_path=raw["cache_path"])
+    registry: RegistryHandle | None = None
+    """An optional registry of layer types, source types, and expression
+    functions. Pass `None` to use the library's default registry (the
+    MapLibre Style Spec built-ins plus bundled layer plugins such as
+    `org.maplibre.location-puck`).
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -6603,6 +6995,63 @@ class SourceFeatureQueryOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class StyleExpressionCamera:
+    """Camera state supplied when evaluating a standalone style expression.
+
+    See `mln_style_expression_camera` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
+    """
+
+    zoom: float = 0.0
+
+    bearing: float = 0.0
+    """Bearing in degrees clockwise from north."""
+
+    pitch: float = 0.0
+    """Pitch in degrees from nadir."""
+
+    roll: float = 0.0
+    """Roll in degrees."""
+
+    field_of_view: float = 0.0
+    """Vertical field of view in degrees."""
+
+    center: LatLng = field(default_factory=lambda: LatLng())
+    """Camera center in WGS84 degrees."""
+
+    center_altitude: float = 0.0
+    """Center altitude in meters above sea level."""
+
+    viewport_width: float = 0.0
+    """Viewport width in logical pixels."""
+
+    viewport_height: float = 0.0
+    """Viewport height in logical pixels."""
+
+    meters_per_pixel: float = 0.0
+    """Ground resolution at the camera center in meters per logical pixel."""
+
+    is_globe: bool = False
+    """True when evaluating in globe projection."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            zoom=raw["zoom"],
+            bearing=raw["bearing"],
+            pitch=raw["pitch"],
+            roll=raw["roll"],
+            field_of_view=raw["field_of_view"],
+            center=LatLng._from_native(raw["center"]),
+            center_altitude=raw["center_altitude"],
+            viewport_width=raw["viewport_width"],
+            viewport_height=raw["viewport_height"],
+            meters_per_pixel=raw["meters_per_pixel"],
+            is_globe=raw["is_globe"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class StyleExpressionInfo:
     """What a style expression's result depends on.
 
@@ -6656,6 +7105,9 @@ class StyleExpressionInputs:
     available_images: Sequence[str] = ()
     """The IDs of the images that `image` treats as available."""
 
+    camera: StyleExpressionCamera | None = None
+    """Camera state read by custom `CAMERA` expression functions."""
+
     def __post_init__(self):
         object.__setattr__(self, "available_images", _sequence(self.available_images))
 
@@ -6671,6 +7123,7 @@ class StyleExpressionInputs:
                 CanonicalTileId._from_native, raw["canonical_tile_id"]
             ),
             available_images=tuple(item for item in raw["available_images"]),
+            camera=_maybe(StyleExpressionCamera._from_native, raw["camera"]),
         )
 
 
@@ -6685,11 +7138,10 @@ class StyleExpressionOptions:
     expected_type: StyleExpressionType | None = None
     """The type that the result must have."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            expected_type=_maybe(StyleExpressionType._from_native, raw["expected_type"])
-        )
+    registry: RegistryHandle | None = None
+    """The registry whose expression functions are available while parsing, or
+    `None` to use the MapLibre Style Spec built-in functions.
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -7796,39 +8248,6 @@ class CameraTransitionEndCallback(Protocol):
     def __call__(self, end: CameraTransitionEnd, /) -> None: ...
 
 
-class CustomSourceCancelTileCallback(Protocol):
-    """Reports that a custom source no longer needs a tile.
-
-    `map` and `source_id` name the source.
-
-    See `mln_custom_source_cancel_tile_callback` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    """
-
-    def __call__(
-        self, map: MapHandle, source_id: str, tile_id: CanonicalTileId, /
-    ) -> None: ...
-
-
-class CustomSourceFetchTileCallback(Protocol):
-    """Asks for the data of a tile in a custom source.
-
-    `map` and `source_id` name the source that asks. Return quickly. Once the
-    data is ready, pass it to
-    `MapHandle.set_custom_geometry_source_tile_data()` or
-    `MapHandle.set_custom_vector_source_tile_data()`. If it fails to load,
-    report that with `MapHandle.set_custom_geometry_source_tile_error()` or
-    `MapHandle.set_custom_vector_source_tile_error()`.
-
-    See `mln_custom_source_fetch_tile_callback` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    """
-
-    def __call__(
-        self, map: MapHandle, source_id: str, tile_id: CanonicalTileId, /
-    ) -> None: ...
-
-
 class LogCallback(Protocol):
     """Receives a log message.
 
@@ -7841,6 +8260,32 @@ class LogCallback(Protocol):
 
     def __call__(
         self, severity: LogSeverity, event: LogEvent, code: int, message: str, /
+    ) -> None: ...
+
+
+class PluginSourceCancelTileCallback(Protocol):
+    """Reports that the map no longer needs a previously requested tile.
+
+    See `mln_plugin_source_cancel_tile_callback` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    def __call__(self, info: PluginTileCancelInfo, /) -> None: ...
+
+
+class PluginSourceFetchTileCallback(Protocol):
+    """Asks a plugin source to load a tile.
+
+    Answer `request` now or later from any thread with
+    `TileRequestHandle.deliver()`. Releasing `request` without an answer
+    fails the tile load.
+
+    See `mln_plugin_source_fetch_tile_callback` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+    """
+
+    def __call__(
+        self, info: PluginTileFetchInfo, request: TileRequestHandle, /
     ) -> None: ...
 
 

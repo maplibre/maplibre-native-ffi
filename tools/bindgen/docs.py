@@ -30,7 +30,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from .model import Api, Constant
-from .protocol import RUNTIME_CONSTANTS
+from .protocol import HANDLE_NULL, RUNTIME_CONSTANTS
 
 if TYPE_CHECKING:
     from .semantic import BoundApi, FieldPlan, MaskFlag, OperationPlan, ValuePlan
@@ -202,6 +202,9 @@ class Doc:
     # takes over, such as a completion, an output, or a callback's context.
     parameters: tuple[str, ...] = ()
     hidden: tuple[str, ...] = ()
+    # The C names that only native plugins use, which no binding wraps and
+    # each spells as C does.
+    native: frozenset[str] = frozenset()
 
 
 def conversion(record: str, options: str) -> Doc:
@@ -224,6 +227,7 @@ def index(api: Api) -> dict[str, Doc]:
     internal = (
         set(api.runtime_exports) | set(api.runtime_types) | set(RUNTIME_CONSTANTS)
     )
+    native = frozenset(api.native_only)
     docs: dict[str, Doc] = {}
 
     def add(
@@ -248,6 +252,7 @@ def index(api: Api) -> dict[str, Doc]:
             completes=_items(sections.get("Completes with", [])),
             parameters=parameters,
             hidden=hidden,
+            native=native,
         )
 
     for function in api.functions:
@@ -401,12 +406,20 @@ class Content:
     errors: list[str]
 
 
-def _content(doc: Doc, symbol: Symbol) -> Content:
-    spell = getattr(symbol, "parameter", None) or (lambda name: name)
+def _content(doc: Doc, binding: Symbol) -> Content:
+    spell = getattr(binding, "parameter", None) or (lambda name: name)
+    symbol = binding
+
+    if doc.native:
+
+        def symbol(name: str) -> str | None:
+            found = binding(name)
+            return name if found is None and name in doc.native else found
+
     record = doc.symbol.split(".")[0]
     parameters: Parameters = {
         **dict.fromkeys(doc.hidden),
-        **dict.fromkeys(getattr(symbol, "fields", {}).get(record, ())),
+        **dict.fromkeys(getattr(binding, "fields", {}).get(record, ())),
         **{name: spell(name) for name in doc.parameters},
     }
 
@@ -419,7 +432,7 @@ def _content(doc: Doc, symbol: Symbol) -> Content:
         return tuple(text for item in block if (text := prose(item)))
 
     # A binding's own paragraph replaces the C ones.
-    own = getattr(symbol, "threads", {}).get(doc.symbol)
+    own = getattr(binding, "threads", {}).get(doc.symbol)
     if own is None:
         threads = [prose(paragraph) for paragraph in doc.threads]
     else:
@@ -451,6 +464,7 @@ def resolver(
     flag: Callable[[ValuePlan, MaskFlag], str | None] | None = None,
     define: Callable[[Constant], str | None] | None = None,
     extra: dict[str, str] | None = None,
+    null: str | None = None,
     threads: dict[str, str] | None = None,
     fields: dict[str, frozenset[str]] | None = None,
     parameter: Callable[[str], str] | None = None,
@@ -465,6 +479,8 @@ def resolver(
     spells a declaration as the binding generates it, or returns None for one
     that it does not generate.
     `extra` names declarations that a binding's handwritten runtime presents.
+    `null` spells the null handle, which a binding presents as an absent
+    handle.
     `threads` and `fields` are as `Resolver` describes.
     `parameter` spells a C parameter name as the binding's parameters do;
     without it, a parameter keeps its C name.
@@ -499,6 +515,8 @@ def resolver(
         if enum.metadata.get("kind") == "bitmask" and names.get(enum.name):
             names.setdefault(enum.name + "s", names[enum.name])
     found = {name: spelled for name, spelled in names.items() if spelled}
+    if null is not None:
+        found[HANDLE_NULL] = null
     found.update(extra or {})
     return Resolver(found, threads or {}, fields or {}, parameter)
 

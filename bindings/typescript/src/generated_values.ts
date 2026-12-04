@@ -1,9 +1,10 @@
 // Generated from the C headers by tools/bindgen. Do not edit.
 
 import type {
-  MapHandle,
+  RegistryHandle,
   ResourceRequestHandle,
   ResourceTransformRequestHandle,
+  TileRequestHandle,
 } from "./generated_operations.ts";
 import {
   type NativeRegistration,
@@ -606,122 +607,26 @@ export type ConstrainMode =
   | (number & {});
 
 /**
- * The callbacks and options of a custom geometry source.
+ * An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
+ * max.y`, with `y` growing north/up).
  *
- * Zoom levels are whole numbers from 0 to 32.
- *
- * See `mln_custom_geometry_source_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * See `mln_crs_bounds` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
  */
-export interface CustomGeometrySourceOptions {
-  fetchTile: (
-    map: MapHandle,
-    sourceId: string,
-    tileId: CanonicalTileId,
-  ) => void;
-  cancelTile?: (
-    map: MapHandle,
-    sourceId: string,
-    tileId: CanonicalTileId,
-  ) => void;
-  minZoom?: number;
-  maxZoom?: number;
-  /**
-   * How far, in pixels, simplified geometry can stray from the original.
-   */
-  tolerance?: number;
-  /**
-   * The width of a tile in pixels, a power of two no larger than 8192.
-   */
-  tileSize?: number;
-  /**
-   * The width in pixels of the margin around a tile that holds geometry from
-   * beyond its edges. `buffer` times 8192 / `tile_size` must be at most 65535.
-   */
-  buffer?: number;
-  /**
-   * Whether to cut geometry at the outer edge of a tile's margin.
-   */
-  clip?: boolean;
-  /**
-   * Whether to wrap geometry that crosses the antimeridian.
-   */
-  wrap?: boolean;
+export interface CrsBounds {
+  readonly min: CrsPoint;
+  readonly max: CrsPoint;
 }
 
 /**
- * The callbacks of a custom layer, which draws with your own GPU commands in
- * the map's frame.
+ * A 2D point in a coordinate reference system's planar coordinates.
  *
- * Nor does a browser WebGPU session yet: the library's WebGPU (wgpu) exposes no
- * command encoder or render pass to hand you. Leave unset the callbacks that
- * you don't need.
- *
- * Runs on the thread that runs the session's graphics work: a library thread,
- * or yours with `RenderDriverKind.callerGraphicsThread`. It can't call the
- * library.
- *
- * It can't call the library.
- *
- * See `mln_custom_layer_host` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * See `mln_crs_point` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
  */
-export type CustomLayerHost = NativeRegistration<"CustomLayerHost">;
-export const CustomLayerHost = {
-  /**
-   * Creates a native registration from a native function pointer for
-   * each callback, and an optional context and release. The binding
-   * copies them into the C descriptor unchanged. The first call that
-   * carries the registration consumes it: native code releases the
-   * context of a call that it accepts, and the binding releases it for
-   * any other call. A later call throws a `MaplibreError` with the
-   * invalid-state status.
-   */
-  native(
-    fields: NativeCustomLayerHostFields,
-  ): NativeRegistration<"CustomLayerHost"> {
-    return nativeRegistration("CustomLayerHost", {
-      prerender: fields.prerender,
-      render: fields.render,
-      deinitialize: fields.deinitialize,
-      contextLost: fields.contextLost,
-      userData: fields.userData ?? 0n,
-      releaseUserData: fields.releaseUserData ?? 0n,
-    });
-  },
-};
-
-/** The fields of a native {@link CustomLayerHost}, as native addresses. */
-export interface NativeCustomLayerHostFields {
-  readonly prerender: bigint;
-  readonly render: bigint;
-  readonly deinitialize: bigint;
-  readonly contextLost: bigint;
-  readonly userData?: bigint;
-  readonly releaseUserData?: bigint;
-}
-
-/**
- * The callbacks and options of a custom vector source.
- *
- * Zoom levels are whole numbers from 0 to 32.
- *
- * See `mln_custom_vector_source_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-export interface CustomVectorSourceOptions {
-  fetchTile: (
-    map: MapHandle,
-    sourceId: string,
-    tileId: CanonicalTileId,
-  ) => void;
-  cancelTile?: (
-    map: MapHandle,
-    sourceId: string,
-    tileId: CanonicalTileId,
-  ) => void;
-  minZoom?: number;
-  maxZoom?: number;
+export interface CrsPoint {
+  readonly x: number;
+  readonly y: number;
 }
 
 /**
@@ -1600,11 +1505,37 @@ export const GestureDragAction = {
    * Draws a box that the map zooms to when the pointer lifts.
    */
   boxZoom: 3,
+  /**
+   * Holds the drag when the pointer crosses its slop and reports `GestureEvent
+   * & { kind: "dragPending" }` until the host sends `GestureInput & { kind:
+   * "dragDecision" }` (which may also arrive before the pointer crosses its
+   * slop). `GesturePointerFlag.allowTapDrag` still takes precedence over
+   * `drag_action`. Assign each deferred press a fresh pointer `id` while an
+   * earlier press's decision may still arrive.
+   */
+  defer: 4,
 } as const;
 /** One of the GestureDragAction values, or a value this binding does not know. */
 export type GestureDragAction =
   | (typeof GestureDragAction)[keyof typeof GestureDragAction]
   | (number & {});
+
+/**
+ * The host's decision for a pointer pressed with `GestureDragAction.defer`.
+ *
+ * `drag_action` must not be `GestureDragAction.defer`. Decisions match by
+ * pointer `id`, so do not reuse an `id` across deferred presses while an
+ * earlier decision may still arrive. When it resolves a pending drag to pan or
+ * rotate, the map catches up from where the pointer went down and keeps the
+ * pointer's recent velocity for momentum.
+ *
+ * See `mln_gesture_drag_decision` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureDragDecision {
+  id?: number;
+  dragAction?: GestureDragAction;
+}
 
 /**
  * How single-pointer drags move the camera.
@@ -1633,6 +1564,25 @@ export interface GestureDragOptions {
 }
 
 /**
+ * A deferred drag that crossed its slop, waiting for `GestureInput & { kind:
+ * "dragDecision" }`.
+ *
+ * See `mln_gesture_drag_pending` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureDragPending {
+  readonly id: number;
+  /**
+   * Where the pointer went down.
+   */
+  readonly origin: ScreenPoint;
+  /**
+   * Where the pointer was when it crossed its slop.
+   */
+  readonly position: ScreenPoint;
+}
+
+/**
  * What a gesture means beyond moving the camera. Double taps and two-finger
  * taps also zoom, as the options say.
  *
@@ -1646,6 +1596,7 @@ export type GestureEvent =
   | { readonly kind: "notch"; readonly value: GestureNotchEvent }
   | { readonly kind: "longPress"; readonly value: GestureTap }
   | { readonly kind: "singleTap"; readonly value: GestureTap }
+  | { readonly kind: "dragPending"; readonly value: GestureDragPending }
   | {
       readonly kind: "unknown";
       readonly tag: number;
@@ -1702,6 +1653,7 @@ export type GestureInput =
   | { readonly kind: "modes"; readonly value: GestureMode }
   | { readonly kind: "delta"; readonly value: GestureDelta }
   | { readonly kind: "deltaEnd"; readonly value: GestureDeltaEnd }
+  | { readonly kind: "dragDecision"; readonly value: GestureDragDecision }
   | { readonly kind: "deltaCancel" };
 
 /**
@@ -1753,8 +1705,9 @@ export interface GestureMetrics {
 /**
  * What held keys select for `GestureDragAction.pan` drags and double taps
  * (`GestureInput & { kind: "modes" }`). A drag reads the modes when it crosses
- * slop and keeps them until it ends, and a double tap when it lifts; rotating
- * wins over a box zoom.
+ * slop (or when `GestureInput & { kind: "dragDecision" }` resolves a pending
+ * drag to `GestureDragAction.pan`) and keeps them until it ends, and a double
+ * tap when it lifts; rotating wins over a box zoom.
  *
  * See `mln_gesture_mode` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -2611,11 +2564,6 @@ export interface MapOptions {
    */
   initialExtent: LogicalExtent;
   mapMode?: MapMode;
-  /**
-   * Whether the map decodes MapLibre Tiles (MLT) that use FastPFOR integer
-   * encoding. Without it, such tiles fail to load.
-   */
-  fastPforEnabled?: boolean;
   /**
    * The events that the map reports. Without it, the map reports them all.
    */
@@ -3515,6 +3463,274 @@ export interface OpenGlTextureFrame {
    * for a borrowed ring's.
    */
   readonly depthInternalFormat: number;
+}
+
+/**
+ * Default GeoJSON tiling options for a `PluginSourceKindOptions & { kind:
+ * "geometry" }` plugin source.
+ *
+ * See `mln_plugin_geometry_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export interface PluginGeometrySourceOptions {
+  /**
+   * Default GeoJSON tile buffer width in pixels (default 128). `buffer` &#42;
+   * 8192 / `tile_size` must be at most 65535.
+   */
+  buffer?: number;
+  /**
+   * Default GeoJSON simplification tolerance in pixels (default 0.375).
+   */
+  tolerance?: number;
+  /**
+   * Default whether to cut GeoJSON geometry at the outer edge of a tile's
+   * margin (default false).
+   */
+  clip?: boolean;
+  /**
+   * Default whether to wrap GeoJSON geometry across the antimeridian (default
+   * false).
+   */
+  wrap?: boolean;
+}
+
+/**
+ * Default elevation options for a `PluginSourceKindOptions & { kind:
+ * "rasterDem" }` plugin source.
+ *
+ * See `mln_plugin_raster_dem_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export interface PluginRasterDemSourceOptions {
+  /**
+   * Default elevation pixel encoding (default `StyleRasterDemEncoding.mapbox`).
+   */
+  encoding?: StyleRasterDemEncoding;
+}
+
+/**
+ * Callback registration for a plugin source type, passed to
+ * `RegistryBuilderHandle.registerSourceType()`.
+ *
+ * See `mln_plugin_source_handler` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export interface PluginSourceHandler {
+  fetchTile: (info: PluginTileFetchInfo, request: TileRequestHandle) => void;
+  cancelTile?: (info: PluginTileCancelInfo) => void;
+}
+
+/**
+ * Kind-specific defaults for a plugin source type, tagged by `kind`.
+ *
+ * See `mln_plugin_source_kind_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export type PluginSourceKindOptions =
+  | { readonly kind: "geometry"; readonly value: PluginGeometrySourceOptions }
+  | { readonly kind: "rasterDem"; readonly value: PluginRasterDemSourceOptions }
+  | { readonly kind: "raster" };
+
+/**
+ * Configuration and defaults for a plugin source type registered with
+ * `RegistryBuilderHandle.registerSourceType()`.
+ *
+ * When style JSON creates a source of this type, standard members (`minzoom`,
+ * `maxzoom`, `tileSize`, `scheme`, `bounds`, `attribution`, and kind-specific
+ * members such as `encoding`, `buffer`, `tolerance`, `clip`, and `wrap`)
+ * override these defaults for that source instance, and the raw JSON object is
+ * preserved and passed to `fetch_tile` and `cancel_tile`.
+ *
+ * See `mln_plugin_source_type_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export interface PluginSourceTypeOptions {
+  /**
+   * Style JSON `"type"` name for this source type. Must not be empty.
+   */
+  name: string;
+  /**
+   * Kind-specific default options, tagged by `kind`.
+   */
+  kindOptions: PluginSourceKindOptions;
+  /**
+   * Default minimum zoom level (whole number in &#91;0, 32&#93;; default 0).
+   */
+  minZoom?: number;
+  /**
+   * Default maximum zoom level (whole number in &#91;0, 32&#93;; default 22).
+   */
+  maxZoom?: number;
+  /**
+   * Default width of a tile in pixels, a power of two in &#91;1, 8192&#93;
+   * (default 512).
+   */
+  tileSize?: number;
+  /**
+   * Default tile row scheme (default `PluginTileScheme.xyz`).
+   */
+  scheme?: PluginTileScheme;
+  /**
+   * Default geographic bounds covering this source's tiles.
+   */
+  bounds?: LatLngBounds;
+  /**
+   * Default attribution text.
+   */
+  attribution?: string;
+  /**
+   * Whether the source also fetches optional (prefetch/fallback) tiles.
+   * Defaults to false (only required tiles are fetched).
+   */
+  fetchesOptional?: boolean;
+}
+
+/**
+ * Binary tile payload with optional cache timestamps.
+ *
+ * See `mln_plugin_tile_bytes` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export interface PluginTileBytes {
+  bytes?: Uint8Array;
+  times?: PluginTileTimes;
+}
+
+/**
+ * Details of a tile fetch cancelled by the map.
+ *
+ * See `mln_plugin_tile_cancel_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export interface PluginTileCancelInfo {
+  /**
+   * The source's ID in the map's style.
+   */
+  readonly sourceId: string;
+  /**
+   * Raw JSON of the source object from the style.
+   */
+  readonly optionsJson: unknown;
+  /**
+   * Tile coordinates (z, x, y), using the source's `scheme`.
+   */
+  readonly tileId: CanonicalTileId;
+}
+
+/**
+ * Tile failure payload.
+ *
+ * See `mln_plugin_tile_error` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export interface PluginTileError {
+  message?: string;
+  /**
+   * When true, marks the tile eligible for retry (e.g. before a still frame).
+   */
+  retrying?: boolean;
+}
+
+/**
+ * Details of a tile fetch requested from a plugin source.
+ *
+ * See `mln_plugin_tile_fetch_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export interface PluginTileFetchInfo {
+  /**
+   * The source's ID in the map's style.
+   */
+  readonly sourceId: string;
+  /**
+   * Raw JSON of the source object from the style.
+   */
+  readonly optionsJson: unknown;
+  /**
+   * Tile coordinates (z, x, y), using the source's `scheme`.
+   */
+  readonly tileId: CanonicalTileId;
+  /**
+   * How urgently the map needs the tile.
+   */
+  readonly necessity: PluginTileNecessity;
+  /**
+   * Active map projection name (`"mercator"` or a registered CRS name).
+   */
+  readonly projectionName: string;
+  /**
+   * Tile bounding box in the active projection's CRS coordinates.
+   */
+  readonly tileBounds: CrsBounds;
+}
+
+/**
+ * UTF-8 GeoJSON payload with optional cache timestamps.
+ *
+ * See `mln_plugin_tile_json` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export interface PluginTileJson {
+  json?: unknown;
+  times?: PluginTileTimes;
+}
+
+/**
+ * How urgently the map needs a tile.
+ *
+ * See `mln_plugin_tile_necessity` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export const PluginTileNecessity = {
+  required: 0,
+  optional: 1,
+} as const;
+/** One of the PluginTileNecessity values, or a value this binding does not know. */
+export type PluginTileNecessity =
+  | (typeof PluginTileNecessity)[keyof typeof PluginTileNecessity]
+  | (number & {});
+
+/**
+ * Answer to a plugin source tile request, passed to
+ * `TileRequestHandle.deliver()`.
+ *
+ * See `mln_plugin_tile_response` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export type PluginTileResponse =
+  | { readonly kind: "geojson"; readonly value: PluginTileJson }
+  | { readonly kind: "mvt"; readonly value: PluginTileBytes }
+  | { readonly kind: "mlt"; readonly value: PluginTileBytes }
+  | { readonly kind: "encodedImage"; readonly value: PluginTileBytes }
+  | { readonly kind: "empty"; readonly value: PluginTileTimes }
+  | { readonly kind: "error"; readonly value: PluginTileError }
+  | { readonly kind: "missing" };
+
+/**
+ * Whether a plugin source counts tile rows from the north (XYZ) or the south
+ * (TMS).
+ *
+ * See `mln_plugin_tile_scheme` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export const PluginTileScheme = {
+  xyz: 0,
+  tms: 1,
+} as const;
+/** One of the PluginTileScheme values, or a value this binding does not know. */
+export type PluginTileScheme =
+  | (typeof PluginTileScheme)[keyof typeof PluginTileScheme]
+  | (number & {});
+
+/**
+ * Cache timestamps for a delivered plugin source tile.
+ *
+ * See `mln_plugin_tile_times` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export interface PluginTileTimes {
+  modifiedUnixMs?: bigint;
+  expiresUnixMs?: bigint;
 }
 
 /**
@@ -4905,6 +5121,13 @@ export interface RuntimeOptions {
    * memory.
    */
   cachePath?: string;
+  /**
+   * An optional registry of layer types, source types, and expression
+   * functions. Pass `undefined` to use the library's default registry (the
+   * MapLibre Style Spec built-ins plus bundled layer plugins such as
+   * `org.maplibre.location-puck`).
+   */
+  registry?: RegistryHandle;
 }
 
 /**
@@ -5030,6 +5253,56 @@ export const Status = {
 export type Status = (typeof Status)[keyof typeof Status] | (number & {});
 
 /**
+ * Camera state supplied when evaluating a standalone style expression.
+ *
+ * See `mln_style_expression_camera` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
+ */
+export interface StyleExpressionCamera {
+  zoom?: number;
+  /**
+   * Bearing in degrees clockwise from north.
+   */
+  bearing?: number;
+  /**
+   * Pitch in degrees from nadir.
+   */
+  pitch?: number;
+  /**
+   * Roll in degrees.
+   */
+  roll?: number;
+  /**
+   * Vertical field of view in degrees.
+   */
+  fieldOfView?: number;
+  /**
+   * Camera center in WGS84 degrees.
+   */
+  center?: LatLng;
+  /**
+   * Center altitude in meters above sea level.
+   */
+  centerAltitude?: number;
+  /**
+   * Viewport width in logical pixels.
+   */
+  viewportWidth?: number;
+  /**
+   * Viewport height in logical pixels.
+   */
+  viewportHeight?: number;
+  /**
+   * Ground resolution at the camera center in meters per logical pixel.
+   */
+  metersPerPixel?: number;
+  /**
+   * True when evaluating in globe projection.
+   */
+  isGlobe?: boolean;
+}
+
+/**
  * What a style expression's result depends on.
  *
  * See `mln_style_expression_info` in the
@@ -5079,6 +5352,10 @@ export interface StyleExpressionInputs {
    * The IDs of the images that `image` treats as available.
    */
   availableImages?: readonly string[];
+  /**
+   * Camera state read by custom `CAMERA` expression functions.
+   */
+  camera?: StyleExpressionCamera;
 }
 
 /**
@@ -5092,6 +5369,11 @@ export interface StyleExpressionOptions {
    * The type that the result must have.
    */
   expectedType?: StyleExpressionType;
+  /**
+   * The registry whose expression functions are available while parsing, or
+   * `undefined` to use the MapLibre Style Spec built-in functions.
+   */
+  registry?: RegistryHandle;
 }
 
 /**
@@ -5321,8 +5603,6 @@ export const StyleSourceType = {
   geoJson: 4,
   image: 5,
   video: 6,
-  customGeometry: 7,
-  customVector: 8,
 } as const;
 /** One of the StyleSourceType values, or a value this binding does not know. */
 export type StyleSourceType =

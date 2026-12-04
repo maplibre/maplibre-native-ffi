@@ -9,8 +9,11 @@
 #include "maplibre_native_c/logging.h"
 #include "maplibre_native_c/map.h"
 #include "maplibre_native_c/platform/android.h"
+#include "maplibre_native_c/plugin_expression.h"
+#include "maplibre_native_c/plugin_source.h"
 #include "maplibre_native_c/projection.h"
 #include "maplibre_native_c/query.h"
+#include "maplibre_native_c/registry.h"
 #include "maplibre_native_c/render_session.h"
 #include "maplibre_native_c/render_target.h"
 #include "maplibre_native_c/runtime.h"
@@ -24,9 +27,9 @@
  * serves. */
 enum {
   MLN_TS_CALLBACK_CAMERA_TRANSITION_END_CALLBACK = 0,
-  MLN_TS_CALLBACK_CUSTOM_SOURCE_CANCEL_TILE_CALLBACK = 1,
-  MLN_TS_CALLBACK_CUSTOM_SOURCE_FETCH_TILE_CALLBACK = 2,
-  MLN_TS_CALLBACK_LOG_CALLBACK = 3,
+  MLN_TS_CALLBACK_LOG_CALLBACK = 1,
+  MLN_TS_CALLBACK_PLUGIN_SOURCE_CANCEL_TILE_CALLBACK = 2,
+  MLN_TS_CALLBACK_PLUGIN_SOURCE_FETCH_TILE_CALLBACK = 3,
   MLN_TS_CALLBACK_RESOURCE_PROVIDER_CALLBACK = 4,
   MLN_TS_CALLBACK_RESOURCE_REQUEST_CANCEL_CALLBACK = 5,
   MLN_TS_CALLBACK_RESOURCE_TRANSFORM_CALLBACK = 6,
@@ -106,17 +109,16 @@ napi_value mln_ts_decode_uint32_t(
 void mln_ts_dispatch_camera_transition_end_callback(
   void* user_data, const mln_camera_transition_end* end
 );
-void mln_ts_dispatch_custom_source_cancel_tile_callback(
-  void* user_data, mln_map map, mln_buffer_view source_id,
-  mln_canonical_tile_id tile_id
-);
-void mln_ts_dispatch_custom_source_fetch_tile_callback(
-  void* user_data, mln_map map, mln_buffer_view source_id,
-  mln_canonical_tile_id tile_id
-);
 void mln_ts_dispatch_log_callback(
   void* user_data, mln_log_severity severity, mln_log_event event, int64_t code,
   mln_buffer_view message
+);
+void mln_ts_dispatch_plugin_source_cancel_tile_callback(
+  void* user_data, const mln_plugin_tile_cancel_info* info
+);
+void mln_ts_dispatch_plugin_source_fetch_tile_callback(
+  void* user_data, const mln_plugin_tile_fetch_info* info,
+  mln_tile_request request
 );
 void mln_ts_dispatch_resource_provider_callback(
   void* user_data, const mln_resource_request_info* request,
@@ -154,6 +156,12 @@ napi_value mln_ts_read_camera_transition_end(
 napi_value mln_ts_read_canonical_tile_id(
   napi_env env, const mln_canonical_tile_id* source, size_t size
 );
+napi_value mln_ts_read_crs_bounds(
+  napi_env env, const mln_crs_bounds* source, size_t size
+);
+napi_value mln_ts_read_crs_point(
+  napi_env env, const mln_crs_point* source, size_t size
+);
 napi_value mln_ts_read_d3d12_texture_frame(
   napi_env env, const mln_d3d12_texture_frame* source, size_t size
 );
@@ -186,6 +194,9 @@ napi_value mln_ts_read_free_camera(
 );
 napi_value mln_ts_read_geo_json_source_options(
   napi_env env, const mln_geo_json_source_options* source, size_t size
+);
+napi_value mln_ts_read_gesture_drag_pending(
+  napi_env env, const mln_gesture_drag_pending* source, size_t size
 );
 napi_value mln_ts_read_gesture_event(
   napi_env env, const mln_gesture_event* source, size_t size
@@ -292,6 +303,12 @@ napi_value mln_ts_read_opaque_fd_frame(
 );
 napi_value mln_ts_read_open_gl_texture_frame(
   napi_env env, const mln_open_gl_texture_frame* source, size_t size
+);
+napi_value mln_ts_read_plugin_tile_cancel_info(
+  napi_env env, const mln_plugin_tile_cancel_info* source, size_t size
+);
+napi_value mln_ts_read_plugin_tile_fetch_info(
+  napi_env env, const mln_plugin_tile_fetch_info* source, size_t size
 );
 napi_value mln_ts_read_projected_meters(
   napi_env env, const mln_projected_meters* source, size_t size
@@ -477,14 +494,6 @@ bool mln_ts_write_canonical_tile_id(
   mln_ts_call* call, napi_value value, mln_canonical_tile_id* out,
   const char* path
 );
-bool mln_ts_write_custom_geometry_source_options(
-  mln_ts_call* call, napi_value value, mln_custom_geometry_source_options* out,
-  const char* path
-);
-bool mln_ts_write_custom_vector_source_options(
-  mln_ts_call* call, napi_value value, mln_custom_vector_source_options* out,
-  const char* path
-);
 bool mln_ts_write_d3d12_borrowed_texture(
   mln_ts_call* call, napi_value value, mln_d3d12_borrowed_texture* out,
   const char* path
@@ -561,6 +570,10 @@ bool mln_ts_write_gesture_delta_end(
 );
 bool mln_ts_write_gesture_delta_options(
   mln_ts_call* call, napi_value value, mln_gesture_delta_options* out,
+  const char* path
+);
+bool mln_ts_write_gesture_drag_decision(
+  mln_ts_call* call, napi_value value, mln_gesture_drag_decision* out,
   const char* path
 );
 bool mln_ts_write_gesture_drag_options(
@@ -790,6 +803,42 @@ bool mln_ts_write_open_gl_surface_target(
   mln_ts_call* call, napi_value value, mln_open_gl_surface_target* out,
   const char* path
 );
+bool mln_ts_write_plugin_geometry_source_options(
+  mln_ts_call* call, napi_value value, mln_plugin_geometry_source_options* out,
+  const char* path
+);
+bool mln_ts_write_plugin_raster_dem_source_options(
+  mln_ts_call* call, napi_value value,
+  mln_plugin_raster_dem_source_options* out, const char* path
+);
+bool mln_ts_write_plugin_source_handler(
+  mln_ts_call* call, napi_value value, mln_plugin_source_handler* out,
+  const char* path
+);
+bool mln_ts_write_plugin_source_type_options(
+  mln_ts_call* call, napi_value value, mln_plugin_source_type_options* out,
+  const char* path
+);
+bool mln_ts_write_plugin_tile_bytes(
+  mln_ts_call* call, napi_value value, mln_plugin_tile_bytes* out,
+  const char* path
+);
+bool mln_ts_write_plugin_tile_error(
+  mln_ts_call* call, napi_value value, mln_plugin_tile_error* out,
+  const char* path
+);
+bool mln_ts_write_plugin_tile_json(
+  mln_ts_call* call, napi_value value, mln_plugin_tile_json* out,
+  const char* path
+);
+bool mln_ts_write_plugin_tile_response(
+  mln_ts_call* call, napi_value value, mln_plugin_tile_response* out,
+  const char* path
+);
+bool mln_ts_write_plugin_tile_times(
+  mln_ts_call* call, napi_value value, mln_plugin_tile_times* out,
+  const char* path
+);
 bool mln_ts_write_premultiplied_rgba8_image(
   mln_ts_call* call, napi_value value, mln_premultiplied_rgba8_image* out,
   const char* path
@@ -875,6 +924,10 @@ bool mln_ts_write_screen_point(
 );
 bool mln_ts_write_source_feature_query_options(
   mln_ts_call* call, napi_value value, mln_source_feature_query_options* out,
+  const char* path
+);
+bool mln_ts_write_style_expression_camera(
+  mln_ts_call* call, napi_value value, mln_style_expression_camera* out,
   const char* path
 );
 bool mln_ts_write_style_expression_inputs(

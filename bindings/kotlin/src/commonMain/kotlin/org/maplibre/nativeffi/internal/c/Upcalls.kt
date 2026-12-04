@@ -43,117 +43,31 @@ internal object Upcalls {
   }
 
   @JvmStatic
-  fun customGeometrySourceOptionsFetchTile(
-    userData: Long,
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-  ): Unit = run {
-    upcall<CustomGeometrySourceOptions, Boolean>(
-      "mln_custom_source_fetch_tile_callback",
-      userData,
-      false,
-    ) { value ->
-      value.fetchTile(
-        MapHandle.wrap(map, null, borrowed = true),
-        readViewString(sourceId),
-        readCanonicalTileId(tileId),
-      )
-      true
+  fun pluginSourceHandlerFetchTile(userData: Long, info: Long, request: Long): Unit = run {
+    val requestOwner = TileRequestHandle.wrap(request)
+    if (
+      !upcall<PluginSourceHandler, Boolean>(
+        "mln_plugin_source_fetch_tile_callback",
+        userData,
+        false,
+      ) { value ->
+        value.fetchTile(readPluginTileFetchInfo(info), requestOwner)
+        true
+      }
+    ) {
+      requestOwner.release()
     }
   }
 
   @JvmStatic
-  fun customGeometrySourceOptionsCancelTile(
-    userData: Long,
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-  ): Unit = run {
-    upcall<CustomGeometrySourceOptions, Boolean>(
-      "mln_custom_source_cancel_tile_callback",
+  fun pluginSourceHandlerCancelTile(userData: Long, info: Long): Unit = run {
+    upcall<PluginSourceHandler, Boolean>(
+      "mln_plugin_source_cancel_tile_callback",
       userData,
       false,
     ) { value ->
       val invoke = value.cancelTile ?: return@upcall false
-      invoke(
-        MapHandle.wrap(map, null, borrowed = true),
-        readViewString(sourceId),
-        readCanonicalTileId(tileId),
-      )
-      true
-    }
-  }
-
-  @JvmStatic
-  fun customLayerHostPrerender(userData: Long, parameters: Long): Unit =
-    upcall<CustomLayerHost, Unit>("mln_custom_layer_prerender_callback", userData, Unit) { value ->
-      val invoke = value.prerender ?: return@upcall Unit
-      invoke(readCustomLayerPrerenderParameters(parameters))
-    }
-
-  @JvmStatic
-  fun customLayerHostRender(userData: Long, parameters: Long): Unit =
-    upcall<CustomLayerHost, Unit>("mln_custom_layer_render_callback", userData, Unit) { value ->
-      val invoke = value.render ?: return@upcall Unit
-      invoke(readCustomLayerRenderParameters(parameters))
-    }
-
-  @JvmStatic
-  fun customLayerHostDeinitialize(userData: Long): Unit =
-    upcall<CustomLayerHost, Unit>("mln_custom_layer_session_end_callback", userData, Unit) { value
-      ->
-      val invoke = value.deinitialize ?: return@upcall Unit
-      invoke()
-    }
-
-  @JvmStatic
-  fun customLayerHostContextLost(userData: Long): Unit =
-    upcall<CustomLayerHost, Unit>("mln_custom_layer_session_end_callback", userData, Unit) { value
-      ->
-      val invoke = value.contextLost ?: return@upcall Unit
-      invoke()
-    }
-
-  @JvmStatic
-  fun customVectorSourceOptionsFetchTile(
-    userData: Long,
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-  ): Unit = run {
-    upcall<CustomVectorSourceOptions, Boolean>(
-      "mln_custom_source_fetch_tile_callback",
-      userData,
-      false,
-    ) { value ->
-      value.fetchTile(
-        MapHandle.wrap(map, null, borrowed = true),
-        readViewString(sourceId),
-        readCanonicalTileId(tileId),
-      )
-      true
-    }
-  }
-
-  @JvmStatic
-  fun customVectorSourceOptionsCancelTile(
-    userData: Long,
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-  ): Unit = run {
-    upcall<CustomVectorSourceOptions, Boolean>(
-      "mln_custom_source_cancel_tile_callback",
-      userData,
-      false,
-    ) { value ->
-      val invoke = value.cancelTile ?: return@upcall false
-      invoke(
-        MapHandle.wrap(map, null, borrowed = true),
-        readViewString(sourceId),
-        readCanonicalTileId(tileId),
-      )
+      invoke(readPluginTileCancelInfo(info))
       true
     }
   }
@@ -252,14 +166,8 @@ internal expect object UpcallStubs {
   val releaseRoot: Long
   val httpHeaderTransformCallback: Long
   val logHandlerCallback: Long
-  val customGeometrySourceOptionsFetchTile: Long
-  val customGeometrySourceOptionsCancelTile: Long
-  val customLayerHostPrerender: Long
-  val customLayerHostRender: Long
-  val customLayerHostDeinitialize: Long
-  val customLayerHostContextLost: Long
-  val customVectorSourceOptionsFetchTile: Long
-  val customVectorSourceOptionsCancelTile: Long
+  val pluginSourceHandlerFetchTile: Long
+  val pluginSourceHandlerCancelTile: Long
   val resourceRequestCancelHandlerCallback: Long
   val runtimeEventHandlerCallback: Long
   val resourceProviderCallback: Long

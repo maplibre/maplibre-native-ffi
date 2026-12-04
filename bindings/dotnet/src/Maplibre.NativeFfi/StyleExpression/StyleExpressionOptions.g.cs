@@ -15,4 +15,10 @@ public sealed record StyleExpressionOptions
     /// The type that the result must have.
     /// </summary>
     public StyleExpressionType? ExpectedType { get; init; }
+
+    /// <summary>
+    /// The registry whose expression functions are available while parsing, or
+    /// <c>null</c> to use the MapLibre Style Spec built-in functions.
+    /// </summary>
+    public RegistryHandle? Registry { get; init; }
 }

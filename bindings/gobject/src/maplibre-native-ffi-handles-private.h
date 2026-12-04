@@ -32,6 +32,15 @@ maplibre_native_ffi_map_projection_wrap(
   mln_map_projection handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 );
+G_GNUC_INTERNAL MaplibreNativeFfiRegistry* maplibre_native_ffi_registry_wrap(
+  mln_registry handle, gpointer parent, gboolean borrowed,
+  MaplibreNativeFfiReady* ready
+);
+G_GNUC_INTERNAL MaplibreNativeFfiRegistryBuilder*
+maplibre_native_ffi_registry_builder_wrap(
+  mln_registry_builder handle, gpointer parent, gboolean borrowed,
+  MaplibreNativeFfiReady* ready
+);
 G_GNUC_INTERNAL MaplibreNativeFfiRenderSession*
 maplibre_native_ffi_render_session_wrap(
   mln_render_session handle, gpointer parent, gboolean borrowed,
@@ -54,6 +63,11 @@ G_GNUC_INTERNAL MaplibreNativeFfiRuntime* maplibre_native_ffi_runtime_wrap(
 G_GNUC_INTERNAL MaplibreNativeFfiStyleExpression*
 maplibre_native_ffi_style_expression_wrap(
   mln_style_expression handle, gpointer parent, gboolean borrowed,
+  MaplibreNativeFfiReady* ready
+);
+G_GNUC_INTERNAL MaplibreNativeFfiTileRequest*
+maplibre_native_ffi_tile_request_wrap(
+  mln_tile_request handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 );
 

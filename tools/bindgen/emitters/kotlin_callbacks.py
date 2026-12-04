@@ -1125,7 +1125,11 @@ def immediate_registration(plan, values, native):
     inputs = [p for p in plan.inputs if p.name != plan.receiver]
     params = [(parameter_name(p.name), values.public(p.value)) for p in inputs]
     arguments = call_arguments(plan, values)
-    owner = "bindingCallbacks" if plan.receiver else "CallbackOwner.global"
+    owner = (
+        "bindingCallbacks"
+        if plan.receiver and not plan.registrations_outlive_receiver
+        else "CallbackOwner.global"
+    )
     if declined:
         flag = identifier(declined)
         body = (

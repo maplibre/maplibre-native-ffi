@@ -75,7 +75,11 @@ pub fn nativeOf(comptime Target: type, value: anytype) Target {
     const Value = @TypeOf(value);
     if (Value == Target) return value;
     switch (@typeInfo(Value)) {
-        .@"struct", .@"enum", .@"union" => if (@hasDecl(Value, "toNative")) return value.toNative(),
+        .@"struct", .@"enum", .@"union" => {
+            if (@hasDecl(Value, "toNative")) return value.toNative();
+            // A handle lends its native value.
+            if (@hasDecl(Value, "native_name")) return value.raw;
+        },
         else => {},
     }
     return value;

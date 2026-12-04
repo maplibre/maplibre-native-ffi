@@ -15,12 +15,15 @@ typedef mln_gesture_recognizer = Uint64;
 typedef mln_gpu_device = Uint64;
 typedef mln_map = Uint64;
 typedef mln_map_projection = Uint64;
+typedef mln_registry = Uint64;
+typedef mln_registry_builder = Uint64;
 typedef mln_render_frame_batch = Uint64;
 typedef mln_render_session = Uint64;
 typedef mln_resource_request = Uint64;
 typedef mln_resource_transform_request = Uint64;
 typedef mln_runtime = Uint64;
 typedef mln_style_expression = Uint64;
+typedef mln_tile_request = Uint64;
 
 typedef mln_camera_transition_end_callback =
     Pointer<NativeFunction<mln_camera_transition_end_callbackFunction>>;
@@ -35,42 +38,6 @@ typedef mln_completion_callbackFunction =
     Void Function(
       Pointer<Void> user_data,
       Pointer<mln_completion_result> result,
-    );
-typedef mln_custom_layer_prerender_callback =
-    Pointer<NativeFunction<mln_custom_layer_prerender_callbackFunction>>;
-typedef mln_custom_layer_prerender_callbackFunction =
-    Void Function(
-      Pointer<Void> user_data,
-      Pointer<mln_custom_layer_prerender_parameters> parameters,
-    );
-typedef mln_custom_layer_render_callback =
-    Pointer<NativeFunction<mln_custom_layer_render_callbackFunction>>;
-typedef mln_custom_layer_render_callbackFunction =
-    Void Function(
-      Pointer<Void> user_data,
-      Pointer<mln_custom_layer_render_parameters> parameters,
-    );
-typedef mln_custom_layer_session_end_callback =
-    Pointer<NativeFunction<mln_custom_layer_session_end_callbackFunction>>;
-typedef mln_custom_layer_session_end_callbackFunction =
-    Void Function(Pointer<Void> user_data);
-typedef mln_custom_source_cancel_tile_callback =
-    Pointer<NativeFunction<mln_custom_source_cancel_tile_callbackFunction>>;
-typedef mln_custom_source_cancel_tile_callbackFunction =
-    Void Function(
-      Pointer<Void> user_data,
-      mln_map map,
-      mln_buffer_view source_id,
-      mln_canonical_tile_id tile_id,
-    );
-typedef mln_custom_source_fetch_tile_callback =
-    Pointer<NativeFunction<mln_custom_source_fetch_tile_callbackFunction>>;
-typedef mln_custom_source_fetch_tile_callbackFunction =
-    Void Function(
-      Pointer<Void> user_data,
-      mln_map map,
-      mln_buffer_view source_id,
-      mln_canonical_tile_id tile_id,
     );
 typedef mln_http_header_transform_callback =
     Pointer<NativeFunction<mln_http_header_transform_callbackFunction>>;
@@ -89,6 +56,21 @@ typedef mln_log_callbackFunction =
       Uint32 event,
       Int64 code,
       mln_buffer_view message,
+    );
+typedef mln_plugin_source_cancel_tile_callback =
+    Pointer<NativeFunction<mln_plugin_source_cancel_tile_callbackFunction>>;
+typedef mln_plugin_source_cancel_tile_callbackFunction =
+    Void Function(
+      Pointer<Void> user_data,
+      Pointer<mln_plugin_tile_cancel_info> info,
+    );
+typedef mln_plugin_source_fetch_tile_callback =
+    Pointer<NativeFunction<mln_plugin_source_fetch_tile_callbackFunction>>;
+typedef mln_plugin_source_fetch_tile_callbackFunction =
+    Void Function(
+      Pointer<Void> user_data,
+      Pointer<mln_plugin_tile_fetch_info> info,
+      mln_tile_request request,
     );
 typedef mln_queue_lock_callback =
     Pointer<NativeFunction<mln_queue_lock_callbackFunction>>;
@@ -347,103 +329,16 @@ final class mln_completion_result extends Struct {
   external int value_count;
 }
 
-final class mln_custom_geometry_source_options extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int fields;
-  external mln_custom_source_fetch_tile_callback fetch_tile;
-  external mln_custom_source_cancel_tile_callback cancel_tile;
-  external Pointer<Void> user_data;
+final class mln_crs_bounds extends Struct {
+  external mln_crs_point min;
+  external mln_crs_point max;
+}
+
+final class mln_crs_point extends Struct {
   @Double()
-  external double min_zoom;
+  external double x;
   @Double()
-  external double max_zoom;
-  @Double()
-  external double tolerance;
-  @Uint32()
-  external int tile_size;
-  @Uint32()
-  external int buffer;
-  @Bool()
-  external bool clip;
-  @Bool()
-  external bool wrap;
-  external mln_user_data_release release_user_data;
-  @Uint64()
-  external int queue;
-}
-
-final class mln_custom_layer_encoder_data extends Union {
-  external mln_metal_custom_layer_encoder metal;
-  external mln_vulkan_custom_layer_encoder vulkan;
-  external mln_web_gpu_custom_layer_encoder web_gpu;
-  external mln_d3d12_custom_layer_encoder d3d12;
-}
-
-final class mln_custom_layer_frame extends Struct {
-  external mln_map_view view;
-  external mln_frame_projection frame_projection;
-  @Uint32()
-  external int width;
-  @Uint32()
-  external int height;
-}
-
-final class mln_custom_layer_host extends Struct {
-  @Uint32()
-  external int size;
-  external mln_custom_layer_prerender_callback prerender;
-  external mln_custom_layer_render_callback render;
-  external mln_custom_layer_session_end_callback deinitialize;
-  external mln_custom_layer_session_end_callback context_lost;
-  external Pointer<Void> user_data;
-  external mln_user_data_release release_user_data;
-}
-
-final class mln_custom_layer_pass_data extends Union {
-  external mln_metal_custom_layer_pass metal;
-  external mln_vulkan_custom_layer_pass vulkan;
-  external mln_open_gl_custom_layer_pass open_gl;
-  external mln_web_gpu_custom_layer_pass web_gpu;
-  external mln_d3d12_custom_layer_pass d3d12;
-}
-
-final class mln_custom_layer_prerender_parameters extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int backend;
-  external mln_custom_layer_encoder_data encoder;
-  external mln_custom_layer_frame frame;
-}
-
-final class mln_custom_layer_render_parameters extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int backend;
-  external mln_custom_layer_pass_data pass;
-  external mln_custom_layer_frame frame;
-  @Double()
-  external double layer_depth;
-}
-
-final class mln_custom_vector_source_options extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int fields;
-  external mln_custom_source_fetch_tile_callback fetch_tile;
-  external mln_custom_source_cancel_tile_callback cancel_tile;
-  external Pointer<Void> user_data;
-  @Double()
-  external double min_zoom;
-  @Double()
-  external double max_zoom;
-  external mln_user_data_release release_user_data;
-  @Uint64()
-  external int queue;
+  external double y;
 }
 
 final class mln_d3d12_borrowed_texture extends Struct {
@@ -473,24 +368,6 @@ final class mln_d3d12_composition_target extends Struct {
   @Uint32()
   external int kind;
   external Pointer<Void> object;
-}
-
-final class mln_d3d12_custom_layer_encoder extends Struct {
-  external Pointer<Void> device;
-  external Pointer<Void> command_list;
-}
-
-final class mln_d3d12_custom_layer_pass extends Struct {
-  external Pointer<Void> device;
-  external Pointer<Void> command_list;
-  @Uint64()
-  external int render_target_view;
-  @Uint32()
-  external int color_format;
-  @Uint64()
-  external int depth_stencil_view;
-  @Uint32()
-  external int depth_stencil_format;
 }
 
 final class mln_d3d12_device_descriptor extends Struct {
@@ -805,6 +682,13 @@ final class mln_gesture_delta_options extends Struct {
   external double idle_ms;
 }
 
+final class mln_gesture_drag_decision extends Struct {
+  @Uint32()
+  external int id;
+  @Uint32()
+  external int drag_action;
+}
+
 final class mln_gesture_drag_options extends Struct {
   @Uint32()
   external int fields;
@@ -816,6 +700,13 @@ final class mln_gesture_drag_options extends Struct {
   external double rotate_pitch_per_px;
   @Uint32()
   external int rotate_anchor;
+}
+
+final class mln_gesture_drag_pending extends Struct {
+  @Uint32()
+  external int id;
+  external mln_screen_point origin;
+  external mln_screen_point position;
 }
 
 final class mln_gesture_event extends Struct {
@@ -831,6 +722,7 @@ final class mln_gesture_event_data extends Union {
   external mln_gesture_notch_event notch;
   external mln_gesture_tap long_press;
   external mln_gesture_tap single_tap;
+  external mln_gesture_drag_pending drag_pending;
 }
 
 final class mln_gesture_fling extends Struct {
@@ -863,6 +755,7 @@ final class mln_gesture_input_data extends Union {
   external int modes;
   external mln_gesture_delta delta;
   external mln_gesture_delta_end delta_end;
+  external mln_gesture_drag_decision drag_decision;
 }
 
 final class mln_gesture_metrics extends Struct {
@@ -1181,8 +1074,6 @@ final class mln_map_options extends Struct {
   external mln_logical_extent initial_extent;
   @Uint32()
   external int map_mode;
-  @Bool()
-  external bool fast_pfor_enabled;
   @Uint64()
   external int event_mask;
   @Bool()
@@ -1335,23 +1226,6 @@ final class mln_metal_borrowed_textures_target extends Struct {
 
 final class mln_metal_context_descriptor extends Struct {
   external Pointer<Void> device;
-}
-
-final class mln_metal_custom_layer_encoder extends Struct {
-  external Pointer<Void> command_buffer;
-}
-
-final class mln_metal_custom_layer_pass extends Struct {
-  external Pointer<Void> encoder;
-  external Pointer<Void> command_buffer;
-  @Uint64()
-  external int color_format;
-  @Uint64()
-  external int depth_format;
-  @Uint64()
-  external int stencil_format;
-  @Uint32()
-  external int sample_count;
 }
 
 final class mln_metal_device_descriptor extends Struct {
@@ -1576,11 +1450,6 @@ final class mln_open_gl_context_descriptor_data extends Union {
   external mln_web_gl_context_descriptor web_gl;
 }
 
-final class mln_open_gl_custom_layer_pass extends Struct {
-  @Uint32()
-  external int framebuffer;
-}
-
 final class mln_open_gl_surface_target extends Struct {
   external mln_logical_size logical_size;
   external Pointer<Void> surface;
@@ -1605,6 +1474,127 @@ final class mln_open_gl_texture_frame extends Struct {
   external int depth_texture;
   @Uint32()
   external int depth_internal_format;
+}
+
+final class mln_plugin_geometry_source_options extends Struct {
+  @Uint32()
+  external int fields;
+  @Uint32()
+  external int buffer;
+  @Double()
+  external double tolerance;
+  @Bool()
+  external bool clip;
+  @Bool()
+  external bool wrap;
+}
+
+final class mln_plugin_raster_dem_source_options extends Struct {
+  @Uint32()
+  external int fields;
+  @Uint32()
+  external int encoding;
+}
+
+final class mln_plugin_source_handler extends Struct {
+  @Uint32()
+  external int size;
+  external mln_plugin_source_fetch_tile_callback fetch_tile;
+  external mln_plugin_source_cancel_tile_callback cancel_tile;
+  external Pointer<Void> user_data;
+  external mln_user_data_release release_user_data;
+  @Uint64()
+  external int queue;
+}
+
+final class mln_plugin_source_kind_options extends Union {
+  external mln_plugin_geometry_source_options geometry;
+  external mln_plugin_raster_dem_source_options raster_dem;
+}
+
+final class mln_plugin_source_type_options extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int fields;
+  external mln_buffer_view name;
+  @Uint32()
+  external int kind;
+  external mln_plugin_source_kind_options kind_options;
+  @Double()
+  external double min_zoom;
+  @Double()
+  external double max_zoom;
+  @Uint32()
+  external int tile_size;
+  @Uint32()
+  external int scheme;
+  external mln_lat_lng_bounds bounds;
+  external mln_buffer_view attribution;
+  @Bool()
+  external bool fetches_optional;
+}
+
+final class mln_plugin_tile_bytes extends Struct {
+  external mln_buffer_view bytes;
+  external mln_plugin_tile_times times;
+}
+
+final class mln_plugin_tile_cancel_info extends Struct {
+  @Uint32()
+  external int size;
+  external mln_buffer_view source_id;
+  external mln_buffer_view options_json;
+  external mln_canonical_tile_id tile_id;
+}
+
+final class mln_plugin_tile_error extends Struct {
+  external mln_buffer_view message;
+  @Bool()
+  external bool retrying;
+}
+
+final class mln_plugin_tile_fetch_info extends Struct {
+  @Uint32()
+  external int size;
+  external mln_buffer_view source_id;
+  external mln_buffer_view options_json;
+  external mln_canonical_tile_id tile_id;
+  @Uint32()
+  external int necessity;
+  external mln_buffer_view projection_name;
+  external mln_crs_bounds tile_bounds;
+}
+
+final class mln_plugin_tile_json extends Struct {
+  external mln_buffer_view json;
+  external mln_plugin_tile_times times;
+}
+
+final class mln_plugin_tile_response extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int kind;
+  external mln_plugin_tile_response_data data;
+}
+
+final class mln_plugin_tile_response_data extends Union {
+  external mln_plugin_tile_json geojson;
+  external mln_plugin_tile_bytes mvt;
+  external mln_plugin_tile_bytes mlt;
+  external mln_plugin_tile_bytes encoded_image;
+  external mln_plugin_tile_times empty;
+  external mln_plugin_tile_error error;
+}
+
+final class mln_plugin_tile_times extends Struct {
+  @Uint32()
+  external int fields;
+  @Int64()
+  external int modified_unix_ms;
+  @Int64()
+  external int expires_unix_ms;
 }
 
 final class mln_premultiplied_rgba8_image extends Struct {
@@ -2088,6 +2078,8 @@ final class mln_runtime_options extends Struct {
   external int size;
   external mln_buffer_view asset_path;
   external mln_buffer_view cache_path;
+  @Uint64()
+  external int registry;
 }
 
 final class mln_screen_box extends Struct {
@@ -2124,6 +2116,30 @@ final class mln_source_feature_query_options extends Struct {
   external mln_buffer_view filter;
 }
 
+final class mln_style_expression_camera extends Struct {
+  @Double()
+  external double zoom;
+  @Double()
+  external double bearing;
+  @Double()
+  external double pitch;
+  @Double()
+  external double roll;
+  @Double()
+  external double field_of_view;
+  external mln_lat_lng center;
+  @Double()
+  external double center_altitude;
+  @Double()
+  external double viewport_width;
+  @Double()
+  external double viewport_height;
+  @Double()
+  external double meters_per_pixel;
+  @Bool()
+  external bool is_globe;
+}
+
 final class mln_style_expression_info extends Struct {
   @Uint32()
   external int size;
@@ -2149,6 +2165,7 @@ final class mln_style_expression_inputs extends Struct {
   external Pointer<mln_buffer_view> available_images;
   @Size()
   external int available_image_count;
+  external mln_style_expression_camera camera;
 }
 
 final class mln_style_expression_options extends Struct {
@@ -2157,6 +2174,8 @@ final class mln_style_expression_options extends Struct {
   @Uint32()
   external int fields;
   external mln_style_expression_type expected_type;
+  @Uint64()
+  external int registry;
 }
 
 final class mln_style_expression_type extends Struct {
@@ -2386,26 +2405,6 @@ final class mln_vulkan_context_descriptor extends Struct {
   external Pointer<Void> get_device_proc_addr;
 }
 
-final class mln_vulkan_custom_layer_encoder extends Struct {
-  external mln_vulkan_context_descriptor context;
-  external Pointer<Void> command_buffer;
-}
-
-final class mln_vulkan_custom_layer_pass extends Struct {
-  external mln_vulkan_context_descriptor context;
-  external Pointer<Void> command_buffer;
-  @Uint64()
-  external int render_pass;
-  @Uint32()
-  external int subpass;
-  @Uint32()
-  external int sample_count;
-  @Uint32()
-  external int color_format;
-  @Uint32()
-  external int depth_stencil_format;
-}
-
 final class mln_vulkan_device_descriptor extends Struct {
   @Uint32()
   external int size;
@@ -2542,24 +2541,6 @@ final class mln_web_gpu_context_descriptor extends Struct {
   external int device;
 }
 
-final class mln_web_gpu_custom_layer_encoder extends Struct {
-  @Uint32()
-  external int device;
-  @Uint32()
-  external int encoder;
-}
-
-final class mln_web_gpu_custom_layer_pass extends Struct {
-  @Uint32()
-  external int device;
-  @Uint32()
-  external int encoder;
-  external mln_buffer_view color_format;
-  external mln_buffer_view depth_stencil_format;
-  @Uint32()
-  external int sample_count;
-}
-
 final class mln_web_gpu_texture_frame extends Struct {
   @Uint32()
   external int size;
@@ -2682,19 +2663,6 @@ const MLN_CONSTRAIN_MODE_HEIGHT_ONLY = 1;
 const MLN_CONSTRAIN_MODE_WIDTH_AND_HEIGHT = 2;
 const MLN_CONSTRAIN_MODE_SCREEN = 3;
 
-// mln_custom_geometry_source_option_field
-const MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_MIN_ZOOM = 1;
-const MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_MAX_ZOOM = 2;
-const MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_TOLERANCE = 4;
-const MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_TILE_SIZE = 8;
-const MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_BUFFER = 16;
-const MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_CLIP = 32;
-const MLN_CUSTOM_GEOMETRY_SOURCE_OPTION_WRAP = 64;
-
-// mln_custom_vector_source_option_field
-const MLN_CUSTOM_VECTOR_SOURCE_OPTION_MIN_ZOOM = 1;
-const MLN_CUSTOM_VECTOR_SOURCE_OPTION_MAX_ZOOM = 2;
-
 // mln_d3d12_composition_kind
 const MLN_D3D12_COMPOSITION_KIND_VISUAL = 1;
 const MLN_D3D12_COMPOSITION_KIND_SWAP_CHAIN_PANEL = 2;
@@ -2766,6 +2734,7 @@ const MLN_GESTURE_DRAG_PAN = 0;
 const MLN_GESTURE_DRAG_NONE = 1;
 const MLN_GESTURE_DRAG_ROTATE = 2;
 const MLN_GESTURE_DRAG_BOX_ZOOM = 3;
+const MLN_GESTURE_DRAG_DEFER = 4;
 
 // mln_gesture_drag_option_field
 const MLN_GESTURE_DRAG_OPTION_PAN = 1;
@@ -2780,6 +2749,7 @@ const MLN_GESTURE_EVENT_TWO_FINGER_TAP = 3;
 const MLN_GESTURE_EVENT_NOTCH = 4;
 const MLN_GESTURE_EVENT_LONG_PRESS = 5;
 const MLN_GESTURE_EVENT_SINGLE_TAP = 6;
+const MLN_GESTURE_EVENT_DRAG_PENDING = 7;
 
 // mln_gesture_input_type
 const MLN_GESTURE_INPUT_POINTER_DOWN = 1;
@@ -2790,6 +2760,7 @@ const MLN_GESTURE_INPUT_MODES = 5;
 const MLN_GESTURE_INPUT_DELTA = 6;
 const MLN_GESTURE_INPUT_DELTA_END = 7;
 const MLN_GESTURE_INPUT_DELTA_CANCEL = 8;
+const MLN_GESTURE_INPUT_DRAG_DECISION = 9;
 
 // mln_gesture_metric_field
 const MLN_GESTURE_METRIC_TOUCH_SLOP = 1;
@@ -3005,6 +2976,50 @@ const MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL = 3;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL = 1;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_EGL = 2;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WEB_GL = 4;
+
+// mln_plugin_geometry_source_option_field
+const MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_BUFFER = 1;
+const MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_TOLERANCE = 2;
+const MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_CLIP = 4;
+const MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP = 8;
+
+// mln_plugin_raster_dem_source_option_field
+const MLN_PLUGIN_RASTER_DEM_SOURCE_OPTION_ENCODING = 1;
+
+// mln_plugin_source_kind
+const MLN_PLUGIN_SOURCE_KIND_GEOMETRY = 1;
+const MLN_PLUGIN_SOURCE_KIND_RASTER = 2;
+const MLN_PLUGIN_SOURCE_KIND_RASTER_DEM = 3;
+
+// mln_plugin_source_type_option_field
+const MLN_PLUGIN_SOURCE_TYPE_OPTION_MIN_ZOOM = 1;
+const MLN_PLUGIN_SOURCE_TYPE_OPTION_MAX_ZOOM = 2;
+const MLN_PLUGIN_SOURCE_TYPE_OPTION_TILE_SIZE = 4;
+const MLN_PLUGIN_SOURCE_TYPE_OPTION_SCHEME = 8;
+const MLN_PLUGIN_SOURCE_TYPE_OPTION_BOUNDS = 16;
+const MLN_PLUGIN_SOURCE_TYPE_OPTION_ATTRIBUTION = 32;
+const MLN_PLUGIN_SOURCE_TYPE_OPTION_FETCHES_OPTIONAL = 64;
+
+// mln_plugin_tile_necessity
+const MLN_PLUGIN_TILE_NECESSITY_REQUIRED = 0;
+const MLN_PLUGIN_TILE_NECESSITY_OPTIONAL = 1;
+
+// mln_plugin_tile_response_kind
+const MLN_PLUGIN_TILE_RESPONSE_GEOJSON = 1;
+const MLN_PLUGIN_TILE_RESPONSE_MVT = 2;
+const MLN_PLUGIN_TILE_RESPONSE_MLT = 3;
+const MLN_PLUGIN_TILE_RESPONSE_ENCODED_IMAGE = 4;
+const MLN_PLUGIN_TILE_RESPONSE_EMPTY = 5;
+const MLN_PLUGIN_TILE_RESPONSE_MISSING = 6;
+const MLN_PLUGIN_TILE_RESPONSE_ERROR = 7;
+
+// mln_plugin_tile_scheme
+const MLN_PLUGIN_TILE_SCHEME_XYZ = 0;
+const MLN_PLUGIN_TILE_SCHEME_TMS = 1;
+
+// mln_plugin_tile_times_field
+const MLN_PLUGIN_TILE_TIMES_MODIFIED = 1;
+const MLN_PLUGIN_TILE_TIMES_EXPIRES = 2;
 
 // mln_pointer_kind
 const MLN_POINTER_KIND_MOUSE = 0;
@@ -3272,9 +3287,11 @@ const MLN_STATUS_ALREADY_EXISTS = -11;
 const MLN_STYLE_EXPRESSION_INPUT_ZOOM = 1;
 const MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER = 2;
 const MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID = 8;
+const MLN_STYLE_EXPRESSION_INPUT_CAMERA = 16;
 
 // mln_style_expression_option_field
 const MLN_STYLE_EXPRESSION_OPTION_EXPECTED_TYPE = 1;
+const MLN_STYLE_EXPRESSION_OPTION_REGISTRY = 2;
 
 // mln_style_expression_type_kind
 const MLN_STYLE_EXPRESSION_TYPE_VALUE = 0;
@@ -3333,8 +3350,6 @@ const MLN_STYLE_SOURCE_TYPE_RASTER_DEM = 3;
 const MLN_STYLE_SOURCE_TYPE_GEO_JSON = 4;
 const MLN_STYLE_SOURCE_TYPE_IMAGE = 5;
 const MLN_STYLE_SOURCE_TYPE_VIDEO = 6;
-const MLN_STYLE_SOURCE_TYPE_CUSTOM_GEOMETRY = 7;
-const MLN_STYLE_SOURCE_TYPE_CUSTOM_VECTOR = 8;
 
 // mln_style_tile_scheme
 const MLN_STYLE_TILE_SCHEME_XYZ = 0;
@@ -3871,59 +3886,6 @@ external int mln_logical_extent_physical_size(
   Int32 Function(
     mln_map,
     mln_buffer_view,
-    Pointer<mln_custom_geometry_source_options>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_add_custom_geometry_source(
-  int map,
-  mln_buffer_view source_id,
-  Pointer<mln_custom_geometry_source_options> options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_buffer_view,
-    Pointer<mln_custom_layer_host>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_add_custom_layer(
-  int map,
-  mln_buffer_view layer_id,
-  mln_buffer_view before_layer_id,
-  Pointer<mln_custom_layer_host> host,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Pointer<mln_custom_vector_source_options>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_add_custom_vector_source(
-  int map,
-  mln_buffer_view source_id,
-  Pointer<mln_custom_vector_source_options> options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
     Pointer<mln_geo_json_source_options>,
     mln_buffer_view,
     Pointer<mln_completion>,
@@ -4112,6 +4074,21 @@ external int mln_map_cancel_camera_transitions(
 external int mln_map_cancel_camera_transitions_with_id(
   int map,
   int transition_id,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    mln_buffer_view,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_clear_source_tiles(
+  int map,
+  mln_buffer_view source_id,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -4369,13 +4346,30 @@ external int mln_map_get_style_url(
 @Native<
   Int32 Function(
     mln_map,
+    Pointer<mln_buffer_view>,
+    Size,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_invalidate_expression_functions(
+  int map,
+  Pointer<mln_buffer_view> function_names,
+  int function_count,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
     mln_buffer_view,
     mln_lat_lng_bounds,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_invalidate_custom_geometry_source_region(
+external int mln_map_invalidate_source_region(
   int map,
   mln_buffer_view source_id,
   mln_lat_lng_bounds bounds,
@@ -4392,41 +4386,7 @@ external int mln_map_invalidate_custom_geometry_source_region(
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_invalidate_custom_geometry_source_tile(
-  int map,
-  mln_buffer_view source_id,
-  mln_canonical_tile_id tile_id,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_lat_lng_bounds,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_invalidate_custom_vector_source_region(
-  int map,
-  mln_buffer_view source_id,
-  mln_lat_lng_bounds bounds,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_canonical_tile_id,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_invalidate_custom_vector_source_tile(
+external int mln_map_invalidate_source_tile(
   int map,
   mln_buffer_view source_id,
   mln_canonical_tile_id tile_id,
@@ -4782,84 +4742,6 @@ external int mln_map_resize(
 external int mln_map_set_bounds(
   int map,
   Pointer<mln_bound_options> options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_canonical_tile_id,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_custom_geometry_source_tile_data(
-  int map,
-  mln_buffer_view source_id,
-  mln_canonical_tile_id tile_id,
-  mln_buffer_view data,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_canonical_tile_id,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_custom_geometry_source_tile_error(
-  int map,
-  mln_buffer_view source_id,
-  mln_canonical_tile_id tile_id,
-  mln_buffer_view message,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_canonical_tile_id,
-    Uint32,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_custom_vector_source_tile_data(
-  int map,
-  mln_buffer_view source_id,
-  mln_canonical_tile_id tile_id,
-  int encoding,
-  mln_buffer_view data,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_canonical_tile_id,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_custom_vector_source_tile_error(
-  int map,
-  mln_buffer_view source_id,
-  mln_canonical_tile_id tile_id,
-  mln_buffer_view message,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5236,6 +5118,54 @@ external int mln_projected_meters_for_lat_lng(
   Pointer<mln_projected_meters> out_meters,
   Pointer<mln_diagnostic> out_diagnostic,
 );
+
+@Native<
+  Int32 Function(
+    mln_registry_builder,
+    Pointer<mln_registry>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_registry_builder_build(
+  int builder,
+  Pointer<mln_registry> out_registry,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(Pointer<mln_registry_builder>, Pointer<mln_diagnostic>)
+>()
+external int mln_registry_builder_create(
+  Pointer<mln_registry_builder> out_builder,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<Int32 Function(mln_registry_builder, Pointer<mln_diagnostic>)>()
+external int mln_registry_builder_register_builtins(
+  int builder,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_registry_builder,
+    Pointer<mln_plugin_source_type_options>,
+    Pointer<mln_plugin_source_handler>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_registry_builder_register_source_type(
+  int builder,
+  Pointer<mln_plugin_source_type_options> options,
+  Pointer<mln_plugin_source_handler> handler,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<Void Function(mln_registry_builder)>()
+external void mln_registry_builder_release(int builder);
+
+@Native<Void Function(mln_registry)>()
+external void mln_registry_release(int registry);
 
 @Native<Void Function(mln_render_frame_batch)>()
 external void mln_render_frame_batch_release(int batch);
@@ -6054,3 +5984,19 @@ external void mln_style_expression_release(int expression);
 
 @Native<Uint32 Function()>()
 external int mln_supported_render_backend_mask();
+
+@Native<
+  Int32 Function(
+    mln_tile_request,
+    Pointer<mln_plugin_tile_response>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_tile_request_deliver(
+  int request,
+  Pointer<mln_plugin_tile_response> response,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<Void Function(mln_tile_request)>()
+external void mln_tile_request_release(int request);

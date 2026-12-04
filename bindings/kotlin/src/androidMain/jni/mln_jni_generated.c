@@ -428,43 +428,6 @@ static jint mln_logical_extent_physical_size_jni(
   );
 }
 
-static jint mln_map_add_custom_geometry_source_jni(
-  JNIEnv* env, jclass type, jlong map, jlong source_id, jlong options,
-  jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_map_add_custom_geometry_source(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    MLN_JNI_POINTER(const mln_custom_geometry_source_options*, options),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_map_add_custom_layer_jni(
-  JNIEnv* env, jclass type, jlong map, jlong layer_id, jlong before_layer_id,
-  jlong host, jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_map_add_custom_layer(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, layer_id),
-    MLN_JNI_RECORD(mln_buffer_view, before_layer_id),
-    MLN_JNI_POINTER(const mln_custom_layer_host*, host),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_map_add_custom_vector_source_jni(
-  JNIEnv* env, jclass type, jlong map, jlong source_id, jlong options,
-  jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_map_add_custom_vector_source(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    MLN_JNI_POINTER(const mln_custom_vector_source_options*, options),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
 static jint mln_map_add_geo_json_source_jni(
   JNIEnv* env, jclass type, jlong map, jlong source_id, jlong options,
   jlong attribution, jlong completion, jlong out_diagnostic
@@ -602,6 +565,17 @@ static jint mln_map_cancel_camera_transitions_with_id_jni(
 ) {
   return (jint)mln_map_cancel_camera_transitions_with_id(
     (mln_map)map, (uint64_t)transition_id,
+    MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_clear_source_tiles_jni(
+  JNIEnv* env, jclass type, jlong map, jlong source_id, jlong completion,
+  jlong out_diagnostic
+) {
+  return (jint)mln_map_clear_source_tiles(
+    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
@@ -819,11 +793,22 @@ static jint mln_map_get_style_url_jni(
   );
 }
 
-static jint mln_map_invalidate_custom_geometry_source_region_jni(
+static jint mln_map_invalidate_expression_functions_jni(
+  JNIEnv* env, jclass type, jlong map, jlong function_names,
+  jlong function_count, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_invalidate_expression_functions(
+    (mln_map)map, MLN_JNI_POINTER(const mln_buffer_view*, function_names),
+    (size_t)function_count, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_invalidate_source_region_jni(
   JNIEnv* env, jclass type, jlong map, jlong source_id, jlong bounds,
   jlong completion, jlong out_diagnostic
 ) {
-  return (jint)mln_map_invalidate_custom_geometry_source_region(
+  return (jint)mln_map_invalidate_source_region(
     (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
     MLN_JNI_RECORD(mln_lat_lng_bounds, bounds),
     MLN_JNI_POINTER(const mln_completion*, completion),
@@ -831,35 +816,11 @@ static jint mln_map_invalidate_custom_geometry_source_region_jni(
   );
 }
 
-static jint mln_map_invalidate_custom_geometry_source_tile_jni(
+static jint mln_map_invalidate_source_tile_jni(
   JNIEnv* env, jclass type, jlong map, jlong source_id, jlong tile_id,
   jlong completion, jlong out_diagnostic
 ) {
-  return (jint)mln_map_invalidate_custom_geometry_source_tile(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    MLN_JNI_RECORD(mln_canonical_tile_id, tile_id),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_map_invalidate_custom_vector_source_region_jni(
-  JNIEnv* env, jclass type, jlong map, jlong source_id, jlong bounds,
-  jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_map_invalidate_custom_vector_source_region(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    MLN_JNI_RECORD(mln_lat_lng_bounds, bounds),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_map_invalidate_custom_vector_source_tile_jni(
-  JNIEnv* env, jclass type, jlong map, jlong source_id, jlong tile_id,
-  jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_map_invalidate_custom_vector_source_tile(
+  return (jint)mln_map_invalidate_source_tile(
     (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
     MLN_JNI_RECORD(mln_canonical_tile_id, tile_id),
     MLN_JNI_POINTER(const mln_completion*, completion),
@@ -1149,59 +1110,6 @@ static jint mln_map_set_bounds_jni(
   );
 }
 
-static jint mln_map_set_custom_geometry_source_tile_data_jni(
-  JNIEnv* env, jclass type, jlong map, jlong source_id, jlong tile_id,
-  jlong data, jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_map_set_custom_geometry_source_tile_data(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    MLN_JNI_RECORD(mln_canonical_tile_id, tile_id),
-    MLN_JNI_RECORD(mln_buffer_view, data),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_map_set_custom_geometry_source_tile_error_jni(
-  JNIEnv* env, jclass type, jlong map, jlong source_id, jlong tile_id,
-  jlong message, jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_map_set_custom_geometry_source_tile_error(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    MLN_JNI_RECORD(mln_canonical_tile_id, tile_id),
-    MLN_JNI_RECORD(mln_buffer_view, message),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_map_set_custom_vector_source_tile_data_jni(
-  JNIEnv* env, jclass type, jlong map, jlong source_id, jlong tile_id,
-  jint encoding, jlong data, jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_map_set_custom_vector_source_tile_data(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    MLN_JNI_RECORD(mln_canonical_tile_id, tile_id),
-    (mln_style_vector_tile_encoding)encoding,
-    MLN_JNI_RECORD(mln_buffer_view, data),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_map_set_custom_vector_source_tile_error_jni(
-  JNIEnv* env, jclass type, jlong map, jlong source_id, jlong tile_id,
-  jlong message, jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_map_set_custom_vector_source_tile_error(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    MLN_JNI_RECORD(mln_canonical_tile_id, tile_id),
-    MLN_JNI_RECORD(mln_buffer_view, message),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
 static jint mln_map_set_event_mask_jni(
   JNIEnv* env, jclass type, jlong map, jlong mask, jlong completion,
   jlong out_diagnostic
@@ -1477,6 +1385,56 @@ static jint mln_projected_meters_for_lat_lng_jni(
     MLN_JNI_POINTER(mln_projected_meters*, out_meters),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
+}
+
+static jint mln_registry_builder_build_jni(
+  JNIEnv* env, jclass type, jlong builder, jlong out_registry,
+  jlong out_diagnostic
+) {
+  return (jint)mln_registry_builder_build(
+    (mln_registry_builder)builder, MLN_JNI_POINTER(mln_registry*, out_registry),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_registry_builder_create_jni(
+  JNIEnv* env, jclass type, jlong out_builder, jlong out_diagnostic
+) {
+  return (jint)mln_registry_builder_create(
+    MLN_JNI_POINTER(mln_registry_builder*, out_builder),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_registry_builder_register_builtins_jni(
+  JNIEnv* env, jclass type, jlong builder, jlong out_diagnostic
+) {
+  return (jint)mln_registry_builder_register_builtins(
+    (mln_registry_builder)builder,
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_registry_builder_register_source_type_jni(
+  JNIEnv* env, jclass type, jlong builder, jlong options, jlong handler,
+  jlong out_diagnostic
+) {
+  return (jint)mln_registry_builder_register_source_type(
+    (mln_registry_builder)builder,
+    MLN_JNI_POINTER(const mln_plugin_source_type_options*, options),
+    MLN_JNI_POINTER(const mln_plugin_source_handler*, handler),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static void mln_registry_builder_release_jni(
+  JNIEnv* env, jclass type, jlong builder
+) {
+  mln_registry_builder_release((mln_registry_builder)builder);
+}
+
+static void mln_registry_release_jni(JNIEnv* env, jclass type, jlong registry) {
+  mln_registry_release((mln_registry)registry);
 }
 
 static void mln_render_frame_batch_release_jni(
@@ -2172,6 +2130,22 @@ static jint mln_supported_render_backend_mask_jni(JNIEnv* env, jclass type) {
   return (jint)mln_supported_render_backend_mask();
 }
 
+static jint mln_tile_request_deliver_jni(
+  JNIEnv* env, jclass type, jlong request, jlong response, jlong out_diagnostic
+) {
+  return (jint)mln_tile_request_deliver(
+    (mln_tile_request)request,
+    MLN_JNI_POINTER(const mln_plugin_tile_response*, response),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static void mln_tile_request_release_jni(
+  JNIEnv* env, jclass type, jlong request
+) {
+  mln_tile_request_release((mln_tile_request)request);
+}
+
 static jlong mln_web_alloc_jni(
   JNIEnv* env, jclass type, jlong size, jlong align
 ) {
@@ -2266,12 +2240,6 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_log_set_callback", "(JJ)I", (void*)mln_log_set_callback_jni},
   {"mln_logical_extent_physical_size", "(JJJJ)I",
    (void*)mln_logical_extent_physical_size_jni},
-  {"mln_map_add_custom_geometry_source", "(JJJJJ)I",
-   (void*)mln_map_add_custom_geometry_source_jni},
-  {"mln_map_add_custom_layer", "(JJJJJJ)I",
-   (void*)mln_map_add_custom_layer_jni},
-  {"mln_map_add_custom_vector_source", "(JJJJJ)I",
-   (void*)mln_map_add_custom_vector_source_jni},
   {"mln_map_add_geo_json_source", "(JJJJJJ)I",
    (void*)mln_map_add_geo_json_source_jni},
   {"mln_map_add_image_source_image", "(JJJJJJJ)I",
@@ -2295,6 +2263,8 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_map_cancel_camera_transitions_jni},
   {"mln_map_cancel_camera_transitions_with_id", "(JJJJ)I",
    (void*)mln_map_cancel_camera_transitions_with_id_jni},
+  {"mln_map_clear_source_tiles", "(JJJJ)I",
+   (void*)mln_map_clear_source_tiles_jni},
   {"mln_map_dispose", "(JJ)I", (void*)mln_map_dispose_jni},
   {"mln_map_dump_debug_logs", "(JJJ)I", (void*)mln_map_dump_debug_logs_jni},
   {"mln_map_end_command_group", "(JJJ)I", (void*)mln_map_end_command_group_jni},
@@ -2325,14 +2295,12 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_map_get_style_transition_options", "(JJJ)I",
    (void*)mln_map_get_style_transition_options_jni},
   {"mln_map_get_style_url", "(JJJ)I", (void*)mln_map_get_style_url_jni},
-  {"mln_map_invalidate_custom_geometry_source_region", "(JJJJJ)I",
-   (void*)mln_map_invalidate_custom_geometry_source_region_jni},
-  {"mln_map_invalidate_custom_geometry_source_tile", "(JJJJJ)I",
-   (void*)mln_map_invalidate_custom_geometry_source_tile_jni},
-  {"mln_map_invalidate_custom_vector_source_region", "(JJJJJ)I",
-   (void*)mln_map_invalidate_custom_vector_source_region_jni},
-  {"mln_map_invalidate_custom_vector_source_tile", "(JJJJJ)I",
-   (void*)mln_map_invalidate_custom_vector_source_tile_jni},
+  {"mln_map_invalidate_expression_functions", "(JJJJJ)I",
+   (void*)mln_map_invalidate_expression_functions_jni},
+  {"mln_map_invalidate_source_region", "(JJJJJ)I",
+   (void*)mln_map_invalidate_source_region_jni},
+  {"mln_map_invalidate_source_tile", "(JJJJJ)I",
+   (void*)mln_map_invalidate_source_tile_jni},
   {"mln_map_lat_lng_bounds_for_camera", "(JJJJ)I",
    (void*)mln_map_lat_lng_bounds_for_camera_jni},
   {"mln_map_list_style_layers", "(JJJ)I", (void*)mln_map_list_style_layers_jni},
@@ -2378,14 +2346,6 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_map_request_still_image_jni},
   {"mln_map_resize", "(JJJJ)I", (void*)mln_map_resize_jni},
   {"mln_map_set_bounds", "(JJJJ)I", (void*)mln_map_set_bounds_jni},
-  {"mln_map_set_custom_geometry_source_tile_data", "(JJJJJJ)I",
-   (void*)mln_map_set_custom_geometry_source_tile_data_jni},
-  {"mln_map_set_custom_geometry_source_tile_error", "(JJJJJJ)I",
-   (void*)mln_map_set_custom_geometry_source_tile_error_jni},
-  {"mln_map_set_custom_vector_source_tile_data", "(JJJIJJJ)I",
-   (void*)mln_map_set_custom_vector_source_tile_data_jni},
-  {"mln_map_set_custom_vector_source_tile_error", "(JJJJJJ)I",
-   (void*)mln_map_set_custom_vector_source_tile_error_jni},
   {"mln_map_set_event_mask", "(JJJJ)I", (void*)mln_map_set_event_mask_jni},
   {"mln_map_set_feature_state", "(JJJJJ)I",
    (void*)mln_map_set_feature_state_jni},
@@ -2428,6 +2388,17 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_open_gl_supported_context_provider_mask_jni},
   {"mln_projected_meters_for_lat_lng", "(JJJ)I",
    (void*)mln_projected_meters_for_lat_lng_jni},
+  {"mln_registry_builder_build", "(JJJ)I",
+   (void*)mln_registry_builder_build_jni},
+  {"mln_registry_builder_create", "(JJ)I",
+   (void*)mln_registry_builder_create_jni},
+  {"mln_registry_builder_register_builtins", "(JJ)I",
+   (void*)mln_registry_builder_register_builtins_jni},
+  {"mln_registry_builder_register_source_type", "(JJJJ)I",
+   (void*)mln_registry_builder_register_source_type_jni},
+  {"mln_registry_builder_release", "(J)V",
+   (void*)mln_registry_builder_release_jni},
+  {"mln_registry_release", "(J)V", (void*)mln_registry_release_jni},
   {"mln_render_frame_batch_release", "(J)V",
    (void*)mln_render_frame_batch_release_jni},
   {"mln_render_session_abandon", "(JJJ)I",
@@ -2551,6 +2522,8 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_style_expression_release_jni},
   {"mln_supported_render_backend_mask", "()I",
    (void*)mln_supported_render_backend_mask_jni},
+  {"mln_tile_request_deliver", "(JJJ)I", (void*)mln_tile_request_deliver_jni},
+  {"mln_tile_request_release", "(J)V", (void*)mln_tile_request_release_jni},
   {"mln_web_alloc", "(JJ)J", (void*)mln_web_alloc_jni},
   {"mln_web_free", "(JJJ)V", (void*)mln_web_free_jni},
   {"mln_web_object_release", "(I)V", (void*)mln_web_object_release_jni},
@@ -2636,12 +2609,6 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_log_set_callback", "(JJ)I", (void*)mln_log_set_callback_jni},
   {"mln_logical_extent_physical_size", "(JJJJ)I",
    (void*)mln_logical_extent_physical_size_jni},
-  {"mln_map_add_custom_geometry_source", "(JJJJJ)I",
-   (void*)mln_map_add_custom_geometry_source_jni},
-  {"mln_map_add_custom_layer", "(JJJJJJ)I",
-   (void*)mln_map_add_custom_layer_jni},
-  {"mln_map_add_custom_vector_source", "(JJJJJ)I",
-   (void*)mln_map_add_custom_vector_source_jni},
   {"mln_map_add_geo_json_source", "(JJJJJJ)I",
    (void*)mln_map_add_geo_json_source_jni},
   {"mln_map_add_image_source_image", "(JJJJJJJ)I",
@@ -2665,6 +2632,8 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_map_cancel_camera_transitions_jni},
   {"mln_map_cancel_camera_transitions_with_id", "(JJJJ)I",
    (void*)mln_map_cancel_camera_transitions_with_id_jni},
+  {"mln_map_clear_source_tiles", "(JJJJ)I",
+   (void*)mln_map_clear_source_tiles_jni},
   {"mln_map_dispose", "(JJ)I", (void*)mln_map_dispose_jni},
   {"mln_map_dump_debug_logs", "(JJJ)I", (void*)mln_map_dump_debug_logs_jni},
   {"mln_map_end_command_group", "(JJJ)I", (void*)mln_map_end_command_group_jni},
@@ -2695,14 +2664,12 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_map_get_style_transition_options", "(JJJ)I",
    (void*)mln_map_get_style_transition_options_jni},
   {"mln_map_get_style_url", "(JJJ)I", (void*)mln_map_get_style_url_jni},
-  {"mln_map_invalidate_custom_geometry_source_region", "(JJJJJ)I",
-   (void*)mln_map_invalidate_custom_geometry_source_region_jni},
-  {"mln_map_invalidate_custom_geometry_source_tile", "(JJJJJ)I",
-   (void*)mln_map_invalidate_custom_geometry_source_tile_jni},
-  {"mln_map_invalidate_custom_vector_source_region", "(JJJJJ)I",
-   (void*)mln_map_invalidate_custom_vector_source_region_jni},
-  {"mln_map_invalidate_custom_vector_source_tile", "(JJJJJ)I",
-   (void*)mln_map_invalidate_custom_vector_source_tile_jni},
+  {"mln_map_invalidate_expression_functions", "(JJJJJ)I",
+   (void*)mln_map_invalidate_expression_functions_jni},
+  {"mln_map_invalidate_source_region", "(JJJJJ)I",
+   (void*)mln_map_invalidate_source_region_jni},
+  {"mln_map_invalidate_source_tile", "(JJJJJ)I",
+   (void*)mln_map_invalidate_source_tile_jni},
   {"mln_map_lat_lng_bounds_for_camera", "(JJJJ)I",
    (void*)mln_map_lat_lng_bounds_for_camera_jni},
   {"mln_map_list_style_layers", "(JJJ)I", (void*)mln_map_list_style_layers_jni},
@@ -2748,14 +2715,6 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_map_request_still_image_jni},
   {"mln_map_resize", "(JJJJ)I", (void*)mln_map_resize_jni},
   {"mln_map_set_bounds", "(JJJJ)I", (void*)mln_map_set_bounds_jni},
-  {"mln_map_set_custom_geometry_source_tile_data", "(JJJJJJ)I",
-   (void*)mln_map_set_custom_geometry_source_tile_data_jni},
-  {"mln_map_set_custom_geometry_source_tile_error", "(JJJJJJ)I",
-   (void*)mln_map_set_custom_geometry_source_tile_error_jni},
-  {"mln_map_set_custom_vector_source_tile_data", "(JJJIJJJ)I",
-   (void*)mln_map_set_custom_vector_source_tile_data_jni},
-  {"mln_map_set_custom_vector_source_tile_error", "(JJJJJJ)I",
-   (void*)mln_map_set_custom_vector_source_tile_error_jni},
   {"mln_map_set_event_mask", "(JJJJ)I", (void*)mln_map_set_event_mask_jni},
   {"mln_map_set_feature_state", "(JJJJJ)I",
    (void*)mln_map_set_feature_state_jni},
@@ -2798,6 +2757,17 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_open_gl_supported_context_provider_mask_jni},
   {"mln_projected_meters_for_lat_lng", "(JJJ)I",
    (void*)mln_projected_meters_for_lat_lng_jni},
+  {"mln_registry_builder_build", "(JJJ)I",
+   (void*)mln_registry_builder_build_jni},
+  {"mln_registry_builder_create", "(JJ)I",
+   (void*)mln_registry_builder_create_jni},
+  {"mln_registry_builder_register_builtins", "(JJ)I",
+   (void*)mln_registry_builder_register_builtins_jni},
+  {"mln_registry_builder_register_source_type", "(JJJJ)I",
+   (void*)mln_registry_builder_register_source_type_jni},
+  {"mln_registry_builder_release", "(J)V",
+   (void*)mln_registry_builder_release_jni},
+  {"mln_registry_release", "(J)V", (void*)mln_registry_release_jni},
   {"mln_render_frame_batch_release", "(J)V",
    (void*)mln_render_frame_batch_release_jni},
   {"mln_render_session_abandon", "(JJJ)I",
@@ -2921,6 +2891,8 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_style_expression_release_jni},
   {"mln_supported_render_backend_mask", "()I",
    (void*)mln_supported_render_backend_mask_jni},
+  {"mln_tile_request_deliver", "(JJJ)I", (void*)mln_tile_request_deliver_jni},
+  {"mln_tile_request_release", "(J)V", (void*)mln_tile_request_release_jni},
   {"mln_web_alloc", "(JJ)J", (void*)mln_web_alloc_jni},
   {"mln_web_free", "(JJJ)V", (void*)mln_web_free_jni},
   {"mln_web_object_release", "(I)V", (void*)mln_web_object_release_jni},
@@ -2943,37 +2915,13 @@ static mln_jni_upcall mln_jni_logHandlerCallback_upcall = {
   "org/maplibre/nativeffi/internal/c/Upcalls", "logHandlerCallback", "(JIIJJ)V",
   NULL
 };
-static mln_jni_upcall mln_jni_customGeometrySourceOptionsFetchTile_upcall = {
-  "org/maplibre/nativeffi/internal/c/Upcalls",
-  "customGeometrySourceOptionsFetchTile", "(JJJJ)V", NULL
+static mln_jni_upcall mln_jni_pluginSourceHandlerFetchTile_upcall = {
+  "org/maplibre/nativeffi/internal/c/Upcalls", "pluginSourceHandlerFetchTile",
+  "(JJJ)V", NULL
 };
-static mln_jni_upcall mln_jni_customGeometrySourceOptionsCancelTile_upcall = {
-  "org/maplibre/nativeffi/internal/c/Upcalls",
-  "customGeometrySourceOptionsCancelTile", "(JJJJ)V", NULL
-};
-static mln_jni_upcall mln_jni_customLayerHostPrerender_upcall = {
-  "org/maplibre/nativeffi/internal/c/Upcalls", "customLayerHostPrerender",
+static mln_jni_upcall mln_jni_pluginSourceHandlerCancelTile_upcall = {
+  "org/maplibre/nativeffi/internal/c/Upcalls", "pluginSourceHandlerCancelTile",
   "(JJ)V", NULL
-};
-static mln_jni_upcall mln_jni_customLayerHostRender_upcall = {
-  "org/maplibre/nativeffi/internal/c/Upcalls", "customLayerHostRender", "(JJ)V",
-  NULL
-};
-static mln_jni_upcall mln_jni_customLayerHostDeinitialize_upcall = {
-  "org/maplibre/nativeffi/internal/c/Upcalls", "customLayerHostDeinitialize",
-  "(J)V", NULL
-};
-static mln_jni_upcall mln_jni_customLayerHostContextLost_upcall = {
-  "org/maplibre/nativeffi/internal/c/Upcalls", "customLayerHostContextLost",
-  "(J)V", NULL
-};
-static mln_jni_upcall mln_jni_customVectorSourceOptionsFetchTile_upcall = {
-  "org/maplibre/nativeffi/internal/c/Upcalls",
-  "customVectorSourceOptionsFetchTile", "(JJJJ)V", NULL
-};
-static mln_jni_upcall mln_jni_customVectorSourceOptionsCancelTile_upcall = {
-  "org/maplibre/nativeffi/internal/c/Upcalls",
-  "customVectorSourceOptionsCancelTile", "(JJJJ)V", NULL
 };
 static mln_jni_upcall mln_jni_resourceRequestCancelHandlerCallback_upcall = {
   "org/maplibre/nativeffi/internal/c/Upcalls",
@@ -3055,92 +3003,29 @@ static void mln_jni_logHandlerCallback(
   mln_jni_upcall_void(&mln_jni_logHandlerCallback_upcall, arguments);
 }
 
-static void mln_jni_customGeometrySourceOptionsFetchTile(
-  void* userData, mln_map map, mln_buffer_view sourceId,
-  mln_canonical_tile_id tileId
+static void mln_jni_pluginSourceHandlerFetchTile(
+  void* userData, const mln_plugin_tile_fetch_info* info,
+  mln_tile_request request
 ) {
   jvalue arguments[] = {
     {.j = MLN_JNI_ADDRESS(userData)},
-    {.j = (jlong)map},
-    {.j = MLN_JNI_ADDRESS(&sourceId)},
-    {.j = MLN_JNI_ADDRESS(&tileId)}
+    {.j = MLN_JNI_ADDRESS(info)},
+    {.j = (jlong)request}
   };
-  mln_jni_upcall_void(
-    &mln_jni_customGeometrySourceOptionsFetchTile_upcall, arguments
-  );
+  if (!mln_jni_upcall_void(
+        &mln_jni_pluginSourceHandlerFetchTile_upcall, arguments
+      )) {
+    mln_tile_request_release(request);
+  }
 }
 
-static void mln_jni_customGeometrySourceOptionsCancelTile(
-  void* userData, mln_map map, mln_buffer_view sourceId,
-  mln_canonical_tile_id tileId
+static void mln_jni_pluginSourceHandlerCancelTile(
+  void* userData, const mln_plugin_tile_cancel_info* info
 ) {
   jvalue arguments[] = {
-    {.j = MLN_JNI_ADDRESS(userData)},
-    {.j = (jlong)map},
-    {.j = MLN_JNI_ADDRESS(&sourceId)},
-    {.j = MLN_JNI_ADDRESS(&tileId)}
+    {.j = MLN_JNI_ADDRESS(userData)}, {.j = MLN_JNI_ADDRESS(info)}
   };
-  mln_jni_upcall_void(
-    &mln_jni_customGeometrySourceOptionsCancelTile_upcall, arguments
-  );
-}
-
-static void mln_jni_customLayerHostPrerender(
-  void* userData, const mln_custom_layer_prerender_parameters* parameters
-) {
-  jvalue arguments[] = {
-    {.j = MLN_JNI_ADDRESS(userData)}, {.j = MLN_JNI_ADDRESS(parameters)}
-  };
-  mln_jni_upcall_void(&mln_jni_customLayerHostPrerender_upcall, arguments);
-}
-
-static void mln_jni_customLayerHostRender(
-  void* userData, const mln_custom_layer_render_parameters* parameters
-) {
-  jvalue arguments[] = {
-    {.j = MLN_JNI_ADDRESS(userData)}, {.j = MLN_JNI_ADDRESS(parameters)}
-  };
-  mln_jni_upcall_void(&mln_jni_customLayerHostRender_upcall, arguments);
-}
-
-static void mln_jni_customLayerHostDeinitialize(void* userData) {
-  jvalue arguments[] = {{.j = MLN_JNI_ADDRESS(userData)}};
-  mln_jni_upcall_void(&mln_jni_customLayerHostDeinitialize_upcall, arguments);
-}
-
-static void mln_jni_customLayerHostContextLost(void* userData) {
-  jvalue arguments[] = {{.j = MLN_JNI_ADDRESS(userData)}};
-  mln_jni_upcall_void(&mln_jni_customLayerHostContextLost_upcall, arguments);
-}
-
-static void mln_jni_customVectorSourceOptionsFetchTile(
-  void* userData, mln_map map, mln_buffer_view sourceId,
-  mln_canonical_tile_id tileId
-) {
-  jvalue arguments[] = {
-    {.j = MLN_JNI_ADDRESS(userData)},
-    {.j = (jlong)map},
-    {.j = MLN_JNI_ADDRESS(&sourceId)},
-    {.j = MLN_JNI_ADDRESS(&tileId)}
-  };
-  mln_jni_upcall_void(
-    &mln_jni_customVectorSourceOptionsFetchTile_upcall, arguments
-  );
-}
-
-static void mln_jni_customVectorSourceOptionsCancelTile(
-  void* userData, mln_map map, mln_buffer_view sourceId,
-  mln_canonical_tile_id tileId
-) {
-  jvalue arguments[] = {
-    {.j = MLN_JNI_ADDRESS(userData)},
-    {.j = (jlong)map},
-    {.j = MLN_JNI_ADDRESS(&sourceId)},
-    {.j = MLN_JNI_ADDRESS(&tileId)}
-  };
-  mln_jni_upcall_void(
-    &mln_jni_customVectorSourceOptionsCancelTile_upcall, arguments
-  );
+  mln_jni_upcall_void(&mln_jni_pluginSourceHandlerCancelTile_upcall, arguments);
 }
 
 static void mln_jni_resourceRequestCancelHandlerCallback(
@@ -3226,14 +3111,8 @@ mln_jni_upcall* const mln_jni_upcalls[] = {
   &mln_jni_releaseRoot_upcall,
   &mln_jni_httpHeaderTransformCallback_upcall,
   &mln_jni_logHandlerCallback_upcall,
-  &mln_jni_customGeometrySourceOptionsFetchTile_upcall,
-  &mln_jni_customGeometrySourceOptionsCancelTile_upcall,
-  &mln_jni_customLayerHostPrerender_upcall,
-  &mln_jni_customLayerHostRender_upcall,
-  &mln_jni_customLayerHostDeinitialize_upcall,
-  &mln_jni_customLayerHostContextLost_upcall,
-  &mln_jni_customVectorSourceOptionsFetchTile_upcall,
-  &mln_jni_customVectorSourceOptionsCancelTile_upcall,
+  &mln_jni_pluginSourceHandlerFetchTile_upcall,
+  &mln_jni_pluginSourceHandlerCancelTile_upcall,
   &mln_jni_resourceRequestCancelHandlerCallback_upcall,
   &mln_jni_runtimeEventHandlerCallback_upcall,
   &mln_jni_resourceProviderCallback_upcall,
@@ -3250,14 +3129,8 @@ void* const mln_jni_upcall_stubs[] = {
   (void*)mln_jni_releaseRoot,
   (void*)mln_jni_httpHeaderTransformCallback,
   (void*)mln_jni_logHandlerCallback,
-  (void*)mln_jni_customGeometrySourceOptionsFetchTile,
-  (void*)mln_jni_customGeometrySourceOptionsCancelTile,
-  (void*)mln_jni_customLayerHostPrerender,
-  (void*)mln_jni_customLayerHostRender,
-  (void*)mln_jni_customLayerHostDeinitialize,
-  (void*)mln_jni_customLayerHostContextLost,
-  (void*)mln_jni_customVectorSourceOptionsFetchTile,
-  (void*)mln_jni_customVectorSourceOptionsCancelTile,
+  (void*)mln_jni_pluginSourceHandlerFetchTile,
+  (void*)mln_jni_pluginSourceHandlerCancelTile,
   (void*)mln_jni_resourceRequestCancelHandlerCallback,
   (void*)mln_jni_runtimeEventHandlerCallback,
   (void*)mln_jni_resourceProviderCallback,

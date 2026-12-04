@@ -17,7 +17,6 @@ import {
   UrlMatchFlag,
 } from "../src/index.ts";
 import {
-  headerTransforms,
   openRuntime,
   setHeaderTransform,
   styleResponse,
@@ -249,8 +248,6 @@ test(
     });
     teardown(() => origin.close());
     const fixture = await openRuntime({ provider: nothingClaimed });
-    // The browser refuses header transforms, so the request arrives there
-    // with no transformed header.
     await setHeaderTransform(fixture.runtime, {
       rules: [
         {
@@ -268,10 +265,7 @@ test(
     const requests = await origin.requests();
     assert.equal(requests.length, 1);
     assert.equal(requests[0]!.path, "/style.json");
-    assert.equal(
-      requests[0]!.headers["x-maplibre-test"],
-      headerTransforms ? "transformed" : undefined,
-    );
+    assert.equal(requests[0]!.headers["x-maplibre-test"], "transformed");
   },
   { needs: ["httpOrigin"] },
 );

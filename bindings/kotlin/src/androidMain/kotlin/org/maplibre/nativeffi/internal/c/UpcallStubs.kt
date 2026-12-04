@@ -7,18 +7,8 @@ internal actual object UpcallStubs {
   actual val releaseRoot: Long = Jni.upcallStub("releaseRoot")
   actual val httpHeaderTransformCallback: Long = Jni.upcallStub("httpHeaderTransformCallback")
   actual val logHandlerCallback: Long = Jni.upcallStub("logHandlerCallback")
-  actual val customGeometrySourceOptionsFetchTile: Long =
-    Jni.upcallStub("customGeometrySourceOptionsFetchTile")
-  actual val customGeometrySourceOptionsCancelTile: Long =
-    Jni.upcallStub("customGeometrySourceOptionsCancelTile")
-  actual val customLayerHostPrerender: Long = Jni.upcallStub("customLayerHostPrerender")
-  actual val customLayerHostRender: Long = Jni.upcallStub("customLayerHostRender")
-  actual val customLayerHostDeinitialize: Long = Jni.upcallStub("customLayerHostDeinitialize")
-  actual val customLayerHostContextLost: Long = Jni.upcallStub("customLayerHostContextLost")
-  actual val customVectorSourceOptionsFetchTile: Long =
-    Jni.upcallStub("customVectorSourceOptionsFetchTile")
-  actual val customVectorSourceOptionsCancelTile: Long =
-    Jni.upcallStub("customVectorSourceOptionsCancelTile")
+  actual val pluginSourceHandlerFetchTile: Long = Jni.upcallStub("pluginSourceHandlerFetchTile")
+  actual val pluginSourceHandlerCancelTile: Long = Jni.upcallStub("pluginSourceHandlerCancelTile")
   actual val resourceRequestCancelHandlerCallback: Long =
     Jni.upcallStub("resourceRequestCancelHandlerCallback")
   actual val runtimeEventHandlerCallback: Long = Jni.upcallStub("runtimeEventHandlerCallback")

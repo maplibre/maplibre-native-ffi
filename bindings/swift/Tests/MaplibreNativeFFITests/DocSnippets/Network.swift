@@ -17,7 +17,35 @@ private func geojsonForTile(_: CanonicalTileId) -> String {
   #"{"type": "FeatureCollection", "features": []}"#
 }
 
-private func network(runtime: RuntimeHandle, map: MapHandle) throws {
+private func networkPluginSource() throws -> RuntimeHandle {
+  // #region plugin-source
+  let builder = try RegistryBuilderHandle.create()
+  try builder.registerBuiltins()
+  try builder.registerSourceType(
+    options: PluginSourceTypeOptions(
+      name: "app-data",
+      kindOptions: .geometry(PluginGeometrySourceOptions())
+    ),
+    handler: PluginSourceHandler(fetchTile: { info, request in
+      // This call ends the request, whatever it returns.
+      try? request.deliver(response: .geojson(PluginTileJson(
+        json: geojsonForTile(info.tileId)
+      )))
+    })
+  )
+  let registry = try builder.build()
+  builder.release()
+
+  let runtime = try RuntimeHandle.create(
+    options: RuntimeOptions(registry: registry)
+  )
+  // The runtime keeps its own reference to the registry.
+  registry.release()
+  // #endregion plugin-source
+  return runtime
+}
+
+private func network(runtime: RuntimeHandle) throws {
   // #region headers
   try runtime.discarding
     .setHttpHeaderTransform(HttpHeaderTransform(rules: [
@@ -74,21 +102,6 @@ private func network(runtime: RuntimeHandle, map: MapHandle) throws {
     )]
   ))
   // #endregion provider
-
-  // #region custom-source
-  try map.discarding.addCustomGeometrySource(
-    "app-data",
-    options: CustomGeometrySourceOptions(
-      fetchTile: { sourceMap, sourceId, tile in
-        try? sourceMap.discarding.setCustomGeometrySourceTileData(
-          sourceId,
-          tileId: tile,
-          data: geojsonForTile(tile)
-        )
-      }
-    )
-  )
-  // #endregion custom-source
 
   // #region status
   try setNetworkStatus(.offline)

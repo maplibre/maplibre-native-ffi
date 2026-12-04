@@ -773,11 +773,23 @@ class Values:
         if value.kind in {"scalar", "enum"}:
             raw = expression + (".rawValue" if value.kind == "enum" else "")
             return self.write_scalar(value, address, raw)
+        if value.kind == "handle":
+            # A handle is 64 bits on every target, unlike an address.
+            return f"writeI64({address}, {self.argument(value, expression)})"
         return f"writeAddress({address}, {self.argument(value, expression)})"
 
     def receiver(self, value):
-        """The receiver a record's writer needs: a call when it registers callbacks."""
-        return "NativeCall" if self.needs_registration(value) else "NativeArena"
+        """The receiver a record's writer needs: a call when it registers
+        callbacks or lends a handle, which the call keeps reachable."""
+        return "NativeCall" if self.needs_call(value) else "NativeArena"
+
+    def needs_call(self, value):
+        return bool(
+            value.registration
+            or value.kind == "handle"
+            or (value.element and self.needs_call(value.element))
+            or any(self.needs_call(f.value) for f in value.fields)
+        )
 
     def put_function(self, value):
         if value.registration:

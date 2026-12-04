@@ -29,5 +29,7 @@ public abstract record GestureInput
 
     public sealed record DeltaEnd(GestureDeltaEnd Value) : GestureInput;
 
+    public sealed record DragDecision(GestureDragDecision Value) : GestureInput;
+
     public sealed record DeltaCancel : GestureInput;
 }

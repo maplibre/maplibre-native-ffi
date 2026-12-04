@@ -24,6 +24,7 @@ from .protocol import (
     COMPLETION_VALUE_COUNT,
     COMPLETION_VALUE_SIZE,
     DELIVERY_QUEUE,
+    REGISTRY_BUILDER,
     RUNTIME_CONSTANTS,
     RUNTIME_EVENT_SOURCE,
     RUNTIME_EVENT_SOURCE_PREFIX,
@@ -552,6 +553,19 @@ class OperationPlan:
     @property
     def name(self) -> str:
         return self.function.name
+
+    @property
+    def registrations_outlive_receiver(self) -> bool:
+        """Whether the call's registrations outlive its receiver, so a binding
+        roots them as a global call's rather than in the receiver.
+
+        A registry builder's registrations move to the registry it builds,
+        which runtimes keep after the host releases both.
+        """
+        if not self.registrations or self.receiver is None:
+            return False
+        receiver = next(p.value for p in self.inputs if p.name == self.receiver)
+        return receiver.unwrapped.native == REGISTRY_BUILDER
 
     @property
     def role(self) -> str:
@@ -1183,13 +1197,23 @@ class Binder:
                         )
                     role = item.metadata.get("kind", "value")
                     member_value = self.value(item.type, item.metadata, field_context)
+                    if (
+                        member_value.kind == "handle"
+                        and role == "value"
+                        and "mask" not in item.metadata
+                        and item.metadata.get("required") != "true"
+                    ):
+                        # The null handle is the zero that a member defaults
+                        # to, unless C requires one.
+                        member_value = replace(member_value, nullable=True)
                     fields.append(
                         FieldPlan(
                             item.name,
                             member_value,
                             presence,
                             role,
-                            item.metadata.get("required") == "true",
+                            # A sum type's variant always sets its tag.
+                            item.metadata.get("required") == "true" and role != "tag",
                         )
                     )
                 storage_roles = {}

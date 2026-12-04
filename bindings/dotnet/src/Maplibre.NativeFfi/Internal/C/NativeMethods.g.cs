@@ -258,34 +258,6 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_add_custom_geometry_source(
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_custom_geometry_source_options* options,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_add_custom_layer(
-        MlnMap map,
-        mln_buffer_view layer_id,
-        mln_buffer_view before_layer_id,
-        mln_custom_layer_host* host,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_add_custom_vector_source(
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_custom_vector_source_options* options,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_map_add_geo_json_source(
         MlnMap map,
         mln_buffer_view source_id,
@@ -389,6 +361,14 @@ internal static unsafe partial class NativeMethods
     internal static partial mln_status mln_map_cancel_camera_transitions_with_id(
         MlnMap map,
         ulong transition_id,
+        mln_completion* completion,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_map_clear_source_tiles(
+        MlnMap map,
+        mln_buffer_view source_id,
         mln_completion* completion,
         mln_diagnostic* out_diagnostic
     );
@@ -546,7 +526,16 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_invalidate_custom_geometry_source_region(
+    internal static partial mln_status mln_map_invalidate_expression_functions(
+        MlnMap map,
+        mln_buffer_view* function_names,
+        nuint function_count,
+        mln_completion* completion,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_map_invalidate_source_region(
         MlnMap map,
         mln_buffer_view source_id,
         mln_lat_lng_bounds bounds,
@@ -555,25 +544,7 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_invalidate_custom_geometry_source_tile(
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_canonical_tile_id tile_id,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_invalidate_custom_vector_source_region(
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_lat_lng_bounds bounds,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_invalidate_custom_vector_source_tile(
+    internal static partial mln_status mln_map_invalidate_source_tile(
         MlnMap map,
         mln_buffer_view source_id,
         mln_canonical_tile_id tile_id,
@@ -782,47 +753,6 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_set_custom_geometry_source_tile_data(
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_canonical_tile_id tile_id,
-        mln_buffer_view data,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_set_custom_geometry_source_tile_error(
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_canonical_tile_id tile_id,
-        mln_buffer_view message,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_set_custom_vector_source_tile_data(
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_canonical_tile_id tile_id,
-        mln_style_vector_tile_encoding encoding,
-        mln_buffer_view data,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_set_custom_vector_source_tile_error(
-        MlnMap map,
-        mln_buffer_view source_id,
-        mln_canonical_tile_id tile_id,
-        mln_buffer_view message,
-        mln_completion* completion,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_map_set_event_mask(
         MlnMap map,
         ulong mask,
@@ -1026,6 +956,39 @@ internal static unsafe partial class NativeMethods
         mln_projected_meters* out_meters,
         mln_diagnostic* out_diagnostic
     );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_registry_builder_build(
+        MlnRegistryBuilder builder,
+        MlnRegistry* out_registry,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_registry_builder_create(
+        MlnRegistryBuilder* out_builder,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_registry_builder_register_builtins(
+        MlnRegistryBuilder builder,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_registry_builder_register_source_type(
+        MlnRegistryBuilder builder,
+        mln_plugin_source_type_options* options,
+        mln_plugin_source_handler* handler,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial void mln_registry_builder_release(MlnRegistryBuilder builder);
+
+    [LibraryImport(LibraryName)]
+    internal static partial void mln_registry_release(MlnRegistry registry);
 
     [LibraryImport(LibraryName)]
     internal static partial void mln_render_frame_batch_release(MlnRenderFrameBatch batch);
@@ -1498,4 +1461,14 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     internal static partial uint mln_supported_render_backend_mask();
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_tile_request_deliver(
+        MlnTileRequest request,
+        mln_plugin_tile_response* response,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial void mln_tile_request_release(MlnTileRequest request);
 }

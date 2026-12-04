@@ -1820,6 +1820,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         constant=constant,
         field=field_,
         define=define_name,
+        null="NULL",
         extra={
             f"{COMPLETION_RESULT}.{name}": f"MaplibreNativeFfiCommandCompletion.{name}"
             for name in ("generation", "render_update_generation")

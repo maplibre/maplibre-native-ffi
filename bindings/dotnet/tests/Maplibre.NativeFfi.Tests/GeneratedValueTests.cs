@@ -24,34 +24,6 @@ public sealed class GeneratedValueTests
         Assert.Equal(text, expression.Evaluate());
     }
 
-    // C borrows a byte input only for the call, so the binding pins the caller's span instead of
-    // copying it. An empty span pins to null, which C accepts with a zero size. No source has the
-    // ID, so each accepted call completes with NotFound.
-    [Fact]
-    public async Task ByteInputsCrossAsPinnedSpans()
-    {
-        await using var fixture = await NativeFixture.WithEmptyStyleAsync();
-        var tile = new CanonicalTileId(0, 0, 0);
-        var filled = await Assert.ThrowsAsync<MaplibreException>(() =>
-            fixture.Map.SetCustomVectorSourceTileDataAsync(
-                "missing",
-                tile,
-                StyleVectorTileEncoding.Mvt,
-                [1, 2, 3]
-            )
-        );
-        Assert.Equal(Status.NotFound, filled.Status);
-        var empty = await Assert.ThrowsAsync<MaplibreException>(() =>
-            fixture.Map.SetCustomVectorSourceTileDataAsync(
-                "missing",
-                tile,
-                StyleVectorTileEncoding.Mvt,
-                ReadOnlySpan<byte>.Empty
-            )
-        );
-        Assert.Equal(Status.NotFound, empty.Status);
-    }
-
     [Fact]
     public async Task SynchronousCallsFillCallerSizedOutputsInInputOrder()
     {

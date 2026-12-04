@@ -4,7 +4,7 @@
 
 """Replace include/'s headers with mln-rs's, from the submodule.
 
-mln-rs's crates/mln_c/include defines the C API. include/ keeps a copy because
+mln-rs's ffi/c/include defines the C API. include/ keeps a copy because
 the Go module and git dependencies read the headers without the submodule.
 """
 
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
-source = root / "third_party/mln-rs/crates/mln_c/include"
+source = root / "third_party/mln-rs/ffi/c/include"
 target = root / "include"
 if not (source / "maplibre_native_c.h").is_file():
     sys.exit("third_party/mln-rs is not checked out; run `mise deps`")

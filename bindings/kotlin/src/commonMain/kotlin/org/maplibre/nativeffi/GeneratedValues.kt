@@ -744,6 +744,7 @@ public class GestureDragAction(@get:JvmName("getRawValue") public val rawValue: 
       1u -> "NONE"
       2u -> "ROTATE"
       3u -> "BOX_ZOOM"
+      4u -> "DEFER"
       else -> "GestureDragAction($rawValue)"
     }
 
@@ -772,6 +773,16 @@ public class GestureDragAction(@get:JvmName("getRawValue") public val rawValue: 
     @JvmField public val BOX_ZOOM: GestureDragAction = GestureDragAction(BOX_ZOOM_VALUE)
     /** The `rawValue` of [BOX_ZOOM]. */
     public const val BOX_ZOOM_VALUE: UInt = 3u
+    /**
+     * Holds the drag when the pointer crosses its slop and reports `GestureEvent.DragPending` until
+     * the host sends `GestureInput.DragDecision` (which may also arrive before the pointer crosses
+     * its slop). `GesturePointerFlag.ALLOW_TAP_DRAG` still takes precedence over `drag_action`.
+     * Assign each deferred press a fresh pointer `id` while an earlier press's decision may still
+     * arrive.
+     */
+    @JvmField public val DEFER: GestureDragAction = GestureDragAction(DEFER_VALUE)
+    /** The `rawValue` of [DEFER]. */
+    public const val DEFER_VALUE: UInt = 4u
 
     /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
     @JvmStatic
@@ -782,6 +793,7 @@ public class GestureDragAction(@get:JvmName("getRawValue") public val rawValue: 
         NONE_VALUE -> NONE
         ROTATE_VALUE -> ROTATE
         BOX_ZOOM_VALUE -> BOX_ZOOM
+        DEFER_VALUE -> DEFER
         else -> GestureDragAction(rawValue)
       }
   }
@@ -789,8 +801,9 @@ public class GestureDragAction(@get:JvmName("getRawValue") public val rawValue: 
 
 /**
  * What held keys select for `GestureDragAction.PAN` drags and double taps (`GestureInput.Modes`). A
- * drag reads the modes when it crosses slop and keeps them until it ends, and a double tap when it
- * lifts; rotating wins over a box zoom.
+ * drag reads the modes when it crosses slop (or when `GestureInput.DragDecision` resolves a pending
+ * drag to `GestureDragAction.PAN`) and keeps them until it ends, and a double tap when it lifts;
+ * rotating wins over a box zoom.
  *
  * Later versions may add flags; unknown bits keep their place in `rawValue`.
  *
@@ -1889,6 +1902,88 @@ public class OpenGlContextProviderFlag(@get:JvmName("getRawValue") public val ra
         EGL_VALUE -> EGL
         WEB_GL_VALUE -> WEB_GL
         else -> OpenGlContextProviderFlag(rawValue)
+      }
+  }
+}
+
+/**
+ * How urgently the map needs a tile.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_plugin_tile_necessity` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public class PluginTileNecessity(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      0u -> "REQUIRED"
+      1u -> "OPTIONAL"
+      else -> "PluginTileNecessity($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean =
+    other is PluginTileNecessity && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    @JvmField public val REQUIRED: PluginTileNecessity = PluginTileNecessity(REQUIRED_VALUE)
+    /** The `rawValue` of [REQUIRED]. */
+    public const val REQUIRED_VALUE: UInt = 0u
+    @JvmField public val OPTIONAL: PluginTileNecessity = PluginTileNecessity(OPTIONAL_VALUE)
+    /** The `rawValue` of [OPTIONAL]. */
+    public const val OPTIONAL_VALUE: UInt = 1u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): PluginTileNecessity =
+      when (rawValue) {
+        REQUIRED_VALUE -> REQUIRED
+        OPTIONAL_VALUE -> OPTIONAL
+        else -> PluginTileNecessity(rawValue)
+      }
+  }
+}
+
+/**
+ * Whether a plugin source counts tile rows from the north (XYZ) or the south (TMS).
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_plugin_tile_scheme` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public class PluginTileScheme(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      0u -> "XYZ"
+      1u -> "TMS"
+      else -> "PluginTileScheme($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean =
+    other is PluginTileScheme && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    @JvmField public val XYZ: PluginTileScheme = PluginTileScheme(XYZ_VALUE)
+    /** The `rawValue` of [XYZ]. */
+    public const val XYZ_VALUE: UInt = 0u
+    @JvmField public val TMS: PluginTileScheme = PluginTileScheme(TMS_VALUE)
+    /** The `rawValue` of [TMS]. */
+    public const val TMS_VALUE: UInt = 1u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): PluginTileScheme =
+      when (rawValue) {
+        XYZ_VALUE -> XYZ
+        TMS_VALUE -> TMS
+        else -> PluginTileScheme(rawValue)
       }
   }
 }
@@ -3837,8 +3932,6 @@ public class StyleSourceType(@get:JvmName("getRawValue") public val rawValue: UI
       4u -> "GEO_JSON"
       5u -> "IMAGE"
       6u -> "VIDEO"
-      7u -> "CUSTOM_GEOMETRY"
-      8u -> "CUSTOM_VECTOR"
       else -> "StyleSourceType($rawValue)"
     }
 
@@ -3868,12 +3961,6 @@ public class StyleSourceType(@get:JvmName("getRawValue") public val rawValue: UI
     @JvmField public val VIDEO: StyleSourceType = StyleSourceType(VIDEO_VALUE)
     /** The `rawValue` of [VIDEO]. */
     public const val VIDEO_VALUE: UInt = 6u
-    @JvmField public val CUSTOM_GEOMETRY: StyleSourceType = StyleSourceType(CUSTOM_GEOMETRY_VALUE)
-    /** The `rawValue` of [CUSTOM_GEOMETRY]. */
-    public const val CUSTOM_GEOMETRY_VALUE: UInt = 7u
-    @JvmField public val CUSTOM_VECTOR: StyleSourceType = StyleSourceType(CUSTOM_VECTOR_VALUE)
-    /** The `rawValue` of [CUSTOM_VECTOR]. */
-    public const val CUSTOM_VECTOR_VALUE: UInt = 8u
 
     /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
     @JvmStatic
@@ -3887,8 +3974,6 @@ public class StyleSourceType(@get:JvmName("getRawValue") public val rawValue: UI
         GEO_JSON_VALUE -> GEO_JSON
         IMAGE_VALUE -> IMAGE
         VIDEO_VALUE -> VIDEO
-        CUSTOM_GEOMETRY_VALUE -> CUSTOM_GEOMETRY
-        CUSTOM_VECTOR_VALUE -> CUSTOM_VECTOR
         else -> StyleSourceType(rawValue)
       }
   }
@@ -6075,12 +6160,21 @@ public data class RuntimeOptions(
    * directory must be writable. Empty keeps the cache in memory.
    */
   public val cachePath: String = "",
+  /**
+   * An optional registry of layer types, source types, and expression functions. Pass `null` to use
+   * the library's default registry (the MapLibre Style Spec built-ins plus bundled layer plugins
+   * such as `org.maplibre.location-puck`).
+   */
+  public val registry: RegistryHandle? = null,
 ) {
   @PublishedApi
   internal fun withAssetPath(assetPath: String): RuntimeOptions = copy(assetPath = assetPath)
 
   @PublishedApi
   internal fun withCachePath(cachePath: String): RuntimeOptions = copy(cachePath = cachePath)
+
+  @PublishedApi
+  internal fun withRegistry(registry: RegistryHandle): RuntimeOptions = copy(registry = registry)
 
   public companion object {
     /**
@@ -6146,10 +6240,19 @@ public data class StyleExpressionType(
 public data class StyleExpressionOptions(
   /** The type that the result must have. */
   public val expectedType: StyleExpressionType? = null,
+  /**
+   * The registry whose expression functions are available while parsing, or `null` to use the
+   * MapLibre Style Spec built-in functions.
+   */
+  public val registry: RegistryHandle? = null,
 ) {
   @PublishedApi
   internal fun withExpectedType(expectedType: StyleExpressionType): StyleExpressionOptions =
     copy(expectedType = expectedType)
+
+  @PublishedApi
+  internal fun withRegistry(registry: RegistryHandle): StyleExpressionOptions =
+    copy(registry = registry)
 
   public companion object {
     /**
@@ -6864,477 +6967,6 @@ public data class GestureOptions(
     @JvmStatic @PublishedApi internal fun of(): GestureOptions = GestureOptions()
   }
 }
-
-/**
- * The frame's Metal command buffer, outside the map's render pass.
- *
- * End each encoder that you make on `command_buffer` before the callback returns, and don't commit
- * the buffer.
- *
- * See `mln_metal_custom_layer_encoder` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class MetalCustomLayerEncoder(
-  /** The frame's `MTLCommandBuffer`, with no encoder open. */
-  public val commandBuffer: NativePointer,
-)
-
-/**
- * The frame's Vulkan command buffer, outside the map's render pass.
- *
- * Record work such as copies, compute dispatches, and render passes of your own, with the barriers
- * that it needs. The map's render pass loads its attachments after a barrier of its own, but it
- * doesn't wait for writes to your images: give those the barriers that your later reads need. Don't
- * end or submit `command_buffer`.
- *
- * See `mln_vulkan_custom_layer_encoder` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class VulkanCustomLayerEncoder(
-  /**
-   * The device that the session renders on. Make the objects that your commands use on
-   * `context.device`. Don't submit to `context.graphics_queue` from a callback.
-   */
-  public val context: VulkanContextDescriptor,
-  /** The frame's `VkCommandBuffer`, recording outside a render pass. */
-  public val commandBuffer: NativePointer,
-)
-
-/**
- * The frame's WebGPU command encoder, outside the map's render pass.
- *
- * End each pass that you begin on `encoder` before the callback returns, and don't finish the
- * encoder.
- *
- * See `mln_web_gpu_custom_layer_encoder` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class WebGpuCustomLayerEncoder(
-  /** The `GPUDevice` that the session renders on. */
-  @get:JvmName("getDevice") public val device: UInt,
-  /** The frame's `GPUCommandEncoder`, with no pass open. */
-  @get:JvmName("getEncoder") public val encoder: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(device: Int, encoder: Int): WebGpuCustomLayerEncoder =
-      WebGpuCustomLayerEncoder(device = device.toUInt(), encoder = encoder.toUInt())
-  }
-}
-
-/**
- * The frame's D3D12 command list, outside the map's render pass.
- *
- * Record work such as copies and render passes of your own, with the barriers that it needs, and
- * leave the resources that you use in the states that you found them in. Don't close or execute
- * `command_list`. After the callback returns, the map sets its own descriptor heaps and root
- * signature again.
- *
- * See `mln_d3d12_custom_layer_encoder` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class D3d12CustomLayerEncoder(
-  /** The `ID3D12Device` that the session renders on, to make objects with. */
-  public val device: NativePointer,
-  /** The frame's `ID3D12GraphicsCommandList`, outside a render pass. */
-  public val commandList: NativePointer,
-)
-
-/**
- * The frame that a custom layer draws into, as its callbacks get it.
- *
- * The view and the frame projection are the ones that the frame draws the map with, so they are
- * never newer than the frame, unlike the map's camera.
- *
- * See `mln_custom_layer_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class CustomLayerFrame(
-  /** The camera, extent, and scale factor that the frame shows. */
-  public val view: MapView,
-  /** Where the frame draws the map, and the depth that it writes there. */
-  public val frameProjection: FrameProjection,
-  /** The width of the frame's attachments, in physical pixels. */
-  @get:JvmName("getWidth") public val width: UInt,
-  /** The height of the frame's attachments, in physical pixels. */
-  @get:JvmName("getHeight") public val height: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      view: MapView,
-      frameProjection: FrameProjection,
-      width: Int,
-      height: Int,
-    ): CustomLayerFrame =
-      CustomLayerFrame(
-        view = view,
-        frameProjection = frameProjection,
-        width = width.toUInt(),
-        height = height.toUInt(),
-      )
-  }
-}
-
-/**
- * The GPU commands of a frame outside the map's render pass, by the backend that the session
- * renders with.
- *
- * An OpenGL session has no variant: its context is current, and it draws through no object that the
- * callback needs.
- *
- * See `mln_custom_layer_encoder_data` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public sealed interface CustomLayerPrerenderParametersEncoder {
-  public data class Metal(public val value: MetalCustomLayerEncoder) :
-    CustomLayerPrerenderParametersEncoder
-
-  public data class Vulkan(public val value: VulkanCustomLayerEncoder) :
-    CustomLayerPrerenderParametersEncoder
-
-  public data class WebGpu(public val value: WebGpuCustomLayerEncoder) :
-    CustomLayerPrerenderParametersEncoder
-
-  public data class D3d12(public val value: D3d12CustomLayerEncoder) :
-    CustomLayerPrerenderParametersEncoder
-
-  public data object OpenGl : CustomLayerPrerenderParametersEncoder
-
-  public data class Unknown(
-    @get:JvmName("getTag") public val tag: UInt,
-    public val bytes: ByteArray,
-  ) : CustomLayerPrerenderParametersEncoder {
-    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
-
-    override fun equals(other: Any?): Boolean =
-      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
-
-    override fun hashCode(): Int = contentFields().contentDeepHashCode()
-
-    public companion object {
-      /** Creates a value, for Java, which can't call the constructor. */
-      @JvmStatic
-      @PublishedApi
-      internal fun of(tag: Int, bytes: ByteArray): Unknown =
-        Unknown(tag = tag.toUInt(), bytes = bytes)
-    }
-  }
-}
-
-/**
- * What a custom layer's prerender callback gets.
- *
- * See `mln_custom_layer_prerender_parameters` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class CustomLayerPrerenderParameters(
-  public val encoder: CustomLayerPrerenderParametersEncoder,
-  public val frame: CustomLayerFrame,
-)
-
-/**
- * The map's Metal render pass, at a custom layer's place in the style.
- *
- * Set your own pipeline state, depth-stencil state, buffers, textures, and samplers on `encoder`,
- * and any other state that your draws need. After the callback returns, the map sets the state that
- * its own draws need again. Don't end `encoder`.
- *
- * See `mln_metal_custom_layer_pass` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class MetalCustomLayerPass(
-  /** The pass's `MTLRenderCommandEncoder`. */
-  public val encoder: NativePointer,
-  /** The `MTLCommandBuffer` that `encoder` encodes into. Don't commit it. */
-  public val commandBuffer: NativePointer,
-  /** The `MTLPixelFormat` of the pass's color attachment. */
-  @get:JvmName("getColorFormat") public val colorFormat: ULong,
-  /**
-   * The `MTLPixelFormat` of the pass's depth attachment, or `MTLPixelFormatInvalid` when it has
-   * none.
-   */
-  @get:JvmName("getDepthFormat") public val depthFormat: ULong,
-  /**
-   * The `MTLPixelFormat` of the pass's stencil attachment, or `MTLPixelFormatInvalid` when it has
-   * none.
-   */
-  @get:JvmName("getStencilFormat") public val stencilFormat: ULong,
-  /** The sample count of the pass's attachments. */
-  @get:JvmName("getSampleCount") public val sampleCount: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      encoder: NativePointer,
-      commandBuffer: NativePointer,
-      colorFormat: Long,
-      depthFormat: Long,
-      stencilFormat: Long,
-      sampleCount: Int,
-    ): MetalCustomLayerPass =
-      MetalCustomLayerPass(
-        encoder = encoder,
-        commandBuffer = commandBuffer,
-        colorFormat = colorFormat.toULong(),
-        depthFormat = depthFormat.toULong(),
-        stencilFormat = stencilFormat.toULong(),
-        sampleCount = sampleCount.toUInt(),
-      )
-  }
-}
-
-/**
- * The map's Vulkan render pass, at a custom layer's place in the style.
- *
- * Record draws into `command_buffer`, with pipelines that you make for `render_pass`, `subpass`,
- * and `sample_count`. Bind your own pipeline, descriptor sets, vertex and index buffers, and push
- * constants, and set the dynamic state that your pipelines have, such as the viewport and scissor.
- * After the callback returns, the map binds and sets again what its own draws need. Your pipeline
- * layouts can differ from the map's. Record nothing that a render pass can't hold, and don't end
- * the render pass.
- *
- * See `mln_vulkan_custom_layer_pass` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class VulkanCustomLayerPass(
-  /**
-   * The device that the session renders on. Make the objects that your commands use on
-   * `context.device`. Don't submit to `context.graphics_queue` from a callback.
-   */
-  public val context: VulkanContextDescriptor,
-  /** The frame's `VkCommandBuffer`, recording inside `render_pass`. */
-  public val commandBuffer: NativePointer,
-  /** The `VkRenderPass` that `command_buffer` records in. */
-  @get:JvmName("getRenderPass") public val renderPass: ULong,
-  /** The index of the subpass that `command_buffer` records in. */
-  @get:JvmName("getSubpass") public val subpass: UInt,
-  /** The `VkSampleCountFlagBits` of the render pass's attachments. */
-  @get:JvmName("getSampleCount") public val sampleCount: UInt,
-  /** The `VkFormat` of the render pass's color attachment. */
-  @get:JvmName("getColorFormat") public val colorFormat: UInt,
-  /**
-   * The `VkFormat` of the render pass's depth-stencil attachment, or `VK_FORMAT_UNDEFINED` when it
-   * has none.
-   */
-  @get:JvmName("getDepthStencilFormat") public val depthStencilFormat: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      context: VulkanContextDescriptor,
-      commandBuffer: NativePointer,
-      renderPass: Long,
-      subpass: Int,
-      sampleCount: Int,
-      colorFormat: Int,
-      depthStencilFormat: Int,
-    ): VulkanCustomLayerPass =
-      VulkanCustomLayerPass(
-        context = context,
-        commandBuffer = commandBuffer,
-        renderPass = renderPass.toULong(),
-        subpass = subpass.toUInt(),
-        sampleCount = sampleCount.toUInt(),
-        colorFormat = colorFormat.toUInt(),
-        depthStencilFormat = depthStencilFormat.toUInt(),
-      )
-  }
-}
-
-/**
- * The map's OpenGL framebuffer, at a custom layer's place in the style.
- *
- * The session's context is current, with `framebuffer` bound and the viewport covering it. You can
- * change the program, the vertex array, the buffers bound to each target, the framebuffer, the
- * viewport, the active texture unit and the textures bound to each unit, the uniform buffer
- * bindings, and the scissor, depth, stencil, blend, color mask, cull face, and line width state.
- * After the callback returns, the map sets again what its own draws need of these. The vertex array
- * bound when the callback starts is 0, so bind your own before you set vertex attributes. Leave any
- * other state as you found it, such as the sampler objects bound to texture units, the pixel pack
- * and unpack buffers and parameters, polygon offset, and rasterizer discard. Don't clear or
- * invalidate the framebuffer's attachments.
- *
- * See `mln_open_gl_custom_layer_pass` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class OpenGlCustomLayerPass(
-  /** The framebuffer that the map draws into, or 0 for the default one. */
-  @get:JvmName("getFramebuffer") public val framebuffer: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(framebuffer: Int): OpenGlCustomLayerPass =
-      OpenGlCustomLayerPass(framebuffer = framebuffer.toUInt())
-  }
-}
-
-/**
- * The map's WebGPU render pass, at a custom layer's place in the style.
- *
- * Set your own pipeline, bind groups, vertex and index buffers, viewport, scissor rectangle, and
- * stencil reference on `encoder`. After the callback returns, the map sets again what its own draws
- * need. Don't end `encoder`.
- *
- * See `mln_web_gpu_custom_layer_pass` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class WebGpuCustomLayerPass(
-  /** The `GPUDevice` that the session renders on. */
-  @get:JvmName("getDevice") public val device: UInt,
-  /** The pass's `GPURenderPassEncoder`. */
-  @get:JvmName("getEncoder") public val encoder: UInt,
-  /** The `GPUTextureFormat` of the pass's color attachment. */
-  public val colorFormat: String,
-  /** The `GPUTextureFormat` of the pass's depth-stencil attachment, or empty when it has none. */
-  public val depthStencilFormat: String,
-  /** The sample count of the pass's attachments. */
-  @get:JvmName("getSampleCount") public val sampleCount: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      device: Int,
-      encoder: Int,
-      colorFormat: String,
-      depthStencilFormat: String,
-      sampleCount: Int,
-    ): WebGpuCustomLayerPass =
-      WebGpuCustomLayerPass(
-        device = device.toUInt(),
-        encoder = encoder.toUInt(),
-        colorFormat = colorFormat,
-        depthStencilFormat = depthStencilFormat,
-        sampleCount = sampleCount.toUInt(),
-      )
-  }
-}
-
-/**
- * The map's D3D12 render pass, at a custom layer's place in the style.
- *
- * Set your own pipeline state, root signature, descriptor heaps, vertex and index buffers,
- * primitive topology, viewport, scissor rectangle, and stencil reference, with pipeline states for
- * `color_format` and `depth_stencil_format`, and draw. After the callback returns, the map sets
- * again what its own draws need. Record nothing that a render pass can't hold, such as barriers,
- * copies, or other render targets, and don't end the pass.
- *
- * See `mln_d3d12_custom_layer_pass` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class D3d12CustomLayerPass(
-  /** The `ID3D12Device` that the session renders on, to make objects with. */
-  public val device: NativePointer,
-  /** The frame's `ID3D12GraphicsCommandList`, in the render pass that `BeginRenderPass` began. */
-  public val commandList: NativePointer,
-  /** The `D3D12_CPU_DESCRIPTOR_HANDLE` of the pass's render target view. */
-  @get:JvmName("getRenderTargetView") public val renderTargetView: ULong,
-  /** The `DXGI_FORMAT` of the pass's color attachment. */
-  @get:JvmName("getColorFormat") public val colorFormat: UInt,
-  /** The `D3D12_CPU_DESCRIPTOR_HANDLE` of the pass's depth-stencil view, or 0 when it has none. */
-  @get:JvmName("getDepthStencilView") public val depthStencilView: ULong,
-  /**
-   * The `DXGI_FORMAT` of the pass's depth-stencil attachment, or `DXGI_FORMAT_UNKNOWN` when it has
-   * none.
-   */
-  @get:JvmName("getDepthStencilFormat") public val depthStencilFormat: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      device: NativePointer,
-      commandList: NativePointer,
-      renderTargetView: Long,
-      colorFormat: Int,
-      depthStencilView: Long,
-      depthStencilFormat: Int,
-    ): D3d12CustomLayerPass =
-      D3d12CustomLayerPass(
-        device = device,
-        commandList = commandList,
-        renderTargetView = renderTargetView.toULong(),
-        colorFormat = colorFormat.toUInt(),
-        depthStencilView = depthStencilView.toULong(),
-        depthStencilFormat = depthStencilFormat.toUInt(),
-      )
-  }
-}
-
-/**
- * The map's render pass at a custom layer's place in the style, by the backend that the session
- * renders with.
- *
- * See `mln_custom_layer_pass_data` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public sealed interface CustomLayerRenderParametersPass {
-  public data class Metal(public val value: MetalCustomLayerPass) : CustomLayerRenderParametersPass
-
-  public data class Vulkan(public val value: VulkanCustomLayerPass) :
-    CustomLayerRenderParametersPass
-
-  public data class OpenGl(public val value: OpenGlCustomLayerPass) :
-    CustomLayerRenderParametersPass
-
-  public data class WebGpu(public val value: WebGpuCustomLayerPass) :
-    CustomLayerRenderParametersPass
-
-  public data class D3d12(public val value: D3d12CustomLayerPass) : CustomLayerRenderParametersPass
-
-  public data class Unknown(
-    @get:JvmName("getTag") public val tag: UInt,
-    public val bytes: ByteArray,
-  ) : CustomLayerRenderParametersPass {
-    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
-
-    override fun equals(other: Any?): Boolean =
-      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
-
-    override fun hashCode(): Int = contentFields().contentDeepHashCode()
-
-    public companion object {
-      /** Creates a value, for Java, which can't call the constructor. */
-      @JvmStatic
-      @PublishedApi
-      internal fun of(tag: Int, bytes: ByteArray): Unknown =
-        Unknown(tag = tag.toUInt(), bytes = bytes)
-    }
-  }
-}
-
-/**
- * What a custom layer's render callback gets.
- *
- * See `mln_custom_layer_render_parameters` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class CustomLayerRenderParameters(
-  public val pass: CustomLayerRenderParametersPass,
-  public val frame: CustomLayerFrame,
-  /**
-   * The depth that a 2D layer at the layer's place in the style writes, as `FrameProjection`
-   * describes, between `frame.frame_projection.far_depth` and 1.
-   *
-   * The map draws the opaque fragments of its 2D layers before the render callback runs, those
-   * above the custom layer too. A fragment that you draw at this depth, tested with less-or-equal,
-   * stays under those above that wrote depth.
-   */
-  public val layerDepth: Double,
-)
 
 /**
  * Options for a GeoJSON
@@ -9900,6 +9532,42 @@ public data class GestureDeltaEnd(
 }
 
 /**
+ * The host's decision for a pointer pressed with `GestureDragAction.DEFER`.
+ *
+ * `drag_action` must not be `GestureDragAction.DEFER`. Decisions match by pointer `id`, so do not
+ * reuse an `id` across deferred presses while an earlier decision may still arrive. When it
+ * resolves a pending drag to pan or rotate, the map catches up from where the pointer went down and
+ * keeps the pointer's recent velocity for momentum.
+ *
+ * See `mln_gesture_drag_decision` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+public data class GestureDragDecision(
+  @get:JvmName("getId") public val id: UInt = 0u,
+  public val dragAction: GestureDragAction = GestureDragAction.PAN,
+) {
+  @PublishedApi internal fun withId(id: Int): GestureDragDecision = copy(id = id.toUInt())
+
+  @PublishedApi
+  internal fun withDragAction(dragAction: GestureDragAction): GestureDragDecision =
+    copy(dragAction = dragAction)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): GestureDragDecision = GestureDragDecision()
+
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(id: Int, dragAction: GestureDragAction): GestureDragDecision =
+      GestureDragDecision(id = id.toUInt(), dragAction = dragAction)
+  }
+}
+
+/**
  * One input, in logical pixels from the map's top-left corner.
  *
  * When the view loses focus, the host cancels the pointers it sent and sends empty modes.
@@ -9921,6 +9589,8 @@ public sealed interface GestureInput {
   public data class Delta(public val value: GestureDelta) : GestureInput
 
   public data class DeltaEnd(public val value: GestureDeltaEnd) : GestureInput
+
+  public data class DragDecision(public val value: GestureDragDecision) : GestureInput
 
   public data object DeltaCancel : GestureInput
 }
@@ -9991,6 +9661,28 @@ public data class GestureNotchEvent(
 }
 
 /**
+ * A deferred drag that crossed its slop, waiting for `GestureInput.DragDecision`.
+ *
+ * See `mln_gesture_drag_pending` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+public data class GestureDragPending(
+  @get:JvmName("getId") public val id: UInt,
+  /** Where the pointer went down. */
+  public val origin: ScreenPoint,
+  /** Where the pointer was when it crossed its slop. */
+  public val position: ScreenPoint,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(id: Int, origin: ScreenPoint, position: ScreenPoint): GestureDragPending =
+      GestureDragPending(id = id.toUInt(), origin = origin, position = position)
+  }
+}
+
+/**
  * What a gesture means beyond moving the camera. Double taps and two-finger taps also zoom, as the
  * options say.
  *
@@ -10009,6 +9701,8 @@ public sealed interface GestureEvent {
   public data class LongPress(public val value: GestureTap) : GestureEvent
 
   public data class SingleTap(public val value: GestureTap) : GestureEvent
+
+  public data class DragPending(public val value: GestureDragPending) : GestureEvent
 
   public data class Unknown(
     @get:JvmName("getTag") public val tag: UInt,
@@ -10127,6 +9821,228 @@ public data class MapProjectionTerrainElevationResult(
   public val hasElevation: Boolean,
   /** Meters above sea level, with the terrain's exaggeration. 0 without `has_elevation`. */
   public val elevationMeters: Double,
+)
+
+/**
+ * Default GeoJSON tiling options for a `PluginSourceTypeOptionsKindOptions.Geometry` plugin source.
+ *
+ * See `mln_plugin_geometry_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public data class PluginGeometrySourceOptions(
+  /**
+   * Default GeoJSON tile buffer width in pixels (default 128). `buffer` &#42; 8192 / `tile_size`
+   * must be at most 65535.
+   */
+  @get:JvmSynthetic public val buffer: UInt? = null,
+  /** Default GeoJSON simplification tolerance in pixels (default 0.375). */
+  public val tolerance: Double? = null,
+  /**
+   * Default whether to cut GeoJSON geometry at the outer edge of a tile's margin (default false).
+   */
+  public val clip: Boolean? = null,
+  /** Default whether to wrap GeoJSON geometry across the antimeridian (default false). */
+  public val wrap: Boolean? = null,
+) {
+  @PublishedApi @JvmName("getBuffer") internal fun bufferForJava(): Int? = buffer?.toInt()
+
+  @PublishedApi
+  internal fun withBuffer(buffer: Int): PluginGeometrySourceOptions = copy(buffer = buffer.toUInt())
+
+  @PublishedApi
+  internal fun withTolerance(tolerance: Double): PluginGeometrySourceOptions =
+    copy(tolerance = tolerance)
+
+  @PublishedApi
+  internal fun withClip(clip: Boolean): PluginGeometrySourceOptions = copy(clip = clip)
+
+  @PublishedApi
+  internal fun withWrap(wrap: Boolean): PluginGeometrySourceOptions = copy(wrap = wrap)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(): PluginGeometrySourceOptions = PluginGeometrySourceOptions()
+  }
+}
+
+/**
+ * Default elevation options for a `PluginSourceTypeOptionsKindOptions.RasterDem` plugin source.
+ *
+ * See `mln_plugin_raster_dem_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public data class PluginRasterDemSourceOptions(
+  /** Default elevation pixel encoding (default `StyleRasterDemEncoding.MAPBOX`). */
+  public val encoding: StyleRasterDemEncoding? = null,
+) {
+  @PublishedApi
+  internal fun withEncoding(encoding: StyleRasterDemEncoding): PluginRasterDemSourceOptions =
+    copy(encoding = encoding)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(): PluginRasterDemSourceOptions = PluginRasterDemSourceOptions()
+  }
+}
+
+/**
+ * Kind-specific defaults for a plugin source type, tagged by `kind`.
+ *
+ * See `mln_plugin_source_kind_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public sealed interface PluginSourceTypeOptionsKindOptions {
+  public data class Geometry(public val value: PluginGeometrySourceOptions) :
+    PluginSourceTypeOptionsKindOptions
+
+  public data class RasterDem(public val value: PluginRasterDemSourceOptions) :
+    PluginSourceTypeOptionsKindOptions
+
+  public data object Raster : PluginSourceTypeOptionsKindOptions
+}
+
+/**
+ * Configuration and defaults for a plugin source type registered with
+ * `RegistryBuilderHandle.registerSourceType()`.
+ *
+ * When style JSON creates a source of this type, standard members (`minzoom`, `maxzoom`,
+ * `tileSize`, `scheme`, `bounds`, `attribution`, and kind-specific members such as `encoding`,
+ * `buffer`, `tolerance`, `clip`, and `wrap`) override these defaults for that source instance, and
+ * the raw JSON object is preserved and passed to `fetch_tile` and `cancel_tile`.
+ *
+ * See `mln_plugin_source_type_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public data class PluginSourceTypeOptions(
+  /** Style JSON `"type"` name for this source type. Must not be empty. */
+  public val name: String,
+  /** Kind-specific default options, tagged by `kind`. */
+  public val kindOptions: PluginSourceTypeOptionsKindOptions,
+  /** Default minimum zoom level (whole number in &#91;0, 32&#93;; default 0). */
+  public val minZoom: Double? = null,
+  /** Default maximum zoom level (whole number in &#91;0, 32&#93;; default 22). */
+  public val maxZoom: Double? = null,
+  /** Default width of a tile in pixels, a power of two in &#91;1, 8192&#93; (default 512). */
+  @get:JvmSynthetic public val tileSize: UInt? = null,
+  /** Default tile row scheme (default `PluginTileScheme.XYZ`). */
+  public val scheme: PluginTileScheme? = null,
+  /** Default geographic bounds covering this source's tiles. */
+  public val bounds: LatLngBounds? = null,
+  /** Default attribution text. */
+  public val attribution: String? = null,
+  /**
+   * Whether the source also fetches optional (prefetch/fallback) tiles. Defaults to false (only
+   * required tiles are fetched).
+   */
+  public val fetchesOptional: Boolean? = null,
+) {
+  @PublishedApi @JvmName("getTileSize") internal fun tileSizeForJava(): Int? = tileSize?.toInt()
+
+  @PublishedApi
+  internal fun withMinZoom(minZoom: Double): PluginSourceTypeOptions = copy(minZoom = minZoom)
+
+  @PublishedApi
+  internal fun withMaxZoom(maxZoom: Double): PluginSourceTypeOptions = copy(maxZoom = maxZoom)
+
+  @PublishedApi
+  internal fun withTileSize(tileSize: Int): PluginSourceTypeOptions =
+    copy(tileSize = tileSize.toUInt())
+
+  @PublishedApi
+  internal fun withScheme(scheme: PluginTileScheme): PluginSourceTypeOptions = copy(scheme = scheme)
+
+  @PublishedApi
+  internal fun withBounds(bounds: LatLngBounds): PluginSourceTypeOptions = copy(bounds = bounds)
+
+  @PublishedApi
+  internal fun withAttribution(attribution: String): PluginSourceTypeOptions =
+    copy(attribution = attribution)
+
+  @PublishedApi
+  internal fun withFetchesOptional(fetchesOptional: Boolean): PluginSourceTypeOptions =
+    copy(fetchesOptional = fetchesOptional)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      name: String,
+      kindOptions: PluginSourceTypeOptionsKindOptions,
+    ): PluginSourceTypeOptions = PluginSourceTypeOptions(name = name, kindOptions = kindOptions)
+  }
+}
+
+/**
+ * A 2D point in a coordinate reference system's planar coordinates.
+ *
+ * See `mln_crs_point` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ */
+public data class CrsPoint(
+  public val x: Double,
+  public val y: Double,
+)
+
+/**
+ * An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y < max.y`, with `y` growing
+ * north/up).
+ *
+ * See `mln_crs_bounds` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ */
+public data class CrsBounds(
+  public val min: CrsPoint,
+  public val max: CrsPoint,
+)
+
+/**
+ * Details of a tile fetch requested from a plugin source.
+ *
+ * See `mln_plugin_tile_fetch_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public data class PluginTileFetchInfo(
+  /** The source's ID in the map's style. */
+  public val sourceId: String,
+  /** Raw JSON of the source object from the style. */
+  public val optionsJson: String,
+  /** Tile coordinates (z, x, y), using the source's `scheme`. */
+  public val tileId: CanonicalTileId,
+  /** How urgently the map needs the tile. */
+  public val necessity: PluginTileNecessity,
+  /** Active map projection name (`"mercator"` or a registered CRS name). */
+  public val projectionName: String,
+  /** Tile bounding box in the active projection's CRS coordinates. */
+  public val tileBounds: CrsBounds,
+)
+
+/**
+ * Details of a tile fetch cancelled by the map.
+ *
+ * See `mln_plugin_tile_cancel_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public data class PluginTileCancelInfo(
+  /** The source's ID in the map's style. */
+  public val sourceId: String,
+  /** Raw JSON of the source object from the style. */
+  public val optionsJson: String,
+  /** Tile coordinates (z, x, y), using the source's `scheme`. */
+  public val tileId: CanonicalTileId,
 )
 
 /**
@@ -10640,11 +10556,6 @@ public data class MapOptions(
    */
   public val initialExtent: LogicalExtent,
   public val mapMode: MapMode = MapMode.CONTINUOUS,
-  /**
-   * Whether the map decodes MapLibre Tiles (MLT) that use FastPFOR integer encoding. Without it,
-   * such tiles fail to load.
-   */
-  public val fastPforEnabled: Boolean = false,
   /** The events that the map reports. Without it, the map reports them all. */
   public val eventMask: RuntimeEventFlag? = null,
   /**
@@ -10689,10 +10600,6 @@ public data class MapOptions(
   internal fun terrainDrapeMemoryLimitForJava(): Long? = terrainDrapeMemoryLimit?.toLong()
 
   @PublishedApi internal fun withMapMode(mapMode: MapMode): MapOptions = copy(mapMode = mapMode)
-
-  @PublishedApi
-  internal fun withFastPforEnabled(fastPforEnabled: Boolean): MapOptions =
-    copy(fastPforEnabled = fastPforEnabled)
 
   @PublishedApi
   internal fun withEventMask(eventMask: RuntimeEventFlag): MapOptions = copy(eventMask = eventMask)
@@ -11502,6 +11409,79 @@ public data class ResourceTransformRule(
 }
 
 /**
+ * Camera state supplied when evaluating a standalone style expression.
+ *
+ * See `mln_style_expression_camera` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
+ */
+public data class StyleExpressionCamera(
+  public val zoom: Double = 0.0,
+  /** Bearing in degrees clockwise from north. */
+  public val bearing: Double = 0.0,
+  /** Pitch in degrees from nadir. */
+  public val pitch: Double = 0.0,
+  /** Roll in degrees. */
+  public val roll: Double = 0.0,
+  /** Vertical field of view in degrees. */
+  public val fieldOfView: Double = 0.0,
+  /** Camera center in WGS84 degrees. */
+  public val center: LatLng = LatLng(),
+  /** Center altitude in meters above sea level. */
+  public val centerAltitude: Double = 0.0,
+  /** Viewport width in logical pixels. */
+  public val viewportWidth: Double = 0.0,
+  /** Viewport height in logical pixels. */
+  public val viewportHeight: Double = 0.0,
+  /** Ground resolution at the camera center in meters per logical pixel. */
+  public val metersPerPixel: Double = 0.0,
+  /** True when evaluating in globe projection. */
+  public val isGlobe: Boolean = false,
+) {
+  @PublishedApi internal fun withZoom(zoom: Double): StyleExpressionCamera = copy(zoom = zoom)
+
+  @PublishedApi
+  internal fun withBearing(bearing: Double): StyleExpressionCamera = copy(bearing = bearing)
+
+  @PublishedApi internal fun withPitch(pitch: Double): StyleExpressionCamera = copy(pitch = pitch)
+
+  @PublishedApi internal fun withRoll(roll: Double): StyleExpressionCamera = copy(roll = roll)
+
+  @PublishedApi
+  internal fun withFieldOfView(fieldOfView: Double): StyleExpressionCamera =
+    copy(fieldOfView = fieldOfView)
+
+  @PublishedApi
+  internal fun withCenter(center: LatLng): StyleExpressionCamera = copy(center = center)
+
+  @PublishedApi
+  internal fun withCenterAltitude(centerAltitude: Double): StyleExpressionCamera =
+    copy(centerAltitude = centerAltitude)
+
+  @PublishedApi
+  internal fun withViewportWidth(viewportWidth: Double): StyleExpressionCamera =
+    copy(viewportWidth = viewportWidth)
+
+  @PublishedApi
+  internal fun withViewportHeight(viewportHeight: Double): StyleExpressionCamera =
+    copy(viewportHeight = viewportHeight)
+
+  @PublishedApi
+  internal fun withMetersPerPixel(metersPerPixel: Double): StyleExpressionCamera =
+    copy(metersPerPixel = metersPerPixel)
+
+  @PublishedApi
+  internal fun withIsGlobe(isGlobe: Boolean): StyleExpressionCamera = copy(isGlobe = isGlobe)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): StyleExpressionCamera = StyleExpressionCamera()
+  }
+}
+
+/**
  * The inputs that a style expression reads while it evaluates.
  *
  * See `mln_style_expression_inputs` in the
@@ -11524,6 +11504,8 @@ public data class StyleExpressionInputs(
   public val canonicalTileId: CanonicalTileId? = null,
   /** The IDs of the images that `image` treats as available. */
   public val availableImages: List<String> = emptyList(),
+  /** Camera state read by custom `CAMERA` expression functions. */
+  public val camera: StyleExpressionCamera? = null,
 ) {
   @PublishedApi internal fun withZoom(zoom: Double): StyleExpressionInputs = copy(zoom = zoom)
 
@@ -11550,6 +11532,10 @@ public data class StyleExpressionInputs(
   internal fun withAvailableImages(availableImages: List<String>): StyleExpressionInputs =
     copy(availableImages = availableImages)
 
+  @PublishedApi
+  internal fun withCamera(camera: StyleExpressionCamera): StyleExpressionInputs =
+    copy(camera = camera)
+
   public companion object {
     /**
      * Creates a value from the members without defaults, for Java, which sets the others with the
@@ -11571,6 +11557,135 @@ public data class StyleExpressionInfo(
   /** True when the result doesn't depend on the zoom level. */
   public val isZoomConstant: Boolean,
 )
+
+/**
+ * Cache timestamps for a delivered plugin source tile.
+ *
+ * See `mln_plugin_tile_times` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public data class PluginTileTimes(
+  public val modifiedUnixMs: Long? = null,
+  public val expiresUnixMs: Long? = null,
+) {
+  @PublishedApi
+  internal fun withModifiedUnixMs(modifiedUnixMs: Long): PluginTileTimes =
+    copy(modifiedUnixMs = modifiedUnixMs)
+
+  @PublishedApi
+  internal fun withExpiresUnixMs(expiresUnixMs: Long): PluginTileTimes =
+    copy(expiresUnixMs = expiresUnixMs)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): PluginTileTimes = PluginTileTimes()
+  }
+}
+
+/**
+ * UTF-8 GeoJSON payload with optional cache timestamps.
+ *
+ * See `mln_plugin_tile_json` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public data class PluginTileJson(
+  public val json: String = "",
+  public val times: PluginTileTimes = PluginTileTimes(),
+) {
+  @PublishedApi internal fun withJson(json: String): PluginTileJson = copy(json = json)
+
+  @PublishedApi internal fun withTimes(times: PluginTileTimes): PluginTileJson = copy(times = times)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): PluginTileJson = PluginTileJson()
+  }
+}
+
+/**
+ * Binary tile payload with optional cache timestamps.
+ *
+ * See `mln_plugin_tile_bytes` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public data class PluginTileBytes(
+  public val bytes: ByteArray = byteArrayOf(),
+  public val times: PluginTileTimes = PluginTileTimes(),
+) {
+  private fun contentFields(): Array<Any?> = arrayOf(bytes, times)
+
+  override fun equals(other: Any?): Boolean =
+    this === other ||
+      other is PluginTileBytes && contentFields().contentDeepEquals(other.contentFields())
+
+  override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+  @PublishedApi internal fun withBytes(bytes: ByteArray): PluginTileBytes = copy(bytes = bytes)
+
+  @PublishedApi
+  internal fun withTimes(times: PluginTileTimes): PluginTileBytes = copy(times = times)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): PluginTileBytes = PluginTileBytes()
+  }
+}
+
+/**
+ * Tile failure payload.
+ *
+ * See `mln_plugin_tile_error` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public data class PluginTileError(
+  public val message: String = "",
+  /** When true, marks the tile eligible for retry (e.g. before a still frame). */
+  public val retrying: Boolean = false,
+) {
+  @PublishedApi internal fun withMessage(message: String): PluginTileError = copy(message = message)
+
+  @PublishedApi
+  internal fun withRetrying(retrying: Boolean): PluginTileError = copy(retrying = retrying)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): PluginTileError = PluginTileError()
+  }
+}
+
+/**
+ * Answer to a plugin source tile request, passed to `TileRequestHandle.deliver()`.
+ *
+ * See `mln_plugin_tile_response` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public sealed interface PluginTileResponse {
+  public data class Geojson(public val value: PluginTileJson) : PluginTileResponse
+
+  public data class Mvt(public val value: PluginTileBytes) : PluginTileResponse
+
+  public data class Mlt(public val value: PluginTileBytes) : PluginTileResponse
+
+  public data class EncodedImage(public val value: PluginTileBytes) : PluginTileResponse
+
+  public data class Empty(public val value: PluginTileTimes) : PluginTileResponse
+
+  public data class Error(public val value: PluginTileError) : PluginTileResponse
+
+  public data object Missing : PluginTileResponse
+}
 
 public data class LogicalExtentPhysicalSizeResult(
   @get:JvmName("getWidth") public val width: UInt,
@@ -11696,274 +11811,6 @@ public fun interface LogCallback {
 }
 
 /**
- * The callbacks and options of a custom geometry source.
- *
- * Zoom levels are whole numbers from 0 to 32.
- *
- * See `mln_custom_geometry_source_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class CustomGeometrySourceOptions(
-  public val minZoom: Double? = null,
-  public val maxZoom: Double? = null,
-  /** How far, in pixels, simplified geometry can stray from the original. */
-  public val tolerance: Double? = null,
-  /** The width of a tile in pixels, a power of two no larger than 8192. */
-  @get:JvmSynthetic public val tileSize: UInt? = null,
-  /**
-   * The width in pixels of the margin around a tile that holds geometry from beyond its edges.
-   * `buffer` times 8192 / `tile_size` must be at most 65535.
-   */
-  @get:JvmSynthetic public val buffer: UInt? = null,
-  /** Whether to cut geometry at the outer edge of a tile's margin. */
-  public val clip: Boolean? = null,
-  /** Whether to wrap geometry that crosses the antimeridian. */
-  public val wrap: Boolean? = null,
-  public val fetchTile: CustomSourceFetchTileCallback,
-  public val cancelTile: CustomSourceCancelTileCallback? = null,
-) {
-  @PublishedApi @JvmName("getTileSize") internal fun tileSizeForJava(): Int? = tileSize?.toInt()
-
-  @PublishedApi @JvmName("getBuffer") internal fun bufferForJava(): Int? = buffer?.toInt()
-
-  @PublishedApi
-  internal fun withMinZoom(minZoom: Double): CustomGeometrySourceOptions = copy(minZoom = minZoom)
-
-  @PublishedApi
-  internal fun withMaxZoom(maxZoom: Double): CustomGeometrySourceOptions = copy(maxZoom = maxZoom)
-
-  @PublishedApi
-  internal fun withTolerance(tolerance: Double): CustomGeometrySourceOptions =
-    copy(tolerance = tolerance)
-
-  @PublishedApi
-  internal fun withTileSize(tileSize: Int): CustomGeometrySourceOptions =
-    copy(tileSize = tileSize.toUInt())
-
-  @PublishedApi
-  internal fun withBuffer(buffer: Int): CustomGeometrySourceOptions = copy(buffer = buffer.toUInt())
-
-  @PublishedApi
-  internal fun withClip(clip: Boolean): CustomGeometrySourceOptions = copy(clip = clip)
-
-  @PublishedApi
-  internal fun withWrap(wrap: Boolean): CustomGeometrySourceOptions = copy(wrap = wrap)
-
-  @PublishedApi
-  internal fun withCancelTile(
-    cancelTile: CustomSourceCancelTileCallback,
-  ): CustomGeometrySourceOptions = copy(cancelTile = cancelTile)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(fetchTile: CustomSourceFetchTileCallback): CustomGeometrySourceOptions =
-      CustomGeometrySourceOptions(fetchTile = fetchTile)
-  }
-}
-
-/**
- * Asks for the data of a tile in a custom source.
- *
- * `map` and `sourceId` name the source that asks. Return quickly. Once the data is ready, pass it
- * to `MapHandle.setCustomGeometrySourceTileData()` or `MapHandle.setCustomVectorSourceTileData()`.
- * If it fails to load, report that with `MapHandle.setCustomGeometrySourceTileError()` or
- * `MapHandle.setCustomVectorSourceTileError()`.
- *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
- * browser, the page calls it when it dispatches the binding's delivery queue.
- *
- * If it throws, the binding reports it as a `CallbackException`.
- *
- * See `mln_custom_source_fetch_tile_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public fun interface CustomSourceFetchTileCallback {
-  public operator fun invoke(map: MapHandle, sourceId: String, tileId: CanonicalTileId)
-}
-
-/**
- * Reports that a custom source no longer needs a tile.
- *
- * `map` and `sourceId` name the source.
- *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
- * browser, the page calls it when it dispatches the binding's delivery queue.
- *
- * If it throws, the binding reports it as a `CallbackException`.
- *
- * See `mln_custom_source_cancel_tile_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public fun interface CustomSourceCancelTileCallback {
-  public operator fun invoke(map: MapHandle, sourceId: String, tileId: CanonicalTileId)
-}
-
-/**
- * The callbacks of a custom layer, which draws with your own GPU commands in the map's frame.
- *
- * A session runs the callbacks only when it can hand you its commands as one of
- * `CustomLayerRenderParametersPass`'s variants, so a session on another backend, such as WebGPU
- * outside a browser, doesn't draw the layer. Nor does a browser WebGPU session yet: the library's
- * WebGPU (wgpu) exposes no command encoder or render pass to hand you. Leave unset the callbacks
- * that you don't need.
- *
- * Runs on the thread that runs the session's graphics work: a library thread, or yours with
- * `RenderDriverKind.CALLER_GRAPHICS_THREAD`. It can't call the library.
- *
- * Runs on the thread that runs the session's graphics work, as `CustomLayerPrerenderCallback` says.
- * It can't call the library.
- *
- * The JVM, Android, and Kotlin/Native also create one from the host's native functions with
- * `CustomLayerHost.native`.
- *
- * See `mln_custom_layer_host` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-@ConsistentCopyVisibility
-public data class CustomLayerHost
-private constructor(
-  public val prerender: CustomLayerPrerenderCallback?,
-  public val render: CustomLayerRenderCallback?,
-  public val deinitialize: CustomLayerSessionEndCallback?,
-  public val contextLost: CustomLayerSessionEndCallback?,
-  private val nativeRegistration: NativeRegistration?,
-) {
-  /** A registration of Kotlin callbacks. */
-  public constructor(
-    prerender: CustomLayerPrerenderCallback? = null,
-    render: CustomLayerRenderCallback? = null,
-    deinitialize: CustomLayerSessionEndCallback? = null,
-    contextLost: CustomLayerSessionEndCallback? = null,
-  ) : this(prerender, render, deinitialize, contextLost, null)
-
-  /**
-   * A registration that does nothing, for Java, which can't leave out the constructor's arguments.
-   */
-  @PublishedApi internal constructor() : this(null, null, null, null, null)
-
-  @get:JvmSynthetic
-  internal val bindingNative: NativeRegistration?
-    get() = nativeRegistration
-
-  public companion object {
-    /** A registration of native functions, which only `native` creates. */
-    @JvmSynthetic
-    internal fun wrap(native: NativeRegistration): CustomLayerHost =
-      CustomLayerHost(null, null, null, null, native)
-  }
-}
-
-/**
- * Records a custom layer's GPU work that can't run in the map's render pass, such as drawing into
- * textures of your own.
- *
- * Each frame that shows the layer runs the prerender callbacks of its custom layers, from the
- * bottom of the style to the top, before the map begins its render pass, and so before any render
- * callback.
- *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads and relies
- * on its work being done when it returns. A browser page cannot run Kotlin on a native thread, so
- * it refuses a registration that sets one.
- *
- * If it throws, the binding reports it as a `CallbackException`.
- *
- * See `mln_custom_layer_prerender_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public fun interface CustomLayerPrerenderCallback {
-  public operator fun invoke(parameters: CustomLayerPrerenderParameters)
-}
-
-/**
- * Draws a custom layer into the map's render pass, at its place in the style.
- *
- * The map draws its layers below the custom layer before the callback, and those above it after,
- * except for the opaque fragments of 2D layers, which it draws before either, as
- * `CustomLayerRenderParameters.layerDepth` describes. Draw through `frame.frame_projection.matrix`
- * to depth-test against the map's 3D layers.
- *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads and relies
- * on its work being done when it returns. A browser page cannot run Kotlin on a native thread, so
- * it refuses a registration that sets one.
- *
- * If it throws, the binding reports it as a `CallbackException`.
- *
- * See `mln_custom_layer_render_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public fun interface CustomLayerRenderCallback {
-  public operator fun invoke(parameters: CustomLayerRenderParameters)
-}
-
-/**
- * Tells a custom layer that a session stopped drawing it.
- *
- * `deinitialize` runs once a session that ran the layer's prerender or render callback stops
- * drawing the layer: when the layer leaves the style, or the session detaches, is released, or
- * replaces its device's backend. Destroy the GPU objects that you made for that session then. The
- * session's GPU no longer uses them, and an OpenGL session's context is current. `context_lost`
- * runs instead when the session is abandoned. Its graphics objects may be gone already, so forget
- * yours without destroying them.
- *
- * A later prerender or render callback is for a new session, which can render on another device or
- * backend.
- *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads and relies
- * on its work being done when it returns. A browser page cannot run Kotlin on a native thread, so
- * it refuses a registration that sets one.
- *
- * If it throws, the binding reports it as a `CallbackException`.
- *
- * See `mln_custom_layer_session_end_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public fun interface CustomLayerSessionEndCallback {
-  public operator fun invoke()
-}
-
-/**
- * The callbacks and options of a custom vector source.
- *
- * Zoom levels are whole numbers from 0 to 32.
- *
- * See `mln_custom_vector_source_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class CustomVectorSourceOptions(
-  public val minZoom: Double? = null,
-  public val maxZoom: Double? = null,
-  public val fetchTile: CustomSourceFetchTileCallback,
-  public val cancelTile: CustomSourceCancelTileCallback? = null,
-) {
-  @PublishedApi
-  internal fun withMinZoom(minZoom: Double): CustomVectorSourceOptions = copy(minZoom = minZoom)
-
-  @PublishedApi
-  internal fun withMaxZoom(maxZoom: Double): CustomVectorSourceOptions = copy(maxZoom = maxZoom)
-
-  @PublishedApi
-  internal fun withCancelTile(
-    cancelTile: CustomSourceCancelTileCallback,
-  ): CustomVectorSourceOptions = copy(cancelTile = cancelTile)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(fetchTile: CustomSourceFetchTileCallback): CustomVectorSourceOptions =
-      CustomVectorSourceOptions(fetchTile = fetchTile)
-  }
-}
-
-/**
  * A callback for the end of a camera change, for `AnimationOptions`.
  *
  * The callback runs once for each camera command, after every part of the change that the command
@@ -12055,6 +11902,66 @@ private constructor(
  */
 public fun interface WakeCallback {
   public operator fun invoke()
+}
+
+/**
+ * Callback registration for a plugin source type, passed to
+ * `RegistryBuilderHandle.registerSourceType()`.
+ *
+ * See `mln_plugin_source_handler` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public data class PluginSourceHandler(
+  public val fetchTile: PluginSourceFetchTileCallback,
+  public val cancelTile: PluginSourceCancelTileCallback? = null,
+) {
+  @PublishedApi
+  internal fun withCancelTile(cancelTile: PluginSourceCancelTileCallback): PluginSourceHandler =
+    copy(cancelTile = cancelTile)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(fetchTile: PluginSourceFetchTileCallback): PluginSourceHandler =
+      PluginSourceHandler(fetchTile = fetchTile)
+  }
+}
+
+/**
+ * Asks a plugin source to load a tile.
+ *
+ * Answer `request` now or later from any thread with `TileRequestHandle.deliver()`. Releasing
+ * `request` without an answer fails the tile load.
+ *
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
+ *
+ * If it throws, the binding reports it as a `CallbackException`.
+ *
+ * See `mln_plugin_source_fetch_tile_callback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public fun interface PluginSourceFetchTileCallback {
+  public operator fun invoke(info: PluginTileFetchInfo, request: TileRequestHandle)
+}
+
+/**
+ * Reports that the map no longer needs a previously requested tile.
+ *
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
+ *
+ * If it throws, the binding reports it as a `CallbackException`.
+ *
+ * See `mln_plugin_source_cancel_tile_callback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public fun interface PluginSourceCancelTileCallback {
+  public operator fun invoke(info: PluginTileCancelInfo)
 }
 
 /**

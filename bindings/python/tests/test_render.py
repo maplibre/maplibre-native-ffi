@@ -493,111 +493,89 @@ def test_a_session_renders_pixels_the_binding_reads_back(harness: Harness) -> No
         assert image.data[:4] == RED_PIXEL
 
 
-def test_a_custom_source_answers_through_the_map_it_borrows(harness: Harness) -> None:
-    fetched = Signal()
-    calls: list[tuple[int, str, mln.Status]] = []
+def dots_registry(
+    fetch_tile: Callable[[mln.PluginTileFetchInfo, mln.TileRequestHandle], None],
+) -> mln.RegistryHandle:
+    """A registry of the `test.dots` geometry type, whose callback keeps the
+    released builder reachable, so the two form a cycle."""
+    builder = mln.RegistryBuilderHandle.create()
+
+    def fetch(info: mln.PluginTileFetchInfo, request: mln.TileRequestHandle) -> None:
+        assert builder.is_closed
+        fetch_tile(info, request)
+
+    builder.register_builtins()
+    builder.register_source_type(
+        mln.PluginSourceTypeOptions(
+            name="test.dots",
+            kind_options=mln.PluginSourceTypeOptionsGeometryVariant(
+                mln.PluginGeometrySourceOptions()
+            ),
+        ),
+        mln.PluginSourceHandler(fetch_tile=fetch),
+    )
+    registry = builder.build()
+    builder.release()
+    return registry
+
+
+def test_a_plugin_source_type_draws_the_tiles_that_it_delivers() -> None:
+    fetches: list[mln.PluginTileFetchInfo] = []
+    point = {
+        "type": "Feature",
+        "properties": {"name": "dot"},
+        "geometry": {"type": "Point", "coordinates": [0, 0]},
+    }
 
     def fetch_tile(
-        map_handle: mln.MapHandle, source_id: str, tile: mln.CanonicalTileId
+        info: mln.PluginTileFetchInfo, request: mln.TileRequestHandle
     ) -> None:
-        map_handle.discarding.set_custom_geometry_source_tile_data(
-            source_id, tile, {"type": "FeatureCollection", "features": []}
-        )
-        # The callback borrows the map, which is ready, so it can't release it.
-        try:
-            map_handle.ready.result(timeout=0)
-            map_handle.dispose()
-        except mln.MaplibreError as error:
-            calls.append((map_handle.id, source_id, error.status))
-        fetched.notify()
-
-    with Offscreen(harness) as target:
-        assert target.map is not None
-        result(target.map.set_style_json(RED_STYLE))
-        result(
-            target.map.add_custom_geometry_source(
-                "custom", mln.CustomGeometrySourceOptions(fetch_tile=fetch_tile)
+        request.deliver(
+            mln.PluginTileResponseGeojsonVariant(
+                mln.PluginTileJson(
+                    json={"type": "FeatureCollection", "features": [point]}
+                )
             )
         )
-        result(
-            target.map.add_style_layer_json(
-                {"id": "dots", "type": "circle", "source": "custom"}
+        fetches.append(info)
+
+    registry = dots_registry(fetch_tile)
+    # Only collection reclaims the builder and its callback, and the runtime
+    # still needs the callback.
+    gc.collect()
+    harness = Harness(mln.RuntimeOptions(registry=registry))
+    # The runtime keeps its own reference to the registry.
+    registry.release()
+    try:
+        with Offscreen(harness) as target:
+            assert target.map is not None and target.session is not None
+            result(
+                target.map.set_style_json(
+                    {
+                        "version": 8,
+                        "sources": {"dots": {"type": "test.dots", "size": 3}},
+                        "layers": [{"id": "dots", "type": "circle", "source": "dots"}],
+                    }
+                )
             )
-        )
-        # The map asks for its tiles as it renders.
-        for _ in range(32):
-            if calls:
-                break
-            target.render()
-        fetched.wait_until(lambda: calls or None, "a tile fetch")
-        assert calls[0] == (target.map.id, "custom", mln.Status.INVALID_STATE)
-        assert not target.map.is_closed
+            # The map asks for its tiles as it renders, and draws them once
+            # they arrive.
+            deadline = time.monotonic() + TIMEOUT
+            while True:
+                target.render(wait_for_update=bool(fetches))
+                features = result(target.session.query_source_features("dots"))
+                if features:
+                    break
+                if time.monotonic() > deadline:
+                    raise AssertionError("timed out waiting for the plugin tile")
 
-
-def test_a_source_added_through_a_borrowed_map_survives_a_collection(
-    harness: Harness,
-) -> None:
-    fetched = Signal()
-    added: list[bool] = []
-    inner_tiles: list[mln.CanonicalTileId] = []
-    empty = {"type": "FeatureCollection", "features": []}
-
-    def fetch_tile(
-        map_handle: mln.MapHandle, source_id: str, tile: mln.CanonicalTileId
-    ) -> None:
-        map_handle.discarding.set_custom_geometry_source_tile_data(
-            source_id, tile, empty
-        )
-        if added:
-            return
-
-        # The inner callback holds the borrowed map that registers it, so
-        # only that registration keeps the two alive.
-        def fetch_inner_tile(
-            _: mln.MapHandle, inner_id: str, inner_tile: mln.CanonicalTileId
-        ) -> None:
-            map_handle.discarding.set_custom_geometry_source_tile_data(
-                inner_id, inner_tile, empty
-            )
-            inner_tiles.append(inner_tile)
-            fetched.notify()
-
-        map_handle.discarding.add_custom_geometry_source(
-            "inner", mln.CustomGeometrySourceOptions(fetch_tile=fetch_inner_tile)
-        )
-        added.append(True)
-        fetched.notify()
-
-    with Offscreen(harness) as target:
-        assert target.map is not None
-        result(target.map.set_style_json(RED_STYLE))
-        result(
-            target.map.add_custom_geometry_source(
-                "outer", mln.CustomGeometrySourceOptions(fetch_tile=fetch_tile)
-            )
-        )
-        result(
-            target.map.add_style_layer_json(
-                {"id": "outer", "type": "circle", "source": "outer"}
-            )
-        )
-        for _ in range(32):
-            if added:
-                break
-            target.render()
-        fetched.wait_until(lambda: added or None, "the inner source")
-        gc.collect()
-        # The inner source fetches tiles once a layer uses it.
-        result(
-            target.map.add_style_layer_json(
-                {"id": "inner", "type": "circle", "source": "inner"}
-            )
-        )
-        for _ in range(32):
-            if inner_tiles:
-                break
-            target.render()
-        fetched.wait_until(lambda: inner_tiles or None, "an inner tile fetch")
+            assert [feature.feature["properties"] for feature in features] == [
+                {"name": "dot"}
+            ]
+            assert fetches[0].source_id == "dots"
+            assert fetches[0].options_json == {"type": "test.dots", "size": 3}
+    finally:
+        harness.release()
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
@@ -794,71 +772,6 @@ def test_a_native_wake_reaches_native_and_the_first_call_consumes_it(
     # Native code releases the accepted wake once the session is gone.
     assert frames.released.wait(TIMEOUT)
     assert frames.releases == [frames.user_data]
-
-
-_CUSTOM_LAYER_CALLBACK = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p)
-
-
-def test_a_native_custom_layer_draws_until_its_layer_leaves_the_style(
-    harness: Harness,
-) -> None:
-    user_data = 0xC057
-    calls: list[tuple[str, int | None]] = []
-    drawn = threading.Event()
-    released = threading.Event()
-
-    def render(context: int | None, parameters: int | None) -> None:
-        calls.append(("render", context))
-        drawn.set()
-
-    def deinitialize(context: int | None) -> None:
-        calls.append(("deinitialize", context))
-
-    def release(context: int | None) -> None:
-        calls.append(("release", context))
-        released.set()
-
-    # Native code calls these synchronously on the session's graphics thread,
-    # which only a native registration can serve. The ctypes objects own the
-    # function pointers, so they stay alive until the test returns.
-    functions = (
-        _CUSTOM_LAYER_CALLBACK(render),
-        _NATIVE_CALLBACK(deinitialize),
-        _NATIVE_CALLBACK(release),
-    )
-    render_address, deinitialize_address, release_address = (
-        ctypes.cast(function, ctypes.c_void_p).value or 0 for function in functions
-    )
-    host = mln.CustomLayerHost.native(
-        prerender=0,
-        render=render_address,
-        deinitialize=deinitialize_address,
-        context_lost=0,
-        user_data=user_data,
-        release_user_data=release_address,
-    )
-    with Offscreen(harness) as target:
-        assert target.map is not None
-        result(target.map.set_style_json(RED_STYLE))
-        result(target.map.add_custom_layer("custom", None, host))
-        # The first call consumed the registration.
-        with pytest.raises(
-            mln.MaplibreError,
-            check=lambda error: error.status == mln.Status.INVALID_STATE,
-        ):
-            target.map.add_custom_layer("again", None, host)
-        target.render(wait_for_update=True)
-        assert drawn.wait(TIMEOUT)
-
-        result(target.map.remove_style_layer("custom"))
-        # The session stops drawing the layer in its next frame.
-        target.render(wait_for_update=True)
-        assert released.wait(TIMEOUT)
-
-    assert {context for _, context in calls} == {user_data}
-    names = [name for name, _ in calls]
-    assert names[0] == "render"
-    assert names[-2:] == ["deinitialize", "release"]
 
 
 def test_leaving_an_attached_sessions_scope_disposes_it(harness: Harness) -> None:

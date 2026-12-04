@@ -272,34 +272,6 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_add_custom_geometry_source(
-    map: Long,
-    sourceId: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_add_custom_layer(
-    map: Long,
-    layerId: Long,
-    beforeLayerId: Long,
-    host: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_add_custom_vector_source(
-    map: Long,
-    sourceId: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
   actual external fun mln_map_add_geo_json_source(
     map: Long,
     sourceId: Long,
@@ -403,6 +375,14 @@ internal actual object C {
   actual external fun mln_map_cancel_camera_transitions_with_id(
     map: Long,
     transitionId: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_map_clear_source_tiles(
+    map: Long,
+    sourceId: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -544,7 +524,16 @@ internal actual object C {
   actual external fun mln_map_get_style_url(map: Long, completion: Long, outDiagnostic: Long): Int
 
   @JvmStatic
-  actual external fun mln_map_invalidate_custom_geometry_source_region(
+  actual external fun mln_map_invalidate_expression_functions(
+    map: Long,
+    functionNames: Long,
+    functionCount: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_map_invalidate_source_region(
     map: Long,
     sourceId: Long,
     bounds: Long,
@@ -553,25 +542,7 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_invalidate_custom_geometry_source_tile(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_invalidate_custom_vector_source_region(
-    map: Long,
-    sourceId: Long,
-    bounds: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_invalidate_custom_vector_source_tile(
+  actual external fun mln_map_invalidate_source_tile(
     map: Long,
     sourceId: Long,
     tileId: Long,
@@ -772,47 +743,6 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_set_custom_geometry_source_tile_data(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    data: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_custom_geometry_source_tile_error(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    message: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_custom_vector_source_tile_data(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    encoding: Int,
-    data: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_custom_vector_source_tile_error(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
-    message: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
   actual external fun mln_map_set_event_mask(
     map: Long,
     mask: Long,
@@ -1007,6 +937,34 @@ internal actual object C {
     outMeters: Long,
     outDiagnostic: Long,
   ): Int
+
+  @JvmStatic
+  actual external fun mln_registry_builder_build(
+    builder: Long,
+    outRegistry: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_registry_builder_create(outBuilder: Long, outDiagnostic: Long): Int
+
+  @JvmStatic
+  actual external fun mln_registry_builder_register_builtins(
+    builder: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_registry_builder_register_source_type(
+    builder: Long,
+    options: Long,
+    handler: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic actual external fun mln_registry_builder_release(builder: Long): Unit
+
+  @JvmStatic actual external fun mln_registry_release(registry: Long): Unit
 
   @JvmStatic actual external fun mln_render_frame_batch_release(batch: Long): Unit
 
@@ -1455,6 +1413,15 @@ internal actual object C {
   @JvmStatic actual external fun mln_style_expression_release(expression: Long): Unit
 
   @JvmStatic actual external fun mln_supported_render_backend_mask(): Int
+
+  @JvmStatic
+  actual external fun mln_tile_request_deliver(
+    request: Long,
+    response: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic actual external fun mln_tile_request_release(request: Long): Unit
 
   @JvmStatic actual external fun mln_web_alloc(size: Long, align: Long): Long
 
