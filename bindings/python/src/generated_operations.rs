@@ -488,6 +488,10 @@ fn generated_copy_mln_gesture_result(
             |element| generated_copy_mln_gesture_event(py, element),
         )?,
     )?;
+    dict.set_item(
+        "pointer_gesture_active",
+        generated_value(py, value.pointer_gesture_active)?,
+    )?;
     Ok(dict.into_any().unbind())
 }
 

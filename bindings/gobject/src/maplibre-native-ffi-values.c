@@ -34,6 +34,9 @@ G_STATIC_ASSERT(
   MLN_GESTURE_RESULT_EVENT_CAPACITY
 );
 G_STATIC_ASSERT(
+  MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_EXTENT == MLN_PLUGIN_TILE_EXTENT
+);
+G_STATIC_ASSERT(
   MAPLIBRE_NATIVE_FFI_TEXTURE_RING_MAX_DEPTH == MLN_TEXTURE_RING_MAX_DEPTH
 );
 G_STATIC_ASSERT(
@@ -11498,6 +11501,7 @@ struct _MaplibreNativeFfiGestureResult {
   gboolean box_zoom_active;
   MaplibreNativeFfiScreenBox box_zoom;
   GPtrArray* events;
+  gboolean pointer_gesture_active;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -11584,6 +11588,13 @@ GPtrArray* maplibre_native_ffi_gesture_result_get_events(
   return self->events;
 }
 
+gboolean maplibre_native_ffi_gesture_result_get_pointer_gesture_active(
+  const MaplibreNativeFfiGestureResult* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->pointer_gesture_active;
+}
+
 MaplibreNativeFfiGestureResult* maplibre_native_ffi_gesture_result_from_native(
   const mln_gesture_result* in
 ) {
@@ -11606,6 +11617,7 @@ MaplibreNativeFfiGestureResult* maplibre_native_ffi_gesture_result_from_native(
       maplibre_native_ffi_gesture_event_from_native(&in->events[index])
     );
   }
+  self->pointer_gesture_active = (in->pointer_gesture_active) ? TRUE : FALSE;
   return self;
 }
 

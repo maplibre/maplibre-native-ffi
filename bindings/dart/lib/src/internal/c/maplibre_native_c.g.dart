@@ -870,6 +870,8 @@ final class mln_gesture_result extends Struct {
   external int event_count;
   @Array(4)
   external Array<mln_gesture_event> events;
+  @Bool()
+  external bool pointer_gesture_active;
 }
 
 final class mln_gesture_tap extends Struct {
@@ -3146,6 +3148,7 @@ const MLN_RESOURCE_KIND_GLYPHS = 4;
 const MLN_RESOURCE_KIND_SPRITE_IMAGE = 5;
 const MLN_RESOURCE_KIND_SPRITE_JSON = 6;
 const MLN_RESOURCE_KIND_IMAGE = 7;
+const MLN_RESOURCE_KIND_PLUGIN = 8;
 
 // mln_resource_kind_flag
 const MLN_RESOURCE_KIND_FLAG_UNKNOWN = 1;
@@ -3156,7 +3159,8 @@ const MLN_RESOURCE_KIND_FLAG_GLYPHS = 16;
 const MLN_RESOURCE_KIND_FLAG_SPRITE_IMAGE = 32;
 const MLN_RESOURCE_KIND_FLAG_SPRITE_JSON = 64;
 const MLN_RESOURCE_KIND_FLAG_IMAGE = 128;
-const MLN_RESOURCE_KIND_FLAG_ALL = 255;
+const MLN_RESOURCE_KIND_FLAG_PLUGIN = 256;
+const MLN_RESOURCE_KIND_FLAG_ALL = 511;
 
 // mln_resource_loading_method
 const MLN_RESOURCE_LOADING_METHOD_ALL = 0;

@@ -19,5 +19,6 @@ public enum ResourceKindFlag : uint
     SpriteImage = 32,
     SpriteJson = 64,
     Image = 128,
-    All = 255,
+    Plugin = 256,
+    All = 511,
 }

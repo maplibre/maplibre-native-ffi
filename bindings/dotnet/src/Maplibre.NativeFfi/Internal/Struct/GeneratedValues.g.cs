@@ -1141,6 +1141,7 @@ internal static unsafe class GeneratedValues
                     static item => CopyGestureEvent(item)
                 )
             ),
+            PointerGestureActive = value.pointer_gesture_active != 0,
         };
 
     internal static GestureTap CopyGestureTap(mln_gesture_tap value) =>

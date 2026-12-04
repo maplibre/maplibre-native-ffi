@@ -1062,6 +1062,7 @@ GestureResult _readGestureResult(raw.mln_gesture_result source) =>
           (index) => _readGestureEvent(source.events[index]),
         ),
       ),
+      pointerGestureActive: source.pointer_gesture_active,
     );
 
 _NativeRegistration<raw.mln_queue_lock> _prepareQueueLock(QueueLock value) {

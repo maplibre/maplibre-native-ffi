@@ -1413,6 +1413,11 @@ napi_value mln_ts_read_gesture_result(
         env, result, "events", mln_ts_read_gesture_result_events(env, source)
       ))
     return NULL;
+  if (!mln_ts_set(
+        env, result, "pointerGestureActive",
+        mln_ts_bool(env, source->pointer_gesture_active)
+      ))
+    return NULL;
   return result;
 }
 

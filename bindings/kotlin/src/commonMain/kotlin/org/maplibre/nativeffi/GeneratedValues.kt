@@ -2776,6 +2776,7 @@ public class ResourceKind(@get:JvmName("getRawValue") public val rawValue: UInt)
       5u -> "SPRITE_IMAGE"
       6u -> "SPRITE_JSON"
       7u -> "IMAGE"
+      8u -> "PLUGIN"
       else -> "ResourceKind($rawValue)"
     }
 
@@ -2808,6 +2809,10 @@ public class ResourceKind(@get:JvmName("getRawValue") public val rawValue: UInt)
     @JvmField public val IMAGE: ResourceKind = ResourceKind(IMAGE_VALUE)
     /** The `rawValue` of [IMAGE]. */
     public const val IMAGE_VALUE: UInt = 7u
+    /** A file that a plugin layer type's resource property names. */
+    @JvmField public val PLUGIN: ResourceKind = ResourceKind(PLUGIN_VALUE)
+    /** The `rawValue` of [PLUGIN]. */
+    public const val PLUGIN_VALUE: UInt = 8u
 
     /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
     @JvmStatic
@@ -2822,6 +2827,7 @@ public class ResourceKind(@get:JvmName("getRawValue") public val rawValue: UInt)
         SPRITE_IMAGE_VALUE -> SPRITE_IMAGE
         SPRITE_JSON_VALUE -> SPRITE_JSON
         IMAGE_VALUE -> IMAGE
+        PLUGIN_VALUE -> PLUGIN
         else -> ResourceKind(rawValue)
       }
   }
@@ -2856,6 +2862,7 @@ public class ResourceKindFlag(@get:JvmName("getRawValue") public val rawValue: U
         32uL to "SPRITE_IMAGE",
         64uL to "SPRITE_JSON",
         128uL to "IMAGE",
+        256uL to "PLUGIN",
       ),
     )
 
@@ -2893,9 +2900,12 @@ public class ResourceKindFlag(@get:JvmName("getRawValue") public val rawValue: U
     @JvmField public val IMAGE: ResourceKindFlag = ResourceKindFlag(IMAGE_VALUE)
     /** The `rawValue` of [IMAGE]. */
     public const val IMAGE_VALUE: UInt = 128u
+    @JvmField public val PLUGIN: ResourceKindFlag = ResourceKindFlag(PLUGIN_VALUE)
+    /** The `rawValue` of [PLUGIN]. */
+    public const val PLUGIN_VALUE: UInt = 256u
     @JvmField public val ALL: ResourceKindFlag = ResourceKindFlag(ALL_VALUE)
     /** The `rawValue` of [ALL]. */
-    public const val ALL_VALUE: UInt = 255u
+    public const val ALL_VALUE: UInt = 511u
 
     /**
      * Returns the constant whose `rawValue` is [rawValue], or a new flag set that holds its bits.
@@ -2913,6 +2923,7 @@ public class ResourceKindFlag(@get:JvmName("getRawValue") public val rawValue: U
         SPRITE_IMAGE_VALUE -> SPRITE_IMAGE
         SPRITE_JSON_VALUE -> SPRITE_JSON
         IMAGE_VALUE -> IMAGE
+        PLUGIN_VALUE -> PLUGIN
         ALL_VALUE -> ALL
         else -> ResourceKindFlag(rawValue)
       }
@@ -6858,9 +6869,12 @@ public data class GestureBehaviorOptions(
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 public data class GestureMetrics(
-  /** How far a touch press may move before a drag starts. Not negative. */
+  /**
+   * How far a touch or pen gesture may move before a drag, tap-drag, or two-finger transform
+   * starts. Not negative.
+   */
   public val touchSlop: Double? = null,
-  /** How far a mouse or pen press may move before a drag starts. Not negative. */
+  /** How far a mouse press may move before a drag starts. Not negative. */
   public val pointerSlop: Double? = null,
   /** Maximum distance between taps of a double tap or travel of a two-finger tap. */
   public val doubleTapSlop: Double? = null,
@@ -9747,6 +9761,13 @@ public data class GestureResult(
   public val boxZoomActive: Boolean,
   public val boxZoom: ScreenBox,
   public val events: List<GestureEvent>,
+  /**
+   * Whether a pointer gesture has crossed its thresholds and is actively driving the camera or a
+   * box zoom. False while pointers remain within slop, wait on `GestureInput.DragDecision`, or have
+   * no enabled gesture, so hosts can wait until the map claims the gesture before consuming pointer
+   * moves or taking focus.
+   */
+  public val pointerGestureActive: Boolean,
 )
 
 /**
@@ -12141,6 +12162,14 @@ public const val FRAME_DEMAND_TOKEN_STILL_IMAGE: ULong = 18446744073709551615uL
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 public const val GESTURE_RESULT_EVENT_CAPACITY: Int = 4
+
+/**
+ * Coordinate extent of one tile along each axis (`[0, MLN_PLUGIN_TILE_EXTENT]`).
+ *
+ * See `MLN_PLUGIN_TILE_EXTENT` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
+ */
+public const val PLUGIN_TILE_EXTENT: Int = 8192
 
 /**
  * The most textures that a render session's texture ring can have.

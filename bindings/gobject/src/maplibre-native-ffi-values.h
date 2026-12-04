@@ -42,6 +42,17 @@ G_BEGIN_DECLS
 #define MAPLIBRE_NATIVE_FFI_GESTURE_RESULT_EVENT_CAPACITY 4
 
 /**
+ * MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_EXTENT:
+ *
+ * Coordinate extent of one tile along each axis (`[0,
+ * MLN_PLUGIN_TILE_EXTENT]`).
+ *
+ * See `MLN_PLUGIN_TILE_EXTENT` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
+ */
+#define MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_EXTENT 8192
+
+/**
  * MAPLIBRE_NATIVE_FFI_TEXTURE_RING_MAX_DEPTH:
  *
  * The most textures that a render session's texture ring can have.
@@ -9443,7 +9454,8 @@ MaplibreNativeFfiGestureMetrics* maplibre_native_ffi_gesture_metrics_new(void);
 /**
  * MaplibreNativeFfiGestureMetrics:touch-slop: (setter set_touch_slop) (getter get_touch_slop)
  *
- * How far a touch press may move before a drag starts. Not negative.
+ * How far a touch or pen gesture may move before a drag, tap-drag, or
+ * two-finger transform starts. Not negative.
  */
 /**
  * maplibre_native_ffi_gesture_metrics_get_touch_slop: (get-property touch-slop)
@@ -9479,7 +9491,7 @@ void maplibre_native_ffi_gesture_metrics_set_touch_slop(
 /**
  * MaplibreNativeFfiGestureMetrics:pointer-slop: (setter set_pointer_slop) (getter get_pointer_slop)
  *
- * How far a mouse or pen press may move before a drag starts. Not negative.
+ * How far a mouse press may move before a drag starts. Not negative.
  */
 /**
  * maplibre_native_ffi_gesture_metrics_get_pointer_slop: (get-property pointer-slop)
@@ -9989,6 +10001,21 @@ MaplibreNativeFfiScreenBox* maplibre_native_ffi_gesture_result_get_box_zoom(
  * Returns: (transfer none) (element-type MaplibreNativeFfiGestureEvent): the items
  */
 GPtrArray* maplibre_native_ffi_gesture_result_get_events(
+  const MaplibreNativeFfiGestureResult* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_result_get_pointer_gesture_active:
+ *
+ * Whether a pointer gesture has crossed its thresholds and is actively driving
+ * the camera or a box zoom. False while pointers remain within slop, wait on
+ * `maplibre_native_ffi_gesture_input_get_drag_decision`, or have no enabled
+ * gesture, so hosts can wait until the map claims the gesture before consuming
+ * pointer moves or taking focus.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_result_get_pointer_gesture_active(
   const MaplibreNativeFfiGestureResult* self
 );
 

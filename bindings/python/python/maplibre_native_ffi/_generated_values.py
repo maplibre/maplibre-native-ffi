@@ -1354,6 +1354,7 @@ class ResourceKind(UnknownIntEnum):
     SPRITE_IMAGE = 5
     SPRITE_JSON = 6
     IMAGE = 7
+    PLUGIN = 8
 
 
 class ResourceKindFlag(IntFlag):
@@ -1371,7 +1372,8 @@ class ResourceKindFlag(IntFlag):
     SPRITE_IMAGE = 32
     SPRITE_JSON = 64
     IMAGE = 128
-    ALL = 255
+    PLUGIN = 256
+    ALL = 511
 
 
 class ResourceLoadingMethod(UnknownIntEnum):
@@ -3448,10 +3450,12 @@ class GestureMetrics:
     """
 
     touch_slop: float | None = None
-    """How far a touch press may move before a drag starts. Not negative."""
+    """How far a touch or pen gesture may move before a drag, tap-drag, or
+    two-finger transform starts. Not negative.
+    """
 
     pointer_slop: float | None = None
-    """How far a mouse or pen press may move before a drag starts. Not negative."""
+    """How far a mouse press may move before a drag starts. Not negative."""
 
     double_tap_slop: float | None = None
     """Maximum distance between taps of a double tap or travel of a two-finger
@@ -3741,6 +3745,14 @@ class GestureResult:
 
     events: tuple[GestureEvent, ...]
 
+    pointer_gesture_active: bool
+    """Whether a pointer gesture has crossed its thresholds and is actively
+    driving the camera or a box zoom. False while pointers remain within
+    slop, wait on `GestureInputDragDecisionVariant`, or have no enabled
+    gesture, so hosts can wait until the map claims the gesture before
+    consuming pointer moves or taking focus.
+    """
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
@@ -3765,6 +3777,7 @@ class GestureResult:
                 )
                 for item in raw["events"]
             ),
+            pointer_gesture_active=raw["pointer_gesture_active"],
         )
 
 
@@ -8384,6 +8397,14 @@ GESTURE_RESULT_EVENT_CAPACITY: Final[int] = 4
 
 See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+"""
+
+PLUGIN_TILE_EXTENT: Final[int] = 8192
+"""Coordinate extent of one tile along each axis (`[0,
+MLN_PLUGIN_TILE_EXTENT]`).
+
+See `MLN_PLUGIN_TILE_EXTENT` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
 """
 
 TEXTURE_RING_MAX_DEPTH: Final[int] = 8

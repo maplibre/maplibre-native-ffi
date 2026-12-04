@@ -1365,6 +1365,8 @@ const (
 	ResourceKindSpriteImage ResourceKind = ResourceKind(C.MLN_RESOURCE_KIND_SPRITE_IMAGE)
 	ResourceKindSpriteJSON  ResourceKind = ResourceKind(C.MLN_RESOURCE_KIND_SPRITE_JSON)
 	ResourceKindImage       ResourceKind = ResourceKind(C.MLN_RESOURCE_KIND_IMAGE)
+	// A file that a plugin layer type's resource property names.
+	ResourceKindPlugin ResourceKind = ResourceKind(C.MLN_RESOURCE_KIND_PLUGIN)
 )
 
 func (value ResourceKind) String() string {
@@ -1385,6 +1387,8 @@ func (value ResourceKind) String() string {
 		return "ResourceKindSpriteJSON"
 	case 7:
 		return "ResourceKindImage"
+	case 8:
+		return "ResourceKindPlugin"
 	}
 	return fmt.Sprintf("ResourceKind(%d)", value)
 }
@@ -1405,13 +1409,14 @@ const (
 	ResourceKindFlagSpriteImage ResourceKindFlag = ResourceKindFlag(C.MLN_RESOURCE_KIND_FLAG_SPRITE_IMAGE)
 	ResourceKindFlagSpriteJSON  ResourceKindFlag = ResourceKindFlag(C.MLN_RESOURCE_KIND_FLAG_SPRITE_JSON)
 	ResourceKindFlagImage       ResourceKindFlag = ResourceKindFlag(C.MLN_RESOURCE_KIND_FLAG_IMAGE)
+	ResourceKindFlagPlugin      ResourceKindFlag = ResourceKindFlag(C.MLN_RESOURCE_KIND_FLAG_PLUGIN)
 	ResourceKindFlagAll         ResourceKindFlag = ResourceKindFlag(C.MLN_RESOURCE_KIND_FLAG_ALL)
 )
 
 func (value ResourceKindFlag) Has(flags ResourceKindFlag) bool { return value&flags == flags }
 
 func (value ResourceKindFlag) String() string {
-	return bindingFlagString(uint64(value), []bindingFlag{{1, "ResourceKindFlagUnknown"}, {2, "ResourceKindFlagStyle"}, {4, "ResourceKindFlagSource"}, {8, "ResourceKindFlagTile"}, {16, "ResourceKindFlagGlyphs"}, {32, "ResourceKindFlagSpriteImage"}, {64, "ResourceKindFlagSpriteJSON"}, {128, "ResourceKindFlagImage"}})
+	return bindingFlagString(uint64(value), []bindingFlag{{1, "ResourceKindFlagUnknown"}, {2, "ResourceKindFlagStyle"}, {4, "ResourceKindFlagSource"}, {8, "ResourceKindFlagTile"}, {16, "ResourceKindFlagGlyphs"}, {32, "ResourceKindFlagSpriteImage"}, {64, "ResourceKindFlagSpriteJSON"}, {128, "ResourceKindFlagImage"}, {256, "ResourceKindFlagPlugin"}})
 }
 
 // ResourceLoadingMethod corresponds to mln_resource_loading_method. Where a
@@ -4311,9 +4316,10 @@ func nativeGestureInput(input GestureInput, arena *bindingArena) C.mln_gesture_i
 // See mln_gesture_metrics in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GestureMetrics struct {
-	// How far a touch press may move before a drag starts. Not negative.
+	// How far a touch or pen gesture may move before a drag, tap-drag, or
+	// two-finger transform starts. Not negative.
 	TouchSlop *float64
-	// How far a mouse or pen press may move before a drag starts. Not negative.
+	// How far a mouse press may move before a drag starts. Not negative.
 	PointerSlop *float64
 	// Maximum distance between taps of a double tap or travel of a two-finger tap.
 	DoubleTapSlop *float64
@@ -4555,6 +4561,12 @@ type GestureResult struct {
 	BoxZoomActive bool
 	BoxZoom       ScreenBox
 	Events        []GestureEvent
+	// Whether a pointer gesture has crossed its thresholds and is actively driving
+	// the camera or a box zoom. False while pointers remain within slop, wait on
+	// GestureInputDragDecisionVariant, or have no enabled gesture, so hosts can
+	// wait until the map claims the gesture before consuming pointer moves or
+	// taking focus.
+	PointerGestureActive bool
 }
 
 func copyGestureResult(raw C.mln_gesture_result) GestureResult {
@@ -4572,6 +4584,7 @@ func copyGestureResult(raw C.mln_gesture_result) GestureResult {
 		}
 		return result
 	}()
+	result.PointerGestureActive = bool(raw.pointer_gesture_active)
 	return result
 }
 
@@ -9149,6 +9162,12 @@ const (
 	// See MLN_GESTURE_RESULT_EVENT_CAPACITY in the C API reference:
 	// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 	GestureResultEventCapacity int32 = 4
+	// PluginTileExtent corresponds to MLN_PLUGIN_TILE_EXTENT. Coordinate extent of
+	// one tile along each axis ([0, MLN_PLUGIN_TILE_EXTENT]).
+	//
+	// See MLN_PLUGIN_TILE_EXTENT in the C API reference:
+	// https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html
+	PluginTileExtent int32 = 8192
 	// TextureRingMaxDepth corresponds to MLN_TEXTURE_RING_MAX_DEPTH. The most
 	// textures that a render session's texture ring can have.
 	//

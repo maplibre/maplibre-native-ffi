@@ -519,6 +519,8 @@ public struct ResourceKind: RawRepresentable, CustomStringConvertible,
   public static let spriteImage: ResourceKind = .init(rawValue: 5)
   public static let spriteJson: ResourceKind = .init(rawValue: 6)
   public static let image: ResourceKind = .init(rawValue: 7)
+  /// A file that a plugin layer type's resource property names.
+  public static let plugin: ResourceKind = .init(rawValue: 8)
   public var description: String {
     switch rawValue {
     case 0: return "unknown"
@@ -529,6 +531,7 @@ public struct ResourceKind: RawRepresentable, CustomStringConvertible,
     case 5: return "spriteImage"
     case 6: return "spriteJson"
     case 7: return "image"
+    case 8: return "plugin"
     default: return "ResourceKind(\(rawValue))"
     }
   }
@@ -554,7 +557,8 @@ public struct ResourceKindFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
   public static let spriteImage: ResourceKindFlag = .init(rawValue: 32)
   public static let spriteJson: ResourceKindFlag = .init(rawValue: 64)
   public static let image: ResourceKindFlag = .init(rawValue: 128)
-  public static let all: ResourceKindFlag = .init(rawValue: 255)
+  public static let plugin: ResourceKindFlag = .init(rawValue: 256)
+  public static let all: ResourceKindFlag = .init(rawValue: 511)
 }
 
 /// Where a request may load its resource from.

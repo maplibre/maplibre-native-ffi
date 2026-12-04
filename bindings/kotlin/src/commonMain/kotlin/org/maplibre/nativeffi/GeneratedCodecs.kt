@@ -1645,6 +1645,7 @@ internal fun readGestureResult(source: Long): GestureResult =
       ) { item ->
         readGestureEvent(item)
       },
+    pointerGestureActive = readBool(source + w(264, 264, 220)),
   )
 
 @JvmSynthetic
