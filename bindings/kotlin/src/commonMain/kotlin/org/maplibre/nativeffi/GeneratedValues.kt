@@ -9987,6 +9987,29 @@ public data class PluginSourceTypeOptions(
 }
 
 /**
+ * A 2D point in a coordinate reference system's planar coordinates.
+ *
+ * See `mln_crs_point` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ */
+public data class CrsPoint(
+  public val x: Double,
+  public val y: Double,
+)
+
+/**
+ * An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y < max.y`, with `y` growing
+ * north/up).
+ *
+ * See `mln_crs_bounds` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ */
+public data class CrsBounds(
+  public val min: CrsPoint,
+  public val max: CrsPoint,
+)
+
+/**
  * Details of a tile fetch requested from a plugin source.
  *
  * See `mln_plugin_tile_fetch_info` in the
@@ -10001,6 +10024,10 @@ public data class PluginTileFetchInfo(
   public val tileId: CanonicalTileId,
   /** How urgently the map needs the tile. */
   public val necessity: PluginTileNecessity,
+  /** Active map projection name (`"mercator"` or a registered CRS name). */
+  public val projectionName: String,
+  /** Tile bounding box in the active projection's CRS coordinates. */
+  public val tileBounds: CrsBounds,
 )
 
 /**

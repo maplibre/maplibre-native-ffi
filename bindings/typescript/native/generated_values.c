@@ -844,6 +844,38 @@ napi_value mln_ts_read_canonical_tile_id(
   return result;
 }
 
+napi_value mln_ts_read_crs_bounds(
+  napi_env env, const mln_crs_bounds* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "min",
+        mln_ts_read_crs_point(env, &(source->min), sizeof(source->min))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "max",
+        mln_ts_read_crs_point(env, &(source->max), sizeof(source->max))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_crs_point(
+  napi_env env, const mln_crs_point* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "x", mln_ts_number(env, (double)(source->x))))
+    return NULL;
+  if (!mln_ts_set(env, result, "y", mln_ts_number(env, (double)(source->y))))
+    return NULL;
+  return result;
+}
+
 napi_value mln_ts_read_d3d12_texture_frame(
   napi_env env, const mln_d3d12_texture_frame* source, size_t size
 ) {
@@ -2366,6 +2398,20 @@ napi_value mln_ts_read_plugin_tile_fetch_info(
   if (!mln_ts_set(
         env, result, "necessity",
         mln_ts_number(env, (double)(source->necessity))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "projectionName",
+        mln_ts_text(
+          env, (source->projection_name).data, (source->projection_name).size
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "tileBounds",
+        mln_ts_read_crs_bounds(
+          env, &(source->tile_bounds), sizeof(source->tile_bounds)
+        )
       ))
     return NULL;
   return result;

@@ -1375,13 +1375,13 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para><c>view</c> is the view to convert for, such as a frame result's,
-    /// or null for the map's current view. Over terrain, coordinates convert on
-    /// the ground that the map drew. The projection doesn't follow the map, so
-    /// create a new one after the map's view or terrain changes.</para>
-    /// <para>When the map's style projection is a registered one, such as
-    /// <c>identity</c>, coordinates convert in it for any <c>view</c>, even one
-    /// from before the style projection changed: a view doesn't record a
-    /// registered projection.</para>
+    /// or null for the map's current view. A view doesn't record a registered
+    /// projection, so a non-null <c>view</c> converts on
+    /// <c>view-&gt;projection</c> (Mercator or a globe); pass null to convert
+    /// in the map's current registered projection. Over terrain, coordinates
+    /// convert on the ground that the map drew. The projection doesn't follow
+    /// the map, so create a new one after the map's view or terrain
+    /// changes.</para>
     /// <para>See <c>mln_map_projection_create</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>

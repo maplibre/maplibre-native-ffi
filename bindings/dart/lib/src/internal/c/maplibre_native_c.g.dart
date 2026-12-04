@@ -329,6 +329,18 @@ final class mln_completion_result extends Struct {
   external int value_count;
 }
 
+final class mln_crs_bounds extends Struct {
+  external mln_crs_point min;
+  external mln_crs_point max;
+}
+
+final class mln_crs_point extends Struct {
+  @Double()
+  external double x;
+  @Double()
+  external double y;
+}
+
 final class mln_d3d12_borrowed_texture extends Struct {
   external Pointer<Void> resource;
 }
@@ -1550,6 +1562,8 @@ final class mln_plugin_tile_fetch_info extends Struct {
   external mln_canonical_tile_id tile_id;
   @Uint32()
   external int necessity;
+  external mln_buffer_view projection_name;
+  external mln_crs_bounds tile_bounds;
 }
 
 final class mln_plugin_tile_json extends Struct {

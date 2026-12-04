@@ -2217,6 +2217,43 @@ class CanonicalTileId:
 
 
 @dataclass(frozen=True, slots=True)
+class CrsBounds:
+    """An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
+    max.y`, with `y` growing north/up).
+
+    See `mln_crs_bounds` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+    """
+
+    min: CrsPoint
+
+    max: CrsPoint
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            min=CrsPoint._from_native(raw["min"]), max=CrsPoint._from_native(raw["max"])
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class CrsPoint:
+    """A 2D point in a coordinate reference system's planar coordinates.
+
+    See `mln_crs_point` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+    """
+
+    x: float
+
+    y: float
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(x=raw["x"], y=raw["y"])
+
+
+@dataclass(frozen=True, slots=True)
 class D3d12BorrowedTexture:
     """A D3D12 texture of a borrowed ring.
 
@@ -5584,6 +5621,12 @@ class PluginTileFetchInfo:
     necessity: PluginTileNecessity
     """How urgently the map needs the tile."""
 
+    projection_name: str
+    """Active map projection name (`"mercator"` or a registered CRS name)."""
+
+    tile_bounds: CrsBounds
+    """Tile bounding box in the active projection's CRS coordinates."""
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
@@ -5591,6 +5634,8 @@ class PluginTileFetchInfo:
             options_json=raw["options_json"],
             tile_id=CanonicalTileId._from_native(raw["tile_id"]),
             necessity=PluginTileNecessity(raw["necessity"]),
+            projection_name=raw["projection_name"],
+            tile_bounds=CrsBounds._from_native(raw["tile_bounds"]),
         )
 
 

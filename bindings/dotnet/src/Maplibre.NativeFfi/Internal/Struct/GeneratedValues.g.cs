@@ -303,6 +303,11 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static CrsBounds CopyCrsBounds(mln_crs_bounds value) =>
+        new(CopyCrsPoint(value.min), CopyCrsPoint(value.max));
+
+    internal static CrsPoint CopyCrsPoint(mln_crs_point value) => new(value.x, value.y);
+
     internal static mln_d3d12_borrowed_texture NativeD3d12BorrowedTexture(
         D3d12BorrowedTexture value
     )
@@ -2269,7 +2274,9 @@ internal static unsafe class GeneratedValues
             RuntimeStructs.CopyUtf8((sbyte*)value.source_id.data, value.source_id.size),
             RuntimeStructs.CopyUtf8((sbyte*)value.options_json.data, value.options_json.size),
             CopyCanonicalTileId(value.tile_id),
-            (global::Maplibre.NativeFfi.PluginTileNecessity)value.necessity
+            (global::Maplibre.NativeFfi.PluginTileNecessity)value.necessity,
+            RuntimeStructs.CopyUtf8((sbyte*)value.projection_name.data, value.projection_name.size),
+            CopyCrsBounds(value.tile_bounds)
         );
 
     internal static mln_plugin_tile_json NativePluginTileJson(

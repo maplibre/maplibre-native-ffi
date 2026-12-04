@@ -607,6 +607,29 @@ export type ConstrainMode =
   | (number & {});
 
 /**
+ * An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
+ * max.y`, with `y` growing north/up).
+ *
+ * See `mln_crs_bounds` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ */
+export interface CrsBounds {
+  readonly min: CrsPoint;
+  readonly max: CrsPoint;
+}
+
+/**
+ * A 2D point in a coordinate reference system's planar coordinates.
+ *
+ * See `mln_crs_point` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ */
+export interface CrsPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
  * A D3D12 texture of a borrowed ring.
  *
  * See `mln_d3d12_borrowed_texture` in the
@@ -3631,6 +3654,14 @@ export interface PluginTileFetchInfo {
    * How urgently the map needs the tile.
    */
   readonly necessity: PluginTileNecessity;
+  /**
+   * Active map projection name (`"mercator"` or a registered CRS name).
+   */
+  readonly projectionName: string;
+  /**
+   * Tile bounding box in the active projection's CRS coordinates.
+   */
+  readonly tileBounds: CrsBounds;
 }
 
 /**

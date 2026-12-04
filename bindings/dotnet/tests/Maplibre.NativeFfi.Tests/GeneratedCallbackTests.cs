@@ -35,6 +35,7 @@ public sealed unsafe class GeneratedCallbackTests
         };
         fixed (byte* id = "custom"u8)
         fixed (byte* json = "{}"u8)
+        fixed (byte* projection = "mercator"u8)
         {
             var sourceId = new mln_buffer_view { data = id, size = 6 };
             var optionsJson = new mln_buffer_view { data = json, size = 2 };
@@ -45,6 +46,12 @@ public sealed unsafe class GeneratedCallbackTests
                 options_json = optionsJson,
                 tile_id = tile,
                 necessity = mln_plugin_tile_necessity.MLN_PLUGIN_TILE_NECESSITY_OPTIONAL,
+                projection_name = new mln_buffer_view { data = projection, size = 8 },
+                tile_bounds = new mln_crs_bounds
+                {
+                    min = new mln_crs_point { x = -1, y = -2 },
+                    max = new mln_crs_point { x = 3, y = 4 },
+                },
             };
             var cancel = new mln_plugin_tile_cancel_info
             {
@@ -61,7 +68,9 @@ public sealed unsafe class GeneratedCallbackTests
                 "custom",
                 "{}",
                 new CanonicalTileId(1, 2, 3),
-                PluginTileNecessity.Optional
+                PluginTileNecessity.Optional,
+                "mercator",
+                new CrsBounds(new CrsPoint(-1, -2), new CrsPoint(3, 4))
             ),
             fetched
         );

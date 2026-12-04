@@ -1035,12 +1035,10 @@ private constructor(
    * Creates a projection that converts coordinates as a map does, for one view of it.
    *
    * `view` is the view to convert for, such as a frame result's, or null for the map's current
-   * view. Over terrain, coordinates convert on the ground that the map drew. The projection doesn't
-   * follow the map, so create a new one after the map's view or terrain changes.
-   *
-   * When the map's style projection is a registered one, such as `identity`, coordinates convert in
-   * it for any `view`, even one from before the style projection changed: a view doesn't record a
-   * registered projection.
+   * view. A view doesn't record a registered projection, so a non-null `view` converts on
+   * `view->projection` (Mercator or a globe); pass null to convert in the map's current registered
+   * projection. Over terrain, coordinates convert on the ground that the map drew. The projection
+   * doesn't follow the map, so create a new one after the map's view or terrain changes.
    *
    * See `mln_map_projection_create` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).

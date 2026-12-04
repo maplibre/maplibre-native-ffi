@@ -2701,6 +2701,8 @@ internal fun readPluginTileFetchInfo(source: Long): PluginTileFetchInfo =
     optionsJson = readViewString(source + w(12, 24)),
     tileId = readCanonicalTileId(source + w(20, 40)),
     necessity = PluginTileNecessity.of(readU32(source + w(32, 52))),
+    projectionName = readViewString(source + w(36, 56)),
+    tileBounds = readCrsBounds(source + w(48, 72, 44)),
   )
 
 @JvmSynthetic
@@ -3246,6 +3248,10 @@ internal fun readCanonicalTileId(source: Long): CanonicalTileId =
   CanonicalTileId(z = readU32(source), x = readU32(source + 4), y = readU32(source + 8))
 
 @JvmSynthetic
+internal fun readCrsBounds(source: Long): CrsBounds =
+  CrsBounds(min = readCrsPoint(source), max = readCrsPoint(source + 16))
+
+@JvmSynthetic
 internal fun readRuntimeEvent(source: Long): RuntimeEvent =
   RuntimeEvent(
     type = RuntimeEventType.of(readU32(source)),
@@ -3474,6 +3480,10 @@ internal fun readCameraTransitionEnd(source: Long): CameraTransitionEnd =
     outcome = CameraTransitionOutcome.of(readU32(source + 4)),
     generation = readU64(source + 8),
   )
+
+@JvmSynthetic
+internal fun readCrsPoint(source: Long): CrsPoint =
+  CrsPoint(x = readF64(source), y = readF64(source + 8))
 
 @JvmSynthetic
 internal fun readRuntimeEventCameraChange(source: Long): RuntimeEventCameraChange =

@@ -6,8 +6,8 @@ using static Maplibre.NativeFfi.Internal.Struct.GeneratedValues;
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// An immutable registry of layer types, source types, and expression
-/// functions.
+/// An immutable registry of layer types, source types, expression functions,
+/// and projections.
 /// </summary>
 /// <remarks>
 /// See <c>mln_registry</c> in the <see

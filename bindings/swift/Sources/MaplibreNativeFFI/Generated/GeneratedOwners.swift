@@ -280,8 +280,8 @@ struct NativeRegistryHandle: NativeHandle {
   }
 }
 
-/// An immutable registry of layer types, source types, and expression
-/// functions.
+/// An immutable registry of layer types, source types, expression functions,
+/// and projections.
 ///
 /// See `mln_registry` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).

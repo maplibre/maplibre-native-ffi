@@ -185,7 +185,8 @@ typedef uint64_t mln_registry_builder MLN_BINDING(
   "dispose=mln_registry_builder_release"
 );
 /**
- * An immutable registry of layer types, source types, and expression functions.
+ * An immutable registry of layer types, source types, expression functions,
+ * and projections.
  */
 typedef uint64_t mln_registry MLN_BINDING(
   "kind=handle;release=mln_registry_release;"

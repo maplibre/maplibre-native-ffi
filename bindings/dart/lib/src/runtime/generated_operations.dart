@@ -2964,6 +2964,12 @@ Pointer<raw.mln_plugin_source_type_options> _writePluginSourceTypeOptions(
   return result;
 }
 
+CrsPoint _readCrsPoint(raw.mln_crs_point source) =>
+    CrsPoint(x: source.x, y: source.y);
+
+CrsBounds _readCrsBounds(raw.mln_crs_bounds source) =>
+    CrsBounds(min: _readCrsPoint(source.min), max: _readCrsPoint(source.max));
+
 PluginTileFetchInfo _readPluginTileFetchInfo(
   raw.mln_plugin_tile_fetch_info source,
 ) => PluginTileFetchInfo(
@@ -2971,6 +2977,8 @@ PluginTileFetchInfo _readPluginTileFetchInfo(
   optionsJson: _decodeJsonView(source.options_json),
   tileId: _readCanonicalTileId(source.tile_id),
   necessity: PluginTileNecessity.fromRawValue(source.necessity),
+  projectionName: utf8.decode(_copyBufferView(source.projection_name)),
+  tileBounds: _readCrsBounds(source.tile_bounds),
 );
 
 final raw.mln_plugin_source_fetch_tile_callback
@@ -6877,13 +6885,12 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// of it.
   ///
   /// `view` is the view to convert for, such as a frame result's, or null for
-  /// the map's current view. Over terrain, coordinates convert on the ground
-  /// that the map drew. The projection doesn't follow the map, so create a new
-  /// one after the map's view or terrain changes.
-  ///
-  /// When the map's style projection is a registered one, such as `identity`,
-  /// coordinates convert in it for any `view`, even one from before the style
-  /// projection changed: a view doesn't record a registered projection.
+  /// the map's current view. A view doesn't record a registered projection, so
+  /// a non-null `view` converts on `view->projection` (Mercator or a globe);
+  /// pass null to convert in the map's current registered projection. Over
+  /// terrain, coordinates convert on the ground that the map drew. The
+  /// projection doesn't follow the map, so create a new one after the map's
+  /// view or terrain changes.
   ///
   /// See `mln_map_projection_create` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -7908,8 +7915,8 @@ extension type const _NativeRegistry(int raw) implements NativeHandle {}
 
 /// Owner of one native handle.
 ///
-/// An immutable registry of layer types, source types, and expression
-/// functions.
+/// An immutable registry of layer types, source types, expression functions,
+/// and projections.
 ///
 /// See `mln_registry` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -9799,6 +9806,9 @@ final class TileRequestHandle implements Finalizable {
   ///
   /// - `Status.invalidArgument` when `response` is null or malformed, when its
   ///   payload kind does not match the source's `kind` (for example,
+  ///   GeoJSON/MVT/MLT for a raster source or encoded image bytes for a
+  ///   geometry source), when GeoJSON fails to parse, or when encoded image
+  ///   bytes are empty.
   void deliver(PluginTileResponse response) => _state.answer(
     (handle) => withNativeArena(
       (arena) => raw.mln_tile_request_deliver(

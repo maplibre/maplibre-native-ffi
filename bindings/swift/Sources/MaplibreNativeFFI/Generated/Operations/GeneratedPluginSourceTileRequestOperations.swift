@@ -13,6 +13,9 @@ public extension TileRequestHandle {
   ///
   /// - `Status.invalidArgument` when `response` is null or malformed, when its
   ///   payload kind does not match the source's `kind` (for example,
+  ///   GeoJSON/MVT/MLT for a raster source or encoded image bytes for a
+  ///   geometry source), when GeoJSON fails to parse, or when encoded image
+  ///   bytes are empty.
   func deliver(response: PluginTileResponse) throws {
     let arena = NativeInputArena()
     defer { withExtendedLifetime(arena) {} }

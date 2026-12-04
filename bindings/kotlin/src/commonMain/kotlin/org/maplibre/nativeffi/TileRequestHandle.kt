@@ -45,7 +45,9 @@ private constructor(
    * Errors:
    *
    * - `Status.INVALID_ARGUMENT` when `response` is null or malformed, when its payload kind does
-   *   not match the source's `kind` (for example,
+   *   not match the source's `kind` (for example, GeoJSON/MVT/MLT for a raster source or encoded
+   *   image bytes for a geometry source), when GeoJSON fails to parse, or when encoded image bytes
+   *   are empty.
    */
   public fun deliver(response: PluginTileResponse): Unit =
     nativeAnswer(this, binding) {

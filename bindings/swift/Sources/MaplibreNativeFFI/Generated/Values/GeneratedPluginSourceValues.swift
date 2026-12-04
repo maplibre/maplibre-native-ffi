@@ -388,16 +388,24 @@ public struct PluginTileFetchInfo: Equatable, Hashable, Sendable {
   public var tileId: CanonicalTileId
   /// How urgently the map needs the tile.
   public var necessity: PluginTileNecessity
+  /// Active map projection name (`"mercator"` or a registered CRS name).
+  public var projectionName: String
+  /// Tile bounding box in the active projection's CRS coordinates.
+  public var tileBounds: CrsBounds
   public init(
     sourceId: String = "",
     optionsJson: String = "",
     tileId: CanonicalTileId = .init(),
-    necessity: PluginTileNecessity = .init(rawValue: 0)
+    necessity: PluginTileNecessity = .init(rawValue: 0),
+    projectionName: String = "",
+    tileBounds: CrsBounds = .init()
   ) {
     self.sourceId = sourceId
     self.optionsJson = optionsJson
     self.tileId = tileId
     self.necessity = necessity
+    self.projectionName = projectionName
+    self.tileBounds = tileBounds
   }
 
   init(
@@ -414,6 +422,11 @@ public struct PluginTileFetchInfo: Equatable, Hashable, Sendable {
     )
     tileId = CanonicalTileId(raw: raw.tile_id)
     necessity = PluginTileNecessity(rawValue: raw.necessity.rawValue)
+    projectionName = try NativeString.copyUTF8(
+      data: raw.projection_name.data,
+      size: raw.projection_name.size
+    )
+    tileBounds = CrsBounds(raw: raw.tile_bounds)
   }
 }
 

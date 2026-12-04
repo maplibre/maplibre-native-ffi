@@ -20,18 +20,31 @@
 extern "C" {
 #endif
 
+/** A 2D point in a coordinate reference system's planar coordinates. */
+typedef struct mln_crs_point {
+  double x;
+  double y;
+} mln_crs_point;
+
+/**
+ * An axis-aligned rectangle in CRS coordinates (`min.x < max.x`,
+ * `min.y < max.y`, with `y` growing north/up).
+ */
+typedef struct mln_crs_bounds {
+  mln_crs_point min;
+  mln_crs_point max;
+} mln_crs_bounds;
+
 /**
  * Creates a projection that converts coordinates as a map does, for one view
  * of it.
  *
  * `view` is the view to convert for, such as a frame result's, or null for the
- * map's current view. Over terrain, coordinates convert on the ground that the
- * map drew. The projection doesn't follow the map, so create a new one after
- * the map's view or terrain changes.
- *
- * When the map's style projection is a registered one, such as `identity`,
- * coordinates convert in it for any `view`, even one from before the style
- * projection changed: a view doesn't record a registered projection.
+ * map's current view. A view doesn't record a registered projection, so a
+ * non-null `view` converts on `view->projection` (Mercator or a globe); pass
+ * null to convert in the map's current registered projection. Over terrain,
+ * coordinates convert on the ground that the map drew. The projection doesn't
+ * follow the map, so create a new one after the map's view or terrain changes.
  *
  * Returns:
  * - MLN_STATUS_INVALID_STATE until mln_runtime_create_map() completes with

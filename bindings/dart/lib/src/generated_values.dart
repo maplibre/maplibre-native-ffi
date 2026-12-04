@@ -8592,6 +8592,37 @@ final class PluginSourceTypeOptionsKindOptionsRaster
   const PluginSourceTypeOptionsKindOptionsRaster() : super._();
 }
 
+/// A 2D point in a coordinate reference system's planar coordinates.
+///
+/// See `mln_crs_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+final class CrsPoint extends _Value {
+  const CrsPoint({this.x = 0, this.y = 0});
+  final double x;
+  final double y;
+
+  @override
+  List<Object?> get _members => [x, y];
+  @override
+  String toString() => _describe('CrsPoint', const ['x', 'y']);
+}
+
+/// An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
+/// max.y`, with `y` growing north/up).
+///
+/// See `mln_crs_bounds` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+final class CrsBounds extends _Value {
+  const CrsBounds({this.min = const CrsPoint(), this.max = const CrsPoint()});
+  final CrsPoint min;
+  final CrsPoint max;
+
+  @override
+  List<Object?> get _members => [min, max];
+  @override
+  String toString() => _describe('CrsBounds', const ['min', 'max']);
+}
+
 /// Details of a tile fetch requested from a plugin source.
 ///
 /// See `mln_plugin_tile_fetch_info` in the
@@ -8602,6 +8633,8 @@ final class PluginTileFetchInfo extends _Value {
     this.optionsJson,
     this.tileId = const CanonicalTileId(),
     this.necessity = const PluginTileNecessity.fromRawValue(0),
+    this.projectionName = '',
+    this.tileBounds = const CrsBounds(),
   });
 
   /// The source's ID in the map's style.
@@ -8616,14 +8649,29 @@ final class PluginTileFetchInfo extends _Value {
   /// How urgently the map needs the tile.
   final PluginTileNecessity necessity;
 
+  /// Active map projection name (`"mercator"` or a registered CRS name).
+  final String projectionName;
+
+  /// Tile bounding box in the active projection's CRS coordinates.
+  final CrsBounds tileBounds;
+
   @override
-  List<Object?> get _members => [sourceId, optionsJson, tileId, necessity];
+  List<Object?> get _members => [
+    sourceId,
+    optionsJson,
+    tileId,
+    necessity,
+    projectionName,
+    tileBounds,
+  ];
   @override
   String toString() => _describe('PluginTileFetchInfo', const [
     'sourceId',
     'optionsJson',
     'tileId',
     'necessity',
+    'projectionName',
+    'tileBounds',
   ]);
 }
 

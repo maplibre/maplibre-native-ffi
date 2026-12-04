@@ -3027,6 +3027,74 @@ maplibre_native_ffi_canonical_tile_id_from_native(
   return self;
 }
 
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiCrsPoint, maplibre_native_ffi_crs_point,
+  maplibre_native_ffi_crs_point_copy, maplibre_native_ffi_crs_point_free
+)
+
+MaplibreNativeFfiCrsPoint* maplibre_native_ffi_crs_point_copy(
+  const MaplibreNativeFfiCrsPoint* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_crs_point_free(MaplibreNativeFfiCrsPoint* self) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(sizeof(MaplibreNativeFfiCrsPoint) == sizeof(mln_crs_point));
+SAME_MEMBER(MaplibreNativeFfiCrsPoint, mln_crs_point, x);
+SAME_MEMBER(MaplibreNativeFfiCrsPoint, mln_crs_point, y);
+
+void maplibre_native_ffi_crs_point_read(
+  MaplibreNativeFfiCrsPoint* out, const mln_crs_point* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiCrsPoint* maplibre_native_ffi_crs_point_from_native(
+  const mln_crs_point* in
+) {
+  MaplibreNativeFfiCrsPoint* self = g_new0(MaplibreNativeFfiCrsPoint, 1);
+  maplibre_native_ffi_crs_point_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiCrsBounds, maplibre_native_ffi_crs_bounds,
+  maplibre_native_ffi_crs_bounds_copy, maplibre_native_ffi_crs_bounds_free
+)
+
+MaplibreNativeFfiCrsBounds* maplibre_native_ffi_crs_bounds_copy(
+  const MaplibreNativeFfiCrsBounds* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_crs_bounds_free(MaplibreNativeFfiCrsBounds* self) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(sizeof(MaplibreNativeFfiCrsBounds) == sizeof(mln_crs_bounds));
+SAME_MEMBER(MaplibreNativeFfiCrsBounds, mln_crs_bounds, min);
+SAME_MEMBER(MaplibreNativeFfiCrsBounds, mln_crs_bounds, max);
+
+void maplibre_native_ffi_crs_bounds_read(
+  MaplibreNativeFfiCrsBounds* out, const mln_crs_bounds* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiCrsBounds* maplibre_native_ffi_crs_bounds_from_native(
+  const mln_crs_bounds* in
+) {
+  MaplibreNativeFfiCrsBounds* self = g_new0(MaplibreNativeFfiCrsBounds, 1);
+  maplibre_native_ffi_crs_bounds_read(self, in);
+  return self;
+}
+
 struct _MaplibreNativeFfiD3d12BorrowedTexture {
   GObject parent_instance;
   gpointer resource;
@@ -20060,6 +20128,8 @@ struct _MaplibreNativeFfiPluginTileFetchInfo {
   char* options_json;
   MaplibreNativeFfiCanonicalTileId tile_id;
   MaplibreNativeFfiPluginTileNecessity necessity;
+  char* projection_name;
+  MaplibreNativeFfiCrsBounds tile_bounds;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -20075,6 +20145,7 @@ maplibre_native_ffi_plugin_tile_fetch_info_new(void) {
     g_new0(MaplibreNativeFfiPluginTileFetchInfo, 1);
   self->source_id = g_strdup("");
   self->options_json = g_strdup("");
+  self->projection_name = g_strdup("");
   return self;
 }
 
@@ -20086,6 +20157,7 @@ maplibre_native_ffi_plugin_tile_fetch_info_copy(
   MaplibreNativeFfiPluginTileFetchInfo* copy = g_memdup2(self, sizeof *self);
   copy->source_id = g_strdup(self->source_id);
   copy->options_json = g_strdup(self->options_json);
+  copy->projection_name = g_strdup(self->projection_name);
   return copy;
 }
 
@@ -20095,6 +20167,7 @@ void maplibre_native_ffi_plugin_tile_fetch_info_free(
   if (self == NULL) return;
   g_free(self->source_id);
   g_free(self->options_json);
+  g_free(self->projection_name);
   g_free(self);
 }
 
@@ -20128,6 +20201,21 @@ maplibre_native_ffi_plugin_tile_fetch_info_get_necessity(
   return self->necessity;
 }
 
+const char* maplibre_native_ffi_plugin_tile_fetch_info_get_projection_name(
+  const MaplibreNativeFfiPluginTileFetchInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->projection_name;
+}
+
+MaplibreNativeFfiCrsBounds*
+maplibre_native_ffi_plugin_tile_fetch_info_get_tile_bounds(
+  const MaplibreNativeFfiPluginTileFetchInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiCrsBounds*)&self->tile_bounds;
+}
+
 MaplibreNativeFfiPluginTileFetchInfo*
 maplibre_native_ffi_plugin_tile_fetch_info_from_native(
   const mln_plugin_tile_fetch_info* in
@@ -20140,6 +20228,9 @@ maplibre_native_ffi_plugin_tile_fetch_info_from_native(
   self->options_json = maplibre_native_ffi_text_new(in->options_json);
   maplibre_native_ffi_canonical_tile_id_read(&self->tile_id, &in->tile_id);
   self->necessity = (MaplibreNativeFfiPluginTileNecessity)(in->necessity);
+  g_free(self->projection_name);
+  self->projection_name = maplibre_native_ffi_text_new(in->projection_name);
+  maplibre_native_ffi_crs_bounds_read(&self->tile_bounds, &in->tile_bounds);
   return self;
 }
 

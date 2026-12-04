@@ -67,7 +67,9 @@ public sealed unsafe partial class TileRequestHandle : IDisposable, INativeOwner
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidArgument</c> when <c>response</c> is
     /// null or malformed, when its payload kind does not match the source's
-    /// <c>kind</c> (for example,</description></item>
+    /// <c>kind</c> (for example, GeoJSON/MVT/MLT for a raster source or encoded
+    /// image bytes for a geometry source), when GeoJSON fails to parse, or when
+    /// encoded image bytes are empty.</description></item>
     /// </list>
     /// </remarks>
     public void Deliver(PluginTileResponse response)

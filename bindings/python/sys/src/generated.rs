@@ -879,6 +879,18 @@ pub struct mln_completion_result {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_crs_bounds {
+    pub min: mln_crs_point,
+    pub max: mln_crs_point,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_crs_point {
+    pub x: f64,
+    pub y: f64,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_d3d12_borrowed_texture {
     pub resource: *mut std::ffi::c_void,
 }
@@ -1851,6 +1863,8 @@ pub struct mln_plugin_tile_fetch_info {
     pub options_json: mln_buffer_view,
     pub tile_id: mln_canonical_tile_id,
     pub necessity: mln_plugin_tile_necessity,
+    pub projection_name: mln_buffer_view,
+    pub tile_bounds: mln_crs_bounds,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]

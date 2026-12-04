@@ -203,6 +203,18 @@ internal unsafe struct mln_completion_result
     public nuint value_count;
 }
 
+internal unsafe struct mln_crs_bounds
+{
+    public mln_crs_point min;
+    public mln_crs_point max;
+}
+
+internal unsafe struct mln_crs_point
+{
+    public double x;
+    public double y;
+}
+
 internal unsafe struct mln_d3d12_borrowed_texture
 {
     public void* resource;
@@ -1248,6 +1260,8 @@ internal unsafe struct mln_plugin_tile_fetch_info
     public mln_buffer_view options_json;
     public mln_canonical_tile_id tile_id;
     public mln_plugin_tile_necessity necessity;
+    public mln_buffer_view projection_name;
+    public mln_crs_bounds tile_bounds;
 }
 
 internal unsafe struct mln_plugin_tile_json

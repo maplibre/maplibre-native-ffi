@@ -1215,13 +1215,11 @@ pub const Map = struct {
     /// of it.
     ///
     /// `view` is the view to convert for, such as a frame result's, or null for the
-    /// map's current view. Over terrain, coordinates convert on the ground that the
-    /// map drew. The projection doesn't follow the map, so create a new one after
-    /// the map's view or terrain changes.
-    ///
-    /// When the map's style projection is a registered one, such as `identity`,
-    /// coordinates convert in it for any `view`, even one from before the style
-    /// projection changed: a view doesn't record a registered projection.
+    /// map's current view. A view doesn't record a registered projection, so a
+    /// non-null `view` converts on `view->projection` (Mercator or a globe); pass
+    /// null to convert in the map's current registered projection. Over terrain,
+    /// coordinates convert on the ground that the map drew. The projection doesn't
+    /// follow the map, so create a new one after the map's view or terrain changes.
     ///
     /// See `mln_map_projection_create` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -1855,8 +1853,8 @@ pub const MapProjection = struct {
     }
 };
 
-/// An immutable registry of layer types, source types, and expression
-/// functions.
+/// An immutable registry of layer types, source types, expression functions,
+/// and projections.
 ///
 /// See `mln_registry` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -3109,6 +3107,9 @@ pub const TileRequest = struct {
     ///
     /// - `error.InvalidArgument` when `response` is null or malformed, when its
     ///   payload kind does not match the source's `kind` (for example,
+    ///   GeoJSON/MVT/MLT for a raster source or encoded image bytes for a geometry
+    ///   source), when GeoJSON fails to parse, or when encoded image bytes are
+    ///   empty.
     pub fn deliver(self: *TileRequest, response: PluginTileResponse, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         errdefer self.deinit();
         try call.invoke("mln_tile_request_deliver", .handle, self.*, null, diagnostic, .{response});
@@ -3829,6 +3830,37 @@ pub const ConstrainMode = enum(u32) {
     _,
     pub const fromNative = marshal.EnumMethods(@This()).fromNative;
     pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
+/// An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
+/// max.y`, with `y` growing north/up).
+///
+/// See `mln_crs_bounds` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+pub const CrsBounds = struct {
+    min: CrsPoint = .{},
+    max: CrsPoint = .{},
+    pub fn fromNative(raw: c.mln_crs_bounds) CrsBounds {
+        return .{
+            .min = CrsPoint.fromNative(raw.min),
+            .max = CrsPoint.fromNative(raw.max),
+        };
+    }
+};
+
+/// A 2D point in a coordinate reference system's planar coordinates.
+///
+/// See `mln_crs_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+pub const CrsPoint = struct {
+    x: f64 = 0,
+    y: f64 = 0,
+    pub fn fromNative(raw: c.mln_crs_point) CrsPoint {
+        return .{
+            .x = raw.x,
+            .y = raw.y,
+        };
+    }
 };
 
 /// A D3D12 texture of a borrowed ring.
@@ -7905,6 +7937,10 @@ pub const PluginTileFetchInfo = struct {
     tile_id: CanonicalTileId = .{},
     /// How urgently the map needs the tile.
     necessity: PluginTileNecessity = .required,
+    /// Active map projection name (`"mercator"` or a registered CRS name).
+    projection_name: []const u8 = &.{},
+    /// Tile bounding box in the active projection's CRS coordinates.
+    tile_bounds: CrsBounds = .{},
 
     /// Borrows the record's text, which native lends until the callback returns.
     pub fn fromNative(raw: c.mln_plugin_tile_fetch_info) status.Error!PluginTileFetchInfo {
@@ -7913,6 +7949,8 @@ pub const PluginTileFetchInfo = struct {
             .options_json = try marshal.borrowView(raw.options_json),
             .tile_id = CanonicalTileId.fromNative(raw.tile_id),
             .necessity = PluginTileNecessity.fromNative(raw.necessity),
+            .projection_name = try marshal.borrowView(raw.projection_name),
+            .tile_bounds = CrsBounds.fromNative(raw.tile_bounds),
         };
     }
 };

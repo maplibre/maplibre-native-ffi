@@ -136,6 +136,8 @@
 /dotnet/src/Maplibre.NativeFfi/PluginSource/PluginTileScheme.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/PluginTileTimes.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/TileRequestHandle.Operations.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Projection/CrsBounds.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Projection/CrsPoint.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Projection/MapProjectionCameraResult.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Projection/MapProjectionHandle.Operations.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Projection/MapProjectionTerrainElevationResult.g.cs linguist-generated=true

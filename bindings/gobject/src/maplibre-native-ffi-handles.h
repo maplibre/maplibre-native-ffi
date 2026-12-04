@@ -2064,13 +2064,11 @@ maplibre_native_ffi_map_move_style_layer_finish(
  * it.
  *
  * `view` is the view to convert for, such as a frame result's, or null for the
- * map's current view. Over terrain, coordinates convert on the ground that the
- * map drew. The projection doesn't follow the map, so create a new one after
- * the map's view or terrain changes.
- *
- * When the map's style projection is a registered one, such as `identity`,
- * coordinates convert in it for any `view`, even one from before the style
- * projection changed: a view doesn't record a registered projection.
+ * map's current view. A view doesn't record a registered projection, so a
+ * non-null `view` converts on `view->projection` (Mercator or a globe); pass
+ * null to convert in the map's current registered projection. Over terrain,
+ * coordinates convert on the ground that the map drew. The projection doesn't
+ * follow the map, so create a new one after the map's view or terrain changes.
  *
  * See `mln_map_projection_create` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -3548,7 +3546,8 @@ gboolean maplibre_native_ffi_map_projection_set_camera(
 /**
  * MaplibreNativeFfiRegistry:
  *
- * An immutable registry of layer types, source types, and expression functions.
+ * An immutable registry of layer types, source types, expression functions, and
+ * projections.
  *
  * See `mln_registry` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -5875,7 +5874,9 @@ guint64 maplibre_native_ffi_tile_request_get_id(
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `response` is null or
  *   malformed, when its payload kind does not match the source's `kind` (for
- *   example,
+ *   example, GeoJSON/MVT/MLT for a raster source or encoded image bytes for a
+ *   geometry source), when GeoJSON fails to parse, or when encoded image bytes
+ *   are empty.
  *
  * Returns: %TRUE on success, or %FALSE with `error` set
  */

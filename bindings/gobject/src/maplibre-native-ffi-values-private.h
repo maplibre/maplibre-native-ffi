@@ -154,6 +154,16 @@ maplibre_native_ffi_canonical_tile_id_from_native(
 G_GNUC_INTERNAL void maplibre_native_ffi_canonical_tile_id_read(
   MaplibreNativeFfiCanonicalTileId* out, const mln_canonical_tile_id* in
 );
+G_GNUC_INTERNAL MaplibreNativeFfiCrsPoint*
+maplibre_native_ffi_crs_point_from_native(const mln_crs_point* in);
+G_GNUC_INTERNAL void maplibre_native_ffi_crs_point_read(
+  MaplibreNativeFfiCrsPoint* out, const mln_crs_point* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiCrsBounds*
+maplibre_native_ffi_crs_bounds_from_native(const mln_crs_bounds* in);
+G_GNUC_INTERNAL void maplibre_native_ffi_crs_bounds_read(
+  MaplibreNativeFfiCrsBounds* out, const mln_crs_bounds* in
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_d3d12_borrowed_texture_to_native(
   const MaplibreNativeFfiD3d12BorrowedTexture* self,
   mln_d3d12_borrowed_texture* out, MaplibreNativeFfiCall* call

@@ -2160,13 +2160,12 @@ export class MapHandle extends Owner {
    * of it.
    *
    * `view` is the view to convert for, such as a frame result's, or null for
-   * the map's current view. Over terrain, coordinates convert on the ground
-   * that the map drew. The projection doesn't follow the map, so create a new
-   * one after the map's view or terrain changes.
-   *
-   * When the map's style projection is a registered one, such as `identity`,
-   * coordinates convert in it for any `view`, even one from before the style
-   * projection changed: a view doesn't record a registered projection.
+   * the map's current view. A view doesn't record a registered projection, so a
+   * non-null `view` converts on `view->projection` (Mercator or a globe); pass
+   * null to convert in the map's current registered projection. Over terrain,
+   * coordinates convert on the ground that the map drew. The projection doesn't
+   * follow the map, so create a new one after the map's view or terrain
+   * changes.
    *
    * See `mln_map_projection_create` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -3870,7 +3869,8 @@ export class MapProjectionHandle extends Owner {
 defineDisposers(MapProjectionHandle, "release", "release");
 
 /**
- * An immutable registry of layer types, source types, and expression functions.
+ * An immutable registry of layer types, source types, expression functions, and
+ * projections.
  *
  * See `mln_registry` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -5794,6 +5794,9 @@ export class TileRequestHandle extends Owner {
    *
    * - `Status.invalidArgument` when `response` is null or malformed, when its
    *   payload kind does not match the source's `kind` (for example,
+   *   GeoJSON/MVT/MLT for a raster source or encoded image bytes for a geometry
+   *   source), when GeoJSON fails to parse, or when encoded image bytes are
+   *   empty.
    */
   deliver(response: PluginTileResponse): void {
     answerSync(this, (handle, token) =>

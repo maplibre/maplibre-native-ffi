@@ -21,9 +21,17 @@ namespace Maplibre.NativeFfi;
 /// <param name="Necessity">
 /// How urgently the map needs the tile.
 /// </param>
+/// <param name="ProjectionName">
+/// Active map projection name (<c>"mercator"</c> or a registered CRS name).
+/// </param>
+/// <param name="TileBounds">
+/// Tile bounding box in the active projection's CRS coordinates.
+/// </param>
 public readonly partial record struct PluginTileFetchInfo(
     string SourceId,
     string OptionsJson,
     CanonicalTileId TileId,
-    PluginTileNecessity Necessity
+    PluginTileNecessity Necessity,
+    string ProjectionName,
+    CrsBounds TileBounds
 );

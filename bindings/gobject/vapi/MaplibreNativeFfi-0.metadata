@@ -4,6 +4,8 @@ CameraBounds struct
 CameraQueryResult struct
 CameraTransitionEnd struct
 CanonicalTileId struct
+CrsBounds struct
+CrsPoint struct
 DmaBufFormat struct
 DmaBufPlane struct
 EdgeInsets struct

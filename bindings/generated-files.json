@@ -137,6 +137,8 @@
     "bindings/dotnet/src/Maplibre.NativeFfi/PluginSource/PluginTileScheme.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/PluginSource/PluginTileTimes.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/PluginSource/TileRequestHandle.Operations.g.cs",
+    "bindings/dotnet/src/Maplibre.NativeFfi/Projection/CrsBounds.g.cs",
+    "bindings/dotnet/src/Maplibre.NativeFfi/Projection/CrsPoint.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Projection/MapProjectionCameraResult.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Projection/MapProjectionHandle.Operations.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Projection/MapProjectionTerrainElevationResult.g.cs",

@@ -156,6 +156,12 @@ napi_value mln_ts_read_camera_transition_end(
 napi_value mln_ts_read_canonical_tile_id(
   napi_env env, const mln_canonical_tile_id* source, size_t size
 );
+napi_value mln_ts_read_crs_bounds(
+  napi_env env, const mln_crs_bounds* source, size_t size
+);
+napi_value mln_ts_read_crs_point(
+  napi_env env, const mln_crs_point* source, size_t size
+);
 napi_value mln_ts_read_d3d12_texture_frame(
   napi_env env, const mln_d3d12_texture_frame* source, size_t size
 );

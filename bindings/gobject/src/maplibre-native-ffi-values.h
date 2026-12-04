@@ -876,6 +876,37 @@ typedef struct {
 } MaplibreNativeFfiCanonicalTileId;
 
 /**
+ * MaplibreNativeFfiCrsPoint:
+ * @x: x
+ * @y: y
+ *
+ * A 2D point in a coordinate reference system's planar coordinates.
+ *
+ * See `mln_crs_point` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ */
+typedef struct {
+  gdouble x;
+  gdouble y;
+} MaplibreNativeFfiCrsPoint;
+
+/**
+ * MaplibreNativeFfiCrsBounds:
+ * @min: min
+ * @max: max
+ *
+ * An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
+ * max.y`, with `y` growing north/up).
+ *
+ * See `mln_crs_bounds` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ */
+typedef struct {
+  MaplibreNativeFfiCrsPoint min;
+  MaplibreNativeFfiCrsPoint max;
+} MaplibreNativeFfiCrsBounds;
+
+/**
  * MaplibreNativeFfiDmaBufFormat:
  * @fourcc: A DRM fourcc code, such as DRM_FORMAT_ABGR8888.
  * @modifier: A DRM format modifier, such as DRM_FORMAT_MOD_LINEAR.
@@ -4290,6 +4321,60 @@ void maplibre_native_ffi_canonical_tile_id_free(
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiCanonicalTileId, maplibre_native_ffi_canonical_tile_id_free
+)
+
+GType maplibre_native_ffi_crs_point_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_CRS_POINT \
+  (maplibre_native_ffi_crs_point_get_type())
+
+/**
+ * maplibre_native_ffi_crs_point_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiCrsPoint* maplibre_native_ffi_crs_point_copy(
+  const MaplibreNativeFfiCrsPoint* self
+);
+
+/**
+ * maplibre_native_ffi_crs_point_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_crs_point_free(MaplibreNativeFfiCrsPoint* self);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiCrsPoint, maplibre_native_ffi_crs_point_free
+)
+
+GType maplibre_native_ffi_crs_bounds_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_CRS_BOUNDS \
+  (maplibre_native_ffi_crs_bounds_get_type())
+
+/**
+ * maplibre_native_ffi_crs_bounds_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiCrsBounds* maplibre_native_ffi_crs_bounds_copy(
+  const MaplibreNativeFfiCrsBounds* self
+);
+
+/**
+ * maplibre_native_ffi_crs_bounds_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_crs_bounds_free(MaplibreNativeFfiCrsBounds* self);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiCrsBounds, maplibre_native_ffi_crs_bounds_free
 )
 
 /**
@@ -15284,6 +15369,29 @@ maplibre_native_ffi_plugin_tile_fetch_info_get_tile_id(
  */
 MaplibreNativeFfiPluginTileNecessity
 maplibre_native_ffi_plugin_tile_fetch_info_get_necessity(
+  const MaplibreNativeFfiPluginTileFetchInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_fetch_info_get_projection_name:
+ *
+ * Active map projection name (`"mercator"` or a registered CRS name).
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_tile_fetch_info_get_projection_name(
+  const MaplibreNativeFfiPluginTileFetchInfo* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_tile_fetch_info_get_tile_bounds:
+ *
+ * Tile bounding box in the active projection's CRS coordinates.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiCrsBounds*
+maplibre_native_ffi_plugin_tile_fetch_info_get_tile_bounds(
   const MaplibreNativeFfiPluginTileFetchInfo* self
 );
 

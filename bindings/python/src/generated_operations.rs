@@ -177,6 +177,23 @@ fn generated_copy_mln_canonical_tile_id(
     Ok(dict.into_any().unbind())
 }
 
+fn generated_copy_mln_crs_bounds(
+    py: Python<'_>,
+    value: &sys::mln_crs_bounds,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("min", generated_copy_mln_crs_point(py, &value.min)?)?;
+    dict.set_item("max", generated_copy_mln_crs_point(py, &value.max)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_crs_point(py: Python<'_>, value: &sys::mln_crs_point) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("x", generated_value(py, value.x)?)?;
+    dict.set_item("y", generated_value(py, value.y)?)?;
+    Ok(dict.into_any().unbind())
+}
+
 fn generated_copy_mln_d3d12_texture_frame(
     py: Python<'_>,
     value: &sys::mln_d3d12_texture_frame,
@@ -1079,6 +1096,14 @@ fn generated_copy_mln_plugin_tile_fetch_info(
         generated_copy_mln_canonical_tile_id(py, &value.tile_id)?,
     )?;
     dict.set_item("necessity", generated_value(py, value.necessity)?)?;
+    dict.set_item(
+        "projection_name",
+        generated_text(py, value.projection_name)?,
+    )?;
+    dict.set_item(
+        "tile_bounds",
+        generated_copy_mln_crs_bounds(py, &value.tile_bounds)?,
+    )?;
     Ok(dict.into_any().unbind())
 }
 

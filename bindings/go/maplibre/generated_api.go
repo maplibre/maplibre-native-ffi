@@ -3193,6 +3193,40 @@ func nativeCanonicalTileID(input CanonicalTileID, arena *bindingArena) C.mln_can
 	return raw
 }
 
+// CrsBounds corresponds to mln_crs_bounds. An axis-aligned rectangle in CRS
+// coordinates (min.x < max.x, min.y < max.y, with y growing north/up).
+//
+// See mln_crs_bounds in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html
+type CrsBounds struct {
+	Min CrsPoint
+	Max CrsPoint
+}
+
+func copyCrsBounds(raw C.mln_crs_bounds) CrsBounds {
+	var result CrsBounds
+	result.Min = copyCrsPoint(raw.min)
+	result.Max = copyCrsPoint(raw.max)
+	return result
+}
+
+// CrsPoint corresponds to mln_crs_point. A 2D point in a coordinate reference
+// system's planar coordinates.
+//
+// See mln_crs_point in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html
+type CrsPoint struct {
+	X float64
+	Y float64
+}
+
+func copyCrsPoint(raw C.mln_crs_point) CrsPoint {
+	var result CrsPoint
+	result.X = float64(raw.x)
+	result.Y = float64(raw.y)
+	return result
+}
+
 // D3d12BorrowedTexture corresponds to mln_d3d12_borrowed_texture. A D3D12
 // texture of a borrowed ring.
 //
@@ -6280,6 +6314,10 @@ type PluginTileFetchInfo struct {
 	TileID CanonicalTileID
 	// How urgently the map needs the tile.
 	Necessity PluginTileNecessity
+	// Active map projection name ("mercator" or a registered CRS name).
+	ProjectionName string
+	// Tile bounding box in the active projection's CRS coordinates.
+	TileBounds CrsBounds
 }
 
 func copyPluginTileFetchInfo(raw C.mln_plugin_tile_fetch_info) PluginTileFetchInfo {
@@ -6288,6 +6326,8 @@ func copyPluginTileFetchInfo(raw C.mln_plugin_tile_fetch_info) PluginTileFetchIn
 	result.OptionsJSON = bindingString(raw.options_json.data, uint64(raw.options_json.size))
 	result.TileID = copyCanonicalTileID(raw.tile_id)
 	result.Necessity = PluginTileNecessity(raw.necessity)
+	result.ProjectionName = bindingString(raw.projection_name.data, uint64(raw.projection_name.size))
+	result.TileBounds = copyCrsBounds(raw.tile_bounds)
 	return result
 }
 
@@ -9283,7 +9323,7 @@ func (handle *MapProjectionHandle) String() string {
 }
 
 // RegistryHandle corresponds to mln_registry. An immutable registry of layer
-// types, source types, and expression functions.
+// types, source types, expression functions, and projections.
 //
 // See mln_registry in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -10688,13 +10728,11 @@ func (receiver *MapHandle) MoveStyleLayer(layerID string, beforeLayerID string) 
 // does, for one view of it.
 //
 // view is the view to convert for, such as a frame result's, or null for the
-// map's current view. Over terrain, coordinates convert on the ground that the
-// map drew. The projection doesn't follow the map, so create a new one after
-// the map's view or terrain changes.
-//
-// When the map's style projection is a registered one, such as identity,
-// coordinates convert in it for any view, even one from before the style
-// projection changed: a view doesn't record a registered projection.
+// map's current view. A view doesn't record a registered projection, so a
+// non-null view converts on view->projection (Mercator or a globe); pass null
+// to convert in the map's current registered projection. Over terrain,
+// coordinates convert on the ground that the map drew. The projection doesn't
+// follow the map, so create a new one after the map's view or terrain changes.
 //
 // See mln_map_projection_create in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html
@@ -12732,6 +12770,9 @@ func SupportedRenderBackendMask() RenderBackendFlag {
 // Errors:
 //   - StatusInvalidArgument when response is null or malformed, when its
 //     payload kind does not match the source's kind (for example,
+//     GeoJSON/MVT/MLT for a raster source or encoded image bytes for a geometry
+//     source), when GeoJSON fails to parse, or when encoded image bytes are
+//     empty.
 func (receiver *TileRequestHandle) Deliver(response PluginTileResponse) error {
 	return bindingDo(bindingAnswering(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_tile_request_deliver(C.mln_tile_request(raw), bindingStore(nativePluginTileResponse(response, arena), arena), diagnostic))

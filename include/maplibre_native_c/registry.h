@@ -1,7 +1,7 @@
 /**
  * @file maplibre_native_c/registry.h
- * Build registries of layer types, source types, and expression functions for
- * runtimes.
+ * Build registries of layer types, source types, expression functions, and
+ * projections for runtimes.
  */
 
 #ifndef MAPLIBRE_NATIVE_C_REGISTRY_H
