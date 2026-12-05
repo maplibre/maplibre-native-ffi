@@ -3,7 +3,11 @@ package org.maplibre.nativeffi.internal.memory
 /** One lease per thread; a reentrant call uses its own arena blocks. */
 internal class ArenaScratch {
   var leased = false
-  val small by lazy { ScratchBlock(1024) }
+  private var smallBlock: ScratchBlock? = null
+  // Not `by lazy`: Kotlin/JS builds a property reference on each read of a delegated property.
+  val small: ScratchBlock
+    get() = smallBlock ?: ScratchBlock(1024).also { smallBlock = it }
+
   private var large: ScratchBlock? = null
   private var capacity = 0
 

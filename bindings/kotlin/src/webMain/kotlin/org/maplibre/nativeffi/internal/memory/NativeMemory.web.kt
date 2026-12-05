@@ -2,17 +2,16 @@
 
 package org.maplibre.nativeffi.internal.memory
 
-import org.maplibre.nativeffi.internal.c.bigInt
-import org.maplibre.nativeffi.internal.c.long
 import org.maplibre.nativeffi.internal.c.unsignedWord
 import org.maplibre.nativeffi.internal.c.word
 
 /**
  * The browser module's heap, which is separate from Kotlin's own memory.
  *
- * Each scalar is one call into a `DataView` over the heap. Byte arrays cross in one JavaScript copy
- * (see [getHeapBytes]), and UTF-8 strings encode/decode directly against the heap via `TextEncoder`
- * and `TextDecoder`.
+ * Each scalar is one call into a `DataView` over the heap, and a 64-bit one is two 32-bit calls,
+ * which spare Kotlin/JS a BigInt conversion. Byte arrays cross in one JavaScript copy (see
+ * [getHeapBytes]), and UTF-8 strings encode/decode directly against the heap via `TextEncoder` and
+ * `TextDecoder`.
  */
 internal actual object NativeMemory {
   actual val addressSize: Int = 4
@@ -29,7 +28,10 @@ internal actual object NativeMemory {
   actual fun free(address: Long) = mlnFree(currentModule(), word(address))
 
   actual fun clear(address: Long, size: Long) {
-    if (size > 0) fill(currentHeap(), word(address), word(address + size))
+    if (size.toDouble() > 0.0) {
+      val start = word(address)
+      fill(currentHeap(), start, start + word(size))
+    }
   }
 
   actual fun getByte(address: Long): Byte = getInt8(currentHeap(), word(address)).toByte()
@@ -46,10 +48,22 @@ internal actual object NativeMemory {
 
   actual fun putInt(address: Long, value: Int) = setInt32(currentHeap(), word(address), value)
 
-  actual fun getLong(address: Long): Long = long(getBigInt64(currentHeap(), word(address)))
+  actual fun getLong(address: Long): Long {
+    val heap = currentHeap()
+    val start = word(address)
+    val low = getInt32(heap, start)
+    val high = getInt32(heap, start + 4)
+    // A value that fits an Int converts in one step, which Kotlin/JS's Long emulation favors.
+    return if (high == low shr 31) low.toLong()
+    else (high.toLong() shl 32) or (low.toLong() and 0xffff_ffffL)
+  }
 
-  actual fun putLong(address: Long, value: Long) =
-    setBigInt64(currentHeap(), word(address), bigInt(value))
+  actual fun putLong(address: Long, value: Long) {
+    val heap = currentHeap()
+    val start = word(address)
+    setInt32(heap, start, value.toInt())
+    setInt32(heap, start + 4, (value shr 32).toInt())
+  }
 
   actual fun getFloat(address: Long): Float = getFloat32(currentHeap(), word(address))
 
@@ -145,12 +159,6 @@ private fun getInt32(heap: JsAny, address: Int): Int = js("heap.data().getInt32(
 
 private fun setInt32(heap: JsAny, address: Int, value: Int): Unit =
   js("heap.data().setInt32(address, value, true)")
-
-private fun getBigInt64(heap: JsAny, address: Int): JsBigInt =
-  js("heap.data().getBigInt64(address, true)")
-
-private fun setBigInt64(heap: JsAny, address: Int, value: JsBigInt): Unit =
-  js("heap.data().setBigInt64(address, value, true)")
 
 private fun getFloat32(heap: JsAny, address: Int): Float =
   js("heap.data().getFloat32(address, true)")

@@ -85,6 +85,67 @@ class MemoryTest {
   }
 
   @Test
+  fun arenaAllocationsAreAlignedZeroedAndDisjoint() {
+    // Spans a large first allocation, the rest of its block, overflow into new blocks, and blocks
+    // of their own. Alignments stay within what every allocator guarantees for a block.
+    val requests =
+      listOf(
+        432 to 8,
+        1 to 1,
+        3 to 2,
+        8 to 8,
+        270 to 4,
+        2 to 8,
+        600 to 8,
+        5 to 8,
+        1500 to 8,
+        7 to 4,
+      ) + List(40) { (it * 37 % 90 + 1) to (1 shl (it % 4)) }
+    NativeArena().use { arena ->
+      val blocks = requests.mapIndexed { index, (size, alignment) ->
+        val address = arena.allocate(size, alignment)
+        assertEquals(0L, address % alignment, "allocation $index of $size at $alignment")
+        assertContentEquals(ByteArray(size), NativeMemory.getBytes(address, size))
+        NativeMemory.putBytes(address, ByteArray(size) { index.toByte() })
+        address to size
+      }
+      blocks.forEachIndexed { index, (address, size) ->
+        assertContentEquals(
+          ByteArray(size) { index.toByte() },
+          NativeMemory.getBytes(address, size),
+        )
+      }
+    }
+  }
+
+  @Test
+  fun longsRoundTripThroughNativeMemory() {
+    val values =
+      listOf(
+        0L,
+        1L,
+        -1L,
+        Int.MAX_VALUE.toLong(),
+        Int.MIN_VALUE.toLong(),
+        Int.MAX_VALUE + 1L,
+        Int.MIN_VALUE - 1L,
+        0xffff_ffffL,
+        1L shl 32,
+        0x1234_5678_9abc_def0L,
+        Long.MAX_VALUE,
+        Long.MIN_VALUE,
+      )
+    NativeArena().use { arena ->
+      val slot = arena.allocate(8)
+      for (value in values) {
+        NativeMemory.putLong(slot, value)
+        assertEquals(value, NativeMemory.getLong(slot))
+        assertEquals(value.toInt(), NativeMemory.getInt(slot), "low word of $value")
+      }
+    }
+  }
+
+  @Test
   fun nullTerminatedStringsRejectEmbeddedNul() {
     NativeArena().use { arena ->
       val error = assertFailsWith<IllegalArgumentException> { arena.cString("a\u0000b") }
