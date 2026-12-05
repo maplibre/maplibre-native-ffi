@@ -188,6 +188,10 @@ runs:
 
     - name: Install sccache
       uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      # Without a version, the action installs sccache's latest release, whose
+      # post-job --show-stats failed every build job when v0.21.0 came out.
+      with:
+        version: v0.20.1
 
     # x64 runners, GitHub-hosted and Blacksmith alike, prefer
     # azure.archive.ubuntu.com. When that mirror crawls, apt keeps the
