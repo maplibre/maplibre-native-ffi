@@ -1175,9 +1175,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_invalidate_expression_functions(
             NativeHandle,
-            scope.Array<mln_buffer_view, string>(
-                functionNames,
-                static (item, scope) => scope.Utf8(item)
+            scope.Array<mln_buffer_view, string>(functionNames, static (item, scope) =>
+                scope.Utf8(item)
             ),
             checked((nuint)functionNames.Length),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
@@ -2569,9 +2568,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             Check(
                 NativeMethods.mln_map_invalidate_expression_functions(
                     receiverHandle,
-                    scope.Array<mln_buffer_view, string>(
-                        functionNames,
-                        static (item, scope) => scope.Utf8(item)
+                    scope.Array<mln_buffer_view, string>(functionNames, static (item, scope) =>
+                        scope.Utf8(item)
                     ),
                     checked((nuint)functionNames.Length),
                     null,

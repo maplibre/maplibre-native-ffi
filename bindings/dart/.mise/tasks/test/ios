@@ -27,7 +27,8 @@ flutter pub get
 # Flutter can launch the app before it starts reading the simulator log, miss
 # the app's VM service address, and wait for it without limit
 # (flutter/flutter#181771). The fix is flutter/flutter#193142 (c3ed85e on
-# master); 3.50.1 still diverges from that commit. The bound turns that wait
+# master); the 3.50 stable line still diverges from that commit. The bound
+# turns that wait
 # into a failure, and the tool's verbose log and the app's own log show which
 # step stalled. The app runs without this environment, so the backend under
 # test is a define.
