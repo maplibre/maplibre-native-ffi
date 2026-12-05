@@ -12,9 +12,7 @@ arg "[preset]" default="ohos-x64" {
 # The OpenHarmony SDK packs and signs a HAP with Java tools.
 tools = { "core:java" = "{{vars.java_version}}" }
 depends = [
-  { task = "//bindings/typescript:pack-ohpm", args = [
-    "{{usage.preset}}",
-  ] },
+  { task = "//bindings/typescript:pack-ohpm", args = ["{{usage.preset}}"] },
 ]
 run = '''
 case "$usage_preset" in

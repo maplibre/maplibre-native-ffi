@@ -552,7 +552,7 @@ jobs:
           path: build/packages/native/conan-input
       - name: Resolve the recipe and build a CMakeDeps consumer
         run: >-
-          mise exec --no-deps -- uv tool run --from conan==2.33.0
+          mise exec --no-deps -- uv tool run --from conan==2.35.0
           python tools/release/check_conan.py
           build/packages/native/conan-input/maplibre-native-c-linux-gnu-x64.tar.gz
   xmake-package:

@@ -2,7 +2,7 @@
 # The root installs this Dart too. Naming it here keeps it ahead of the older
 # Dart that Flutter bundles.
 "core:dart" = "{{vars.dart_version}}"
-"core:flutter" = { version = "3.47.9", os = [
+"core:flutter" = { version = "3.50.1", os = [
   "linux/x64",
   "macos/arm64",
   "windows/x64",
@@ -41,12 +41,8 @@ description = "Run portable Dart binding suites in a Flutter Android host, with 
 extends = "ffi:test"
 # A task's depends replace the template's, so these name the native build too.
 depends = [
-  { task = "//:build", args = [
-    "{{usage.preset}}",
-  ] },
-  { task = ":_native-prefix", args = [
-    "{{usage.preset}}",
-  ] },
+  { task = "//:build", args = ["{{usage.preset}}"] },
+  { task = ":_native-prefix", args = ["{{usage.preset}}"] },
 ]
 run = '''
 source "$MISE_MONOREPO_ROOT/tools/env/test-backend.sh" "$usage_preset" "$usage_backend" dart
@@ -69,12 +65,8 @@ ln -s "$MISE_MONOREPO_ROOT/build/$usage_preset/install" .dart_tool/native
 description = "Test the Dart binding against a native preset's install, with one of its render backends."
 extends = "ffi:test"
 depends = [
-  { task = "//:build", args = [
-    "{{usage.preset}}",
-  ] },
-  { task = ":_native-prefix", args = [
-    "{{usage.preset}}",
-  ] },
+  { task = "//:build", args = ["{{usage.preset}}"] },
+  { task = ":_native-prefix", args = ["{{usage.preset}}"] },
   ":analyze",
   ":check-publish",
 ]
