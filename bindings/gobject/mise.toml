@@ -37,13 +37,8 @@ arg "<preset>"
 arg "<backend>"
 '''
 run = [
-  { task = ":package", args = [
-    "{{usage.preset}}",
-  ] },
-  { task = ":suite", args = [
-    "{{usage.preset}}",
-    "{{usage.backend}}",
-  ] },
+  { task = ":package", args = ["{{usage.preset}}"] },
+  { task = ":suite", args = ["{{usage.preset}}", "{{usage.backend}}"] },
 ]
 
 # Alpine and the FreeBSD virtual machine build the library against their own

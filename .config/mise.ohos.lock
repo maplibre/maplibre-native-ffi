@@ -3,32 +3,32 @@
 lockfile_version = 3
 
 [[tools."http:hypium"]]
-version = "1.0.29"
+version = "1.0.30"
 backend = "http:hypium"
-specifiers = ["1.0.29"]
+specifiers = ["1.0.30"]
 
 [tools."http:hypium".options]
 format = "tar.gz"
 
 [tools."http:hypium"."platforms.linux-arm64"]
-checksum = "sha256:c81d27c4098d9d3beafffa9602e5f45388bf8107a766bdbca1c8494e67074798"
-url = "https://ohpm.openharmony.cn/ohpm/@ohos/hypium/-/hypium-1.0.29.har"
+checksum = "sha256:25d04703aabdf12d03f5038e0a6a46a67b13877d4a660163178a693e58381f95"
+url = "https://ohpm.openharmony.cn/ohpm/@ohos/hypium/-/hypium-1.0.30.har"
 
 [tools."http:hypium"."platforms.linux-x64"]
-checksum = "sha256:c81d27c4098d9d3beafffa9602e5f45388bf8107a766bdbca1c8494e67074798"
-url = "https://ohpm.openharmony.cn/ohpm/@ohos/hypium/-/hypium-1.0.29.har"
+checksum = "sha256:25d04703aabdf12d03f5038e0a6a46a67b13877d4a660163178a693e58381f95"
+url = "https://ohpm.openharmony.cn/ohpm/@ohos/hypium/-/hypium-1.0.30.har"
 
 [tools."http:hypium"."platforms.macos-arm64"]
-checksum = "sha256:c81d27c4098d9d3beafffa9602e5f45388bf8107a766bdbca1c8494e67074798"
-url = "https://ohpm.openharmony.cn/ohpm/@ohos/hypium/-/hypium-1.0.29.har"
+checksum = "sha256:25d04703aabdf12d03f5038e0a6a46a67b13877d4a660163178a693e58381f95"
+url = "https://ohpm.openharmony.cn/ohpm/@ohos/hypium/-/hypium-1.0.30.har"
 
 [tools."http:hypium"."platforms.windows-arm64"]
-checksum = "sha256:c81d27c4098d9d3beafffa9602e5f45388bf8107a766bdbca1c8494e67074798"
-url = "https://ohpm.openharmony.cn/ohpm/@ohos/hypium/-/hypium-1.0.29.har"
+checksum = "sha256:25d04703aabdf12d03f5038e0a6a46a67b13877d4a660163178a693e58381f95"
+url = "https://ohpm.openharmony.cn/ohpm/@ohos/hypium/-/hypium-1.0.30.har"
 
 [tools."http:hypium"."platforms.windows-x64"]
-checksum = "sha256:c81d27c4098d9d3beafffa9602e5f45388bf8107a766bdbca1c8494e67074798"
-url = "https://ohpm.openharmony.cn/ohpm/@ohos/hypium/-/hypium-1.0.29.har"
+checksum = "sha256:25d04703aabdf12d03f5038e0a6a46a67b13877d4a660163178a693e58381f95"
+url = "https://ohpm.openharmony.cn/ohpm/@ohos/hypium/-/hypium-1.0.30.har"
 
 [[tools."http:ohos-swiftshader-source"]]
 version = "cddb5c91b23ff70a1f607ea31610aa0d7f4b5ad5"
