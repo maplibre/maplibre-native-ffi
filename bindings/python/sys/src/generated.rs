@@ -6,6 +6,7 @@ pub const MLN_DIAGNOSTIC_MESSAGE_CAPACITY: u32 = 4096;
 pub const MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE: u64 = 18446744073709551615;
 pub const MLN_GESTURE_RESULT_EVENT_CAPACITY: i32 = 4;
 pub const MLN_HANDLE_NULL: u64 = 0;
+pub const MLN_PLUGIN_TILE_EXTENT: i32 = 8192;
 pub const MLN_TEXTURE_RING_MAX_DEPTH: u32 = 8;
 pub const MLN_VULKAN_NON_DISPATCHABLE_HANDLE_NULL: u64 = 0;
 pub type mln_animation_option_field = u32;
@@ -491,6 +492,7 @@ pub const MLN_RESOURCE_KIND_GLYPHS: mln_resource_kind = 4;
 pub const MLN_RESOURCE_KIND_SPRITE_IMAGE: mln_resource_kind = 5;
 pub const MLN_RESOURCE_KIND_SPRITE_JSON: mln_resource_kind = 6;
 pub const MLN_RESOURCE_KIND_IMAGE: mln_resource_kind = 7;
+pub const MLN_RESOURCE_KIND_PLUGIN: mln_resource_kind = 8;
 pub type mln_resource_kind_flag = u32;
 pub const MLN_RESOURCE_KIND_FLAG_UNKNOWN: mln_resource_kind_flag = 1;
 pub const MLN_RESOURCE_KIND_FLAG_STYLE: mln_resource_kind_flag = 2;
@@ -500,7 +502,8 @@ pub const MLN_RESOURCE_KIND_FLAG_GLYPHS: mln_resource_kind_flag = 16;
 pub const MLN_RESOURCE_KIND_FLAG_SPRITE_IMAGE: mln_resource_kind_flag = 32;
 pub const MLN_RESOURCE_KIND_FLAG_SPRITE_JSON: mln_resource_kind_flag = 64;
 pub const MLN_RESOURCE_KIND_FLAG_IMAGE: mln_resource_kind_flag = 128;
-pub const MLN_RESOURCE_KIND_FLAG_ALL: mln_resource_kind_flag = 255;
+pub const MLN_RESOURCE_KIND_FLAG_PLUGIN: mln_resource_kind_flag = 256;
+pub const MLN_RESOURCE_KIND_FLAG_ALL: mln_resource_kind_flag = 511;
 pub type mln_resource_loading_method = u32;
 pub const MLN_RESOURCE_LOADING_METHOD_ALL: mln_resource_loading_method = 0;
 pub const MLN_RESOURCE_LOADING_METHOD_CACHE_ONLY: mln_resource_loading_method = 1;
@@ -1313,6 +1316,7 @@ pub struct mln_gesture_result {
     pub box_zoom: mln_screen_box,
     pub event_count: usize,
     pub events: [mln_gesture_event; 4],
+    pub pointer_gesture_active: bool,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2290,6 +2294,7 @@ pub struct mln_runtime_options {
     pub asset_path: mln_buffer_view,
     pub cache_path: mln_buffer_view,
     pub registry: mln_registry,
+    pub user_agent: mln_buffer_view,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]

@@ -161,8 +161,9 @@ public sealed unsafe partial class RuntimeHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidArgument</c> when the cache database
-    /// file that <c>options</c> names can't be opened or
-    /// created.</description></item>
+    /// file that <c>options</c> names can't be opened or created, or when
+    /// <c>options-&gt;user_agent</c> isn't a valid HTTP <c>User-Agent</c>
+    /// header value.</description></item>
     /// <item><description><c>Status.Unsupported</c> in a browser for a cache
     /// path: the browser caches the runtime's requests.</description></item>
     /// </list>

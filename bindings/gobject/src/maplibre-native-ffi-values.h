@@ -42,6 +42,17 @@ G_BEGIN_DECLS
 #define MAPLIBRE_NATIVE_FFI_GESTURE_RESULT_EVENT_CAPACITY 4
 
 /**
+ * MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_EXTENT:
+ *
+ * Coordinate extent of one tile along each axis (`[0,
+ * MLN_PLUGIN_TILE_EXTENT]`).
+ *
+ * See `MLN_PLUGIN_TILE_EXTENT` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
+ */
+#define MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_EXTENT 8192
+
+/**
  * MAPLIBRE_NATIVE_FFI_TEXTURE_RING_MAX_DEPTH:
  *
  * The most textures that a render session's texture ring can have.
@@ -9443,7 +9454,8 @@ MaplibreNativeFfiGestureMetrics* maplibre_native_ffi_gesture_metrics_new(void);
 /**
  * MaplibreNativeFfiGestureMetrics:touch-slop: (setter set_touch_slop) (getter get_touch_slop)
  *
- * How far a touch press may move before a drag starts. Not negative.
+ * How far a touch or pen gesture may move before a drag, tap-drag, or
+ * two-finger transform starts. Not negative.
  */
 /**
  * maplibre_native_ffi_gesture_metrics_get_touch_slop: (get-property touch-slop)
@@ -9479,7 +9491,7 @@ void maplibre_native_ffi_gesture_metrics_set_touch_slop(
 /**
  * MaplibreNativeFfiGestureMetrics:pointer-slop: (setter set_pointer_slop) (getter get_pointer_slop)
  *
- * How far a mouse or pen press may move before a drag starts. Not negative.
+ * How far a mouse press may move before a drag starts. Not negative.
  */
 /**
  * maplibre_native_ffi_gesture_metrics_get_pointer_slop: (get-property pointer-slop)
@@ -9989,6 +10001,21 @@ MaplibreNativeFfiScreenBox* maplibre_native_ffi_gesture_result_get_box_zoom(
  * Returns: (transfer none) (element-type MaplibreNativeFfiGestureEvent): the items
  */
 GPtrArray* maplibre_native_ffi_gesture_result_get_events(
+  const MaplibreNativeFfiGestureResult* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_result_get_pointer_gesture_active:
+ *
+ * Whether a pointer gesture has crossed its thresholds and is actively driving
+ * the camera or a box zoom. False while pointers remain within slop, wait on
+ * `maplibre_native_ffi_gesture_input_get_drag_decision`, or have no enabled
+ * gesture, so hosts can wait until the map claims the gesture before consuming
+ * pointer moves or taking focus.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_gesture_result_get_pointer_gesture_active(
   const MaplibreNativeFfiGestureResult* self
 );
 
@@ -21066,6 +21093,34 @@ MaplibreNativeFfiRegistry* maplibre_native_ffi_runtime_options_get_registry(
  */
 void maplibre_native_ffi_runtime_options_set_registry(
   MaplibreNativeFfiRuntimeOptions* self, MaplibreNativeFfiRegistry* value
+);
+
+/**
+ * MaplibreNativeFfiRuntimeOptions:user-agent: (setter set_user_agent) (getter get_user_agent)
+ *
+ * The `User-Agent` header of the runtime's HTTP requests outside the browser,
+ * when a header transform doesn't set its own. Empty uses the library's
+ * default.
+ */
+/**
+ * maplibre_native_ffi_runtime_options_get_user_agent: (get-property user-agent)
+ *
+ * Gets `MaplibreNativeFfiRuntimeOptions:user-agent`.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_runtime_options_get_user_agent(
+  MaplibreNativeFfiRuntimeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_options_set_user_agent: (set-property user-agent)
+ * @value: the UTF-8 text
+ *
+ * Sets `MaplibreNativeFfiRuntimeOptions:user-agent`.
+ */
+void maplibre_native_ffi_runtime_options_set_user_agent(
+  MaplibreNativeFfiRuntimeOptions* self, const char* value
 );
 
 /**

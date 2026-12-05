@@ -474,11 +474,13 @@ typedef uint32_t mln_gesture_metric_fields;
  */
 typedef struct mln_gesture_metrics {
   mln_gesture_metric_fields fields;
-  /** How far a touch press may move before a drag starts. Not negative. */
+  /**
+   * How far a touch or pen gesture may move before a drag, tap-drag, or
+   * two-finger transform starts. Not negative.
+   */
   double touch_slop
     MLN_BINDING("mask=fields;bit=MLN_GESTURE_METRIC_TOUCH_SLOP");
-  /** How far a mouse or pen press may move before a drag starts. Not negative.
-   */
+  /** How far a mouse press may move before a drag starts. Not negative. */
   double pointer_slop
     MLN_BINDING("mask=fields;bit=MLN_GESTURE_METRIC_POINTER_SLOP");
   /** Maximum distance between taps of a double tap or travel of a two-finger
@@ -908,6 +910,14 @@ typedef struct mln_gesture_result {
   mln_gesture_event events[MLN_GESTURE_RESULT_EVENT_CAPACITY] MLN_BINDING(
     "length=event_count"
   );
+  /**
+   * Whether a pointer gesture has crossed its thresholds and is actively
+   * driving the camera or a box zoom. False while pointers remain within slop,
+   * wait on MLN_GESTURE_INPUT_DRAG_DECISION, or have no enabled gesture, so
+   * hosts can wait until the map claims the gesture before consuming pointer
+   * moves or taking focus.
+   */
+  bool pointer_gesture_active;
 } mln_gesture_result;
 
 /**

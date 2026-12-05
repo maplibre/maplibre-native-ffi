@@ -5081,7 +5081,8 @@ export class RuntimeHandle extends Owner {
    * Errors:
    *
    * - `Status.invalidArgument` when the cache database file that `options`
-   *   names can't be opened or created.
+   *   names can't be opened or created, or when `options->user_agent` isn't a
+   *   valid HTTP `User-Agent` header value.
    * - `Status.unsupported` in a browser for a cache path: the browser caches
    *   the runtime's requests.
    */

@@ -1062,6 +1062,7 @@ GestureResult _readGestureResult(raw.mln_gesture_result source) =>
           (index) => _readGestureEvent(source.events[index]),
         ),
       ),
+      pointerGestureActive: source.pointer_gesture_active,
     );
 
 _NativeRegistration<raw.mln_queue_lock> _prepareQueueLock(QueueLock value) {
@@ -3371,6 +3372,7 @@ Pointer<raw.mln_runtime_options> _writeRuntimeOptions(
   result.ref.asset_path = nativeStringView(value.assetPath, arena).value;
   result.ref.cache_path = nativeStringView(value.cachePath, arena).value;
   result.ref.registry = (value.registry?._handle.raw ?? 0);
+  result.ref.user_agent = nativeStringView(value.userAgent, arena).value;
   return result;
 }
 
@@ -9214,7 +9216,8 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   /// Errors:
   ///
   /// - `Status.invalidArgument` when the cache database file that `options`
-  ///   names can't be opened or created.
+  ///   names can't be opened or created, or when `options->user_agent` isn't a
+  ///   valid HTTP `User-Agent` header value.
   /// - `Status.unsupported` in a browser for a cache path: the browser caches
   ///   the runtime's requests.
   static RuntimeHandle create({RuntimeOptions? options}) =>

@@ -49,6 +49,12 @@ pub const frame_demand_token_still_image: u64 = 18446744073709551615;
 /// See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const gesture_result_event_capacity: i32 = 4;
+/// Coordinate extent of one tile along each axis (`[0,
+/// MLN_PLUGIN_TILE_EXTENT]`).
+///
+/// See `MLN_PLUGIN_TILE_EXTENT` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
+pub const plugin_tile_extent: i32 = 8192;
 /// The most textures that a render session's texture ring can have.
 ///
 /// See `MLN_TEXTURE_RING_MAX_DEPTH` in the
@@ -2736,7 +2742,8 @@ pub const Runtime = struct {
     /// Errors:
     ///
     /// - `error.InvalidArgument` when the cache database file that `options` names
-    ///   can't be opened or created.
+    ///   can't be opened or created, or when `options->user_agent` isn't a valid
+    ///   HTTP `User-Agent` header value.
     /// - `error.Unsupported` in a browser for a cache path: the browser caches the
     ///   runtime's requests.
     pub fn create(options: ?RuntimeOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!Runtime {
@@ -5256,10 +5263,10 @@ pub const GestureInput = union(enum) {
 /// See `mln_gesture_metrics` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const GestureMetrics = struct {
-    /// How far a touch press may move before a drag starts. Not negative.
+    /// How far a touch or pen gesture may move before a drag, tap-drag, or
+    /// two-finger transform starts. Not negative.
     touch_slop: ?f64 = null,
-    /// How far a mouse or pen press may move before a drag starts. Not
-    /// negative.
+    /// How far a mouse press may move before a drag starts. Not negative.
     pointer_slop: ?f64 = null,
     /// Maximum distance between taps of a double tap or travel of a two-finger
     /// tap.
@@ -5610,6 +5617,12 @@ pub const GestureResult = struct {
     box_zoom_active: bool = false,
     box_zoom: ScreenBox = .{},
     events: []const GestureEvent = &.{},
+    /// Whether a pointer gesture has crossed its thresholds and is actively
+    /// driving the camera or a box zoom. False while pointers remain within
+    /// slop, wait on `GestureInput.drag_decision`, or have no enabled gesture,
+    /// so hosts can wait until the map claims the gesture before consuming
+    /// pointer moves or taking focus.
+    pointer_gesture_active: bool = false,
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_result) status.Error!GestureResult {
         return .{
@@ -5624,6 +5637,7 @@ pub const GestureResult = struct {
                 for (in_use, 0..) |item, index| copied[index] = try GestureEvent.fromNative(allocator, item);
                 break :blk copied;
             },
+            .pointer_gesture_active = raw.pointer_gesture_active,
         };
     }
 };
@@ -6108,11 +6122,12 @@ pub const HttpHeaderTransformResponse = struct {
     /// Sets a header on the request that an HTTP header transform callback handles.
     ///
     /// Header names ignore letter case, and setting a header again replaces its
-    /// value. `name` can't be a header that the library or the platform manages:
-    /// `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
+    /// value. `Accept` and `User-Agent` replace the defaults the library sends for
+    /// the request. `name` can't be a header that the library or the platform
+    /// manages: `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
     /// `If-Modified-Since`, `If-None-Match`, `Keep-Alive`, `Proxy-Authorization`,
-    /// `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`,
-    /// `Upgrade`, or `User-Agent`.
+    /// `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`, or
+    /// `Upgrade`.
     ///
     /// See `mln_http_header_transform_response_set_header` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -9021,6 +9036,8 @@ pub const ResourceKind = enum(u32) {
     sprite_image = 5,
     sprite_json = 6,
     image = 7,
+    /// A file that a plugin layer type's resource property names.
+    plugin = 8,
     _,
     pub const fromNative = marshal.EnumMethods(@This()).fromNative;
     pub const toNative = marshal.EnumMethods(@This()).toNative;
@@ -9039,12 +9056,13 @@ pub const ResourceKindFlag = struct {
     sprite_image: bool = false,
     sprite_json: bool = false,
     image: bool = false,
+    plugin: bool = false,
     unknown_bits: u32 = 0,
-    pub const native_bits = [_]u32{ 1, 2, 4, 8, 16, 32, 64, 128 };
+    pub const native_bits = [_]u32{ 1, 2, 4, 8, 16, 32, 64, 128, 256 };
     const methods = marshal.FlagMethods(@This());
     pub const fromNative = methods.fromNative;
     pub const toNative = methods.toNative;
-    pub const all: ResourceKindFlag = .{ .unknown = true, .style = true, .source = true, .tile = true, .glyphs = true, .sprite_image = true, .sprite_json = true, .image = true };
+    pub const all: ResourceKindFlag = .{ .unknown = true, .style = true, .source = true, .tile = true, .glyphs = true, .sprite_image = true, .sprite_json = true, .image = true, .plugin = true };
 };
 
 /// Where a request may load its resource from.
@@ -9956,12 +9974,17 @@ pub const RuntimeOptions = struct {
     /// MapLibre Style Spec built-ins plus bundled layer plugins such as
     /// `org.maplibre.location-puck`).
     registry: ?Registry = null,
+    /// The `User-Agent` header of the runtime's HTTP requests outside the
+    /// browser, when a header transform doesn't set its own. Empty uses the
+    /// library's default.
+    user_agent: []const u8 = &.{},
     pub fn toNative(self: RuntimeOptions) status.Error!c.mln_runtime_options {
         var raw = std.mem.zeroes(c.mln_runtime_options);
         raw.size = @sizeOf(c.mln_runtime_options);
         raw.asset_path = marshal.view(self.asset_path);
         raw.cache_path = marshal.view(self.cache_path);
         raw.registry = if (self.registry) |handle| handle.raw else 0;
+        raw.user_agent = marshal.view(self.user_agent);
         return raw;
     }
 };

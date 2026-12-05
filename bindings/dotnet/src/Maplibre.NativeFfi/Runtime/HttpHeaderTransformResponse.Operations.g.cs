@@ -13,12 +13,14 @@ public sealed unsafe partial class HttpHeaderTransformResponse
     /// </summary>
     /// <remarks>
     /// <para>Header names ignore letter case, and setting a header again
-    /// replaces its value. <c>name</c> can't be a header that the library or
-    /// the platform manages: <c>Accept-Encoding</c>, <c>Connection</c>,
-    /// <c>Content-Length</c>, <c>Host</c>, <c>If-Modified-Since</c>,
-    /// <c>If-None-Match</c>, <c>Keep-Alive</c>, <c>Proxy-Authorization</c>,
-    /// <c>Proxy-Connection</c>, <c>Range</c>, <c>TE</c>, <c>Trailer</c>,
-    /// <c>Transfer-Encoding</c>, <c>Upgrade</c>, or <c>User-Agent</c>.</para>
+    /// replaces its value. <c>Accept</c> and <c>User-Agent</c> replace the
+    /// defaults the library sends for the request. <c>name</c> can't be a
+    /// header that the library or the platform manages: <c>Accept-Encoding</c>,
+    /// <c>Connection</c>, <c>Content-Length</c>, <c>Host</c>,
+    /// <c>If-Modified-Since</c>, <c>If-None-Match</c>, <c>Keep-Alive</c>,
+    /// <c>Proxy-Authorization</c>, <c>Proxy-Connection</c>, <c>Range</c>,
+    /// <c>TE</c>, <c>Trailer</c>, <c>Transfer-Encoding</c>, or
+    /// <c>Upgrade</c>.</para>
     /// <para>See <c>mln_http_header_transform_response_set_header</c> in the
     /// <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>

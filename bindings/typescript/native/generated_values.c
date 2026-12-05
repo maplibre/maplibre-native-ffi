@@ -1413,6 +1413,11 @@ napi_value mln_ts_read_gesture_result(
         env, result, "events", mln_ts_read_gesture_result_events(env, source)
       ))
     return NULL;
+  if (!mln_ts_set(
+        env, result, "pointerGestureActive",
+        mln_ts_bool(env, source->pointer_gesture_active)
+      ))
+    return NULL;
   return result;
 }
 
@@ -9348,6 +9353,12 @@ bool mln_ts_write_runtime_options(
       if (!mln_ts_read_handle(call, member, &number, child)) return false;
       out->registry = (mln_registry)number;
     }
+  }
+  if (!mln_ts_member(call, value, "userAgent", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "userAgent");
+  if (!mln_ts_is_absent(call, member)) {
+    if (!mln_ts_read_text_view(call, member, &out->user_agent, child))
+      return false;
   }
   return true;
 }

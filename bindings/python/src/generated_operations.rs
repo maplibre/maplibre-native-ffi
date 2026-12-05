@@ -488,6 +488,10 @@ fn generated_copy_mln_gesture_result(
             |element| generated_copy_mln_gesture_event(py, element),
         )?,
     )?;
+    dict.set_item(
+        "pointer_gesture_active",
+        generated_value(py, value.pointer_gesture_active)?,
+    )?;
     Ok(dict.into_any().unbind())
 }
 
@@ -4294,6 +4298,7 @@ fn generated_input_mln_runtime_options<'py>(
             .extract::<PyRef<'_, RegistryHandle>>()?
             .input()
     };
+    raw.user_agent = storage.buffer(value.getattr("user_agent")?, true)?;
     Ok(raw)
 }
 

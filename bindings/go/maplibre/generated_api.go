@@ -1365,6 +1365,8 @@ const (
 	ResourceKindSpriteImage ResourceKind = ResourceKind(C.MLN_RESOURCE_KIND_SPRITE_IMAGE)
 	ResourceKindSpriteJSON  ResourceKind = ResourceKind(C.MLN_RESOURCE_KIND_SPRITE_JSON)
 	ResourceKindImage       ResourceKind = ResourceKind(C.MLN_RESOURCE_KIND_IMAGE)
+	// A file that a plugin layer type's resource property names.
+	ResourceKindPlugin ResourceKind = ResourceKind(C.MLN_RESOURCE_KIND_PLUGIN)
 )
 
 func (value ResourceKind) String() string {
@@ -1385,6 +1387,8 @@ func (value ResourceKind) String() string {
 		return "ResourceKindSpriteJSON"
 	case 7:
 		return "ResourceKindImage"
+	case 8:
+		return "ResourceKindPlugin"
 	}
 	return fmt.Sprintf("ResourceKind(%d)", value)
 }
@@ -1405,13 +1409,14 @@ const (
 	ResourceKindFlagSpriteImage ResourceKindFlag = ResourceKindFlag(C.MLN_RESOURCE_KIND_FLAG_SPRITE_IMAGE)
 	ResourceKindFlagSpriteJSON  ResourceKindFlag = ResourceKindFlag(C.MLN_RESOURCE_KIND_FLAG_SPRITE_JSON)
 	ResourceKindFlagImage       ResourceKindFlag = ResourceKindFlag(C.MLN_RESOURCE_KIND_FLAG_IMAGE)
+	ResourceKindFlagPlugin      ResourceKindFlag = ResourceKindFlag(C.MLN_RESOURCE_KIND_FLAG_PLUGIN)
 	ResourceKindFlagAll         ResourceKindFlag = ResourceKindFlag(C.MLN_RESOURCE_KIND_FLAG_ALL)
 )
 
 func (value ResourceKindFlag) Has(flags ResourceKindFlag) bool { return value&flags == flags }
 
 func (value ResourceKindFlag) String() string {
-	return bindingFlagString(uint64(value), []bindingFlag{{1, "ResourceKindFlagUnknown"}, {2, "ResourceKindFlagStyle"}, {4, "ResourceKindFlagSource"}, {8, "ResourceKindFlagTile"}, {16, "ResourceKindFlagGlyphs"}, {32, "ResourceKindFlagSpriteImage"}, {64, "ResourceKindFlagSpriteJSON"}, {128, "ResourceKindFlagImage"}})
+	return bindingFlagString(uint64(value), []bindingFlag{{1, "ResourceKindFlagUnknown"}, {2, "ResourceKindFlagStyle"}, {4, "ResourceKindFlagSource"}, {8, "ResourceKindFlagTile"}, {16, "ResourceKindFlagGlyphs"}, {32, "ResourceKindFlagSpriteImage"}, {64, "ResourceKindFlagSpriteJSON"}, {128, "ResourceKindFlagImage"}, {256, "ResourceKindFlagPlugin"}})
 }
 
 // ResourceLoadingMethod corresponds to mln_resource_loading_method. Where a
@@ -4311,9 +4316,10 @@ func nativeGestureInput(input GestureInput, arena *bindingArena) C.mln_gesture_i
 // See mln_gesture_metrics in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GestureMetrics struct {
-	// How far a touch press may move before a drag starts. Not negative.
+	// How far a touch or pen gesture may move before a drag, tap-drag, or
+	// two-finger transform starts. Not negative.
 	TouchSlop *float64
-	// How far a mouse or pen press may move before a drag starts. Not negative.
+	// How far a mouse press may move before a drag starts. Not negative.
 	PointerSlop *float64
 	// Maximum distance between taps of a double tap or travel of a two-finger tap.
 	DoubleTapSlop *float64
@@ -4555,6 +4561,12 @@ type GestureResult struct {
 	BoxZoomActive bool
 	BoxZoom       ScreenBox
 	Events        []GestureEvent
+	// Whether a pointer gesture has crossed its thresholds and is actively driving
+	// the camera or a box zoom. False while pointers remain within slop, wait on
+	// GestureInputDragDecisionVariant, or have no enabled gesture, so hosts can
+	// wait until the map claims the gesture before consuming pointer moves or
+	// taking focus.
+	PointerGestureActive bool
 }
 
 func copyGestureResult(raw C.mln_gesture_result) GestureResult {
@@ -4572,6 +4584,7 @@ func copyGestureResult(raw C.mln_gesture_result) GestureResult {
 		}
 		return result
 	}()
+	result.PointerGestureActive = bool(raw.pointer_gesture_active)
 	return result
 }
 
@@ -7507,6 +7520,10 @@ type RuntimeOptions struct {
 	// Pass nil to use the library's default registry (the MapLibre Style Spec
 	// built-ins plus bundled layer plugins such as org.maplibre.location-puck).
 	Registry *RegistryHandle
+	// The User-Agent header of the runtime's HTTP requests outside the browser,
+	// when a header transform doesn't set its own. Empty uses the library's
+	// default.
+	UserAgent string
 }
 
 func nativeRuntimeOptions(input RuntimeOptions, arena *bindingArena) C.mln_runtime_options {
@@ -7515,6 +7532,7 @@ func nativeRuntimeOptions(input RuntimeOptions, arena *bindingArena) C.mln_runti
 	raw.asset_path = C.mln_buffer_view{data: arena.bytes([]byte(input.AssetPath)), size: C.size_t(len(input.AssetPath))}
 	raw.cache_path = C.mln_buffer_view{data: arena.bytes([]byte(input.CachePath)), size: C.size_t(len(input.CachePath))}
 	raw.registry = C.mln_registry(arena.leaseOptional(input.Registry.owner()))
+	raw.user_agent = C.mln_buffer_view{data: arena.bytes([]byte(input.UserAgent)), size: C.size_t(len(input.UserAgent))}
 	return raw
 }
 
@@ -9149,6 +9167,12 @@ const (
 	// See MLN_GESTURE_RESULT_EVENT_CAPACITY in the C API reference:
 	// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 	GestureResultEventCapacity int32 = 4
+	// PluginTileExtent corresponds to MLN_PLUGIN_TILE_EXTENT. Coordinate extent of
+	// one tile along each axis ([0, MLN_PLUGIN_TILE_EXTENT]).
+	//
+	// See MLN_PLUGIN_TILE_EXTENT in the C API reference:
+	// https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html
+	PluginTileExtent int32 = 8192
 	// TextureRingMaxDepth corresponds to MLN_TEXTURE_RING_MAX_DEPTH. The most
 	// textures that a render session's texture ring can have.
 	//
@@ -9993,10 +10017,11 @@ func WrapVulkanGPUDevice(descriptor VulkanDeviceDescriptor) (*GPUDeviceHandle, e
 // handles.
 //
 // Header names ignore letter case, and setting a header again replaces its
-// value. name can't be a header that the library or the platform manages:
+// value. Accept and User-Agent replace the defaults the library sends for the
+// request. name can't be a header that the library or the platform manages:
 // Accept-Encoding, Connection, Content-Length, Host, If-Modified-Since,
 // If-None-Match, Keep-Alive, Proxy-Authorization, Proxy-Connection, Range, TE,
-// Trailer, Transfer-Encoding, Upgrade, or User-Agent.
+// Trailer, Transfer-Encoding, or Upgrade.
 //
 // See mln_http_header_transform_response_set_header in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
@@ -12375,7 +12400,8 @@ func (receiver *RuntimeHandle) ClearResourceTransform() (*Future[CommandCompleti
 //
 // Errors:
 //   - StatusInvalidArgument when the cache database file that options names
-//     can't be opened or created.
+//     can't be opened or created, or when options->user_agent isn't a valid
+//     HTTP User-Agent header value.
 //   - StatusUnsupported in a browser for a cache path: the browser caches the
 //     runtime's requests.
 func NewRuntime(options *RuntimeOptions) (*RuntimeHandle, error) {

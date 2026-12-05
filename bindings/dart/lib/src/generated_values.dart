@@ -1262,6 +1262,9 @@ final class ResourceKind extends _Enum {
   static const spriteImage = ResourceKind.fromRawValue(5);
   static const spriteJson = ResourceKind.fromRawValue(6);
   static const image = ResourceKind.fromRawValue(7);
+
+  /// A file that a plugin layer type's resource property names.
+  static const plugin = ResourceKind.fromRawValue(8);
   @override
   String toString() => switch (rawValue) {
     0 => 'ResourceKind.unknown',
@@ -1272,6 +1275,7 @@ final class ResourceKind extends _Enum {
     5 => 'ResourceKind.spriteImage',
     6 => 'ResourceKind.spriteJson',
     7 => 'ResourceKind.image',
+    8 => 'ResourceKind.plugin',
     _ => 'ResourceKind($rawValue)',
   };
 }
@@ -1290,7 +1294,8 @@ final class ResourceKindFlag extends _Flags<ResourceKindFlag> {
   static const spriteImage = ResourceKindFlag.fromRawValue(32);
   static const spriteJson = ResourceKindFlag.fromRawValue(64);
   static const image = ResourceKindFlag.fromRawValue(128);
-  static const all = ResourceKindFlag.fromRawValue(255);
+  static const plugin = ResourceKindFlag.fromRawValue(256);
+  static const all = ResourceKindFlag.fromRawValue(511);
 
   /// No flags.
   static const none = ResourceKindFlag.fromRawValue(0);
@@ -1307,7 +1312,8 @@ final class ResourceKindFlag extends _Flags<ResourceKindFlag> {
     32: 'spriteImage',
     64: 'spriteJson',
     128: 'image',
-    255: 'all',
+    256: 'plugin',
+    511: 'all',
   });
 }
 
@@ -3949,10 +3955,11 @@ final class GestureMetrics extends _Value {
     this.pinchPitchSlop,
   });
 
-  /// How far a touch press may move before a drag starts. Not negative.
+  /// How far a touch or pen gesture may move before a drag, tap-drag, or
+  /// two-finger transform starts. Not negative.
   final double? touchSlop;
 
-  /// How far a mouse or pen press may move before a drag starts. Not negative.
+  /// How far a mouse press may move before a drag starts. Not negative.
   final double? pointerSlop;
 
   /// Maximum distance between taps of a double tap or travel of a two-finger
@@ -4677,6 +4684,7 @@ final class GestureResult extends _Value {
     this.boxZoomActive = false,
     this.boxZoom = const ScreenBox(),
     List<GestureEvent> events = const [],
+    this.pointerGestureActive = false,
   }) : events = List.unmodifiable(events);
 
   /// Whether the recognizer used the input, so the host stops the platform's
@@ -4693,6 +4701,13 @@ final class GestureResult extends _Value {
   final ScreenBox boxZoom;
   final List<GestureEvent> events;
 
+  /// Whether a pointer gesture has crossed its thresholds and is actively
+  /// driving the camera or a box zoom. False while pointers remain within slop,
+  /// wait on `GestureInputDragDecision`, or have no enabled gesture, so hosts
+  /// can wait until the map claims the gesture before consuming pointer moves
+  /// or taking focus.
+  final bool pointerGestureActive;
+
   @override
   List<Object?> get _members => [
     handled,
@@ -4701,6 +4716,7 @@ final class GestureResult extends _Value {
     boxZoomActive,
     boxZoom,
     events,
+    pointerGestureActive,
   ];
   @override
   String toString() => _describe('GestureResult', const [
@@ -4710,6 +4726,7 @@ final class GestureResult extends _Value {
     'boxZoomActive',
     'boxZoom',
     'events',
+    'pointerGestureActive',
   ]);
 }
 
@@ -9323,6 +9340,7 @@ final class RuntimeOptions extends _Value {
     this.assetPath = '',
     this.cachePath = '',
     this.registry,
+    this.userAgent = '',
   });
 
   /// The directory that `asset://` URLs load from. Empty uses the working
@@ -9340,22 +9358,33 @@ final class RuntimeOptions extends _Value {
   /// `org.maplibre.location-puck`).
   final RegistryHandle? registry;
 
+  /// The `User-Agent` header of the runtime's HTTP requests outside the
+  /// browser, when a header transform doesn't set its own. Empty uses the
+  /// library's default.
+  final String userAgent;
+
   /// A copy of this value with the given members replaced.
   RuntimeOptions copyWith({
     String? assetPath,
     String? cachePath,
     RegistryHandle? registry,
+    String? userAgent,
   }) => RuntimeOptions(
     assetPath: assetPath ?? this.assetPath,
     cachePath: cachePath ?? this.cachePath,
     registry: registry ?? this.registry,
+    userAgent: userAgent ?? this.userAgent,
   );
 
   @override
-  List<Object?> get _members => [assetPath, cachePath, registry];
+  List<Object?> get _members => [assetPath, cachePath, registry, userAgent];
   @override
-  String toString() =>
-      _describe('RuntimeOptions', const ['assetPath', 'cachePath', 'registry']);
+  String toString() => _describe('RuntimeOptions', const [
+    'assetPath',
+    'cachePath',
+    'registry',
+    'userAgent',
+  ]);
 }
 
 /// Options for `RuntimeHandle.createMap()`.
@@ -10998,6 +11027,13 @@ const int frameDemandTokenStillImage = 0xFFFFFFFFFFFFFFFF;
 /// See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 const int gestureResultEventCapacity = 4;
+
+/// Coordinate extent of one tile along each axis (`[0,
+/// MLN_PLUGIN_TILE_EXTENT]`).
+///
+/// See `MLN_PLUGIN_TILE_EXTENT` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
+const int pluginTileExtent = 8192;
 
 /// The most textures that a render session's texture ring can have.
 ///

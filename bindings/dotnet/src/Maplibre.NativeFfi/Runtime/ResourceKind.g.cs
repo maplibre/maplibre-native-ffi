@@ -18,4 +18,9 @@ public enum ResourceKind : uint
     SpriteImage = 5,
     SpriteJson = 6,
     Image = 7,
+
+    /// <summary>
+    /// A file that a plugin layer type's resource property names.
+    /// </summary>
+    Plugin = 8,
 }

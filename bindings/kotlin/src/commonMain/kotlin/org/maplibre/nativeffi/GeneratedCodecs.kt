@@ -200,15 +200,16 @@ internal fun NativeArena.writeLatLng(value: LatLng): Long =
 
 @JvmSynthetic
 internal fun NativeCall.putRuntimeOptions(target: Long, value: RuntimeOptions) {
-  writeU32(target, w(32, 48, 28).toUInt())
+  writeU32(target, w(40, 64, 36).toUInt())
   putView(target + w(4, 8), value.assetPath)
   putView(target + w(12, 24), value.cachePath)
   writeI64(target + w(24, 40, 20), value.registry?.let { argument(it, it.binding) } ?: 0L)
+  putView(target + w(32, 48, 28), value.userAgent)
 }
 
 @JvmSynthetic
 internal fun NativeCall.writeRuntimeOptions(value: RuntimeOptions): Long =
-  allocate(w(32, 48, 28), w(8, 8, 4)).also { putRuntimeOptions(it, value) }
+  allocate(w(40, 64, 36), w(8, 8, 4)).also { putRuntimeOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeCall.putStyleExpressionOptions(target: Long, value: StyleExpressionOptions) {
@@ -1645,6 +1646,7 @@ internal fun readGestureResult(source: Long): GestureResult =
       ) { item ->
         readGestureEvent(item)
       },
+    pointerGestureActive = readBool(source + w(264, 264, 220)),
   )
 
 @JvmSynthetic

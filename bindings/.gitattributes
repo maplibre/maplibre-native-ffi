@@ -120,6 +120,7 @@
 /dotnet/src/Maplibre.NativeFfi/Map/UnitBezier.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Map/Vec3.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Map/Vec4.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/PluginLayer/MaplibreNative.Constants.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/PluginGeometrySourceOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/PluginRasterDemSourceOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/PluginSourceCancelTileCallback.g.cs linguist-generated=true
@@ -432,6 +433,7 @@
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedGpuDeviceValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedLoggingValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedMapValues.swift linguist-generated=true
+/swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedPluginLayerValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedPluginSourceValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedProjectionValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedQueryValues.swift linguist-generated=true

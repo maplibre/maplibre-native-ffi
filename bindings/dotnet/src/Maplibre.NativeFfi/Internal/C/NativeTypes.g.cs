@@ -675,6 +675,7 @@ internal unsafe struct mln_gesture_result
     public mln_screen_box box_zoom;
     public nuint event_count;
     public EventsArray events;
+    public byte pointer_gesture_active;
 
     [System.Runtime.CompilerServices.InlineArray(4)]
     public struct EventsArray
@@ -1770,6 +1771,7 @@ internal unsafe struct mln_runtime_options
     public mln_buffer_view asset_path;
     public mln_buffer_view cache_path;
     public MlnRegistry registry;
+    public mln_buffer_view user_agent;
 }
 
 internal unsafe struct mln_screen_box
@@ -2906,6 +2908,7 @@ internal enum mln_resource_kind : uint
     MLN_RESOURCE_KIND_SPRITE_IMAGE = 5,
     MLN_RESOURCE_KIND_SPRITE_JSON = 6,
     MLN_RESOURCE_KIND_IMAGE = 7,
+    MLN_RESOURCE_KIND_PLUGIN = 8,
 }
 
 internal enum mln_resource_kind_flag : uint
@@ -2918,7 +2921,8 @@ internal enum mln_resource_kind_flag : uint
     MLN_RESOURCE_KIND_FLAG_SPRITE_IMAGE = 32,
     MLN_RESOURCE_KIND_FLAG_SPRITE_JSON = 64,
     MLN_RESOURCE_KIND_FLAG_IMAGE = 128,
-    MLN_RESOURCE_KIND_FLAG_ALL = 255,
+    MLN_RESOURCE_KIND_FLAG_PLUGIN = 256,
+    MLN_RESOURCE_KIND_FLAG_ALL = 511,
 }
 
 internal enum mln_resource_loading_method : uint

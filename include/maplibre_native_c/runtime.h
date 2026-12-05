@@ -334,6 +334,8 @@ typedef enum mln_resource_kind : uint32_t {
   MLN_RESOURCE_KIND_SPRITE_IMAGE = 5,
   MLN_RESOURCE_KIND_SPRITE_JSON = 6,
   MLN_RESOURCE_KIND_IMAGE = 7,
+  /** A file that a plugin layer type's resource property names. */
+  MLN_RESOURCE_KIND_PLUGIN = 8,
 } mln_resource_kind;
 
 /** Where a request may load its resource from. */
@@ -425,6 +427,12 @@ typedef struct mln_runtime_options {
    * `org.maplibre.location-puck`).
    */
   mln_registry registry;
+  /**
+   * The `User-Agent` header of the runtime's HTTP requests outside the
+   * browser, when a header transform doesn't set its own. Empty uses the
+   * library's default.
+   */
+  mln_buffer_view user_agent;
 } mln_runtime_options;
 
 /** Statistics about the frames that a map renders. */
@@ -631,11 +639,12 @@ typedef enum MLN_BINDING("kind=bitmask") mln_resource_kind_flag : uint32_t {
   MLN_RESOURCE_KIND_FLAG_SPRITE_IMAGE = 1U << MLN_RESOURCE_KIND_SPRITE_IMAGE,
   MLN_RESOURCE_KIND_FLAG_SPRITE_JSON = 1U << MLN_RESOURCE_KIND_SPRITE_JSON,
   MLN_RESOURCE_KIND_FLAG_IMAGE = 1U << MLN_RESOURCE_KIND_IMAGE,
+  MLN_RESOURCE_KIND_FLAG_PLUGIN = 1U << MLN_RESOURCE_KIND_PLUGIN,
   MLN_RESOURCE_KIND_FLAG_ALL = MLN_RESOURCE_KIND_FLAG_UNKNOWN |
     MLN_RESOURCE_KIND_FLAG_STYLE | MLN_RESOURCE_KIND_FLAG_SOURCE |
     MLN_RESOURCE_KIND_FLAG_TILE | MLN_RESOURCE_KIND_FLAG_GLYPHS |
     MLN_RESOURCE_KIND_FLAG_SPRITE_IMAGE | MLN_RESOURCE_KIND_FLAG_SPRITE_JSON |
-    MLN_RESOURCE_KIND_FLAG_IMAGE,
+    MLN_RESOURCE_KIND_FLAG_IMAGE | MLN_RESOURCE_KIND_FLAG_PLUGIN,
 } mln_resource_kind_flag;
 
 /** A set of mln_resource_kind_flag bits. */
@@ -790,11 +799,12 @@ typedef struct mln_http_header_transform_response {
  * Sets a header on the request that an HTTP header transform callback handles.
  *
  * Header names ignore letter case, and setting a header again replaces its
- * value. `name` can't be a header that the library or the platform manages:
- * `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
+ * value. `Accept` and `User-Agent` replace the defaults the library sends for
+ * the request. `name` can't be a header that the library or the platform
+ * manages: `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
  * `If-Modified-Since`, `If-None-Match`, `Keep-Alive`, `Proxy-Authorization`,
- * `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`, `Upgrade`,
- * or `User-Agent`.
+ * `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`, or
+ * `Upgrade`.
  */
 MLN_API mln_status mln_http_header_transform_response_set_header(
   mln_http_header_transform_response* response, mln_buffer_view name,
@@ -1007,7 +1017,8 @@ typedef struct mln_resource_provider {
  *
  * Returns:
  * - MLN_STATUS_INVALID_ARGUMENT when the cache database file that `options`
- *   names can't be opened or created.
+ *   names can't be opened or created, or when `options->user_agent` isn't a
+ *   valid HTTP `User-Agent` header value.
  * - MLN_STATUS_UNSUPPORTED in a browser for a cache path: the browser caches
  *   the runtime's requests.
  */

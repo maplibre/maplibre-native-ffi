@@ -17,7 +17,8 @@ public readonly partial record struct GestureResult
         double NextTickMs,
         bool BoxZoomActive,
         ScreenBox BoxZoom,
-        ImmutableArray<GestureEvent> Events
+        ImmutableArray<GestureEvent> Events,
+        bool PointerGestureActive
     )
     {
         this.Handled = Handled;
@@ -26,6 +27,7 @@ public readonly partial record struct GestureResult
         this.BoxZoomActive = BoxZoomActive;
         this.BoxZoom = BoxZoom;
         this.Events = Events;
+        this.PointerGestureActive = PointerGestureActive;
     }
 
     /// <summary>
@@ -52,4 +54,13 @@ public readonly partial record struct GestureResult
         init => EventsStorage = ValueArray.From(value);
     }
     internal ValueArray<GestureEvent> EventsStorage { get; init; }
+
+    /// <summary>
+    /// Whether a pointer gesture has crossed its thresholds and is actively
+    /// driving the camera or a box zoom. False while pointers remain within
+    /// slop, wait on <c>GestureInput.DragDecision</c>, or have no enabled
+    /// gesture, so hosts can wait until the map claims the gesture before
+    /// consuming pointer moves or taking focus.
+    /// </summary>
+    public bool PointerGestureActive { get; init; }
 }

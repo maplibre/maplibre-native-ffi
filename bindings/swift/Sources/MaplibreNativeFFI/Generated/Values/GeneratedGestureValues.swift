@@ -713,9 +713,10 @@ public enum GestureInput: Equatable, Hashable, Sendable {
 /// See `mln_gesture_metrics` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 public struct GestureMetrics: Equatable, Hashable, Sendable {
-  /// How far a touch press may move before a drag starts. Not negative.
+  /// How far a touch or pen gesture may move before a drag, tap-drag, or
+  /// two-finger transform starts. Not negative.
   public var touchSlop: Double?
-  /// How far a mouse or pen press may move before a drag starts. Not negative.
+  /// How far a mouse press may move before a drag starts. Not negative.
   public var pointerSlop: Double?
   /// Maximum distance between taps of a double tap or travel of a two-finger
   /// tap.
@@ -1230,13 +1231,20 @@ public struct GestureResult: Equatable, Hashable, Sendable {
   public var boxZoomActive: Bool
   public var boxZoom: ScreenBox
   public var events: [GestureEvent]
+  /// Whether a pointer gesture has crossed its thresholds and is actively
+  /// driving the camera or a box zoom. False while pointers remain within slop,
+  /// wait on `GestureInput.dragDecision`, or have no enabled gesture, so hosts
+  /// can wait until the map claims the gesture before consuming pointer moves
+  /// or taking focus.
+  public var pointerGestureActive: Bool
   public init(
     handled: Bool = false,
     nextTick: GestureNextTick = .init(rawValue: 0),
     nextTickMs: Double = 0,
     boxZoomActive: Bool = false,
     boxZoom: ScreenBox = .init(),
-    events: [GestureEvent] = []
+    events: [GestureEvent] = [],
+    pointerGestureActive: Bool = false
   ) {
     self.handled = handled
     self.nextTick = nextTick
@@ -1244,6 +1252,7 @@ public struct GestureResult: Equatable, Hashable, Sendable {
     self.boxZoomActive = boxZoomActive
     self.boxZoom = boxZoom
     self.events = events
+    self.pointerGestureActive = pointerGestureActive
   }
 
   init(
@@ -1265,6 +1274,7 @@ public struct GestureResult: Equatable, Hashable, Sendable {
         raw.events.3,
       ].prefix(Int(raw.event_count)).map { try GestureEvent(raw: $0) }
     }()
+    pointerGestureActive = raw.pointer_gesture_active
   }
 }
 

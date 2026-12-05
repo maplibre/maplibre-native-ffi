@@ -1666,11 +1666,12 @@ export type GestureInput =
  */
 export interface GestureMetrics {
   /**
-   * How far a touch press may move before a drag starts. Not negative.
+   * How far a touch or pen gesture may move before a drag, tap-drag, or
+   * two-finger transform starts. Not negative.
    */
   touchSlop?: number;
   /**
-   * How far a mouse or pen press may move before a drag starts. Not negative.
+   * How far a mouse press may move before a drag starts. Not negative.
    */
   pointerSlop?: number;
   /**
@@ -1973,6 +1974,14 @@ export interface GestureResult {
   readonly boxZoomActive: boolean;
   readonly boxZoom: ScreenBox;
   readonly events: readonly GestureEvent[];
+  /**
+   * Whether a pointer gesture has crossed its thresholds and is actively
+   * driving the camera or a box zoom. False while pointers remain within slop,
+   * wait on `GestureInput & { kind: "dragDecision" }`, or have no enabled
+   * gesture, so hosts can wait until the map claims the gesture before
+   * consuming pointer moves or taking focus.
+   */
+  readonly pointerGestureActive: boolean;
 }
 
 /**
@@ -4470,6 +4479,10 @@ export const ResourceKind = {
   spriteImage: 5,
   spriteJson: 6,
   image: 7,
+  /**
+   * A file that a plugin layer type's resource property names.
+   */
+  plugin: 8,
 } as const;
 /** One of the ResourceKind values, or a value this binding does not know. */
 export type ResourceKind =
@@ -4491,7 +4504,8 @@ export const ResourceKindFlag = {
   spriteImage: 32,
   spriteJson: 64,
   image: 128,
-  all: 255,
+  plugin: 256,
+  all: 511,
 } as const;
 /** A bitwise OR of ResourceKindFlag flags. */
 export type ResourceKindFlag = number;
@@ -5128,6 +5142,12 @@ export interface RuntimeOptions {
    * `org.maplibre.location-puck`).
    */
   registry?: RegistryHandle;
+  /**
+   * The `User-Agent` header of the runtime's HTTP requests outside the browser,
+   * when a header transform doesn't set its own. Empty uses the library's
+   * default.
+   */
+  userAgent?: string;
 }
 
 /**
@@ -6457,6 +6477,15 @@ export const FRAME_DEMAND_TOKEN_STILL_IMAGE: bigint = 18446744073709551615n;
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 export const GESTURE_RESULT_EVENT_CAPACITY: number = 4;
+
+/**
+ * Coordinate extent of one tile along each axis (`[0,
+ * MLN_PLUGIN_TILE_EXTENT]`).
+ *
+ * See `MLN_PLUGIN_TILE_EXTENT` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
+ */
+export const PLUGIN_TILE_EXTENT: number = 8192;
 
 /**
  * The most textures that a render session's texture ring can have.

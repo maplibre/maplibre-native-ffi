@@ -1141,6 +1141,7 @@ internal static unsafe class GeneratedValues
                     static item => CopyGestureEvent(item)
                 )
             ),
+            PointerGestureActive = value.pointer_gesture_active != 0,
         };
 
     internal static GestureTap CopyGestureTap(mln_gesture_tap value) =>
@@ -3191,11 +3192,13 @@ internal static unsafe class GeneratedValues
     {
         Required(value.AssetPath, "RuntimeOptions.AssetPath must not be null.");
         Required(value.CachePath, "RuntimeOptions.CachePath must not be null.");
+        Required(value.UserAgent, "RuntimeOptions.UserAgent must not be null.");
         var native = new mln_runtime_options();
         native.size = (uint)sizeof(mln_runtime_options);
         native.asset_path = scope.Utf8(value.AssetPath);
         native.cache_path = scope.Utf8(value.CachePath);
         native.registry = scope.UseOptional(value.Registry);
+        native.user_agent = scope.Utf8(value.UserAgent);
         return native;
     }
 

@@ -14,13 +14,13 @@ namespace Maplibre.NativeFfi;
 public sealed record GestureMetrics
 {
     /// <summary>
-    /// How far a touch press may move before a drag starts. Not negative.
+    /// How far a touch or pen gesture may move before a drag, tap-drag, or
+    /// two-finger transform starts. Not negative.
     /// </summary>
     public double? TouchSlop { get; init; }
 
     /// <summary>
-    /// How far a mouse or pen press may move before a drag starts. Not
-    /// negative.
+    /// How far a mouse press may move before a drag starts. Not negative.
     /// </summary>
     public double? PointerSlop { get; init; }
 
