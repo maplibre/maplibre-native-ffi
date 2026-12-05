@@ -218,13 +218,16 @@ runs:
 
     # The hosted runner image has Android build tools and KVM, but no system
     # QEMU. Keep the emulator dependency out of every other job and the dev
-    # container.
+    # container. devices-cli converts the Oniro disk image with qemu-img,
+    # which qemu-system-x86 does not pull in under --no-install-recommends.
     - name: Install the OpenHarmony emulator host
       if: ${{ runner.os == 'Linux' && inputs.device == 'OpenHarmony emulator' }}
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install --no-install-recommends --yes qemu-system-x86
+        sudo apt-get install --no-install-recommends --yes \
+          qemu-system-x86 \
+          qemu-utils
 
     # The FreeBSD suites run in a virtual machine that anyvm boots from a UEFI
     # disk image.

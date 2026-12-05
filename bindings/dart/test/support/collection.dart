@@ -19,11 +19,15 @@ import 'fixture.dart';
 /// references and runs native finalizers before its reply arrives.
 Future<void> collectGarbage() => within(_collect(), 'garbage collection');
 
-/// linux-gnu-riscv64 runs Dart tests under QEMU. Dart 3.14's VM service
-/// isolate never publishes a loopback URI there, so forced GC cannot run.
-final Object collectGarbageSkip = Abi.current() == Abi.linuxRiscv64
-    ? 'Dart VM service has no loopback URI on linux-gnu-riscv64'
-    : false;
+/// Dart 3.14's VM service isolate never publishes a loopback URI on
+/// linux-gnu-riscv64 (QEMU user mode) or Windows ARM64, so forced GC
+/// cannot run. controlWebServer returns a null URI without error.
+final Object collectGarbageSkip = switch (Abi.current()) {
+  Abi.linuxRiscv64 =>
+    'Dart VM service has no loopback URI on linux-gnu-riscv64',
+  Abi.windowsArm64 => 'Dart VM service has no loopback URI on Windows ARM64',
+  _ => false,
+};
 
 /// How long one controlWebServer or WebSocket attempt may take.
 ///
