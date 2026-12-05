@@ -62,9 +62,12 @@ internal fun readF64(address: Long): Double = NativeMemory.getDouble(address)
 internal fun writeF64(address: Long, value: Double) = NativeMemory.putDouble(address, value)
 
 /** Reads a pointer, zero-extended from 32 bits on ILP32. */
-internal fun readAddress(address: Long): Long =
-  if (NativeMemory.addressSize == 8) NativeMemory.getLong(address)
-  else NativeMemory.getInt(address).toLong() and 0xffff_ffffL
+internal fun readAddress(address: Long): Long {
+  if (NativeMemory.addressSize == 8) return NativeMemory.getLong(address)
+  // A non-negative word needs no mask, which spares Kotlin/JS's Long emulation an operation.
+  val word = NativeMemory.getInt(address)
+  return if (word >= 0) word.toLong() else word.toLong() and 0xffff_ffffL
+}
 
 internal fun writeAddress(address: Long, value: Long) {
   if (NativeMemory.addressSize == 8) NativeMemory.putLong(address, value)
@@ -77,10 +80,10 @@ internal fun writeSize(address: Long, value: ULong) = writeAddress(address, valu
 
 /** Narrows a native count to a list index, refusing one a Kotlin collection cannot hold. */
 internal fun count(value: ULong): Int {
-  // Unsigned comparison on Android needs API 26, so compare as a signed Long. A value past
-  // Long.MAX_VALUE turns negative and fails the same check.
+  // Unsigned comparison on Android needs API 26, and Kotlin/JS's Long comparison allocates, so this
+  // tests that no bit above Int.MAX_VALUE is set.
   val signed = value.toLong()
-  require(signed in 0..Int.MAX_VALUE) { "native count $value exceeds Int.MAX_VALUE" }
+  require(signed ushr 31 == 0L) { "native count $value exceeds Int.MAX_VALUE" }
   return signed.toInt()
 }
 

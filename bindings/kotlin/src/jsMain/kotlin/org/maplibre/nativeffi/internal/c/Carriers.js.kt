@@ -3,13 +3,27 @@
 package org.maplibre.nativeffi.internal.c
 
 // A Kotlin/JS Long is an object of two 32-bit halves, and the standard conversions assume that it
-// is a BigInt, so each conversion joins or splits the halves.
+// is a BigInt. A value within 2^53 of zero crosses as a Number, which holds it exactly; any other
+// value joins or splits the halves.
 
-internal actual fun bigInt(value: Long): JsBigInt =
-  joinHalves((value shr 32).toInt(), value.toInt())
+internal actual fun bigInt(value: Long): JsBigInt {
+  val number = value.toDouble()
+  return if (number >= -MAX_SAFE && number <= MAX_SAFE) exactBigInt(number)
+  else joinHalves((value shr 32).toInt(), value.toInt())
+}
 
-internal actual fun long(value: JsBigInt): Long =
-  (highHalf(value).toLong() shl 32) or (lowHalf(value).toLong() and 0xffffffffL)
+internal actual fun long(value: JsBigInt): Long {
+  val number = safeNumber(value)
+  return if (number != null) number.toLong()
+  else (highHalf(value).toLong() shl 32) or (lowHalf(value).toLong() and 0xffffffffL)
+}
+
+private const val MAX_SAFE = 9_007_199_254_740_991.0
+
+private fun exactBigInt(value: Double): JsBigInt = js("BigInt(value)")
+
+private fun safeNumber(value: JsBigInt): Double? =
+  js("value >= -9007199254740991 && value <= 9007199254740991 ? Number(value) : null")
 
 private fun joinHalves(high: Int, low: Int): JsBigInt =
   js("BigInt.asIntN(64, (BigInt(high) << BigInt(32)) | BigInt(low >>> 0))")

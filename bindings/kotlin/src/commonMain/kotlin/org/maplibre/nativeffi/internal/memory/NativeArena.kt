@@ -5,8 +5,12 @@ internal open class NativeArena : AutoCloseable {
   private var firstBlock = 0L
   private var blocks: LongArray? = null
   private var blockCount = 0
-  private var cursor = 0L
-  private var limit = 0L
+  // The block that small allocations bump through, or 0 before the first. Kotlin/JS emulates Long,
+  // and its arithmetic allocates, so the offset into the block and the low bits of its address,
+  // which decide alignment, are Ints.
+  private var current = 0L
+  private var currentLow = 0
+  private var used = 0
   private var scratch: ArenaScratch? = null
   private var scratchChecked = false
   private var largeUsed = false
@@ -23,24 +27,40 @@ internal open class NativeArena : AutoCloseable {
     return scratch
   }
 
-  fun allocate(size: Int, alignment: Int = 8): Long = allocate(size.toLong(), alignment)
-
   /** Allocates [size] zeroed bytes aligned to [alignment], which must be a power of two. */
-  fun allocate(size: Long, alignment: Int = 8): Long {
+  fun allocate(size: Int, alignment: Int = 8): Long {
     require(size >= 0)
-    val start = (cursor + alignment - 1) and (alignment - 1).toLong().inv()
-    if (cursor != 0L && start + size <= limit) {
-      cursor = start + size
-      return start
+    if (current != 0L) {
+      // Aligns the address, not the offset. An Int sum that overflows wraps back in the difference,
+      // which is the small offset of the aligned address.
+      val start = ((currentLow + used + alignment - 1) and -alignment) - currentLow
+      if (start <= BLOCK_SIZE - size) {
+        used = start + size
+        return current + start
+      }
     }
-    if (size > BLOCK_SIZE / 4) return block(maxOf(size, 1L))
+    // The first allocation takes a whole block whenever it fits one, so that a call whose output
+    // is a large record still bumps through the thread's scratch block.
+    if (size > BLOCK_SIZE || (current != 0L && size > BLOCK_SIZE / 4)) {
+      return block(maxOf(size, 1).toLong())
+    }
     val block =
-      if (cursor == 0L)
-        scratch()?.small?.address?.also { NativeMemory.clear(it, BLOCK_SIZE) } ?: block(BLOCK_SIZE)
-      else block(BLOCK_SIZE)
-    cursor = block + size
-    limit = block + BLOCK_SIZE
+      if (current == 0L)
+        scratch()?.small?.address?.also { NativeMemory.clear(it, BLOCK_SIZE.toLong()) }
+          ?: block(BLOCK_SIZE.toLong())
+      else block(BLOCK_SIZE.toLong())
+    current = block
+    currentLow = block.toInt()
+    used = size
     return block
+  }
+
+  /** Allocates like the Int overload, for a size that may exceed Int.MAX_VALUE. */
+  fun allocate(size: Long, alignment: Int = 8): Long {
+    val narrow = size.toInt()
+    if (narrow.toLong() == size) return allocate(narrow, alignment)
+    require(size >= 0)
+    return block(size)
   }
 
   fun sized(size: Int, alignment: Int): Long =
@@ -78,11 +98,14 @@ internal open class NativeArena : AutoCloseable {
   /** Copies [value] as NUL-terminated UTF-8, refusing an embedded NUL that C would truncate at. */
   fun cString(value: String): Long {
     require('\u0000' !in value) { "text contains an embedded NUL" }
-    val size = value.length.toLong() * 3 + 1
-    return (if (size > BLOCK_SIZE / 4) block(size, false) else allocate(size, 1)).also {
-      val length = NativeMemory.putUtf8(it, value)
-      NativeMemory.putByte(it + length, 0)
-    }
+    // Up to three bytes per UTF-16 code unit, and the NUL.
+    val units = value.length
+    return (if (units > (BLOCK_SIZE / 4 - 1) / 3) block(units.toLong() * 3 + 1, false)
+      else allocate(units * 3 + 1, 1))
+      .also {
+        val length = NativeMemory.putUtf8(it, value)
+        NativeMemory.putByte(it + length, 0)
+      }
   }
 
   fun putView(address: Long, value: ByteArray?) {
@@ -93,8 +116,11 @@ internal open class NativeArena : AutoCloseable {
 
   fun putView(address: Long, value: String?) {
     if (value == null) return
-    val capacity = maxOf(value.length.toLong() * 3, 1L)
-    val data = if (capacity > BLOCK_SIZE / 4) block(capacity, false) else allocate(capacity, 1)
+    // Up to three bytes per UTF-16 code unit.
+    val units = value.length
+    val data =
+      if (units > BLOCK_SIZE / 4 / 3) block(units.toLong() * 3, false)
+      else allocate(maxOf(units * 3, 1), 1)
     writeAddress(address, data)
     writeSize(address + NativeMemory.addressSize, NativeMemory.putUtf8(data, value).toULong())
   }
@@ -117,8 +143,9 @@ internal open class NativeArena : AutoCloseable {
     blocks?.let { for (index in 0 until blockCount) NativeMemory.free(it[index]) }
     firstBlock = 0L
     blockCount = 0
-    cursor = 0L
-    limit = 0L
+    current = 0L
+    currentLow = 0
+    used = 0
     largeUsed = false
     scratch?.leased = false
     scratch = null
@@ -126,6 +153,6 @@ internal open class NativeArena : AutoCloseable {
   }
 
   private companion object {
-    const val BLOCK_SIZE = 1024L
+    const val BLOCK_SIZE = 1024
   }
 }
