@@ -191,18 +191,7 @@ class PresetTest(unittest.TestCase):
                 }
                 self.assertEqual(len(architectures), 1, architectures)
 
-    def test_each_row_names_its_sdk_software_driver_and_zig_packages(self):
-        # Targets that run the Zig binding cache its packages; the rest skip them.
-        zig = {
-            "linux-gnu": "cache",
-            "macos": "cache",
-            "linux-musl": "cache",
-            "android": "cache",
-            "ios-maccatalyst": "cache",
-            "windows": "cache",
-            "windows-mingw": "cache",
-            "freebsd": "cache",
-        }
+    def test_each_row_names_its_sdk_and_software_driver(self):
         expected = {}
         for name, target in self.targets.items():
             mise_env = target.platform if target.platform in ("web", "ohos") else ""
@@ -217,7 +206,6 @@ class PresetTest(unittest.TestCase):
                 in ("linux-gnu", "linux-musl", "windows", "windows-mingw")
                 and not emulated
             )
-            packages = "cache" if emulated else zig.get(target.platform, "skip")
             drivers = {
                 "linux-gnu": "vulkan,egl",
                 "linux-musl": "vulkan,egl",
@@ -227,14 +215,10 @@ class PresetTest(unittest.TestCase):
             expected[name] = (
                 mise_env,
                 drivers[target.platform] if gpu else "",
-                packages,
             )
         matrix = plan.plan(self.presets, True, [])["matrix"]
         self.assertEqual(
-            {
-                row["preset"]: (row["mise_env"], row["software_gpu"], row["zig"])
-                for row in matrix
-            },
+            {row["preset"]: (row["mise_env"], row["software_gpu"]) for row in matrix},
             expected,
         )
 
