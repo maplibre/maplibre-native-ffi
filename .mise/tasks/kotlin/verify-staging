@@ -35,7 +35,6 @@ ROOT_TARGET_MODULES = {
         "linuxArm64": "maplibre-native-ffi-linuxarm64",
         "linuxX64": "maplibre-native-ffi-linuxx64",
         "macosArm64": "maplibre-native-ffi-macosarm64",
-        "macosX64": "maplibre-native-ffi-macosx64",
         "js": "maplibre-native-ffi-js",
         "wasmJs": "maplibre-native-ffi-wasm-js",
     },
@@ -53,7 +52,6 @@ ROOT_TARGET_MODULES = {
         "linuxArm64": "maplibre-native-ffi-runtime-linuxarm64",
         "linuxX64": "maplibre-native-ffi-runtime-linuxx64",
         "macosArm64": "maplibre-native-ffi-runtime-macosarm64",
-        "macosX64": "maplibre-native-ffi-runtime-macosx64",
     },
     "maplibre-native-ffi-runtime-webgl": {
         "js": "maplibre-native-ffi-runtime-webgl-js",
@@ -90,7 +88,6 @@ NATIVE_TARGETS = {
     "linuxArm64": "linux-arm64",
     "linuxX64": "linux-x64",
     "macosArm64": "macos-arm64",
-    "macosX64": "macos-x64",
     "tvosArm64": "tvos-arm64",
     "tvosSimulatorArm64": "tvos-simulator-arm64",
 }

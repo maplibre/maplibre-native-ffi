@@ -73,7 +73,6 @@ kotlin {
   linuxArm64()
   linuxX64()
   macosArm64()
-  macosX64()
   mingwX64()
 
   // The browser targets call the raw C exports of the browser package that a web preset builds, on
@@ -245,8 +244,6 @@ kotlin {
         "linuxX64" -> listOf("clang", "--target=x86_64-linux-gnu")
         "macosArm64" ->
           listOf("xcrun", "--sdk", "macosx", "clang", "-target", "arm64-apple-macos11.0")
-        "macosX64" ->
-          listOf("xcrun", "--sdk", "macosx", "clang", "-target", "x86_64-apple-macos11.0")
         "iosArm64" ->
           listOf("xcrun", "--sdk", "iphoneos", "clang", "-target", "arm64-apple-ios15.0")
         "iosSimulatorArm64" ->
@@ -385,7 +382,6 @@ canonicalizeKmpRootMetadata(
       "linuxArm64" to "$mavenArtifact-linuxarm64",
       "linuxX64" to "$mavenArtifact-linuxx64",
       "macosArm64" to "$mavenArtifact-macosarm64",
-      "macosX64" to "$mavenArtifact-macosx64",
       "js" to "$mavenArtifact-js",
       "wasmJs" to "$mavenArtifact-wasm-js",
     ),
@@ -519,8 +515,6 @@ listOf("jsBrowserTest", "wasmJsBrowserTest").forEach { testTask ->
 }
 
 tasks.withType<KotlinNativeTest>().configureEach {
-  // Kotlin disables tests for another host architecture, which Rosetta can run.
-  if (hostPlatform.isMac && targetName == "macosX64") enabled = true
   timeout.set(Duration.ofMinutes(5))
   testLogging {
     events(TestLogEvent.STARTED, TestLogEvent.PASSED, TestLogEvent.SKIPPED, TestLogEvent.FAILED)

@@ -119,7 +119,7 @@ internal object NativeLibrary {
       }
 
     val library = resources.lastOrNull()
-    if (library?.name != System.mapLibraryName(LIBRARY_NAME)) {
+    if (library == null || library.name != System.mapLibraryName(LIBRARY_NAME)) {
       throw UnsatisfiedLinkError("Native runtime JAR is missing $libraryResourceName")
     }
 

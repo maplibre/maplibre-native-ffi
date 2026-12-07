@@ -14,10 +14,6 @@ case "$usage_preset" in
     export PATH="$PWD/build/$usage_preset/install/bin:$PATH"
     ;;
   macos-arm64) kotlin_target=macosArm64 ;;
-  macos-x64)
-    kotlin_target=macosX64
-    gradle_tasks+=(":bindings:kotlin:runtimes:native:${kotlin_target}Klib")
-    ;;
   android-arm64) kotlin_target=androidNativeArm64 ;;
   android-x86) kotlin_target=androidNativeX86 ;;
   android-x64) kotlin_target=androidNativeX64 ;;
