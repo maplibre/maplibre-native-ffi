@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@maplibre/native-ffi-react-native": "workspace:*",
-    "react": "19.3.0",
+    "react": "19.3.1",
     "react-native": "0.88.1"
   },
   "devDependencies": {
@@ -23,7 +23,7 @@
     "@react-native/gradle-plugin": "0.88.1",
     "@react-native/metro-config": "0.88.1",
     "@react-native/typescript-config": "0.88.1",
-    "@types/react": "^19.2.0",
+    "@types/react": "^19.3.3",
     "hermes-compiler": "260318099.0.5"
   }
 }
