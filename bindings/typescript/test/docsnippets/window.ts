@@ -100,7 +100,7 @@ export async function renderToWindow(
   map: MapHandle,
   display: bigint,
   windowSurface: bigint,
-): Promise<void> {
+): Promise<RenderSessionAttachOptions> {
   // #region attach
   // With no device, the session creates one on the platform's own
   // backend.
@@ -136,8 +136,8 @@ export async function renderToWindow(
     driverWorkWake: { callback: onDriverWorkWake },
   };
   // #endregion service
-  void graphicsThreadOptions;
 
   await session.release();
   destroySurface();
+  return graphicsThreadOptions;
 }
