@@ -13,10 +13,6 @@ public sealed class D3d12TextureFrameView
         this.scope = scope;
     }
 
-    public uint Width => value.Width;
-    public uint Height => value.Height;
-    public double ScaleFactor => value.ScaleFactor;
-    public uint Slot => value.Slot;
     public NativePointer Resource => scope.Active(value).Resource;
     public NativePointer Device => scope.Active(value).Device;
     public uint Format => value.Format;

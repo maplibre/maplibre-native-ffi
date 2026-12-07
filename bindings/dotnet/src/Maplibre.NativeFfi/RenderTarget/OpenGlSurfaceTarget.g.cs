@@ -4,7 +4,7 @@ namespace Maplibre.NativeFfi;
 
 /// <summary>
 /// Your OpenGL surface to present to, with the context that
-/// <c>GpuDeviceHandle.WrapOpenGl()</c> wrapped.
+/// <c>GpuDeviceHandle.Wrap()</c> wrapped.
 /// </summary>
 /// <remarks>
 /// <para>The session makes its context current on the surface for each frame,

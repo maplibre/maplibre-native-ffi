@@ -200,35 +200,35 @@ MLN_API mln_status mln_map_attach(
 ) MLN_NOEXCEPT;
 
 /**
- * Replaces the window, surface, or borrowed ring that the session renders to,
- * and resizes the map to it.
+ * Replaces the window, surface, or ring that the session renders to, and
+ * resizes the map to it.
  *
  * Use it to give the session a target again after
  * mln_render_session_release_target(), to move it to another window or
- * surface, or to give a borrowed ring new textures, such as of a new size. The
+ * surface, or to give a ring new textures, such as of a new size. The
  * session renders to `target` with the device that it attached with. Once the
  * replacement completes, the session no longer uses the old target. A
  * borrowed ring takes only a ring of the kind it attached with, with as many
  * textures, with depth textures only when it attached with them, and with the
- * same formats, final layouts, and owner. Release every acquired frame of a
- * borrowed ring first. For a borrowed ring, the replacement completes with an
+ * same formats, final layouts, and owner. An exported ring takes only an
+ * exported ring of the kind it attached with, with as many textures, and
+ * allocates new ones of `target`'s size. Release every acquired frame of a
+ * ring first. For a borrowed ring, the replacement completes with an
  * mln_gpu_sync: wait for it before you reuse or destroy the textures that the
  * new ring doesn't have, as mln_render_session_release_target() says. When it
  * lets go of no textures, such as after a release, the sync is
  * MLN_GPU_SYNC_CPU_COMPLETE. For another target, the completion has no value.
  *
  * Returns:
- * - MLN_STATUS_INVALID_ARGUMENT when a borrowed ring gets more or fewer
- *   textures than it attached with, or depth textures but not one for each
- *   texture.
+ * - MLN_STATUS_INVALID_ARGUMENT when a ring gets more or fewer textures than
+ *   it attached with, a borrowed ring gets depth textures but not one for
+ *   each texture, or an exported ring gets export kinds without its own.
  * - MLN_STATUS_INVALID_STATE when a window is minimized or has no client
- *   area, or while you hold one of a borrowed ring's acquired frames.
- * - MLN_STATUS_UNSUPPORTED when the session renders offscreen or into an
- *   exported ring, when `target` is offscreen or an exported ring, when a
- *   session that presents gets a borrowed ring or a borrowed ring gets
- *   anything else, or when no backend of this build renders to the target's
- *   kind. An exported ring takes a new size from mln_render_session_resize()
- *   instead.
+ *   area.
+ * - MLN_STATUS_UNSUPPORTED when the session renders offscreen, when `target`
+ *   is offscreen, when a session that presents gets a ring, a borrowed ring
+ *   gets anything else, or an exported ring gets anything else, or when no
+ *   backend of this build renders to the target's kind.
  *
  * Completes with:
  * - MLN_STATUS_INVALID_STATE when a window was minimized or had no client
@@ -352,10 +352,12 @@ typedef struct mln_frame_pacing_options {
 /**
  * Paces the session's frames to the display.
  *
- * At the first display refresh after the session has something new to draw,
- * the library demands a frame without flags and with token 0, unless you
- * demanded one first. Each call replaces the session's pacing, and a null
- * `options` stops it. You can call it once the attach call returns.
+ * At the first display refresh after the session has something new to draw
+ * (or immediately when an update lands just after an active follow-up
+ * refresh), the library demands a frame without flags and with token 0,
+ * unless you demanded one first. Each call replaces the session's pacing,
+ * and a null `options` stops it. You can call it once the attach call
+ * returns.
  *
  * On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a thread of
  * its own. With mln_frame_pacing_options.view, call it on the main thread.
@@ -575,8 +577,7 @@ MLN_API mln_status mln_render_session_resize(
  * discarded a frame of. For another target, the completion has no value.
  *
  * Returns:
- * - MLN_STATUS_UNSUPPORTED when the session renders offscreen or into an
- *   exported ring.
+ * - MLN_STATUS_UNSUPPORTED when the session renders offscreen.
  *
  * Completes with:
  * - MLN_STATUS_TARGET_LOST when the session loses its target before the
@@ -751,7 +752,8 @@ MLN_API mln_status mln_render_session_release(
  * elsewhere. It ends the session as a release does, except that it abandons a
  * session whose frames you hold, which ends those frames. Keep servicing a
  * session driven by MLN_RENDER_DRIVER_CALLER_GRAPHICS_THREAD until
- * mln_render_session_service_driver_work() no longer accepts it.
+ * mln_render_session_service_driver_work() no longer accepts it. A session
+ * that was released or disposed already is left as it is.
  */
 MLN_API mln_status mln_render_session_dispose(
   mln_render_session session, mln_diagnostic* out_diagnostic

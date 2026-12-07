@@ -32,7 +32,7 @@ import org.maplibre.nativeffi.awaitWithin
 import org.maplibre.nativeffi.internal.memory.NativeArena
 import org.maplibre.nativeffi.internal.memory.readCString
 import org.maplibre.nativeffi.runSuspendTest
-import org.maplibre.nativeffi.setNetworkStatus
+import org.maplibre.nativeffi.setNetworkMode
 import org.maplibre.nativeffi.withMap
 import org.maplibre.nativeffi.writeOfflineRegionDefinition
 
@@ -185,7 +185,7 @@ class GeneratedShapesTest {
   fun anOpenEnumPassesAnUnknownValueThroughToNative() = runSuspendTest {
     // The binding passes the value through unchanged, and native rejects it.
     assertFailsWithStatus(Status.INVALID_ARGUMENT) {
-      setNetworkStatus(org.maplibre.nativeffi.NetworkStatus(900u))
+      setNetworkMode(org.maplibre.nativeffi.NetworkMode(900u))
     }
   }
 

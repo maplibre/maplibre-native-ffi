@@ -143,8 +143,8 @@ def network(runtime: mln.RuntimeHandle) -> None:
     # #endregion provider
 
     # #region status
-    mln.set_network_status(mln.NetworkStatus.OFFLINE)
+    mln.set_network_mode(mln.NetworkMode.OFFLINE)
 
-    # Later, when the connection returns:
-    mln.set_network_status(mln.NetworkStatus.ONLINE)
+    # Later, to resume following OS reachability:
+    mln.set_network_mode(mln.NetworkMode.AUTOMATIC)
     # #endregion status

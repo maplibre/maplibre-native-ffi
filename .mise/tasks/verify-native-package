@@ -102,8 +102,11 @@ MINGW_RUNTIME_DLLS = {"x64": set(), "arm64": {"libunwind.dll"}}
 PACKAGED_FRAMEWORK_BINARY = "MaplibreNativeC"
 # The prefix's and the framework's header directories.
 HEADER_ROOTS = ("include", "Headers")
-# The umbrella header and the directory of domain headers.
-PACKAGED_HEADER_ENTRIES = frozenset({"maplibre_native_c.h", "maplibre_native_c"})
+# The umbrella header, the directory of domain headers, and the standalone
+# plugin ABI header.
+PACKAGED_HEADER_ENTRIES = frozenset(
+    {"maplibre_native_c.h", "maplibre_native_c", "maplibre_plugin_abi.h"}
+)
 
 BUILD_HOST_PATH = "names a build-host path"
 PRIVATE_EXPORT = "exports a private symbol"

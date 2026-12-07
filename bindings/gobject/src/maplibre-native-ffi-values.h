@@ -42,17 +42,6 @@ G_BEGIN_DECLS
 #define MAPLIBRE_NATIVE_FFI_GESTURE_RESULT_EVENT_CAPACITY 4
 
 /**
- * MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_EXTENT:
- *
- * Coordinate extent of one tile along each axis (`[0,
- * MLN_PLUGIN_TILE_EXTENT]`).
- *
- * See `MLN_PLUGIN_TILE_EXTENT` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
- */
-#define MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_EXTENT 8192
-
-/**
  * MAPLIBRE_NATIVE_FFI_TEXTURE_RING_MAX_DEPTH:
  *
  * The most textures that a render session's texture ring can have.
@@ -161,6 +150,13 @@ G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiD3d12CompositionTarget,
   maplibre_native_ffi_d3d12_composition_target, MAPLIBRE_NATIVE_FFI,
   D3D12_COMPOSITION_TARGET, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_D3D12_DEVICE_DESCRIPTOR \
+  (maplibre_native_ffi_d3d12_device_descriptor_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiD3d12DeviceDescriptor,
+  maplibre_native_ffi_d3d12_device_descriptor, MAPLIBRE_NATIVE_FFI,
+  D3D12_DEVICE_DESCRIPTOR, GObject
 )
 typedef struct _MaplibreNativeFfiDmaBufFrame MaplibreNativeFfiDmaBufFrame;
 #define MAPLIBRE_NATIVE_FFI_TYPE_EGL_CONTEXT_DESCRIPTOR \
@@ -296,19 +292,42 @@ G_DECLARE_FINAL_TYPE(
   MAPLIBRE_NATIVE_FFI, GESTURE_OPTIONS, GObject
 )
 typedef struct _MaplibreNativeFfiGestureResult MaplibreNativeFfiGestureResult;
-typedef struct _MaplibreNativeFfiQueueLock MaplibreNativeFfiQueueLock;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_DEVICE_OPTIONS \
-  (maplibre_native_ffi_gpu_device_options_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiGpuDeviceOptions, maplibre_native_ffi_gpu_device_options,
-  MAPLIBRE_NATIVE_FFI, GPU_DEVICE_OPTIONS, GObject
-)
 #define MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_CONTEXT_DESCRIPTOR \
   (maplibre_native_ffi_vulkan_context_descriptor_get_type())
 G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiVulkanContextDescriptor,
   maplibre_native_ffi_vulkan_context_descriptor, MAPLIBRE_NATIVE_FFI,
   VULKAN_CONTEXT_DESCRIPTOR, GObject
+)
+typedef struct _MaplibreNativeFfiQueueLock MaplibreNativeFfiQueueLock;
+#define MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_DEVICE_DESCRIPTOR \
+  (maplibre_native_ffi_vulkan_device_descriptor_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiVulkanDeviceDescriptor,
+  maplibre_native_ffi_vulkan_device_descriptor, MAPLIBRE_NATIVE_FFI,
+  VULKAN_DEVICE_DESCRIPTOR, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_METAL_DEVICE_DESCRIPTOR \
+  (maplibre_native_ffi_metal_device_descriptor_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiMetalDeviceDescriptor,
+  maplibre_native_ffi_metal_device_descriptor, MAPLIBRE_NATIVE_FFI,
+  METAL_DEVICE_DESCRIPTOR, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_WGL_CONTEXT_DESCRIPTOR \
+  (maplibre_native_ffi_wgl_context_descriptor_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiWglContextDescriptor,
+  maplibre_native_ffi_wgl_context_descriptor, MAPLIBRE_NATIVE_FFI,
+  WGL_CONTEXT_DESCRIPTOR, GObject
+)
+typedef struct _MaplibreNativeFfiGpuDeviceDescriptor
+  MaplibreNativeFfiGpuDeviceDescriptor;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_DEVICE_OPTIONS \
+  (maplibre_native_ffi_gpu_device_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGpuDeviceOptions, maplibre_native_ffi_gpu_device_options,
+  MAPLIBRE_NATIVE_FFI, GPU_DEVICE_OPTIONS, GObject
 )
 typedef struct _MaplibreNativeFfiGpuDeviceVulkanContextResult
   MaplibreNativeFfiGpuDeviceVulkanContextResult;
@@ -365,13 +384,6 @@ G_DECLARE_FINAL_TYPE(
   maplibre_native_ffi_metal_borrowed_textures_target, MAPLIBRE_NATIVE_FFI,
   METAL_BORROWED_TEXTURES_TARGET, GObject
 )
-#define MAPLIBRE_NATIVE_FFI_TYPE_METAL_DEVICE_DESCRIPTOR \
-  (maplibre_native_ffi_metal_device_descriptor_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiMetalDeviceDescriptor,
-  maplibre_native_ffi_metal_device_descriptor, MAPLIBRE_NATIVE_FFI,
-  METAL_DEVICE_DESCRIPTOR, GObject
-)
 #define MAPLIBRE_NATIVE_FFI_TYPE_METAL_LAYER_TARGET \
   (maplibre_native_ffi_metal_layer_target_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -413,15 +425,6 @@ G_DECLARE_FINAL_TYPE(
   maplibre_native_ffi_open_gl_borrowed_textures_target, MAPLIBRE_NATIVE_FFI,
   OPEN_GL_BORROWED_TEXTURES_TARGET, GObject
 )
-#define MAPLIBRE_NATIVE_FFI_TYPE_WGL_CONTEXT_DESCRIPTOR \
-  (maplibre_native_ffi_wgl_context_descriptor_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiWglContextDescriptor,
-  maplibre_native_ffi_wgl_context_descriptor, MAPLIBRE_NATIVE_FFI,
-  WGL_CONTEXT_DESCRIPTOR, GObject
-)
-typedef struct _MaplibreNativeFfiOpenGlContextDescriptor
-  MaplibreNativeFfiOpenGlContextDescriptor;
 #define MAPLIBRE_NATIVE_FFI_TYPE_OPEN_GL_SURFACE_TARGET \
   (maplibre_native_ffi_open_gl_surface_target_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -436,6 +439,20 @@ G_DECLARE_FINAL_TYPE(
   maplibre_native_ffi_plugin_geometry_source_options, MAPLIBRE_NATIVE_FFI,
   PLUGIN_GEOMETRY_SOURCE_OPTIONS, GObject
 )
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_LIBRARY_PATH_MODULE \
+  (maplibre_native_ffi_plugin_library_path_module_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiPluginLibraryPathModule,
+  maplibre_native_ffi_plugin_library_path_module, MAPLIBRE_NATIVE_FFI,
+  PLUGIN_LIBRARY_PATH_MODULE, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_WEB_MODULE \
+  (maplibre_native_ffi_plugin_web_module_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiPluginWebModule, maplibre_native_ffi_plugin_web_module,
+  MAPLIBRE_NATIVE_FFI, PLUGIN_WEB_MODULE, GObject
+)
+typedef struct _MaplibreNativeFfiPluginModule MaplibreNativeFfiPluginModule;
 #define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_RASTER_DEM_SOURCE_OPTIONS \
   (maplibre_native_ffi_plugin_raster_dem_source_options_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -674,15 +691,28 @@ G_DECLARE_FINAL_TYPE(
 )
 typedef struct _MaplibreNativeFfiTextureReadbackResult
   MaplibreNativeFfiTextureReadbackResult;
-#define MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_DEVICE_DESCRIPTOR \
-  (maplibre_native_ffi_vulkan_device_descriptor_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiVulkanDeviceDescriptor,
-  maplibre_native_ffi_vulkan_device_descriptor, MAPLIBRE_NATIVE_FFI,
-  VULKAN_DEVICE_DESCRIPTOR, GObject
-)
 typedef struct _MaplibreNativeFfiVulkanTextureFrame
   MaplibreNativeFfiVulkanTextureFrame;
+
+/**
+ * MaplibreNativeFfiAcquiredFrameInfo:
+ * @width: The texture's width in pixels.
+ * @height: The texture's height in pixels.
+ * @scale_factor: The map's scale factor in the frame.
+ * @slot: The texture's index in its ring: in a borrowed ring's descriptor's
+ *   `textures`, or among an exported ring's textures.
+ *
+ * The texture of an acquired frame, whatever its render backend.
+ *
+ * See `mln_acquired_frame_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+typedef struct {
+  guint32 width;
+  guint32 height;
+  gdouble scale_factor;
+  guint32 slot;
+} MaplibreNativeFfiAcquiredFrameInfo;
 
 /**
  * MaplibreNativeFfiLogicalSize:
@@ -1147,6 +1177,23 @@ typedef struct {
 } MaplibreNativeFfiGestureNotch;
 
 /**
+ * MaplibreNativeFfiGestureConfirmTap:
+ * @id: id
+ *
+ * Confirms a pending tap by pointer `id` as an
+ * `maplibre_native_ffi_gesture_event_get_single_tap` now, so later presses do
+ * not pair with it into a double tap or double-tap drag. Confirmations match by
+ * pointer `id`, so do not reuse an `id` across taps while an earlier tap's
+ * confirmation may still arrive.
+ *
+ * See `mln_gesture_confirm_tap` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+typedef struct {
+  guint32 id;
+} MaplibreNativeFfiGestureConfirmTap;
+
+/**
  * MaplibreNativeFfiGestureDelta:
  * @has_anchor: Whether `anchor` holds a screen point; false anchors at the
  *   padded camera center.
@@ -1387,6 +1434,32 @@ typedef struct {
   MaplibreNativeFfiDepthStencilFormatFlag depth_stencil_formats;
   MaplibreNativeFfiGpuExportKindFlag depth_export_kinds;
 } MaplibreNativeFfiGpuDeviceCapabilities;
+
+/**
+ * MaplibreNativeFfiWebGlContextDescriptor:
+ * @context: Your `WebGL2RenderingContext`.
+ *
+ * The WebGL2 context that an OpenGL device wraps.
+ *
+ * See `mln_web_gl_context_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+typedef struct {
+  guint32 context;
+} MaplibreNativeFfiWebGlContextDescriptor;
+
+/**
+ * MaplibreNativeFfiWebGpuContextDescriptor:
+ * @device: Your `GPUDevice`. Sessions submit to its `queue`.
+ *
+ * The WebGPU device that a render session uses.
+ *
+ * See `mln_web_gpu_context_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+typedef struct {
+  guint32 device;
+} MaplibreNativeFfiWebGpuContextDescriptor;
 
 /**
  * MaplibreNativeFfiGpuSync:
@@ -1681,10 +1754,6 @@ typedef struct {
 
 /**
  * MaplibreNativeFfiOpaqueFdFrame:
- * @width: width
- * @height: height
- * @scale_factor: scale_factor
- * @slot: The texture's index in the ring.
  * @fd: The file descriptor of the image's memory.
  * @allocation_size: The size of the memory in bytes.
  * @dedicated: Whether the memory is the image's own, which an import says, such
@@ -1723,10 +1792,6 @@ typedef struct {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 typedef struct {
-  guint32 width;
-  guint32 height;
-  gdouble scale_factor;
-  guint32 slot;
   gint32 fd;
   guint64 allocation_size;
   gboolean dedicated;
@@ -1751,24 +1816,7 @@ typedef struct {
 } MaplibreNativeFfiOpenGlBorrowedTexture;
 
 /**
- * MaplibreNativeFfiWebGlContextDescriptor:
- * @context: Your `WebGL2RenderingContext`.
- *
- * The WebGL2 context that an OpenGL device wraps.
- *
- * See `mln_web_gl_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-typedef struct {
-  guint32 context;
-} MaplibreNativeFfiWebGlContextDescriptor;
-
-/**
  * MaplibreNativeFfiOpenGlTextureFrame:
- * @width: width
- * @height: height
- * @scale_factor: scale_factor
- * @slot: The texture's index in the descriptor's `textures`.
  * @texture: texture
  * @target: target
  * @depth_texture: The `GL_TEXTURE_2D` texture that holds the frame's depth and
@@ -1785,10 +1833,6 @@ typedef struct {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 typedef struct {
-  guint32 width;
-  guint32 height;
-  gdouble scale_factor;
-  guint32 slot;
   guint32 texture;
   guint32 target;
   guint32 depth_texture;
@@ -2382,6 +2426,37 @@ typedef void (*MaplibreNativeFfiRuntimeEventCallback)(
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).
  */
 typedef void (*MaplibreNativeFfiWakeCallback)(gpointer user_data);
+
+GType maplibre_native_ffi_acquired_frame_info_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_ACQUIRED_FRAME_INFO \
+  (maplibre_native_ffi_acquired_frame_info_get_type())
+
+/**
+ * maplibre_native_ffi_acquired_frame_info_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiAcquiredFrameInfo*
+maplibre_native_ffi_acquired_frame_info_copy(
+  const MaplibreNativeFfiAcquiredFrameInfo* self
+);
+
+/**
+ * maplibre_native_ffi_acquired_frame_info_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_acquired_frame_info_free(
+  MaplibreNativeFfiAcquiredFrameInfo* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiAcquiredFrameInfo,
+  maplibre_native_ffi_acquired_frame_info_free
+)
 
 GType maplibre_native_ffi_logical_size_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_LOGICAL_SIZE \
@@ -4754,6 +4829,78 @@ void maplibre_native_ffi_d3d12_composition_target_set_object(
   MaplibreNativeFfiD3d12CompositionTarget* self, gpointer value
 );
 
+/**
+ * MaplibreNativeFfiD3d12DeviceDescriptor:
+ *
+ * Your D3D12 device and direct command queue, for
+ * `maplibre_native_ffi_gpu_device_wrap()`.
+ *
+ * See `mln_d3d12_device_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+/**
+ * maplibre_native_ffi_d3d12_device_descriptor_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiD3d12DeviceDescriptor` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiD3d12DeviceDescriptor*
+maplibre_native_ffi_d3d12_device_descriptor_new(void);
+
+/**
+ * MaplibreNativeFfiD3d12DeviceDescriptor:device: (setter set_device) (getter get_device)
+ *
+ * Your `ID3D12Device`.
+ */
+/**
+ * maplibre_native_ffi_d3d12_device_descriptor_get_device: (get-property device)
+ *
+ * Gets `MaplibreNativeFfiD3d12DeviceDescriptor:device`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_d3d12_device_descriptor_get_device(
+  MaplibreNativeFfiD3d12DeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_d3d12_device_descriptor_set_device: (set-property device)
+ *
+ * Sets `MaplibreNativeFfiD3d12DeviceDescriptor:device`.
+ */
+void maplibre_native_ffi_d3d12_device_descriptor_set_device(
+  MaplibreNativeFfiD3d12DeviceDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiD3d12DeviceDescriptor:command-queue: (setter set_command_queue) (getter get_command_queue)
+ *
+ * Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
+ * which sessions on the device submit to. Submit your reads of a borrowed or
+ * exported ring's textures to it for
+ * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_QUEUE_ORDER`.
+ */
+/**
+ * maplibre_native_ffi_d3d12_device_descriptor_get_command_queue: (get-property command-queue)
+ *
+ * Gets `MaplibreNativeFfiD3d12DeviceDescriptor:command-queue`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_d3d12_device_descriptor_get_command_queue(
+  MaplibreNativeFfiD3d12DeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_d3d12_device_descriptor_set_command_queue: (set-property command-queue)
+ *
+ * Sets `MaplibreNativeFfiD3d12DeviceDescriptor:command-queue`.
+ */
+void maplibre_native_ffi_d3d12_device_descriptor_set_command_queue(
+  MaplibreNativeFfiD3d12DeviceDescriptor* self, gpointer value
+);
+
 GType maplibre_native_ffi_dma_buf_format_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_DMA_BUF_FORMAT \
   (maplibre_native_ffi_dma_buf_format_get_type())
@@ -4851,50 +4998,6 @@ MaplibreNativeFfiDmaBufFrame* maplibre_native_ffi_dma_buf_frame_copy(
 void maplibre_native_ffi_dma_buf_frame_free(MaplibreNativeFfiDmaBufFrame* self);
 
 /**
- * maplibre_native_ffi_dma_buf_frame_get_width:
- *
- * The `width` member.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_dma_buf_frame_get_width(
-  const MaplibreNativeFfiDmaBufFrame* self
-);
-
-/**
- * maplibre_native_ffi_dma_buf_frame_get_height:
- *
- * The `height` member.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_dma_buf_frame_get_height(
-  const MaplibreNativeFfiDmaBufFrame* self
-);
-
-/**
- * maplibre_native_ffi_dma_buf_frame_get_scale_factor:
- *
- * The `scale_factor` member.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_dma_buf_frame_get_scale_factor(
-  const MaplibreNativeFfiDmaBufFrame* self
-);
-
-/**
- * maplibre_native_ffi_dma_buf_frame_get_slot:
- *
- * The buffer's index in the ring.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_dma_buf_frame_get_slot(
-  const MaplibreNativeFfiDmaBufFrame* self
-);
-
-/**
  * maplibre_native_ffi_dma_buf_frame_get_fourcc:
  *
  * The `fourcc` member.
@@ -4942,7 +5045,7 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  * and version of `share_context`.
  *
  * See `mln_egl_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  */
 /**
  * maplibre_native_ffi_egl_context_descriptor_new: (constructor)
@@ -5080,11 +5183,11 @@ void maplibre_native_ffi_egl_context_descriptor_set_get_proc_address(
  *   `android_hardware_buffer_usage`.
  * - `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_DXGI_SHARED_HANDLE`: textures of the
  *   format DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
- *   resources and render targets: D3D11 textures on a Vulkan device, and
- *   committed D3D12 resources in a shared heap on a D3D12 device, which each
- *   frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or D3D12
- *   device of the same adapter, which you pick with
- *   `MaplibreNativeFfiGpuDeviceOptions:adapter-luid`.
+ *   resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
+ *   and committed D3D12 resources in a shared heap on a D3D12 device, which
+ *   each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
+ *   D3D12 device of the same adapter, which you pick with
+ *   `MaplibreNativeFfiGpuDeviceOptions:adapter-luid` on Vulkan and D3D12.
  * - `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_DMA_BUF`: dmabufs of a format and
  *   modifier from `dma_buf_formats`. Get each frame's buffer with
  *   `maplibre_native_ffi_acquired_frame_get_dma_buf()`.
@@ -5102,17 +5205,19 @@ void maplibre_native_ffi_egl_context_descriptor_set_get_proc_address(
  * session renders on the first of the platform's backends whose device exports
  * one of `export_kinds`.
  *
- * Each frame hands over with `MAPLIBRE_NATIVE_FFI_GPU_SYNC_CPU_COMPLETE` or
- * with the sync kind that crosses APIs on its platform:
- * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_METAL_SHARED_EVENT` for an IOSurface,
- * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_D3D12_FENCE` for a DXGI shared texture, and
- * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_SYNC_FD` for the others, where the device has
- * them. For a reader that waits on neither, such as a Wayland compositor
- * without explicit synchronization or Flutter's `copyPixelBuffer`, leave them
- * out of `MaplibreNativeFfiRenderSessionAttachOptions:producer-sync-kinds`, so
- * that each frame finishes before you acquire it, and release each frame only
- * once the reader is done with its texture. Give the ring 3 textures, so the
- * session can render while you hold two frames.
+ * Each frame hands over with `MAPLIBRE_NATIVE_FFI_GPU_SYNC_CPU_COMPLETE`, with
+ * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_QUEUE_ORDER` on a D3D12 device or a Metal
+ * device that wraps your command queue, or with the sync kind that crosses APIs
+ * on its platform: `MAPLIBRE_NATIVE_FFI_GPU_SYNC_METAL_SHARED_EVENT` for an
+ * IOSurface, `MAPLIBRE_NATIVE_FFI_GPU_SYNC_D3D12_FENCE` for a DXGI shared
+ * texture, and `MAPLIBRE_NATIVE_FFI_GPU_SYNC_SYNC_FD` for the others, where the
+ * device has them. For a reader that waits on none of them, such as a Wayland
+ * compositor without explicit synchronization or Flutter's `copyPixelBuffer`,
+ * leave them out of
+ * `MaplibreNativeFfiRenderSessionAttachOptions:producer-sync-kinds`, so that
+ * each frame finishes before you acquire it, and release each frame only once
+ * the reader is done with its texture. Give the ring 3 textures, so the session
+ * can render while you hold two frames.
  *
  * See `mln_exported_ring_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -8625,6 +8730,37 @@ void maplibre_native_ffi_gesture_behavior_options_set_deltas(
   MaplibreNativeFfiGestureDeltaOptions* value
 );
 
+GType maplibre_native_ffi_gesture_confirm_tap_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_CONFIRM_TAP \
+  (maplibre_native_ffi_gesture_confirm_tap_get_type())
+
+/**
+ * maplibre_native_ffi_gesture_confirm_tap_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGestureConfirmTap*
+maplibre_native_ffi_gesture_confirm_tap_copy(
+  const MaplibreNativeFfiGestureConfirmTap* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_confirm_tap_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gesture_confirm_tap_free(
+  MaplibreNativeFfiGestureConfirmTap* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGestureConfirmTap,
+  maplibre_native_ffi_gesture_confirm_tap_free
+)
+
 GType maplibre_native_ffi_gesture_delta_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DELTA \
   (maplibre_native_ffi_gesture_delta_get_type())
@@ -9404,6 +9540,42 @@ maplibre_native_ffi_gesture_input_get_drag_decision(
 );
 
 /**
+ * maplibre_native_ffi_gesture_input_new_confirm_tap: (constructor)
+ * @value: the value
+ *
+ * The `confirm_tap` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGestureInput*
+maplibre_native_ffi_gesture_input_new_confirm_tap(
+  const MaplibreNativeFfiGestureConfirmTap* value
+);
+
+/**
+ * maplibre_native_ffi_gesture_input_is_confirm_tap:
+ *
+ * Whether the value holds `maplibre_native_ffi_gesture_input_get_confirm_tap`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gesture_input_is_confirm_tap(
+  const MaplibreNativeFfiGestureInput* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_input_get_confirm_tap:
+ *
+ * The `confirm_tap` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGestureConfirmTap*
+maplibre_native_ffi_gesture_input_get_confirm_tap(
+  const MaplibreNativeFfiGestureInput* self
+);
+
+/**
  * maplibre_native_ffi_gesture_input_new_delta_cancel: (constructor)
  *
  * The platform took the deltas under way away: nothing continues, and the
@@ -10055,6 +10227,205 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
 )
 
 /**
+ * MaplibreNativeFfiVulkanContextDescriptor:
+ *
+ * The Vulkan device and queue that a render session uses.
+ *
+ * Keep these objects alive until every session on the device detaches or is
+ * released, or is abandoned, and you release the device.
+ *
+ * See `mln_vulkan_context_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiVulkanContextDescriptor` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiVulkanContextDescriptor*
+maplibre_native_ffi_vulkan_context_descriptor_new(void);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:instance: (setter set_instance) (getter get_instance)
+ *
+ * A `VkInstance`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_instance: (get-property instance)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:instance`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_instance(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_instance: (set-property instance)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:instance`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_instance(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:physical-device: (setter set_physical_device) (getter get_physical_device)
+ *
+ * A `VkPhysicalDevice`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_physical_device: (get-property physical-device)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:physical-device`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_physical_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_physical_device: (set-property physical-device)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:physical-device`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_physical_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:device: (setter set_device) (getter get_device)
+ *
+ * A `VkDevice`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_device: (get-property device)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:device`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_device: (set-property device)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:device`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:graphics-queue: (setter set_graphics_queue) (getter get_graphics_queue)
+ *
+ * A `VkQueue` from `graphics_queue_family_index` that supports graphics. If you
+ * submit to it too, give the device your `MaplibreNativeFfiQueueLock`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue: (get-property graphics-queue)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue: (set-property graphics-queue)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index: (setter set_graphics_queue_family_index) (getter get_graphics_queue_family_index)
+ *
+ * The `graphics_queue_family_index` member.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue_family_index: (get-property graphics-queue-family-index)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index`.
+ *
+ * Returns: the value
+ */
+guint32
+maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue_family_index(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index: (set-property graphics-queue-family-index)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index(
+  MaplibreNativeFfiVulkanContextDescriptor* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr: (setter set_get_instance_proc_addr) (getter get_get_instance_proc_addr)
+ *
+ * Your `vkGetInstanceProcAddr`, or null to use the Vulkan loader's.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_get_instance_proc_addr: (get-property get-instance-proc-addr)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr`.
+ *
+ * Returns: the value
+ */
+gpointer
+maplibre_native_ffi_vulkan_context_descriptor_get_get_instance_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr: (set-property get-instance-proc-addr)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr: (setter set_get_device_proc_addr) (getter get_get_device_proc_addr)
+ *
+ * Your `vkGetDeviceProcAddr`, or null to look it up from the instance.
+ */
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_get_get_device_proc_addr: (get-property get-device-proc-addr)
+ *
+ * Gets `MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_get_device_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr: (set-property get-device-proc-addr)
+ *
+ * Sets `MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr`.
+ */
+void maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+);
+
+/**
  * MaplibreNativeFfiQueueLock:
  *
  * Your lock on a Vulkan queue that you and the render sessions of a GPU device
@@ -10144,6 +10515,633 @@ void maplibre_native_ffi_queue_lock_set_unlock(
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiQueueLock, maplibre_native_ffi_queue_lock_free
+)
+
+/**
+ * MaplibreNativeFfiVulkanDeviceDescriptor:
+ *
+ * Your Vulkan device and queue, for `maplibre_native_ffi_gpu_device_wrap()`.
+ *
+ * See `mln_vulkan_device_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+/**
+ * maplibre_native_ffi_vulkan_device_descriptor_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiVulkanDeviceDescriptor` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiVulkanDeviceDescriptor*
+maplibre_native_ffi_vulkan_device_descriptor_new(void);
+
+/**
+ * MaplibreNativeFfiVulkanDeviceDescriptor:context: (setter set_context) (getter get_context)
+ *
+ * The `context` member.
+ */
+/**
+ * maplibre_native_ffi_vulkan_device_descriptor_get_context: (get-property context)
+ *
+ * Gets `MaplibreNativeFfiVulkanDeviceDescriptor:context`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiVulkanContextDescriptor*
+maplibre_native_ffi_vulkan_device_descriptor_get_context(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_device_descriptor_set_context: (set-property context)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiVulkanDeviceDescriptor:context`.
+ */
+void maplibre_native_ffi_vulkan_device_descriptor_set_context(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self,
+  MaplibreNativeFfiVulkanContextDescriptor* value
+);
+
+/**
+ * MaplibreNativeFfiVulkanDeviceDescriptor:queue-lock: (setter set_queue_lock) (getter get_queue_lock)
+ *
+ * Your lock on `context.graphics_queue`, when you submit to it yourself. Give
+ * every device that wraps the queue the same lock.
+ */
+/**
+ * maplibre_native_ffi_vulkan_device_descriptor_get_queue_lock: (get-property queue-lock)
+ *
+ * Gets `MaplibreNativeFfiVulkanDeviceDescriptor:queue-lock`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiQueueLock*
+maplibre_native_ffi_vulkan_device_descriptor_get_queue_lock(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_device_descriptor_set_queue_lock: (set-property queue-lock)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiVulkanDeviceDescriptor:queue-lock`.
+ */
+void maplibre_native_ffi_vulkan_device_descriptor_set_queue_lock(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self,
+  const MaplibreNativeFfiQueueLock* value
+);
+
+/**
+ * MaplibreNativeFfiVulkanDeviceDescriptor:enabled-extensions: (setter set_enabled_extensions) (getter get_enabled_extensions)
+ *
+ * The names of the device extensions that you enabled on `context.device`, such
+ * as "VK_KHR_external_semaphore_fd". Vulkan offers no way to ask a device which
+ * extensions it has, so the device offers the export kinds and
+ * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_SYNC_FD` only when the extensions that they
+ * need are listed here, and none of them when the list is empty.
+ */
+/**
+ * maplibre_native_ffi_vulkan_device_descriptor_get_enabled_extensions: (get-property enabled-extensions)
+ *
+ * Gets `MaplibreNativeFfiVulkanDeviceDescriptor:enabled-extensions`.
+ *
+ * Returns: (transfer none) (array zero-terminated=1): the texts
+ */
+const char* const*
+maplibre_native_ffi_vulkan_device_descriptor_get_enabled_extensions(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions: (set-property enabled-extensions)
+ * @value: (array zero-terminated=1): the texts
+ *
+ * Sets `MaplibreNativeFfiVulkanDeviceDescriptor:enabled-extensions`.
+ */
+void maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self, const char* const* value
+);
+
+/**
+ * MaplibreNativeFfiMetalDeviceDescriptor:
+ *
+ * Your Metal device and command queue, for
+ * `maplibre_native_ffi_gpu_device_wrap()`.
+ *
+ * See `mln_metal_device_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+/**
+ * maplibre_native_ffi_metal_device_descriptor_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiMetalDeviceDescriptor` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiMetalDeviceDescriptor*
+maplibre_native_ffi_metal_device_descriptor_new(void);
+
+/**
+ * MaplibreNativeFfiMetalDeviceDescriptor:device: (setter set_device) (getter get_device)
+ *
+ * Your `MTLDevice`.
+ */
+/**
+ * maplibre_native_ffi_metal_device_descriptor_get_device: (get-property device)
+ *
+ * Gets `MaplibreNativeFfiMetalDeviceDescriptor:device`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_metal_device_descriptor_get_device(
+  MaplibreNativeFfiMetalDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_metal_device_descriptor_set_device: (set-property device)
+ *
+ * Sets `MaplibreNativeFfiMetalDeviceDescriptor:device`.
+ */
+void maplibre_native_ffi_metal_device_descriptor_set_device(
+  MaplibreNativeFfiMetalDeviceDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiMetalDeviceDescriptor:command-queue: (setter set_command_queue) (getter get_command_queue)
+ *
+ * Your `MTLCommandQueue` on `device`, or null for a queue of the library's.
+ * With your queue, borrowed and exported rings can use
+ * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_QUEUE_ORDER`.
+ */
+/**
+ * maplibre_native_ffi_metal_device_descriptor_get_command_queue: (get-property command-queue)
+ *
+ * Gets `MaplibreNativeFfiMetalDeviceDescriptor:command-queue`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_metal_device_descriptor_get_command_queue(
+  MaplibreNativeFfiMetalDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_metal_device_descriptor_set_command_queue: (set-property command-queue)
+ *
+ * Sets `MaplibreNativeFfiMetalDeviceDescriptor:command-queue`.
+ */
+void maplibre_native_ffi_metal_device_descriptor_set_command_queue(
+  MaplibreNativeFfiMetalDeviceDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiWglContextDescriptor:
+ *
+ * Your WGL context, which each session's context shares objects with.
+ *
+ * See `mln_wgl_context_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+/**
+ * maplibre_native_ffi_wgl_context_descriptor_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiWglContextDescriptor` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiWglContextDescriptor*
+maplibre_native_ffi_wgl_context_descriptor_new(void);
+
+/**
+ * MaplibreNativeFfiWglContextDescriptor:device-context: (setter set_device_context) (getter get_device_context)
+ *
+ * An `HDC` with the pixel format of `share_context`.
+ */
+/**
+ * maplibre_native_ffi_wgl_context_descriptor_get_device_context: (get-property device-context)
+ *
+ * Gets `MaplibreNativeFfiWglContextDescriptor:device-context`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_wgl_context_descriptor_get_device_context(
+  MaplibreNativeFfiWglContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_wgl_context_descriptor_set_device_context: (set-property device-context)
+ *
+ * Sets `MaplibreNativeFfiWglContextDescriptor:device-context`.
+ */
+void maplibre_native_ffi_wgl_context_descriptor_set_device_context(
+  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiWglContextDescriptor:share-context: (setter set_share_context) (getter get_share_context)
+ *
+ * Your `HGLRC`.
+ */
+/**
+ * maplibre_native_ffi_wgl_context_descriptor_get_share_context: (get-property share-context)
+ *
+ * Gets `MaplibreNativeFfiWglContextDescriptor:share-context`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_wgl_context_descriptor_get_share_context(
+  MaplibreNativeFfiWglContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_wgl_context_descriptor_set_share_context: (set-property share-context)
+ *
+ * Sets `MaplibreNativeFfiWglContextDescriptor:share-context`.
+ */
+void maplibre_native_ffi_wgl_context_descriptor_set_share_context(
+  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiWglContextDescriptor:get-proc-address: (setter set_get_proc_address) (getter get_get_proc_address)
+ *
+ * Your `wglGetProcAddress`, or null to use the system's.
+ */
+/**
+ * maplibre_native_ffi_wgl_context_descriptor_get_get_proc_address: (get-property get-proc-address)
+ *
+ * Gets `MaplibreNativeFfiWglContextDescriptor:get-proc-address`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_wgl_context_descriptor_get_get_proc_address(
+  MaplibreNativeFfiWglContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_wgl_context_descriptor_set_get_proc_address: (set-property get-proc-address)
+ *
+ * Sets `MaplibreNativeFfiWglContextDescriptor:get-proc-address`.
+ */
+void maplibre_native_ffi_wgl_context_descriptor_set_get_proc_address(
+  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
+);
+
+GType maplibre_native_ffi_web_gl_context_descriptor_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GL_CONTEXT_DESCRIPTOR \
+  (maplibre_native_ffi_web_gl_context_descriptor_get_type())
+
+/**
+ * maplibre_native_ffi_web_gl_context_descriptor_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiWebGlContextDescriptor*
+maplibre_native_ffi_web_gl_context_descriptor_copy(
+  const MaplibreNativeFfiWebGlContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_web_gl_context_descriptor_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_web_gl_context_descriptor_free(
+  MaplibreNativeFfiWebGlContextDescriptor* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiWebGlContextDescriptor,
+  maplibre_native_ffi_web_gl_context_descriptor_free
+)
+
+GType maplibre_native_ffi_web_gpu_context_descriptor_get_type(
+  void
+) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GPU_CONTEXT_DESCRIPTOR \
+  (maplibre_native_ffi_web_gpu_context_descriptor_get_type())
+
+/**
+ * maplibre_native_ffi_web_gpu_context_descriptor_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiWebGpuContextDescriptor*
+maplibre_native_ffi_web_gpu_context_descriptor_copy(
+  const MaplibreNativeFfiWebGpuContextDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_web_gpu_context_descriptor_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_web_gpu_context_descriptor_free(
+  MaplibreNativeFfiWebGpuContextDescriptor* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiWebGpuContextDescriptor,
+  maplibre_native_ffi_web_gpu_context_descriptor_free
+)
+
+/**
+ * MaplibreNativeFfiGpuDeviceDescriptor:
+ *
+ * Your GPU device or graphics context, for
+ * `maplibre_native_ffi_gpu_device_wrap()`: one kind of device, and its
+ * descriptor.
+ *
+ * See `mln_gpu_device_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+GType maplibre_native_ffi_gpu_device_descriptor_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_DEVICE_DESCRIPTOR \
+  (maplibre_native_ffi_gpu_device_descriptor_get_type())
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_copy(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gpu_device_descriptor_free(
+  MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_new_vulkan: (constructor)
+ * @value: the value
+ *
+ * The `vulkan` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_vulkan(
+  MaplibreNativeFfiVulkanDeviceDescriptor* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_is_vulkan:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_device_descriptor_get_vulkan`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_vulkan(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_get_vulkan:
+ *
+ * The `vulkan` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiVulkanDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_vulkan(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_new_metal: (constructor)
+ * @value: the value
+ *
+ * The `metal` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_metal(
+  MaplibreNativeFfiMetalDeviceDescriptor* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_is_metal:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_device_descriptor_get_metal`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_metal(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_get_metal:
+ *
+ * The `metal` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiMetalDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_metal(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_new_d3d12: (constructor)
+ * @value: the value
+ *
+ * The `d3d12` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_d3d12(
+  MaplibreNativeFfiD3d12DeviceDescriptor* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_is_d3d12:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_device_descriptor_get_d3d12`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_d3d12(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_get_d3d12:
+ *
+ * The `d3d12` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiD3d12DeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_d3d12(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_new_wgl: (constructor)
+ * @value: the value
+ *
+ * The `wgl` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_wgl(
+  MaplibreNativeFfiWglContextDescriptor* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_is_wgl:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_device_descriptor_get_wgl`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_wgl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_get_wgl:
+ *
+ * The `wgl` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiWglContextDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_wgl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_new_egl: (constructor)
+ * @value: the value
+ *
+ * The `egl` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_egl(
+  MaplibreNativeFfiEglContextDescriptor* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_is_egl:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_device_descriptor_get_egl`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_egl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_get_egl:
+ *
+ * The `egl` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiEglContextDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_egl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_new_web_gl: (constructor)
+ * @value: the value
+ *
+ * The `web_gl` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_web_gl(
+  const MaplibreNativeFfiWebGlContextDescriptor* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_is_web_gl:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_device_descriptor_get_web_gl`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_web_gl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_get_web_gl:
+ *
+ * The `web_gl` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiWebGlContextDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_web_gl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_new_web_gpu: (constructor)
+ * @value: the value
+ *
+ * The `web_gpu` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_web_gpu(
+  const MaplibreNativeFfiWebGpuContextDescriptor* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_is_web_gpu:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_device_descriptor_get_web_gpu`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_web_gpu(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_get_web_gpu:
+ *
+ * The `web_gpu` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiWebGpuContextDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_web_gpu(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGpuDeviceDescriptor,
+  maplibre_native_ffi_gpu_device_descriptor_free
 )
 
 /**
@@ -10437,205 +11435,6 @@ maplibre_native_ffi_gpu_device_options_get_queue_lock(
 void maplibre_native_ffi_gpu_device_options_set_queue_lock(
   MaplibreNativeFfiGpuDeviceOptions* self,
   const MaplibreNativeFfiQueueLock* value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:
- *
- * The Vulkan device and queue that a render session uses.
- *
- * Keep these objects alive until a detach or release of the session completes,
- * or an abandon of it returns.
- *
- * See `mln_vulkan_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiVulkanContextDescriptor` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiVulkanContextDescriptor*
-maplibre_native_ffi_vulkan_context_descriptor_new(void);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:instance: (setter set_instance) (getter get_instance)
- *
- * A `VkInstance`.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_instance: (get-property instance)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:instance`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_instance(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_instance: (set-property instance)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:instance`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_instance(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:physical-device: (setter set_physical_device) (getter get_physical_device)
- *
- * A `VkPhysicalDevice`.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_physical_device: (get-property physical-device)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:physical-device`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_physical_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_physical_device: (set-property physical-device)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:physical-device`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_physical_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:device: (setter set_device) (getter get_device)
- *
- * A `VkDevice`.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_device: (get-property device)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:device`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_device: (set-property device)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:device`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:graphics-queue: (setter set_graphics_queue) (getter get_graphics_queue)
- *
- * A `VkQueue` from `graphics_queue_family_index` that supports graphics. If you
- * submit to it too, give the device your `MaplibreNativeFfiQueueLock`.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue: (get-property graphics-queue)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue: (set-property graphics-queue)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index: (setter set_graphics_queue_family_index) (getter get_graphics_queue_family_index)
- *
- * The `graphics_queue_family_index` member.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue_family_index: (get-property graphics-queue-family-index)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index`.
- *
- * Returns: the value
- */
-guint32
-maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue_family_index(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index: (set-property graphics-queue-family-index)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:graphics-queue-family-index`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index(
-  MaplibreNativeFfiVulkanContextDescriptor* self, guint32 value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr: (setter set_get_instance_proc_addr) (getter get_get_instance_proc_addr)
- *
- * Your `vkGetInstanceProcAddr`, or null to use the Vulkan loader's.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_get_instance_proc_addr: (get-property get-instance-proc-addr)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr`.
- *
- * Returns: the value
- */
-gpointer
-maplibre_native_ffi_vulkan_context_descriptor_get_get_instance_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr: (set-property get-instance-proc-addr)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:get-instance-proc-addr`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr: (setter set_get_device_proc_addr) (getter get_get_device_proc_addr)
- *
- * Your `vkGetDeviceProcAddr`, or null to look it up from the instance.
- */
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_get_get_device_proc_addr: (get-property get-device-proc-addr)
- *
- * Gets `MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_get_device_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr: (set-property get-device-proc-addr)
- *
- * Sets `MaplibreNativeFfiVulkanContextDescriptor:get-device-proc-addr`.
- */
-void maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
 );
 
 /**
@@ -11086,50 +11885,6 @@ MaplibreNativeFfiIoSurfaceFrame* maplibre_native_ffi_io_surface_frame_copy(
  */
 void maplibre_native_ffi_io_surface_frame_free(
   MaplibreNativeFfiIoSurfaceFrame* self
-);
-
-/**
- * maplibre_native_ffi_io_surface_frame_get_width:
- *
- * The `width` member.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_io_surface_frame_get_width(
-  const MaplibreNativeFfiIoSurfaceFrame* self
-);
-
-/**
- * maplibre_native_ffi_io_surface_frame_get_height:
- *
- * The `height` member.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_io_surface_frame_get_height(
-  const MaplibreNativeFfiIoSurfaceFrame* self
-);
-
-/**
- * maplibre_native_ffi_io_surface_frame_get_scale_factor:
- *
- * The `scale_factor` member.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_io_surface_frame_get_scale_factor(
-  const MaplibreNativeFfiIoSurfaceFrame* self
-);
-
-/**
- * maplibre_native_ffi_io_surface_frame_get_slot:
- *
- * The surface's index in the ring.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_io_surface_frame_get_slot(
-  const MaplibreNativeFfiIoSurfaceFrame* self
 );
 
 /**
@@ -12466,77 +13221,6 @@ void maplibre_native_ffi_metal_borrowed_textures_target_set_depth_textures(
 );
 
 /**
- * MaplibreNativeFfiMetalDeviceDescriptor:
- *
- * Your Metal device and command queue, for
- * `maplibre_native_ffi_gpu_device_wrap_metal()`.
- *
- * See `mln_metal_device_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- */
-/**
- * maplibre_native_ffi_metal_device_descriptor_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiMetalDeviceDescriptor` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiMetalDeviceDescriptor*
-maplibre_native_ffi_metal_device_descriptor_new(void);
-
-/**
- * MaplibreNativeFfiMetalDeviceDescriptor:device: (setter set_device) (getter get_device)
- *
- * Your `MTLDevice`.
- */
-/**
- * maplibre_native_ffi_metal_device_descriptor_get_device: (get-property device)
- *
- * Gets `MaplibreNativeFfiMetalDeviceDescriptor:device`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_metal_device_descriptor_get_device(
-  MaplibreNativeFfiMetalDeviceDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_metal_device_descriptor_set_device: (set-property device)
- *
- * Sets `MaplibreNativeFfiMetalDeviceDescriptor:device`.
- */
-void maplibre_native_ffi_metal_device_descriptor_set_device(
-  MaplibreNativeFfiMetalDeviceDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiMetalDeviceDescriptor:command-queue: (setter set_command_queue) (getter get_command_queue)
- *
- * Your `MTLCommandQueue` on `device`, or null for a queue of the library's.
- * With your queue, borrowed rings can use
- * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_QUEUE_ORDER`.
- */
-/**
- * maplibre_native_ffi_metal_device_descriptor_get_command_queue: (get-property command-queue)
- *
- * Gets `MaplibreNativeFfiMetalDeviceDescriptor:command-queue`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_metal_device_descriptor_get_command_queue(
-  MaplibreNativeFfiMetalDeviceDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_metal_device_descriptor_set_command_queue: (set-property command-queue)
- *
- * Sets `MaplibreNativeFfiMetalDeviceDescriptor:command-queue`.
- */
-void maplibre_native_ffi_metal_device_descriptor_set_command_queue(
-  MaplibreNativeFfiMetalDeviceDescriptor* self, gpointer value
-);
-
-/**
  * MaplibreNativeFfiMetalLayerTarget:
  *
  * A `CAMetalLayer` to present to.
@@ -12658,50 +13342,6 @@ maplibre_native_ffi_metal_texture_frame_copy(
  */
 void maplibre_native_ffi_metal_texture_frame_free(
   MaplibreNativeFfiMetalTextureFrame* self
-);
-
-/**
- * maplibre_native_ffi_metal_texture_frame_get_width:
- *
- * The `width` member.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_metal_texture_frame_get_width(
-  const MaplibreNativeFfiMetalTextureFrame* self
-);
-
-/**
- * maplibre_native_ffi_metal_texture_frame_get_height:
- *
- * The `height` member.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_metal_texture_frame_get_height(
-  const MaplibreNativeFfiMetalTextureFrame* self
-);
-
-/**
- * maplibre_native_ffi_metal_texture_frame_get_scale_factor:
- *
- * The `scale_factor` member.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_metal_texture_frame_get_scale_factor(
-  const MaplibreNativeFfiMetalTextureFrame* self
-);
-
-/**
- * maplibre_native_ffi_metal_texture_frame_get_slot:
- *
- * The texture's index in the descriptor's `textures`.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_metal_texture_frame_get_slot(
-  const MaplibreNativeFfiMetalTextureFrame* self
 );
 
 /**
@@ -13634,7 +14274,7 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  * MaplibreNativeFfiOpenGlBorrowedTexturesTarget:
  *
  * A ring of your OpenGL textures to render into, on an OpenGL device that
- * `maplibre_native_ffi_gpu_device_wrap_open_gl()` made from your context.
+ * `maplibre_native_ffi_gpu_device_wrap()` made from your context.
  *
  * `physical_width` and `physical_height` give the textures' size in pixels,
  * which is usually `logical_size` times the map's scale factor. Each texture
@@ -13813,284 +14453,10 @@ void maplibre_native_ffi_open_gl_borrowed_textures_target_set_depth_textures(
 );
 
 /**
- * MaplibreNativeFfiWglContextDescriptor:
- *
- * Your WGL context, which each session's context shares objects with.
- *
- * See `mln_wgl_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-/**
- * maplibre_native_ffi_wgl_context_descriptor_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiWglContextDescriptor` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiWglContextDescriptor*
-maplibre_native_ffi_wgl_context_descriptor_new(void);
-
-/**
- * MaplibreNativeFfiWglContextDescriptor:device-context: (setter set_device_context) (getter get_device_context)
- *
- * An `HDC` with the pixel format of `share_context`.
- */
-/**
- * maplibre_native_ffi_wgl_context_descriptor_get_device_context: (get-property device-context)
- *
- * Gets `MaplibreNativeFfiWglContextDescriptor:device-context`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_wgl_context_descriptor_get_device_context(
-  MaplibreNativeFfiWglContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_wgl_context_descriptor_set_device_context: (set-property device-context)
- *
- * Sets `MaplibreNativeFfiWglContextDescriptor:device-context`.
- */
-void maplibre_native_ffi_wgl_context_descriptor_set_device_context(
-  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiWglContextDescriptor:share-context: (setter set_share_context) (getter get_share_context)
- *
- * Your `HGLRC`.
- */
-/**
- * maplibre_native_ffi_wgl_context_descriptor_get_share_context: (get-property share-context)
- *
- * Gets `MaplibreNativeFfiWglContextDescriptor:share-context`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_wgl_context_descriptor_get_share_context(
-  MaplibreNativeFfiWglContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_wgl_context_descriptor_set_share_context: (set-property share-context)
- *
- * Sets `MaplibreNativeFfiWglContextDescriptor:share-context`.
- */
-void maplibre_native_ffi_wgl_context_descriptor_set_share_context(
-  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
-);
-
-/**
- * MaplibreNativeFfiWglContextDescriptor:get-proc-address: (setter set_get_proc_address) (getter get_get_proc_address)
- *
- * Your `wglGetProcAddress`, or null to use the system's.
- */
-/**
- * maplibre_native_ffi_wgl_context_descriptor_get_get_proc_address: (get-property get-proc-address)
- *
- * Gets `MaplibreNativeFfiWglContextDescriptor:get-proc-address`.
- *
- * Returns: the value
- */
-gpointer maplibre_native_ffi_wgl_context_descriptor_get_get_proc_address(
-  MaplibreNativeFfiWglContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_wgl_context_descriptor_set_get_proc_address: (set-property get-proc-address)
- *
- * Sets `MaplibreNativeFfiWglContextDescriptor:get-proc-address`.
- */
-void maplibre_native_ffi_wgl_context_descriptor_set_get_proc_address(
-  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
-);
-
-GType maplibre_native_ffi_web_gl_context_descriptor_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GL_CONTEXT_DESCRIPTOR \
-  (maplibre_native_ffi_web_gl_context_descriptor_get_type())
-
-/**
- * maplibre_native_ffi_web_gl_context_descriptor_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiWebGlContextDescriptor*
-maplibre_native_ffi_web_gl_context_descriptor_copy(
-  const MaplibreNativeFfiWebGlContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_web_gl_context_descriptor_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_web_gl_context_descriptor_free(
-  MaplibreNativeFfiWebGlContextDescriptor* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiWebGlContextDescriptor,
-  maplibre_native_ffi_web_gl_context_descriptor_free
-)
-
-/**
- * MaplibreNativeFfiOpenGlContextDescriptor:
- *
- * Your OpenGL context, for `maplibre_native_ffi_gpu_device_wrap_open_gl()`: the
- * root of the share group that the device's sessions join.
- *
- * See `mln_open_gl_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-GType maplibre_native_ffi_open_gl_context_descriptor_get_type(
-  void
-) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_OPEN_GL_CONTEXT_DESCRIPTOR \
-  (maplibre_native_ffi_open_gl_context_descriptor_get_type())
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiOpenGlContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_copy(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_open_gl_context_descriptor_free(
-  MaplibreNativeFfiOpenGlContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_new_wgl: (constructor)
- * @value: the value
- *
- * The `wgl` variant.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiOpenGlContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_new_wgl(
-  MaplibreNativeFfiWglContextDescriptor* value
-);
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_is_wgl:
- *
- * Whether the value holds `maplibre_native_ffi_open_gl_context_descriptor_get_wgl`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_open_gl_context_descriptor_is_wgl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_get_wgl:
- *
- * The `wgl` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiWglContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_get_wgl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_new_egl: (constructor)
- * @value: the value
- *
- * The `egl` variant.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiOpenGlContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_new_egl(
-  MaplibreNativeFfiEglContextDescriptor* value
-);
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_is_egl:
- *
- * Whether the value holds `maplibre_native_ffi_open_gl_context_descriptor_get_egl`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_open_gl_context_descriptor_is_egl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_get_egl:
- *
- * The `egl` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiEglContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_get_egl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_new_web_gl: (constructor)
- * @value: the value
- *
- * The `web_gl` variant.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiOpenGlContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_new_web_gl(
-  const MaplibreNativeFfiWebGlContextDescriptor* value
-);
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_is_web_gl:
- *
- * Whether the value holds `maplibre_native_ffi_open_gl_context_descriptor_get_web_gl`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_open_gl_context_descriptor_is_web_gl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_open_gl_context_descriptor_get_web_gl:
- *
- * The `web_gl` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiWebGlContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_get_web_gl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiOpenGlContextDescriptor,
-  maplibre_native_ffi_open_gl_context_descriptor_free
-)
-
-/**
  * MaplibreNativeFfiOpenGlSurfaceTarget:
  *
  * Your OpenGL surface to present to, with the context that
- * `maplibre_native_ffi_gpu_device_wrap_open_gl()` wrapped.
+ * `maplibre_native_ffi_gpu_device_wrap()` wrapped.
  *
  * The session makes its context current on the surface for each frame, and
  * swaps the surface's buffers to present.
@@ -14361,6 +14727,285 @@ gboolean maplibre_native_ffi_plugin_geometry_source_options_has_wrap(
 void maplibre_native_ffi_plugin_geometry_source_options_set_wrap(
   MaplibreNativeFfiPluginGeometrySourceOptions* self, gboolean value
 );
+
+/**
+ * MaplibreNativeFfiPluginLibraryPathModule:
+ *
+ * A plugin loaded from a shared library file on disk.
+ *
+ * See `mln_plugin_library_path_module` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+/**
+ * maplibre_native_ffi_plugin_library_path_module_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginLibraryPathModule` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginLibraryPathModule*
+maplibre_native_ffi_plugin_library_path_module_new(void);
+
+/**
+ * MaplibreNativeFfiPluginLibraryPathModule:path: (setter set_path) (getter get_path)
+ *
+ * Filesystem path to the shared library (`.so`, `.dylib`, `.dll`).
+ */
+/**
+ * maplibre_native_ffi_plugin_library_path_module_get_path: (get-property path)
+ *
+ * Gets `MaplibreNativeFfiPluginLibraryPathModule:path`.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_library_path_module_get_path(
+  MaplibreNativeFfiPluginLibraryPathModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_library_path_module_set_path: (set-property path)
+ * @value: the UTF-8 text
+ *
+ * Sets `MaplibreNativeFfiPluginLibraryPathModule:path`.
+ */
+void maplibre_native_ffi_plugin_library_path_module_set_path(
+  MaplibreNativeFfiPluginLibraryPathModule* self, const char* value
+);
+
+/**
+ * MaplibreNativeFfiPluginLibraryPathModule:symbol: (setter set_symbol) (getter get_symbol)
+ *
+ * Exported entry symbol name. Empty defaults to `"mln_plugin_entry"`.
+ */
+/**
+ * maplibre_native_ffi_plugin_library_path_module_get_symbol: (get-property symbol)
+ *
+ * Gets `MaplibreNativeFfiPluginLibraryPathModule:symbol`.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_plugin_library_path_module_get_symbol(
+  MaplibreNativeFfiPluginLibraryPathModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_library_path_module_set_symbol: (set-property symbol)
+ * @value: the UTF-8 text
+ *
+ * Sets `MaplibreNativeFfiPluginLibraryPathModule:symbol`.
+ */
+void maplibre_native_ffi_plugin_library_path_module_set_symbol(
+  MaplibreNativeFfiPluginLibraryPathModule* self, const char* value
+);
+
+/**
+ * MaplibreNativeFfiPluginLibraryPathModule:config: (setter set_config) (getter get_config)
+ *
+ * Optional opaque configuration bytes forwarded to the plugin entry point.
+ */
+/**
+ * maplibre_native_ffi_plugin_library_path_module_get_config: (get-property config)
+ *
+ * Gets `MaplibreNativeFfiPluginLibraryPathModule:config`.
+ *
+ * Returns: (transfer none) (nullable): the bytes
+ */
+GBytes* maplibre_native_ffi_plugin_library_path_module_get_config(
+  MaplibreNativeFfiPluginLibraryPathModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_library_path_module_set_config: (set-property config)
+ * @value: (nullable): the bytes
+ *
+ * Sets `MaplibreNativeFfiPluginLibraryPathModule:config`.
+ */
+void maplibre_native_ffi_plugin_library_path_module_set_config(
+  MaplibreNativeFfiPluginLibraryPathModule* self, GBytes* value
+);
+
+/**
+ * MaplibreNativeFfiPluginWebModule:
+ *
+ * A separately compiled WebAssembly plugin module for the browser.
+ *
+ * See `mln_plugin_web_module` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+/**
+ * maplibre_native_ffi_plugin_web_module_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginWebModule` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginWebModule* maplibre_native_ffi_plugin_web_module_new(
+  void
+);
+
+/**
+ * MaplibreNativeFfiPluginWebModule:module: (setter set_module) (getter get_module)
+ *
+ * A compiled `WebAssembly.Module` inserted via `mlnWebObjectInsert()`.
+ *
+ * The library retains its own reference to the module before
+ * `maplibre_native_ffi_registry_builder_load_plugin()` returns, so you may
+ * release the handle right after the call.
+ */
+/**
+ * maplibre_native_ffi_plugin_web_module_get_module: (get-property module)
+ *
+ * Gets `MaplibreNativeFfiPluginWebModule:module`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_plugin_web_module_get_module(
+  MaplibreNativeFfiPluginWebModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_web_module_set_module: (set-property module)
+ *
+ * Sets `MaplibreNativeFfiPluginWebModule:module`.
+ */
+void maplibre_native_ffi_plugin_web_module_set_module(
+  MaplibreNativeFfiPluginWebModule* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiPluginWebModule:config: (setter set_config) (getter get_config)
+ *
+ * Optional opaque configuration bytes forwarded to the plugin entry point.
+ */
+/**
+ * maplibre_native_ffi_plugin_web_module_get_config: (get-property config)
+ *
+ * Gets `MaplibreNativeFfiPluginWebModule:config`.
+ *
+ * Returns: (transfer none) (nullable): the bytes
+ */
+GBytes* maplibre_native_ffi_plugin_web_module_get_config(
+  MaplibreNativeFfiPluginWebModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_web_module_set_config: (set-property config)
+ * @value: (nullable): the bytes
+ *
+ * Sets `MaplibreNativeFfiPluginWebModule:config`.
+ */
+void maplibre_native_ffi_plugin_web_module_set_config(
+  MaplibreNativeFfiPluginWebModule* self, GBytes* value
+);
+
+/**
+ * MaplibreNativeFfiPluginModule:
+ *
+ * A compiled plugin module to load into a registry builder via
+ * `maplibre_native_ffi_registry_builder_load_plugin()`.
+ *
+ * See `mln_plugin_module` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+GType maplibre_native_ffi_plugin_module_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_MODULE \
+  (maplibre_native_ffi_plugin_module_get_type())
+
+/**
+ * maplibre_native_ffi_plugin_module_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiPluginModule* maplibre_native_ffi_plugin_module_copy(
+  const MaplibreNativeFfiPluginModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_module_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_plugin_module_free(
+  MaplibreNativeFfiPluginModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_module_new_library_path: (constructor)
+ * @value: the value
+ *
+ * The `library_path` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginModule*
+maplibre_native_ffi_plugin_module_new_library_path(
+  MaplibreNativeFfiPluginLibraryPathModule* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_module_is_library_path:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_module_get_library_path`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_module_is_library_path(
+  const MaplibreNativeFfiPluginModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_module_get_library_path:
+ *
+ * The `library_path` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginLibraryPathModule*
+maplibre_native_ffi_plugin_module_get_library_path(
+  const MaplibreNativeFfiPluginModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_module_new_web_module: (constructor)
+ * @value: the value
+ *
+ * The `web_module` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginModule* maplibre_native_ffi_plugin_module_new_web_module(
+  MaplibreNativeFfiPluginWebModule* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_module_is_web_module:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_module_get_web_module`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_module_is_web_module(
+  const MaplibreNativeFfiPluginModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_module_get_web_module:
+ *
+ * The `web_module` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginWebModule*
+maplibre_native_ffi_plugin_module_get_web_module(
+  const MaplibreNativeFfiPluginModule* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiPluginModule, maplibre_native_ffi_plugin_module_free
+)
 
 /**
  * MaplibreNativeFfiPluginRasterDemSourceOptions:
@@ -16275,7 +16920,8 @@ void maplibre_native_ffi_render_session_attach_options_set_producer_sync_kinds(
  *
  * Called when frame results are waiting for
  * `maplibre_native_ffi_render_session_drain_frame_results()`. It isn't called
- * again until a drain takes them.
+ * again until a drain takes them. A call that the wake's queue holds is skipped
+ * when a drain takes the results before the queue runs it.
  */
 /**
  * maplibre_native_ffi_render_session_attach_options_get_frame_wake: (get-property frame-wake)
@@ -16305,7 +16951,8 @@ void maplibre_native_ffi_render_session_attach_options_set_frame_wake(
  *
  * Called when the session has something new to draw. Demand a frame at your
  * next display refresh. It isn't called again until you demand a frame, or
- * while the session has no target.
+ * while the session has no target. A call that the wake's queue holds is
+ * skipped when you demand a frame before the queue runs it.
  */
 /**
  * maplibre_native_ffi_render_session_attach_options_get_redraw_wake: (get-property redraw-wake)
@@ -16339,7 +16986,8 @@ void maplibre_native_ffi_render_session_attach_options_set_redraw_wake(
  * again until a service runs. It's never called on your graphics thread during
  * a service: the service runs the work that comes while it runs, so you can
  * call `maplibre_native_ffi_render_session_service_driver_work()` from the
- * wake.
+ * wake. A call that the wake's queue holds is skipped when a service runs
+ * before the queue runs it.
  */
 /**
  * maplibre_native_ffi_render_session_attach_options_get_driver_work_wake: (get-property driver-work-wake)
@@ -16375,8 +17023,9 @@ void maplibre_native_ffi_render_session_attach_options_set_driver_work_wake(
  * `maplibre_native_ffi_acquired_frame_get_opaque_fd()` shares it across APIs
  * when `MaplibreNativeFfiGpuDeviceCapabilities.depth_export_kinds` has the
  * ring's kind. Keeping depth costs memory bandwidth, most on tile-based GPUs. A
- * borrowed ring keeps depth in the textures that you give it instead, and the
- * other targets keep none, so an attach to them with `keep_depth` fails with
+ * borrowed ring keeps depth in the textures that you give it instead, a DXGI
+ * exported ring on OpenGL keeps none, and the other targets keep none, so an
+ * attach to them with `keep_depth` fails with
  * `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED`.
  */
 /**
@@ -17135,6 +17784,11 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  * be 2D with the size of `textures`, `depth_format`, one layer, one mip level,
  * one sample, and `GPUTextureUsage.RENDER_ATTACHMENT`.
  *
+ * The ring renders on a device from `maplibre_native_ffi_gpu_device_wrap()`
+ * with `maplibre_native_ffi_gpu_device_descriptor_get_web_gpu`, which no build
+ * has yet: an attach with it fails with
+ * `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED`.
+ *
  * See `mln_web_gpu_borrowed_textures_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
@@ -17476,7 +18130,7 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  * MaplibreNativeFfiWebGlBorrowedTexturesTarget:
  *
  * A ring of your WebGL2 textures to render into, on an OpenGL device that
- * `maplibre_native_ffi_gpu_device_wrap_open_gl()` made from your
+ * `maplibre_native_ffi_gpu_device_wrap()` made from your
  * `WebGL2RenderingContext`.
  *
  * `physical_width` and `physical_height` give the textures' size in pixels,
@@ -21070,9 +21724,9 @@ void maplibre_native_ffi_runtime_options_set_cache_path(
 /**
  * MaplibreNativeFfiRuntimeOptions:registry: (setter set_registry) (getter get_registry)
  *
- * An optional registry of layer types, source types, and expression functions.
- * Pass `NULL` to use the library's default registry (the MapLibre Style Spec
- * built-ins plus bundled layer plugins such as `org.maplibre.location-puck`).
+ * An optional registry of layer types, source types, expression functions, and
+ * projections. Pass `NULL` to use the library's default registry (the MapLibre
+ * Style Spec built-ins).
  */
 /**
  * maplibre_native_ffi_runtime_options_get_registry: (get-property registry)
@@ -23005,113 +23659,6 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
 )
 
 /**
- * MaplibreNativeFfiVulkanDeviceDescriptor:
- *
- * Your Vulkan device and queue, for
- * `maplibre_native_ffi_gpu_device_wrap_vulkan()`.
- *
- * See `mln_vulkan_device_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- */
-/**
- * maplibre_native_ffi_vulkan_device_descriptor_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiVulkanDeviceDescriptor` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiVulkanDeviceDescriptor*
-maplibre_native_ffi_vulkan_device_descriptor_new(void);
-
-/**
- * MaplibreNativeFfiVulkanDeviceDescriptor:context: (setter set_context) (getter get_context)
- *
- * The `context` member.
- */
-/**
- * maplibre_native_ffi_vulkan_device_descriptor_get_context: (get-property context)
- *
- * Gets `MaplibreNativeFfiVulkanDeviceDescriptor:context`.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiVulkanContextDescriptor*
-maplibre_native_ffi_vulkan_device_descriptor_get_context(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_device_descriptor_set_context: (set-property context)
- * @value: the value
- *
- * Sets `MaplibreNativeFfiVulkanDeviceDescriptor:context`.
- */
-void maplibre_native_ffi_vulkan_device_descriptor_set_context(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self,
-  MaplibreNativeFfiVulkanContextDescriptor* value
-);
-
-/**
- * MaplibreNativeFfiVulkanDeviceDescriptor:queue-lock: (setter set_queue_lock) (getter get_queue_lock)
- *
- * Your lock on `context.graphics_queue`, when you submit to it yourself. Give
- * every device that wraps the queue the same lock.
- */
-/**
- * maplibre_native_ffi_vulkan_device_descriptor_get_queue_lock: (get-property queue-lock)
- *
- * Gets `MaplibreNativeFfiVulkanDeviceDescriptor:queue-lock`.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiQueueLock*
-maplibre_native_ffi_vulkan_device_descriptor_get_queue_lock(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_device_descriptor_set_queue_lock: (set-property queue-lock)
- * @value: the value
- *
- * Sets `MaplibreNativeFfiVulkanDeviceDescriptor:queue-lock`.
- */
-void maplibre_native_ffi_vulkan_device_descriptor_set_queue_lock(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self,
-  const MaplibreNativeFfiQueueLock* value
-);
-
-/**
- * MaplibreNativeFfiVulkanDeviceDescriptor:enabled-extensions: (setter set_enabled_extensions) (getter get_enabled_extensions)
- *
- * The names of the device extensions that you enabled on `context.device`, such
- * as "VK_KHR_external_semaphore_fd". Vulkan offers no way to ask a device which
- * extensions it has, so the device offers the export kinds and
- * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_SYNC_FD` only when the extensions that they
- * need are listed here, and none of them when the list is empty.
- */
-/**
- * maplibre_native_ffi_vulkan_device_descriptor_get_enabled_extensions: (get-property enabled-extensions)
- *
- * Gets `MaplibreNativeFfiVulkanDeviceDescriptor:enabled-extensions`.
- *
- * Returns: (transfer none) (array zero-terminated=1): the texts
- */
-const char* const*
-maplibre_native_ffi_vulkan_device_descriptor_get_enabled_extensions(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions: (set-property enabled-extensions)
- * @value: (array zero-terminated=1): the texts
- *
- * Sets `MaplibreNativeFfiVulkanDeviceDescriptor:enabled-extensions`.
- */
-void maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self, const char* const* value
-);
-
-/**
  * MaplibreNativeFfiVulkanTextureFrame:
  *
  * The Vulkan image of an acquired frame.
@@ -23156,50 +23703,6 @@ maplibre_native_ffi_vulkan_texture_frame_copy(
  */
 void maplibre_native_ffi_vulkan_texture_frame_free(
   MaplibreNativeFfiVulkanTextureFrame* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_texture_frame_get_width:
- *
- * The `width` member.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_vulkan_texture_frame_get_width(
-  const MaplibreNativeFfiVulkanTextureFrame* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_texture_frame_get_height:
- *
- * The `height` member.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_vulkan_texture_frame_get_height(
-  const MaplibreNativeFfiVulkanTextureFrame* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_texture_frame_get_scale_factor:
- *
- * The `scale_factor` member.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_vulkan_texture_frame_get_scale_factor(
-  const MaplibreNativeFfiVulkanTextureFrame* self
-);
-
-/**
- * maplibre_native_ffi_vulkan_texture_frame_get_slot:
- *
- * The image's index in the descriptor's `textures`.
- *
- * Returns: the value
- */
-guint32 maplibre_native_ffi_vulkan_texture_frame_get_slot(
-  const MaplibreNativeFfiVulkanTextureFrame* self
 );
 
 /**

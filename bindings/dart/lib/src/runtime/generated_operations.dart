@@ -3,20 +3,10 @@ part of 'runtime.dart';
 
 AndroidHardwareBufferFrame _readAndroidHardwareBufferFrame(
   raw.mln_android_hardware_buffer_frame source,
-) => AndroidHardwareBufferFrame(
-  width: source.width,
-  height: source.height,
-  scaleFactor: source.scale_factor,
-  slot: source.slot,
-  buffer: NativePointer(source.buffer.address),
-);
+) => AndroidHardwareBufferFrame(buffer: NativePointer(source.buffer.address));
 
 D3d12TextureFrame _readD3d12TextureFrame(raw.mln_d3d12_texture_frame source) =>
     D3d12TextureFrame(
-      width: source.width,
-      height: source.height,
-      scaleFactor: source.scale_factor,
-      slot: source.slot,
       resource: NativePointer(source.resource.address),
       device: NativePointer(source.device.address),
       format: source.format,
@@ -30,10 +20,6 @@ DmaBufPlane _readDmaBufPlane(raw.mln_dma_buf_plane source) =>
     DmaBufPlane(fd: source.fd, offset: source.offset, stride: source.stride);
 
 DmaBufFrame _readDmaBufFrame(raw.mln_dma_buf_frame source) => DmaBufFrame(
-  width: source.width,
-  height: source.height,
-  scaleFactor: source.scale_factor,
-  slot: source.slot,
   fourcc: source.fourcc,
   modifier: source.modifier,
   planes: List<DmaBufPlane>.unmodifiable(
@@ -47,29 +33,23 @@ DmaBufFrame _readDmaBufFrame(raw.mln_dma_buf_frame source) => DmaBufFrame(
 DxgiSharedTextureFrame _readDxgiSharedTextureFrame(
   raw.mln_dxgi_shared_texture_frame source,
 ) => DxgiSharedTextureFrame(
-  width: source.width,
-  height: source.height,
-  scaleFactor: source.scale_factor,
-  slot: source.slot,
   format: source.format,
   handle: NativePointer(source.handle.address),
 );
 
-IoSurfaceFrame _readIoSurfaceFrame(raw.mln_io_surface_frame source) =>
-    IoSurfaceFrame(
+AcquiredFrameInfo _readAcquiredFrameInfo(raw.mln_acquired_frame_info source) =>
+    AcquiredFrameInfo(
       width: source.width,
       height: source.height,
       scaleFactor: source.scale_factor,
       slot: source.slot,
-      surface: NativePointer(source.surface.address),
     );
+
+IoSurfaceFrame _readIoSurfaceFrame(raw.mln_io_surface_frame source) =>
+    IoSurfaceFrame(surface: NativePointer(source.surface.address));
 
 MetalTextureFrame _readMetalTextureFrame(raw.mln_metal_texture_frame source) =>
     MetalTextureFrame(
-      width: source.width,
-      height: source.height,
-      scaleFactor: source.scale_factor,
-      slot: source.slot,
       texture: NativePointer(source.texture.address),
       device: NativePointer(source.device.address),
       pixelFormat: source.pixel_format,
@@ -79,10 +59,6 @@ MetalTextureFrame _readMetalTextureFrame(raw.mln_metal_texture_frame source) =>
 
 OpaqueFdFrame _readOpaqueFdFrame(raw.mln_opaque_fd_frame source) =>
     OpaqueFdFrame(
-      width: source.width,
-      height: source.height,
-      scaleFactor: source.scale_factor,
-      slot: source.slot,
       fd: source.fd,
       allocationSize: source.allocation_size,
       dedicated: source.dedicated,
@@ -96,10 +72,6 @@ OpaqueFdFrame _readOpaqueFdFrame(raw.mln_opaque_fd_frame source) =>
 OpenGlTextureFrame _readOpenGlTextureFrame(
   raw.mln_open_gl_texture_frame source,
 ) => OpenGlTextureFrame(
-  width: source.width,
-  height: source.height,
-  scaleFactor: source.scale_factor,
-  slot: source.slot,
   texture: source.texture,
   target: source.target,
   depthTexture: source.depth_texture,
@@ -420,10 +392,6 @@ RenderFrameResult _readRenderFrameResult(raw.mln_render_frame_result source) =>
 VulkanTextureFrame _readVulkanTextureFrame(
   raw.mln_vulkan_texture_frame source,
 ) => VulkanTextureFrame(
-  width: source.width,
-  height: source.height,
-  scaleFactor: source.scale_factor,
-  slot: source.slot,
   image: source.image,
   imageView: source.image_view,
   device: NativePointer(source.device.address),
@@ -940,6 +908,16 @@ Pointer<raw.mln_gesture_drag_decision> _writeGestureDragDecision(
   return result;
 }
 
+Pointer<raw.mln_gesture_confirm_tap> _writeGestureConfirmTap(
+  GestureConfirmTap value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_confirm_tap>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_confirm_tap>();
+  result.ref.id = _nativeInteger(value.id, 0, 4294967295);
+  return result;
+}
+
 Pointer<raw.mln_gesture_input> _writeGestureInput(
   GestureInput value,
   Allocator arena, {
@@ -981,6 +959,12 @@ Pointer<raw.mln_gesture_input> _writeGestureInput(
     case GestureInputDragDecision():
       result.ref.type = 9;
       result.ref.data.drag_decision = _writeGestureDragDecision(
+        value.value,
+        arena,
+      ).ref;
+    case GestureInputConfirmTap():
+      result.ref.type = 10;
+      result.ref.data.confirm_tap = _writeGestureConfirmTap(
         value.value,
         arena,
       ).ref;
@@ -1190,17 +1174,29 @@ GpuDeviceVulkanContextResult _readGpuDeviceVulkanContextResult(
   context: _readVulkanContextDescriptor(source.context),
 );
 
-Pointer<raw.mln_d3d12_device_descriptor> _writeD3d12DeviceDescriptor(
-  D3d12DeviceDescriptor value,
-  Allocator arena, {
-  Pointer<raw.mln_d3d12_device_descriptor>? into,
+Pointer<raw.mln_vulkan_device_descriptor> _writeVulkanDeviceDescriptor(
+  VulkanDeviceDescriptor value,
+  Allocator arena,
+  _NativeRegistrations registrations, {
+  Pointer<raw.mln_vulkan_device_descriptor>? into,
 }) {
-  final result = into ?? arena<raw.mln_d3d12_device_descriptor>();
-  result.ref.size = sizeOf<raw.mln_d3d12_device_descriptor>();
-  result.ref.device = Pointer<Void>.fromAddress(value.device.address).cast();
-  result.ref.command_queue = Pointer<Void>.fromAddress(
-    value.commandQueue.address,
-  ).cast();
+  final result = into ?? arena<raw.mln_vulkan_device_descriptor>();
+  result.ref.context = _writeVulkanContextDescriptor(value.context, arena).ref;
+  if (value.queueLock != null) {
+    result.ref.queue_lock = registrations
+        .add(_prepareQueueLock(value.queueLock!))
+        .ref;
+  }
+  result.ref.enabled_extensions = arena<raw.mln_buffer_view>(
+    value.enabledExtensions.isEmpty ? 1 : value.enabledExtensions.length,
+  );
+  result.ref.enabled_extension_count = value.enabledExtensions.length;
+  for (var index = 0; index < value.enabledExtensions.length; index++) {
+    result.ref.enabled_extensions[index] = nativeStringView(
+      value.enabledExtensions[index],
+      arena,
+    ).value;
+  }
   return result;
 }
 
@@ -1210,7 +1206,19 @@ Pointer<raw.mln_metal_device_descriptor> _writeMetalDeviceDescriptor(
   Pointer<raw.mln_metal_device_descriptor>? into,
 }) {
   final result = into ?? arena<raw.mln_metal_device_descriptor>();
-  result.ref.size = sizeOf<raw.mln_metal_device_descriptor>();
+  result.ref.device = Pointer<Void>.fromAddress(value.device.address).cast();
+  result.ref.command_queue = Pointer<Void>.fromAddress(
+    value.commandQueue.address,
+  ).cast();
+  return result;
+}
+
+Pointer<raw.mln_d3d12_device_descriptor> _writeD3d12DeviceDescriptor(
+  D3d12DeviceDescriptor value,
+  Allocator arena, {
+  Pointer<raw.mln_d3d12_device_descriptor>? into,
+}) {
+  final result = into ?? arena<raw.mln_d3d12_device_descriptor>();
   result.ref.device = Pointer<Void>.fromAddress(value.device.address).cast();
   result.ref.command_queue = Pointer<Void>.fromAddress(
     value.commandQueue.address,
@@ -1263,53 +1271,62 @@ Pointer<raw.mln_web_gl_context_descriptor> _writeWebGlContextDescriptor(
   return result;
 }
 
-Pointer<raw.mln_open_gl_context_descriptor> _writeOpenGlContextDescriptor(
-  OpenGlContextDescriptor value,
+Pointer<raw.mln_web_gpu_context_descriptor> _writeWebGpuContextDescriptor(
+  WebGpuContextDescriptor value,
   Allocator arena, {
-  Pointer<raw.mln_open_gl_context_descriptor>? into,
+  Pointer<raw.mln_web_gpu_context_descriptor>? into,
 }) {
-  final result = into ?? arena<raw.mln_open_gl_context_descriptor>();
+  final result = into ?? arena<raw.mln_web_gpu_context_descriptor>();
+  result.ref.device = _nativeInteger(value.device, 0, 4294967295);
+  return result;
+}
 
+Pointer<raw.mln_gpu_device_descriptor> _writeGpuDeviceDescriptor(
+  GpuDeviceDescriptor value,
+  Allocator arena,
+  _NativeRegistrations registrations, {
+  Pointer<raw.mln_gpu_device_descriptor>? into,
+}) {
+  final result = into ?? arena<raw.mln_gpu_device_descriptor>();
+  result.ref.size = sizeOf<raw.mln_gpu_device_descriptor>();
   switch (value) {
-    case OpenGlContextDescriptorWgl():
-      result.ref.platform = 1;
+    case GpuDeviceDescriptorVulkan():
+      result.ref.kind = 1;
+      result.ref.data.vulkan = _writeVulkanDeviceDescriptor(
+        value.value,
+        arena,
+        registrations,
+      ).ref;
+    case GpuDeviceDescriptorMetal():
+      result.ref.kind = 2;
+      result.ref.data.metal = _writeMetalDeviceDescriptor(
+        value.value,
+        arena,
+      ).ref;
+    case GpuDeviceDescriptorD3d12():
+      result.ref.kind = 3;
+      result.ref.data.d3d12 = _writeD3d12DeviceDescriptor(
+        value.value,
+        arena,
+      ).ref;
+    case GpuDeviceDescriptorWgl():
+      result.ref.kind = 4;
       result.ref.data.wgl = _writeWglContextDescriptor(value.value, arena).ref;
-    case OpenGlContextDescriptorEgl():
-      result.ref.platform = 2;
+    case GpuDeviceDescriptorEgl():
+      result.ref.kind = 5;
       result.ref.data.egl = _writeEglContextDescriptor(value.value, arena).ref;
-    case OpenGlContextDescriptorWebGl():
-      result.ref.platform = 3;
+    case GpuDeviceDescriptorWebGl():
+      result.ref.kind = 6;
       result.ref.data.web_gl = _writeWebGlContextDescriptor(
         value.value,
         arena,
       ).ref;
-  }
-  return result;
-}
-
-Pointer<raw.mln_vulkan_device_descriptor> _writeVulkanDeviceDescriptor(
-  VulkanDeviceDescriptor value,
-  Allocator arena,
-  _NativeRegistrations registrations, {
-  Pointer<raw.mln_vulkan_device_descriptor>? into,
-}) {
-  final result = into ?? arena<raw.mln_vulkan_device_descriptor>();
-  result.ref.size = sizeOf<raw.mln_vulkan_device_descriptor>();
-  result.ref.context = _writeVulkanContextDescriptor(value.context, arena).ref;
-  if (value.queueLock != null) {
-    result.ref.queue_lock = registrations
-        .add(_prepareQueueLock(value.queueLock!))
-        .ref;
-  }
-  result.ref.enabled_extensions = arena<raw.mln_buffer_view>(
-    value.enabledExtensions.isEmpty ? 1 : value.enabledExtensions.length,
-  );
-  result.ref.enabled_extension_count = value.enabledExtensions.length;
-  for (var index = 0; index < value.enabledExtensions.length; index++) {
-    result.ref.enabled_extensions[index] = nativeStringView(
-      value.enabledExtensions[index],
-      arena,
-    ).value;
+    case GpuDeviceDescriptorWebGpu():
+      result.ref.kind = 7;
+      result.ref.data.web_gpu = _writeWebGpuContextDescriptor(
+        value.value,
+        arena,
+      ).ref;
   }
   return result;
 }
@@ -2870,6 +2887,53 @@ Pointer<raw.mln_camera_update> _writeCameraUpdate(
   return result;
 }
 
+Pointer<raw.mln_plugin_library_path_module> _writePluginLibraryPathModule(
+  PluginLibraryPathModule value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_library_path_module>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_library_path_module>();
+  result.ref.path = nativeStringView(value.path, arena).value;
+  result.ref.symbol = nativeStringView(value.symbol, arena).value;
+  result.ref.config = nativeBufferView(value.config, arena);
+  return result;
+}
+
+Pointer<raw.mln_plugin_web_module> _writePluginWebModule(
+  PluginWebModule value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_web_module>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_web_module>();
+  result.ref.module = _nativeInteger(value.module, 0, 4294967295);
+  result.ref.config = nativeBufferView(value.config, arena);
+  return result;
+}
+
+Pointer<raw.mln_plugin_module> _writePluginModule(
+  PluginModule value,
+  Allocator arena, {
+  Pointer<raw.mln_plugin_module>? into,
+}) {
+  final result = into ?? arena<raw.mln_plugin_module>();
+  result.ref.size = sizeOf<raw.mln_plugin_module>();
+  switch (value) {
+    case PluginModuleLibraryPath():
+      result.ref.kind = 1;
+      result.ref.data.library_path = _writePluginLibraryPathModule(
+        value.value,
+        arena,
+      ).ref;
+    case PluginModuleWebModule():
+      result.ref.kind = 3;
+      result.ref.data.web_module = _writePluginWebModule(
+        value.value,
+        arena,
+      ).ref;
+  }
+  return result;
+}
+
 Pointer<raw.mln_plugin_geometry_source_options>
 _writePluginGeometrySourceOptions(
   PluginGeometrySourceOptions value,
@@ -4339,6 +4403,8 @@ final _resultint = _CompletionValue(
 ///
 /// Call it before creating a runtime. `jniEnv` is the calling thread's
 /// `JNIEnv*`, and `context` is an Android `Context`, such as the application.
+/// When the app holds `android.permission.ACCESS_NETWORK_STATE`, the context
+/// also enables automatic network reachability monitoring.
 ///
 /// See `mln_android_init` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/android_8h.html).
@@ -4491,7 +4557,22 @@ void setLogCallback(LogHandler handler) {
       return (outWidth.value, outHeight.value);
     });
 
-/// Reads whether the library may use the network.
+/// Reads how the library decides whether it may use the network.
+///
+/// See `mln_network_get_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+NetworkMode getNetworkMode() => withNativeArena((arena) {
+  ensureAbiVersion();
+  final outMode = arena<Uint32>();
+  _check(raw.mln_network_get_mode(outMode, nativeDiagnostic));
+  return NetworkMode.fromRawValue(outMode.value);
+});
+
+/// Reads whether the library may currently use the network.
+///
+/// In `NetworkMode.automatic` this reflects the latest operating-system
+/// reachability observation while a runtime is alive, or
+/// `NetworkStatus.online` otherwise.
 ///
 /// See `mln_network_get_status` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -4502,18 +4583,18 @@ NetworkStatus getNetworkStatus() => withNativeArena((arena) {
   return NetworkStatus.fromRawValue(outStatus.value);
 });
 
-/// Tells the library whether it may use the network.
+/// Sets how the library decides whether it may use the network.
 ///
-/// While the status is `NetworkStatus.offline`, the library starts no network
-/// requests. The requests that wait start when the status returns to
-/// `NetworkStatus.online`. The status starts as online and applies to every
-/// runtime in the process.
+/// The mode starts as `NetworkMode.automatic` and applies to every runtime in
+/// the process. While the effective status is `NetworkStatus.offline`, the
+/// library starts no network requests. Waiting requests retry when the status
+/// returns to `NetworkStatus.online` or the active network path changes.
 ///
-/// See `mln_network_set_status` in the
+/// See `mln_network_set_mode` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-void setNetworkStatus(NetworkStatus status) {
+void setNetworkMode(NetworkMode mode) {
   ensureAbiVersion();
-  return _check(raw.mln_network_set_status(status.rawValue, nativeDiagnostic));
+  return _check(raw.mln_network_set_mode(mode.rawValue, nativeDiagnostic));
 }
 
 /// Reports the OpenGL context platforms that this build of the library has.
@@ -4763,6 +4844,23 @@ final class AcquiredFrameHandle implements Finalizable {
     return _readDxgiSharedTextureFrame(outFrame.ref);
   });
 
+  /// Reads the size, scale factor, and ring slot of an acquired frame's
+  /// texture.
+  ///
+  /// It succeeds until you release or discard the frame, whatever the session's
+  /// state.
+  ///
+  /// See `mln_acquired_frame_get_info` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+  AcquiredFrameInfo getInfo() => withNativeArena((arena) {
+    final outInfo = arena<raw.mln_acquired_frame_info>();
+    outInfo.ref.size = sizeOf<raw.mln_acquired_frame_info>();
+    _check(
+      raw.mln_acquired_frame_get_info(_handle.raw, outInfo, nativeDiagnostic),
+    );
+    return _readAcquiredFrameInfo(outInfo.ref);
+  });
+
   /// Gets the IOSurface of an exported ring's acquired frame.
   ///
   /// Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
@@ -4881,19 +4979,22 @@ final class AcquiredFrameHandle implements Finalizable {
   /// Gets the OpenGL texture of an acquired frame.
   ///
   /// It gets a borrowed ring's texture, or an exported ring's on an OpenGL
-  /// device: the texture of the dmabuf that `AcquiredFrameHandle.withDmaBuf()`
-  /// gets, and the frame's depth texture with
+  /// device whose shared memory stays bound as an OpenGL texture while acquired
+  /// (a dmabuf or Android hardware buffer), and the frame's depth texture with
   /// `RenderSessionAttachOptions.keepDepth`, in the device's share group. An
   /// exported ring's textures hold the frame upside down from OpenGL's rows,
-  /// top row first, as a dmabuf's readers take it, so negate clip y to draw
-  /// into them. Wait for `AcquiredFrameHandle.withProducerSync()` before you
-  /// use them.
+  /// top row first, as the exported buffer's readers take it, so negate clip y
+  /// to draw into them. Wait for `AcquiredFrameHandle.withProducerSync()`
+  /// before you use them.
   ///
   /// See `mln_acquired_frame_get_open_gl_texture` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
   ///
   /// Errors:
   ///
+  /// - `Status.unsupported` when the frame isn't of an OpenGL device, or for a
+  ///   DXGI exported ring on Windows (read it with
+  ///   `AcquiredFrameHandle.withDxgiSharedTexture()` instead).
   /// - `Status.targetLost` when the session failed, or you detached, abandoned,
   ///   or disposed it.
   T withOpenGlTexture<T>(T Function(ScopedOpenGlTextureFrame view) use) =>
@@ -4970,8 +5071,12 @@ final class AcquiredFrameHandle implements Finalizable {
   ///
   /// It gets a borrowed ring's image, or an exported ring's on a Vulkan device:
   /// the image whose memory the ring shares, and the frame's depth image with
-  /// `RenderSessionAttachOptions.keepDepth`. An exported ring's frame releases
-  /// them to VK_QUEUE_FAMILY_EXTERNAL, so acquire them from there. Wait for
+  /// `RenderSessionAttachOptions.keepDepth`. A borrowed ring's frame leaves
+  /// them with the queue family that its `VulkanImageOwner` names. An exported
+  /// ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android
+  /// hardware buffers, and for dmabufs on a device with
+  /// VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL otherwise.
+  /// Acquire them from that queue family. Wait for
   /// `AcquiredFrameHandle.withProducerSync()` before you use them.
   ///
   /// See `mln_acquired_frame_get_vulkan_texture` in the
@@ -5108,11 +5213,11 @@ final class GestureRecognizerHandle implements Finalizable {
     );
   });
 
-  /// Times long presses, steps the eases of discrete deltas, ends deltas once
-  /// they idle, and samples the camera for notches, at `timeMs` on the inputs'
-  /// clock. Call it when the last result's `next_tick` says: on the next
-  /// display frame, or at its time with a frame or a timer. A tick at any other
-  /// time does no harm.
+  /// Times long presses and single-tap confirmations, steps the eases of
+  /// discrete deltas, ends deltas once they idle, and samples the camera for
+  /// notches, at `timeMs` on the inputs' clock. Call it when the last result's
+  /// `next_tick` says: on the next display frame, or at its time with a frame
+  /// or a timer. A tick at any other time does no harm.
   ///
   /// See `mln_gesture_recognizer_tick` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -5293,136 +5398,45 @@ final class GpuDeviceHandle implements Finalizable {
     return nativeStatusOk;
   });
 
-  /// Wraps your D3D12 device and direct command queue, so that sessions render
-  /// on them.
+  /// Wraps your GPU device or graphics context, so that sessions render on it.
   ///
-  /// Sessions on the device render into your textures and submit to your queue.
-  ///
-  /// See `mln_gpu_device_wrap_d3d12` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when `supportedRenderBackendMask()` lacks
-  ///   `RenderBackendFlag.d3d12`, when the device runs no shader model 6.0,
-  ///   when `command_queue` isn't a direct queue of `device`, or when the
-  ///   library can't load DXC (`dxcompiler.dll`) to compile its shaders.
-  /// - `Status.invalidArgument` when `device` or `command_queue` isn't of its
-  ///   interface.
-  static GpuDeviceHandle wrapD3d12(D3d12DeviceDescriptor descriptor) =>
-      withNativeArena((arena) {
-        ensureAbiVersion();
-        final outDevice = arena<Uint64>();
-        _check(
-          raw.mln_gpu_device_wrap_d3d12(
-            _writeD3d12DeviceDescriptor(descriptor, arena),
-            outDevice,
-            nativeDiagnostic,
-          ),
-        );
-        return _adoptOwned(
-          outDevice.value,
-          () => GpuDeviceHandle._(_NativeGpuDevice(outDevice.value)),
-          (handle) {
-            raw.mln_gpu_device_release(handle);
-          },
-        );
-      });
-
-  /// Wraps your Metal device and command queue, so that sessions render on
-  /// them.
-  ///
-  /// See `mln_gpu_device_wrap_metal` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when `supportedRenderBackendMask()` lacks
-  ///   `RenderBackendFlag.metal`.
-  static GpuDeviceHandle wrapMetal(MetalDeviceDescriptor descriptor) =>
-      withNativeArena((arena) {
-        ensureAbiVersion();
-        final outDevice = arena<Uint64>();
-        _check(
-          raw.mln_gpu_device_wrap_metal(
-            _writeMetalDeviceDescriptor(descriptor, arena),
-            outDevice,
-            nativeDiagnostic,
-          ),
-        );
-        return _adoptOwned(
-          outDevice.value,
-          () => GpuDeviceHandle._(_NativeGpuDevice(outDevice.value)),
-          (handle) {
-            raw.mln_gpu_device_release(handle);
-          },
-        );
-      });
-
-  /// Makes an OpenGL device whose share group is your context's.
-  ///
-  /// Each session on the device makes a context of its own that shares objects
-  /// with yours, so that it can render into your textures and present to your
-  /// surfaces. A device that the library creates is a share group of its own.
-  ///
-  /// WebGL has no share groups: a WebGL device is your context. Its sessions
-  /// render into a borrowed ring of your `WebGLTexture`s in that context, or
+  /// For Vulkan, sessions render into your images, present to your surfaces,
+  /// and submit to your queue, under your queue lock when you give one;
+  /// sessions of several devices that wrap one queue never submit to it at
+  /// once. For Metal and D3D12, sessions render into your textures and submit
+  /// to your queue. For WGL and EGL, each session makes a context of its own
+  /// that shares objects with yours, so that it can render into your textures
+  /// and present to your surfaces. WebGL has no share groups: its sessions
+  /// render in your context into a borrowed ring of your `WebGLTexture`s, or
   /// present to a web canvas target whose canvas is the context's own, and take
-  /// turns in the context. The library resets the context's state that it
+  /// turns in the context; the library resets the context's state that it
   /// tracks at the start of each frame, and leaves it undefined after.
   ///
-  /// See `mln_gpu_device_wrap_open_gl` in the
+  /// See `mln_gpu_device_wrap` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.unsupported` when `openGlSupportedContextProviderMask()` lacks
-  ///   the context's platform.
-  /// - `Status.nativeError` when the platform rejects the context.
-  static GpuDeviceHandle wrapOpenGl(OpenGlContextDescriptor context) =>
-      withNativeArena((arena) {
-        ensureAbiVersion();
-        final outDevice = arena<Uint64>();
-        _check(
-          raw.mln_gpu_device_wrap_open_gl(
-            _writeOpenGlContextDescriptor(context, arena),
-            outDevice,
-            nativeDiagnostic,
-          ),
-        );
-        return _adoptOwned(
-          outDevice.value,
-          () => GpuDeviceHandle._(_NativeGpuDevice(outDevice.value)),
-          (handle) {
-            raw.mln_gpu_device_release(handle);
-          },
-        );
-      });
-
-  /// Wraps your Vulkan device and queue, so that sessions render on them.
-  ///
-  /// Sessions on the device render into your images, present to your surfaces,
-  /// and submit to your queue, under your queue lock when you give one.
-  /// Sessions of several devices that wrap one queue never submit to it at
-  /// once.
-  ///
-  /// See `mln_gpu_device_wrap_vulkan` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when `supportedRenderBackendMask()` lacks
-  ///   `RenderBackendFlag.vulkan`.
-  /// - `Status.nativeError` when the library can't load the device's functions.
-  static GpuDeviceHandle wrapVulkan(VulkanDeviceDescriptor descriptor) =>
+  /// - `Status.unsupported` when this build or platform lacks the descriptor's
+  ///   backend or OpenGL context provider, when a D3D12 device runs no shader
+  ///   model 6.0, when its `command_queue` isn't a direct queue of `device`,
+  ///   when the library can't load DXC (`dxcompiler.dll`) to compile D3D12
+  ///   shaders, or for `GpuDeviceDescriptorWebGpu` in every build (the
+  ///   library's WebGPU can't wrap a `GPUDevice` yet:
+  ///   https://github.com/maplibre/mln-rs/issues/263).
+  /// - `Status.invalidArgument` when a D3D12 `device` or `command_queue` isn't
+  ///   of its interface.
+  /// - `Status.nativeError` when the library can't load a Vulkan device's
+  ///   functions or when the platform rejects an OpenGL context.
+  static GpuDeviceHandle wrap(GpuDeviceDescriptor descriptor) =>
       withNativeArena((arena) {
         ensureAbiVersion();
         final outDevice = arena<Uint64>();
         final registrations = _NativeRegistrations(_CallbackRoots());
         _check(
           registrations.run(
-            () => raw.mln_gpu_device_wrap_vulkan(
-              _writeVulkanDeviceDescriptor(descriptor, arena, registrations),
+            () => raw.mln_gpu_device_wrap(
+              _writeGpuDeviceDescriptor(descriptor, arena, registrations),
               outDevice,
               nativeDiagnostic,
             ),
@@ -6361,7 +6375,8 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Releases the map in any state, and finishes in the background.
   ///
   /// Use it from destructors and finalizers. Otherwise, use
-  /// `MapHandle.release()`.
+  /// `MapHandle.release()`. A map that was released or disposed already is left
+  /// as it is.
   ///
   /// See `mln_map_dispose` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -6731,17 +6746,16 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         raw.mln_map_get_style_url(_handle.raw, completion, nativeDiagnostic),
   );
 
-  /// Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`) expression
-  /// functions on `map` so affected style properties, color ramps, and tiled
-  /// layouts re-evaluate on the next frame.
+  /// Invalidates host-dependent expression functions on `map` so affected style
+  /// properties, color ramps, and tiled layouts re-evaluate on the next frame.
   ///
-  /// Pass `function_count == 0` (`functionNames` may be NULL) to invalidate all
+  /// Pass `function_count == 0` (`functionNames` may be null) to invalidate all
   /// host-dependent expression functions on `map`. Otherwise, only properties,
   /// color ramps, and tiled sources referencing at least one named function are
   /// invalidated.
   ///
   /// See `mln_map_invalidate_expression_functions` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   Future<CommandCompletion> invalidateExpressionFunctions(
     List<String> functionNames,
   ) => _command((arena, completion) {
@@ -7991,7 +8005,8 @@ final class RegistryBuilderHandle implements Finalizable {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidState` if the builder has already been built.
+  /// - `Status.invalidState` if the builder has already been built, or a
+  ///   plugin's entry function is still running on it.
   RegistryHandle build() => withNativeArena((arena) {
     final outRegistry = arena<Uint64>();
     _check(
@@ -8013,7 +8028,7 @@ final class RegistryBuilderHandle implements Finalizable {
   /// Creates an empty registry builder.
   ///
   /// Call `RegistryBuilderHandle.registerBuiltins()` to add the MapLibre Style
-  /// Spec built-ins, register any additional layer or source types, and then
+  /// Spec built-ins, load any plugins or register custom source types, and then
   /// call `RegistryBuilderHandle.build()`.
   ///
   /// See `mln_registry_builder_create` in the
@@ -8031,16 +8046,49 @@ final class RegistryBuilderHandle implements Finalizable {
     );
   });
 
+  /// Loads a compiled plugin module into `builder`.
+  ///
+  /// Locates or instantiates the plugin described by `plugin` and runs its
+  /// entry point synchronously so the plugin can register layer types,
+  /// expression functions, projections, style members, and target routers
+  /// against `builder`.
+  ///
+  /// See `mln_registry_builder_load_plugin` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` if `plugin` is null or malformed, or if the
+  ///   plugin's registration descriptors are invalid.
+  /// - `Status.invalidState` if `builder` has already been built, or another
+  ///   plugin's entry function is still running on it.
+  /// - `Status.unsupported` if `plugin->kind` is not supported on this
+  ///   platform.
+  /// - `Status.notFound` if the shared library or entry symbol cannot be found.
+  /// - `Status.alreadyExists` if a plugin registration collides with an
+  ///   existing type in `builder`.
+  /// - `Status.nativeError` if loading, instantiating, or initializing the
+  ///   plugin fails.
+  void loadPlugin(PluginModule plugin) => withNativeArena((arena) {
+    _check(
+      raw.mln_registry_builder_load_plugin(
+        _handle.raw,
+        _writePluginModule(plugin, arena),
+        nativeDiagnostic,
+      ),
+    );
+  });
+
   /// Registers the MapLibre Style Spec built-in layer types, source types,
-  /// expression functions, and projections, plus bundled layer plugins
-  /// (`org.maplibre.location-puck`).
+  /// expression functions, and projections.
   ///
   /// See `mln_registry_builder_register_builtins` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidState` if the builder has already been built.
+  /// - `Status.invalidState` if the builder has already been built, or a
+  ///   plugin's entry function is still running on it.
   /// - `Status.alreadyExists` if built-ins were already registered or collide
   ///   with a type already added to the builder.
   void registerBuiltins() => _check(
@@ -8058,7 +8106,8 @@ final class RegistryBuilderHandle implements Finalizable {
   /// Errors:
   ///
   /// - `Status.invalidArgument` if `options` or `handler` is invalid.
-  /// - `Status.invalidState` if `builder` has already been built.
+  /// - `Status.invalidState` if `builder` has already been built, or a plugin's
+  ///   entry function is still running on it.
   /// - `Status.alreadyExists` if a source type with the same name is already
   ///   registered on `builder`.
   void registerSourceType(
@@ -8315,7 +8364,8 @@ final class RenderSessionHandle implements Finalizable {
   /// release does, except that it abandons a session whose frames you hold,
   /// which ends those frames. Keep servicing a session driven by
   /// `RenderDriverKind.callerGraphicsThread` until
-  /// `mln_render_session_service_driver_work()` no longer accepts it.
+  /// `mln_render_session_service_driver_work()` no longer accepts it. A session
+  /// that was released or disposed already is left as it is.
   ///
   /// See `mln_render_session_dispose` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
@@ -8670,8 +8720,7 @@ final class RenderSessionHandle implements Finalizable {
   ///
   /// Errors:
   ///
-  /// - `Status.unsupported` when the session renders offscreen or into an
-  ///   exported ring.
+  /// - `Status.unsupported` when the session renders offscreen.
   /// - `Status.targetLost` when the session loses its target before the release
   ///   runs.
   /// - `Status.nativeError` when the session can't submit its work on a
@@ -8717,10 +8766,12 @@ final class RenderSessionHandle implements Finalizable {
 
   /// Paces the session's frames to the display.
   ///
-  /// At the first display refresh after the session has something new to draw,
-  /// the library demands a frame without flags and with token 0, unless you
-  /// demanded one first. Each call replaces the session's pacing, and a null
-  /// `options` stops it. You can call it once the attach call returns.
+  /// At the first display refresh after the session has something new to draw
+  /// (or immediately when an update lands just after an active follow-up
+  /// refresh), the library demands a frame without flags and with token 0,
+  /// unless you demanded one first. Each call replaces the session's pacing,
+  /// and a null `options` stops it. You can call it once the attach call
+  /// returns.
   ///
   /// On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a thread of
   /// its own. With `FramePacingOptions.view`, call it on the main thread. The
@@ -8770,40 +8821,39 @@ final class RenderSessionHandle implements Finalizable {
     );
   });
 
-  /// Replaces the window, surface, or borrowed ring that the session renders
-  /// to, and resizes the map to it.
+  /// Replaces the window, surface, or ring that the session renders to, and
+  /// resizes the map to it.
   ///
   /// Use it to give the session a target again after
   /// `RenderSessionHandle.releaseTarget()`, to move it to another window or
-  /// surface, or to give a borrowed ring new textures, such as of a new size.
-  /// The session renders to `target` with the device that it attached with.
-  /// Once the replacement completes, the session no longer uses the old target.
-  /// A borrowed ring takes only a ring of the kind it attached with, with as
-  /// many textures, with depth textures only when it attached with them, and
-  /// with the same formats, final layouts, and owner. Release every acquired
-  /// frame of a borrowed ring first. For a borrowed ring, the replacement
-  /// completes with an `GpuSync`: wait for it before you reuse or destroy the
-  /// textures that the new ring doesn't have, as
-  /// `RenderSessionHandle.releaseTarget()` says. When it lets go of no
-  /// textures, such as after a release, the sync is `GpuSyncKind.cpuComplete`.
-  /// For another target, the completion has no value.
+  /// surface, or to give a ring new textures, such as of a new size. The
+  /// session renders to `target` with the device that it attached with. Once
+  /// the replacement completes, the session no longer uses the old target. A
+  /// borrowed ring takes only a ring of the kind it attached with, with as many
+  /// textures, with depth textures only when it attached with them, and with
+  /// the same formats, final layouts, and owner. An exported ring takes only an
+  /// exported ring of the kind it attached with, with as many textures, and
+  /// allocates new ones of `target`'s size. Release every acquired frame of a
+  /// ring first. For a borrowed ring, the replacement completes with an
+  /// `GpuSync`: wait for it before you reuse or destroy the textures that the
+  /// new ring doesn't have, as `RenderSessionHandle.releaseTarget()` says. When
+  /// it lets go of no textures, such as after a release, the sync is
+  /// `GpuSyncKind.cpuComplete`. For another target, the completion has no
+  /// value.
   ///
   /// See `mln_render_session_set_target` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when a borrowed ring gets more or fewer
-  ///   textures than it attached with, or depth textures but not one for each
-  ///   texture.
-  /// - `Status.invalidState` when a window is minimized or has no client area,
-  ///   or while you hold one of a borrowed ring's acquired frames.
-  /// - `Status.unsupported` when the session renders offscreen or into an
-  ///   exported ring, when `target` is offscreen or an exported ring, when a
-  ///   session that presents gets a borrowed ring or a borrowed ring gets
-  ///   anything else, or when no backend of this build renders to the target's
-  ///   kind. An exported ring takes a new size from
-  ///   `RenderSessionHandle.resize()` instead.
+  /// - `Status.invalidArgument` when a ring gets more or fewer textures than it
+  ///   attached with, a borrowed ring gets depth textures but not one for each
+  ///   texture, or an exported ring gets export kinds without its own.
+  /// - `Status.invalidState` when a window is minimized or has no client area.
+  /// - `Status.unsupported` when the session renders offscreen, when `target`
+  ///   is offscreen, when a session that presents gets a ring, a borrowed ring
+  ///   gets anything else, or an exported ring gets anything else, or when no
+  ///   backend of this build renders to the target's kind.
   /// - `Status.invalidState` when a window was minimized or had no client area
   ///   when the replacement ran.
   /// - `Status.unsupported` when the session's device can't render to `target`,
@@ -9311,7 +9361,8 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
 
   /// Releases a runtime in any state, without waiting.
   ///
-  /// The runtime finishes its teardown after its maps are released.
+  /// The runtime finishes its teardown after its maps are released. A runtime
+  /// that was released or disposed already is left as it is.
   ///
   /// See `mln_runtime_dispose` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -9839,10 +9890,6 @@ final class ScopedAndroidHardwareBufferFrame {
   ScopedAndroidHardwareBufferFrame._(this._scope, this._value);
   final AndroidHardwareBufferFrame _value;
   final _NativeViewScope _scope;
-  int get width => _value.width;
-  int get height => _value.height;
-  double get scaleFactor => _value.scaleFactor;
-  int get slot => _value.slot;
   ScopedNativePointer get buffer => ScopedNativePointer(
     _value.buffer.address,
     checkValid: _scope.checkActive,
@@ -9857,10 +9904,6 @@ final class ScopedD3d12TextureFrame {
   ScopedD3d12TextureFrame._(this._scope, this._value);
   final D3d12TextureFrame _value;
   final _NativeViewScope _scope;
-  int get width => _value.width;
-  int get height => _value.height;
-  double get scaleFactor => _value.scaleFactor;
-  int get slot => _value.slot;
   ScopedNativePointer get resource => ScopedNativePointer(
     _value.resource.address,
     checkValid: _scope.checkActive,
@@ -9889,10 +9932,6 @@ final class ScopedDmaBufFrame {
   ScopedDmaBufFrame._(this._scope, this._value);
   final DmaBufFrame _value;
   final _NativeViewScope _scope;
-  int get width => _value.width;
-  int get height => _value.height;
-  double get scaleFactor => _value.scaleFactor;
-  int get slot => _value.slot;
   int get fourcc => _value.fourcc;
   int get modifier => _value.modifier;
   List<DmaBufPlane> get planes => _scope.active(_value).planes;
@@ -9905,10 +9944,6 @@ final class ScopedDxgiSharedTextureFrame {
   ScopedDxgiSharedTextureFrame._(this._scope, this._value);
   final DxgiSharedTextureFrame _value;
   final _NativeViewScope _scope;
-  int get width => _value.width;
-  int get height => _value.height;
-  double get scaleFactor => _value.scaleFactor;
-  int get slot => _value.slot;
   int get format => _value.format;
   ScopedNativePointer get handle => ScopedNativePointer(
     _value.handle.address,
@@ -9924,10 +9959,6 @@ final class ScopedIoSurfaceFrame {
   ScopedIoSurfaceFrame._(this._scope, this._value);
   final IoSurfaceFrame _value;
   final _NativeViewScope _scope;
-  int get width => _value.width;
-  int get height => _value.height;
-  double get scaleFactor => _value.scaleFactor;
-  int get slot => _value.slot;
   ScopedNativePointer get surface => ScopedNativePointer(
     _value.surface.address,
     checkValid: _scope.checkActive,
@@ -9942,10 +9973,6 @@ final class ScopedMetalTextureFrame {
   ScopedMetalTextureFrame._(this._scope, this._value);
   final MetalTextureFrame _value;
   final _NativeViewScope _scope;
-  int get width => _value.width;
-  int get height => _value.height;
-  double get scaleFactor => _value.scaleFactor;
-  int get slot => _value.slot;
   ScopedNativePointer get texture => ScopedNativePointer(
     _value.texture.address,
     checkValid: _scope.checkActive,
@@ -9972,10 +9999,6 @@ final class ScopedOpaqueFdFrame {
   ScopedOpaqueFdFrame._(this._scope, this._value);
   final OpaqueFdFrame _value;
   final _NativeViewScope _scope;
-  int get width => _value.width;
-  int get height => _value.height;
-  double get scaleFactor => _value.scaleFactor;
-  int get slot => _value.slot;
   int get fd => _scope.active(_value).fd;
   int get allocationSize => _value.allocationSize;
   bool get dedicated => _value.dedicated;
@@ -9993,10 +10016,6 @@ final class ScopedOpenGlTextureFrame {
   ScopedOpenGlTextureFrame._(this._scope, this._value);
   final OpenGlTextureFrame _value;
   final _NativeViewScope _scope;
-  int get width => _value.width;
-  int get height => _value.height;
-  double get scaleFactor => _value.scaleFactor;
-  int get slot => _value.slot;
   int get texture => _scope.active(_value).texture;
   int get target => _value.target;
   int get depthTexture => _scope.active(_value).depthTexture;
@@ -10022,10 +10041,6 @@ final class ScopedVulkanTextureFrame {
   ScopedVulkanTextureFrame._(this._scope, this._value);
   final VulkanTextureFrame _value;
   final _NativeViewScope _scope;
-  int get width => _value.width;
-  int get height => _value.height;
-  double get scaleFactor => _value.scaleFactor;
-  int get slot => _value.slot;
   int get image => _scope.active(_value).image;
   int get imageView => _scope.active(_value).imageView;
   ScopedNativePointer get device => ScopedNativePointer(

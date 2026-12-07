@@ -13,22 +13,18 @@ class ViewScopeTest {
     val texture = NativePointer.scoped(0x10L, scope)
     val frame =
       MetalTextureFrame(
-          width = 2u,
-          height = 3u,
-          scaleFactor = 1.0,
-          slot = 0u,
           texture = texture,
           device = NativePointer.scoped(0x20L, scope),
-          pixelFormat = 0uL,
+          pixelFormat = 80uL,
           depthTexture = NativePointer.scoped(0x30L, scope),
           depthPixelFormat = 0uL,
         )
         .also { it.bindingScope = scope }
-    assertEquals(2u, frame.width)
+    assertEquals(80uL, frame.pixelFormat)
     assertEquals(0x10L, texture.address)
     scope.close()
     // The scope guards only what the frame lends; plain values stay readable.
-    assertEquals(2u, frame.width)
+    assertEquals(80uL, frame.pixelFormat)
     assertFailsWith<IllegalStateException> { frame.texture }
     assertFailsWith<IllegalStateException> { frame.depthTexture }
     assertFailsWith<IllegalStateException> { texture.address }

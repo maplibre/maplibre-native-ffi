@@ -14,9 +14,17 @@ from support import (
 )
 
 from tools.bindgen.compiler import compile_api
-from tools.bindgen.emitters import dart, dart_native, dotnet, dotnet_native, kotlin
+from tools.bindgen.emitters import (
+    dart,
+    dart_native,
+    dotnet,
+    dotnet_native,
+    kotlin,
+    swift,
+)
 from tools.bindgen.emitters.dotnet_values import Values
 from tools.bindgen.schema import validate
+from tools.bindgen.semantic import bind as semantic_bind
 
 
 class ManagedEmitterTests(unittest.TestCase):
@@ -458,3 +466,53 @@ namespace Maplibre.NativeFfi.Internal.Callback {
                 cwd=ROOT / "bindings/dotnet",
                 timeout=180,
             )
+
+    def test_callback_registration_inside_tagged_union_propagates(self):
+        api = self.parse(
+            """
+BIND("synchronous=true")
+typedef void (*mln_lock_fn)(void *user_data);
+typedef void (*mln_release_fn)(void *user_data);
+typedef struct mln_lock {
+  mln_lock_fn lock BIND("nullable=true");
+  mln_lock_fn unlock BIND("nullable=true");
+  void *user_data BIND("kind=context");
+  mln_release_fn release_user_data;
+} mln_lock BIND("kind=callback_registration;release=release_user_data");
+typedef enum mln_device_kind : unsigned {
+  MLN_DEVICE_KIND_VULKAN = 1,
+  MLN_DEVICE_KIND_METAL = 2,
+} mln_device_kind;
+typedef struct mln_vulkan_desc {
+  mln_lock queue_lock;
+} mln_vulkan_desc;
+typedef struct mln_metal_desc {
+  unsigned handle;
+} mln_metal_desc;
+typedef union mln_device_data {
+  mln_vulkan_desc vulkan BIND("variant=MLN_DEVICE_KIND_VULKAN");
+  mln_metal_desc metal BIND("variant=MLN_DEVICE_KIND_METAL");
+} mln_device_data;
+typedef struct mln_device_desc {
+  unsigned size;
+  mln_device_kind kind;
+  mln_device_data data BIND("tag=kind");
+} mln_device_desc;
+mln_status mln_device_use(const mln_device_desc *desc, mln_diagnostic *out_diagnostic);
+"""
+        )
+        bound = semantic_bind(api)
+        (registration,) = bound.operations_by_name["mln_device_use"].registrations
+        self.assertEqual(registration.descriptor, "mln_lock")
+        self.assertEqual(registration.path, ("data", "vulkan", "queue_lock"))
+        dart_ops = emitted(dart, api)[dart.OPERATIONS]
+        self.assertIn(
+            "_writeDeviceDesc(DeviceDesc value, Allocator arena, _NativeRegistrations registrations,",
+            dart_ops,
+        )
+        swift_files = emitted(swift, api)
+        swift_values = "\n".join(
+            text for path, text in swift_files.items() if "Values.swift" in path
+        )
+        self.assertIn("public enum DeviceDesc: Sendable {", swift_values)
+        self.assertNotIn("public enum DeviceDesc: Equatable", swift_values)

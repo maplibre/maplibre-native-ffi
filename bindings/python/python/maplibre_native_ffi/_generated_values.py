@@ -135,6 +135,16 @@ class GestureInputDragDecisionVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class GestureInputConfirmTapVariant:
+    value: GestureConfirmTap
+    _tag = 10
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(GestureConfirmTap._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
 class GestureInputDeltaCancelVariant:
     """The platform took the deltas under way away: nothing continues, and the
     camera's animations stop. During a pointer gesture it does nothing.
@@ -214,9 +224,39 @@ class GestureEventDragPendingVariant:
 
 
 @dataclass(frozen=True, slots=True)
-class OpenGlContextDescriptorWglVariant:
-    value: WglContextDescriptor
+class GpuDeviceDescriptorVulkanVariant:
+    value: VulkanDeviceDescriptor
     _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(VulkanDeviceDescriptor._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuDeviceDescriptorMetalVariant:
+    value: MetalDeviceDescriptor
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(MetalDeviceDescriptor._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuDeviceDescriptorD3d12Variant:
+    value: D3d12DeviceDescriptor
+    _tag = 3
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(D3d12DeviceDescriptor._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuDeviceDescriptorWglVariant:
+    value: WglContextDescriptor
+    _tag = 4
 
     @classmethod
     def _from_native(cls, raw):
@@ -224,9 +264,9 @@ class OpenGlContextDescriptorWglVariant:
 
 
 @dataclass(frozen=True, slots=True)
-class OpenGlContextDescriptorEglVariant:
+class GpuDeviceDescriptorEglVariant:
     value: EglContextDescriptor
-    _tag = 2
+    _tag = 5
 
     @classmethod
     def _from_native(cls, raw):
@@ -234,13 +274,23 @@ class OpenGlContextDescriptorEglVariant:
 
 
 @dataclass(frozen=True, slots=True)
-class OpenGlContextDescriptorWebGlVariant:
+class GpuDeviceDescriptorWebGlVariant:
     value: WebGlContextDescriptor
-    _tag = 3
+    _tag = 6
 
     @classmethod
     def _from_native(cls, raw):
         return cls(WebGlContextDescriptor._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuDeviceDescriptorWebGpuVariant:
+    value: WebGpuContextDescriptor
+    _tag = 7
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(WebGpuContextDescriptor._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -463,6 +513,26 @@ class FeatureIdDoubleValueVariant:
     @classmethod
     def _from_native(cls, raw):
         return cls(raw)
+
+
+@dataclass(frozen=True, slots=True)
+class PluginModuleLibraryPathVariant:
+    value: PluginLibraryPathModule
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PluginLibraryPathModule._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class PluginModuleWebModuleVariant:
+    value: PluginWebModule
+    _tag = 3
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PluginWebModule._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -1086,6 +1156,18 @@ class MomentumDecayModel(UnknownIntEnum):
     CURVE = 1
 
 
+class NetworkMode(UnknownIntEnum):
+    """How the library decides whether it may use the network.
+
+    See `mln_network_mode` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+    """
+
+    AUTOMATIC = 1
+    ONLINE = 2
+    OFFLINE = 3
+
+
 class NetworkStatus(UnknownIntEnum):
     """Whether the library may use the network.
 
@@ -1705,24 +1787,26 @@ class VulkanImageOwner(UnknownIntEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class AndroidHardwareBufferFrame:
-    """The Android hardware buffer of an exported ring's acquired frame.
+class AcquiredFrameInfo:
+    """The texture of an acquired frame, whatever its render backend.
 
-    See `mln_android_hardware_buffer_frame` in the
+    See `mln_acquired_frame_info` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
 
     width: int
+    """The texture's width in pixels."""
 
     height: int
+    """The texture's height in pixels."""
 
     scale_factor: float
+    """The map's scale factor in the frame."""
 
     slot: int
-    """The buffer's index in the ring."""
-
-    buffer: int
-    """The `AHardwareBuffer*`."""
+    """The texture's index in its ring: in a borrowed ring's descriptor's
+    `textures`, or among an exported ring's textures.
+    """
 
     @classmethod
     def _from_native(cls, raw):
@@ -1731,8 +1815,23 @@ class AndroidHardwareBufferFrame:
             height=raw["height"],
             scale_factor=raw["scale_factor"],
             slot=raw["slot"],
-            buffer=raw["buffer"],
         )
+
+
+@dataclass(frozen=True, slots=True)
+class AndroidHardwareBufferFrame:
+    """The Android hardware buffer of an exported ring's acquired frame.
+
+    See `mln_android_hardware_buffer_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    buffer: int
+    """The `AHardwareBuffer*`."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(buffer=raw["buffer"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -2377,8 +2476,7 @@ class D3d12CompositionTarget:
 
 @dataclass(frozen=True, slots=True)
 class D3d12DeviceDescriptor:
-    """Your D3D12 device and direct command queue, for
-    `GpuDeviceHandle.wrap_d3d12()`.
+    """Your D3D12 device and direct command queue, for `GpuDeviceHandle.wrap()`.
 
     See `mln_d3d12_device_descriptor` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -2390,7 +2488,7 @@ class D3d12DeviceDescriptor:
     command_queue: int
     """Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on
     `device`, which sessions on the device submit to. Submit your reads of a
-    borrowed ring's textures to it for `GpuSyncKind.QUEUE_ORDER`.
+    borrowed or exported ring's textures to it for `GpuSyncKind.QUEUE_ORDER`.
     """
 
     @classmethod
@@ -2408,15 +2506,6 @@ class D3d12TextureFrame:
     See `mln_d3d12_texture_frame` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
-
-    width: int
-
-    height: int
-
-    scale_factor: float
-
-    slot: int
-    """The texture's index in the descriptor's `textures`, or in the ring."""
 
     resource: int
     """The `ID3D12Resource`."""
@@ -2442,10 +2531,6 @@ class D3d12TextureFrame:
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            width=raw["width"],
-            height=raw["height"],
-            scale_factor=raw["scale_factor"],
-            slot=raw["slot"],
             resource=raw["resource"],
             device=raw["device"],
             format=raw["format"],
@@ -2483,15 +2568,6 @@ class DmaBufFrame:
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
 
-    width: int
-
-    height: int
-
-    scale_factor: float
-
-    slot: int
-    """The buffer's index in the ring."""
-
     fourcc: int
 
     modifier: int
@@ -2505,10 +2581,6 @@ class DmaBufFrame:
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            width=raw["width"],
-            height=raw["height"],
-            scale_factor=raw["scale_factor"],
-            slot=raw["slot"],
             fourcc=raw["fourcc"],
             modifier=raw["modifier"],
             planes=tuple(DmaBufPlane._from_native(item) for item in raw["planes"]),
@@ -2547,15 +2619,6 @@ class DxgiSharedTextureFrame:
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
 
-    width: int
-
-    height: int
-
-    scale_factor: float
-
-    slot: int
-    """The texture's index in the ring."""
-
     format: int
     """The texture's `DXGI_FORMAT`."""
 
@@ -2564,14 +2627,7 @@ class DxgiSharedTextureFrame:
 
     @classmethod
     def _from_native(cls, raw):
-        return cls(
-            width=raw["width"],
-            height=raw["height"],
-            scale_factor=raw["scale_factor"],
-            slot=raw["slot"],
-            format=raw["format"],
-            handle=raw["handle"],
-        )
+        return cls(format=raw["format"], handle=raw["handle"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -2605,7 +2661,7 @@ class EglContextDescriptor:
     API and version of `share_context`.
 
     See `mln_egl_context_descriptor` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
     """
 
     display: int
@@ -2655,13 +2711,14 @@ class ExportedRingTarget:
       `AcquiredFrameHandle.android_hardware_buffer()`.
     - `GpuExportKind.DXGI_SHARED_HANDLE`: textures of the format
       DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
-      resources and render targets: D3D11 textures on a Vulkan device, and
-      committed D3D12 resources in a shared heap on a D3D12 device, which
-      each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11
-      or D3D12 device of the same adapter, which you pick with
-      `GpuDeviceOptions.adapter_luid`. Get each frame's texture with
-      `AcquiredFrameHandle.dxgi_shared_texture()`, and on a D3D12 device its
-      resource with `AcquiredFrameHandle.d3d12_texture()`.
+      resources and render targets: D3D11 textures on a Vulkan or OpenGL
+      device, and committed D3D12 resources in a shared heap on a D3D12
+      device, which each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open
+      them on a D3D11 or D3D12 device of the same adapter, which you pick
+      with `GpuDeviceOptions.adapter_luid` on Vulkan and D3D12. Get each
+      frame's texture with `AcquiredFrameHandle.dxgi_shared_texture()`, and
+      on a D3D12 device its resource with
+      `AcquiredFrameHandle.d3d12_texture()`.
     - `GpuExportKind.DMA_BUF`: dmabufs of a format and modifier from
       `dma_buf_formats`. Get each frame's buffer with
       `AcquiredFrameHandle.dma_buf()`.
@@ -2677,11 +2734,13 @@ class ExportedRingTarget:
     the session renders on the first of the platform's backends whose device
     exports one of `export_kinds`.
 
-    Each frame hands over with `GpuSyncKind.CPU_COMPLETE` or with the sync
-    kind that crosses APIs on its platform: `GpuSyncKind.METAL_SHARED_EVENT`
-    for an IOSurface, `GpuSyncKind.D3D12_FENCE` for a DXGI shared texture,
-    and `GpuSyncKind.SYNC_FD` for the others, where the device has them. For
-    a reader that waits on neither, such as a Wayland compositor without
+    Each frame hands over with `GpuSyncKind.CPU_COMPLETE`, with
+    `GpuSyncKind.QUEUE_ORDER` on a D3D12 device or a Metal device that wraps
+    your command queue, or with the sync kind that crosses APIs on its
+    platform: `GpuSyncKind.METAL_SHARED_EVENT` for an IOSurface,
+    `GpuSyncKind.D3D12_FENCE` for a DXGI shared texture, and
+    `GpuSyncKind.SYNC_FD` for the others, where the device has them. For a
+    reader that waits on none of them, such as a Wayland compositor without
     explicit synchronization or Flutter's `copyPixelBuffer`, leave them out
     of `RenderSessionAttachOptions.producer_sync_kinds`, so that each frame
     finishes before you acquire it, and release each frame only once the
@@ -3164,6 +3223,25 @@ class GestureBoxZoomOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class GestureConfirmTap:
+    """Confirms a pending tap by pointer `id` as an
+    `GestureEventSingleTapVariant` now, so later presses do not pair with it
+    into a double tap or double-tap drag. Confirmations match by pointer
+    `id`, so do not reuse an `id` across taps while an earlier tap's
+    confirmation may still arrive.
+
+    See `mln_gesture_confirm_tap` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    id: int = 0
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(id=raw["id"])
+
+
+@dataclass(frozen=True, slots=True)
 class GestureDelta:
     """Camera movement from anything but a pointer, such as a wheel, a trackpad
     scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
@@ -3427,6 +3505,7 @@ type GestureInput = (
     | GestureInputDeltaVariant
     | GestureInputDeltaEndVariant
     | GestureInputDragDecisionVariant
+    | GestureInputConfirmTapVariant
     | GestureInputDeltaCancelVariant
 )
 """One input, in logical pixels from the map's top-left corner.
@@ -3920,6 +3999,23 @@ class GpuDeviceD3d12ContextResult:
         return cls(device=raw["device"], command_queue=raw["command_queue"])
 
 
+type GpuDeviceDescriptor = (
+    GpuDeviceDescriptorVulkanVariant
+    | GpuDeviceDescriptorMetalVariant
+    | GpuDeviceDescriptorD3d12Variant
+    | GpuDeviceDescriptorWglVariant
+    | GpuDeviceDescriptorEglVariant
+    | GpuDeviceDescriptorWebGlVariant
+    | GpuDeviceDescriptorWebGpuVariant
+)
+"""Your GPU device or graphics context, for `GpuDeviceHandle.wrap()`: one kind
+of device, and its descriptor.
+
+See `mln_gpu_device_descriptor` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+"""
+
+
 @dataclass(frozen=True, slots=True)
 class GpuDeviceOptions:
     """Options for `GpuDeviceHandle.create()`.
@@ -4141,27 +4237,12 @@ class IoSurfaceFrame:
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
 
-    width: int
-
-    height: int
-
-    scale_factor: float
-
-    slot: int
-    """The surface's index in the ring."""
-
     surface: int
     """The `IOSurfaceRef`."""
 
     @classmethod
     def _from_native(cls, raw):
-        return cls(
-            width=raw["width"],
-            height=raw["height"],
-            scale_factor=raw["scale_factor"],
-            slot=raw["slot"],
-            surface=raw["surface"],
-        )
+        return cls(surface=raw["surface"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -4712,7 +4793,7 @@ class MetalBorrowedTexturesTarget:
 
 @dataclass(frozen=True, slots=True)
 class MetalDeviceDescriptor:
-    """Your Metal device and command queue, for `GpuDeviceHandle.wrap_metal()`.
+    """Your Metal device and command queue, for `GpuDeviceHandle.wrap()`.
 
     See `mln_metal_device_descriptor` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -4723,7 +4804,8 @@ class MetalDeviceDescriptor:
 
     command_queue: int = 0
     """Your `MTLCommandQueue` on `device`, or null for a queue of the library's.
-    With your queue, borrowed rings can use `GpuSyncKind.QUEUE_ORDER`.
+    With your queue, borrowed and exported rings can use
+    `GpuSyncKind.QUEUE_ORDER`.
     """
 
     @classmethod
@@ -4766,15 +4848,6 @@ class MetalTextureFrame:
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
 
-    width: int
-
-    height: int
-
-    scale_factor: float
-
-    slot: int
-    """The texture's index in the descriptor's `textures`."""
-
     texture: int
     """The MTLTexture."""
 
@@ -4793,10 +4866,6 @@ class MetalTextureFrame:
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            width=raw["width"],
-            height=raw["height"],
-            scale_factor=raw["scale_factor"],
-            slot=raw["slot"],
             texture=raw["texture"],
             device=raw["device"],
             pixel_format=raw["pixel_format"],
@@ -5184,15 +5253,6 @@ class OpaqueFdFrame:
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
 
-    width: int
-
-    height: int
-
-    scale_factor: float
-
-    slot: int
-    """The texture's index in the ring."""
-
     fd: int
     """The file descriptor of the image's memory."""
 
@@ -5222,10 +5282,6 @@ class OpaqueFdFrame:
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            width=raw["width"],
-            height=raw["height"],
-            scale_factor=raw["scale_factor"],
-            slot=raw["slot"],
             fd=raw["fd"],
             allocation_size=raw["allocation_size"],
             dedicated=raw["dedicated"],
@@ -5256,7 +5312,7 @@ class OpenGlBorrowedTexture:
 @dataclass(frozen=True, slots=True)
 class OpenGlBorrowedTexturesTarget:
     """A ring of your OpenGL textures to render into, on an OpenGL device that
-    `GpuDeviceHandle.wrap_open_gl()` made from your context.
+    `GpuDeviceHandle.wrap()` made from your context.
 
     `physical_width` and `physical_height` give the textures' size in pixels,
     which is usually `logical_size` times the map's scale factor. Each
@@ -5308,23 +5364,10 @@ class OpenGlBorrowedTexturesTarget:
         )
 
 
-type OpenGlContextDescriptor = (
-    OpenGlContextDescriptorWglVariant
-    | OpenGlContextDescriptorEglVariant
-    | OpenGlContextDescriptorWebGlVariant
-)
-"""Your OpenGL context, for `GpuDeviceHandle.wrap_open_gl()`: the root of the
-share group that the device's sessions join.
-
-See `mln_open_gl_context_descriptor` in the
-[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-"""
-
-
 @dataclass(frozen=True, slots=True)
 class OpenGlSurfaceTarget:
     """Your OpenGL surface to present to, with the context that
-    `GpuDeviceHandle.wrap_open_gl()` wrapped.
+    `GpuDeviceHandle.wrap()` wrapped.
 
     The session makes its context current on the surface for each frame, and
     swaps the surface's buffers to present.
@@ -5359,15 +5402,6 @@ class OpenGlTextureFrame:
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
 
-    width: int
-
-    height: int
-
-    scale_factor: float
-
-    slot: int
-    """The texture's index in the descriptor's `textures`."""
-
     texture: int
 
     target: int
@@ -5383,10 +5417,6 @@ class OpenGlTextureFrame:
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            width=raw["width"],
-            height=raw["height"],
-            scale_factor=raw["scale_factor"],
-            slot=raw["slot"],
             texture=raw["texture"],
             target=raw["target"],
             depth_texture=raw["depth_texture"],
@@ -5429,6 +5459,40 @@ class PluginGeometrySourceOptions:
             clip=raw["clip"],
             wrap=raw["wrap"],
         )
+
+
+@dataclass(frozen=True, slots=True)
+class PluginLibraryPathModule:
+    """A plugin loaded from a shared library file on disk.
+
+    See `mln_plugin_library_path_module` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+    """
+
+    path: str
+    """Filesystem path to the shared library (`.so`, `.dylib`, `.dll`)."""
+
+    symbol: str = ""
+    """Exported entry symbol name. Empty defaults to `"mln_plugin_entry"`."""
+
+    config: Buffer = b""
+    """Optional opaque configuration bytes forwarded to the plugin entry point."""
+
+    def __post_init__(self):
+        object.__setattr__(self, "config", _bytes(self.config))
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(path=raw["path"], symbol=raw["symbol"], config=raw["config"])
+
+
+type PluginModule = PluginModuleLibraryPathVariant | PluginModuleWebModuleVariant
+"""A compiled plugin module to load into a registry builder via
+`RegistryBuilderHandle.load_plugin()`.
+
+See `mln_plugin_module` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -5704,6 +5768,33 @@ class PluginTileTimes:
             modified_unix_ms=raw["modified_unix_ms"],
             expires_unix_ms=raw["expires_unix_ms"],
         )
+
+
+@dataclass(frozen=True, slots=True)
+class PluginWebModule:
+    """A separately compiled WebAssembly plugin module for the browser.
+
+    See `mln_plugin_web_module` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+    """
+
+    module: int
+    """A compiled `WebAssembly.Module` inserted via `mlnWebObjectInsert()`.
+
+    The library retains its own reference to the module before
+    `RegistryBuilderHandle.load_plugin()` returns, so you may release the
+    handle right after the call.
+    """
+
+    config: Buffer = b""
+    """Optional opaque configuration bytes forwarded to the plugin entry point."""
+
+    def __post_init__(self):
+        object.__setattr__(self, "config", _bytes(self.config))
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(module=raw["module"], config=raw["config"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -6018,13 +6109,15 @@ class RenderSessionAttachOptions:
     frame_wake: Wake | NativeWake = field(default_factory=lambda: Wake())
     """Called when frame results are waiting for
     `RenderSessionHandle.drain_frame_results()`. It isn't called again until
-    a drain takes them.
+    a drain takes them. A call that the wake's queue holds is skipped when a
+    drain takes the results before the queue runs it.
     """
 
     redraw_wake: Wake | NativeWake = field(default_factory=lambda: Wake())
     """Called when the session has something new to draw. Demand a frame at your
     next display refresh. It isn't called again until you demand a frame, or
-    while the session has no target.
+    while the session has no target. A call that the wake's queue holds is
+    skipped when you demand a frame before the queue runs it.
     """
 
     driver_work_wake: Wake | NativeWake = field(default_factory=lambda: Wake())
@@ -6032,7 +6125,9 @@ class RenderSessionAttachOptions:
     has work for `RenderSessionHandle.service_driver_work()`. It isn't called
     again until a service runs. It's never called on your graphics thread
     during a service: the service runs the work that comes while it runs, so
-    you can call `RenderSessionHandle.service_driver_work()` from the wake.
+    you can call `RenderSessionHandle.service_driver_work()` from the wake. A
+    call that the wake's queue holds is skipped when a service runs before
+    the queue runs it.
     """
 
     keep_depth: bool = False
@@ -6043,9 +6138,9 @@ class RenderSessionAttachOptions:
     the device, and `AcquiredFrameHandle.opaque_fd()` shares it across APIs
     when `GpuDeviceCapabilities.depth_export_kinds` has the ring's kind.
     Keeping depth costs memory bandwidth, most on tile-based GPUs. A borrowed
-    ring keeps depth in the textures that you give it instead, and the other
-    targets keep none, so an attach to them with `keep_depth` fails with
-    `Status.UNSUPPORTED`.
+    ring keeps depth in the textures that you give it instead, a DXGI
+    exported ring on OpenGL keeps none, and the other targets keep none, so
+    an attach to them with `keep_depth` fails with `Status.UNSUPPORTED`.
     """
 
     @classmethod
@@ -6893,10 +6988,9 @@ class RuntimeOptions:
     """
 
     registry: RegistryHandle | None = None
-    """An optional registry of layer types, source types, and expression
-    functions. Pass `None` to use the library's default registry (the
-    MapLibre Style Spec built-ins plus bundled layer plugins such as
-    `org.maplibre.location-puck`).
+    """An optional registry of layer types, source types, expression functions,
+    and projections. Pass `None` to use the library's default registry (the
+    MapLibre Style Spec built-ins).
     """
 
     user_agent: str = ""
@@ -7716,11 +7810,11 @@ class VulkanBorrowedTexturesTarget:
 class VulkanContextDescriptor:
     """The Vulkan device and queue that a render session uses.
 
-    Keep these objects alive until a detach or release of the session
-    completes, or an abandon of it returns.
+    Keep these objects alive until every session on the device detaches or is
+    released, or is abandoned, and you release the device.
 
     See `mln_vulkan_context_descriptor` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
     """
 
     instance: int
@@ -7760,7 +7854,7 @@ class VulkanContextDescriptor:
 
 @dataclass(frozen=True, slots=True)
 class VulkanDeviceDescriptor:
-    """Your Vulkan device and queue, for `GpuDeviceHandle.wrap_vulkan()`.
+    """Your Vulkan device and queue, for `GpuDeviceHandle.wrap()`.
 
     See `mln_vulkan_device_descriptor` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -7831,15 +7925,6 @@ class VulkanTextureFrame:
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
 
-    width: int
-
-    height: int
-
-    scale_factor: float
-
-    slot: int
-    """The image's index in the descriptor's `textures`."""
-
     image: int
     """The VkImage."""
 
@@ -7870,10 +7955,6 @@ class VulkanTextureFrame:
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            width=raw["width"],
-            height=raw["height"],
-            scale_factor=raw["scale_factor"],
-            slot=raw["slot"],
             image=raw["image"],
             image_view=raw["image_view"],
             device=raw["device"],
@@ -8036,7 +8117,7 @@ class WebGlBorrowedTexture:
 @dataclass(frozen=True, slots=True)
 class WebGlBorrowedTexturesTarget:
     """A ring of your WebGL2 textures to render into, on an OpenGL device that
-    `GpuDeviceHandle.wrap_open_gl()` made from your `WebGL2RenderingContext`.
+    `GpuDeviceHandle.wrap()` made from your `WebGL2RenderingContext`.
 
     `physical_width` and `physical_height` give the textures' size in pixels,
     which is usually `logical_size` times the map's scale factor. Each
@@ -8090,7 +8171,7 @@ class WebGlContextDescriptor:
     """The WebGL2 context that an OpenGL device wraps.
 
     See `mln_web_gl_context_descriptor` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
     """
 
     context: int
@@ -8134,6 +8215,10 @@ class WebGpuBorrowedTexturesTarget:
     renders the map's depth and stencil into it, and stores them. They must
     be 2D with the size of `textures`, `depth_format`, one layer, one mip
     level, one sample, and `GPUTextureUsage.RENDER_ATTACHMENT`.
+
+    The ring renders on a device from `GpuDeviceHandle.wrap()` with
+    `GpuDeviceDescriptorWebGpuVariant`, which no build has yet: an attach
+    with it fails with `Status.UNSUPPORTED`.
 
     See `mln_web_gpu_borrowed_textures_target` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -8180,11 +8265,27 @@ class WebGpuBorrowedTexturesTarget:
 
 
 @dataclass(frozen=True, slots=True)
+class WebGpuContextDescriptor:
+    """The WebGPU device that a render session uses.
+
+    See `mln_web_gpu_context_descriptor` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+    """
+
+    device: int
+    """Your `GPUDevice`. Sessions submit to its `queue`."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(device=raw["device"])
+
+
+@dataclass(frozen=True, slots=True)
 class WglContextDescriptor:
     """Your WGL context, which each session's context shares objects with.
 
     See `mln_wgl_context_descriptor` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
     """
 
     device_context: int
@@ -8403,14 +8504,6 @@ GESTURE_RESULT_EVENT_CAPACITY: Final[int] = 4
 
 See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-"""
-
-PLUGIN_TILE_EXTENT: Final[int] = 8192
-"""Coordinate extent of one tile along each axis (`[0,
-MLN_PLUGIN_TILE_EXTENT]`).
-
-See `MLN_PLUGIN_TILE_EXTENT` in the
-[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
 """
 
 TEXTURE_RING_MAX_DEPTH: Final[int] = 8

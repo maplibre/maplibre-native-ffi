@@ -212,9 +212,9 @@ void mln_doc_network(mln_runtime runtime, mln_map map) {
   }
 
   // #region status
-  mln_network_set_status(MLN_NETWORK_STATUS_OFFLINE, NULL);
+  mln_network_set_mode(MLN_NETWORK_MODE_OFFLINE, NULL);
 
-  // Later, when the connection returns:
-  mln_network_set_status(MLN_NETWORK_STATUS_ONLINE, NULL);
+  // Later, to resume following OS reachability:
+  mln_network_set_mode(MLN_NETWORK_MODE_AUTOMATIC, NULL);
   // #endregion status
 }

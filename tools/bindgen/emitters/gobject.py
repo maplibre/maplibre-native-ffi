@@ -610,7 +610,7 @@ class Emitter:
                 call.setup += f"  {handle.native} {local} = MLN_HANDLE_NULL;\n"
                 call.arguments[output.name] = f"&{local}"
                 ready = "ready_" if plan.shape == "attach" else "NULL"
-                wrapped = f"{symbol_name(handle.native)}_wrap({local}, {parent_object}, FALSE, {ready})"
+                wrapped = f"{symbol_name(handle.native)}_wrap_handle({local}, {parent_object}, FALSE, {ready})"
                 nullable = (
                     plan.absence is not None and plan.absence.output.name == output.name
                 )
@@ -1421,7 +1421,7 @@ class Emitter:
                 "  MaplibreNativeFfiReady* ready;\n};\n\n"
             )
             private += (
-                f"G_GNUC_INTERNAL {name}* {prefix}_wrap(\n"
+                f"G_GNUC_INTERNAL {name}* {prefix}_wrap_handle(\n"
                 f"  {handle.native} handle, gpointer parent, gboolean borrowed,\n"
                 "  MaplibreNativeFfiReady* ready\n);\n"
             )
@@ -1515,7 +1515,7 @@ class Emitter:
             f"  G_OBJECT_CLASS(klass)->dispose = {prefix}_object_dispose;\n}}\n\n"
             f"static void {prefix}_init({name}* self) {{\n"
             f"  self->handle = MLN_HANDLE_NULL;\n  self->released_handle = MLN_HANDLE_NULL;\n}}\n\n"
-            f"{name}* {prefix}_wrap(\n"
+            f"{name}* {prefix}_wrap_handle(\n"
             f"  {native} handle, gpointer parent, gboolean borrowed,\n"
             "  MaplibreNativeFfiReady* ready\n) {\n"
             f"  {name}* self = g_object_new({type_macro(native)}, NULL);\n"

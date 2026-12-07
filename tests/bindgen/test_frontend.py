@@ -402,6 +402,48 @@ mln_status mln_resize(double scale, mln_diagnostic *out_diagnostic);
                 )
             )
 
+    def test_native_only_union_variant_field_leaves_the_model(self):
+        source = """
+typedef struct plugin_host { unsigned id; } plugin_host BIND("native_only=true");
+typedef enum module_kind : unsigned {
+  MODULE_KIND_PATH = 1,
+  MODULE_KIND_ENTRY = 2,
+} module_kind;
+typedef struct path_module { const char *path; } path_module;
+typedef struct entry_module { const plugin_host *host; } entry_module
+  BIND("native_only=true");
+typedef union module_data {
+  path_module path BIND("variant=MODULE_KIND_PATH");
+  entry_module entry BIND("variant=MODULE_KIND_ENTRY;native_only=true");
+} module_data;
+typedef struct plugin_module {
+  unsigned size;
+  module_kind kind;
+  module_data data BIND("tag=kind");
+} plugin_module;
+mln_status mln_load(const plugin_module *module, mln_diagnostic *out_diagnostic);
+"""
+        api = parse(source)
+        validate(api)
+        self.assertNotIn("plugin_host", api.records_by_name)
+        self.assertNotIn("entry_module", api.records_by_name)
+        self.assertEqual(
+            [field.name for field in api.records_by_name["module_data"].fields],
+            ["path"],
+        )
+        with self.assertRaisesRegex(
+            ModelError, "native_only on a field requires a union variant"
+        ):
+            parse(
+                """
+typedef struct bad {
+  unsigned visible;
+  unsigned hidden BIND("native_only=true");
+} bad;
+mln_status mln_use(const bad *value, mln_diagnostic *out_diagnostic);
+"""
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

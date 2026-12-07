@@ -9,7 +9,7 @@ namespace Maplibre.NativeFfi;
 /// <para>Each session makes its context on <c>display</c> with <c>config</c>
 /// and the client API and version of <c>share_context</c>.</para>
 /// <para>See <c>mln_egl_context_descriptor</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>
 /// </remarks>
 public readonly partial record struct EglContextDescriptor
 {

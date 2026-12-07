@@ -13,10 +13,6 @@ public sealed class OpaqueFdFrameView
         this.scope = scope;
     }
 
-    public uint Width => value.Width;
-    public uint Height => value.Height;
-    public double ScaleFactor => value.ScaleFactor;
-    public uint Slot => value.Slot;
     public int Fd => scope.Active(value).Fd;
     public ulong AllocationSize => value.AllocationSize;
     public bool Dedicated => value.Dedicated;

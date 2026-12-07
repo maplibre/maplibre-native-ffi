@@ -113,12 +113,20 @@ test "a scoped frame view holds its frame until the scope returns" {
     _ = try borrowed.renderUntilRendered();
     var sibling = (try borrowed.session.acquireFrame(null)).?;
 
-    const width = try support.getFrameTexture(frame, {}, struct {
-        fn use(_: void, view: support.FrameTexture) u32 {
-            return view.width;
+    const info = try frame.getInfo(null);
+    try testing.expectEqual(extent.width, info.width);
+    try testing.expectEqual(extent.height, info.height);
+    const has_texture = try support.getFrameTexture(frame, {}, struct {
+        fn use(_: void, view: support.FrameTexture) bool {
+            return switch (support.FrameTexture) {
+                maplibre.MetalTextureFrame => view.texture != null,
+                maplibre.VulkanTextureFrame => view.image != 0,
+                maplibre.OpenGlTextureFrame => view.texture != 0,
+                else => unreachable,
+            };
         }
     }.use);
-    try testing.expectEqual(extent.width, width);
+    try testing.expect(has_texture);
 
     const Probe = struct {
         frame: *maplibre.AcquiredFrame,

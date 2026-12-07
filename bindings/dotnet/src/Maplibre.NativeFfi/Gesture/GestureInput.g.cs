@@ -31,5 +31,7 @@ public abstract record GestureInput
 
     public sealed record DragDecision(GestureDragDecision Value) : GestureInput;
 
+    public sealed record ConfirmTap(GestureConfirmTap Value) : GestureInput;
+
     public sealed record DeltaCancel : GestureInput;
 }

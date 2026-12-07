@@ -90,28 +90,3 @@ func (receiver *GPUDeviceHandle) D3d12Context() (GPUDeviceD3d12ContextResult, er
 		return copyGPUDeviceD3d12ContextResult(outResult)
 	})
 }
-
-// WrapD3d12GPUDevice wraps your D3D12 device and direct command queue, so that
-// sessions render on them.
-//
-// Sessions on the device render into your textures and submit to your queue.
-//
-// See mln_gpu_device_wrap_d3d12 in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
-//
-// Errors:
-//   - StatusUnsupported when SupportedRenderBackendMask() lacks
-//     RenderBackendFlagD3d12, when the device runs no shader model 6.0, when
-//     command_queue isn't a direct queue of device, or when the library can't
-//     load DXC (dxcompiler.dll) to compile its shaders.
-//   - StatusInvalidArgument when device or command_queue isn't of its
-//     interface.
-func WrapD3d12GPUDevice(descriptor D3d12DeviceDescriptor) (*GPUDeviceHandle, error) {
-	var outDevice C.mln_gpu_device
-	return bindingGet(bindingGlobal(), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_gpu_device_wrap_d3d12(bindingStore(nativeD3d12DeviceDescriptor(descriptor, arena), arena), &outDevice, diagnostic))
-	}, func(arena *bindingArena) *GPUDeviceHandle {
-		adopted := adoptGPUDeviceHandle(uint64(outDevice), nil)
-		return adopted
-	})
-}

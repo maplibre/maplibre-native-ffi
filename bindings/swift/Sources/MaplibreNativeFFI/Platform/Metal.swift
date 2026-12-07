@@ -8,7 +8,7 @@
 
   public extension MetalDeviceDescriptor {
     /// Your device, and optionally your command queue on it, for
-    /// ``GpuDeviceHandle/wrapMetal(descriptor:)``. The wrapped device retains
+    /// ``GpuDeviceHandle/wrap(descriptor:)``. The wrapped device retains
     /// both before the call returns.
     init(device: any MTLDevice, commandQueue: (any MTLCommandQueue)? = nil) {
       self.init(

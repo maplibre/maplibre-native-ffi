@@ -62,19 +62,21 @@ def render_to_texture(
 
     # #region attach-borrowed
     # Your VkDevice and graphics queue.
-    device = mln.GpuDeviceHandle.wrap_vulkan(
-        mln.VulkanDeviceDescriptor(
-            context=vulkan,
-            # Only if your renderer also submits to the graphics
-            # queue. The lock and unlock are native function pointers.
-            queue_lock=mln.QueueLock.native(
-                lock=lock_queue, unlock=unlock_queue
-            ),
-            # The device extensions that you enabled on your VkDevice.
-            enabled_extensions=[
-                "VK_KHR_swapchain",
-                "VK_KHR_external_semaphore_fd",
-            ],
+    device = mln.GpuDeviceHandle.wrap(
+        mln.GpuDeviceDescriptorVulkanVariant(
+            mln.VulkanDeviceDescriptor(
+                context=vulkan,
+                # Only if your renderer also submits to the graphics
+                # queue. The lock and unlock are native function pointers.
+                queue_lock=mln.QueueLock.native(
+                    lock=lock_queue, unlock=unlock_queue
+                ),
+                # The device extensions that you enabled on your VkDevice.
+                enabled_extensions=[
+                    "VK_KHR_swapchain",
+                    "VK_KHR_external_semaphore_fd",
+                ],
+            )
         )
     )
 

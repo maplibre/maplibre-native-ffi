@@ -1,4 +1,8 @@
 framework module MaplibreNativeC {
   umbrella header "maplibre_native_c.h"
   export *
+  explicit module PluginAbi {
+    header "maplibre_plugin_abi.h"
+    export *
+  }
 }

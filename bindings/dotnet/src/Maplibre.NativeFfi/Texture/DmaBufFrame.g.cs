@@ -11,33 +11,13 @@ namespace Maplibre.NativeFfi;
 /// </remarks>
 public readonly partial record struct DmaBufFrame
 {
-    public DmaBufFrame(
-        uint Width,
-        uint Height,
-        double ScaleFactor,
-        uint Slot,
-        uint Fourcc,
-        ulong Modifier,
-        ImmutableArray<DmaBufPlane> Planes
-    )
+    public DmaBufFrame(uint Fourcc, ulong Modifier, ImmutableArray<DmaBufPlane> Planes)
     {
-        this.Width = Width;
-        this.Height = Height;
-        this.ScaleFactor = ScaleFactor;
-        this.Slot = Slot;
         this.Fourcc = Fourcc;
         this.Modifier = Modifier;
         this.Planes = Planes;
     }
 
-    public uint Width { get; init; }
-    public uint Height { get; init; }
-    public double ScaleFactor { get; init; }
-
-    /// <summary>
-    /// The buffer's index in the ring.
-    /// </summary>
-    public uint Slot { get; init; }
     public uint Fourcc { get; init; }
     public ulong Modifier { get; init; }
 

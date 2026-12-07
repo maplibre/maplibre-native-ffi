@@ -6,7 +6,6 @@ pub const MLN_DIAGNOSTIC_MESSAGE_CAPACITY: u32 = 4096;
 pub const MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE: u64 = 18446744073709551615;
 pub const MLN_GESTURE_RESULT_EVENT_CAPACITY: i32 = 4;
 pub const MLN_HANDLE_NULL: u64 = 0;
-pub const MLN_PLUGIN_TILE_EXTENT: i32 = 8192;
 pub const MLN_TEXTURE_RING_MAX_DEPTH: u32 = 8;
 pub const MLN_VULKAN_NON_DISPATCHABLE_HANDLE_NULL: u64 = 0;
 
@@ -191,6 +190,7 @@ pub const MLN_GESTURE_INPUT_DELTA: mln_gesture_input_type = 6;
 pub const MLN_GESTURE_INPUT_DELTA_END: mln_gesture_input_type = 7;
 pub const MLN_GESTURE_INPUT_DELTA_CANCEL: mln_gesture_input_type = 8;
 pub const MLN_GESTURE_INPUT_DRAG_DECISION: mln_gesture_input_type = 9;
+pub const MLN_GESTURE_INPUT_CONFIRM_TAP: mln_gesture_input_type = 10;
 
 pub const mln_gesture_metric_field = u32;
 pub const MLN_GESTURE_METRIC_TOUCH_SLOP: mln_gesture_metric_field = 1;
@@ -241,6 +241,15 @@ pub const mln_gesture_tap_zoom_option_field = u32;
 pub const MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED: mln_gesture_tap_zoom_option_field = 1;
 pub const MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS: mln_gesture_tap_zoom_option_field = 2;
 pub const MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR: mln_gesture_tap_zoom_option_field = 4;
+
+pub const mln_gpu_device_kind = u32;
+pub const MLN_GPU_DEVICE_KIND_VULKAN: mln_gpu_device_kind = 1;
+pub const MLN_GPU_DEVICE_KIND_METAL: mln_gpu_device_kind = 2;
+pub const MLN_GPU_DEVICE_KIND_D3D12: mln_gpu_device_kind = 3;
+pub const MLN_GPU_DEVICE_KIND_WGL: mln_gpu_device_kind = 4;
+pub const MLN_GPU_DEVICE_KIND_EGL: mln_gpu_device_kind = 5;
+pub const MLN_GPU_DEVICE_KIND_WEB_GL: mln_gpu_device_kind = 6;
+pub const MLN_GPU_DEVICE_KIND_WEB_GPU: mln_gpu_device_kind = 7;
 
 pub const mln_gpu_device_option_field = u32;
 pub const MLN_GPU_DEVICE_OPTION_BACKEND: mln_gpu_device_option_field = 1;
@@ -369,6 +378,11 @@ pub const MLN_MOMENTUM_SNAP_OFFSET: mln_momentum_snap_field = 2;
 pub const MLN_MOMENTUM_SNAP_TOLERANCE: mln_momentum_snap_field = 4;
 pub const MLN_MOMENTUM_SNAP_DURATION_MS: mln_momentum_snap_field = 8;
 
+pub const mln_network_mode = u32;
+pub const MLN_NETWORK_MODE_AUTOMATIC: mln_network_mode = 1;
+pub const MLN_NETWORK_MODE_ONLINE: mln_network_mode = 2;
+pub const MLN_NETWORK_MODE_OFFLINE: mln_network_mode = 3;
+
 pub const mln_network_status = u32;
 pub const MLN_NETWORK_STATUS_ONLINE: mln_network_status = 1;
 pub const MLN_NETWORK_STATUS_OFFLINE: mln_network_status = 2;
@@ -396,12 +410,6 @@ pub const MLN_OPEN_GL_CLIENT_API_UNSPECIFIED: mln_open_gl_client_api = 0;
 pub const MLN_OPEN_GL_CLIENT_API_GL: mln_open_gl_client_api = 1;
 pub const MLN_OPEN_GL_CLIENT_API_GLES: mln_open_gl_client_api = 2;
 
-pub const mln_open_gl_context_platform = u32;
-pub const MLN_OPEN_GL_CONTEXT_PLATFORM_UNSPECIFIED: mln_open_gl_context_platform = 0;
-pub const MLN_OPEN_GL_CONTEXT_PLATFORM_WGL: mln_open_gl_context_platform = 1;
-pub const MLN_OPEN_GL_CONTEXT_PLATFORM_EGL: mln_open_gl_context_platform = 2;
-pub const MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL: mln_open_gl_context_platform = 3;
-
 pub const mln_open_gl_context_provider_flag = u32;
 pub const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL: mln_open_gl_context_provider_flag = 1;
 pub const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_EGL: mln_open_gl_context_provider_flag = 2;
@@ -412,6 +420,11 @@ pub const MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_BUFFER: mln_plugin_geometry_source_o
 pub const MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_TOLERANCE: mln_plugin_geometry_source_option_field = 2;
 pub const MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_CLIP: mln_plugin_geometry_source_option_field = 4;
 pub const MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP: mln_plugin_geometry_source_option_field = 8;
+
+pub const mln_plugin_module_kind = u32;
+pub const MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH: mln_plugin_module_kind = 1;
+pub const MLN_PLUGIN_MODULE_KIND_ENTRY_POINT: mln_plugin_module_kind = 2;
+pub const MLN_PLUGIN_MODULE_KIND_WEB_MODULE: mln_plugin_module_kind = 3;
 
 pub const mln_plugin_raster_dem_source_option_field = u32;
 pub const MLN_PLUGIN_RASTER_DEM_SOURCE_OPTION_ENCODING: mln_plugin_raster_dem_source_option_field = 1;
@@ -912,12 +925,16 @@ pub const mln_vulkan_non_dispatchable_handle = u64;
 pub const mln_wake_callback = ?*const fn (user_data: ?*anyopaque) callconv(.c) void;
 pub const mln_web_object = u32;
 
-pub const mln_android_hardware_buffer_frame = extern struct {
+pub const mln_acquired_frame_info = extern struct {
     size: u32 = std.mem.zeroes(u32),
     width: u32 = std.mem.zeroes(u32),
     height: u32 = std.mem.zeroes(u32),
     scale_factor: f64 = std.mem.zeroes(f64),
     slot: u32 = std.mem.zeroes(u32),
+};
+
+pub const mln_android_hardware_buffer_frame = extern struct {
+    size: u32 = std.mem.zeroes(u32),
     buffer: ?*anyopaque = std.mem.zeroes(?*anyopaque),
 };
 
@@ -1097,17 +1114,12 @@ pub const mln_d3d12_composition_target = extern struct {
 };
 
 pub const mln_d3d12_device_descriptor = extern struct {
-    size: u32 = std.mem.zeroes(u32),
     device: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     command_queue: ?*anyopaque = std.mem.zeroes(?*anyopaque),
 };
 
 pub const mln_d3d12_texture_frame = extern struct {
     size: u32 = std.mem.zeroes(u32),
-    width: u32 = std.mem.zeroes(u32),
-    height: u32 = std.mem.zeroes(u32),
-    scale_factor: f64 = std.mem.zeroes(f64),
-    slot: u32 = std.mem.zeroes(u32),
     resource: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     device: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     format: u32 = std.mem.zeroes(u32),
@@ -1135,10 +1147,6 @@ pub const mln_dma_buf_format = extern struct {
 
 pub const mln_dma_buf_frame = extern struct {
     size: u32 = std.mem.zeroes(u32),
-    width: u32 = std.mem.zeroes(u32),
-    height: u32 = std.mem.zeroes(u32),
-    scale_factor: f64 = std.mem.zeroes(f64),
-    slot: u32 = std.mem.zeroes(u32),
     fourcc: u32 = std.mem.zeroes(u32),
     modifier: u64 = std.mem.zeroes(u64),
     planes: [*c]const mln_dma_buf_plane = std.mem.zeroes([*c]const mln_dma_buf_plane),
@@ -1153,10 +1161,6 @@ pub const mln_dma_buf_plane = extern struct {
 
 pub const mln_dxgi_shared_texture_frame = extern struct {
     size: u32 = std.mem.zeroes(u32),
-    width: u32 = std.mem.zeroes(u32),
-    height: u32 = std.mem.zeroes(u32),
-    scale_factor: f64 = std.mem.zeroes(f64),
-    slot: u32 = std.mem.zeroes(u32),
     format: u32 = std.mem.zeroes(u32),
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
 };
@@ -1295,6 +1299,10 @@ pub const mln_gesture_box_zoom_options = extern struct {
     duration_ms: f64 = std.mem.zeroes(f64),
 };
 
+pub const mln_gesture_confirm_tap = extern struct {
+    id: u32 = std.mem.zeroes(u32),
+};
+
 pub const mln_gesture_delta = extern struct {
     has_anchor: bool = std.mem.zeroes(bool),
     anchor: mln_screen_point = std.mem.zeroes(mln_screen_point),
@@ -1375,6 +1383,7 @@ pub const mln_gesture_input_data = extern union {
     delta: mln_gesture_delta,
     delta_end: mln_gesture_delta_end,
     drag_decision: mln_gesture_drag_decision,
+    confirm_tap: mln_gesture_confirm_tap,
 };
 
 pub const mln_gesture_metrics = extern struct {
@@ -1487,6 +1496,22 @@ pub const mln_gpu_device_d3d12_context_result = extern struct {
     command_queue: ?*anyopaque = std.mem.zeroes(?*anyopaque),
 };
 
+pub const mln_gpu_device_descriptor = extern struct {
+    size: u32 = std.mem.zeroes(u32),
+    kind: mln_gpu_device_kind = std.mem.zeroes(mln_gpu_device_kind),
+    data: mln_gpu_device_descriptor_data = std.mem.zeroes(mln_gpu_device_descriptor_data),
+};
+
+pub const mln_gpu_device_descriptor_data = extern union {
+    vulkan: mln_vulkan_device_descriptor,
+    metal: mln_metal_device_descriptor,
+    d3d12: mln_d3d12_device_descriptor,
+    wgl: mln_wgl_context_descriptor,
+    egl: mln_egl_context_descriptor,
+    web_gl: mln_web_gl_context_descriptor,
+    web_gpu: mln_web_gpu_context_descriptor,
+};
+
 pub const mln_gpu_device_options = extern struct {
     size: u32 = std.mem.zeroes(u32),
     fields: mln_gpu_device_option_fields = std.mem.zeroes(mln_gpu_device_option_fields),
@@ -1553,10 +1578,6 @@ pub const mln_image_stretch = extern struct {
 
 pub const mln_io_surface_frame = extern struct {
     size: u32 = std.mem.zeroes(u32),
-    width: u32 = std.mem.zeroes(u32),
-    height: u32 = std.mem.zeroes(u32),
-    scale_factor: f64 = std.mem.zeroes(f64),
-    slot: u32 = std.mem.zeroes(u32),
     surface: ?*anyopaque = std.mem.zeroes(?*anyopaque),
 };
 
@@ -1698,12 +1719,7 @@ pub const mln_metal_borrowed_textures_target = extern struct {
     depth_texture_count: usize = std.mem.zeroes(usize),
 };
 
-pub const mln_metal_context_descriptor = extern struct {
-    device: ?*anyopaque = std.mem.zeroes(?*anyopaque),
-};
-
 pub const mln_metal_device_descriptor = extern struct {
-    size: u32 = std.mem.zeroes(u32),
     device: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     command_queue: ?*anyopaque = std.mem.zeroes(?*anyopaque),
 };
@@ -1715,10 +1731,6 @@ pub const mln_metal_layer_target = extern struct {
 
 pub const mln_metal_texture_frame = extern struct {
     size: u32 = std.mem.zeroes(u32),
-    width: u32 = std.mem.zeroes(u32),
-    height: u32 = std.mem.zeroes(u32),
-    scale_factor: f64 = std.mem.zeroes(f64),
-    slot: u32 = std.mem.zeroes(u32),
     texture: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     device: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     pixel_format: u64 = std.mem.zeroes(u64),
@@ -1815,10 +1827,6 @@ pub const mln_ohos_window_target = extern struct {
 
 pub const mln_opaque_fd_frame = extern struct {
     size: u32 = std.mem.zeroes(u32),
-    width: u32 = std.mem.zeroes(u32),
-    height: u32 = std.mem.zeroes(u32),
-    scale_factor: f64 = std.mem.zeroes(f64),
-    slot: u32 = std.mem.zeroes(u32),
     fd: i32 = std.mem.zeroes(i32),
     allocation_size: u64 = std.mem.zeroes(u64),
     dedicated: bool = std.mem.zeroes(bool),
@@ -1844,17 +1852,6 @@ pub const mln_open_gl_borrowed_textures_target = extern struct {
     depth_texture_count: usize = std.mem.zeroes(usize),
 };
 
-pub const mln_open_gl_context_descriptor = extern struct {
-    platform: mln_open_gl_context_platform = std.mem.zeroes(mln_open_gl_context_platform),
-    data: mln_open_gl_context_descriptor_data = std.mem.zeroes(mln_open_gl_context_descriptor_data),
-};
-
-pub const mln_open_gl_context_descriptor_data = extern union {
-    wgl: mln_wgl_context_descriptor,
-    egl: mln_egl_context_descriptor,
-    web_gl: mln_web_gl_context_descriptor,
-};
-
 pub const mln_open_gl_surface_target = extern struct {
     logical_size: mln_logical_size = std.mem.zeroes(mln_logical_size),
     surface: ?*anyopaque = std.mem.zeroes(?*anyopaque),
@@ -1862,10 +1859,6 @@ pub const mln_open_gl_surface_target = extern struct {
 
 pub const mln_open_gl_texture_frame = extern struct {
     size: u32 = std.mem.zeroes(u32),
-    width: u32 = std.mem.zeroes(u32),
-    height: u32 = std.mem.zeroes(u32),
-    scale_factor: f64 = std.mem.zeroes(f64),
-    slot: u32 = std.mem.zeroes(u32),
     texture: u32 = std.mem.zeroes(u32),
     target: u32 = std.mem.zeroes(u32),
     depth_texture: u32 = std.mem.zeroes(u32),
@@ -1878,6 +1871,23 @@ pub const mln_plugin_geometry_source_options = extern struct {
     tolerance: f64 = std.mem.zeroes(f64),
     clip: bool = std.mem.zeroes(bool),
     wrap: bool = std.mem.zeroes(bool),
+};
+
+pub const mln_plugin_library_path_module = extern struct {
+    path: mln_buffer_view = std.mem.zeroes(mln_buffer_view),
+    symbol: mln_buffer_view = std.mem.zeroes(mln_buffer_view),
+    config: mln_buffer_view = std.mem.zeroes(mln_buffer_view),
+};
+
+pub const mln_plugin_module = extern struct {
+    size: u32 = std.mem.zeroes(u32),
+    kind: mln_plugin_module_kind = std.mem.zeroes(mln_plugin_module_kind),
+    data: mln_plugin_module_data = std.mem.zeroes(mln_plugin_module_data),
+};
+
+pub const mln_plugin_module_data = extern union {
+    library_path: mln_plugin_library_path_module,
+    web_module: mln_plugin_web_module,
 };
 
 pub const mln_plugin_raster_dem_source_options = extern struct {
@@ -1965,6 +1975,11 @@ pub const mln_plugin_tile_times = extern struct {
     fields: mln_plugin_tile_times_fields = std.mem.zeroes(mln_plugin_tile_times_fields),
     modified_unix_ms: i64 = std.mem.zeroes(i64),
     expires_unix_ms: i64 = std.mem.zeroes(i64),
+};
+
+pub const mln_plugin_web_module = extern struct {
+    module: mln_web_object = std.mem.zeroes(mln_web_object),
+    config: mln_buffer_view = std.mem.zeroes(mln_buffer_view),
 };
 
 pub const mln_premultiplied_rgba8_image = extern struct {
@@ -2545,7 +2560,6 @@ pub const mln_vulkan_context_descriptor = extern struct {
 };
 
 pub const mln_vulkan_device_descriptor = extern struct {
-    size: u32 = std.mem.zeroes(u32),
     context: mln_vulkan_context_descriptor = std.mem.zeroes(mln_vulkan_context_descriptor),
     queue_lock: mln_queue_lock = std.mem.zeroes(mln_queue_lock),
     enabled_extensions: [*c]const mln_buffer_view = std.mem.zeroes([*c]const mln_buffer_view),
@@ -2559,10 +2573,6 @@ pub const mln_vulkan_surface_target = extern struct {
 
 pub const mln_vulkan_texture_frame = extern struct {
     size: u32 = std.mem.zeroes(u32),
-    width: u32 = std.mem.zeroes(u32),
-    height: u32 = std.mem.zeroes(u32),
-    scale_factor: f64 = std.mem.zeroes(f64),
-    slot: u32 = std.mem.zeroes(u32),
     image: mln_vulkan_non_dispatchable_handle = std.mem.zeroes(mln_vulkan_non_dispatchable_handle),
     image_view: mln_vulkan_non_dispatchable_handle = std.mem.zeroes(mln_vulkan_non_dispatchable_handle),
     device: ?*anyopaque = std.mem.zeroes(?*anyopaque),
@@ -2613,10 +2623,6 @@ pub const mln_web_gl_context_descriptor = extern struct {
 
 pub const mln_web_gl_texture_frame = extern struct {
     size: u32 = std.mem.zeroes(u32),
-    width: u32 = std.mem.zeroes(u32),
-    height: u32 = std.mem.zeroes(u32),
-    scale_factor: f64 = std.mem.zeroes(f64),
-    slot: u32 = std.mem.zeroes(u32),
     texture: mln_web_object = std.mem.zeroes(mln_web_object),
     target: u32 = std.mem.zeroes(u32),
     depth_texture: mln_web_object = std.mem.zeroes(mln_web_object),
@@ -2644,10 +2650,6 @@ pub const mln_web_gpu_context_descriptor = extern struct {
 
 pub const mln_web_gpu_texture_frame = extern struct {
     size: u32 = std.mem.zeroes(u32),
-    width: u32 = std.mem.zeroes(u32),
-    height: u32 = std.mem.zeroes(u32),
-    scale_factor: f64 = std.mem.zeroes(f64),
-    slot: u32 = std.mem.zeroes(u32),
     texture: mln_web_object = std.mem.zeroes(mln_web_object),
     device: mln_web_object = std.mem.zeroes(mln_web_object),
     format: mln_buffer_view = std.mem.zeroes(mln_buffer_view),
@@ -2677,6 +2679,7 @@ pub extern fn mln_acquired_frame_get_android_hardware_buffer(frame: mln_acquired
 pub extern fn mln_acquired_frame_get_d3d12_texture(frame: mln_acquired_frame, out_frame: [*c]mln_d3d12_texture_frame, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_acquired_frame_get_dma_buf(frame: mln_acquired_frame, out_frame: [*c]mln_dma_buf_frame, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_acquired_frame_get_dxgi_shared_texture(frame: mln_acquired_frame, out_frame: [*c]mln_dxgi_shared_texture_frame, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_acquired_frame_get_info(frame: mln_acquired_frame, out_info: [*c]mln_acquired_frame_info, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_acquired_frame_get_io_surface(frame: mln_acquired_frame, out_frame: [*c]mln_io_surface_frame, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_acquired_frame_get_metal_texture(frame: mln_acquired_frame, out_frame: [*c]mln_metal_texture_frame, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_acquired_frame_get_opaque_fd(frame: mln_acquired_frame, out_frame: [*c]mln_opaque_fd_frame, out_diagnostic: [*c]mln_diagnostic) mln_status;
@@ -2710,11 +2713,7 @@ pub extern fn mln_gpu_device_get_capabilities(device: mln_gpu_device, out_capabi
 pub extern fn mln_gpu_device_get_d3d12_context(device: mln_gpu_device, out_result: [*c]mln_gpu_device_d3d12_context_result, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_gpu_device_get_vulkan_context(device: mln_gpu_device, out_result: [*c]mln_gpu_device_vulkan_context_result, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_gpu_device_release(device: mln_gpu_device) void;
-pub extern fn mln_gpu_device_wrap_d3d12(descriptor: [*c]const mln_d3d12_device_descriptor, out_device: [*c]mln_gpu_device, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_gpu_device_wrap_metal(descriptor: [*c]const mln_metal_device_descriptor, out_device: [*c]mln_gpu_device, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_gpu_device_wrap_open_gl(context: [*c]const mln_open_gl_context_descriptor, out_device: [*c]mln_gpu_device, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_gpu_device_wrap_vulkan(descriptor: [*c]const mln_vulkan_device_descriptor, out_device: [*c]mln_gpu_device, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_gpu_device_wrap_web_gpu(context: [*c]const mln_web_gpu_context_descriptor, out_device: [*c]mln_gpu_device, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_gpu_device_wrap(descriptor: [*c]const mln_gpu_device_descriptor, out_device: [*c]mln_gpu_device, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_http_header_transform_response_set_header(response: [*c]mln_http_header_transform_response, name: mln_buffer_view, value: mln_buffer_view, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_lat_lng_for_projected_meters(meters: mln_projected_meters, out_coordinate: [*c]mln_lat_lng, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_log_clear_callback(out_diagnostic: [*c]mln_diagnostic) mln_status;
@@ -2804,12 +2803,14 @@ pub extern fn mln_map_set_style_url(map: mln_map, url: mln_buffer_view, completi
 pub extern fn mln_map_set_tile_options(map: mln_map, options: [*c]const mln_map_tile_options, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_set_viewport_options(map: mln_map, options: [*c]const mln_map_viewport_options, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_update_camera(map: mln_map, update: [*c]const mln_camera_update, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_network_get_mode(out_mode: [*c]mln_network_mode, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_network_get_status(out_status: [*c]mln_network_status, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_network_set_status(status: mln_network_status, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_network_set_mode(mode: mln_network_mode, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_open_gl_supported_context_provider_mask() mln_open_gl_context_provider_flags;
 pub extern fn mln_projected_meters_for_lat_lng(coordinate: mln_lat_lng, out_meters: [*c]mln_projected_meters, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_registry_builder_build(builder: mln_registry_builder, out_registry: [*c]mln_registry, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_registry_builder_create(out_builder: [*c]mln_registry_builder, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_registry_builder_load_plugin(builder: mln_registry_builder, plugin: [*c]const mln_plugin_module, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_registry_builder_register_builtins(builder: mln_registry_builder, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_registry_builder_register_source_type(builder: mln_registry_builder, options: [*c]const mln_plugin_source_type_options, handler: [*c]const mln_plugin_source_handler, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_registry_builder_release(builder: mln_registry_builder) void;

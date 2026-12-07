@@ -303,6 +303,35 @@ public struct MapLoadError: RawRepresentable, CustomStringConvertible,
   }
 }
 
+/// How the library decides whether it may use the network.
+///
+/// See `mln_network_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+public struct NetworkMode: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// Follows operating-system network reachability while a runtime is alive,
+  /// assuming online when the platform cannot report it.
+  public static let automatic: NetworkMode = .init(rawValue: 1)
+  /// Permits network requests regardless of operating-system reachability.
+  public static let online: NetworkMode = .init(rawValue: 2)
+  /// Disables network requests regardless of operating-system reachability.
+  public static let offline: NetworkMode = .init(rawValue: 3)
+  public var description: String {
+    switch rawValue {
+    case 1: return "automatic"
+    case 2: return "online"
+    case 3: return "offline"
+    default: return "NetworkMode(\(rawValue))"
+    }
+  }
+}
+
 /// Whether the library may use the network.
 ///
 /// See `mln_network_status` in the
@@ -1756,10 +1785,9 @@ public struct RuntimeOptions: Equatable, Hashable, Sendable {
   /// offline regions. Its directory must be writable. Empty keeps the cache in
   /// memory.
   public var cachePath: String
-  /// An optional registry of layer types, source types, and expression
-  /// functions. Pass `nil` to use the library's default registry (the MapLibre
-  /// Style Spec built-ins plus bundled layer plugins such as
-  /// `org.maplibre.location-puck`).
+  /// An optional registry of layer types, source types, expression functions,
+  /// and projections. Pass `nil` to use the library's default registry (the
+  /// MapLibre Style Spec built-ins).
   public var registry: RegistryHandle?
   /// The `User-Agent` header of the runtime's HTTP requests outside the
   /// browser, when a header transform doesn't set its own. Empty uses the

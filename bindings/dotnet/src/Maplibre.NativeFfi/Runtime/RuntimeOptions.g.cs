@@ -19,10 +19,9 @@ namespace Maplibre.NativeFfi;
 /// memory.
 /// </param>
 /// <param name="Registry">
-/// An optional registry of layer types, source types, and expression functions.
-/// Pass <c>null</c> to use the library's default registry (the MapLibre Style
-/// Spec built-ins plus bundled layer plugins such as
-/// <c>org.maplibre.location-puck</c>).
+/// An optional registry of layer types, source types, expression functions, and
+/// projections. Pass <c>null</c> to use the library's default registry (the
+/// MapLibre Style Spec built-ins).
 /// </param>
 /// <param name="UserAgent">
 /// The <c>User-Agent</c> header of the runtime's HTTP requests outside the

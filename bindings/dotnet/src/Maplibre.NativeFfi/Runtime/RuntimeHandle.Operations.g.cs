@@ -55,8 +55,8 @@ public sealed unsafe partial class RuntimeHandle
     /// Releases a runtime in any state, without waiting.
     /// </summary>
     /// <remarks>
-    /// <para>The runtime finishes its teardown after its maps are
-    /// released.</para>
+    /// <para>The runtime finishes its teardown after its maps are released. A
+    /// runtime that was released or disposed already is left as it is.</para>
     /// <para>See <c>mln_runtime_dispose</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
     /// </remarks>

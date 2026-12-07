@@ -138,6 +138,7 @@ function(mln_ffi_add_web_package target)
   install(DIRECTORY "${package}/" DESTINATION "${share}/web" COMPONENT native)
   install(
     FILES "${PROJECT_SOURCE_DIR}/include/maplibre_native_c.h"
+    "${PROJECT_SOURCE_DIR}/include/maplibre_plugin_abi.h"
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
     COMPONENT native)
   install(

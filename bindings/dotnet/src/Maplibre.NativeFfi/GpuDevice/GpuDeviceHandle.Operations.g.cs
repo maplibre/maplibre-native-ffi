@@ -207,126 +207,48 @@ public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<M
     }
 
     /// <summary>
-    /// Wraps your D3D12 device and direct command queue, so that sessions
-    /// render on them.
+    /// Wraps your GPU device or graphics context, so that sessions render on
+    /// it.
     /// </summary>
     /// <remarks>
-    /// <para>Sessions on the device render into your textures and submit to
-    /// your queue.</para>
-    /// <para>See <c>mln_gpu_device_wrap_d3d12</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.Unsupported</c> when
-    /// <c>MaplibreNative.SupportedRenderBackendMask()</c> lacks
-    /// <c>RenderBackendFlag.D3d12</c>, when the device runs no shader model
-    /// 6.0, when <c>command_queue</c> isn't a direct queue of <c>device</c>, or
-    /// when the library can't load DXC (<c>dxcompiler.dll</c>) to compile its
-    /// shaders.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when <c>device</c> or
-    /// <c>command_queue</c> isn't of its interface.</description></item>
-    /// </list>
-    /// </remarks>
-    [global::System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    public static GpuDeviceHandle WrapD3d12(D3d12DeviceDescriptor descriptor)
-    {
-        using var call = Enter(null);
-        var nativeDescriptor = NativeD3d12DeviceDescriptor(descriptor);
-        MlnGpuDevice outDevice = default;
-        Check(NativeMethods.mln_gpu_device_wrap_d3d12(&nativeDescriptor, &outDevice, Diagnostic));
-        return GpuDeviceHandle.Adopt(outDevice);
-    }
-
-    /// <summary>
-    /// Wraps your Metal device and command queue, so that sessions render on
-    /// them.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_gpu_device_wrap_metal</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.Unsupported</c> when
-    /// <c>MaplibreNative.SupportedRenderBackendMask()</c> lacks
-    /// <c>RenderBackendFlag.Metal</c>.</description></item>
-    /// </list>
-    /// </remarks>
-    [global::System.Runtime.Versioning.SupportedOSPlatform("ios")]
-    [global::System.Runtime.Versioning.SupportedOSPlatform("maccatalyst")]
-    [global::System.Runtime.Versioning.SupportedOSPlatform("macos")]
-    [global::System.Runtime.Versioning.SupportedOSPlatform("tvos")]
-    public static GpuDeviceHandle WrapMetal(MetalDeviceDescriptor descriptor)
-    {
-        using var call = Enter(null);
-        var nativeDescriptor = NativeMetalDeviceDescriptor(descriptor);
-        MlnGpuDevice outDevice = default;
-        Check(NativeMethods.mln_gpu_device_wrap_metal(&nativeDescriptor, &outDevice, Diagnostic));
-        return GpuDeviceHandle.Adopt(outDevice);
-    }
-
-    /// <summary>
-    /// Makes an OpenGL device whose share group is your context's.
-    /// </summary>
-    /// <remarks>
-    /// <para>Each session on the device makes a context of its own that shares
-    /// objects with yours, so that it can render into your textures and present
-    /// to your surfaces. A device that the library creates is a share group of
-    /// its own.</para>
-    /// <para>WebGL has no share groups: a WebGL device is your context. Its
-    /// sessions render into a borrowed ring of your <c>WebGLTexture</c>s in
-    /// that context, or present to a web canvas target whose canvas is the
-    /// context's own, and take turns in the context. The library resets the
+    /// <para>For Vulkan, sessions render into your images, present to your
+    /// surfaces, and submit to your queue, under your queue lock when you give
+    /// one; sessions of several devices that wrap one queue never submit to it
+    /// at once. For Metal and D3D12, sessions render into your textures and
+    /// submit to your queue. For WGL and EGL, each session makes a context of
+    /// its own that shares objects with yours, so that it can render into your
+    /// textures and present to your surfaces. WebGL has no share groups: its
+    /// sessions render in your context into a borrowed ring of your
+    /// <c>WebGLTexture</c>s, or present to a web canvas target whose canvas is
+    /// the context's own, and take turns in the context; the library resets the
     /// context's state that it tracks at the start of each frame, and leaves it
     /// undefined after.</para>
-    /// <para>See <c>mln_gpu_device_wrap_open_gl</c> in the <see
+    /// <para>See <c>mln_gpu_device_wrap</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.Unsupported</c> when
-    /// <c>MaplibreNative.OpenGlSupportedContextProviderMask()</c> lacks the
-    /// context's platform.</description></item>
-    /// <item><description><c>Status.NativeError</c> when the platform rejects
-    /// the context.</description></item>
-    /// </list>
-    /// </remarks>
-    public static GpuDeviceHandle WrapOpenGl(OpenGlContextDescriptor context)
-    {
-        using var call = Enter(null);
-        var nativeContext = NativeOpenGlContextDescriptor(context);
-        MlnGpuDevice outDevice = default;
-        Check(NativeMethods.mln_gpu_device_wrap_open_gl(&nativeContext, &outDevice, Diagnostic));
-        return GpuDeviceHandle.Adopt(outDevice);
-    }
-
-    /// <summary>
-    /// Wraps your Vulkan device and queue, so that sessions render on them.
-    /// </summary>
-    /// <remarks>
-    /// <para>Sessions on the device render into your images, present to your
-    /// surfaces, and submit to your queue, under your queue lock when you give
-    /// one. Sessions of several devices that wrap one queue never submit to it
-    /// at once.</para>
-    /// <para>See <c>mln_gpu_device_wrap_vulkan</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.Unsupported</c> when
-    /// <c>MaplibreNative.SupportedRenderBackendMask()</c> lacks
-    /// <c>RenderBackendFlag.Vulkan</c>.</description></item>
+    /// <item><description><c>Status.Unsupported</c> when this build or platform
+    /// lacks the descriptor's backend or OpenGL context provider, when a D3D12
+    /// device runs no shader model 6.0, when its <c>command_queue</c> isn't a
+    /// direct queue of <c>device</c>, when the library can't load DXC
+    /// (<c>dxcompiler.dll</c>) to compile D3D12 shaders, or for
+    /// <c>GpuDeviceDescriptor.WebGpu</c> in every build (the library's WebGPU
+    /// can't wrap a <c>GPUDevice</c> yet:
+    /// https://github.com/maplibre/mln-rs/issues/263).</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when a D3D12
+    /// <c>device</c> or <c>command_queue</c> isn't of its
+    /// interface.</description></item>
     /// <item><description><c>Status.NativeError</c> when the library can't load
-    /// the device's functions.</description></item>
+    /// a Vulkan device's functions or when the platform rejects an OpenGL
+    /// context.</description></item>
     /// </list>
     /// </remarks>
-    [global::System.Runtime.Versioning.SupportedOSPlatform("android")]
-    [global::System.Runtime.Versioning.SupportedOSPlatform("linux")]
-    [global::System.Runtime.Versioning.SupportedOSPlatform("macos")]
-    [global::System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    public static GpuDeviceHandle WrapVulkan(VulkanDeviceDescriptor descriptor)
+    public static GpuDeviceHandle Wrap(GpuDeviceDescriptor descriptor)
     {
         using var scope = new NativeCallScope(null);
-        var nativeDescriptor = NativeVulkanDeviceDescriptor(descriptor, scope);
+        var nativeDescriptor = NativeGpuDeviceDescriptor(descriptor, scope);
         MlnGpuDevice outDevice = default;
-        Check(NativeMethods.mln_gpu_device_wrap_vulkan(&nativeDescriptor, &outDevice, Diagnostic));
+        Check(NativeMethods.mln_gpu_device_wrap(&nativeDescriptor, &outDevice, Diagnostic));
         scope.Accept();
         var owner = GpuDeviceHandle.Adopt(outDevice);
         return owner;

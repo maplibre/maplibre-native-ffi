@@ -128,17 +128,20 @@ void mln_doc_texture(
     mln_buffer_view_from_cstr("VK_KHR_external_semaphore_fd"),
   };
   // Your VkDevice and graphics queue.
-  const mln_vulkan_device_descriptor host = {
-    .size = sizeof(mln_vulkan_device_descriptor),
-    .context = vulkan,
-    // Only if your renderer also submits to the graphics queue.
-    .queue_lock = {.lock = lock_queue, .unlock = unlock_queue},
-    .enabled_extensions = extensions,
-    .enabled_extension_count =
-      sizeof(extensions) / sizeof(extensions[0]),
+  const mln_gpu_device_descriptor host = {
+    .size = sizeof(mln_gpu_device_descriptor),
+    .kind = MLN_GPU_DEVICE_KIND_VULKAN,
+    .data.vulkan = {
+      .context = vulkan,
+      // Only if your renderer also submits to the graphics queue.
+      .queue_lock = {.lock = lock_queue, .unlock = unlock_queue},
+      .enabled_extensions = extensions,
+      .enabled_extension_count =
+        sizeof(extensions) / sizeof(extensions[0]),
+    },
   };
   mln_gpu_device device = MLN_HANDLE_NULL;
-  mln_gpu_device_wrap_vulkan(&host, &device, NULL);
+  mln_gpu_device_wrap(&host, &device, NULL);
 
   // Your VkImage and VkImageView for each texture of the ring.
   const mln_vulkan_borrowed_texture textures[2] = {

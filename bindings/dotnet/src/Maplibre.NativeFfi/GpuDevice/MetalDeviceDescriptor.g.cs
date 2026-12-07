@@ -3,7 +3,7 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// Your Metal device and command queue, for <c>GpuDeviceHandle.WrapMetal()</c>.
+/// Your Metal device and command queue, for <c>GpuDeviceHandle.Wrap()</c>.
 /// </summary>
 /// <remarks>
 /// See <c>mln_metal_device_descriptor</c> in the <see
@@ -25,7 +25,7 @@ public readonly partial record struct MetalDeviceDescriptor
 
     /// <summary>
     /// Your <c>MTLCommandQueue</c> on <c>device</c>, or null for a queue of the
-    /// library's. With your queue, borrowed rings can use
+    /// library's. With your queue, borrowed and exported rings can use
     /// <c>GpuSyncKind.QueueOrder</c>.
     /// </summary>
     public NativePointer CommandQueue { get; init; }

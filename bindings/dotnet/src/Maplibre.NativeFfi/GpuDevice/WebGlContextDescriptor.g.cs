@@ -7,7 +7,7 @@ namespace Maplibre.NativeFfi;
 /// </summary>
 /// <remarks>
 /// See <c>mln_web_gl_context_descriptor</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.
 /// </remarks>
 public readonly partial record struct WebGlContextDescriptor
 {

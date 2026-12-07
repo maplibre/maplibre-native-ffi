@@ -13,10 +13,6 @@ public sealed class DmaBufFrameView
         this.scope = scope;
     }
 
-    public uint Width => value.Width;
-    public uint Height => value.Height;
-    public double ScaleFactor => value.ScaleFactor;
-    public uint Slot => value.Slot;
     public uint Fourcc => value.Fourcc;
     public ulong Modifier => value.Modifier;
     public ImmutableArray<DmaBufPlane> Planes => scope.Active(value).Planes;

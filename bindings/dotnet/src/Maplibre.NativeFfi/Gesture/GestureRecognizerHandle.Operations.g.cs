@@ -128,11 +128,11 @@ public sealed unsafe partial class GestureRecognizerHandle
     }
 
     /// <summary>
-    /// Times long presses, steps the eases of discrete deltas, ends deltas once
-    /// they idle, and samples the camera for notches, at <c>timeMs</c> on the
-    /// inputs' clock. Call it when the last result's <c>next_tick</c> says: on
-    /// the next display frame, or at its time with a frame or a timer. A tick
-    /// at any other time does no harm.
+    /// Times long presses and single-tap confirmations, steps the eases of
+    /// discrete deltas, ends deltas once they idle, and samples the camera for
+    /// notches, at <c>timeMs</c> on the inputs' clock. Call it when the last
+    /// result's <c>next_tick</c> says: on the next display frame, or at its
+    /// time with a frame or a timer. A tick at any other time does no harm.
     /// </summary>
     /// <remarks>
     /// See <c>mln_gesture_recognizer_tick</c> in the <see

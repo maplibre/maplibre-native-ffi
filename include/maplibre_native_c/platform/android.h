@@ -17,6 +17,8 @@ extern "C" {
  *
  * Call it before creating a runtime. `jni_env` is the calling thread's
  * `JNIEnv*`, and `context` is an Android `Context`, such as the application.
+ * When the app holds `android.permission.ACCESS_NETWORK_STATE`, the context
+ * also enables automatic network reachability monitoring.
  */
 MLN_BINDING("platforms=android")
 MLN_API mln_status mln_android_init(

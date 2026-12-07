@@ -9,6 +9,13 @@
 
 G_BEGIN_DECLS
 
+G_GNUC_INTERNAL MaplibreNativeFfiAcquiredFrameInfo*
+maplibre_native_ffi_acquired_frame_info_from_native(
+  const mln_acquired_frame_info* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_acquired_frame_info_read(
+  MaplibreNativeFfiAcquiredFrameInfo* out, const mln_acquired_frame_info* in
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_logical_size_to_native(
   const MaplibreNativeFfiLogicalSize* self, mln_logical_size* out,
   MaplibreNativeFfiCall* call
@@ -191,6 +198,14 @@ G_GNUC_INTERNAL void maplibre_native_ffi_d3d12_composition_target_to_native(
 G_GNUC_INTERNAL MaplibreNativeFfiD3d12CompositionTarget*
 maplibre_native_ffi_d3d12_composition_target_copy(
   const MaplibreNativeFfiD3d12CompositionTarget* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_d3d12_device_descriptor_to_native(
+  const MaplibreNativeFfiD3d12DeviceDescriptor* self,
+  mln_d3d12_device_descriptor* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiD3d12DeviceDescriptor*
+maplibre_native_ffi_d3d12_device_descriptor_copy(
+  const MaplibreNativeFfiD3d12DeviceDescriptor* self
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_dma_buf_format_to_native(
   const MaplibreNativeFfiDmaBufFormat* self, mln_dma_buf_format* out,
@@ -397,6 +412,10 @@ G_GNUC_INTERNAL MaplibreNativeFfiGestureBehaviorOptions*
 maplibre_native_ffi_gesture_behavior_options_copy(
   const MaplibreNativeFfiGestureBehaviorOptions* self
 );
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_confirm_tap_to_native(
+  const MaplibreNativeFfiGestureConfirmTap* self, mln_gesture_confirm_tap* out,
+  MaplibreNativeFfiCall* call
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_gesture_delta_to_native(
   const MaplibreNativeFfiGestureDelta* self, mln_gesture_delta* out,
   MaplibreNativeFfiCall* call
@@ -479,14 +498,6 @@ G_GNUC_INTERNAL void maplibre_native_ffi_gpu_device_capabilities_read(
   MaplibreNativeFfiGpuDeviceCapabilities* out,
   const mln_gpu_device_capabilities* in
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_queue_lock_to_native(
-  const MaplibreNativeFfiQueueLock* self, mln_queue_lock* out,
-  MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_gpu_device_options_to_native(
-  const MaplibreNativeFfiGpuDeviceOptions* self, mln_gpu_device_options* out,
-  MaplibreNativeFfiCall* call
-);
 G_GNUC_INTERNAL void maplibre_native_ffi_vulkan_context_descriptor_to_native(
   const MaplibreNativeFfiVulkanContextDescriptor* self,
   mln_vulkan_context_descriptor* out, MaplibreNativeFfiCall* call
@@ -498,6 +509,50 @@ maplibre_native_ffi_vulkan_context_descriptor_from_native(
 G_GNUC_INTERNAL MaplibreNativeFfiVulkanContextDescriptor*
 maplibre_native_ffi_vulkan_context_descriptor_copy(
   const MaplibreNativeFfiVulkanContextDescriptor* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_queue_lock_to_native(
+  const MaplibreNativeFfiQueueLock* self, mln_queue_lock* out,
+  MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_vulkan_device_descriptor_to_native(
+  const MaplibreNativeFfiVulkanDeviceDescriptor* self,
+  mln_vulkan_device_descriptor* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiVulkanDeviceDescriptor*
+maplibre_native_ffi_vulkan_device_descriptor_copy(
+  const MaplibreNativeFfiVulkanDeviceDescriptor* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_metal_device_descriptor_to_native(
+  const MaplibreNativeFfiMetalDeviceDescriptor* self,
+  mln_metal_device_descriptor* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiMetalDeviceDescriptor*
+maplibre_native_ffi_metal_device_descriptor_copy(
+  const MaplibreNativeFfiMetalDeviceDescriptor* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_wgl_context_descriptor_to_native(
+  const MaplibreNativeFfiWglContextDescriptor* self,
+  mln_wgl_context_descriptor* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiWglContextDescriptor*
+maplibre_native_ffi_wgl_context_descriptor_copy(
+  const MaplibreNativeFfiWglContextDescriptor* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_web_gl_context_descriptor_to_native(
+  const MaplibreNativeFfiWebGlContextDescriptor* self,
+  mln_web_gl_context_descriptor* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_web_gpu_context_descriptor_to_native(
+  const MaplibreNativeFfiWebGpuContextDescriptor* self,
+  mln_web_gpu_context_descriptor* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gpu_device_descriptor_to_native(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self,
+  mln_gpu_device_descriptor* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gpu_device_options_to_native(
+  const MaplibreNativeFfiGpuDeviceOptions* self, mln_gpu_device_options* out,
+  MaplibreNativeFfiCall* call
 );
 G_GNUC_INTERNAL MaplibreNativeFfiGpuDeviceVulkanContextResult*
 maplibre_native_ffi_gpu_device_vulkan_context_result_from_native(
@@ -672,10 +727,6 @@ G_GNUC_INTERNAL MaplibreNativeFfiMetalBorrowedTexturesTarget*
 maplibre_native_ffi_metal_borrowed_textures_target_copy(
   const MaplibreNativeFfiMetalBorrowedTexturesTarget* self
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_metal_device_descriptor_to_native(
-  const MaplibreNativeFfiMetalDeviceDescriptor* self,
-  mln_metal_device_descriptor* out, MaplibreNativeFfiCall* call
-);
 G_GNUC_INTERNAL void maplibre_native_ffi_metal_layer_target_to_native(
   const MaplibreNativeFfiMetalLayerTarget* self, mln_metal_layer_target* out,
   MaplibreNativeFfiCall* call
@@ -770,22 +821,6 @@ G_GNUC_INTERNAL MaplibreNativeFfiOpenGlBorrowedTexturesTarget*
 maplibre_native_ffi_open_gl_borrowed_textures_target_copy(
   const MaplibreNativeFfiOpenGlBorrowedTexturesTarget* self
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_wgl_context_descriptor_to_native(
-  const MaplibreNativeFfiWglContextDescriptor* self,
-  mln_wgl_context_descriptor* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL MaplibreNativeFfiWglContextDescriptor*
-maplibre_native_ffi_wgl_context_descriptor_copy(
-  const MaplibreNativeFfiWglContextDescriptor* self
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_web_gl_context_descriptor_to_native(
-  const MaplibreNativeFfiWebGlContextDescriptor* self,
-  mln_web_gl_context_descriptor* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_open_gl_context_descriptor_to_native(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self,
-  mln_open_gl_context_descriptor* out, MaplibreNativeFfiCall* call
-);
 G_GNUC_INTERNAL void maplibre_native_ffi_open_gl_surface_target_to_native(
   const MaplibreNativeFfiOpenGlSurfaceTarget* self,
   mln_open_gl_surface_target* out, MaplibreNativeFfiCall* call
@@ -809,6 +844,26 @@ maplibre_native_ffi_plugin_geometry_source_options_to_native(
 G_GNUC_INTERNAL MaplibreNativeFfiPluginGeometrySourceOptions*
 maplibre_native_ffi_plugin_geometry_source_options_copy(
   const MaplibreNativeFfiPluginGeometrySourceOptions* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_plugin_library_path_module_to_native(
+  const MaplibreNativeFfiPluginLibraryPathModule* self,
+  mln_plugin_library_path_module* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiPluginLibraryPathModule*
+maplibre_native_ffi_plugin_library_path_module_copy(
+  const MaplibreNativeFfiPluginLibraryPathModule* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_plugin_web_module_to_native(
+  const MaplibreNativeFfiPluginWebModule* self, mln_plugin_web_module* out,
+  MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiPluginWebModule*
+maplibre_native_ffi_plugin_web_module_copy(
+  const MaplibreNativeFfiPluginWebModule* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_plugin_module_to_native(
+  const MaplibreNativeFfiPluginModule* self, mln_plugin_module* out,
+  MaplibreNativeFfiCall* call
 );
 G_GNUC_INTERNAL void
 maplibre_native_ffi_plugin_raster_dem_source_options_to_native(
@@ -1257,10 +1312,6 @@ G_GNUC_INTERNAL void maplibre_native_ffi_texture_image_info_read(
 G_GNUC_INTERNAL MaplibreNativeFfiTextureReadbackResult*
 maplibre_native_ffi_texture_readback_result_from_native(
   const mln_texture_readback_result* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_vulkan_device_descriptor_to_native(
-  const MaplibreNativeFfiVulkanDeviceDescriptor* self,
-  mln_vulkan_device_descriptor* out, MaplibreNativeFfiCall* call
 );
 G_GNUC_INTERNAL MaplibreNativeFfiVulkanTextureFrame*
 maplibre_native_ffi_vulkan_texture_frame_from_native(

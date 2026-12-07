@@ -12,9 +12,6 @@ namespace Maplibre.NativeFfi;
 /// <para>See <c>mln_metal_texture_frame</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
 /// </remarks>
-/// <param name="Slot">
-/// The texture's index in the descriptor's <c>textures</c>.
-/// </param>
 /// <param name="Texture">
 /// The MTLTexture.
 /// </param>
@@ -31,10 +28,6 @@ namespace Maplibre.NativeFfi;
 /// The depth texture's MTLPixelFormat.
 /// </param>
 public readonly partial record struct MetalTextureFrame(
-    uint Width,
-    uint Height,
-    double ScaleFactor,
-    uint Slot,
     NativePointer Texture,
     NativePointer Device,
     ulong PixelFormat,

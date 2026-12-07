@@ -104,9 +104,9 @@ private func network(runtime: RuntimeHandle) throws {
   // #endregion provider
 
   // #region status
-  try setNetworkStatus(.offline)
+  try setNetworkMode(.offline)
 
-  // Later, when the connection returns:
-  try setNetworkStatus(.online)
+  // Later, to resume following OS reachability:
+  try setNetworkMode(.automatic)
   // #endregion status
 }

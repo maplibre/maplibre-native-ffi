@@ -25,7 +25,8 @@ public extension MapHandle {
   /// Releases the map in any state, and finishes in the background.
   ///
   /// Use it from destructors and finalizers. Otherwise, use
-  /// `MapHandle.release()`.
+  /// `MapHandle.release()`. A map that was released or disposed already is left
+  /// as it is.
   ///
   /// See `mln_map_dispose` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -121,6 +122,33 @@ public extension MapHandle {
       completion,
       diagnostic
     ) }
+  }
+
+  /// Invalidates host-dependent expression functions on `map` so affected style
+  /// properties, color ramps, and tiled layouts re-evaluate on the next frame.
+  ///
+  /// Pass `function_count == 0` (`functionNames` may be null) to invalidate all
+  /// host-dependent expression functions on `map`. Otherwise, only properties,
+  /// color ramps, and tiled sources referencing at least one named function are
+  /// invalidated.
+  ///
+  /// See `mln_map_invalidate_expression_functions` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+  @discardableResult
+  func invalidateExpressionFunctions(
+    functionNames bindingArg0: [String]
+  ) async throws
+    -> CommandCompletion
+  {
+    try await nativeCommand { raw, arena, completion, diagnostic in
+      try mln_map_invalidate_expression_functions(
+        raw,
+        arena.array(bindingArg0.map { arena.view($0) }),
+        NativeInputArena.count(bindingArg0.count),
+        completion,
+        diagnostic
+      )
+    }
   }
 
   /// Releases the map.
@@ -363,6 +391,21 @@ public extension MapHandleDiscarding {
       nil,
       diagnostic
     ) }
+  }
+
+  func invalidateExpressionFunctions(
+    functionNames bindingArg0: [String]
+  ) throws {
+    try owner
+      .nativeInvoke { raw, arena, diagnostic in
+        try mln_map_invalidate_expression_functions(
+          raw,
+          arena.array(bindingArg0.map { arena.view($0) }),
+          NativeInputArena.count(bindingArg0.count),
+          nil,
+          diagnostic
+        )
+      }
   }
 
   func removeFeatureState(selector bindingArg0: FeatureStateSelector) throws {

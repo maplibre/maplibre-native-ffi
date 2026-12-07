@@ -131,7 +131,7 @@ test "open enums keep unknown values and 64-bit carriers round-trip" {
     defer fixture.destroy();
     try fixture.loadStyle();
 
-    try testing.expectError(error.InvalidArgument, maplibre.setNetworkStatus(@fromBackingInt(900), null));
+    try testing.expectError(error.InvalidArgument, maplibre.setNetworkMode(@fromBackingInt(900), null));
 
     // Cancelling the identifier ends only the ease that carries it, so the
     // identifier crossed whole both times.

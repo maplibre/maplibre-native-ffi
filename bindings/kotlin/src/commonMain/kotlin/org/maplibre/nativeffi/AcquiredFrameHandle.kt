@@ -47,20 +47,37 @@ private constructor(
     nativeClose(this, binding) { check(C.mln_acquired_frame_discard(handle, diagnostic)) }
 
   /**
+   * Reads the size, scale factor, and ring slot of an acquired frame's texture.
+   *
+   * It succeeds until you release or discard the frame, whatever the session's state.
+   *
+   * See `mln_acquired_frame_get_info` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+   */
+  public fun getInfo(): AcquiredFrameInfo =
+    nativeCall(this, binding) {
+      val out = sized(w(32, 32, 24), w(8, 8, 4))
+      check(C.mln_acquired_frame_get_info(handle, out, diagnostic))
+      readAcquiredFrameInfo(out)
+    }
+
+  /**
    * Gets the OpenGL texture of an acquired frame.
    *
-   * It gets a borrowed ring's texture, or an exported ring's on an OpenGL device: the texture of
-   * the dmabuf that `AcquiredFrameHandle.withDmaBuf()` gets, and the frame's depth texture with
-   * `RenderSessionAttachOptions.keepDepth`, in the device's share group. An exported ring's
-   * textures hold the frame upside down from OpenGL's rows, top row first, as a dmabuf's readers
-   * take it, so negate clip y to draw into them. Wait for `AcquiredFrameHandle.withProducerSync()`
-   * before you use them.
+   * It gets a borrowed ring's texture, or an exported ring's on an OpenGL device whose shared
+   * memory stays bound as an OpenGL texture while acquired (a dmabuf or Android hardware buffer),
+   * and the frame's depth texture with `RenderSessionAttachOptions.keepDepth`, in the device's
+   * share group. An exported ring's textures hold the frame upside down from OpenGL's rows, top row
+   * first, as the exported buffer's readers take it, so negate clip y to draw into them. Wait for
+   * `AcquiredFrameHandle.withProducerSync()` before you use them.
    *
    * See `mln_acquired_frame_get_open_gl_texture` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` when the frame isn't of an OpenGL device, or for a DXGI exported ring on
+   *   Windows (read it with `AcquiredFrameHandle.withDxgiSharedTexture()` instead).
    * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
    */
   public fun <T> withOpenGlTexture(block: (OpenGlTextureFrame) -> T): T =
@@ -69,7 +86,7 @@ private constructor(
         { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
         { C.mln_acquired_frame_view_end(it) },
       ) { scope ->
-        val out = sized(w(48, 48, 40), w(8, 8, 4))
+        val out = sized(20, 4)
         check(C.mln_acquired_frame_get_open_gl_texture(handle, out, diagnostic))
         block(readOpenGlTextureFrame(out, scope))
       }

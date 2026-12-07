@@ -29,7 +29,23 @@ public extension HttpHeaderTransformResponse {
   }
 }
 
-/// Reads whether the library may use the network.
+/// Reads how the library decides whether it may use the network.
+///
+/// See `mln_network_get_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+public func getNetworkMode() throws -> NetworkMode {
+  var value0 = mln_network_mode(rawValue: 0)
+  return try nativeInvoke { _, _, diagnostic in mln_network_get_mode(
+    &value0,
+    diagnostic
+  ) } result: { NetworkMode(rawValue: value0.rawValue) }
+}
+
+/// Reads whether the library may currently use the network.
+///
+/// In `NetworkMode.automatic` this reflects the latest operating-system
+/// reachability observation while a runtime is alive, or `NetworkStatus.online`
+/// otherwise.
 ///
 /// See `mln_network_get_status` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -41,18 +57,18 @@ public func getNetworkStatus() throws -> NetworkStatus {
   ) } result: { NetworkStatus(rawValue: value0.rawValue) }
 }
 
-/// Tells the library whether it may use the network.
+/// Sets how the library decides whether it may use the network.
 ///
-/// While the status is `NetworkStatus.offline`, the library starts no network
-/// requests. The requests that wait start when the status returns to
-/// `NetworkStatus.online`. The status starts as online and applies to every
-/// runtime in the process.
+/// The mode starts as `NetworkMode.automatic` and applies to every runtime in
+/// the process. While the effective status is `NetworkStatus.offline`, the
+/// library starts no network requests. Waiting requests retry when the status
+/// returns to `NetworkStatus.online` or the active network path changes.
 ///
-/// See `mln_network_set_status` in the
+/// See `mln_network_set_mode` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-public func setNetworkStatus(_ bindingArg0: NetworkStatus) throws {
-  try nativeInvoke { _, _, diagnostic in mln_network_set_status(
-    mln_network_status(rawValue: bindingArg0.rawValue),
+public func setNetworkMode(_ bindingArg0: NetworkMode) throws {
+  try nativeInvoke { _, _, diagnostic in mln_network_set_mode(
+    mln_network_mode(rawValue: bindingArg0.rawValue),
     diagnostic
   ) }
 }

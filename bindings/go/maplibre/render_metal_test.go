@@ -18,7 +18,9 @@ const (
 // wrapDevice wraps the test graphics' Metal device. Only a Vulkan device takes
 // a queue lock.
 func wrapDevice(context testsupport.Context, _ QueueLock) (*GPUDeviceHandle, error) {
-	return WrapMetalGPUDevice(MetalDeviceDescriptor{Device: context.MetalDevice})
+	return WrapGPUDevice(GPUDeviceDescriptorMetalVariant{
+		Value: MetalDeviceDescriptor{Device: context.MetalDevice},
+	})
 }
 
 func attachBorrowedTexture(
@@ -40,6 +42,10 @@ func attachBorrowedTexture(
 
 func withFrameView(frame *AcquiredFrameHandle, use func(frameView) error) error {
 	return frame.WithMetalTexture(func(view MetalTextureFrameView) error { return use(view) })
+}
+
+func plainValue(view frameView) uint64 {
+	return view.(MetalTextureFrameView).PixelFormat()
 }
 
 func readTexture(view frameView) error {

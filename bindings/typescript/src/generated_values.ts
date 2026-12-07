@@ -12,19 +12,38 @@ import {
 } from "./internal/native_registrations.ts";
 
 /**
+ * The texture of an acquired frame, whatever its render backend.
+ *
+ * See `mln_acquired_frame_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface AcquiredFrameInfo {
+  /**
+   * The texture's width in pixels.
+   */
+  readonly width: number;
+  /**
+   * The texture's height in pixels.
+   */
+  readonly height: number;
+  /**
+   * The map's scale factor in the frame.
+   */
+  readonly scaleFactor: number;
+  /**
+   * The texture's index in its ring: in a borrowed ring's descriptor's
+   * `textures`, or among an exported ring's textures.
+   */
+  readonly slot: number;
+}
+
+/**
  * The Android hardware buffer of an exported ring's acquired frame.
  *
  * See `mln_android_hardware_buffer_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface AndroidHardwareBufferFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The buffer's index in the ring.
-   */
-  readonly slot: number;
   /**
    * The `AHardwareBuffer*`.
    */
@@ -735,8 +754,7 @@ export interface D3d12CompositionTarget {
 }
 
 /**
- * Your D3D12 device and direct command queue, for
- * `GpuDeviceHandle.wrapD3d12()`.
+ * Your D3D12 device and direct command queue, for `GpuDeviceHandle.wrap()`.
  *
  * See `mln_d3d12_device_descriptor` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -748,8 +766,8 @@ export interface D3d12DeviceDescriptor {
   device: bigint;
   /**
    * Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
-   * which sessions on the device submit to. Submit your reads of a borrowed
-   * ring's textures to it for `GpuSyncKind.queueOrder`.
+   * which sessions on the device submit to. Submit your reads of a borrowed or
+   * exported ring's textures to it for `GpuSyncKind.queueOrder`.
    */
   commandQueue: bigint;
 }
@@ -764,13 +782,6 @@ export interface D3d12DeviceDescriptor {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface D3d12TextureFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The texture's index in the descriptor's `textures`, or in the ring.
-   */
-  readonly slot: number;
   /**
    * The `ID3D12Resource`.
    */
@@ -848,13 +859,6 @@ export interface DmaBufFormat {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface DmaBufFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The buffer's index in the ring.
-   */
-  readonly slot: number;
   readonly fourcc: number;
   readonly modifier: bigint;
   /**
@@ -894,13 +898,6 @@ export interface DmaBufPlane {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface DxgiSharedTextureFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The texture's index in the ring.
-   */
-  readonly slot: number;
   /**
    * The texture's `DXGI_FORMAT`.
    */
@@ -931,7 +928,7 @@ export interface EdgeInsets {
  * and version of `share_context`.
  *
  * See `mln_egl_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  */
 export interface EglContextDescriptor {
   /**
@@ -976,13 +973,13 @@ export interface EglContextDescriptor {
  *   `AcquiredFrameHandle.withAndroidHardwareBuffer()`.
  * - `GpuExportKind.dxgiSharedHandle`: textures of the format
  *   DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
- *   resources and render targets: D3D11 textures on a Vulkan device, and
- *   committed D3D12 resources in a shared heap on a D3D12 device, which each
- *   frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or D3D12
- *   device of the same adapter, which you pick with
- *   `GpuDeviceOptions.adapterLuid`. Get each frame's texture with
- *   `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12 device its
- *   resource with `AcquiredFrameHandle.withD3d12Texture()`.
+ *   resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
+ *   and committed D3D12 resources in a shared heap on a D3D12 device, which
+ *   each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
+ *   D3D12 device of the same adapter, which you pick with
+ *   `GpuDeviceOptions.adapterLuid` on Vulkan and D3D12. Get each frame's
+ *   texture with `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12
+ *   device its resource with `AcquiredFrameHandle.withD3d12Texture()`.
  * - `GpuExportKind.dmaBuf`: dmabufs of a format and modifier from
  *   `dma_buf_formats`. Get each frame's buffer with
  *   `AcquiredFrameHandle.withDmaBuf()`.
@@ -997,16 +994,17 @@ export interface EglContextDescriptor {
  * renders on the first of the platform's backends whose device exports one of
  * `export_kinds`.
  *
- * Each frame hands over with `GpuSyncKind.cpuComplete` or with the sync kind
- * that crosses APIs on its platform: `GpuSyncKind.metalSharedEvent` for an
- * IOSurface, `GpuSyncKind.d3d12Fence` for a DXGI shared texture, and
- * `GpuSyncKind.syncFd` for the others, where the device has them. For a reader
- * that waits on neither, such as a Wayland compositor without explicit
- * synchronization or Flutter's `copyPixelBuffer`, leave them out of
- * `RenderSessionAttachOptions.producerSyncKinds`, so that each frame finishes
- * before you acquire it, and release each frame only once the reader is done
- * with its texture. Give the ring 3 textures, so the session can render while
- * you hold two frames.
+ * Each frame hands over with `GpuSyncKind.cpuComplete`, with
+ * `GpuSyncKind.queueOrder` on a D3D12 device or a Metal device that wraps your
+ * command queue, or with the sync kind that crosses APIs on its platform:
+ * `GpuSyncKind.metalSharedEvent` for an IOSurface, `GpuSyncKind.d3d12Fence` for
+ * a DXGI shared texture, and `GpuSyncKind.syncFd` for the others, where the
+ * device has them. For a reader that waits on none of them, such as a Wayland
+ * compositor without explicit synchronization or Flutter's `copyPixelBuffer`,
+ * leave them out of `RenderSessionAttachOptions.producerSyncKinds`, so that
+ * each frame finishes before you acquire it, and release each frame only once
+ * the reader is done with its texture. Give the ring 3 textures, so the session
+ * can render while you hold two frames.
  *
  * See `mln_exported_ring_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -1393,6 +1391,19 @@ export interface GestureBoxZoomOptions {
 }
 
 /**
+ * Confirms a pending tap by pointer `id` as an `GestureEvent & { kind:
+ * "singleTap" }` now, so later presses do not pair with it into a double tap or
+ * double-tap drag. Confirmations match by pointer `id`, so do not reuse an `id`
+ * across taps while an earlier tap's confirmation may still arrive.
+ *
+ * See `mln_gesture_confirm_tap` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureConfirmTap {
+  id?: number;
+}
+
+/**
  * Camera movement from anything but a pointer, such as a wheel, a trackpad
  * scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the platform
  * recognized, which the host converts into camera units. Zooms and turns hold
@@ -1654,6 +1665,7 @@ export type GestureInput =
   | { readonly kind: "delta"; readonly value: GestureDelta }
   | { readonly kind: "deltaEnd"; readonly value: GestureDeltaEnd }
   | { readonly kind: "dragDecision"; readonly value: GestureDragDecision }
+  | { readonly kind: "confirmTap"; readonly value: GestureConfirmTap }
   | { readonly kind: "deltaCancel" };
 
 /**
@@ -1748,7 +1760,7 @@ export const GestureNextTick = {
   frame: 1,
   /**
    * At `next_tick_ms`, on the inputs' clock: when a press becomes a long press,
-   * or idle deltas end.
+   * a pending tap confirms as a single tap, or idle deltas end.
    */
   at: 2,
 } as const;
@@ -2095,6 +2107,22 @@ export interface GpuDeviceD3d12ContextResult {
 }
 
 /**
+ * Your GPU device or graphics context, for `GpuDeviceHandle.wrap()`: one kind
+ * of device, and its descriptor.
+ *
+ * See `mln_gpu_device_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+export type GpuDeviceDescriptor =
+  | { readonly kind: "vulkan"; readonly value: VulkanDeviceDescriptor }
+  | { readonly kind: "metal"; readonly value: MetalDeviceDescriptor }
+  | { readonly kind: "d3d12"; readonly value: D3d12DeviceDescriptor }
+  | { readonly kind: "wgl"; readonly value: WglContextDescriptor }
+  | { readonly kind: "egl"; readonly value: EglContextDescriptor }
+  | { readonly kind: "webGl"; readonly value: WebGlContextDescriptor }
+  | { readonly kind: "webGpu"; readonly value: WebGpuContextDescriptor };
+
+/**
  * Options for `GpuDeviceHandle.create()`.
  *
  * Name the GPU by at most one of `adapter_index`, `adapter_uuid`, and
@@ -2368,13 +2396,6 @@ export interface ImageStretch {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface IoSurfaceFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The surface's index in the ring.
-   */
-  readonly slot: number;
   /**
    * The `IOSurfaceRef`.
    */
@@ -2857,7 +2878,7 @@ export interface MetalBorrowedTexturesTarget {
 }
 
 /**
- * Your Metal device and command queue, for `GpuDeviceHandle.wrapMetal()`.
+ * Your Metal device and command queue, for `GpuDeviceHandle.wrap()`.
  *
  * See `mln_metal_device_descriptor` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -2869,7 +2890,8 @@ export interface MetalDeviceDescriptor {
   device: bigint;
   /**
    * Your `MTLCommandQueue` on `device`, or null for a queue of the library's.
-   * With your queue, borrowed rings can use `GpuSyncKind.queueOrder`.
+   * With your queue, borrowed and exported rings can use
+   * `GpuSyncKind.queueOrder`.
    */
   commandQueue?: bigint;
 }
@@ -2901,13 +2923,6 @@ export interface MetalLayerTarget {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface MetalTextureFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The texture's index in the descriptor's `textures`.
-   */
-  readonly slot: number;
   /**
    * The MTLTexture.
    */
@@ -3047,6 +3062,32 @@ export interface MomentumSnap {
    */
   durationMs?: number;
 }
+
+/**
+ * How the library decides whether it may use the network.
+ *
+ * See `mln_network_mode` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+export const NetworkMode = {
+  /**
+   * Follows operating-system network reachability while a runtime is alive,
+   * assuming online when the platform cannot report it.
+   */
+  automatic: 1,
+  /**
+   * Permits network requests regardless of operating-system reachability.
+   */
+  online: 2,
+  /**
+   * Disables network requests regardless of operating-system reachability.
+   */
+  offline: 3,
+} as const;
+/** One of the NetworkMode values, or a value this binding does not know. */
+export type NetworkMode =
+  | (typeof NetworkMode)[keyof typeof NetworkMode]
+  | (number & {});
 
 /**
  * Whether the library may use the network.
@@ -3297,13 +3338,6 @@ export interface OhosWindowTarget {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface OpaqueFdFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The texture's index in the ring.
-   */
-  readonly slot: number;
   /**
    * The file descriptor of the image's memory.
    */
@@ -3354,7 +3388,7 @@ export interface OpenGlBorrowedTexture {
 
 /**
  * A ring of your OpenGL textures to render into, on an OpenGL device that
- * `GpuDeviceHandle.wrapOpenGl()` made from your context.
+ * `GpuDeviceHandle.wrap()` made from your context.
  *
  * `physical_width` and `physical_height` give the textures' size in pixels,
  * which is usually `logical_size` times the map's scale factor. Each texture
@@ -3400,18 +3434,6 @@ export type OpenGlClientApi =
   | (number & {});
 
 /**
- * Your OpenGL context, for `GpuDeviceHandle.wrapOpenGl()`: the root of the
- * share group that the device's sessions join.
- *
- * See `mln_open_gl_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-export type OpenGlContextDescriptor =
-  | { readonly kind: "wgl"; readonly value: WglContextDescriptor }
-  | { readonly kind: "egl"; readonly value: EglContextDescriptor }
-  | { readonly kind: "webGl"; readonly value: WebGlContextDescriptor };
-
-/**
  * An OpenGL context platform, as a bit in a set.
  *
  * See `mln_open_gl_context_provider_flag` in the
@@ -3427,7 +3449,7 @@ export type OpenGlContextProviderFlag = number;
 
 /**
  * Your OpenGL surface to present to, with the context that
- * `GpuDeviceHandle.wrapOpenGl()` wrapped.
+ * `GpuDeviceHandle.wrap()` wrapped.
  *
  * The session makes its context current on the surface for each frame, and
  * swaps the surface's buffers to present.
@@ -3454,13 +3476,6 @@ export interface OpenGlSurfaceTarget {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface OpenGlTextureFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The texture's index in the descriptor's `textures`.
-   */
-  readonly slot: number;
   readonly texture: number;
   readonly target: number;
   /**
@@ -3502,6 +3517,38 @@ export interface PluginGeometrySourceOptions {
    */
   wrap?: boolean;
 }
+
+/**
+ * A plugin loaded from a shared library file on disk.
+ *
+ * See `mln_plugin_library_path_module` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+export interface PluginLibraryPathModule {
+  /**
+   * Filesystem path to the shared library (`.so`, `.dylib`, `.dll`).
+   */
+  path: string;
+  /**
+   * Exported entry symbol name. Empty defaults to `"mln_plugin_entry"`.
+   */
+  symbol?: string;
+  /**
+   * Optional opaque configuration bytes forwarded to the plugin entry point.
+   */
+  config?: Uint8Array;
+}
+
+/**
+ * A compiled plugin module to load into a registry builder via
+ * `RegistryBuilderHandle.loadPlugin()`.
+ *
+ * See `mln_plugin_module` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+export type PluginModule =
+  | { readonly kind: "libraryPath"; readonly value: PluginLibraryPathModule }
+  | { readonly kind: "webModule"; readonly value: PluginWebModule };
 
 /**
  * Default elevation options for a `PluginSourceKindOptions & { kind:
@@ -3740,6 +3787,27 @@ export type PluginTileScheme =
 export interface PluginTileTimes {
   modifiedUnixMs?: bigint;
   expiresUnixMs?: bigint;
+}
+
+/**
+ * A separately compiled WebAssembly plugin module for the browser.
+ *
+ * See `mln_plugin_web_module` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+export interface PluginWebModule {
+  /**
+   * A compiled `WebAssembly.Module` inserted via `mlnWebObjectInsert()`.
+   *
+   * The library retains its own reference to the module before
+   * `RegistryBuilderHandle.loadPlugin()` returns, so you may release the handle
+   * right after the call.
+   */
+  module: number;
+  /**
+   * Optional opaque configuration bytes forwarded to the plugin entry point.
+   */
+  config?: Uint8Array;
 }
 
 /**
@@ -4132,13 +4200,15 @@ export interface RenderSessionAttachOptions {
   /**
    * Called when frame results are waiting for
    * `RenderSessionHandle.drainFrameResults()`. It isn't called again until a
-   * drain takes them.
+   * drain takes them. A call that the wake's queue holds is skipped when a
+   * drain takes the results before the queue runs it.
    */
   frameWake?: Wake;
   /**
    * Called when the session has something new to draw. Demand a frame at your
    * next display refresh. It isn't called again until you demand a frame, or
-   * while the session has no target.
+   * while the session has no target. A call that the wake's queue holds is
+   * skipped when you demand a frame before the queue runs it.
    */
   redrawWake?: Wake;
   /**
@@ -4146,7 +4216,9 @@ export interface RenderSessionAttachOptions {
    * work for `RenderSessionHandle.serviceDriverWork()`. It isn't called again
    * until a service runs. It's never called on your graphics thread during a
    * service: the service runs the work that comes while it runs, so you can
-   * call `RenderSessionHandle.serviceDriverWork()` from the wake.
+   * call `RenderSessionHandle.serviceDriverWork()` from the wake. A call that
+   * the wake's queue holds is skipped when a service runs before the queue runs
+   * it.
    */
   driverWorkWake?: Wake;
   /**
@@ -4157,9 +4229,9 @@ export interface RenderSessionAttachOptions {
    * the device, and `AcquiredFrameHandle.withOpaqueFd()` shares it across APIs
    * when `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
    * depth costs memory bandwidth, most on tile-based GPUs. A borrowed ring
-   * keeps depth in the textures that you give it instead, and the other targets
-   * keep none, so an attach to them with `keep_depth` fails with
-   * `Status.unsupported`.
+   * keeps depth in the textures that you give it instead, a DXGI exported ring
+   * on OpenGL keeps none, and the other targets keep none, so an attach to them
+   * with `keep_depth` fails with `Status.unsupported`.
    */
   keepDepth?: boolean;
 }
@@ -5136,10 +5208,9 @@ export interface RuntimeOptions {
    */
   cachePath?: string;
   /**
-   * An optional registry of layer types, source types, and expression
-   * functions. Pass `undefined` to use the library's default registry (the
-   * MapLibre Style Spec built-ins plus bundled layer plugins such as
-   * `org.maplibre.location-puck`).
+   * An optional registry of layer types, source types, expression functions,
+   * and projections. Pass `undefined` to use the library's default registry
+   * (the MapLibre Style Spec built-ins).
    */
   registry?: RegistryHandle;
   /**
@@ -5943,11 +6014,11 @@ export interface VulkanBorrowedTexturesTarget {
 /**
  * The Vulkan device and queue that a render session uses.
  *
- * Keep these objects alive until a detach or release of the session completes,
- * or an abandon of it returns.
+ * Keep these objects alive until every session on the device detaches or is
+ * released, or is abandoned, and you release the device.
  *
  * See `mln_vulkan_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  */
 export interface VulkanContextDescriptor {
   /**
@@ -5979,7 +6050,7 @@ export interface VulkanContextDescriptor {
 }
 
 /**
- * Your Vulkan device and queue, for `GpuDeviceHandle.wrapVulkan()`.
+ * Your Vulkan device and queue, for `GpuDeviceHandle.wrap()`.
  *
  * See `mln_vulkan_device_descriptor` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -6057,13 +6128,6 @@ export interface VulkanSurfaceTarget {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface VulkanTextureFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The image's index in the descriptor's `textures`.
-   */
-  readonly slot: number;
   /**
    * The VkImage.
    */
@@ -6219,7 +6283,7 @@ export interface WebGlBorrowedTexture {
 
 /**
  * A ring of your WebGL2 textures to render into, on an OpenGL device that
- * `GpuDeviceHandle.wrapOpenGl()` made from your `WebGL2RenderingContext`.
+ * `GpuDeviceHandle.wrap()` made from your `WebGL2RenderingContext`.
  *
  * `physical_width` and `physical_height` give the textures' size in pixels,
  * which is usually `logical_size` times the map's scale factor. Each texture
@@ -6248,7 +6312,7 @@ export interface WebGlBorrowedTexturesTarget {
  * The WebGL2 context that an OpenGL device wraps.
  *
  * See `mln_web_gl_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  */
 export interface WebGlContextDescriptor {
   /**
@@ -6267,13 +6331,6 @@ export interface WebGlContextDescriptor {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface WebGlTextureFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The texture's index in the descriptor's `textures`.
-   */
-  readonly slot: number;
   /**
    * The `WebGLTexture`.
    */
@@ -6318,8 +6375,9 @@ export interface WebGpuBorrowedTexture {
  * `textures`, `depth_format`, one layer, one mip level, one sample, and
  * `GPUTextureUsage.RENDER_ATTACHMENT`.
  *
- * The ring renders on a device from `GpuDeviceHandle.wrapWebGpu()`, which no
- * build has yet: an attach with it fails with `Status.unsupported`.
+ * The ring renders on a device from `GpuDeviceHandle.wrap()` with
+ * `GpuDeviceDescriptor & { kind: "webGpu" }`, which no build has yet: an attach
+ * with it fails with `Status.unsupported`.
  *
  * See `mln_web_gpu_borrowed_textures_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -6345,7 +6403,7 @@ export interface WebGpuBorrowedTexturesTarget {
  * The WebGPU device that a render session uses.
  *
  * See `mln_web_gpu_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  */
 export interface WebGpuContextDescriptor {
   /**
@@ -6364,13 +6422,6 @@ export interface WebGpuContextDescriptor {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
 export interface WebGpuTextureFrame {
-  readonly width: number;
-  readonly height: number;
-  readonly scaleFactor: number;
-  /**
-   * The texture's index in the descriptor's `textures`.
-   */
-  readonly slot: number;
   /**
    * The `GPUTexture`.
    */
@@ -6397,7 +6448,7 @@ export interface WebGpuTextureFrame {
  * Your WGL context, which each session's context shares objects with.
  *
  * See `mln_wgl_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  */
 export interface WglContextDescriptor {
   /**
@@ -6477,15 +6528,6 @@ export const FRAME_DEMAND_TOKEN_STILL_IMAGE: bigint = 18446744073709551615n;
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 export const GESTURE_RESULT_EVENT_CAPACITY: number = 4;
-
-/**
- * Coordinate extent of one tile along each axis (`[0,
- * MLN_PLUGIN_TILE_EXTENT]`).
- *
- * See `MLN_PLUGIN_TILE_EXTENT` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
- */
-export const PLUGIN_TILE_EXTENT: number = 8192;
 
 /**
  * The most textures that a render session's texture ring can have.

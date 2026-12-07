@@ -18,7 +18,7 @@ const (
 // wrapDevice makes an OpenGL device in the share group of the test graphics'
 // EGL context. Only a Vulkan device takes a queue lock.
 func wrapDevice(context testsupport.Context, _ QueueLock) (*GPUDeviceHandle, error) {
-	return WrapOpenGLGPUDevice(OpenGLContextDescriptorEGLVariant{Value: EGLContextDescriptor{
+	return WrapGPUDevice(GPUDeviceDescriptorEGLVariant{Value: EGLContextDescriptor{
 		Display:        context.EGLDisplay,
 		Config:         context.EGLConfig,
 		ShareContext:   context.EGLContext,
@@ -48,6 +48,10 @@ func attachBorrowedTexture(
 
 func withFrameView(frame *AcquiredFrameHandle, use func(frameView) error) error {
 	return frame.WithOpenGLTexture(func(view OpenGLTextureFrameView) error { return use(view) })
+}
+
+func plainValue(view frameView) uint64 {
+	return uint64(view.(OpenGLTextureFrameView).Target())
 }
 
 func readTexture(view frameView) error {

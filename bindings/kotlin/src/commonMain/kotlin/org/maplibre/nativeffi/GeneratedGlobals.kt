@@ -133,7 +133,23 @@ public fun logicalExtentPhysicalSize(extent: LogicalExtent): LogicalExtentPhysic
   }
 
 /**
- * Reads whether the library may use the network.
+ * Reads how the library decides whether it may use the network.
+ *
+ * See `mln_network_get_mode` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public fun getNetworkMode(): NetworkMode =
+  nativeCall(null, null) {
+    val out = allocate(4, 4)
+    check(C.mln_network_get_mode(out, diagnostic))
+    NetworkMode.of(readU32(out))
+  }
+
+/**
+ * Reads whether the library may currently use the network.
+ *
+ * In `NetworkMode.AUTOMATIC` this reflects the latest operating-system reachability observation
+ * while a runtime is alive, or `NetworkStatus.ONLINE` otherwise.
  *
  * See `mln_network_get_status` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -146,17 +162,18 @@ public fun getNetworkStatus(): NetworkStatus =
   }
 
 /**
- * Tells the library whether it may use the network.
+ * Sets how the library decides whether it may use the network.
  *
- * While the status is `NetworkStatus.OFFLINE`, the library starts no network requests. The requests
- * that wait start when the status returns to `NetworkStatus.ONLINE`. The status starts as online
- * and applies to every runtime in the process.
+ * The mode starts as `NetworkMode.AUTOMATIC` and applies to every runtime in the process. While the
+ * effective status is `NetworkStatus.OFFLINE`, the library starts no network requests. Waiting
+ * requests retry when the status returns to `NetworkStatus.ONLINE` or the active network path
+ * changes.
  *
- * See `mln_network_set_status` in the
+ * See `mln_network_set_mode` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
-public fun setNetworkStatus(status: NetworkStatus): Unit =
-  nativeCall(null, null) { check(C.mln_network_set_status(status.rawValue.toInt(), diagnostic)) }
+public fun setNetworkMode(mode: NetworkMode): Unit =
+  nativeCall(null, null) { check(C.mln_network_set_mode(mode.rawValue.toInt(), diagnostic)) }
 
 /**
  * Reports the OpenGL context platforms that this build of the library has.

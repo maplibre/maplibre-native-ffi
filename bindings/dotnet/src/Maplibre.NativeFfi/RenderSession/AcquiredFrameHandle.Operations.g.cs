@@ -274,6 +274,24 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     }
 
     /// <summary>
+    /// Reads the size, scale factor, and ring slot of an acquired frame's
+    /// texture.
+    /// </summary>
+    /// <remarks>
+    /// <para>It succeeds until you release or discard the frame, whatever the
+    /// session's state.</para>
+    /// <para>See <c>mln_acquired_frame_get_info</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
+    /// </remarks>
+    public AcquiredFrameInfo GetInfo()
+    {
+        using var call = Enter(this);
+        var outInfo = new mln_acquired_frame_info { size = (uint)sizeof(mln_acquired_frame_info) };
+        Check(NativeMethods.mln_acquired_frame_get_info(NativeHandle, &outInfo, Diagnostic));
+        return CopyAcquiredFrameInfo(outInfo);
+    }
+
+    /// <summary>
     /// Gets the IOSurface of an exported ring's acquired frame.
     /// </summary>
     /// <remarks>
@@ -418,18 +436,22 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// </summary>
     /// <remarks>
     /// <para>It gets a borrowed ring's texture, or an exported ring's on an
-    /// OpenGL device: the texture of the dmabuf that
-    /// <c>AcquiredFrameHandle.WithDmaBuf()</c> gets, and the frame's depth
+    /// OpenGL device whose shared memory stays bound as an OpenGL texture while
+    /// acquired (a dmabuf or Android hardware buffer), and the frame's depth
     /// texture with <c>RenderSessionAttachOptions.KeepDepth</c>, in the
     /// device's share group. An exported ring's textures hold the frame upside
-    /// down from OpenGL's rows, top row first, as a dmabuf's readers take it,
-    /// so negate clip y to draw into them. Wait for
+    /// down from OpenGL's rows, top row first, as the exported buffer's readers
+    /// take it, so negate clip y to draw into them. Wait for
     /// <c>AcquiredFrameHandle.WithProducerSync()</c> before you use
     /// them.</para>
     /// <para>See <c>mln_acquired_frame_get_open_gl_texture</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> when the frame isn't of an
+    /// OpenGL device, or for a DXGI exported ring on Windows (read it with
+    /// <c>AcquiredFrameHandle.WithDxgiSharedTexture()</c>
+    /// instead).</description></item>
     /// <item><description><c>Status.TargetLost</c> when the session failed, or
     /// you detached, abandoned, or disposed it.</description></item>
     /// </list>
@@ -527,10 +549,14 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// <remarks>
     /// <para>It gets a borrowed ring's image, or an exported ring's on a Vulkan
     /// device: the image whose memory the ring shares, and the frame's depth
-    /// image with <c>RenderSessionAttachOptions.KeepDepth</c>. An exported
-    /// ring's frame releases them to VK_QUEUE_FAMILY_EXTERNAL, so acquire them
-    /// from there. Wait for <c>AcquiredFrameHandle.WithProducerSync()</c>
-    /// before you use them.</para>
+    /// image with <c>RenderSessionAttachOptions.KeepDepth</c>. A borrowed
+    /// ring's frame leaves them with the queue family that its
+    /// <c>VulkanImageOwner</c> names. An exported ring's frame releases them to
+    /// VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for
+    /// dmabufs on a device with VK_EXT_queue_family_foreign, and to
+    /// VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue family.
+    /// Wait for <c>AcquiredFrameHandle.WithProducerSync()</c> before you use
+    /// them.</para>
     /// <para>See <c>mln_acquired_frame_get_vulkan_texture</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>

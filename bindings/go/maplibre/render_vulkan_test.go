@@ -17,18 +17,20 @@ const (
 
 // wrapDevice wraps the test graphics' Vulkan device and queue, with lock.
 func wrapDevice(context testsupport.Context, lock QueueLock) (*GPUDeviceHandle, error) {
-	return WrapVulkanGPUDevice(VulkanDeviceDescriptor{
-		Context: VulkanContextDescriptor{
-			Instance:                 context.VulkanInstance,
-			PhysicalDevice:           context.VulkanPhysicalDevice,
-			Device:                   context.VulkanDevice,
-			GraphicsQueue:            context.VulkanQueue,
-			GraphicsQueueFamilyIndex: context.VulkanQueueFamilyIndex,
-			GetInstanceProcAddr:      context.VulkanGetInstanceProcAddr,
-			GetDeviceProcAddr:        context.VulkanGetDeviceProcAddr,
+	return WrapGPUDevice(GPUDeviceDescriptorVulkanVariant{
+		Value: VulkanDeviceDescriptor{
+			Context: VulkanContextDescriptor{
+				Instance:                 context.VulkanInstance,
+				PhysicalDevice:           context.VulkanPhysicalDevice,
+				Device:                   context.VulkanDevice,
+				GraphicsQueue:            context.VulkanQueue,
+				GraphicsQueueFamilyIndex: context.VulkanQueueFamilyIndex,
+				GetInstanceProcAddr:      context.VulkanGetInstanceProcAddr,
+				GetDeviceProcAddr:        context.VulkanGetDeviceProcAddr,
+			},
+			QueueLock:         lock,
+			EnabledExtensions: context.VulkanDeviceExtensions,
 		},
-		QueueLock:         lock,
-		EnabledExtensions: context.VulkanDeviceExtensions,
 	})
 }
 
@@ -53,6 +55,10 @@ func attachBorrowedTexture(
 
 func withFrameView(frame *AcquiredFrameHandle, use func(frameView) error) error {
 	return frame.WithVulkanTexture(func(view VulkanTextureFrameView) error { return use(view) })
+}
+
+func plainValue(view frameView) uint64 {
+	return uint64(view.(VulkanTextureFrameView).Format())
 }
 
 func readTexture(view frameView) error {

@@ -3,37 +3,52 @@
 internal import MaplibreNativeC
 import Foundation
 
-/// The Android hardware buffer of an exported ring's acquired frame.
+/// The texture of an acquired frame, whatever its render backend.
 ///
-/// See `mln_android_hardware_buffer_frame` in the
+/// See `mln_acquired_frame_info` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-public struct AndroidHardwareBufferFrame: Equatable, Hashable, Sendable {
+public struct AcquiredFrameInfo: Equatable, Hashable, Sendable {
+  /// The texture's width in pixels.
   public var width: UInt32
+  /// The texture's height in pixels.
   public var height: UInt32
+  /// The map's scale factor in the frame.
   public var scaleFactor: Double
-  /// The buffer's index in the ring.
+  /// The texture's index in its ring: in a borrowed ring's descriptor's
+  /// `textures`, or among an exported ring's textures.
   public var slot: UInt32
-  /// The `AHardwareBuffer*`.
-  public var buffer: NativePointer
   public init(
     width: UInt32 = 0,
     height: UInt32 = 0,
     scaleFactor: Double = 0,
-    slot: UInt32 = 0,
-    buffer: NativePointer = .null
+    slot: UInt32 = 0
   ) {
     self.width = width
     self.height = height
     self.scaleFactor = scaleFactor
     self.slot = slot
-    self.buffer = buffer
   }
 
-  init(raw: mln_android_hardware_buffer_frame) {
+  init(raw: mln_acquired_frame_info) {
     width = raw.width
     height = raw.height
     scaleFactor = raw.scale_factor
     slot = raw.slot
+  }
+}
+
+/// The Android hardware buffer of an exported ring's acquired frame.
+///
+/// See `mln_android_hardware_buffer_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct AndroidHardwareBufferFrame: Equatable, Hashable, Sendable {
+  /// The `AHardwareBuffer*`.
+  public var buffer: NativePointer
+  public init(buffer: NativePointer = .null) {
+    self.buffer = buffer
+  }
+
+  init(raw: mln_android_hardware_buffer_frame) {
     buffer = NativePointer(bitPattern: unsafeBitCast(raw.buffer, to: UInt.self))
   }
 }
@@ -46,11 +61,6 @@ public struct AndroidHardwareBufferFrame: Equatable, Hashable, Sendable {
 /// See `mln_d3d12_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 public struct D3d12TextureFrame: Equatable, Hashable, Sendable {
-  public var width: UInt32
-  public var height: UInt32
-  public var scaleFactor: Double
-  /// The texture's index in the descriptor's `textures`, or in the ring.
-  public var slot: UInt32
   /// The `ID3D12Resource`.
   public var resource: NativePointer
   /// The resource's `ID3D12Device`.
@@ -66,10 +76,6 @@ public struct D3d12TextureFrame: Equatable, Hashable, Sendable {
   /// The `D3D12_RESOURCE_STATES` that the frame left the depth resource in.
   public var depthState: UInt32
   public init(
-    width: UInt32 = 0,
-    height: UInt32 = 0,
-    scaleFactor: Double = 0,
-    slot: UInt32 = 0,
     resource: NativePointer = .null,
     device: NativePointer = .null,
     format: UInt32 = 0,
@@ -78,10 +84,6 @@ public struct D3d12TextureFrame: Equatable, Hashable, Sendable {
     depthFormat: UInt32 = 0,
     depthState: UInt32 = 0
   ) {
-    self.width = width
-    self.height = height
-    self.scaleFactor = scaleFactor
-    self.slot = slot
     self.resource = resource
     self.device = device
     self.format = format
@@ -92,10 +94,6 @@ public struct D3d12TextureFrame: Equatable, Hashable, Sendable {
   }
 
   init(raw: mln_d3d12_texture_frame) {
-    width = raw.width
-    height = raw.height
-    scaleFactor = raw.scale_factor
-    slot = raw.slot
     resource = NativePointer(bitPattern: unsafeBitCast(
       raw.resource,
       to: UInt.self
@@ -117,11 +115,6 @@ public struct D3d12TextureFrame: Equatable, Hashable, Sendable {
 /// See `mln_dma_buf_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 public struct DmaBufFrame: Equatable, Hashable, Sendable {
-  public var width: UInt32
-  public var height: UInt32
-  public var scaleFactor: Double
-  /// The buffer's index in the ring.
-  public var slot: UInt32
   public var fourcc: UInt32
   public var modifier: UInt64
   /// The buffer's planes, in the order that its fourcc and modifier define.
@@ -129,18 +122,10 @@ public struct DmaBufFrame: Equatable, Hashable, Sendable {
   /// up, or with one `zwp_linux_buffer_params_v1.add` call each.
   public var planes: [DmaBufPlane]
   public init(
-    width: UInt32 = 0,
-    height: UInt32 = 0,
-    scaleFactor: Double = 0,
-    slot: UInt32 = 0,
     fourcc: UInt32 = 0,
     modifier: UInt64 = 0,
     planes: [DmaBufPlane] = []
   ) {
-    self.width = width
-    self.height = height
-    self.scaleFactor = scaleFactor
-    self.slot = slot
     self.fourcc = fourcc
     self.modifier = modifier
     self.planes = planes
@@ -150,10 +135,6 @@ public struct DmaBufFrame: Equatable, Hashable, Sendable {
     raw: mln_dma_buf_frame,
     recordBytes _: UnsafeRawBufferPointer? = nil
   ) throws {
-    width = raw.width
-    height = raw.height
-    scaleFactor = raw.scale_factor
-    slot = raw.slot
     fourcc = raw.fourcc
     modifier = raw.modifier
     planes = try NativeInputArena.copyArray(
@@ -193,36 +174,16 @@ public struct DmaBufPlane: Equatable, Hashable, Sendable {
 /// See `mln_dxgi_shared_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 public struct DxgiSharedTextureFrame: Equatable, Hashable, Sendable {
-  public var width: UInt32
-  public var height: UInt32
-  public var scaleFactor: Double
-  /// The texture's index in the ring.
-  public var slot: UInt32
   /// The texture's `DXGI_FORMAT`.
   public var format: UInt32
   /// The texture's shared NT `HANDLE`.
   public var handle: NativePointer
-  public init(
-    width: UInt32 = 0,
-    height: UInt32 = 0,
-    scaleFactor: Double = 0,
-    slot: UInt32 = 0,
-    format: UInt32 = 0,
-    handle: NativePointer = .null
-  ) {
-    self.width = width
-    self.height = height
-    self.scaleFactor = scaleFactor
-    self.slot = slot
+  public init(format: UInt32 = 0, handle: NativePointer = .null) {
     self.format = format
     self.handle = handle
   }
 
   init(raw: mln_dxgi_shared_texture_frame) {
-    width = raw.width
-    height = raw.height
-    scaleFactor = raw.scale_factor
-    slot = raw.slot
     format = raw.format
     handle = NativePointer(bitPattern: unsafeBitCast(raw.handle, to: UInt.self))
   }
@@ -233,32 +194,13 @@ public struct DxgiSharedTextureFrame: Equatable, Hashable, Sendable {
 /// See `mln_io_surface_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 public struct IoSurfaceFrame: Equatable, Hashable, Sendable {
-  public var width: UInt32
-  public var height: UInt32
-  public var scaleFactor: Double
-  /// The surface's index in the ring.
-  public var slot: UInt32
   /// The `IOSurfaceRef`.
   public var surface: NativePointer
-  public init(
-    width: UInt32 = 0,
-    height: UInt32 = 0,
-    scaleFactor: Double = 0,
-    slot: UInt32 = 0,
-    surface: NativePointer = .null
-  ) {
-    self.width = width
-    self.height = height
-    self.scaleFactor = scaleFactor
-    self.slot = slot
+  public init(surface: NativePointer = .null) {
     self.surface = surface
   }
 
   init(raw: mln_io_surface_frame) {
-    width = raw.width
-    height = raw.height
-    scaleFactor = raw.scale_factor
-    slot = raw.slot
     surface = NativePointer(bitPattern: unsafeBitCast(
       raw.surface,
       to: UInt.self
@@ -275,11 +217,6 @@ public struct IoSurfaceFrame: Equatable, Hashable, Sendable {
 /// See `mln_metal_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 public struct MetalTextureFrame: Equatable, Hashable, Sendable {
-  public var width: UInt32
-  public var height: UInt32
-  public var scaleFactor: Double
-  /// The texture's index in the descriptor's `textures`.
-  public var slot: UInt32
   /// The MTLTexture.
   public var texture: NativePointer
   /// The texture's MTLDevice.
@@ -291,20 +228,12 @@ public struct MetalTextureFrame: Equatable, Hashable, Sendable {
   /// The depth texture's MTLPixelFormat.
   public var depthPixelFormat: UInt64
   public init(
-    width: UInt32 = 0,
-    height: UInt32 = 0,
-    scaleFactor: Double = 0,
-    slot: UInt32 = 0,
     texture: NativePointer = .null,
     device: NativePointer = .null,
     pixelFormat: UInt64 = 0,
     depthTexture: NativePointer = .null,
     depthPixelFormat: UInt64 = 0
   ) {
-    self.width = width
-    self.height = height
-    self.scaleFactor = scaleFactor
-    self.slot = slot
     self.texture = texture
     self.device = device
     self.pixelFormat = pixelFormat
@@ -313,10 +242,6 @@ public struct MetalTextureFrame: Equatable, Hashable, Sendable {
   }
 
   init(raw: mln_metal_texture_frame) {
-    width = raw.width
-    height = raw.height
-    scaleFactor = raw.scale_factor
-    slot = raw.slot
     texture = NativePointer(bitPattern: unsafeBitCast(
       raw.texture,
       to: UInt.self
@@ -357,11 +282,6 @@ public struct MetalTextureFrame: Equatable, Hashable, Sendable {
 /// See `mln_opaque_fd_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 public struct OpaqueFdFrame: Equatable, Hashable, Sendable {
-  public var width: UInt32
-  public var height: UInt32
-  public var scaleFactor: Double
-  /// The texture's index in the ring.
-  public var slot: UInt32
   /// The file descriptor of the image's memory.
   public var fd: Int32
   /// The size of the memory in bytes.
@@ -380,10 +300,6 @@ public struct OpaqueFdFrame: Equatable, Hashable, Sendable {
   /// The depth image's `VkFormat`.
   public var depthFormat: UInt32
   public init(
-    width: UInt32 = 0,
-    height: UInt32 = 0,
-    scaleFactor: Double = 0,
-    slot: UInt32 = 0,
     fd: Int32 = 0,
     allocationSize: UInt64 = 0,
     dedicated: Bool = false,
@@ -393,10 +309,6 @@ public struct OpaqueFdFrame: Equatable, Hashable, Sendable {
     depthDedicated: Bool = false,
     depthFormat: UInt32 = 0
   ) {
-    self.width = width
-    self.height = height
-    self.scaleFactor = scaleFactor
-    self.slot = slot
     self.fd = fd
     self.allocationSize = allocationSize
     self.dedicated = dedicated
@@ -408,10 +320,6 @@ public struct OpaqueFdFrame: Equatable, Hashable, Sendable {
   }
 
   init(raw: mln_opaque_fd_frame) {
-    width = raw.width
-    height = raw.height
-    scaleFactor = raw.scale_factor
-    slot = raw.slot
     fd = raw.fd
     allocationSize = raw.allocation_size
     dedicated = raw.dedicated
@@ -431,11 +339,6 @@ public struct OpaqueFdFrame: Equatable, Hashable, Sendable {
 /// See `mln_open_gl_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 public struct OpenGlTextureFrame: Equatable, Hashable, Sendable {
-  public var width: UInt32
-  public var height: UInt32
-  public var scaleFactor: Double
-  /// The texture's index in the descriptor's `textures`.
-  public var slot: UInt32
   public var texture: UInt32
   public var target: UInt32
   /// The `GL_TEXTURE_2D` texture that holds the frame's depth and stencil.
@@ -444,19 +347,11 @@ public struct OpenGlTextureFrame: Equatable, Hashable, Sendable {
   /// for a borrowed ring's.
   public var depthInternalFormat: UInt32
   public init(
-    width: UInt32 = 0,
-    height: UInt32 = 0,
-    scaleFactor: Double = 0,
-    slot: UInt32 = 0,
     texture: UInt32 = 0,
     target: UInt32 = 0,
     depthTexture: UInt32 = 0,
     depthInternalFormat: UInt32 = 0
   ) {
-    self.width = width
-    self.height = height
-    self.scaleFactor = scaleFactor
-    self.slot = slot
     self.texture = texture
     self.target = target
     self.depthTexture = depthTexture
@@ -464,10 +359,6 @@ public struct OpenGlTextureFrame: Equatable, Hashable, Sendable {
   }
 
   init(raw: mln_open_gl_texture_frame) {
-    width = raw.width
-    height = raw.height
-    scaleFactor = raw.scale_factor
-    slot = raw.slot
     texture = raw.texture
     target = raw.target
     depthTexture = raw.depth_texture
@@ -536,11 +427,6 @@ public struct TextureReadbackResult: Equatable, Hashable, Sendable {
 /// See `mln_vulkan_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 public struct VulkanTextureFrame: Equatable, Hashable, Sendable {
-  public var width: UInt32
-  public var height: UInt32
-  public var scaleFactor: Double
-  /// The image's index in the descriptor's `textures`.
-  public var slot: UInt32
   /// The VkImage.
   public var image: UInt64
   /// The VkImageView.
@@ -560,10 +446,6 @@ public struct VulkanTextureFrame: Equatable, Hashable, Sendable {
   /// The VkImageLayout that the frame left the depth image in.
   public var depthLayout: UInt32
   public init(
-    width: UInt32 = 0,
-    height: UInt32 = 0,
-    scaleFactor: Double = 0,
-    slot: UInt32 = 0,
     image: UInt64 = 0,
     imageView: UInt64 = 0,
     device: NativePointer = .null,
@@ -574,10 +456,6 @@ public struct VulkanTextureFrame: Equatable, Hashable, Sendable {
     depthFormat: UInt32 = 0,
     depthLayout: UInt32 = 0
   ) {
-    self.width = width
-    self.height = height
-    self.scaleFactor = scaleFactor
-    self.slot = slot
     self.image = image
     self.imageView = imageView
     self.device = device
@@ -590,10 +468,6 @@ public struct VulkanTextureFrame: Equatable, Hashable, Sendable {
   }
 
   init(raw: mln_vulkan_texture_frame) {
-    width = raw.width
-    height = raw.height
-    scaleFactor = raw.scale_factor
-    slot = raw.slot
     image = raw.image
     imageView = raw.image_view
     device = NativePointer(bitPattern: unsafeBitCast(raw.device, to: UInt.self))

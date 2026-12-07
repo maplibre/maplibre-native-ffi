@@ -50,20 +50,22 @@ Future<void> renderToTexture(
 
   // #region attach-borrowed
   // Your VkDevice and graphics queue.
-  final device = GpuDeviceHandle.wrapVulkan(
-    VulkanDeviceDescriptor(
-      context: vulkan,
-      // Only if your renderer also submits to the graphics queue. The
-      // lock and unlock are native function pointers.
-      queueLock: QueueLock.native(
-        lock: lockQueue,
-        unlock: unlockQueue,
+  final device = GpuDeviceHandle.wrap(
+    GpuDeviceDescriptor.vulkan(
+      VulkanDeviceDescriptor(
+        context: vulkan,
+        // Only if your renderer also submits to the graphics queue. The
+        // lock and unlock are native function pointers.
+        queueLock: QueueLock.native(
+          lock: lockQueue,
+          unlock: unlockQueue,
+        ),
+        // The device extensions that you enabled on your VkDevice.
+        enabledExtensions: [
+          'VK_KHR_swapchain',
+          'VK_KHR_external_semaphore_fd',
+        ],
       ),
-      // The device extensions that you enabled on your VkDevice.
-      enabledExtensions: [
-        'VK_KHR_swapchain',
-        'VK_KHR_external_semaphore_fd',
-      ],
     ),
   );
 

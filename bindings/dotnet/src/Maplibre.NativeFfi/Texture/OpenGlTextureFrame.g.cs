@@ -11,9 +11,6 @@ namespace Maplibre.NativeFfi;
 /// <para>See <c>mln_open_gl_texture_frame</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
 /// </remarks>
-/// <param name="Slot">
-/// The texture's index in the descriptor's <c>textures</c>.
-/// </param>
 /// <param name="DepthTexture">
 /// The <c>GL_TEXTURE_2D</c> texture that holds the frame's depth and stencil.
 /// </param>
@@ -22,10 +19,6 @@ namespace Maplibre.NativeFfi;
 /// for a borrowed ring's.
 /// </param>
 public readonly partial record struct OpenGlTextureFrame(
-    uint Width,
-    uint Height,
-    double ScaleFactor,
-    uint Slot,
     uint Texture,
     uint Target,
     uint DepthTexture,

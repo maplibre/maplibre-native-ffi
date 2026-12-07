@@ -58,16 +58,18 @@ namespace Texture {
 		// Your VkDevice and graphics queue. A queue lock, which your
 		// renderer needs only if it also submits to the graphics queue,
 		// takes native callbacks that only C code can set.
-		var device = new GpuDevice.wrap_vulkan (
-			new VulkanDeviceDescriptor () {
-				context = vulkan,
-				// The device extensions that you enabled on your
-				// VkDevice.
-				enabled_extensions = {
-					"VK_KHR_swapchain",
-					"VK_KHR_external_semaphore_fd",
-				},
-			}
+		var device = new GpuDevice.wrap (
+			new GpuDeviceDescriptor.vulkan (
+				new VulkanDeviceDescriptor () {
+					context = vulkan,
+					// The device extensions that you enabled on your
+					// VkDevice.
+					enabled_extensions = {
+						"VK_KHR_swapchain",
+						"VK_KHR_external_semaphore_fd",
+					},
+				}
+			)
 		);
 
 		var ring = new VulkanBorrowedTexturesTarget () {

@@ -64,7 +64,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para>Use it from destructors and finalizers. Otherwise, use
-    /// <c>MapHandle.ReleaseAsync()</c>.</para>
+    /// <c>MapHandle.ReleaseAsync()</c>. A map that was released or disposed
+    /// already is left as it is.</para>
     /// <para>See <c>mln_map_dispose</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -1157,17 +1158,17 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Invalidates host-dependent (<c>MLN_PLUGIN_EXPR_CAPABILITY_HOST</c>)
-    /// expression functions on <c>map</c> so affected style properties, color
-    /// ramps, and tiled layouts re-evaluate on the next frame.
+    /// Invalidates host-dependent expression functions on <c>map</c> so
+    /// affected style properties, color ramps, and tiled layouts re-evaluate on
+    /// the next frame.
     /// </summary>
     /// <remarks>
-    /// <para>Pass <c>function_count == 0</c> (<c>functionNames</c> may be NULL)
+    /// <para>Pass <c>function_count == 0</c> (<c>functionNames</c> may be null)
     /// to invalidate all host-dependent expression functions on <c>map</c>.
     /// Otherwise, only properties, color ramps, and tiled sources referencing
     /// at least one named function are invalidated.</para>
     /// <para>See <c>mln_map_invalidate_expression_functions</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html">C API reference</see>.</para>
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// </remarks>
     public Task<CommandCompletion> InvalidateExpressionFunctionsAsync(string[] functionNames)
     {

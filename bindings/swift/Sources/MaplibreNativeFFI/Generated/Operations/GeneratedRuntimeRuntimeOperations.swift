@@ -103,7 +103,8 @@ public extension RuntimeHandle {
 
   /// Releases a runtime in any state, without waiting.
   ///
-  /// The runtime finishes its teardown after its maps are released.
+  /// The runtime finishes its teardown after its maps are released. A runtime
+  /// that was released or disposed already is left as it is.
   ///
   /// See `mln_runtime_dispose` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).

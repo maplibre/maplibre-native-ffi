@@ -478,38 +478,30 @@ internal sealed class RenderFixture : IDisposable
     /// to.
     /// </summary>
     private GpuDeviceHandle WrapDevice(TestGraphicsContext context, QueueLock queueLock) =>
-        Backend switch
-        {
-            TestGraphicsBackend.Metal
-                when OperatingSystem.IsMacOS()
-                    || OperatingSystem.IsIOS()
-                    || OperatingSystem.IsTvOS()
-                    || OperatingSystem.IsMacCatalyst() => GpuDeviceHandle.WrapMetal(
-                new MetalDeviceDescriptor { Device = Borrow(context.MetalDevice) }
-            ),
-            TestGraphicsBackend.Vulkan
-                when OperatingSystem.IsAndroid()
-                    || OperatingSystem.IsLinux()
-                    || OperatingSystem.IsMacOS()
-                    || OperatingSystem.IsWindows() => GpuDeviceHandle.WrapVulkan(
-                new VulkanDeviceDescriptor
-                {
-                    Context = new VulkanContextDescriptor
+        GpuDeviceHandle.Wrap(
+            Backend switch
+            {
+                TestGraphicsBackend.Metal => new GpuDeviceDescriptor.Metal(
+                    new MetalDeviceDescriptor { Device = Borrow(context.MetalDevice) }
+                ),
+                TestGraphicsBackend.Vulkan => new GpuDeviceDescriptor.Vulkan(
+                    new VulkanDeviceDescriptor
                     {
-                        Instance = Borrow(context.VulkanInstance),
-                        PhysicalDevice = Borrow(context.VulkanPhysicalDevice),
-                        Device = Borrow(context.VulkanDevice),
-                        GraphicsQueue = Borrow(context.VulkanQueue),
-                        GraphicsQueueFamilyIndex = context.VulkanQueueFamilyIndex,
-                        GetInstanceProcAddr = Borrow(context.VulkanGetInstanceProcAddr),
-                        GetDeviceProcAddr = Borrow(context.VulkanGetDeviceProcAddr),
-                    },
-                    QueueLock = queueLock,
-                    EnabledExtensions = context.VulkanDeviceExtensionNames(),
-                }
-            ),
-            TestGraphicsBackend.Egl => GpuDeviceHandle.WrapOpenGl(
-                new OpenGlContextDescriptor.Egl(
+                        Context = new VulkanContextDescriptor
+                        {
+                            Instance = Borrow(context.VulkanInstance),
+                            PhysicalDevice = Borrow(context.VulkanPhysicalDevice),
+                            Device = Borrow(context.VulkanDevice),
+                            GraphicsQueue = Borrow(context.VulkanQueue),
+                            GraphicsQueueFamilyIndex = context.VulkanQueueFamilyIndex,
+                            GetInstanceProcAddr = Borrow(context.VulkanGetInstanceProcAddr),
+                            GetDeviceProcAddr = Borrow(context.VulkanGetDeviceProcAddr),
+                        },
+                        QueueLock = queueLock,
+                        EnabledExtensions = context.VulkanDeviceExtensionNames(),
+                    }
+                ),
+                TestGraphicsBackend.Egl => new GpuDeviceDescriptor.Egl(
                     new EglContextDescriptor
                     {
                         Display = Borrow(context.EglDisplay),
@@ -517,20 +509,18 @@ internal sealed class RenderFixture : IDisposable
                         ShareContext = Borrow(context.EglContext),
                         GetProcAddress = Borrow(context.GetProcAddress),
                     }
-                )
-            ),
-            TestGraphicsBackend.Wgl => GpuDeviceHandle.WrapOpenGl(
-                new OpenGlContextDescriptor.Wgl(
+                ),
+                TestGraphicsBackend.Wgl => new GpuDeviceDescriptor.Wgl(
                     new WglContextDescriptor
                     {
                         DeviceContext = Borrow(context.WglDeviceContext),
                         ShareContext = Borrow(context.WglContext),
                         GetProcAddress = Borrow(context.GetProcAddress),
                     }
-                )
-            ),
-            _ => throw new ArgumentOutOfRangeException(nameof(Backend)),
-        };
+                ),
+                _ => throw new ArgumentOutOfRangeException(nameof(Backend)),
+            }
+        );
 
     // The semaphore is never disposed, so a wake or a completion continuation that lands after
     // the fixture has finished still has somewhere to go.

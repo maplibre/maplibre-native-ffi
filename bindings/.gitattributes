@@ -16,6 +16,7 @@
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureAxisOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureBehaviorOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureBoxZoomOptions.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Gesture/GestureConfirmTap.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureDelta.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureDeltaEnd.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Gesture/GestureDeltaOptions.g.cs linguist-generated=true
@@ -49,13 +50,19 @@
 /dotnet/src/Maplibre.NativeFfi/Gesture/PointerKind.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GlobalUsings.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GpuDevice/D3d12DeviceDescriptor.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/GpuDevice/EglContextDescriptor.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GpuDevice/GpuDeviceCapabilities.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GpuDevice/GpuDeviceD3d12ContextResult.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/GpuDevice/GpuDeviceDescriptor.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GpuDevice/GpuDeviceHandle.Operations.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GpuDevice/GpuDeviceOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GpuDevice/GpuDeviceVulkanContextResult.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GpuDevice/MetalDeviceDescriptor.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/GpuDevice/VulkanContextDescriptor.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/GpuDevice/VulkanDeviceDescriptor.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/GpuDevice/WebGlContextDescriptor.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/GpuDevice/WebGpuContextDescriptor.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/GpuDevice/WglContextDescriptor.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Internal/C/NativeMethods.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Internal/C/NativeTypes.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Internal/Struct/GeneratedValues.g.cs linguist-generated=true
@@ -120,7 +127,6 @@
 /dotnet/src/Maplibre.NativeFfi/Map/UnitBezier.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Map/Vec3.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Map/Vec4.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/PluginLayer/MaplibreNative.Constants.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/PluginGeometrySourceOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/PluginRasterDemSourceOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/PluginSourceCancelTileCallback.g.cs linguist-generated=true
@@ -150,6 +156,9 @@
 /dotnet/src/Maplibre.NativeFfi/Query/ScreenLineString.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Query/SourceFeature.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Query/SourceFeatureQueryOptions.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Registry/PluginLibraryPathModule.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Registry/PluginModule.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Registry/PluginWebModule.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Registry/RegistryBuilderHandle.Operations.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Registry/RegistryHandle.Operations.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderSession/AcquiredFrameHandle.Operations.g.cs linguist-generated=true
@@ -171,7 +180,6 @@
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/D3d12CompositionTarget.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/DepthStencilFormatFlag.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/DmaBufFormat.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/RenderTarget/EglContextDescriptor.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/ExportedRingTarget.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/GpuExportKind.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/GpuExportKindFlag.g.cs linguist-generated=true
@@ -189,7 +197,6 @@
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/OpenGlBorrowedTexture.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/OpenGlBorrowedTexturesTarget.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/OpenGlClientApi.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/RenderTarget/OpenGlContextDescriptor.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/OpenGlContextProviderFlag.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/OpenGlSurfaceTarget.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/QueueLock.g.cs linguist-generated=true
@@ -202,17 +209,14 @@
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/RenderTargetKindFlag.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/VulkanBorrowedTexture.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/VulkanBorrowedTexturesTarget.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/RenderTarget/VulkanContextDescriptor.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/VulkanImageOwner.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/VulkanSurfaceTarget.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/WaylandSurfaceTarget.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/WebCanvasTarget.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/WebGlBorrowedTexture.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/WebGlBorrowedTexturesTarget.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/RenderTarget/WebGlContextDescriptor.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/WebGpuBorrowedTexture.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/WebGpuBorrowedTexturesTarget.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/RenderTarget/WglContextDescriptor.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/Win32WindowTarget.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/RenderTarget/XlibWindowTarget.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/CacheDatabaseOperation.g.cs linguist-generated=true
@@ -227,6 +231,7 @@
 /dotnet/src/Maplibre.NativeFfi/Runtime/HttpHeaderTransformResponse.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/MapLoadError.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/MaplibreNative.Operations.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Runtime/NetworkMode.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/NetworkStatus.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/OfflineRegionDownloadState.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Runtime/OfflineRegionStatus.g.cs linguist-generated=true
@@ -300,6 +305,7 @@
 /dotnet/src/Maplibre.NativeFfi/StyleExpression/StyleExpressionOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/StyleExpression/StyleExpressionType.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/StyleExpression/StyleExpressionTypeKind.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Texture/AcquiredFrameInfo.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Texture/AndroidHardwareBufferFrame.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Texture/AndroidHardwareBufferFrameView.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Texture/D3d12TextureFrame.g.cs linguist-generated=true
@@ -404,7 +410,6 @@
 /swift/Sources/MaplibreNativeFFI/Generated/Operations/GeneratedLoggingGlobalsOperations.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Operations/GeneratedMapMapOperations.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Operations/GeneratedMapRuntimeOperations.swift linguist-generated=true
-/swift/Sources/MaplibreNativeFFI/Generated/Operations/GeneratedPluginExpressionMapOperations.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Operations/GeneratedPluginSourceMapOperations.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Operations/GeneratedPluginSourceRegistryBuilderOperations.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Operations/GeneratedPluginSourceTileRequestOperations.swift linguist-generated=true
@@ -431,10 +436,10 @@
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedGpuDeviceValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedLoggingValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedMapValues.swift linguist-generated=true
-/swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedPluginLayerValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedPluginSourceValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedProjectionValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedQueryValues.swift linguist-generated=true
+/swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedRegistryValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedRenderSessionValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedRenderTargetValues.swift linguist-generated=true
 /swift/Sources/MaplibreNativeFFI/Generated/Values/GeneratedRuntimeValues.swift linguist-generated=true

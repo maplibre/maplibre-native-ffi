@@ -436,7 +436,8 @@ private constructor(
   /**
    * Releases the map in any state, and finishes in the background.
    *
-   * Use it from destructors and finalizers. Otherwise, use `MapHandle.release()`.
+   * Use it from destructors and finalizers. Otherwise, use `MapHandle.release()`. A map that was
+   * released or disposed already is left as it is.
    *
    * See `mln_map_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -849,15 +850,15 @@ private constructor(
     }
 
   /**
-   * Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`) expression functions on `map` so
-   * affected style properties, color ramps, and tiled layouts re-evaluate on the next frame.
+   * Invalidates host-dependent expression functions on `map` so affected style properties, color
+   * ramps, and tiled layouts re-evaluate on the next frame.
    *
-   * Pass `function_count == 0` (`functionNames` may be NULL) to invalidate all host-dependent
+   * Pass `function_count == 0` (`functionNames` may be null) to invalidate all host-dependent
    * expression functions on `map`. Otherwise, only properties, color ramps, and tiled sources
    * referencing at least one named function are invalidated.
    *
    * See `mln_map_invalidate_expression_functions` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    */
   public fun invalidateExpressionFunctions(
     functionNames: List<String>,

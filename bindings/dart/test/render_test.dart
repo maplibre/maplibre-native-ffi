@@ -199,10 +199,13 @@ void main() {
       await worker.renderFrame();
       final session = worker.session;
       final frame = session.acquireFrame()!;
+      expect(frame.getInfo().width, renderSize);
       const done = GpuSync(kind: GpuSyncKind.cpuComplete);
 
+      late int format;
       final escaped = _openFrameView(frame, (view) {
-        expect(view.width(), renderSize);
+        format = view.format();
+        expect(format, isNonZero);
         view.texture();
         // The view borrows the frame, so neither the frame nor its session
         // can go away while it is open.
@@ -229,7 +232,7 @@ void main() {
       });
       // A view that escapes its scope refuses the texture it lends, and still
       // reads its plain values.
-      expect(escaped.width(), renderSize);
+      expect(escaped.format(), format);
       expect(escaped.texture, throwsA(isA<MaplibreException>()));
 
       // The refused release left the frame open; a second release after the
@@ -248,9 +251,9 @@ void main() {
   );
 }
 
-/// Reads a backend's texture view: its width, a plain value, and the texture
-/// that it lends, which the view's scope guards.
-typedef _FrameView = ({int Function() width, int Function() texture});
+/// Reads a backend's texture view: its pixel format, a plain value, and the
+/// texture that it lends, which the view's scope guards.
+typedef _FrameView = ({int Function() format, int Function() texture});
 
 /// Runs [inside] within the scope of the backend's texture view of [frame],
 /// and returns a reader of that view for use after the scope ends.
@@ -261,7 +264,10 @@ _FrameView _openFrameView(
   if (backendUnderTest == RenderBackend.metal) {
     late _FrameView escaped;
     frame.withMetalTexture((view) {
-      escaped = (width: () => view.width, texture: () => view.texture.address);
+      escaped = (
+        format: () => view.pixelFormat,
+        texture: () => view.texture.address,
+      );
       inside(escaped);
     });
     return escaped;
@@ -269,7 +275,7 @@ _FrameView _openFrameView(
   if (backendUnderTest == RenderBackend.vulkan) {
     late _FrameView escaped;
     frame.withVulkanTexture((view) {
-      escaped = (width: () => view.width, texture: () => view.image);
+      escaped = (format: () => view.format, texture: () => view.image);
       inside(escaped);
     });
     return escaped;

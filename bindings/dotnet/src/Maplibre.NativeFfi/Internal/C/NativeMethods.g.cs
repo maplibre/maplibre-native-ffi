@@ -42,6 +42,13 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_acquired_frame_get_info(
+        MlnAcquiredFrame frame,
+        mln_acquired_frame_info* out_info,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_acquired_frame_get_io_surface(
         MlnAcquiredFrame frame,
         mln_io_surface_frame* out_frame,
@@ -192,29 +199,8 @@ internal static unsafe partial class NativeMethods
     internal static partial void mln_gpu_device_release(MlnGpuDevice device);
 
     [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_gpu_device_wrap_d3d12(
-        mln_d3d12_device_descriptor* descriptor,
-        MlnGpuDevice* out_device,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_gpu_device_wrap_metal(
-        mln_metal_device_descriptor* descriptor,
-        MlnGpuDevice* out_device,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_gpu_device_wrap_open_gl(
-        mln_open_gl_context_descriptor* context,
-        MlnGpuDevice* out_device,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_gpu_device_wrap_vulkan(
-        mln_vulkan_device_descriptor* descriptor,
+    internal static partial mln_status mln_gpu_device_wrap(
+        mln_gpu_device_descriptor* descriptor,
         MlnGpuDevice* out_device,
         mln_diagnostic* out_diagnostic
     );
@@ -936,14 +922,20 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_network_get_mode(
+        mln_network_mode* out_mode,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_network_get_status(
         mln_network_status* out_status,
         mln_diagnostic* out_diagnostic
     );
 
     [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_network_set_status(
-        mln_network_status status,
+    internal static partial mln_status mln_network_set_mode(
+        mln_network_mode mode,
         mln_diagnostic* out_diagnostic
     );
 
@@ -967,6 +959,13 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     internal static partial mln_status mln_registry_builder_create(
         MlnRegistryBuilder* out_builder,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_registry_builder_load_plugin(
+        MlnRegistryBuilder builder,
+        mln_plugin_module* plugin,
         mln_diagnostic* out_diagnostic
     );
 

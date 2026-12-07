@@ -13,10 +13,6 @@ public sealed class VulkanTextureFrameView
         this.scope = scope;
     }
 
-    public uint Width => value.Width;
-    public uint Height => value.Height;
-    public double ScaleFactor => value.ScaleFactor;
-    public uint Slot => value.Slot;
     public ulong Image => scope.Active(value).Image;
     public ulong ImageView => scope.Active(value).ImageView;
     public NativePointer Device => scope.Active(value).Device;

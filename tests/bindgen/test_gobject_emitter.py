@@ -35,6 +35,39 @@ mln_status mln_widen(mln_wide_flags flags, mln_diagnostic *out_diagnostic);
             "G_DEFINE_FLAGS_TYPE", lowered["src/maplibre-native-ffi-enums.c"]
         )
 
+    def test_wrap_operation_does_not_collide_with_internal_handle_wrapper(self):
+        api = parse(
+            """
+typedef uint64_t mln_device BIND("kind=handle;release=mln_device_release");
+void mln_device_release(mln_device device);
+mln_status mln_device_wrap(
+  uint32_t descriptor,
+  mln_device *out_device BIND("direction=out"),
+  mln_diagnostic *out_diagnostic
+);
+""",
+            defines=("MLN_PROTOCOL_STANDARD_TYPES",),
+        )
+        validate(api)
+        result = gobject.lower(api)
+        self.assertEqual(result.unsupported, {})
+        lowered = emitted(gobject, api)
+        handles_c = lowered["src/maplibre-native-ffi-handles.c"]
+        private_h = lowered["src/maplibre-native-ffi-handles-private.h"]
+        self.assertIn("maplibre_native_ffi_device_wrap_handle(", private_h)
+        self.assertEqual(
+            handles_c.count(
+                "MaplibreNativeFfiDevice* maplibre_native_ffi_device_wrap("
+            ),
+            1,
+        )
+        self.assertEqual(
+            handles_c.count(
+                "MaplibreNativeFfiDevice* maplibre_native_ffi_device_wrap_handle("
+            ),
+            1,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

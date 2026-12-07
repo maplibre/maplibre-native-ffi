@@ -10,22 +10,6 @@ public final class AndroidHardwareBufferFrameView {
     snapshot = value; self.scope = scope
   }
 
-  public var width: UInt32 {
-    snapshot.width
-  }
-
-  public var height: UInt32 {
-    snapshot.height
-  }
-
-  public var scaleFactor: Double {
-    snapshot.scaleFactor
-  }
-
-  public var slot: UInt32 {
-    snapshot.slot
-  }
-
   public var buffer: NativePointer {
     get throws { try scope.check(); return snapshot.buffer }
   }
@@ -36,22 +20,6 @@ public final class D3d12TextureFrameView {
   private let scope: NativeViewScope
   init(_ value: D3d12TextureFrame, scope: NativeViewScope) {
     snapshot = value; self.scope = scope
-  }
-
-  public var width: UInt32 {
-    snapshot.width
-  }
-
-  public var height: UInt32 {
-    snapshot.height
-  }
-
-  public var scaleFactor: Double {
-    snapshot.scaleFactor
-  }
-
-  public var slot: UInt32 {
-    snapshot.slot
   }
 
   public var resource: NativePointer {
@@ -90,22 +58,6 @@ public final class DmaBufFrameView {
     snapshot = value; self.scope = scope
   }
 
-  public var width: UInt32 {
-    snapshot.width
-  }
-
-  public var height: UInt32 {
-    snapshot.height
-  }
-
-  public var scaleFactor: Double {
-    snapshot.scaleFactor
-  }
-
-  public var slot: UInt32 {
-    snapshot.slot
-  }
-
   public var fourcc: UInt32 {
     snapshot.fourcc
   }
@@ -126,22 +78,6 @@ public final class DxgiSharedTextureFrameView {
     snapshot = value; self.scope = scope
   }
 
-  public var width: UInt32 {
-    snapshot.width
-  }
-
-  public var height: UInt32 {
-    snapshot.height
-  }
-
-  public var scaleFactor: Double {
-    snapshot.scaleFactor
-  }
-
-  public var slot: UInt32 {
-    snapshot.slot
-  }
-
   public var format: UInt32 {
     snapshot.format
   }
@@ -158,22 +94,6 @@ public final class IoSurfaceFrameView {
     snapshot = value; self.scope = scope
   }
 
-  public var width: UInt32 {
-    snapshot.width
-  }
-
-  public var height: UInt32 {
-    snapshot.height
-  }
-
-  public var scaleFactor: Double {
-    snapshot.scaleFactor
-  }
-
-  public var slot: UInt32 {
-    snapshot.slot
-  }
-
   public var surface: NativePointer {
     get throws { try scope.check(); return snapshot.surface }
   }
@@ -184,22 +104,6 @@ public final class MetalTextureFrameView {
   private let scope: NativeViewScope
   init(_ value: MetalTextureFrame, scope: NativeViewScope) {
     snapshot = value; self.scope = scope
-  }
-
-  public var width: UInt32 {
-    snapshot.width
-  }
-
-  public var height: UInt32 {
-    snapshot.height
-  }
-
-  public var scaleFactor: Double {
-    snapshot.scaleFactor
-  }
-
-  public var slot: UInt32 {
-    snapshot.slot
   }
 
   public var texture: NativePointer {
@@ -228,22 +132,6 @@ public final class OpaqueFdFrameView {
   private let scope: NativeViewScope
   init(_ value: OpaqueFdFrame, scope: NativeViewScope) {
     snapshot = value; self.scope = scope
-  }
-
-  public var width: UInt32 {
-    snapshot.width
-  }
-
-  public var height: UInt32 {
-    snapshot.height
-  }
-
-  public var scaleFactor: Double {
-    snapshot.scaleFactor
-  }
-
-  public var slot: UInt32 {
-    snapshot.slot
   }
 
   public var fd: Int32 {
@@ -284,22 +172,6 @@ public final class OpenGlTextureFrameView {
   private let scope: NativeViewScope
   init(_ value: OpenGlTextureFrame, scope: NativeViewScope) {
     snapshot = value; self.scope = scope
-  }
-
-  public var width: UInt32 {
-    snapshot.width
-  }
-
-  public var height: UInt32 {
-    snapshot.height
-  }
-
-  public var scaleFactor: Double {
-    snapshot.scaleFactor
-  }
-
-  public var slot: UInt32 {
-    snapshot.slot
   }
 
   public var texture: UInt32 {
@@ -344,22 +216,6 @@ public final class VulkanTextureFrameView {
   private let scope: NativeViewScope
   init(_ value: VulkanTextureFrame, scope: NativeViewScope) {
     snapshot = value; self.scope = scope
-  }
-
-  public var width: UInt32 {
-    snapshot.width
-  }
-
-  public var height: UInt32 {
-    snapshot.height
-  }
-
-  public var scaleFactor: Double {
-    snapshot.scaleFactor
-  }
-
-  public var slot: UInt32 {
-    snapshot.slot
   }
 
   public var image: UInt64 {

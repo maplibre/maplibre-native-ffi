@@ -94,12 +94,13 @@ When your data for a tile changes, invalidate the tile with
 
 <Snippet page="network" region="plugin-source" />
 
-## Set the network status
+## Set the network mode
 
-When the device loses its connection, set the network status to offline with
-[](api:mln_network_set_status). The library then stops starting network requests
-and loads what it can from its [cache](/maplibre-native-ffi/guides/offline/).
-Set it back to online when the connection returns. The status covers every
-runtime in the process.
+By default, the library follows operating-system network reachability. To force
+offline mode, call [](api:mln_network_set_mode): the library then stops starting
+network requests and loads what it can from its
+[cache](/maplibre-native-ffi/guides/offline/). Set it back to automatic (or
+online) when you want requests to resume. The mode covers every runtime in the
+process.
 
 <Snippet page="network" region="status" />

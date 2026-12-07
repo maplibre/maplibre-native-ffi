@@ -6,7 +6,7 @@ import org.maplibre.nativeffi.CanonicalTileId
 import org.maplibre.nativeffi.HttpHeader
 import org.maplibre.nativeffi.HttpHeaderRule
 import org.maplibre.nativeffi.HttpHeaderTransform
-import org.maplibre.nativeffi.NetworkStatus
+import org.maplibre.nativeffi.NetworkMode
 import org.maplibre.nativeffi.PluginGeometrySourceOptions
 import org.maplibre.nativeffi.PluginSourceHandler
 import org.maplibre.nativeffi.PluginSourceTypeOptions
@@ -25,7 +25,7 @@ import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.RuntimeOptions
 import org.maplibre.nativeffi.UrlMatchFlag
 import org.maplibre.nativeffi.UrlQueryParameter
-import org.maplibre.nativeffi.setNetworkStatus
+import org.maplibre.nativeffi.setNetworkMode
 
 private fun withApiKey(url: String): String =
   url + (if ('?' in url) "&" else "?") + "key=my-api-key"
@@ -148,9 +148,9 @@ private fun network(runtime: RuntimeHandle) {
   // #endregion provider
 
   // #region status
-  setNetworkStatus(NetworkStatus.OFFLINE)
+  setNetworkMode(NetworkMode.OFFLINE)
 
-  // Later, when the connection returns:
-  setNetworkStatus(NetworkStatus.ONLINE)
+  // Later, to resume following OS reachability:
+  setNetworkMode(NetworkMode.AUTOMATIC)
   // #endregion status
 }

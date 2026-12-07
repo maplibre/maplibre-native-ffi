@@ -218,13 +218,15 @@ typedef struct mln_render_session_attach_options {
   /**
    * Called when frame results are waiting for
    * mln_render_session_drain_frame_results(). It isn't called again until a
-   * drain takes them.
+   * drain takes them. A call that the wake's queue holds is skipped when a
+   * drain takes the results before the queue runs it.
    */
   mln_wake frame_wake;
   /**
    * Called when the session has something new to draw. Demand a frame at your
    * next display refresh. It isn't called again until you demand a frame, or
-   * while the session has no target.
+   * while the session has no target. A call that the wake's queue holds is
+   * skipped when you demand a frame before the queue runs it.
    */
   mln_wake redraw_wake;
   /**
@@ -232,7 +234,9 @@ typedef struct mln_render_session_attach_options {
    * has work for mln_render_session_service_driver_work(). It isn't called
    * again until a service runs. It's never called on your graphics thread
    * during a service: the service runs the work that comes while it runs, so
-   * you can call mln_render_session_service_driver_work() from the wake.
+   * you can call mln_render_session_service_driver_work() from the wake. A
+   * call that the wake's queue holds is skipped when a service runs before
+   * the queue runs it.
    */
   mln_wake driver_work_wake;
   /**
@@ -243,9 +247,9 @@ typedef struct mln_render_session_attach_options {
    * the device, and mln_acquired_frame_get_opaque_fd() shares it across APIs
    * when mln_gpu_device_capabilities.depth_export_kinds has the ring's kind.
    * Keeping depth costs memory bandwidth, most on tile-based GPUs. A borrowed
-   * ring keeps depth in the textures that you give it instead, and the other
-   * targets keep none, so an attach to them with `keep_depth` fails with
-   * MLN_STATUS_UNSUPPORTED.
+   * ring keeps depth in the textures that you give it instead, a DXGI exported
+   * ring on OpenGL keeps none, and the other targets keep none, so an attach to
+   * them with `keep_depth` fails with MLN_STATUS_UNSUPPORTED.
    */
   bool keep_depth;
 } mln_render_session_attach_options;
@@ -283,43 +287,6 @@ typedef struct mln_gpu_sync {
   uint64_t value;
 } mln_gpu_sync;
 
-/** The Metal device that a render session uses. */
-typedef struct mln_metal_context_descriptor {
-  /** An `MTLDevice`. */
-  void* device;
-} mln_metal_context_descriptor;
-
-/**
- * The Vulkan device and queue that a render session uses.
- *
- * Keep these objects alive until a detach or release of the session
- * completes, or an abandon of it returns.
- */
-typedef struct mln_vulkan_context_descriptor {
-  /** A `VkInstance`. */
-  void* instance MLN_BINDING("required=true");
-  /** A `VkPhysicalDevice`. */
-  void* physical_device MLN_BINDING("required=true");
-  /** A `VkDevice`. */
-  void* device MLN_BINDING("required=true");
-  /**
-   * A `VkQueue` from `graphics_queue_family_index` that supports graphics. If
-   * you submit to it too, give the device your mln_queue_lock.
-   */
-  void* graphics_queue MLN_BINDING("required=true");
-  uint32_t graphics_queue_family_index;
-  /** Your `vkGetInstanceProcAddr`, or null to use the Vulkan loader's. */
-  void* get_instance_proc_addr;
-  /** Your `vkGetDeviceProcAddr`, or null to look it up from the instance. */
-  void* get_device_proc_addr;
-} mln_vulkan_context_descriptor;
-
-/** The WebGPU device that a render session uses. */
-typedef struct mln_web_gpu_context_descriptor {
-  /** Your `GPUDevice`. Sessions submit to its `queue`. */
-  mln_web_object device MLN_BINDING("required=true");
-} mln_web_gpu_context_descriptor;
-
 /** An OpenGL context platform, as a bit in a set. */
 typedef enum MLN_BINDING(
   "kind=bitmask"
@@ -332,72 +299,12 @@ typedef enum MLN_BINDING(
 /** A set of mln_open_gl_context_provider_flag bits. */
 typedef uint32_t mln_open_gl_context_provider_flags;
 
-/** The platform API that provides an OpenGL context. */
-typedef enum mln_open_gl_context_platform : uint32_t {
-  MLN_OPEN_GL_CONTEXT_PLATFORM_UNSPECIFIED = 0u,
-  MLN_OPEN_GL_CONTEXT_PLATFORM_WGL = 1u,
-  MLN_OPEN_GL_CONTEXT_PLATFORM_EGL = 2u,
-  MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL = 3u,
-} mln_open_gl_context_platform;
-
 /** The OpenGL API that a context renders with. */
 typedef enum mln_open_gl_client_api : uint32_t {
   MLN_OPEN_GL_CLIENT_API_UNSPECIFIED = 0u,
   MLN_OPEN_GL_CLIENT_API_GL = 1u,
   MLN_OPEN_GL_CLIENT_API_GLES = 2u,
 } mln_open_gl_client_api;
-
-/** Your WGL context, which each session's context shares objects with. */
-typedef struct mln_wgl_context_descriptor {
-  /** An `HDC` with the pixel format of `share_context`. */
-  void* device_context MLN_BINDING("required=true");
-  /** Your `HGLRC`. */
-  void* share_context MLN_BINDING("required=true");
-  /** Your `wglGetProcAddress`, or null to use the system's. */
-  void* get_proc_address;
-} mln_wgl_context_descriptor;
-
-/**
- * Your EGL context, which each session's context shares objects with.
- *
- * Each session makes its context on `display` with `config` and the client API
- * and version of `share_context`.
- */
-typedef struct mln_egl_context_descriptor {
-  /** An `EGLDisplay`, which you initialized. */
-  void* display MLN_BINDING("required=true");
-  /** The `EGLConfig` of `share_context`. */
-  void* config MLN_BINDING("required=true");
-  /** Your `EGLContext`. */
-  void* share_context MLN_BINDING("required=true");
-  /** Your `eglGetProcAddress`, or null to use the system's. */
-  void* get_proc_address;
-} mln_egl_context_descriptor;
-
-/** The WebGL2 context that an OpenGL device wraps. */
-typedef struct mln_web_gl_context_descriptor {
-  /** Your `WebGL2RenderingContext`. */
-  mln_web_object context MLN_BINDING("required=true");
-} mln_web_gl_context_descriptor;
-
-/** The WGL, EGL, or WebGL part of an OpenGL context descriptor. */
-typedef union mln_open_gl_context_descriptor_data {
-  mln_wgl_context_descriptor wgl
-    MLN_BINDING("variant=MLN_OPEN_GL_CONTEXT_PLATFORM_WGL");
-  mln_egl_context_descriptor egl
-    MLN_BINDING("variant=MLN_OPEN_GL_CONTEXT_PLATFORM_EGL");
-  mln_web_gl_context_descriptor web_gl
-    MLN_BINDING("variant=MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL");
-} mln_open_gl_context_descriptor_data;
-
-/**
- * Your OpenGL context, for mln_gpu_device_wrap_open_gl(): the root of the
- * share group that the device's sessions join.
- */
-typedef struct mln_open_gl_context_descriptor {
-  mln_open_gl_context_platform platform;
-  mln_open_gl_context_descriptor_data data MLN_BINDING("tag=platform");
-} mln_open_gl_context_descriptor;
 
 /** The kind of a render target, which says what its descriptor holds. */
 typedef enum mln_render_target_kind : uint32_t {
@@ -609,7 +516,7 @@ typedef struct mln_vulkan_surface_target {
 
 /**
  * Your OpenGL surface to present to, with the context that
- * mln_gpu_device_wrap_open_gl() wrapped.
+ * mln_gpu_device_wrap() wrapped.
  *
  * The session makes its context current on the surface for each frame, and
  * swaps the surface's buffers to present.
@@ -735,7 +642,7 @@ typedef struct mln_open_gl_borrowed_texture {
 
 /**
  * A ring of your OpenGL textures to render into, on an OpenGL device that
- * mln_gpu_device_wrap_open_gl() made from your context.
+ * mln_gpu_device_wrap() made from your context.
  *
  * `physical_width` and `physical_height` give the textures' size in pixels,
  * which is usually `logical_size` times the map's scale factor. Each texture
@@ -771,7 +678,7 @@ typedef struct mln_web_gl_borrowed_texture {
 
 /**
  * A ring of your WebGL2 textures to render into, on an OpenGL device that
- * mln_gpu_device_wrap_open_gl() made from your `WebGL2RenderingContext`.
+ * mln_gpu_device_wrap() made from your `WebGL2RenderingContext`.
  *
  * `physical_width` and `physical_height` give the textures' size in pixels,
  * which is usually `logical_size` times the map's scale factor. Each texture
@@ -821,8 +728,9 @@ typedef struct mln_web_gpu_borrowed_texture {
  * size of `textures`, `depth_format`, one layer, one mip level, one sample, and
  * `GPUTextureUsage.RENDER_ATTACHMENT`.
  *
- * The ring renders on a device from mln_gpu_device_wrap_web_gpu(), which no
- * build has yet: an attach with it fails with MLN_STATUS_UNSUPPORTED.
+ * The ring renders on a device from mln_gpu_device_wrap() with
+ * MLN_GPU_DEVICE_KIND_WEB_GPU, which no build has yet: an attach with it fails
+ * with MLN_STATUS_UNSUPPORTED.
  */
 typedef struct mln_web_gpu_borrowed_textures_target {
   mln_logical_size logical_size MLN_BINDING("required=true");
@@ -957,13 +865,13 @@ typedef struct mln_dma_buf_format {
  *   mln_acquired_frame_get_android_hardware_buffer().
  * - MLN_GPU_EXPORT_KIND_DXGI_SHARED_HANDLE: textures of the format
  *   DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
- *   resources and render targets: D3D11 textures on a Vulkan device, and
- *   committed D3D12 resources in a shared heap on a D3D12 device, which each
- *   frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or D3D12
- *   device of the same adapter, which you pick with
- *   mln_gpu_device_options.adapter_luid. Get each frame's texture with
- *   mln_acquired_frame_get_dxgi_shared_texture(), and on a D3D12 device its
- *   resource with mln_acquired_frame_get_d3d12_texture().
+ *   resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
+ *   and committed D3D12 resources in a shared heap on a D3D12 device, which
+ *   each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
+ *   D3D12 device of the same adapter, which you pick with
+ *   mln_gpu_device_options.adapter_luid on Vulkan and D3D12. Get each frame's
+ *   texture with mln_acquired_frame_get_dxgi_shared_texture(), and on a D3D12
+ *   device its resource with mln_acquired_frame_get_d3d12_texture().
  * - MLN_GPU_EXPORT_KIND_DMA_BUF: dmabufs of a format and modifier from
  *   `dma_buf_formats`. Get each frame's buffer with
  *   mln_acquired_frame_get_dma_buf().
@@ -979,12 +887,14 @@ typedef struct mln_dma_buf_format {
  * session renders on the first of the platform's backends whose device exports
  * one of `export_kinds`.
  *
- * Each frame hands over with MLN_GPU_SYNC_CPU_COMPLETE or with the sync kind
- * that crosses APIs on its platform: MLN_GPU_SYNC_METAL_SHARED_EVENT for an
- * IOSurface, MLN_GPU_SYNC_D3D12_FENCE for a DXGI shared texture, and
- * MLN_GPU_SYNC_SYNC_FD for the others, where the device has them. For a reader
- * that waits on neither, such as a Wayland compositor without explicit
- * synchronization or Flutter's `copyPixelBuffer`, leave them out of
+ * Each frame hands over with MLN_GPU_SYNC_CPU_COMPLETE, with
+ * MLN_GPU_SYNC_QUEUE_ORDER on a D3D12 device or a Metal device that wraps your
+ * command queue, or with the sync kind that crosses APIs on its platform:
+ * MLN_GPU_SYNC_METAL_SHARED_EVENT for an IOSurface, MLN_GPU_SYNC_D3D12_FENCE
+ * for a DXGI shared texture, and MLN_GPU_SYNC_SYNC_FD for the others, where
+ * the device has them. For a reader that waits on none of them, such as a
+ * Wayland compositor without explicit synchronization or Flutter's
+ * `copyPixelBuffer`, leave them out of
  * mln_render_session_attach_options.producer_sync_kinds, so that each frame
  * finishes before you acquire it, and release each frame only once the
  * reader is done with its texture. Give the ring 3 textures, so the session

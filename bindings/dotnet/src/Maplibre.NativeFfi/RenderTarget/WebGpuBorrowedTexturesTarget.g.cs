@@ -20,6 +20,9 @@ namespace Maplibre.NativeFfi;
 /// must be 2D with the size of <c>textures</c>, <c>depth_format</c>, one layer,
 /// one mip level, one sample, and
 /// <c>GPUTextureUsage.RENDER_ATTACHMENT</c>.</para>
+/// <para>The ring renders on a device from <c>GpuDeviceHandle.Wrap()</c> with
+/// <c>GpuDeviceDescriptor.WebGpu</c>, which no build has yet: an attach with it
+/// fails with <c>Status.Unsupported</c>.</para>
 /// <para>See <c>mln_web_gpu_borrowed_textures_target</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
 /// </remarks>

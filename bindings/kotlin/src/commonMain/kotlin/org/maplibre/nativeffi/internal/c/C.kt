@@ -25,6 +25,8 @@ internal expect object C {
     outDiagnostic: Long,
   ): Int
 
+  fun mln_acquired_frame_get_info(frame: Long, outInfo: Long, outDiagnostic: Long): Int
+
   fun mln_acquired_frame_get_io_surface(frame: Long, outFrame: Long, outDiagnostic: Long): Int
 
   fun mln_acquired_frame_get_metal_texture(frame: Long, outFrame: Long, outDiagnostic: Long): Int
@@ -97,15 +99,7 @@ internal expect object C {
 
   fun mln_gpu_device_release(device: Long): Unit
 
-  fun mln_gpu_device_wrap_d3d12(descriptor: Long, outDevice: Long, outDiagnostic: Long): Int
-
-  fun mln_gpu_device_wrap_metal(descriptor: Long, outDevice: Long, outDiagnostic: Long): Int
-
-  fun mln_gpu_device_wrap_open_gl(context: Long, outDevice: Long, outDiagnostic: Long): Int
-
-  fun mln_gpu_device_wrap_vulkan(descriptor: Long, outDevice: Long, outDiagnostic: Long): Int
-
-  fun mln_gpu_device_wrap_web_gpu(context: Long, outDevice: Long, outDiagnostic: Long): Int
+  fun mln_gpu_device_wrap(descriptor: Long, outDevice: Long, outDiagnostic: Long): Int
 
   fun mln_http_header_transform_response_set_header(
     response: Long,
@@ -606,9 +600,11 @@ internal expect object C {
 
   fun mln_map_update_camera(map: Long, update: Long, completion: Long, outDiagnostic: Long): Int
 
+  fun mln_network_get_mode(outMode: Long, outDiagnostic: Long): Int
+
   fun mln_network_get_status(outStatus: Long, outDiagnostic: Long): Int
 
-  fun mln_network_set_status(status: Int, outDiagnostic: Long): Int
+  fun mln_network_set_mode(mode: Int, outDiagnostic: Long): Int
 
   fun mln_open_gl_supported_context_provider_mask(): Int
 
@@ -617,6 +613,8 @@ internal expect object C {
   fun mln_registry_builder_build(builder: Long, outRegistry: Long, outDiagnostic: Long): Int
 
   fun mln_registry_builder_create(outBuilder: Long, outDiagnostic: Long): Int
+
+  fun mln_registry_builder_load_plugin(builder: Long, plugin: Long, outDiagnostic: Long): Int
 
   fun mln_registry_builder_register_builtins(builder: Long, outDiagnostic: Long): Int
 

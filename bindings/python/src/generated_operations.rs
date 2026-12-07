@@ -1,14 +1,22 @@
 // Generated from the C headers by tools/bindgen. Do not edit.
 
-fn generated_copy_mln_android_hardware_buffer_frame(
+fn generated_copy_mln_acquired_frame_info(
     py: Python<'_>,
-    value: &sys::mln_android_hardware_buffer_frame,
+    value: &sys::mln_acquired_frame_info,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
     dict.set_item("width", generated_value(py, value.width)?)?;
     dict.set_item("height", generated_value(py, value.height)?)?;
     dict.set_item("scale_factor", generated_value(py, value.scale_factor)?)?;
     dict.set_item("slot", generated_value(py, value.slot)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_android_hardware_buffer_frame(
+    py: Python<'_>,
+    value: &sys::mln_android_hardware_buffer_frame,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
     dict.set_item("buffer", generated_value(py, value.buffer as usize)?)?;
     Ok(dict.into_any().unbind())
 }
@@ -199,10 +207,6 @@ fn generated_copy_mln_d3d12_texture_frame(
     value: &sys::mln_d3d12_texture_frame,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
-    dict.set_item("width", generated_value(py, value.width)?)?;
-    dict.set_item("height", generated_value(py, value.height)?)?;
-    dict.set_item("scale_factor", generated_value(py, value.scale_factor)?)?;
-    dict.set_item("slot", generated_value(py, value.slot)?)?;
     dict.set_item("resource", generated_value(py, value.resource as usize)?)?;
     dict.set_item("device", generated_value(py, value.device as usize)?)?;
     dict.set_item("format", generated_value(py, value.format)?)?;
@@ -221,10 +225,6 @@ fn generated_copy_mln_dma_buf_frame(
     value: &sys::mln_dma_buf_frame,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
-    dict.set_item("width", generated_value(py, value.width)?)?;
-    dict.set_item("height", generated_value(py, value.height)?)?;
-    dict.set_item("scale_factor", generated_value(py, value.scale_factor)?)?;
-    dict.set_item("slot", generated_value(py, value.slot)?)?;
     dict.set_item("fourcc", generated_value(py, value.fourcc)?)?;
     dict.set_item("modifier", generated_value(py, value.modifier)?)?;
     dict.set_item(
@@ -254,10 +254,6 @@ fn generated_copy_mln_dxgi_shared_texture_frame(
     value: &sys::mln_dxgi_shared_texture_frame,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
-    dict.set_item("width", generated_value(py, value.width)?)?;
-    dict.set_item("height", generated_value(py, value.height)?)?;
-    dict.set_item("scale_factor", generated_value(py, value.scale_factor)?)?;
-    dict.set_item("slot", generated_value(py, value.slot)?)?;
     dict.set_item("format", generated_value(py, value.format)?)?;
     dict.set_item("handle", generated_value(py, value.handle as usize)?)?;
     Ok(dict.into_any().unbind())
@@ -588,10 +584,6 @@ fn generated_copy_mln_io_surface_frame(
     value: &sys::mln_io_surface_frame,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
-    dict.set_item("width", generated_value(py, value.width)?)?;
-    dict.set_item("height", generated_value(py, value.height)?)?;
-    dict.set_item("scale_factor", generated_value(py, value.scale_factor)?)?;
-    dict.set_item("slot", generated_value(py, value.slot)?)?;
     dict.set_item("surface", generated_value(py, value.surface as usize)?)?;
     Ok(dict.into_any().unbind())
 }
@@ -798,10 +790,6 @@ fn generated_copy_mln_metal_texture_frame(
     value: &sys::mln_metal_texture_frame,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
-    dict.set_item("width", generated_value(py, value.width)?)?;
-    dict.set_item("height", generated_value(py, value.height)?)?;
-    dict.set_item("scale_factor", generated_value(py, value.scale_factor)?)?;
-    dict.set_item("slot", generated_value(py, value.slot)?)?;
     dict.set_item("texture", generated_value(py, value.texture as usize)?)?;
     dict.set_item("device", generated_value(py, value.device as usize)?)?;
     dict.set_item("pixel_format", generated_value(py, value.pixel_format)?)?;
@@ -969,10 +957,6 @@ fn generated_copy_mln_opaque_fd_frame(
     value: &sys::mln_opaque_fd_frame,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
-    dict.set_item("width", generated_value(py, value.width)?)?;
-    dict.set_item("height", generated_value(py, value.height)?)?;
-    dict.set_item("scale_factor", generated_value(py, value.scale_factor)?)?;
-    dict.set_item("slot", generated_value(py, value.slot)?)?;
     dict.set_item("fd", generated_value(py, value.fd)?)?;
     dict.set_item(
         "allocation_size",
@@ -998,10 +982,6 @@ fn generated_copy_mln_open_gl_texture_frame(
     value: &sys::mln_open_gl_texture_frame,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
-    dict.set_item("width", generated_value(py, value.width)?)?;
-    dict.set_item("height", generated_value(py, value.height)?)?;
-    dict.set_item("scale_factor", generated_value(py, value.scale_factor)?)?;
-    dict.set_item("slot", generated_value(py, value.slot)?)?;
     dict.set_item("texture", generated_value(py, value.texture)?)?;
     dict.set_item("target", generated_value(py, value.target)?)?;
     dict.set_item("depth_texture", generated_value(py, value.depth_texture)?)?;
@@ -2005,10 +1985,6 @@ fn generated_copy_mln_vulkan_texture_frame(
     value: &sys::mln_vulkan_texture_frame,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
-    dict.set_item("width", generated_value(py, value.width)?)?;
-    dict.set_item("height", generated_value(py, value.height)?)?;
-    dict.set_item("scale_factor", generated_value(py, value.scale_factor)?)?;
-    dict.set_item("slot", generated_value(py, value.slot)?)?;
     dict.set_item("image", generated_value(py, value.image)?)?;
     dict.set_item("image_view", generated_value(py, value.image_view)?)?;
     dict.set_item("device", generated_value(py, value.device as usize)?)?;
@@ -2356,7 +2332,6 @@ fn generated_input_mln_d3d12_device_descriptor<'py>(
 ) -> PyResult<sys::mln_d3d12_device_descriptor> {
     let _ = storage;
     let mut raw: sys::mln_d3d12_device_descriptor = unsafe { std::mem::zeroed() };
-    raw.size = std::mem::size_of::<sys::mln_d3d12_device_descriptor>() as _;
     raw.device = value.getattr("device")?.extract::<usize>()? as _;
     raw.command_queue = value.getattr("command_queue")?.extract::<usize>()? as _;
     Ok(raw)
@@ -2651,6 +2626,16 @@ fn generated_input_mln_gesture_box_zoom_options<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_gesture_confirm_tap<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gesture_confirm_tap> {
+    let _ = storage;
+    let mut raw: sys::mln_gesture_confirm_tap = unsafe { std::mem::zeroed() };
+    raw.id = value.getattr("id")?.extract::<u32>()?;
+    Ok(raw)
+}
+
 fn generated_input_mln_gesture_delta<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2791,6 +2776,10 @@ fn generated_input_mln_gesture_input<'py>(
         sys::MLN_GESTURE_INPUT_DRAG_DECISION => {
             raw.data.drag_decision =
                 generated_input_mln_gesture_drag_decision(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GESTURE_INPUT_CONFIRM_TAP => {
+            raw.data.confirm_tap =
+                generated_input_mln_gesture_confirm_tap(&field.getattr("value")?, storage)?;
         }
         _ => {}
     }
@@ -2996,6 +2985,49 @@ fn generated_input_mln_gesture_tap_zoom_options<'py>(
         raw.anchor = field.extract::<sys::mln_gesture_anchor>()?;
         raw.fields |= sys::MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR;
     }
+    Ok(raw)
+}
+
+fn generated_input_mln_gpu_device_descriptor<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gpu_device_descriptor> {
+    let mut raw: sys::mln_gpu_device_descriptor = unsafe { std::mem::zeroed() };
+    raw.size = std::mem::size_of::<sys::mln_gpu_device_descriptor>() as _;
+    let field = value;
+    let tag = field.getattr("_tag")?.extract::<u32>()?;
+    match tag {
+        sys::MLN_GPU_DEVICE_KIND_VULKAN => {
+            raw.data.vulkan =
+                generated_input_mln_vulkan_device_descriptor(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_DEVICE_KIND_METAL => {
+            raw.data.metal =
+                generated_input_mln_metal_device_descriptor(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_DEVICE_KIND_D3D12 => {
+            raw.data.d3d12 =
+                generated_input_mln_d3d12_device_descriptor(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_DEVICE_KIND_WGL => {
+            raw.data.wgl =
+                generated_input_mln_wgl_context_descriptor(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_DEVICE_KIND_EGL => {
+            raw.data.egl =
+                generated_input_mln_egl_context_descriptor(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_DEVICE_KIND_WEB_GL => {
+            raw.data.web_gl =
+                generated_input_mln_web_gl_context_descriptor(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_DEVICE_KIND_WEB_GPU => {
+            raw.data.web_gpu =
+                generated_input_mln_web_gpu_context_descriptor(&field.getattr("value")?, storage)?;
+        }
+        _ => {}
+    }
+    raw.kind = tag;
     Ok(raw)
 }
 
@@ -3368,7 +3400,6 @@ fn generated_input_mln_metal_device_descriptor<'py>(
 ) -> PyResult<sys::mln_metal_device_descriptor> {
     let _ = storage;
     let mut raw: sys::mln_metal_device_descriptor = unsafe { std::mem::zeroed() };
-    raw.size = std::mem::size_of::<sys::mln_metal_device_descriptor>() as _;
     raw.device = value.getattr("device")?.extract::<usize>()? as _;
     raw.command_queue = value.getattr("command_queue")?.extract::<usize>()? as _;
     Ok(raw)
@@ -3569,32 +3600,6 @@ fn generated_input_mln_open_gl_borrowed_textures_target<'py>(
     Ok(raw)
 }
 
-fn generated_input_mln_open_gl_context_descriptor<'py>(
-    value: &Bound<'py, PyAny>,
-    storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_open_gl_context_descriptor> {
-    let mut raw: sys::mln_open_gl_context_descriptor = unsafe { std::mem::zeroed() };
-    let field = value;
-    let tag = field.getattr("_tag")?.extract::<u32>()?;
-    match tag {
-        sys::MLN_OPEN_GL_CONTEXT_PLATFORM_WGL => {
-            raw.data.wgl =
-                generated_input_mln_wgl_context_descriptor(&field.getattr("value")?, storage)?;
-        }
-        sys::MLN_OPEN_GL_CONTEXT_PLATFORM_EGL => {
-            raw.data.egl =
-                generated_input_mln_egl_context_descriptor(&field.getattr("value")?, storage)?;
-        }
-        sys::MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL => {
-            raw.data.web_gl =
-                generated_input_mln_web_gl_context_descriptor(&field.getattr("value")?, storage)?;
-        }
-        _ => {}
-    }
-    raw.platform = tag;
-    Ok(raw)
-}
-
 fn generated_input_mln_open_gl_surface_target<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -3628,6 +3633,40 @@ fn generated_input_mln_plugin_geometry_source_options<'py>(
         raw.wrap = field.extract::<bool>()?;
         raw.fields |= sys::MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP;
     }
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_library_path_module<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_library_path_module> {
+    let mut raw: sys::mln_plugin_library_path_module = unsafe { std::mem::zeroed() };
+    raw.path = storage.buffer(value.getattr("path")?, true)?;
+    raw.symbol = storage.buffer(value.getattr("symbol")?, true)?;
+    raw.config = storage.buffer(value.getattr("config")?, false)?;
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_module<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_module> {
+    let mut raw: sys::mln_plugin_module = unsafe { std::mem::zeroed() };
+    raw.size = std::mem::size_of::<sys::mln_plugin_module>() as _;
+    let field = value;
+    let tag = field.getattr("_tag")?.extract::<u32>()?;
+    match tag {
+        sys::MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH => {
+            raw.data.library_path =
+                generated_input_mln_plugin_library_path_module(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_PLUGIN_MODULE_KIND_WEB_MODULE => {
+            raw.data.web_module =
+                generated_input_mln_plugin_web_module(&field.getattr("value")?, storage)?;
+        }
+        _ => {}
+    }
+    raw.kind = tag;
     Ok(raw)
 }
 
@@ -3815,6 +3854,16 @@ fn generated_input_mln_plugin_tile_times<'py>(
         raw.expires_unix_ms = field.extract::<i64>()?;
         raw.fields |= sys::MLN_PLUGIN_TILE_TIMES_EXPIRES;
     }
+    Ok(raw)
+}
+
+fn generated_input_mln_plugin_web_module<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_plugin_web_module> {
+    let mut raw: sys::mln_plugin_web_module = unsafe { std::mem::zeroed() };
+    raw.module = value.getattr("module")?.extract::<u32>()?;
+    raw.config = storage.buffer(value.getattr("config")?, false)?;
     Ok(raw)
 }
 
@@ -4632,7 +4681,6 @@ fn generated_input_mln_vulkan_device_descriptor<'py>(
     storage: &mut GeneratedInputStorage<'py>,
 ) -> PyResult<sys::mln_vulkan_device_descriptor> {
     let mut raw: sys::mln_vulkan_device_descriptor = unsafe { std::mem::zeroed() };
-    raw.size = std::mem::size_of::<sys::mln_vulkan_device_descriptor>() as _;
     raw.context =
         generated_input_mln_vulkan_context_descriptor(&value.getattr("context")?, storage)?;
     raw.queue_lock = generated_input_mln_queue_lock(&value.getattr("queue_lock")?, storage)?;
@@ -4783,6 +4831,16 @@ fn generated_input_mln_web_gpu_borrowed_textures_target<'py>(
         storage.keep_array(items)
     };
     raw.depth_format = storage.buffer(value.getattr("depth_format")?, true)?;
+    Ok(raw)
+}
+
+fn generated_input_mln_web_gpu_context_descriptor<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_web_gpu_context_descriptor> {
+    let _ = storage;
+    let mut raw: sys::mln_web_gpu_context_descriptor = unsafe { std::mem::zeroed() };
+    raw.device = value.getattr("device")?.extract::<u32>()?;
     Ok(raw)
 }
 
@@ -4975,6 +5033,19 @@ impl AcquiredFrameHandle {
             })
         }?;
         generated_copy_mln_dxgi_shared_texture_frame(py, &out_frame)
+    }
+    #[pyo3(signature = ())]
+    fn get_info(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let handle = self.input();
+        let mut out_info: sys::mln_acquired_frame_info = unsafe { std::mem::zeroed() };
+        out_info.size = std::mem::size_of::<sys::mln_acquired_frame_info>() as _;
+        unsafe {
+            call.status(|diagnostic| {
+                sys::mln_acquired_frame_get_info(handle, &mut out_info, diagnostic)
+            })
+        }?;
+        generated_copy_mln_acquired_frame_info(py, &out_info)
     }
     #[pyo3(signature = ())]
     fn io_surface(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
@@ -5258,60 +5329,15 @@ impl GpuDeviceHandle {
     }
     #[staticmethod]
     #[pyo3(signature = (descriptor))]
-    fn wrap_d3d12(py: Python<'_>, descriptor: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
+    fn wrap(py: Python<'_>, descriptor: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         let mut call = GeneratedCall::new(py);
         let storage = &mut call.storage;
         let descriptor_value =
-            generated_input_mln_d3d12_device_descriptor(&descriptor.clone(), storage)?;
+            generated_input_mln_gpu_device_descriptor(&descriptor.clone(), storage)?;
         let mut out_device: sys::mln_gpu_device = unsafe { std::mem::zeroed() };
         unsafe {
             call.status(|diagnostic| {
-                sys::mln_gpu_device_wrap_d3d12(&descriptor_value, &mut out_device, diagnostic)
-            })
-        }?;
-        unsafe { GpuDeviceHandle::adopt(py, out_device, Vec::new()) }
-    }
-    #[staticmethod]
-    #[pyo3(signature = (descriptor))]
-    fn wrap_metal(py: Python<'_>, descriptor: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let descriptor_value =
-            generated_input_mln_metal_device_descriptor(&descriptor.clone(), storage)?;
-        let mut out_device: sys::mln_gpu_device = unsafe { std::mem::zeroed() };
-        unsafe {
-            call.status(|diagnostic| {
-                sys::mln_gpu_device_wrap_metal(&descriptor_value, &mut out_device, diagnostic)
-            })
-        }?;
-        unsafe { GpuDeviceHandle::adopt(py, out_device, Vec::new()) }
-    }
-    #[staticmethod]
-    #[pyo3(signature = (context))]
-    fn wrap_open_gl(py: Python<'_>, context: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let context_value =
-            generated_input_mln_open_gl_context_descriptor(&context.clone(), storage)?;
-        let mut out_device: sys::mln_gpu_device = unsafe { std::mem::zeroed() };
-        unsafe {
-            call.status(|diagnostic| {
-                sys::mln_gpu_device_wrap_open_gl(&context_value, &mut out_device, diagnostic)
-            })
-        }?;
-        unsafe { GpuDeviceHandle::adopt(py, out_device, Vec::new()) }
-    }
-    #[staticmethod]
-    #[pyo3(signature = (descriptor))]
-    fn wrap_vulkan(py: Python<'_>, descriptor: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-        let mut call = GeneratedCall::new(py);
-        let storage = &mut call.storage;
-        let descriptor_value =
-            generated_input_mln_vulkan_device_descriptor(&descriptor.clone(), storage)?;
-        let mut out_device: sys::mln_gpu_device = unsafe { std::mem::zeroed() };
-        unsafe {
-            call.status(|diagnostic| {
-                sys::mln_gpu_device_wrap_vulkan(&descriptor_value, &mut out_device, diagnostic)
+                sys::mln_gpu_device_wrap(&descriptor_value, &mut out_device, diagnostic)
             })
         }?;
         let callback_roots = call.accept_callbacks();
@@ -8095,6 +8121,19 @@ impl RegistryBuilderHandle {
         }?;
         unsafe { RegistryBuilderHandle::adopt(py, out_builder, Vec::new()) }
     }
+    #[pyo3(signature = (plugin))]
+    fn load_plugin(&self, py: Python<'_>, plugin: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let plugin_value = generated_input_mln_plugin_module(&plugin.clone(), storage)?;
+        let handle = self.input();
+        unsafe {
+            call.status(|diagnostic| {
+                sys::mln_registry_builder_load_plugin(handle, &plugin_value, diagnostic)
+            })
+        }?;
+        Ok(py.None())
+    }
     #[pyo3(signature = ())]
     fn register_builtins(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         let mut call = GeneratedCall::new(py);
@@ -9847,6 +9886,15 @@ fn logical_extent_physical_size(py: Python<'_>, extent: &Bound<'_, PyAny>) -> Py
 
 #[pyfunction]
 #[pyo3(signature = ())]
+fn get_network_mode(py: Python<'_>) -> PyResult<Py<PyAny>> {
+    let mut call = GeneratedCall::new(py);
+    let mut out_mode: sys::mln_network_mode = unsafe { std::mem::zeroed() };
+    unsafe { call.status(|diagnostic| sys::mln_network_get_mode(&mut out_mode, diagnostic)) }?;
+    generated_value(py, out_mode)
+}
+
+#[pyfunction]
+#[pyo3(signature = ())]
 fn get_network_status(py: Python<'_>) -> PyResult<Py<PyAny>> {
     let mut call = GeneratedCall::new(py);
     let mut out_status: sys::mln_network_status = unsafe { std::mem::zeroed() };
@@ -9855,13 +9903,10 @@ fn get_network_status(py: Python<'_>) -> PyResult<Py<PyAny>> {
 }
 
 #[pyfunction]
-#[pyo3(signature = (input_status))]
-fn set_network_status(
-    py: Python<'_>,
-    input_status: sys::mln_network_status,
-) -> PyResult<Py<PyAny>> {
+#[pyo3(signature = (mode))]
+fn set_network_mode(py: Python<'_>, mode: sys::mln_network_mode) -> PyResult<Py<PyAny>> {
     let mut call = GeneratedCall::new(py);
-    unsafe { call.status(|diagnostic| sys::mln_network_set_status(input_status, diagnostic)) }?;
+    unsafe { call.status(|diagnostic| sys::mln_network_set_mode(mode, diagnostic)) }?;
     Ok(py.None())
 }
 
@@ -9922,8 +9967,9 @@ fn register_generated_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(set_log_async_severity_mask, module)?)?;
     module.add_function(wrap_pyfunction!(set_log_callback, module)?)?;
     module.add_function(wrap_pyfunction!(logical_extent_physical_size, module)?)?;
+    module.add_function(wrap_pyfunction!(get_network_mode, module)?)?;
     module.add_function(wrap_pyfunction!(get_network_status, module)?)?;
-    module.add_function(wrap_pyfunction!(set_network_status, module)?)?;
+    module.add_function(wrap_pyfunction!(set_network_mode, module)?)?;
     module.add_function(wrap_pyfunction!(
         open_gl_supported_context_provider_mask,
         module

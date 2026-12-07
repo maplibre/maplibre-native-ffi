@@ -469,8 +469,8 @@ const (
 	// Every display frame, while a delta eases or a gesture, its glide, or its snap
 	// may reach a notch.
 	GestureNextTickFrame GestureNextTick = GestureNextTick(C.MLN_GESTURE_NEXT_TICK_FRAME)
-	// At next_tick_ms, on the inputs' clock: when a press becomes a long press, or
-	// idle deltas end.
+	// At next_tick_ms, on the inputs' clock: when a press becomes a long press, a
+	// pending tap confirms as a single tap, or idle deltas end.
 	GestureNextTickAt GestureNextTick = GestureNextTick(C.MLN_GESTURE_NEXT_TICK_AT)
 )
 
@@ -842,6 +842,35 @@ func (value MomentumDecayModel) String() string {
 		return "MomentumDecayModelCurve"
 	}
 	return fmt.Sprintf("MomentumDecayModel(%d)", value)
+}
+
+// NetworkMode corresponds to mln_network_mode. How the library decides whether
+// it may use the network.
+//
+// See mln_network_mode in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
+type NetworkMode uint32
+
+const (
+	// Follows operating-system network reachability while a runtime is alive,
+	// assuming online when the platform cannot report it.
+	NetworkModeAutomatic NetworkMode = NetworkMode(C.MLN_NETWORK_MODE_AUTOMATIC)
+	// Permits network requests regardless of operating-system reachability.
+	NetworkModeOnline NetworkMode = NetworkMode(C.MLN_NETWORK_MODE_ONLINE)
+	// Disables network requests regardless of operating-system reachability.
+	NetworkModeOffline NetworkMode = NetworkMode(C.MLN_NETWORK_MODE_OFFLINE)
+)
+
+func (value NetworkMode) String() string {
+	switch value {
+	case 1:
+		return "NetworkModeAutomatic"
+	case 2:
+		return "NetworkModeOnline"
+	case 3:
+		return "NetworkModeOffline"
+	}
+	return fmt.Sprintf("NetworkMode(%d)", value)
 }
 
 // NetworkStatus corresponds to mln_network_status. Whether the library may use
@@ -2303,6 +2332,13 @@ func (GestureInputDragDecisionVariant) bindingTag() uint32 {
 }
 func (GestureInputDragDecisionVariant) isGestureInput() {}
 
+type GestureInputConfirmTapVariant struct{ Value GestureConfirmTap }
+
+func (GestureInputConfirmTapVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GESTURE_INPUT_CONFIRM_TAP)
+}
+func (GestureInputConfirmTapVariant) isGestureInput() {}
+
 // GestureInputDeltaCancelVariant corresponds to MLN_GESTURE_INPUT_DELTA_CANCEL.
 // The platform took the deltas under way away: nothing continues, and the
 // camera's animations stop. During a pointer gesture it does nothing.
@@ -2312,6 +2348,62 @@ func (GestureInputDeltaCancelVariant) bindingTag() uint32 {
 	return uint32(C.MLN_GESTURE_INPUT_DELTA_CANCEL)
 }
 func (GestureInputDeltaCancelVariant) isGestureInput() {}
+
+// GPUDeviceDescriptor corresponds to mln_gpu_device_descriptor. Your GPU device
+// or graphics context, for WrapGPUDevice(): one kind of device, and its
+// descriptor.
+//
+// See mln_gpu_device_descriptor in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
+type GPUDeviceDescriptor interface {
+	bindingTag() uint32
+	isGPUDeviceDescriptor()
+}
+
+type GPUDeviceDescriptorVulkanVariant struct{ Value VulkanDeviceDescriptor }
+
+func (GPUDeviceDescriptorVulkanVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_DEVICE_KIND_VULKAN)
+}
+func (GPUDeviceDescriptorVulkanVariant) isGPUDeviceDescriptor() {}
+
+type GPUDeviceDescriptorMetalVariant struct{ Value MetalDeviceDescriptor }
+
+func (GPUDeviceDescriptorMetalVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_DEVICE_KIND_METAL)
+}
+func (GPUDeviceDescriptorMetalVariant) isGPUDeviceDescriptor() {}
+
+type GPUDeviceDescriptorD3d12Variant struct{ Value D3d12DeviceDescriptor }
+
+func (GPUDeviceDescriptorD3d12Variant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_DEVICE_KIND_D3D12)
+}
+func (GPUDeviceDescriptorD3d12Variant) isGPUDeviceDescriptor() {}
+
+type GPUDeviceDescriptorWGLVariant struct{ Value WGLContextDescriptor }
+
+func (GPUDeviceDescriptorWGLVariant) bindingTag() uint32     { return uint32(C.MLN_GPU_DEVICE_KIND_WGL) }
+func (GPUDeviceDescriptorWGLVariant) isGPUDeviceDescriptor() {}
+
+type GPUDeviceDescriptorEGLVariant struct{ Value EGLContextDescriptor }
+
+func (GPUDeviceDescriptorEGLVariant) bindingTag() uint32     { return uint32(C.MLN_GPU_DEVICE_KIND_EGL) }
+func (GPUDeviceDescriptorEGLVariant) isGPUDeviceDescriptor() {}
+
+type GPUDeviceDescriptorWebGLVariant struct{ Value WebGLContextDescriptor }
+
+func (GPUDeviceDescriptorWebGLVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_DEVICE_KIND_WEB_GL)
+}
+func (GPUDeviceDescriptorWebGLVariant) isGPUDeviceDescriptor() {}
+
+type GPUDeviceDescriptorWebGPUVariant struct{ Value WebGPUContextDescriptor }
+
+func (GPUDeviceDescriptorWebGPUVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_DEVICE_KIND_WEB_GPU)
+}
+func (GPUDeviceDescriptorWebGPUVariant) isGPUDeviceDescriptor() {}
 
 // OfflineRegionDefinition corresponds to mln_offline_region_definition. The
 // area, zoom range, and style that an offline region covers.
@@ -2343,37 +2435,29 @@ func (OfflineRegionDefinitionGeometryVariant) bindingTag() uint32 {
 }
 func (OfflineRegionDefinitionGeometryVariant) isOfflineRegionDefinition() {}
 
-// OpenGLContextDescriptor corresponds to mln_open_gl_context_descriptor. Your
-// OpenGL context, for WrapOpenGLGPUDevice(): the root of the share group that
-// the device's sessions join.
+// PluginModule corresponds to mln_plugin_module. A compiled plugin module to
+// load into a registry builder via RegistryBuilderHandle.LoadPlugin().
 //
-// See mln_open_gl_context_descriptor in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
-type OpenGLContextDescriptor interface {
+// See mln_plugin_module in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html
+type PluginModule interface {
 	bindingTag() uint32
-	isOpenGLContextDescriptor()
+	isPluginModule()
 }
 
-type OpenGLContextDescriptorWGLVariant struct{ Value WGLContextDescriptor }
+type PluginModuleLibraryPathVariant struct{ Value PluginLibraryPathModule }
 
-func (OpenGLContextDescriptorWGLVariant) bindingTag() uint32 {
-	return uint32(C.MLN_OPEN_GL_CONTEXT_PLATFORM_WGL)
+func (PluginModuleLibraryPathVariant) bindingTag() uint32 {
+	return uint32(C.MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH)
 }
-func (OpenGLContextDescriptorWGLVariant) isOpenGLContextDescriptor() {}
+func (PluginModuleLibraryPathVariant) isPluginModule() {}
 
-type OpenGLContextDescriptorEGLVariant struct{ Value EGLContextDescriptor }
+type PluginModuleWebModuleVariant struct{ Value PluginWebModule }
 
-func (OpenGLContextDescriptorEGLVariant) bindingTag() uint32 {
-	return uint32(C.MLN_OPEN_GL_CONTEXT_PLATFORM_EGL)
+func (PluginModuleWebModuleVariant) bindingTag() uint32 {
+	return uint32(C.MLN_PLUGIN_MODULE_KIND_WEB_MODULE)
 }
-func (OpenGLContextDescriptorEGLVariant) isOpenGLContextDescriptor() {}
-
-type OpenGLContextDescriptorWebGLVariant struct{ Value WebGLContextDescriptor }
-
-func (OpenGLContextDescriptorWebGLVariant) bindingTag() uint32 {
-	return uint32(C.MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL)
-}
-func (OpenGLContextDescriptorWebGLVariant) isOpenGLContextDescriptor() {}
+func (PluginModuleWebModuleVariant) isPluginModule() {}
 
 // PluginSourceTypeOptionsKindOptions corresponds to
 // mln_plugin_source_kind_options. Kind-specific defaults for a plugin source
@@ -2733,27 +2817,44 @@ func (RuntimeEventPayloadSpriteVariant) bindingTag() uint32 {
 }
 func (RuntimeEventPayloadSpriteVariant) isRuntimeEventPayload() {}
 
+// AcquiredFrameInfo corresponds to mln_acquired_frame_info. The texture of an
+// acquired frame, whatever its render backend.
+//
+// See mln_acquired_frame_info in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type AcquiredFrameInfo struct {
+	// The texture's width in pixels.
+	Width uint32
+	// The texture's height in pixels.
+	Height uint32
+	// The map's scale factor in the frame.
+	ScaleFactor float64
+	// The texture's index in its ring: in a borrowed ring's descriptor's textures,
+	// or among an exported ring's textures.
+	Slot uint32
+}
+
+func copyAcquiredFrameInfo(raw C.mln_acquired_frame_info) AcquiredFrameInfo {
+	var result AcquiredFrameInfo
+	result.Width = uint32(raw.width)
+	result.Height = uint32(raw.height)
+	result.ScaleFactor = float64(raw.scale_factor)
+	result.Slot = uint32(raw.slot)
+	return result
+}
+
 // AndroidHardwareBufferFrame corresponds to mln_android_hardware_buffer_frame.
 // The Android hardware buffer of an exported ring's acquired frame.
 //
 // See mln_android_hardware_buffer_frame in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 type AndroidHardwareBufferFrame struct {
-	Width       uint32
-	Height      uint32
-	ScaleFactor float64
-	// The buffer's index in the ring.
-	Slot uint32
 	// The AHardwareBuffer*.
 	Buffer uintptr
 }
 
 func copyAndroidHardwareBufferFrame(raw C.mln_android_hardware_buffer_frame) AndroidHardwareBufferFrame {
 	var result AndroidHardwareBufferFrame
-	result.Width = uint32(raw.width)
-	result.Height = uint32(raw.height)
-	result.ScaleFactor = float64(raw.scale_factor)
-	result.Slot = uint32(raw.slot)
 	result.Buffer = uintptr(unsafe.Pointer(raw.buffer))
 	return result
 }
@@ -3344,7 +3445,7 @@ func nativeD3d12CompositionTarget(input D3d12CompositionTarget, arena *bindingAr
 }
 
 // D3d12DeviceDescriptor corresponds to mln_d3d12_device_descriptor. Your D3D12
-// device and direct command queue, for WrapD3d12GPUDevice().
+// device and direct command queue, for WrapGPUDevice().
 //
 // See mln_d3d12_device_descriptor in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
@@ -3352,14 +3453,13 @@ type D3d12DeviceDescriptor struct {
 	// Your ID3D12Device.
 	Device uintptr
 	// Your ID3D12CommandQueue of D3D12_COMMAND_LIST_TYPE_DIRECT on device, which
-	// sessions on the device submit to. Submit your reads of a borrowed ring's
-	// textures to it for GPUSyncKindQueueOrder.
+	// sessions on the device submit to. Submit your reads of a borrowed or exported
+	// ring's textures to it for GPUSyncKindQueueOrder.
 	CommandQueue uintptr
 }
 
 func nativeD3d12DeviceDescriptor(input D3d12DeviceDescriptor, arena *bindingArena) C.mln_d3d12_device_descriptor {
 	raw := C.mln_d3d12_device_descriptor{}
-	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
 	raw.device = unsafe.Pointer(C.binding_address(C.uintptr_t(input.Device)))
 	raw.command_queue = unsafe.Pointer(C.binding_address(C.uintptr_t(input.CommandQueue)))
 	return raw
@@ -3374,11 +3474,6 @@ func nativeD3d12DeviceDescriptor(input D3d12DeviceDescriptor, arena *bindingAren
 // See mln_d3d12_texture_frame in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 type D3d12TextureFrame struct {
-	Width       uint32
-	Height      uint32
-	ScaleFactor float64
-	// The texture's index in the descriptor's textures, or in the ring.
-	Slot uint32
 	// The ID3D12Resource.
 	Resource uintptr
 	// The resource's ID3D12Device.
@@ -3397,10 +3492,6 @@ type D3d12TextureFrame struct {
 
 func copyD3d12TextureFrame(raw C.mln_d3d12_texture_frame) D3d12TextureFrame {
 	var result D3d12TextureFrame
-	result.Width = uint32(raw.width)
-	result.Height = uint32(raw.height)
-	result.ScaleFactor = float64(raw.scale_factor)
-	result.Slot = uint32(raw.slot)
 	result.Resource = uintptr(unsafe.Pointer(raw.resource))
 	result.Device = uintptr(unsafe.Pointer(raw.device))
 	result.Format = uint32(raw.format)
@@ -3436,11 +3527,6 @@ func nativeDmaBufFormat(input DmaBufFormat, arena *bindingArena) C.mln_dma_buf_f
 // See mln_dma_buf_frame in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 type DmaBufFrame struct {
-	Width       uint32
-	Height      uint32
-	ScaleFactor float64
-	// The buffer's index in the ring.
-	Slot     uint32
 	Fourcc   uint32
 	Modifier uint64
 	// The buffer's planes, in the order that its fourcc and modifier define. Import
@@ -3451,10 +3537,6 @@ type DmaBufFrame struct {
 
 func copyDmaBufFrame(raw C.mln_dma_buf_frame) DmaBufFrame {
 	var result DmaBufFrame
-	result.Width = uint32(raw.width)
-	result.Height = uint32(raw.height)
-	result.ScaleFactor = float64(raw.scale_factor)
-	result.Slot = uint32(raw.slot)
 	result.Fourcc = uint32(raw.fourcc)
 	result.Modifier = uint64(raw.modifier)
 	result.Planes = func() []DmaBufPlane {
@@ -3498,11 +3580,6 @@ func copyDmaBufPlane(raw C.mln_dma_buf_plane) DmaBufPlane {
 // See mln_dxgi_shared_texture_frame in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 type DxgiSharedTextureFrame struct {
-	Width       uint32
-	Height      uint32
-	ScaleFactor float64
-	// The texture's index in the ring.
-	Slot uint32
 	// The texture's DXGI_FORMAT.
 	Format uint32
 	// The texture's shared NT HANDLE.
@@ -3511,10 +3588,6 @@ type DxgiSharedTextureFrame struct {
 
 func copyDxgiSharedTextureFrame(raw C.mln_dxgi_shared_texture_frame) DxgiSharedTextureFrame {
 	var result DxgiSharedTextureFrame
-	result.Width = uint32(raw.width)
-	result.Height = uint32(raw.height)
-	result.ScaleFactor = float64(raw.scale_factor)
-	result.Slot = uint32(raw.slot)
 	result.Format = uint32(raw.format)
 	result.Handle = uintptr(unsafe.Pointer(raw.handle))
 	return result
@@ -3557,7 +3630,7 @@ func nativeEdgeInsets(input EdgeInsets, arena *bindingArena) C.mln_edge_insets {
 // version of share_context.
 //
 // See mln_egl_context_descriptor in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
 type EGLContextDescriptor struct {
 	// An EGLDisplay, which you initialized.
 	Display uintptr
@@ -3602,13 +3675,13 @@ func nativeEGLContextDescriptor(input EGLContextDescriptor, arena *bindingArena)
 //     AcquiredFrameHandle.WithAndroidHardwareBuffer().
 //   - GPUExportKindDxgiSharedHandle: textures of the format
 //     DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
-//     resources and render targets: D3D11 textures on a Vulkan device, and
-//     committed D3D12 resources in a shared heap on a D3D12 device, which each
-//     frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
-//     D3D12 device of the same adapter, which you pick with
-//     GPUDeviceOptions.AdapterLuid. Get each frame's texture with
-//     AcquiredFrameHandle.WithDxgiSharedTexture(), and on a D3D12 device its
-//     resource with AcquiredFrameHandle.WithD3d12Texture().
+//     resources and render targets: D3D11 textures on a Vulkan or OpenGL
+//     device, and committed D3D12 resources in a shared heap on a D3D12 device,
+//     which each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a
+//     D3D11 or D3D12 device of the same adapter, which you pick with
+//     GPUDeviceOptions.AdapterLuid on Vulkan and D3D12. Get each frame's
+//     texture with AcquiredFrameHandle.WithDxgiSharedTexture(), and on a D3D12
+//     device its resource with AcquiredFrameHandle.WithD3d12Texture().
 //   - GPUExportKindDmaBuf: dmabufs of a format and modifier from
 //     dma_buf_formats. Get each frame's buffer with
 //     AcquiredFrameHandle.WithDmaBuf().
@@ -3623,12 +3696,13 @@ func nativeEGLContextDescriptor(input EGLContextDescriptor, arena *bindingArena)
 // on the first of the platform's backends whose device exports one of
 // export_kinds.
 //
-// Each frame hands over with GPUSyncKindCPUComplete or with the sync kind that
-// crosses APIs on its platform: GPUSyncKindMetalSharedEvent for an IOSurface,
-// GPUSyncKindD3d12Fence for a DXGI shared texture, and GPUSyncKindSyncFd for
-// the others, where the device has them. For a reader that waits on neither,
-// such as a Wayland compositor without explicit synchronization or Flutter's
-// copyPixelBuffer, leave them out of
+// Each frame hands over with GPUSyncKindCPUComplete, with GPUSyncKindQueueOrder
+// on a D3D12 device or a Metal device that wraps your command queue, or with
+// the sync kind that crosses APIs on its platform: GPUSyncKindMetalSharedEvent
+// for an IOSurface, GPUSyncKindD3d12Fence for a DXGI shared texture, and
+// GPUSyncKindSyncFd for the others, where the device has them. For a reader
+// that waits on none of them, such as a Wayland compositor without explicit
+// synchronization or Flutter's copyPixelBuffer, leave them out of
 // RenderSessionAttachOptions.ProducerSyncKinds, so that each frame finishes
 // before you acquire it, and release each frame only once the reader is done
 // with its texture. Give the ring 3 textures, so the session can render while
@@ -4058,6 +4132,22 @@ func nativeGestureBoxZoomOptions(input GestureBoxZoomOptions, arena *bindingAren
 	return raw
 }
 
+// GestureConfirmTap corresponds to mln_gesture_confirm_tap. Confirms a pending
+// tap by pointer id as an GestureEventSingleTapVariant now, so later presses do
+// not pair with it into a double tap or double-tap drag. Confirmations match by
+// pointer id, so do not reuse an id across taps while an earlier tap's
+// confirmation may still arrive.
+//
+// See mln_gesture_confirm_tap in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureConfirmTap struct{ ID uint32 }
+
+func nativeGestureConfirmTap(input GestureConfirmTap, arena *bindingArena) C.mln_gesture_confirm_tap {
+	raw := C.mln_gesture_confirm_tap{}
+	raw.id = C.uint32_t(input.ID)
+	return raw
+}
+
 // GestureDelta corresponds to mln_gesture_delta. Camera movement from anything
 // but a pointer, such as a wheel, a trackpad scroll, a dial, a crown, keys,
 // buttons, or a pinch or a pan that the platform recognized, which the host
@@ -4302,6 +4392,8 @@ func nativeGestureInput(input GestureInput, arena *bindingArena) C.mln_gesture_i
 		bindingUnionStore(raw.data[:], nativeGestureDeltaEnd(variant.Value, arena))
 	case GestureInputDragDecisionVariant:
 		bindingUnionStore(raw.data[:], nativeGestureDragDecision(variant.Value, arena))
+	case GestureInputConfirmTapVariant:
+		bindingUnionStore(raw.data[:], nativeGestureConfirmTap(variant.Value, arena))
 	case GestureInputDeltaCancelVariant:
 	default:
 		arena.fail("unknown input union variant")
@@ -4708,6 +4800,34 @@ func copyGPUDeviceD3d12ContextResult(raw C.mln_gpu_device_d3d12_context_result) 
 	return result
 }
 
+func nativeGPUDeviceDescriptor(input GPUDeviceDescriptor, arena *bindingArena) C.mln_gpu_device_descriptor {
+	raw := C.mln_gpu_device_descriptor{}
+	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
+	if input == nil {
+		arena.fail("missing union variant")
+	}
+	raw.kind = C.mln_gpu_device_kind(input.bindingTag())
+	switch variant := input.(type) {
+	case GPUDeviceDescriptorVulkanVariant:
+		bindingUnionStore(raw.data[:], nativeVulkanDeviceDescriptor(variant.Value, arena))
+	case GPUDeviceDescriptorMetalVariant:
+		bindingUnionStore(raw.data[:], nativeMetalDeviceDescriptor(variant.Value, arena))
+	case GPUDeviceDescriptorD3d12Variant:
+		bindingUnionStore(raw.data[:], nativeD3d12DeviceDescriptor(variant.Value, arena))
+	case GPUDeviceDescriptorWGLVariant:
+		bindingUnionStore(raw.data[:], nativeWGLContextDescriptor(variant.Value, arena))
+	case GPUDeviceDescriptorEGLVariant:
+		bindingUnionStore(raw.data[:], nativeEGLContextDescriptor(variant.Value, arena))
+	case GPUDeviceDescriptorWebGLVariant:
+		bindingUnionStore(raw.data[:], nativeWebGLContextDescriptor(variant.Value, arena))
+	case GPUDeviceDescriptorWebGPUVariant:
+		bindingUnionStore(raw.data[:], nativeWebGPUContextDescriptor(variant.Value, arena))
+	default:
+		arena.fail("unknown input union variant")
+	}
+	return raw
+}
+
 // GPUDeviceOptions corresponds to mln_gpu_device_options. Options for
 // NewGPUDevice().
 //
@@ -4968,21 +5088,12 @@ func nativeImageStretch(input ImageStretch, arena *bindingArena) C.mln_image_str
 // See mln_io_surface_frame in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 type IoSurfaceFrame struct {
-	Width       uint32
-	Height      uint32
-	ScaleFactor float64
-	// The surface's index in the ring.
-	Slot uint32
 	// The IOSurfaceRef.
 	Surface uintptr
 }
 
 func copyIoSurfaceFrame(raw C.mln_io_surface_frame) IoSurfaceFrame {
 	var result IoSurfaceFrame
-	result.Width = uint32(raw.width)
-	result.Height = uint32(raw.height)
-	result.ScaleFactor = float64(raw.scale_factor)
-	result.Slot = uint32(raw.slot)
 	result.Surface = uintptr(unsafe.Pointer(raw.surface))
 	return result
 }
@@ -5500,7 +5611,7 @@ func nativeMetalBorrowedTexturesTarget(input MetalBorrowedTexturesTarget, arena 
 }
 
 // MetalDeviceDescriptor corresponds to mln_metal_device_descriptor. Your Metal
-// device and command queue, for WrapMetalGPUDevice().
+// device and command queue, for WrapGPUDevice().
 //
 // See mln_metal_device_descriptor in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
@@ -5508,13 +5619,12 @@ type MetalDeviceDescriptor struct {
 	// Your MTLDevice.
 	Device uintptr
 	// Your MTLCommandQueue on device, or null for a queue of the library's. With
-	// your queue, borrowed rings can use GPUSyncKindQueueOrder.
+	// your queue, borrowed and exported rings can use GPUSyncKindQueueOrder.
 	CommandQueue uintptr
 }
 
 func nativeMetalDeviceDescriptor(input MetalDeviceDescriptor, arena *bindingArena) C.mln_metal_device_descriptor {
 	raw := C.mln_metal_device_descriptor{}
-	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
 	raw.device = unsafe.Pointer(C.binding_address(C.uintptr_t(input.Device)))
 	raw.command_queue = unsafe.Pointer(C.binding_address(C.uintptr_t(input.CommandQueue)))
 	return raw
@@ -5550,11 +5660,6 @@ func nativeMetalLayerTarget(input MetalLayerTarget, arena *bindingArena) C.mln_m
 // See mln_metal_texture_frame in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 type MetalTextureFrame struct {
-	Width       uint32
-	Height      uint32
-	ScaleFactor float64
-	// The texture's index in the descriptor's textures.
-	Slot uint32
 	// The MTLTexture.
 	Texture uintptr
 	// The texture's MTLDevice.
@@ -5569,10 +5674,6 @@ type MetalTextureFrame struct {
 
 func copyMetalTextureFrame(raw C.mln_metal_texture_frame) MetalTextureFrame {
 	var result MetalTextureFrame
-	result.Width = uint32(raw.width)
-	result.Height = uint32(raw.height)
-	result.ScaleFactor = float64(raw.scale_factor)
-	result.Slot = uint32(raw.slot)
 	result.Texture = uintptr(unsafe.Pointer(raw.texture))
 	result.Device = uintptr(unsafe.Pointer(raw.device))
 	result.PixelFormat = uint64(raw.pixel_format)
@@ -5929,11 +6030,6 @@ func nativeOhosWindowTarget(input OhosWindowTarget, arena *bindingArena) C.mln_o
 // See mln_opaque_fd_frame in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 type OpaqueFdFrame struct {
-	Width       uint32
-	Height      uint32
-	ScaleFactor float64
-	// The texture's index in the ring.
-	Slot uint32
 	// The file descriptor of the image's memory.
 	Fd int32
 	// The size of the memory in bytes.
@@ -5955,10 +6051,6 @@ type OpaqueFdFrame struct {
 
 func copyOpaqueFdFrame(raw C.mln_opaque_fd_frame) OpaqueFdFrame {
 	var result OpaqueFdFrame
-	result.Width = uint32(raw.width)
-	result.Height = uint32(raw.height)
-	result.ScaleFactor = float64(raw.scale_factor)
-	result.Slot = uint32(raw.slot)
 	result.Fd = int32(raw.fd)
 	result.AllocationSize = uint64(raw.allocation_size)
 	result.Dedicated = bool(raw.dedicated)
@@ -5988,8 +6080,7 @@ func nativeOpenGLBorrowedTexture(input OpenGLBorrowedTexture, arena *bindingAren
 
 // OpenGLBorrowedTexturesTarget corresponds to
 // mln_open_gl_borrowed_textures_target. A ring of your OpenGL textures to
-// render into, on an OpenGL device that WrapOpenGLGPUDevice() made from your
-// context.
+// render into, on an OpenGL device that WrapGPUDevice() made from your context.
 //
 // physical_width and physical_height give the textures' size in pixels, which
 // is usually logical_size times the map's scale factor. Each texture must be in
@@ -6040,27 +6131,8 @@ func nativeOpenGLBorrowedTexturesTarget(input OpenGLBorrowedTexturesTarget, aren
 	return raw
 }
 
-func nativeOpenGLContextDescriptor(input OpenGLContextDescriptor, arena *bindingArena) C.mln_open_gl_context_descriptor {
-	raw := C.mln_open_gl_context_descriptor{}
-	if input == nil {
-		arena.fail("missing union variant")
-	}
-	raw.platform = C.mln_open_gl_context_platform(input.bindingTag())
-	switch variant := input.(type) {
-	case OpenGLContextDescriptorWGLVariant:
-		bindingUnionStore(raw.data[:], nativeWGLContextDescriptor(variant.Value, arena))
-	case OpenGLContextDescriptorEGLVariant:
-		bindingUnionStore(raw.data[:], nativeEGLContextDescriptor(variant.Value, arena))
-	case OpenGLContextDescriptorWebGLVariant:
-		bindingUnionStore(raw.data[:], nativeWebGLContextDescriptor(variant.Value, arena))
-	default:
-		arena.fail("unknown input union variant")
-	}
-	return raw
-}
-
 // OpenGLSurfaceTarget corresponds to mln_open_gl_surface_target. Your OpenGL
-// surface to present to, with the context that WrapOpenGLGPUDevice() wrapped.
+// surface to present to, with the context that WrapGPUDevice() wrapped.
 //
 // The session makes its context current on the surface for each frame, and
 // swaps the surface's buffers to present.
@@ -6090,11 +6162,6 @@ func nativeOpenGLSurfaceTarget(input OpenGLSurfaceTarget, arena *bindingArena) C
 // See mln_open_gl_texture_frame in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 type OpenGLTextureFrame struct {
-	Width       uint32
-	Height      uint32
-	ScaleFactor float64
-	// The texture's index in the descriptor's textures.
-	Slot    uint32
 	Texture uint32
 	Target  uint32
 	// The GL_TEXTURE_2D texture that holds the frame's depth and stencil.
@@ -6106,10 +6173,6 @@ type OpenGLTextureFrame struct {
 
 func copyOpenGLTextureFrame(raw C.mln_open_gl_texture_frame) OpenGLTextureFrame {
 	var result OpenGLTextureFrame
-	result.Width = uint32(raw.width)
-	result.Height = uint32(raw.height)
-	result.ScaleFactor = float64(raw.scale_factor)
-	result.Slot = uint32(raw.slot)
 	result.Texture = uint32(raw.texture)
 	result.Target = uint32(raw.target)
 	result.DepthTexture = uint32(raw.depth_texture)
@@ -6144,6 +6207,46 @@ func nativePluginGeometrySourceOptions(input PluginGeometrySourceOptions, arena 
 	bindingMasked(&raw.fields, C.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_TOLERANCE, &raw.tolerance, input.Tolerance, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_CLIP, &raw.clip, input.Clip, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP, &raw.wrap, input.Wrap, arena, bindingBool[bool, C.bool])
+	return raw
+}
+
+// PluginLibraryPathModule corresponds to mln_plugin_library_path_module. A
+// plugin loaded from a shared library file on disk.
+//
+// See mln_plugin_library_path_module in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html
+type PluginLibraryPathModule struct {
+	// Filesystem path to the shared library (.so, .dylib, .dll).
+	Path string
+	// Exported entry symbol name. Empty defaults to "mln_plugin_entry".
+	Symbol string
+	// Optional opaque configuration bytes forwarded to the plugin entry point.
+	Config []byte
+}
+
+func nativePluginLibraryPathModule(input PluginLibraryPathModule, arena *bindingArena) C.mln_plugin_library_path_module {
+	raw := C.mln_plugin_library_path_module{}
+	raw.path = C.mln_buffer_view{data: arena.bytes([]byte(input.Path)), size: C.size_t(len(input.Path))}
+	raw.symbol = C.mln_buffer_view{data: arena.bytes([]byte(input.Symbol)), size: C.size_t(len(input.Symbol))}
+	raw.config = C.mln_buffer_view{data: arena.bytes(input.Config), size: C.size_t(len(input.Config))}
+	return raw
+}
+
+func nativePluginModule(input PluginModule, arena *bindingArena) C.mln_plugin_module {
+	raw := C.mln_plugin_module{}
+	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
+	if input == nil {
+		arena.fail("missing union variant")
+	}
+	raw.kind = C.mln_plugin_module_kind(input.bindingTag())
+	switch variant := input.(type) {
+	case PluginModuleLibraryPathVariant:
+		bindingUnionStore(raw.data[:], nativePluginLibraryPathModule(variant.Value, arena))
+	case PluginModuleWebModuleVariant:
+		bindingUnionStore(raw.data[:], nativePluginWebModule(variant.Value, arena))
+	default:
+		arena.fail("unknown input union variant")
+	}
 	return raw
 }
 
@@ -6403,6 +6506,29 @@ func nativePluginTileTimes(input PluginTileTimes, arena *bindingArena) C.mln_plu
 	raw.fields = 0
 	bindingMasked(&raw.fields, C.MLN_PLUGIN_TILE_TIMES_MODIFIED, &raw.modified_unix_ms, input.ModifiedUnixMs, arena, bindingNumber[int64, C.int64_t])
 	bindingMasked(&raw.fields, C.MLN_PLUGIN_TILE_TIMES_EXPIRES, &raw.expires_unix_ms, input.ExpiresUnixMs, arena, bindingNumber[int64, C.int64_t])
+	return raw
+}
+
+// PluginWebModule corresponds to mln_plugin_web_module. A separately compiled
+// WebAssembly plugin module for the browser.
+//
+// See mln_plugin_web_module in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html
+type PluginWebModule struct {
+	// A compiled WebAssembly.Module inserted via mlnWebObjectInsert().
+	//
+	// The library retains its own reference to the module before
+	// RegistryBuilderHandle.LoadPlugin() returns, so you may release the handle
+	// right after the call.
+	Module uint32
+	// Optional opaque configuration bytes forwarded to the plugin entry point.
+	Config []byte
+}
+
+func nativePluginWebModule(input PluginWebModule, arena *bindingArena) C.mln_plugin_web_module {
+	raw := C.mln_plugin_web_module{}
+	raw.module = C.mln_web_object(input.Module)
+	raw.config = C.mln_buffer_view{data: arena.bytes(input.Config), size: C.size_t(len(input.Config))}
 	return raw
 }
 
@@ -6707,17 +6833,20 @@ type RenderSessionAttachOptions struct {
 	ProducerSyncKinds GPUSyncKindFlag
 	// Called when frame results are waiting for
 	// RenderSessionHandle.DrainFrameResults(). It isn't called again until a drain
-	// takes them.
+	// takes them. A call that the wake's queue holds is skipped when a drain takes
+	// the results before the queue runs it.
 	FrameWake Wake
 	// Called when the session has something new to draw. Demand a frame at your
 	// next display refresh. It isn't called again until you demand a frame, or
-	// while the session has no target.
+	// while the session has no target. A call that the wake's queue holds is
+	// skipped when you demand a frame before the queue runs it.
 	RedrawWake Wake
 	// Called when a session driven by RenderDriverKindCallerGraphicsThread has work
 	// for RenderSessionHandle.ServiceDriverWork(). It isn't called again until a
 	// service runs. It's never called on your graphics thread during a service: the
 	// service runs the work that comes while it runs, so you can call
-	// RenderSessionHandle.ServiceDriverWork() from the wake.
+	// RenderSessionHandle.ServiceDriverWork() from the wake. A call that the wake's
+	// queue holds is skipped when a service runs before the queue runs it.
 	DriverWorkWake Wake
 	// Whether an exported ring keeps the depth and stencil of each frame for you,
 	// so that you can draw into the frame depth-tested against the map, as
@@ -6726,8 +6855,9 @@ type RenderSessionAttachOptions struct {
 	// device, and AcquiredFrameHandle.WithOpaqueFd() shares it across APIs when
 	// GPUDeviceCapabilities.DepthExportKinds has the ring's kind. Keeping depth
 	// costs memory bandwidth, most on tile-based GPUs. A borrowed ring keeps depth
-	// in the textures that you give it instead, and the other targets keep none, so
-	// an attach to them with keep_depth fails with StatusUnsupported.
+	// in the textures that you give it instead, a DXGI exported ring on OpenGL
+	// keeps none, and the other targets keep none, so an attach to them with
+	// keep_depth fails with StatusUnsupported.
 	KeepDepth bool
 }
 
@@ -7516,9 +7646,9 @@ type RuntimeOptions struct {
 	// offline regions. Its directory must be writable. Empty keeps the cache in
 	// memory.
 	CachePath string
-	// An optional registry of layer types, source types, and expression functions.
-	// Pass nil to use the library's default registry (the MapLibre Style Spec
-	// built-ins plus bundled layer plugins such as org.maplibre.location-puck).
+	// An optional registry of layer types, source types, expression functions, and
+	// projections. Pass nil to use the library's default registry (the MapLibre
+	// Style Spec built-ins).
 	Registry *RegistryHandle
 	// The User-Agent header of the runtime's HTTP requests outside the browser,
 	// when a header transform doesn't set its own. Empty uses the library's
@@ -8313,11 +8443,11 @@ func nativeVulkanBorrowedTexturesTarget(input VulkanBorrowedTexturesTarget, aren
 // VulkanContextDescriptor corresponds to mln_vulkan_context_descriptor. The
 // Vulkan device and queue that a render session uses.
 //
-// Keep these objects alive until a detach or release of the session completes,
-// or an abandon of it returns.
+// Keep these objects alive until every session on the device detaches or is
+// released, or is abandoned, and you release the device.
 //
 // See mln_vulkan_context_descriptor in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
 type VulkanContextDescriptor struct {
 	// A VkInstance.
 	Instance uintptr
@@ -8360,7 +8490,7 @@ func nativeVulkanContextDescriptor(input VulkanContextDescriptor, arena *binding
 }
 
 // VulkanDeviceDescriptor corresponds to mln_vulkan_device_descriptor. Your
-// Vulkan device and queue, for WrapVulkanGPUDevice().
+// Vulkan device and queue, for WrapGPUDevice().
 //
 // See mln_vulkan_device_descriptor in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
@@ -8379,7 +8509,6 @@ type VulkanDeviceDescriptor struct {
 
 func nativeVulkanDeviceDescriptor(input VulkanDeviceDescriptor, arena *bindingArena) C.mln_vulkan_device_descriptor {
 	raw := C.mln_vulkan_device_descriptor{}
-	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
 	raw.context = nativeVulkanContextDescriptor(input.Context, arena)
 	raw.queue_lock = nativeQueueLock(input.QueueLock, arena)
 	{
@@ -8424,11 +8553,6 @@ func nativeVulkanSurfaceTarget(input VulkanSurfaceTarget, arena *bindingArena) C
 // See mln_vulkan_texture_frame in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 type VulkanTextureFrame struct {
-	Width       uint32
-	Height      uint32
-	ScaleFactor float64
-	// The image's index in the descriptor's textures.
-	Slot uint32
 	// The VkImage.
 	Image uint64
 	// The VkImageView.
@@ -8451,10 +8575,6 @@ type VulkanTextureFrame struct {
 
 func copyVulkanTextureFrame(raw C.mln_vulkan_texture_frame) VulkanTextureFrame {
 	var result VulkanTextureFrame
-	result.Width = uint32(raw.width)
-	result.Height = uint32(raw.height)
-	result.ScaleFactor = float64(raw.scale_factor)
-	result.Slot = uint32(raw.slot)
 	result.Image = uint64(raw.image)
 	result.ImageView = uint64(raw.image_view)
 	result.Device = uintptr(unsafe.Pointer(raw.device))
@@ -8590,7 +8710,7 @@ func nativeWebGLBorrowedTexture(input WebGLBorrowedTexture, arena *bindingArena)
 
 // WebGLBorrowedTexturesTarget corresponds to
 // mln_web_gl_borrowed_textures_target. A ring of your WebGL2 textures to render
-// into, on an OpenGL device that WrapOpenGLGPUDevice() made from your
+// into, on an OpenGL device that WrapGPUDevice() made from your
 // WebGL2RenderingContext.
 //
 // physical_width and physical_height give the textures' size in pixels, which
@@ -8643,7 +8763,7 @@ func nativeWebGLBorrowedTexturesTarget(input WebGLBorrowedTexturesTarget, arena 
 // WebGL2 context that an OpenGL device wraps.
 //
 // See mln_web_gl_context_descriptor in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
 type WebGLContextDescriptor struct {
 	// Your WebGL2RenderingContext.
 	Context uint32
@@ -8688,6 +8808,10 @@ func nativeWebGPUBorrowedTexture(input WebGPUBorrowedTexture, arena *bindingAren
 // depth_format, one layer, one mip level, one sample, and
 // GPUTextureUsage.RENDER_ATTACHMENT.
 //
+// The ring renders on a device from WrapGPUDevice() with
+// GPUDeviceDescriptorWebGPUVariant, which no build has yet: an attach with it
+// fails with StatusUnsupported.
+//
 // See mln_web_gpu_borrowed_textures_target in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
 type WebGPUBorrowedTexturesTarget struct {
@@ -8729,11 +8853,27 @@ func nativeWebGPUBorrowedTexturesTarget(input WebGPUBorrowedTexturesTarget, aren
 	return raw
 }
 
+// WebGPUContextDescriptor corresponds to mln_web_gpu_context_descriptor. The
+// WebGPU device that a render session uses.
+//
+// See mln_web_gpu_context_descriptor in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
+type WebGPUContextDescriptor struct {
+	// Your GPUDevice. Sessions submit to its queue.
+	Device uint32
+}
+
+func nativeWebGPUContextDescriptor(input WebGPUContextDescriptor, arena *bindingArena) C.mln_web_gpu_context_descriptor {
+	raw := C.mln_web_gpu_context_descriptor{}
+	raw.device = C.mln_web_object(input.Device)
+	return raw
+}
+
 // WGLContextDescriptor corresponds to mln_wgl_context_descriptor. Your WGL
 // context, which each session's context shares objects with.
 //
 // See mln_wgl_context_descriptor in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
 type WGLContextDescriptor struct {
 	// An HDC with the pixel format of share_context.
 	DeviceContext uintptr
@@ -8801,14 +8941,6 @@ type AndroidHardwareBufferFrameView struct {
 	scope *bindingScope
 }
 
-func (view AndroidHardwareBufferFrameView) Width() uint32 { return view.value.Width }
-
-func (view AndroidHardwareBufferFrameView) Height() uint32 { return view.value.Height }
-
-func (view AndroidHardwareBufferFrameView) ScaleFactor() float64 { return view.value.ScaleFactor }
-
-func (view AndroidHardwareBufferFrameView) Slot() uint32 { return view.value.Slot }
-
 func (view AndroidHardwareBufferFrameView) UnsafeBuffer() (uintptr, error) {
 	return bindingCall(func() uintptr {
 		runtime.LockOSThread()
@@ -8822,14 +8954,6 @@ type D3d12TextureFrameView struct {
 	value D3d12TextureFrame
 	scope *bindingScope
 }
-
-func (view D3d12TextureFrameView) Width() uint32 { return view.value.Width }
-
-func (view D3d12TextureFrameView) Height() uint32 { return view.value.Height }
-
-func (view D3d12TextureFrameView) ScaleFactor() float64 { return view.value.ScaleFactor }
-
-func (view D3d12TextureFrameView) Slot() uint32 { return view.value.Slot }
 
 func (view D3d12TextureFrameView) UnsafeResource() (uintptr, error) {
 	return bindingCall(func() uintptr {
@@ -8871,14 +8995,6 @@ type DmaBufFrameView struct {
 	scope *bindingScope
 }
 
-func (view DmaBufFrameView) Width() uint32 { return view.value.Width }
-
-func (view DmaBufFrameView) Height() uint32 { return view.value.Height }
-
-func (view DmaBufFrameView) ScaleFactor() float64 { return view.value.ScaleFactor }
-
-func (view DmaBufFrameView) Slot() uint32 { return view.value.Slot }
-
 func (view DmaBufFrameView) Fourcc() uint32 { return view.value.Fourcc }
 
 func (view DmaBufFrameView) Modifier() uint64 { return view.value.Modifier }
@@ -8897,14 +9013,6 @@ type DxgiSharedTextureFrameView struct {
 	scope *bindingScope
 }
 
-func (view DxgiSharedTextureFrameView) Width() uint32 { return view.value.Width }
-
-func (view DxgiSharedTextureFrameView) Height() uint32 { return view.value.Height }
-
-func (view DxgiSharedTextureFrameView) ScaleFactor() float64 { return view.value.ScaleFactor }
-
-func (view DxgiSharedTextureFrameView) Slot() uint32 { return view.value.Slot }
-
 func (view DxgiSharedTextureFrameView) Format() uint32 { return view.value.Format }
 
 func (view DxgiSharedTextureFrameView) UnsafeHandle() (uintptr, error) {
@@ -8921,14 +9029,6 @@ type IoSurfaceFrameView struct {
 	scope *bindingScope
 }
 
-func (view IoSurfaceFrameView) Width() uint32 { return view.value.Width }
-
-func (view IoSurfaceFrameView) Height() uint32 { return view.value.Height }
-
-func (view IoSurfaceFrameView) ScaleFactor() float64 { return view.value.ScaleFactor }
-
-func (view IoSurfaceFrameView) Slot() uint32 { return view.value.Slot }
-
 func (view IoSurfaceFrameView) UnsafeSurface() (uintptr, error) {
 	return bindingCall(func() uintptr {
 		runtime.LockOSThread()
@@ -8942,14 +9042,6 @@ type MetalTextureFrameView struct {
 	value MetalTextureFrame
 	scope *bindingScope
 }
-
-func (view MetalTextureFrameView) Width() uint32 { return view.value.Width }
-
-func (view MetalTextureFrameView) Height() uint32 { return view.value.Height }
-
-func (view MetalTextureFrameView) ScaleFactor() float64 { return view.value.ScaleFactor }
-
-func (view MetalTextureFrameView) Slot() uint32 { return view.value.Slot }
 
 func (view MetalTextureFrameView) UnsafeTexture() (uintptr, error) {
 	return bindingCall(func() uintptr {
@@ -8987,14 +9079,6 @@ type OpaqueFdFrameView struct {
 	scope *bindingScope
 }
 
-func (view OpaqueFdFrameView) Width() uint32 { return view.value.Width }
-
-func (view OpaqueFdFrameView) Height() uint32 { return view.value.Height }
-
-func (view OpaqueFdFrameView) ScaleFactor() float64 { return view.value.ScaleFactor }
-
-func (view OpaqueFdFrameView) Slot() uint32 { return view.value.Slot }
-
 func (view OpaqueFdFrameView) Fd() (int32, error) {
 	return bindingCall(func() int32 {
 		runtime.LockOSThread()
@@ -9029,14 +9113,6 @@ type OpenGLTextureFrameView struct {
 	value OpenGLTextureFrame
 	scope *bindingScope
 }
-
-func (view OpenGLTextureFrameView) Width() uint32 { return view.value.Width }
-
-func (view OpenGLTextureFrameView) Height() uint32 { return view.value.Height }
-
-func (view OpenGLTextureFrameView) ScaleFactor() float64 { return view.value.ScaleFactor }
-
-func (view OpenGLTextureFrameView) Slot() uint32 { return view.value.Slot }
 
 func (view OpenGLTextureFrameView) Texture() (uint32, error) {
 	return bindingCall(func() uint32 {
@@ -9084,14 +9160,6 @@ type VulkanTextureFrameView struct {
 	value VulkanTextureFrame
 	scope *bindingScope
 }
-
-func (view VulkanTextureFrameView) Width() uint32 { return view.value.Width }
-
-func (view VulkanTextureFrameView) Height() uint32 { return view.value.Height }
-
-func (view VulkanTextureFrameView) ScaleFactor() float64 { return view.value.ScaleFactor }
-
-func (view VulkanTextureFrameView) Slot() uint32 { return view.value.Slot }
 
 func (view VulkanTextureFrameView) Image() (uint64, error) {
 	return bindingCall(func() uint64 {
@@ -9167,12 +9235,6 @@ const (
 	// See MLN_GESTURE_RESULT_EVENT_CAPACITY in the C API reference:
 	// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 	GestureResultEventCapacity int32 = 4
-	// PluginTileExtent corresponds to MLN_PLUGIN_TILE_EXTENT. Coordinate extent of
-	// one tile along each axis ([0, MLN_PLUGIN_TILE_EXTENT]).
-	//
-	// See MLN_PLUGIN_TILE_EXTENT in the C API reference:
-	// https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html
-	PluginTileExtent int32 = 8192
 	// TextureRingMaxDepth corresponds to MLN_TEXTURE_RING_MAX_DEPTH. The most
 	// textures that a render session's texture ring can have.
 	//
@@ -9634,20 +9696,42 @@ func (receiver *AcquiredFrameHandle) Discard() error {
 	})
 }
 
+// Info reads the size, scale factor, and ring slot of an acquired frame's
+// texture.
+//
+// It succeeds until you release or discard the frame, whatever the session's
+// state.
+//
+// See mln_acquired_frame_get_info in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+func (receiver *AcquiredFrameHandle) Info() (AcquiredFrameInfo, error) {
+	var outInfo C.mln_acquired_frame_info
+	outInfo.size = C.uint32_t(unsafe.Sizeof(outInfo))
+	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_acquired_frame_get_info(C.mln_acquired_frame(raw), &outInfo, diagnostic))
+	}, func(arena *bindingArena) AcquiredFrameInfo {
+		return copyAcquiredFrameInfo(outInfo)
+	})
+}
+
 // WithOpenGLTexture gets the OpenGL texture of an acquired frame.
 //
-// It gets a borrowed ring's texture, or an exported ring's on an OpenGL device:
-// the texture of the dmabuf that AcquiredFrameHandle.WithDmaBuf() gets, and the
-// frame's depth texture with RenderSessionAttachOptions.KeepDepth, in the
-// device's share group. An exported ring's textures hold the frame upside down
-// from OpenGL's rows, top row first, as a dmabuf's readers take it, so negate
-// clip y to draw into them. Wait for AcquiredFrameHandle.WithProducerSync()
-// before you use them.
+// It gets a borrowed ring's texture, or an exported ring's on an OpenGL device
+// whose shared memory stays bound as an OpenGL texture while acquired (a dmabuf
+// or Android hardware buffer), and the frame's depth texture with
+// RenderSessionAttachOptions.KeepDepth, in the device's share group. An
+// exported ring's textures hold the frame upside down from OpenGL's rows, top
+// row first, as the exported buffer's readers take it, so negate clip y to draw
+// into them. Wait for AcquiredFrameHandle.WithProducerSync() before you use
+// them.
 //
 // See mln_acquired_frame_get_open_gl_texture in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 //
 // Errors:
+//   - StatusUnsupported when the frame isn't of an OpenGL device, or for a DXGI
+//     exported ring on Windows (read it with
+//     AcquiredFrameHandle.WithDxgiSharedTexture() instead).
 //   - StatusTargetLost when the session failed, or you detached, abandoned, or
 //     disposed it.
 func (receiver *AcquiredFrameHandle) WithOpenGLTexture(callback func(OpenGLTextureFrameView) error) error {
@@ -9702,9 +9786,12 @@ func (receiver *AcquiredFrameHandle) Result() (RenderFrameResult, error) {
 //
 // It gets a borrowed ring's image, or an exported ring's on a Vulkan device:
 // the image whose memory the ring shares, and the frame's depth image with
-// RenderSessionAttachOptions.KeepDepth. An exported ring's frame releases them
-// to VK_QUEUE_FAMILY_EXTERNAL, so acquire them from there. Wait for
-// AcquiredFrameHandle.WithProducerSync() before you use them.
+// RenderSessionAttachOptions.KeepDepth. A borrowed ring's frame leaves them
+// with the queue family that its VulkanImageOwner names. An exported ring's
+// frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware
+// buffers, and for dmabufs on a device with VK_EXT_queue_family_foreign, and to
+// VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue family. Wait
+// for AcquiredFrameHandle.WithProducerSync() before you use them.
 //
 // See mln_acquired_frame_get_vulkan_texture in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
@@ -9848,11 +9935,11 @@ func (receiver *GestureRecognizerHandle) SetOptions(options GestureOptions) erro
 	})
 }
 
-// Tick times long presses, steps the eases of discrete deltas, ends deltas once
-// they idle, and samples the camera for notches, at timeMs on the inputs'
-// clock. Call it when the last result's next_tick says: on the next display
-// frame, or at its time with a frame or a timer. A tick at any other time does
-// no harm.
+// Tick times long presses and single-tap confirmations, steps the eases of
+// discrete deltas, ends deltas once they idle, and samples the camera for
+// notches, at timeMs on the inputs' clock. Call it when the last result's
+// next_tick says: on the next display frame, or at its time with a frame or a
+// timer. A tick at any other time does no harm.
 //
 // See mln_gesture_recognizer_tick in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
@@ -9958,54 +10045,40 @@ func (receiver *GPUDeviceHandle) Release() error {
 	return err
 }
 
-// WrapOpenGLGPUDevice makes an OpenGL device whose share group is your
-// context's.
+// WrapGPUDevice wraps your GPU device or graphics context, so that sessions
+// render on it.
 //
-// Each session on the device makes a context of its own that shares objects
-// with yours, so that it can render into your textures and present to your
-// surfaces. A device that the library creates is a share group of its own.
+// For Vulkan, sessions render into your images, present to your surfaces, and
+// submit to your queue, under your queue lock when you give one; sessions of
+// several devices that wrap one queue never submit to it at once. For Metal and
+// D3D12, sessions render into your textures and submit to your queue. For WGL
+// and EGL, each session makes a context of its own that shares objects with
+// yours, so that it can render into your textures and present to your surfaces.
+// WebGL has no share groups: its sessions render in your context into a
+// borrowed ring of your WebGLTextures, or present to a web canvas target whose
+// canvas is the context's own, and take turns in the context; the library
+// resets the context's state that it tracks at the start of each frame, and
+// leaves it undefined after.
 //
-// WebGL has no share groups: a WebGL device is your context. Its sessions
-// render into a borrowed ring of your WebGLTextures in that context, or present
-// to a web canvas target whose canvas is the context's own, and take turns in
-// the context. The library resets the context's state that it tracks at the
-// start of each frame, and leaves it undefined after.
-//
-// See mln_gpu_device_wrap_open_gl in the C API reference:
+// See mln_gpu_device_wrap in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
 //
 // Errors:
-//   - StatusUnsupported when OpenGLSupportedContextProviderMask() lacks the
-//     context's platform.
-//   - StatusNativeError when the platform rejects the context.
-func WrapOpenGLGPUDevice(context OpenGLContextDescriptor) (*GPUDeviceHandle, error) {
+//   - StatusUnsupported when this build or platform lacks the descriptor's
+//     backend or OpenGL context provider, when a D3D12 device runs no shader
+//     model 6.0, when its command_queue isn't a direct queue of device, when
+//     the library can't load DXC (dxcompiler.dll) to compile D3D12 shaders, or
+//     for GPUDeviceDescriptorWebGPUVariant in every build (the library's WebGPU
+//     can't wrap a GPUDevice yet:
+//     https://github.com/maplibre/mln-rs/issues/263).
+//   - StatusInvalidArgument when a D3D12 device or command_queue isn't of its
+//     interface.
+//   - StatusNativeError when the library can't load a Vulkan device's functions
+//     or when the platform rejects an OpenGL context.
+func WrapGPUDevice(descriptor GPUDeviceDescriptor) (*GPUDeviceHandle, error) {
 	var outDevice C.mln_gpu_device
 	return bindingGet(bindingGlobal(), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_gpu_device_wrap_open_gl(bindingStore(nativeOpenGLContextDescriptor(context, arena), arena), &outDevice, diagnostic))
-	}, func(arena *bindingArena) *GPUDeviceHandle {
-		adopted := adoptGPUDeviceHandle(uint64(outDevice), nil)
-		return adopted
-	})
-}
-
-// WrapVulkanGPUDevice wraps your Vulkan device and queue, so that sessions
-// render on them.
-//
-// Sessions on the device render into your images, present to your surfaces, and
-// submit to your queue, under your queue lock when you give one. Sessions of
-// several devices that wrap one queue never submit to it at once.
-//
-// See mln_gpu_device_wrap_vulkan in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
-//
-// Errors:
-//   - StatusUnsupported when SupportedRenderBackendMask() lacks
-//     RenderBackendFlagVulkan.
-//   - StatusNativeError when the library can't load the device's functions.
-func WrapVulkanGPUDevice(descriptor VulkanDeviceDescriptor) (*GPUDeviceHandle, error) {
-	var outDevice C.mln_gpu_device
-	return bindingGet(bindingGlobal(), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_gpu_device_wrap_vulkan(bindingStore(nativeVulkanDeviceDescriptor(descriptor, arena), arena), &outDevice, diagnostic))
+		return int32(C.mln_gpu_device_wrap(bindingStore(nativeGPUDeviceDescriptor(descriptor, arena), arena), &outDevice, diagnostic))
 	}, func(arena *bindingArena) *GPUDeviceHandle {
 		adopted := adoptGPUDeviceHandle(uint64(outDevice), nil)
 		arena.accept(adopted.bindingOwner)
@@ -10646,18 +10719,17 @@ func (receiver *MapHandle) GetStyleURL() (*Future[string], error) {
 	}, completionOf(copyViewText))
 }
 
-// InvalidateExpressionFunctions invalidates host-dependent
-// (MLN_PLUGIN_EXPR_CAPABILITY_HOST) expression functions on map_ so affected
-// style properties, color ramps, and tiled layouts re-evaluate on the next
-// frame.
+// InvalidateExpressionFunctions invalidates host-dependent expression functions
+// on map_ so affected style properties, color ramps, and tiled layouts
+// re-evaluate on the next frame.
 //
-// Pass function_count == 0 (functionNames may be NULL) to invalidate all
+// Pass function_count == 0 (functionNames may be null) to invalidate all
 // host-dependent expression functions on map_. Otherwise, only properties,
 // color ramps, and tiled sources referencing at least one named function are
 // invalidated.
 //
 // See mln_map_invalidate_expression_functions in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 func (receiver *MapHandle) InvalidateExpressionFunctions(functionNames []string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_invalidate_expression_functions(C.mln_map(raw), bindingArray(functionNames, arena, bindingView[string]), bindingCount[C.size_t](len(functionNames)), completion, diagnostic))
@@ -11496,7 +11568,24 @@ func (receiver *MapHandle) UpdateCamera(update CameraUpdate) (*Future[CommandCom
 	}, completionCommand)
 }
 
-// GetNetworkStatus reads whether the library may use the network.
+// GetNetworkMode reads how the library decides whether it may use the network.
+//
+// See mln_network_get_mode in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
+func GetNetworkMode() (NetworkMode, error) {
+	var outMode C.mln_network_mode
+	return bindingGet(bindingGlobal(), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_network_get_mode(&outMode, diagnostic))
+	}, func(arena *bindingArena) NetworkMode {
+		return NetworkMode(outMode)
+	})
+}
+
+// GetNetworkStatus reads whether the library may currently use the network.
+//
+// In NetworkModeAutomatic this reflects the latest operating-system
+// reachability observation while a runtime is alive, or NetworkStatusOnline
+// otherwise.
 //
 // See mln_network_get_status in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
@@ -11509,18 +11598,18 @@ func GetNetworkStatus() (NetworkStatus, error) {
 	})
 }
 
-// SetNetworkStatus tells the library whether it may use the network.
+// SetNetworkMode sets how the library decides whether it may use the network.
 //
-// While the status is NetworkStatusOffline, the library starts no network
-// requests. The requests that wait start when the status returns to
-// NetworkStatusOnline. The status starts as online and applies to every runtime
-// in the process.
+// The mode starts as NetworkModeAutomatic and applies to every runtime in the
+// process. While the effective status is NetworkStatusOffline, the library
+// starts no network requests. Waiting requests retry when the status returns to
+// NetworkStatusOnline or the active network path changes.
 //
-// See mln_network_set_status in the C API reference:
+// See mln_network_set_mode in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
-func SetNetworkStatus(status NetworkStatus) error {
+func SetNetworkMode(mode NetworkMode) error {
 	return bindingDo(bindingGlobal(), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_network_set_status(C.mln_network_status(status), diagnostic))
+		return int32(C.mln_network_set_mode(C.mln_network_mode(mode), diagnostic))
 	})
 }
 
@@ -11557,7 +11646,8 @@ func ProjectedMetersForLatLng(coordinate LatLng) (ProjectedMeters, error) {
 // https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html
 //
 // Errors:
-//   - StatusInvalidState if the builder has already been built.
+//   - StatusInvalidState if the builder has already been built, or a plugin's
+//     entry function is still running on it.
 func (receiver *RegistryBuilderHandle) Build() (*RegistryHandle, error) {
 	var outRegistry C.mln_registry
 	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
@@ -11571,7 +11661,7 @@ func (receiver *RegistryBuilderHandle) Build() (*RegistryHandle, error) {
 // NewRegistryBuilder creates an empty registry builder.
 //
 // Call RegistryBuilderHandle.RegisterBuiltins() to add the MapLibre Style Spec
-// built-ins, register any additional layer or source types, and then call
+// built-ins, load any plugins or register custom source types, and then call
 // RegistryBuilderHandle.Build().
 //
 // See mln_registry_builder_create in the C API reference:
@@ -11586,15 +11676,41 @@ func NewRegistryBuilder() (*RegistryBuilderHandle, error) {
 	})
 }
 
+// LoadPlugin loads a compiled plugin module into builder.
+//
+// Locates or instantiates the plugin described by plugin and runs its entry
+// point synchronously so the plugin can register layer types, expression
+// functions, projections, style members, and target routers against builder.
+//
+// See mln_registry_builder_load_plugin in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html
+//
+// Errors:
+//   - StatusInvalidArgument if plugin is null or malformed, or if the plugin's
+//     registration descriptors are invalid.
+//   - StatusInvalidState if builder has already been built, or another plugin's
+//     entry function is still running on it.
+//   - StatusUnsupported if plugin->kind is not supported on this platform.
+//   - StatusNotFound if the shared library or entry symbol cannot be found.
+//   - StatusAlreadyExists if a plugin registration collides with an existing
+//     type in builder.
+//   - StatusNativeError if loading, instantiating, or initializing the plugin
+//     fails.
+func (receiver *RegistryBuilderHandle) LoadPlugin(plugin PluginModule) error {
+	return bindingDo(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_registry_builder_load_plugin(C.mln_registry_builder(raw), bindingStore(nativePluginModule(plugin, arena), arena), diagnostic))
+	})
+}
+
 // RegisterBuiltins registers the MapLibre Style Spec built-in layer types,
-// source types, expression functions, and projections, plus bundled layer
-// plugins (org.maplibre.location-puck).
+// source types, expression functions, and projections.
 //
 // See mln_registry_builder_register_builtins in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html
 //
 // Errors:
-//   - StatusInvalidState if the builder has already been built.
+//   - StatusInvalidState if the builder has already been built, or a plugin's
+//     entry function is still running on it.
 //   - StatusAlreadyExists if built-ins were already registered or collide with
 //     a type already added to the builder.
 func (receiver *RegistryBuilderHandle) RegisterBuiltins() error {
@@ -11613,7 +11729,8 @@ func (receiver *RegistryBuilderHandle) RegisterBuiltins() error {
 //
 // Errors:
 //   - StatusInvalidArgument if options or handler is invalid.
-//   - StatusInvalidState if builder has already been built.
+//   - StatusInvalidState if builder has already been built, or a plugin's entry
+//     function is still running on it.
 //   - StatusAlreadyExists if a source type with the same name is already
 //     registered on builder.
 func (receiver *RegistryBuilderHandle) RegisterSourceType(options PluginSourceTypeOptions, handler PluginSourceHandler) error {
@@ -12066,8 +12183,7 @@ func (receiver *RenderSessionHandle) Release() (*Future[struct{}], error) {
 // https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html
 //
 // Errors:
-//   - StatusUnsupported when the session renders offscreen or into an exported
-//     ring.
+//   - StatusUnsupported when the session renders offscreen.
 //   - StatusTargetLost when the session loses its target before the release
 //     runs.
 //   - StatusNativeError when the session can't submit its work on a borrowed
@@ -12131,7 +12247,8 @@ func (receiver *RenderSessionHandle) ServiceDriverWork() error {
 
 // SetFramePacing paces the session's frames to the display.
 //
-// At the first display refresh after the session has something new to draw, the
+// At the first display refresh after the session has something new to draw (or
+// immediately when an update lands just after an active follow-up refresh), the
 // library demands a frame without flags and with token 0, unless you demanded
 // one first. Each call replaces the session's pacing, and a null options stops
 // it. You can call it once the attach call returns.
@@ -12173,19 +12290,21 @@ func (receiver *RenderSessionHandle) SetFramePacing(options *FramePacingOptions)
 	})
 }
 
-// SetTarget replaces the window, surface, or borrowed ring that the session
-// renders to, and resizes the map to it.
+// SetTarget replaces the window, surface, or ring that the session renders to,
+// and resizes the map to it.
 //
 // Use it to give the session a target again after
 // RenderSessionHandle.ReleaseTarget(), to move it to another window or surface,
-// or to give a borrowed ring new textures, such as of a new size. The session
-// renders to target with the device that it attached with. Once the replacement
-// completes, the session no longer uses the old target. A borrowed ring takes
-// only a ring of the kind it attached with, with as many textures, with depth
-// textures only when it attached with them, and with the same formats, final
-// layouts, and owner. Release every acquired frame of a borrowed ring first.
-// For a borrowed ring, the replacement completes with an GPUSync: wait for it
-// before you reuse or destroy the textures that the new ring doesn't have, as
+// or to give a ring new textures, such as of a new size. The session renders to
+// target with the device that it attached with. Once the replacement completes,
+// the session no longer uses the old target. A borrowed ring takes only a ring
+// of the kind it attached with, with as many textures, with depth textures only
+// when it attached with them, and with the same formats, final layouts, and
+// owner. An exported ring takes only an exported ring of the kind it attached
+// with, with as many textures, and allocates new ones of target's size. Release
+// every acquired frame of a ring first. For a borrowed ring, the replacement
+// completes with an GPUSync: wait for it before you reuse or destroy the
+// textures that the new ring doesn't have, as
 // RenderSessionHandle.ReleaseTarget() says. When it lets go of no textures,
 // such as after a release, the sync is GPUSyncKindCPUComplete. For another
 // target, the completion has no value.
@@ -12194,15 +12313,14 @@ func (receiver *RenderSessionHandle) SetFramePacing(options *FramePacingOptions)
 // https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when a borrowed ring gets more or fewer textures
-//     than it attached with, or depth textures but not one for each texture.
-//   - StatusInvalidState when a window is minimized or has no client area, or
-//     while you hold one of a borrowed ring's acquired frames.
-//   - StatusUnsupported when the session renders offscreen or into an exported
-//     ring, when target is offscreen or an exported ring, when a session that
-//     presents gets a borrowed ring or a borrowed ring gets anything else, or
-//     when no backend of this build renders to the target's kind. An exported
-//     ring takes a new size from RenderSessionHandle.Resize() instead.
+//   - StatusInvalidArgument when a ring gets more or fewer textures than it
+//     attached with, a borrowed ring gets depth textures but not one for each
+//     texture, or an exported ring gets export kinds without its own.
+//   - StatusInvalidState when a window is minimized or has no client area.
+//   - StatusUnsupported when the session renders offscreen, when target is
+//     offscreen, when a session that presents gets a ring, a borrowed ring gets
+//     anything else, or an exported ring gets anything else, or when no backend
+//     of this build renders to the target's kind.
 //   - StatusInvalidState when a window was minimized or had no client area when
 //     the replacement ran.
 //   - StatusUnsupported when the session's device can't render to target, the
@@ -12819,7 +12937,8 @@ func (receiver *TileRequestHandle) Release() error {
 
 // Dispose releases the map in any state, and finishes in the background.
 //
-// Use it from destructors and finalizers. Otherwise, use MapHandle.Release().
+// Use it from destructors and finalizers. Otherwise, use MapHandle.Release(). A
+// map that was released or disposed already is left as it is.
 //
 // See mln_map_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
@@ -12835,7 +12954,8 @@ func (receiver *MapHandle) Dispose() error {
 // elsewhere. It ends the session as a release does, except that it abandons a
 // session whose frames you hold, which ends those frames. Keep servicing a
 // session driven by RenderDriverKindCallerGraphicsThread until
-// RenderSessionHandle.ServiceDriverWork() no longer accepts it.
+// RenderSessionHandle.ServiceDriverWork() no longer accepts it. A session that
+// was released or disposed already is left as it is.
 //
 // See mln_render_session_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html
@@ -12847,7 +12967,8 @@ func (receiver *RenderSessionHandle) Dispose() error {
 
 // Dispose releases a runtime in any state, without waiting.
 //
-// The runtime finishes its teardown after its maps are released.
+// The runtime finishes its teardown after its maps are released. A runtime that
+// was released or disposed already is left as it is.
 //
 // See mln_runtime_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html

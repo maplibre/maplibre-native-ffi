@@ -33,7 +33,7 @@ public fun <T> AcquiredFrameHandle.withAndroidHardwareBuffer(
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(32, 40, 28), w(8, 8, 4))
+      val out = sized(w(8, 16), w(4, 8))
       check(C.mln_acquired_frame_get_android_hardware_buffer(handle, out, diagnostic))
       block(readAndroidHardwareBufferFrame(out, scope))
     }

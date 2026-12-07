@@ -467,7 +467,8 @@ GType maplibre_native_ffi_gesture_mode_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_GESTURE_NEXT_TICK_FRAME: Every display frame, while a
  *   delta eases or a gesture, its glide, or its snap may reach a notch.
  * @MAPLIBRE_NATIVE_FFI_GESTURE_NEXT_TICK_AT: At `next_tick_ms`, on the inputs'
- *   clock: when a press becomes a long press, or idle deltas end.
+ *   clock: when a press becomes a long press, a pending tap confirms as a
+ *   single tap, or idle deltas end.
  *
  * When a gesture recognizer next needs
  * `maplibre_native_ffi_gesture_recognizer_tick()`.
@@ -809,6 +810,31 @@ typedef enum {
 GType maplibre_native_ffi_momentum_decay_model_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_DECAY_MODEL \
   (maplibre_native_ffi_momentum_decay_model_get_type())
+
+/**
+ * MaplibreNativeFfiNetworkMode:
+ * @MAPLIBRE_NATIVE_FFI_NETWORK_MODE_AUTOMATIC: Follows operating-system network
+ *   reachability while a runtime is alive, assuming online when the platform
+ *   cannot report it.
+ * @MAPLIBRE_NATIVE_FFI_NETWORK_MODE_ONLINE: Permits network requests regardless
+ *   of operating-system reachability.
+ * @MAPLIBRE_NATIVE_FFI_NETWORK_MODE_OFFLINE: Disables network requests
+ *   regardless of operating-system reachability.
+ *
+ * How the library decides whether it may use the network.
+ *
+ * See `mln_network_mode` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_NETWORK_MODE_AUTOMATIC = 1,
+  MAPLIBRE_NATIVE_FFI_NETWORK_MODE_ONLINE = 2,
+  MAPLIBRE_NATIVE_FFI_NETWORK_MODE_OFFLINE = 3,
+} MaplibreNativeFfiNetworkMode;
+
+GType maplibre_native_ffi_network_mode_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_NETWORK_MODE \
+  (maplibre_native_ffi_network_mode_get_type())
 
 /**
  * MaplibreNativeFfiNetworkStatus:
