@@ -444,6 +444,51 @@ mln_status mln_use(const bad *value, mln_diagnostic *out_diagnostic);
 """
             )
 
+    def test_native_pointer_field_may_reference_native_only_function_typedef(self):
+        from tools.bindgen.emitters import kotlin, python, swift, zig
+        from tools.bindgen.semantic import bind
+
+        source = """
+typedef struct plugin_host plugin_host BIND("native_only=true");
+BIND("native_only=true;synchronous=true")
+typedef mln_status (*plugin_entry_fn)(
+  const plugin_host *host, void *user_data, mln_diagnostic *out_diagnostic
+);
+typedef struct entry_module {
+  plugin_entry_fn entry BIND("required=true;kind=native_pointer");
+  void *user_data;
+} entry_module;
+mln_status mln_load(const entry_module *module, mln_diagnostic *out_diagnostic);
+"""
+        api = parse(source)
+        validate(api)
+        self.assertIn("entry_module", api.records_by_name)
+        self.assertNotIn("plugin_host", api.typedefs_by_name)
+        self.assertNotIn("plugin_entry_fn", api.typedefs_by_name)
+        self.assertEqual(set(api.native_only), {"plugin_host", "plugin_entry_fn"})
+
+        bound = bind(api)
+        kotlin_out = kotlin.lower(bound)
+        self.assertIn(
+            "public val entry: NativePointer", "\n".join(kotlin_out.files.values())
+        )
+
+        swift_out = swift.lower(bound)
+        self.assertIn(
+            "unsafeBitCast(self.`entry`.addressBitPattern, to: plugin_entry_fn.self)",
+            "\n".join(swift_out.files.values()),
+        )
+
+        zig_out = zig.lower(bound)
+        zig_text = "\n".join(zig_out.files.values())
+        self.assertIn("entry: ?*anyopaque", zig_text)
+        self.assertNotIn("c.plugin_entry_fn", zig_text)
+
+        py_out = python.lower(bound)
+        py_text = "\n".join(py_out.files.values())
+        self.assertIn("pub entry: *mut std::ffi::c_void", py_text)
+        self.assertNotIn("plugin_entry_fn", py_text)
+
 
 if __name__ == "__main__":
     unittest.main()

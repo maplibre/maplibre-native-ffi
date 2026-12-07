@@ -60,7 +60,11 @@ def encode(values, value, source):
             else f"{source}.rawValue"
         )
     if value.kind == "native_pointer":
-        if value.ctype.pointee and value.ctype.pointee.kind == "function":
+        is_function = bool(
+            (value.ctype.pointee and value.ctype.pointee.kind == "function")
+            or "(*)" in value.ctype.canonical
+        )
+        if is_function:
             return f"unsafeBitCast({source}.addressBitPattern, to: {value.native}.self)"
         return f"{source}.{'unsafeRawPointer' if value.ctype.pointee and value.ctype.pointee.const else 'unsafeMutableRawPointer'}"
     if value.kind in {"buffer", "array", "reference"} and value.nullable:

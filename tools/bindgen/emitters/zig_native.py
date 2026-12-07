@@ -150,23 +150,41 @@ class Declarations:
             return f"pub const {name} = opaque {{}};\n"
         if record.kind == "union":
             fields = "".join(
-                f"    {parameter_name(field.name)}: {self.zig_type(field.type, field=True)},\n"
+                f"    {parameter_name(field.name)}: {field_type},\n"
                 for field in record.fields
+                for field_type in (
+                    "?*anyopaque"
+                    if field.metadata.get("kind") == "native_pointer"
+                    and field.type.kind == "typedef"
+                    and field.type.declaration not in self.typedefs
+                    else self.zig_type(field.type, field=True),
+                )
             )
             return f"pub const {name} = extern union {{\n{fields}}};\n"
         fields = "".join(
             f"    {parameter_name(field.name)}: {field_type} = std.mem.zeroes({field_type}),\n"
             for field in record.fields
-            for field_type in (self.zig_type(field.type, field=True),)
+            for field_type in (
+                "?*anyopaque"
+                if field.metadata.get("kind") == "native_pointer"
+                and field.type.kind == "typedef"
+                and field.type.declaration not in self.typedefs
+                else self.zig_type(field.type, field=True),
+            )
         )
         return f"pub const {name} = extern struct {{\n{fields}}};\n"
 
     def function(self, function: Function) -> str:
         params = [
-            f"{parameter_name(param.name)}: {self.zig_type(param.type)}"
-            if param.name
-            else self.zig_type(param.type)
+            f"{parameter_name(param.name)}: {param_type}" if param.name else param_type
             for param in function.parameters
+            for param_type in (
+                "?*anyopaque"
+                if param.metadata.get("kind") == "native_pointer"
+                and param.type.kind == "typedef"
+                and param.type.declaration not in self.typedefs
+                else self.zig_type(param.type),
+            )
         ]
         if function.diagnostic:
             params.append("out_diagnostic: [*c]mln_diagnostic")
