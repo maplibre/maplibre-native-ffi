@@ -201,8 +201,7 @@ public sealed class RenderTests
             var session = fixture.Session;
             fixture.Await(session.Ready, "the session to be ready");
             var rendered = fixture.RenderFrame();
-            var frame =
-                session.AcquireFrame()
+            var frame = session.AcquireFrame()
                 ?? throw new InvalidOperationException("No rendered frame is ready");
             var done = new GpuSync { Kind = GpuSyncKind.CpuComplete };
             Assert.Equal(rendered.FrameGeneration, frame.GetResult().FrameGeneration);
