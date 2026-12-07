@@ -816,6 +816,7 @@ def without_native_only(api: Api) -> Api:
                     field.location,
                 )
                 for field in record.fields
+                if field.metadata.get("kind") != "native_pointer"
             ),
         )
     for typedef in kept.typedefs:
@@ -887,11 +888,16 @@ def reachable_types(api: Api, functions: Iterable[Function]) -> set[str]:
             visit(typedef.type)
         if name in records:
             for field in records[name].fields:
+                if field.metadata.get("kind") == "native_pointer":
+                    continue
                 visit(field.type)
 
     for function in functions:
-        visit(function.return_type)
+        if function.metadata.get("kind") != "native_pointer":
+            visit(function.return_type)
         for parameter in function.parameters:
+            if parameter.metadata.get("kind") == "native_pointer":
+                continue
             visit(parameter.type)
     return seen
 

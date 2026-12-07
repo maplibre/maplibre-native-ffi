@@ -216,6 +216,8 @@ class Declarations:
             for field in record.fields:
                 if not field.name:
                     raise Unsupported(f"{name}: anonymous members need a name")
+                if field.metadata.get("kind") == "native_pointer":
+                    continue
                 self.type(field.type)
         # Any other name is a typedef that another header declares.
 
@@ -297,8 +299,15 @@ class Declarations:
                 )
                 continue
             fields = "\n".join(
-                f"    pub {identifier(field.name)}: {self.type(field.type)},"
+                f"    pub {identifier(field.name)}: {field_type},"
                 for field in record.fields
+                for field_type in (
+                    "*mut std::ffi::c_void"
+                    if field.metadata.get("kind") == "native_pointer"
+                    and field.type.kind == "typedef"
+                    and field.type.declaration not in self.typedefs
+                    else self.type(field.type),
+                )
             )
             derive = "Debug, Clone, Copy" if self.debuggable(record) else "Clone, Copy"
             keyword = "union" if record.kind == "union" else "struct"

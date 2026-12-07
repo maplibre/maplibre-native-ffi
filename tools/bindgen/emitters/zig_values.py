@@ -111,6 +111,7 @@ class Values:
             return (
                 "c." + value.native
                 if value.ctype.kind == "typedef"
+                and value.native in self.bound.source.typedefs_by_name
                 else "?*"
                 + (
                     "const "
