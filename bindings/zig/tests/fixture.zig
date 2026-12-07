@@ -9,7 +9,7 @@ const build_options = @import("build_options");
 const testing = std.testing;
 
 const maplibre = @import("maplibre_native_ffi");
-const test_graphics = @import("mln_test_graphics");
+const test_graphics = @import("test_graphics.zig");
 
 pub const style_json =
     \\{"version":8,"name":"zig-binding-test","sources":{},

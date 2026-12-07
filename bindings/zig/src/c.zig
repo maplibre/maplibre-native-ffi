@@ -1,1 +1,1 @@
-pub const raw = @import("maplibre_native_c");
+pub const raw = @import("generated_c.zig");

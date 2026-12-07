@@ -5,7 +5,6 @@
 // -Dlocal-build.
 
 const std = @import("std");
-const Translator = @import("translate_c").Translator;
 
 /// A render backend that the binding's tests can draw with.
 pub const RenderBackend = enum {
@@ -61,7 +60,6 @@ pub const Native = struct {
 const BuildOptions = struct {
     native: Native,
     optimize: std.builtin.OptimizeMode,
-    include_dirs: []const std.Build.LazyPath,
     system_root: ?std.Build.LazyPath,
     libc_file: ?std.Build.LazyPath,
 };
@@ -205,48 +203,6 @@ fn localBuildOption(b: *std.Build) ?std.Build.LazyPath {
     );
 }
 
-pub const CMacro = struct {
-    name: []const u8,
-    value: ?[]const u8 = null,
-};
-
-pub const TranslateCModuleOptions = struct {
-    root_source_file: std.Build.LazyPath,
-    target: std.Build.ResolvedTarget,
-    optimize: std.builtin.OptimizeMode,
-    include_dirs: []const std.Build.LazyPath,
-    c_macros: []const CMacro = &.{},
-    system_root: ?std.Build.LazyPath = null,
-    libc_file: ?std.Build.LazyPath = null,
-};
-
-pub fn translateCModule(b: *std.Build, options: TranslateCModuleOptions) *std.Build.Module {
-    const translate_c_dep = b.dependency("translate_c", .{});
-    const translator: Translator = .init(translate_c_dep, .{
-        .c_source_file = options.root_source_file,
-        .target = options.target,
-        .optimize = options.optimize,
-        .libc_file = options.libc_file,
-    });
-    for (options.include_dirs) |include_dir| {
-        translator.addIncludePath(include_dir);
-    }
-    addPlatformSystemHeaderPaths(b, &translator, options.target, options.system_root);
-    if (options.target.result.abi.isAndroid()) {
-        // Zig's C translator needs the API level from the resolved Android target.
-        translator.defineCMacro("__ANDROID_MIN_SDK_VERSION__", b.fmt("{d}", .{options.target.result.os.version_range.linux.android}));
-    }
-    if (options.target.result.cpu.arch == .loongarch64) {
-        // Zig's C translator predefines no LoongArch macros, and glibc's headers
-        // reject a LoongArch target without its register width.
-        translator.defineCMacro("__loongarch_grlen", "64");
-    }
-    for (options.c_macros) |c_macro| {
-        translator.defineCMacro(c_macro.name, c_macro.value);
-    }
-    return translator.mod;
-}
-
 fn addPlatformSystemHeaderPaths(b: *std.Build, destination: anytype, target: std.Build.ResolvedTarget, system_root: ?std.Build.LazyPath) void {
     if (!target.result.os.tag.isDarwin() and target.result.os.tag != .linux) return;
     const root = system_root orelse return;
@@ -281,36 +237,13 @@ pub fn addRenderBackendOptions(b: *std.Build, module: *std.Build.Module, backend
     module.addOptions("build_options", build_options);
 }
 
-fn addMaplibreNativeIncludes(
-    b: *std.Build,
-    module: *std.Build.Module,
-    target: std.Build.ResolvedTarget,
-    optimize: std.builtin.OptimizeMode,
-    include_dirs: []const std.Build.LazyPath,
-    system_root: ?std.Build.LazyPath,
-    libc_file: ?std.Build.LazyPath,
-) void {
-    for (include_dirs) |include_dir| {
-        module.addIncludePath(include_dir);
-    }
-    module.link_libc = true;
-    module.addImport("maplibre_native_c", translateCModule(b, .{
-        .root_source_file = b.path("include/maplibre_native_c.h"),
-        .target = target,
-        .optimize = optimize,
-        .include_dirs = include_dirs,
-        .system_root = system_root,
-        .libc_file = libc_file,
-    }));
-}
-
 /// Links a module to maplibre-native-c alone. The library loads its render
 /// backend's graphics libraries at run time, so a module that calls them
 /// itself links them.
 fn linkMaplibreNativeC(b: *std.Build, module: *std.Build.Module, options: BuildOptions) void {
     const target = options.native.target;
     const prefix = options.native.prefix;
-    addMaplibreNativeIncludes(b, module, target, options.optimize, options.include_dirs, options.system_root, options.libc_file);
+    module.link_libc = true;
     if (target.result.os.tag == .windows) {
         module.addObjectFile(prefix.path(b, if (target.result.abi == .gnu)
             "lib/libmaplibre-native-c.dll.a"
@@ -337,15 +270,14 @@ fn addMaplibreNativeDocs(
     b: *std.Build,
     target: std.Build.ResolvedTarget,
     optimize: std.builtin.OptimizeMode,
-    include_dirs: []const std.Build.LazyPath,
     libc_file: ?std.Build.LazyPath,
 ) void {
     const docs_module = b.createModule(.{
         .root_source_file = b.path("bindings/zig/src/maplibre_native_ffi.zig"),
         .target = target,
         .optimize = optimize,
+        .link_libc = true,
     });
-    addMaplibreNativeIncludes(b, docs_module, target, optimize, include_dirs, null, libc_file);
 
     const doc_compile = b.addObject(.{
         .name = "maplibre_native_ffi",
@@ -374,20 +306,10 @@ fn addTestCompile(b: *std.Build, options: BuildOptions, root_source_file: std.Bu
     return tests;
 }
 
-/// Gives a test module the GPU fixtures of tests/graphics as the
-/// `mln_test_graphics` import. Tests load the shared library that
-/// `mise run build` installs beside maplibre-native-c.
+/// Links a test module against the GPU fixtures of tests/graphics
+/// (`mln_test_graphics`), which `mise run build` installs beside
+/// maplibre-native-c.
 fn addTestGraphics(b: *std.Build, module: *std.Build.Module, options: BuildOptions) void {
-    const include_dir = b.path("tests/graphics/include");
-    module.addIncludePath(include_dir);
-    module.addImport("mln_test_graphics", translateCModule(b, .{
-        .root_source_file = b.path("tests/graphics/include/mln_test_graphics.h"),
-        .target = options.native.target,
-        .optimize = options.optimize,
-        .include_dirs = &.{include_dir},
-        .system_root = options.system_root,
-        .libc_file = options.libc_file,
-    }));
     if (options.native.target.result.os.tag == .windows) {
         module.addObjectFile(options.native.prefix.path(b, if (options.native.target.result.abi == .gnu)
             "lib/libmln_test_graphics.dll.a"
@@ -510,28 +432,18 @@ pub fn build(b: *std.Build) void {
     // Target executables use this installation; host tools use the host libc.
     const libc_file = b.option(std.Build.LazyPath, "target-libc", "Target libc installation file");
     const system_root = b.option(std.Build.LazyPath, "system-root", "Target platform SDK or sysroot");
-    const dependency_include_dirs = b.option([]const std.Build.LazyPath, "dependency-include-dir", "Additional local dependency include directory") orelse &.{};
     const local_build = localBuildOption(b);
-    // The documentation reads the checkout's headers, so it needs no native
-    // library.
-    const doc_include_dirs = b.pathList(&.{
-        "include",
-    });
 
     // A checkout without a local build has no native library to link.
     if (local_build == null and b.isRoot()) {
-        addMaplibreNativeDocs(b, b.standardTargetOptions(.{}), optimize, doc_include_dirs, libc_file);
+        addMaplibreNativeDocs(b, b.standardTargetOptions(.{}), optimize, libc_file);
         return;
     }
 
     const native = resolveNative(b, local_build);
-    const include_dirs = b.allocator.alloc(std.Build.LazyPath, dependency_include_dirs.len + 1) catch @panic("OOM");
-    include_dirs[0] = native.prefix.path(b, "include");
-    @memcpy(include_dirs[1..], dependency_include_dirs);
     const options = BuildOptions{
         .native = native,
         .optimize = optimize,
-        .include_dirs = include_dirs,
         .system_root = system_root,
         .libc_file = libc_file,
     };
@@ -546,9 +458,8 @@ pub fn build(b: *std.Build) void {
     // in ../lib elsewhere, so its build installs the library from here.
     b.addNamedLazyPath("prefix", native.prefix);
 
-    // The published package carries neither the tests nor the headers that
-    // the documentation reads.
+    // The published package carries no tests.
     if (!b.isRoot()) return;
-    addMaplibreNativeDocs(b, native.target, optimize, doc_include_dirs, libc_file);
+    addMaplibreNativeDocs(b, native.target, optimize, libc_file);
     addTests(b, options, maplibre_native_ffi);
 }
