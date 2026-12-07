@@ -2907,10 +2907,6 @@ static mln_jni_upcall mln_jni_completionRelease_upcall = {
 static mln_jni_upcall mln_jni_releaseRoot_upcall = {
   "org/maplibre/nativeffi/internal/c/Upcalls", "releaseRoot", "(J)V", NULL
 };
-static mln_jni_upcall mln_jni_httpHeaderTransformCallback_upcall = {
-  "org/maplibre/nativeffi/internal/c/ThreadedUpcalls",
-  "httpHeaderTransformCallback", "(JIJJ)I", NULL
-};
 static mln_jni_upcall mln_jni_logHandlerCallback_upcall = {
   "org/maplibre/nativeffi/internal/c/Upcalls", "logHandlerCallback", "(JIIJJ)V",
   NULL
@@ -2930,6 +2926,10 @@ static mln_jni_upcall mln_jni_resourceRequestCancelHandlerCallback_upcall = {
 static mln_jni_upcall mln_jni_runtimeEventHandlerCallback_upcall = {
   "org/maplibre/nativeffi/internal/c/Upcalls", "runtimeEventHandlerCallback",
   "(JJ)V", NULL
+};
+static mln_jni_upcall mln_jni_httpHeaderTransformCallback_upcall = {
+  "org/maplibre/nativeffi/internal/c/Upcalls", "httpHeaderTransformCallback",
+  "(JIJJ)I", NULL
 };
 static mln_jni_upcall mln_jni_resourceProviderCallback_upcall = {
   "org/maplibre/nativeffi/internal/c/Upcalls", "resourceProviderCallback",
@@ -2970,23 +2970,6 @@ static void mln_jni_completionRelease(void* userData) {
 static void mln_jni_releaseRoot(void* userData) {
   jvalue arguments[] = {{.j = MLN_JNI_ADDRESS(userData)}};
   mln_jni_upcall_void(&mln_jni_releaseRoot_upcall, arguments);
-}
-
-static mln_status mln_jni_httpHeaderTransformCallback(
-  void* userData, mln_resource_kind kind, mln_buffer_view url,
-  mln_http_header_transform_response* outResponse
-) {
-  jvalue arguments[] = {
-    {.j = MLN_JNI_ADDRESS(userData)},
-    {.i = (jint)kind},
-    {.j = MLN_JNI_ADDRESS(&url)},
-    {.j = MLN_JNI_ADDRESS(outResponse)}
-  };
-  jint result = -5;
-  mln_jni_upcall_int(
-    &mln_jni_httpHeaderTransformCallback_upcall, arguments, &result
-  );
-  return (mln_status)result;
 }
 
 static void mln_jni_logHandlerCallback(
@@ -3044,6 +3027,23 @@ static void mln_jni_runtimeEventHandlerCallback(
     {.j = MLN_JNI_ADDRESS(userData)}, {.j = MLN_JNI_ADDRESS(events)}
   };
   mln_jni_upcall_void(&mln_jni_runtimeEventHandlerCallback_upcall, arguments);
+}
+
+static mln_status mln_jni_httpHeaderTransformCallback(
+  void* userData, mln_resource_kind kind, mln_buffer_view url,
+  mln_http_header_transform_response* outResponse
+) {
+  jvalue arguments[] = {
+    {.j = MLN_JNI_ADDRESS(userData)},
+    {.i = (jint)kind},
+    {.j = MLN_JNI_ADDRESS(&url)},
+    {.j = MLN_JNI_ADDRESS(outResponse)}
+  };
+  jint result = -5;
+  mln_jni_upcall_int(
+    &mln_jni_httpHeaderTransformCallback_upcall, arguments, &result
+  );
+  return (mln_status)result;
 }
 
 static void mln_jni_resourceProviderCallback(
@@ -3109,12 +3109,12 @@ mln_jni_upcall* const mln_jni_upcalls[] = {
   &mln_jni_completion_upcall,
   &mln_jni_completionRelease_upcall,
   &mln_jni_releaseRoot_upcall,
-  &mln_jni_httpHeaderTransformCallback_upcall,
   &mln_jni_logHandlerCallback_upcall,
   &mln_jni_pluginSourceHandlerFetchTile_upcall,
   &mln_jni_pluginSourceHandlerCancelTile_upcall,
   &mln_jni_resourceRequestCancelHandlerCallback_upcall,
   &mln_jni_runtimeEventHandlerCallback_upcall,
+  &mln_jni_httpHeaderTransformCallback_upcall,
   &mln_jni_resourceProviderCallback_upcall,
   &mln_jni_resourceTransformCallback_upcall,
   &mln_jni_queueLockLock_upcall,
@@ -3127,12 +3127,12 @@ void* const mln_jni_upcall_stubs[] = {
   (void*)mln_jni_completion,
   (void*)mln_jni_completionRelease,
   (void*)mln_jni_releaseRoot,
-  (void*)mln_jni_httpHeaderTransformCallback,
   (void*)mln_jni_logHandlerCallback,
   (void*)mln_jni_pluginSourceHandlerFetchTile,
   (void*)mln_jni_pluginSourceHandlerCancelTile,
   (void*)mln_jni_resourceRequestCancelHandlerCallback,
   (void*)mln_jni_runtimeEventHandlerCallback,
+  (void*)mln_jni_httpHeaderTransformCallback,
   (void*)mln_jni_resourceProviderCallback,
   (void*)mln_jni_resourceTransformCallback,
   (void*)mln_jni_queueLockLock,

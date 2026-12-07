@@ -20,23 +20,6 @@ internal actual object UpcallStubs {
     Upcalls.releaseRoot(userData.toLong())
   }
     .toLong()
-  actual val httpHeaderTransformCallback: Long =
-    staticCFunction {
-      userData: COpaquePointer?,
-      kind: UInt,
-      url: CValue<mln_buffer_view>,
-      outResponse: CPointer<mln_http_header_transform_response>? ->
-      url.useContents {
-        val urlAddress = ptr.toLong()
-        ThreadedUpcalls.httpHeaderTransformCallback(
-          userData.toLong(),
-          kind.toInt(),
-          urlAddress,
-          outResponse.toLong(),
-        )
-      }
-    }
-    .toLong()
   actual val logHandlerCallback: Long =
     staticCFunction {
       userData: COpaquePointer?,
@@ -77,6 +60,23 @@ internal actual object UpcallStubs {
   actual val runtimeEventHandlerCallback: Long =
     staticCFunction { userData: COpaquePointer?, events: CPointer<mln_event_batch_view>? ->
       Upcalls.runtimeEventHandlerCallback(userData.toLong(), events.toLong())
+    }
+    .toLong()
+  actual val httpHeaderTransformCallback: Long =
+    staticCFunction {
+      userData: COpaquePointer?,
+      kind: UInt,
+      url: CValue<mln_buffer_view>,
+      outResponse: CPointer<mln_http_header_transform_response>? ->
+      url.useContents {
+        val urlAddress = ptr.toLong()
+        Upcalls.httpHeaderTransformCallback(
+          userData.toLong(),
+          kind.toInt(),
+          urlAddress,
+          outResponse.toLong(),
+        )
+      }
     }
     .toLong()
   actual val resourceProviderCallback: Long =

@@ -34,7 +34,6 @@ import org.maplibre.nativeffi.denyingProvider
 import org.maplibre.nativeffi.render.withOffscreenSession
 import org.maplibre.nativeffi.runSuspendTest
 import org.maplibre.nativeffi.runThenRelease
-import org.maplibre.nativeffi.setHttpHeaderTransform
 import org.maplibre.nativeffi.smallMapOptions
 import org.maplibre.nativeffi.withMap
 

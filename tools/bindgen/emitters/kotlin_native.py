@@ -12,11 +12,11 @@ a uniform list of declarations:
 - Wasm: one `js()` extern per C function, which calls the C wrapper that this
   module writes into the browser module, in the pattern of the JNI glue.
 
-`UpcallStubs` holds the C function pointer behind each `Upcalls` method, and on
-a threaded target each `ThreadedUpcalls` method. A native thread cannot call
-Kotlin in the browser, so the browser module serves only the sites that a queue
-carries: a trampoline in C for each, which the page's dispatch of the queue
-calls and which runs its site through `DispatchedUpcalls`.
+`UpcallStubs` holds the C function pointer behind each `Upcalls` method. A
+native thread cannot call Kotlin in the browser, so the browser module serves
+only the sites that a queue carries: a trampoline in C for each, which the
+page's dispatch of the queue calls and which runs its site through
+`DispatchedUpcalls`.
 """
 
 from __future__ import annotations
@@ -259,15 +259,12 @@ class NativeShims:
         self.abi = Abi(bound.source)
         sites = list(sites)
         # The sites that native calls as function pointers on a threaded
-        # target, and those that the page's dispatch calls in the browser. Only
-        # the browser targets take the async forms, and only threaded targets the
-        # threaded ones.
-        self.sites = [site for site in sites if site.split != "async"]
+        # target, and those that the page's dispatch calls in the browser.
+        self.sites = sites
         self.dispatched = [
             site
             for site in sites
-            if site.split != "threaded"
-            and (site.form in {"queue", "wake"} or site.name in DISPATCHED_RUNTIME)
+            if site.form in {"queue", "wake"} or site.name in DISPATCHED_RUNTIME
         ]
         self.signatures = [self.signature(f) for _, f in sorted(functions.items())]
         self.critical = {
@@ -466,7 +463,7 @@ class NativeShims:
                 arguments.append(self.ffm_argument(self.abi.classify(ctype)))
             result = self.classify(site.result)
             stubs.append(
-                f'  actual val {site.name}: Long = Ffm.upcall({site.owner}::class.java, "{site.name}", '
+                f'  actual val {site.name}: Long = Ffm.upcall(Upcalls::class.java, "{site.name}", '
                 + ", ".join(
                     [
                         "null" if result is None else self.ffm_argument(result),
@@ -581,7 +578,7 @@ class NativeShims:
                     arguments.append(f"{local}Address")
                 else:
                     arguments.append(local + FROM_CINTEROP[kind.name])
-            call = f"{site.owner}.{site.name}({', '.join(arguments)})"
+            call = f"Upcalls.{site.name}({', '.join(arguments)})"
             result = self.classify(site.result)
             if result is not None:
                 call += TO_CINTEROP[result.name]
@@ -762,7 +759,7 @@ class NativeShims:
                 + ")"
                 + JNI_LETTER[site.result_carrier]
             )
-            owner = f"{PACKAGE.replace('.', '/')}/{site.owner}"
+            owner = f"{PACKAGE.replace('.', '/')}/Upcalls"
             entries.append(
                 f'static mln_jni_upcall mln_jni_{site.name}_upcall = {{"{owner}", "{site.name}", "{descriptor}", NULL}};'
             )
@@ -848,12 +845,6 @@ class NativeShims:
                     f'"{site.name} needs Kotlin on a native thread, which the browser cannot run")'
                 )
             stubs.append(f"  actual val {site.name}: Long\n    get() = {getter}")
-        for site in self.dispatched:
-            if site.split:
-                stubs.append(
-                    f"  val {site.name}: Long\n"
-                    f'    get() = upcallFunction("{upcall_typedef(site)}")'
-                )
         kotlin = (
             HEADER
             + "@file:OptIn(ExperimentalWasmJsInterop::class)\n\n"
@@ -912,8 +903,7 @@ class NativeShims:
         branches = []
         for name, sites in groups.items():
             calls = [
-                f"{site.owner}.{site.name}({self.upcall_arguments(site)})"
-                for site in sites
+                f"Upcalls.{site.name}({self.upcall_arguments(site)})" for site in sites
             ]
             if len(sites) == 1:
                 body = calls[0]

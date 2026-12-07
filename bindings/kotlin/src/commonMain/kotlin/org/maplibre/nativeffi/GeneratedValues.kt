@@ -12046,6 +12046,65 @@ public fun interface RuntimeEventCallback {
 }
 
 /**
+ * Headers to add to HTTP requests, for `RuntimeHandle.setHttpHeaderTransform()`.
+ *
+ * Set either `callback` or `rules`, not both.
+ *
+ * Runs on a library thread.
+ *
+ * A browser page cannot run Kotlin on a native thread, so Kotlin/JS and Kotlin/Wasm accept only
+ * `rules` and refuse a registration with a callback.
+ *
+ * See `mln_http_header_transform` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public data class HttpHeaderTransform(
+  /** The first rule that matches a request adds its headers, and no other. */
+  public val rules: List<HttpHeaderRule> = emptyList(),
+  public val callback: HttpHeaderTransformCallback? = null,
+) {
+  @PublishedApi
+  internal fun withRules(rules: List<HttpHeaderRule>): HttpHeaderTransform = copy(rules = rules)
+
+  @PublishedApi
+  internal fun withCallback(callback: HttpHeaderTransformCallback): HttpHeaderTransform =
+    copy(callback = callback)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): HttpHeaderTransform = HttpHeaderTransform()
+  }
+}
+
+/**
+ * Sets the headers of an HTTP request before the library sends it.
+ *
+ * `url` is the request's URL after any resource transform. The request waits for the callback, so
+ * return quickly.
+ *
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads and waits
+ * for it to return. A browser page cannot run Kotlin on a native thread, so it refuses a
+ * registration that sets one.
+ *
+ * It returns normally to succeed and throws a `MaplibreException` that carries a failure status to
+ * fail, and native receives that status. If it throws anything else, native receives
+ * `Status.NATIVE_ERROR`, and the binding reports it as a `CallbackException`.
+ *
+ * See `mln_http_header_transform_callback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public fun interface HttpHeaderTransformCallback {
+  public operator fun invoke(
+    kind: ResourceKind,
+    url: String,
+    outResponse: HttpHeaderTransformResponse,
+  )
+}
+
+/**
  * A resource provider, for `RuntimeHandle.setResourceProvider()`.
  *
  * See `mln_resource_provider` in the

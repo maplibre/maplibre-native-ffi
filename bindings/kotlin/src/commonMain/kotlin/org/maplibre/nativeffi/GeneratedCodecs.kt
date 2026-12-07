@@ -1157,6 +1157,24 @@ internal fun NativeCall.writeRuntimeEventHandler(value: RuntimeEventHandler): Lo
   allocate(w(24, 40), w(8, 8, 4)).also { putRuntimeEventHandler(it, value) }
 
 @JvmSynthetic
+internal fun NativeCall.putHttpHeaderTransform(target: Long, value: HttpHeaderTransform) {
+  writeU32(target, w(24, 48).toUInt())
+  writeAddress(
+    target + w(16, 32),
+    array(value.rules, w(28, 48), w(4, 8)) { at, item -> putHttpHeaderRule(at, item) },
+  )
+  writeSize(target + w(20, 40), value.rules.size.toULong())
+  if (value.callback == null) return
+  writeAddress(target + w(8, 16), registrations.register(value))
+  writeAddress(target + w(4, 8), UpcallStubs.httpHeaderTransformCallback)
+  writeAddress(target + w(12, 24), UpcallStubs.releaseRoot)
+}
+
+@JvmSynthetic
+internal fun NativeCall.writeHttpHeaderTransform(value: HttpHeaderTransform): Long =
+  allocate(w(24, 48), w(4, 8)).also { putHttpHeaderTransform(it, value) }
+
+@JvmSynthetic
 internal fun NativeCall.putResourceProvider(target: Long, value: ResourceProvider) {
   writeU32(target, w(32, 56).toUInt())
   writeAddress(
@@ -1266,23 +1284,6 @@ internal fun NativeArena.putPluginTileResponse(target: Long, value: PluginTileRe
 @JvmSynthetic
 internal fun NativeArena.writePluginTileResponse(value: PluginTileResponse): Long =
   allocate(w(40, 48, 36), w(8, 8, 4)).also { putPluginTileResponse(it, value) }
-
-@JvmSynthetic
-internal fun NativeArena.putHttpHeaderRule(target: Long, value: HttpHeaderRule) {
-  writeU32(target, w(28, 48).toUInt())
-  writeU32(target + 4, value.kinds.rawValue)
-  writeU32(target + 8, value.flags.rawValue)
-  putView(target + w(12, 16), value.url)
-  writeAddress(
-    target + w(20, 32),
-    array(value.headers, w(16, 32), w(4, 8)) { at, item -> putHttpHeader(at, item) },
-  )
-  writeSize(target + w(24, 40), value.headers.size.toULong())
-}
-
-@JvmSynthetic
-internal fun NativeArena.writeHttpHeaderRule(value: HttpHeaderRule): Long =
-  allocate(w(28, 48), w(4, 8)).also { putHttpHeaderRule(it, value) }
 
 @JvmSynthetic
 internal fun readAndroidHardwareBufferFrame(
@@ -2591,6 +2592,23 @@ internal fun NativeArena.writeOfflineGeometryRegionDefinition(
 ): Long = allocate(w(40, 56), w(8, 8, 4)).also { putOfflineGeometryRegionDefinition(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putHttpHeaderRule(target: Long, value: HttpHeaderRule) {
+  writeU32(target, w(28, 48).toUInt())
+  writeU32(target + 4, value.kinds.rawValue)
+  writeU32(target + 8, value.flags.rawValue)
+  putView(target + w(12, 16), value.url)
+  writeAddress(
+    target + w(20, 32),
+    array(value.headers, w(16, 32), w(4, 8)) { at, item -> putHttpHeader(at, item) },
+  )
+  writeSize(target + w(24, 40), value.headers.size.toULong())
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeHttpHeaderRule(value: HttpHeaderRule): Long =
+  allocate(w(28, 48), w(4, 8)).also { putHttpHeaderRule(it, value) }
+
+@JvmSynthetic
 internal fun NativeArena.putResourceRoute(target: Long, value: ResourceRoute) {
   writeU32(target, w(20, 32).toUInt())
   writeU32(target + 4, value.kinds.rawValue)
@@ -2685,16 +2703,6 @@ internal fun NativeArena.putPluginTileError(target: Long, value: PluginTileError
 @JvmSynthetic
 internal fun NativeArena.writePluginTileError(value: PluginTileError): Long =
   allocate(w(12, 24), w(4, 8)).also { putPluginTileError(it, value) }
-
-@JvmSynthetic
-internal fun NativeArena.putHttpHeader(target: Long, value: HttpHeader) {
-  putView(target, value.name)
-  putView(target + w(8, 16), value.value)
-}
-
-@JvmSynthetic
-internal fun NativeArena.writeHttpHeader(value: HttpHeader): Long =
-  allocate(w(16, 32), w(4, 8)).also { putHttpHeader(it, value) }
 
 @JvmSynthetic
 internal fun readPluginTileFetchInfo(source: Long): PluginTileFetchInfo =
@@ -3234,6 +3242,16 @@ internal fun NativeArena.putGestureFling(target: Long, value: GestureFling) {
 @JvmSynthetic
 internal fun NativeArena.writeGestureFling(value: GestureFling): Long =
   allocate(w(64, 64, 60), w(8, 8, 4)).also { putGestureFling(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putHttpHeader(target: Long, value: HttpHeader) {
+  putView(target, value.name)
+  putView(target + w(8, 16), value.value)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeHttpHeader(value: HttpHeader): Long =
+  allocate(w(16, 32), w(4, 8)).also { putHttpHeader(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putUrlQueryParameter(target: Long, value: UrlQueryParameter) {

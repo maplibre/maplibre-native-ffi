@@ -11,8 +11,6 @@ import org.maplibre.nativeffi.awaitWithin
 import org.maplibre.nativeffi.denyingProvider
 import org.maplibre.nativeffi.runOnBackgroundThread
 import org.maplibre.nativeffi.runSuspendTest
-import org.maplibre.nativeffi.setHeader
-import org.maplibre.nativeffi.setHttpHeaderTransform
 import org.maplibre.nativeffi.withMap
 
 /**

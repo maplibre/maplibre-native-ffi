@@ -354,6 +354,7 @@
 /kotlin/src/commonMain/kotlin/org/maplibre/nativeffi/GeneratedValues.kt linguist-generated=true
 /kotlin/src/commonMain/kotlin/org/maplibre/nativeffi/GestureRecognizerHandle.kt linguist-generated=true
 /kotlin/src/commonMain/kotlin/org/maplibre/nativeffi/GpuDeviceHandle.kt linguist-generated=true
+/kotlin/src/commonMain/kotlin/org/maplibre/nativeffi/HttpHeaderTransformResponse.kt linguist-generated=true
 /kotlin/src/commonMain/kotlin/org/maplibre/nativeffi/MapHandle.kt linguist-generated=true
 /kotlin/src/commonMain/kotlin/org/maplibre/nativeffi/MapProjectionHandle.kt linguist-generated=true
 /kotlin/src/commonMain/kotlin/org/maplibre/nativeffi/RegistryBuilderHandle.kt linguist-generated=true
@@ -378,9 +379,6 @@
 /kotlin/src/nativeMain/kotlin/org/maplibre/nativeffi/internal/c/C.kt linguist-generated=true
 /kotlin/src/nativeMain/kotlin/org/maplibre/nativeffi/internal/c/UpcallStubs.kt linguist-generated=true
 /kotlin/src/threadedMain/kotlin/org/maplibre/nativeffi/GeneratedNativeRegistrations.kt linguist-generated=true
-/kotlin/src/threadedMain/kotlin/org/maplibre/nativeffi/GeneratedThreadedCallbacks.kt linguist-generated=true
-/kotlin/src/threadedMain/kotlin/org/maplibre/nativeffi/internal/c/ThreadedUpcalls.kt linguist-generated=true
-/kotlin/src/webMain/kotlin/org/maplibre/nativeffi/GeneratedWebCallbacks.kt linguist-generated=true
 /kotlin/src/webMain/kotlin/org/maplibre/nativeffi/GeneratedWebOperations.kt linguist-generated=true
 /kotlin/src/webMain/kotlin/org/maplibre/nativeffi/internal/c/C.kt linguist-generated=true
 /kotlin/src/webMain/kotlin/org/maplibre/nativeffi/internal/c/DispatchedUpcalls.kt linguist-generated=true

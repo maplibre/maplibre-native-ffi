@@ -25,7 +25,6 @@ import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.RuntimeOptions
 import org.maplibre.nativeffi.UrlMatchFlag
 import org.maplibre.nativeffi.UrlQueryParameter
-import org.maplibre.nativeffi.setHttpHeaderTransform
 import org.maplibre.nativeffi.setNetworkStatus
 
 private fun withApiKey(url: String): String =

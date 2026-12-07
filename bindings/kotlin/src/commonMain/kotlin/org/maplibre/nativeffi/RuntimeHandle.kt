@@ -364,6 +364,30 @@ private constructor(
     }
 
   /**
+   * Adds headers to the runtime's HTTP requests.
+   *
+   * The transform replaces the one set before. A redirect to another origin drops its headers. In a
+   * browser, a request with added headers fails if the server redirects it, and a cross-origin one
+   * needs the server's CORS preflight to allow the headers.
+   *
+   * Runs on a library thread.
+   *
+   * See `mln_runtime_set_http_header_transform` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+   */
+  public fun setHttpHeaderTransform(transform: HttpHeaderTransform): Completion<CommandCompletion> =
+    nativeCommand(this, binding, bindingCallbacks) {
+      check(
+        C.mln_runtime_set_http_header_transform(
+          handle,
+          writeHttpHeaderTransform(transform),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
    * Limits the size of the runtime's ambient cache.
    *
    * `size` is in bytes. Offline regions don't count toward it. It defaults to 50 MB, or to 0 in the
@@ -598,6 +622,19 @@ private constructor(@get:JvmSynthetic internal val owner: RuntimeHandle) {
         C.mln_runtime_set_event_handler(
           handle,
           writeRuntimeEventHandler(handler),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /** [RuntimeHandle.setHttpHeaderTransform] without its completion. */
+  public fun setHttpHeaderTransform(transform: HttpHeaderTransform): Unit =
+    nativeDiscard(owner, binding, bindingCallbacks) {
+      check(
+        C.mln_runtime_set_http_header_transform(
+          handle,
+          writeHttpHeaderTransform(transform),
           completion,
           diagnostic,
         ),
