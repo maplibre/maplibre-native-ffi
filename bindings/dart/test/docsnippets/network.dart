@@ -125,9 +125,9 @@ void network(RuntimeHandle runtime) {
   // #endregion provider
 
   // #region status
-  setNetworkStatus(NetworkStatus.offline);
+  setNetworkMode(NetworkMode.offline);
 
-  // Later, when the connection returns:
-  setNetworkStatus(NetworkStatus.online);
+  // Later, to resume following OS reachability:
+  setNetworkMode(NetworkMode.automatic);
   // #endregion status
 }

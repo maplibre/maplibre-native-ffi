@@ -19,12 +19,10 @@ import (
 const backgroundStyle = `{"version":8,"sources":{},"layers":[` +
 	`{"id":"background","type":"background","paint":{"background-color":"#d8f1ff"}}]}`
 
-// frameView is what every backend's texture frame view reports, and
-// readTexture reads the texture that one lends, which the view's scope guards.
-type frameView interface {
-	Width() uint32
-	Height() uint32
-}
+// frameView holds a backend's texture frame view. plainValue reads a plain
+// field that stays readable after the scope ends, and readTexture reads the
+// texture that the view lends, which the scope guards.
+type frameView any
 
 // renderFixture is a map with a session that renders into textures that the
 // test owns, or with an offscreen session.
@@ -410,11 +408,16 @@ func TestFrameViewIsScopedToItsCallback(t *testing.T) {
 	if err != nil || frame == nil {
 		t.Fatalf("AcquireFrame = %v, %v; want a rendered frame", frame, err)
 	}
+	if info, err := frame.Info(); err != nil || info.Width != 32 || info.Height != 16 {
+		t.Fatalf("frame info = %+v, %v; want 32x16", info, err)
+	}
 	var expired frameView
+	var plain uint64
 	err = withFrameView(frame, func(view frameView) error {
 		expired = view
-		if width, height := view.Width(), view.Height(); width != 32 || height != 16 {
-			t.Errorf("view size = %dx%d, want 32x16", width, height)
+		plain = plainValue(view)
+		if plain == 0 {
+			t.Errorf("view plain value = 0, want non-zero")
 		}
 		if err := readTexture(view); err != nil {
 			t.Errorf("view texture read = %v, want nil", err)
@@ -439,8 +442,8 @@ func TestFrameViewIsScopedToItsCallback(t *testing.T) {
 	if err := readTexture(expired); !errors.Is(err, StatusInvalidState) {
 		t.Fatalf("expired view texture read = %v, want StatusInvalidState", err)
 	}
-	if width := expired.Width(); width != 32 {
-		t.Fatalf("expired view width = %d, want 32", width)
+	if got := plainValue(expired); got != plain {
+		t.Fatalf("expired view plain value = %d, want %d", got, plain)
 	}
 	if err := frame.Release(GPUSync{Kind: GPUSyncKindCPUComplete}); err != nil {
 		t.Fatalf("frame release after the view: %v", err)
@@ -497,8 +500,8 @@ func TestFrameViewSurvivesYielding(t *testing.T) {
 				if err := readTexture(view); err != nil {
 					return err
 				}
-				if width := view.Width(); width != 32 {
-					return fmt.Errorf("view width = %d, want 32", width)
+				if value := plainValue(view); value == 0 {
+					return fmt.Errorf("view plain value = 0, want non-zero")
 				}
 			}
 			return nil

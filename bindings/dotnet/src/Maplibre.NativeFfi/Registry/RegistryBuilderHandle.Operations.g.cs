@@ -72,7 +72,8 @@ public sealed unsafe partial class RegistryBuilderHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidState</c> if the builder has already
-    /// been built.</description></item>
+    /// been built, or a plugin's entry function is still running on
+    /// it.</description></item>
     /// </list>
     /// </remarks>
     public RegistryHandle Build()
@@ -88,8 +89,8 @@ public sealed unsafe partial class RegistryBuilderHandle
     /// </summary>
     /// <remarks>
     /// <para>Call <c>RegistryBuilderHandle.RegisterBuiltins()</c> to add the
-    /// MapLibre Style Spec built-ins, register any additional layer or source
-    /// types, and then call <c>RegistryBuilderHandle.Build()</c>.</para>
+    /// MapLibre Style Spec built-ins, load any plugins or register custom
+    /// source types, and then call <c>RegistryBuilderHandle.Build()</c>.</para>
     /// <para>See <c>mln_registry_builder_create</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -102,9 +103,46 @@ public sealed unsafe partial class RegistryBuilderHandle
     }
 
     /// <summary>
+    /// Loads a compiled plugin module into <c>builder</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>Locates or instantiates the plugin described by <c>plugin</c> and
+    /// runs its entry point synchronously so the plugin can register layer
+    /// types, expression functions, projections, style members, and target
+    /// routers against <c>builder</c>.</para>
+    /// <para>See <c>mln_registry_builder_load_plugin</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> if <c>plugin</c> is
+    /// null or malformed, or if the plugin's registration descriptors are
+    /// invalid.</description></item>
+    /// <item><description><c>Status.InvalidState</c> if <c>builder</c> has
+    /// already been built, or another plugin's entry function is still running
+    /// on it.</description></item>
+    /// <item><description><c>Status.Unsupported</c> if <c>plugin-&gt;kind</c>
+    /// is not supported on this platform.</description></item>
+    /// <item><description><c>Status.NotFound</c> if the shared library or entry
+    /// symbol cannot be found.</description></item>
+    /// <item><description><c>Status.AlreadyExists</c> if a plugin registration
+    /// collides with an existing type in <c>builder</c>.</description></item>
+    /// <item><description><c>Status.NativeError</c> if loading, instantiating,
+    /// or initializing the plugin fails.</description></item>
+    /// </list>
+    /// </remarks>
+    public void LoadPlugin(PluginModule plugin)
+    {
+        using var scope = new NativeCallScope(this);
+        var nativePlugin = NativePluginModule(plugin, scope);
+        Check(
+            NativeMethods.mln_registry_builder_load_plugin(NativeHandle, &nativePlugin, Diagnostic)
+        );
+        scope.Accept();
+    }
+
+    /// <summary>
     /// Registers the MapLibre Style Spec built-in layer types, source types,
-    /// expression functions, and projections, plus bundled layer plugins
-    /// (<c>org.maplibre.location-puck</c>).
+    /// expression functions, and projections.
     /// </summary>
     /// <remarks>
     /// <para>See <c>mln_registry_builder_register_builtins</c> in the <see
@@ -112,7 +150,8 @@ public sealed unsafe partial class RegistryBuilderHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidState</c> if the builder has already
-    /// been built.</description></item>
+    /// been built, or a plugin's entry function is still running on
+    /// it.</description></item>
     /// <item><description><c>Status.AlreadyExists</c> if built-ins were already
     /// registered or collide with a type already added to the
     /// builder.</description></item>
@@ -137,7 +176,8 @@ public sealed unsafe partial class RegistryBuilderHandle
     /// <item><description><c>Status.InvalidArgument</c> if <c>options</c> or
     /// <c>handler</c> is invalid.</description></item>
     /// <item><description><c>Status.InvalidState</c> if <c>builder</c> has
-    /// already been built.</description></item>
+    /// already been built, or a plugin's entry function is still running on
+    /// it.</description></item>
     /// <item><description><c>Status.AlreadyExists</c> if a source type with the
     /// same name is already registered on <c>builder</c>.</description></item>
     /// </list>

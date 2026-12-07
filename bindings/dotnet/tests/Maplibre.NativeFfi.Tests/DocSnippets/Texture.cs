@@ -68,21 +68,23 @@ internal static class Texture
 
         // #region attach-borrowed
         // Your VkDevice and graphics queue.
-        using var device = GpuDeviceHandle.WrapVulkan(
-            new VulkanDeviceDescriptor
-            {
-                Context = vulkan,
-                // Only if your renderer also
-                // submits to the graphics queue.
-                QueueLock = new QueueLock(LockQueue, UnlockQueue),
-                // The device extensions that you
-                // enabled on your VkDevice.
-                EnabledExtensions =
-                [
-                    "VK_KHR_swapchain",
-                    "VK_KHR_external_semaphore_fd",
-                ],
-            }
+        using var device = GpuDeviceHandle.Wrap(
+            new GpuDeviceDescriptor.Vulkan(
+                new VulkanDeviceDescriptor
+                {
+                    Context = vulkan,
+                    // Only if your renderer also
+                    // submits to the graphics queue.
+                    QueueLock = new QueueLock(LockQueue, UnlockQueue),
+                    // The device extensions that you
+                    // enabled on your VkDevice.
+                    EnabledExtensions =
+                    [
+                        "VK_KHR_swapchain",
+                        "VK_KHR_external_semaphore_fd",
+                    ],
+                }
+            )
         );
 
         var ring = new RenderTarget.VulkanBorrowedTextures(

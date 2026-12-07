@@ -27,6 +27,19 @@ typedef enum mln_network_status : uint32_t {
   MLN_NETWORK_STATUS_OFFLINE = 2,
 } mln_network_status;
 
+/** How the library decides whether it may use the network. */
+typedef enum mln_network_mode : uint32_t {
+  /**
+   * Follows operating-system network reachability while a runtime is alive,
+   * assuming online when the platform cannot report it.
+   */
+  MLN_NETWORK_MODE_AUTOMATIC = 1,
+  /** Permits network requests regardless of operating-system reachability. */
+  MLN_NETWORK_MODE_ONLINE = 2,
+  /** Disables network requests regardless of operating-system reachability. */
+  MLN_NETWORK_MODE_OFFLINE = 3,
+} mln_network_mode;
+
 /**
  * A maintenance action on a runtime's cache database.
  *
@@ -388,22 +401,35 @@ typedef enum mln_resource_error_reason : uint32_t {
   MLN_RESOURCE_ERROR_REASON_RATE_LIMIT = 4,
 } mln_resource_error_reason;
 
-/** Reads whether the library may use the network. */
+/**
+ * Reads whether the library may currently use the network.
+ *
+ * In MLN_NETWORK_MODE_AUTOMATIC this reflects the latest operating-system
+ * reachability observation while a runtime is alive, or
+ * MLN_NETWORK_STATUS_ONLINE otherwise.
+ */
 MLN_API mln_status mln_network_get_status(
   mln_network_status* out_status MLN_BINDING("direction=out"),
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
+/** Reads how the library decides whether it may use the network. */
+MLN_API mln_status mln_network_get_mode(
+  mln_network_mode* out_mode MLN_BINDING("direction=out"),
+  mln_diagnostic* out_diagnostic
+) MLN_NOEXCEPT;
+
 /**
- * Tells the library whether it may use the network.
+ * Sets how the library decides whether it may use the network.
  *
- * While the status is MLN_NETWORK_STATUS_OFFLINE, the library starts no
- * network requests. The requests that wait start when the status returns to
- * MLN_NETWORK_STATUS_ONLINE. The status starts as online and applies to every
- * runtime in the process.
+ * The mode starts as MLN_NETWORK_MODE_AUTOMATIC and applies to every runtime
+ * in the process. While the effective status is MLN_NETWORK_STATUS_OFFLINE,
+ * the library starts no network requests. Waiting requests retry when the
+ * status returns to MLN_NETWORK_STATUS_ONLINE or the active network path
+ * changes.
  */
-MLN_API mln_status mln_network_set_status(
-  mln_network_status status, mln_diagnostic* out_diagnostic
+MLN_API mln_status mln_network_set_mode(
+  mln_network_mode mode, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /** Options for mln_runtime_create(). */
@@ -421,10 +447,9 @@ typedef struct mln_runtime_options {
    */
   mln_buffer_view cache_path;
   /**
-   * An optional registry of layer types, source types, and expression
-   * functions. Pass MLN_HANDLE_NULL to use the library's default registry
-   * (the MapLibre Style Spec built-ins plus bundled layer plugins such as
-   * `org.maplibre.location-puck`).
+   * An optional registry of layer types, source types, expression functions,
+   * and projections. Pass MLN_HANDLE_NULL to use the library's default
+   * registry (the MapLibre Style Spec built-ins).
    */
   mln_registry registry;
   /**
@@ -1237,7 +1262,8 @@ MLN_API mln_status mln_runtime_release(
 /**
  * Releases a runtime in any state, without waiting.
  *
- * The runtime finishes its teardown after its maps are released.
+ * The runtime finishes its teardown after its maps are released. A runtime
+ * that was released or disposed already is left as it is.
  */
 MLN_API mln_status mln_runtime_dispose(
   mln_runtime runtime, mln_diagnostic* out_diagnostic

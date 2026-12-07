@@ -134,9 +134,9 @@ fn network(allocator: std.mem.Allocator, runtime: maplibre.Runtime) !void {
     // #endregion provider
 
     // #region status
-    try maplibre.setNetworkStatus(.offline, null);
+    try maplibre.setNetworkMode(.offline, null);
 
-    // Later, when the connection returns:
-    try maplibre.setNetworkStatus(.online, null);
+    // Later, to resume following OS reachability:
+    try maplibre.setNetworkMode(.automatic, null);
     // #endregion status
 }

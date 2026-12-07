@@ -23,7 +23,7 @@ public enum GestureNextTick : uint
 
     /// <summary>
     /// At <c>next_tick_ms</c>, on the inputs' clock: when a press becomes a
-    /// long press, or idle deltas end.
+    /// long press, a pending tap confirms as a single tap, or idle deltas end.
     /// </summary>
     At = 2,
 }

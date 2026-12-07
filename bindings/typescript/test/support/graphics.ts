@@ -5,11 +5,11 @@
 import {
   AwaitableWake,
   FrameDemandFlag,
+  type GpuDeviceDescriptor,
   GpuDeviceHandle,
   type LogicalExtent,
   type LogicalSize,
   type MapHandle,
-  type OpenGlContextDescriptor,
   OpenGlContextProviderFlag,
   openGlSupportedContextProviderMask,
   RenderBackend,
@@ -211,49 +211,51 @@ function wrapDevice(
   context: GraphicsContext,
   queueLock?: QueueLock,
 ): GpuDeviceHandle {
-  let device: GpuDeviceHandle;
   const current = backend();
+  let descriptor: GpuDeviceDescriptor;
   if (current === "webgpu") {
-    device = GpuDeviceHandle.wrapWebGpu({ device: context.webGpuDevice });
+    descriptor = { kind: "webGpu", value: { device: context.webGpuDevice } };
   } else if (current === "metal") {
-    device = GpuDeviceHandle.wrapMetal({ device: context.metalDevice });
+    descriptor = { kind: "metal", value: { device: context.metalDevice } };
   } else if (current === "vulkan") {
-    device = GpuDeviceHandle.wrapVulkan({
-      context: {
-        instance: context.vulkanInstance,
-        physicalDevice: context.vulkanPhysicalDevice,
-        device: context.vulkanDevice,
-        graphicsQueue: context.vulkanQueue,
-        graphicsQueueFamilyIndex: context.vulkanQueueFamilyIndex,
-        getInstanceProcAddr: context.vulkanGetInstanceProcAddr,
-        getDeviceProcAddr: context.vulkanGetDeviceProcAddr,
+    descriptor = {
+      kind: "vulkan",
+      value: {
+        context: {
+          instance: context.vulkanInstance,
+          physicalDevice: context.vulkanPhysicalDevice,
+          device: context.vulkanDevice,
+          graphicsQueue: context.vulkanQueue,
+          graphicsQueueFamilyIndex: context.vulkanQueueFamilyIndex,
+          getInstanceProcAddr: context.vulkanGetInstanceProcAddr,
+          getDeviceProcAddr: context.vulkanGetDeviceProcAddr,
+        },
+        queueLock,
       },
-      queueLock,
-    });
+    };
+  } else if (current === "webgl") {
+    descriptor = { kind: "webGl", value: { context: context.webGlContext } };
+  } else if (current === "wgl") {
+    descriptor = {
+      kind: "wgl",
+      value: {
+        deviceContext: context.wglDeviceContext,
+        shareContext: context.wglContext,
+        getProcAddress: context.getProcAddress,
+      },
+    };
   } else {
-    const openGl: OpenGlContextDescriptor =
-      current === "webgl"
-        ? { kind: "webGl", value: { context: context.webGlContext } }
-        : current === "wgl"
-          ? {
-              kind: "wgl",
-              value: {
-                deviceContext: context.wglDeviceContext,
-                shareContext: context.wglContext,
-                getProcAddress: context.getProcAddress,
-              },
-            }
-          : {
-              kind: "egl",
-              value: {
-                display: context.eglDisplay,
-                config: context.eglConfig,
-                shareContext: context.eglContext,
-                getProcAddress: context.getProcAddress,
-              },
-            };
-    device = GpuDeviceHandle.wrapOpenGl(openGl);
+    descriptor = {
+      kind: "egl",
+      value: {
+        display: context.eglDisplay,
+        config: context.eglConfig,
+        shareContext: context.eglContext,
+        getProcAddress: context.getProcAddress,
+      },
+    };
   }
+  const device = GpuDeviceHandle.wrap(descriptor);
   teardown(() => device.release());
   return device;
 }

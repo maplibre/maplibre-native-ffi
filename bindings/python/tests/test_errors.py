@@ -15,7 +15,7 @@ def test_native_statuses_carry_their_status_and_diagnostic(
     with pytest.raises(mln.MaplibreError) as invalid_state:
         harness.runtime.release()
     with pytest.raises(mln.MaplibreError) as invalid_argument:
-        mln.set_network_status(mln.NetworkStatus(999_001))
+        mln.set_network_mode(mln.NetworkMode(999_001))
 
     for raised, status in (
         (not_found, mln.Status.NOT_FOUND),
@@ -25,4 +25,4 @@ def test_native_statuses_carry_their_status_and_diagnostic(
         assert raised.value.status == status
         assert raised.value.diagnostic
         assert str(raised.value) == f"{status.name}: {raised.value.diagnostic}"
-    assert "network status" in invalid_argument.value.diagnostic
+    assert "network mode" in invalid_argument.value.diagnostic

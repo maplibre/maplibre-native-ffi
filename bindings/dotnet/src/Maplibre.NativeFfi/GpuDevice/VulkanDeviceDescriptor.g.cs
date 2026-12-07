@@ -3,7 +3,7 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// Your Vulkan device and queue, for <c>GpuDeviceHandle.WrapVulkan()</c>.
+/// Your Vulkan device and queue, for <c>GpuDeviceHandle.Wrap()</c>.
 /// </summary>
 /// <remarks>
 /// See <c>mln_vulkan_device_descriptor</c> in the <see

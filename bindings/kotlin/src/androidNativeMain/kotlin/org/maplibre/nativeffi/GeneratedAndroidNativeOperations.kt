@@ -29,7 +29,7 @@ public fun <T> AcquiredFrameHandle.withAndroidHardwareBuffer(
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(32, 40, 28), w(8, 8, 4))
+      val out = sized(w(8, 16), w(4, 8))
       check(C.mln_acquired_frame_get_android_hardware_buffer(handle, out, diagnostic))
       block(readAndroidHardwareBufferFrame(out, scope))
     }
@@ -59,7 +59,7 @@ public fun <T> AcquiredFrameHandle.withOpaqueFd(block: (OpaqueFdFrame) -> T): T 
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(72, 72, 64), w(8, 8, 4))
+      val out = sized(w(48, 48, 44), w(8, 8, 4))
       check(C.mln_acquired_frame_get_opaque_fd(handle, out, diagnostic))
       block(readOpaqueFdFrame(out, scope))
     }
@@ -69,9 +69,12 @@ public fun <T> AcquiredFrameHandle.withOpaqueFd(block: (OpaqueFdFrame) -> T): T 
  * Gets the Vulkan image of an acquired frame.
  *
  * It gets a borrowed ring's image, or an exported ring's on a Vulkan device: the image whose memory
- * the ring shares, and the frame's depth image with `RenderSessionAttachOptions.keepDepth`. An
- * exported ring's frame releases them to VK_QUEUE_FAMILY_EXTERNAL, so acquire them from there. Wait
- * for `AcquiredFrameHandle.withProducerSync()` before you use them.
+ * the ring shares, and the frame's depth image with `RenderSessionAttachOptions.keepDepth`. A
+ * borrowed ring's frame leaves them with the queue family that its `VulkanImageOwner` names. An
+ * exported ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers,
+ * and for dmabufs on a device with VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL
+ * otherwise. Acquire them from that queue family. Wait for `AcquiredFrameHandle.withProducerSync()`
+ * before you use them.
  *
  * See `mln_acquired_frame_get_vulkan_texture` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -86,40 +89,10 @@ public fun <T> AcquiredFrameHandle.withVulkanTexture(block: (VulkanTextureFrame)
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(88, 88, 76), w(8, 8, 4))
+      val out = sized(w(64, 64, 56), w(8, 8, 4))
       check(C.mln_acquired_frame_get_vulkan_texture(handle, out, diagnostic))
       block(readVulkanTextureFrame(out, scope))
     }
-  }
-
-/**
- * Wraps your Vulkan device and queue, so that sessions render on them.
- *
- * Sessions on the device render into your images, present to your surfaces, and submit to your
- * queue, under your queue lock when you give one. Sessions of several devices that wrap one queue
- * never submit to it at once.
- *
- * See `mln_gpu_device_wrap_vulkan` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- *
- * Errors:
- *
- * - `Status.UNSUPPORTED` when `supportedRenderBackendMask()` lacks `RenderBackendFlag.VULKAN`.
- * - `Status.NATIVE_ERROR` when the library can't load the device's functions.
- */
-public fun GpuDeviceHandle.Companion.wrapVulkan(
-  descriptor: VulkanDeviceDescriptor,
-): GpuDeviceHandle =
-  nativeCall(null, null) {
-    val out = allocate(8, w(8, 8, 4))
-    check(C.mln_gpu_device_wrap_vulkan(writeVulkanDeviceDescriptor(descriptor), out, diagnostic))
-    adoptRegistered(
-      out,
-      GeneratedOwnerDisposal::gpuDevice,
-      { GpuDeviceHandle.wrap(it) },
-      { it.bindingCallbacks },
-      { it.release() },
-    )
   }
 
 /**

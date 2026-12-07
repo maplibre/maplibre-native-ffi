@@ -463,6 +463,11 @@ def union_record(values, value):
         if value.native in values.bound.returned
         else ""
     )
-    return f"""{doc(values.bound, value.native)}public enum {typ}: Equatable, Hashable, Sendable {{
+    from .swift_callbacks import contains_callback
+
+    conformances = (
+        "Sendable" if contains_callback(value) else "Equatable, Hashable, Sendable"
+    )
+    return f"""{doc(values.bound, value.native)}public enum {typ}: {conformances} {{
 {union_cases(values, field.value)}{decoder}{encoder}}}
 """

@@ -143,46 +143,40 @@ final class TestGraphics: @unchecked Sendable {
     switch backend {
     case MLN_TEST_GRAPHICS_BACKEND_METAL:
       #if canImport(Metal)
-        return try GpuDeviceHandle.wrapMetal(
-          descriptor: MetalDeviceDescriptor(device: metalDevice)
+        return try GpuDeviceHandle.wrap(
+          descriptor: .metal(MetalDeviceDescriptor(device: metalDevice))
         )
       #else
         throw FixtureError("a Metal backend needs the Metal framework")
       #endif
     case MLN_TEST_GRAPHICS_BACKEND_VULKAN:
-      #if os(Android) || os(Linux) || os(macOS) || os(Windows)
-        let extensions = (0 ..< Int(context.vulkan_device_extension_count))
-          .compactMap { context.vulkan_device_extensions?[$0] }
-          .map { String(cString: $0) }
-        return try GpuDeviceHandle.wrapVulkan(
-          descriptor: VulkanDeviceDescriptor(
-            context: VulkanContextDescriptor(
-              instance: pointer(context.vulkan_instance),
-              physicalDevice: pointer(context.vulkan_physical_device),
-              device: pointer(context.vulkan_device),
-              graphicsQueue: pointer(context.vulkan_queue),
-              graphicsQueueFamilyIndex: context.vulkan_queue_family_index,
-              getInstanceProcAddr: pointer(context
-                .vulkan_get_instance_proc_addr),
-              getDeviceProcAddr: pointer(context.vulkan_get_device_proc_addr)
-            ),
-            queueLock: queueLock,
-            enabledExtensions: extensions
-          )
-        )
-      #else
-        throw FixtureError(
-          "a Vulkan backend needs Android, Linux, macOS, or Windows"
-        )
-      #endif
+      let extensions = (0 ..< Int(context.vulkan_device_extension_count))
+        .compactMap { context.vulkan_device_extensions?[$0] }
+        .map { String(cString: $0) }
+      return try GpuDeviceHandle.wrap(
+        descriptor: .vulkan(VulkanDeviceDescriptor(
+          context: VulkanContextDescriptor(
+            instance: pointer(context.vulkan_instance),
+            physicalDevice: pointer(context.vulkan_physical_device),
+            device: pointer(context.vulkan_device),
+            graphicsQueue: pointer(context.vulkan_queue),
+            graphicsQueueFamilyIndex: context.vulkan_queue_family_index,
+            getInstanceProcAddr: pointer(context
+              .vulkan_get_instance_proc_addr),
+            getDeviceProcAddr: pointer(context.vulkan_get_device_proc_addr)
+          ),
+          queueLock: queueLock,
+          enabledExtensions: extensions
+        ))
+      )
     case MLN_TEST_GRAPHICS_BACKEND_WGL:
-      return try GpuDeviceHandle.wrapOpenGl(context: .wgl(WglContextDescriptor(
+      return try GpuDeviceHandle.wrap(descriptor: .wgl(WglContextDescriptor(
         deviceContext: pointer(context.wgl_device_context),
         shareContext: pointer(context.wgl_context),
         getProcAddress: pointer(context.get_proc_address)
       )))
     default:
-      return try GpuDeviceHandle.wrapOpenGl(context: .egl(EglContextDescriptor(
+      return try GpuDeviceHandle.wrap(descriptor: .egl(EglContextDescriptor(
         display: pointer(context.egl_display),
         config: pointer(context.egl_config),
         shareContext: pointer(context.egl_context),
@@ -307,26 +301,38 @@ extension MapHandle {
 
 /// The part every backend's texture frame view shares.
 protocol TextureFrameView: AnyObject {
-  var width: UInt32 { get }
-  var height: UInt32 { get }
+  /// A plain value on the view that stays readable after the scope ends.
+  var plainValue: UInt64 { get }
   /// Reads the texture object that the frame lends, which the view's scope
   /// guards.
   func readTexture() throws
 }
 
 extension MetalTextureFrameView: TextureFrameView {
+  var plainValue: UInt64 {
+    pixelFormat
+  }
+
   func readTexture() throws {
     _ = try texture
   }
 }
 
 extension VulkanTextureFrameView: TextureFrameView {
+  var plainValue: UInt64 {
+    UInt64(format)
+  }
+
   func readTexture() throws {
     _ = try image
   }
 }
 
 extension OpenGlTextureFrameView: TextureFrameView {
+  var plainValue: UInt64 {
+    UInt64(target)
+  }
+
   func readTexture() throws {
     _ = try texture
   }

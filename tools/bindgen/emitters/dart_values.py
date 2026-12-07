@@ -1123,8 +1123,13 @@ class Values:
             if any(f.role == "size" for f in value.fields)
             else ""
         )
+        registrations_param = (
+            ", _NativeRegistrations registrations"
+            if self.has_registrations(value)
+            else ""
+        )
         conversion = (
-            f"Pointer<raw.{value.native}> _write{public}({public} value, Allocator arena, {{Pointer<raw.{value.native}>? into}}) {{\n  final result = into ?? arena<raw.{value.native}>();\n{initialize}\n  switch(value) {{\n"
+            f"Pointer<raw.{value.native}> _write{public}({public} value, Allocator arena{registrations_param}, {{Pointer<raw.{value.native}>? into}}) {{\n  final result = into ?? arena<raw.{value.native}>();\n{initialize}\n  switch(value) {{\n"
             + "\n".join(writes)
             + f"\n  }}\n  return result;\n}}\n{public} _read{public}(raw.{value.native} source{', {Uint8List Function()? rawRecord}' if unknown else ''}) => switch(source.{union.presence.tag}) {{\n"
             + "\n".join(reads)
@@ -1214,8 +1219,13 @@ class Values:
             if any(f.role == "size" for f in value.fields)
             else ""
         )
+        registrations_param = (
+            ", _NativeRegistrations registrations"
+            if self.has_registrations(value)
+            else ""
+        )
         conversion = (
-            f"Pointer<raw.{value.native}> _write{public}({public} value, Allocator arena, {{Pointer<raw.{value.native}>? into}}) {{\n  final result = into ?? arena<raw.{value.native}>();\n{initialize}\n"
+            f"Pointer<raw.{value.native}> _write{public}({public} value, Allocator arena{registrations_param}, {{Pointer<raw.{value.native}>? into}}) {{\n  final result = into ?? arena<raw.{value.native}>();\n{initialize}\n"
             + "\n".join(writes)
             + f"\n  switch(value.{identifier(union.name)}) {{\n"
             + "\n".join(cases)

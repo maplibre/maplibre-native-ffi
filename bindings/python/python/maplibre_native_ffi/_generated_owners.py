@@ -141,7 +141,8 @@ class MapHandle(_MapHandleOperations, ScopedHandleMixin):
         """Releases the map in any state, and finishes in the background.
 
         Use it from destructors and finalizers. Otherwise, use
-        `MapHandle.release()`.
+        `MapHandle.release()`. A map that was released or disposed already is
+        left as it is.
 
         See `mln_map_dispose` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -270,7 +271,8 @@ class RenderSessionHandle(_RenderSessionHandleOperations, ScopedHandleMixin):
         release does, except that it abandons a session whose frames you
         hold, which ends those frames. Keep servicing a session driven by
         `RenderDriverKind.CALLER_GRAPHICS_THREAD` until
-        `RenderSessionHandle.service_driver_work()` no longer accepts it.
+        `RenderSessionHandle.service_driver_work()` no longer accepts it. A
+        session that was released or disposed already is left as it is.
 
         See `mln_render_session_dispose` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
@@ -364,7 +366,8 @@ class RuntimeHandle(_RuntimeHandleOperations, ScopedHandleMixin):
     def dispose(self) -> None:
         """Releases a runtime in any state, without waiting.
 
-        The runtime finishes its teardown after its maps are released.
+        The runtime finishes its teardown after its maps are released. A
+        runtime that was released or disposed already is left as it is.
 
         See `mln_runtime_dispose` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).

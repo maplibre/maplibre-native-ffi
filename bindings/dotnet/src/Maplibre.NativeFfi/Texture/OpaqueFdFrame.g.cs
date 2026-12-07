@@ -30,9 +30,6 @@ namespace Maplibre.NativeFfi;
 /// <para>See <c>mln_opaque_fd_frame</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
 /// </remarks>
-/// <param name="Slot">
-/// The texture's index in the ring.
-/// </param>
 /// <param name="Fd">
 /// The file descriptor of the image's memory.
 /// </param>
@@ -59,10 +56,6 @@ namespace Maplibre.NativeFfi;
 /// The depth image's <c>VkFormat</c>.
 /// </param>
 public readonly partial record struct OpaqueFdFrame(
-    uint Width,
-    uint Height,
-    double ScaleFactor,
-    uint Slot,
     int Fd,
     ulong AllocationSize,
     bool Dedicated,

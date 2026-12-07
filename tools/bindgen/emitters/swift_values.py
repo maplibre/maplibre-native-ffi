@@ -167,7 +167,14 @@ class Values:
 
             return declaration(self, value)
         if value.kind == "union":
-            return f"{doc(self.bound, value.native)}public enum {self.public(value)}: Equatable, Hashable, Sendable {{\n{union_cases(self, value)}}}\n"
+            from .swift_callbacks import contains_callback
+
+            conformances = (
+                "Sendable"
+                if contains_callback(value)
+                else "Equatable, Hashable, Sendable"
+            )
+            return f"{doc(self.bound, value.native)}public enum {self.public(value)}: {conformances} {{\n{union_cases(self, value)}}}\n"
         if value.union_member:
             return union_record(self, value)
         if dynamic(value):

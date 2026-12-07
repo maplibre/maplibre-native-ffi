@@ -43,7 +43,9 @@ func (receiver *AcquiredFrameHandle) WithAndroidHardwareBuffer(callback func(And
 // on Android.
 //
 // Call it before creating a runtime. jniEnv is the calling thread's JNIEnv*,
-// and context is an Android Context, such as the application.
+// and context is an Android Context, such as the application. When the app
+// holds android.permission.ACCESS_NETWORK_STATE, the context also enables
+// automatic network reachability monitoring.
 //
 // See mln_android_init in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/android_8h.html

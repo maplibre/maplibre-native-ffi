@@ -62,17 +62,19 @@ func renderToTexture(
 
 	// #region attach-borrowed
 	// Your VkDevice and graphics queue.
-	device, err := maplibre.WrapVulkanGPUDevice(maplibre.VulkanDeviceDescriptor{
-		Context: vulkan,
-		// Only if your renderer also submits to the graphics queue, under
-		// the same mutex.
-		QueueLock: maplibre.QueueLock{
-			Lock: queue.Lock, Unlock: queue.Unlock,
-		},
-		// The device extensions that you enabled on your VkDevice.
-		EnabledExtensions: []string{
-			"VK_KHR_swapchain",
-			"VK_KHR_external_semaphore_fd",
+	device, err := maplibre.WrapGPUDevice(maplibre.GPUDeviceDescriptorVulkanVariant{
+		Value: maplibre.VulkanDeviceDescriptor{
+			Context: vulkan,
+			// Only if your renderer also submits to the graphics queue, under
+			// the same mutex.
+			QueueLock: maplibre.QueueLock{
+				Lock: queue.Lock, Unlock: queue.Unlock,
+			},
+			// The device extensions that you enabled on your VkDevice.
+			EnabledExtensions: []string{
+				"VK_KHR_swapchain",
+				"VK_KHR_external_semaphore_fd",
+			},
 		},
 	})
 	if err != nil {

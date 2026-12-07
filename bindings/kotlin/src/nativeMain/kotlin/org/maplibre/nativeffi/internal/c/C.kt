@@ -54,6 +54,13 @@ internal actual object C {
       outDiagnostic.toCPointer(),
     )
 
+  actual fun mln_acquired_frame_get_info(frame: Long, outInfo: Long, outDiagnostic: Long): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_acquired_frame_get_info(
+      frame.toULong(),
+      outInfo.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
   actual fun mln_acquired_frame_get_io_surface(
     frame: Long,
     outFrame: Long,
@@ -312,49 +319,9 @@ internal actual object C {
     org.maplibre.nativeffi.internal.cinterop.mln_gpu_device_release(device.toULong())
   }
 
-  actual fun mln_gpu_device_wrap_d3d12(
-    descriptor: Long,
-    outDevice: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_gpu_device_wrap_d3d12(
+  actual fun mln_gpu_device_wrap(descriptor: Long, outDevice: Long, outDiagnostic: Long): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_gpu_device_wrap(
       descriptor.toCPointer(),
-      outDevice.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_gpu_device_wrap_metal(
-    descriptor: Long,
-    outDevice: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_gpu_device_wrap_metal(
-      descriptor.toCPointer(),
-      outDevice.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_gpu_device_wrap_open_gl(context: Long, outDevice: Long, outDiagnostic: Long): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_gpu_device_wrap_open_gl(
-      context.toCPointer(),
-      outDevice.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_gpu_device_wrap_vulkan(
-    descriptor: Long,
-    outDevice: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_gpu_device_wrap_vulkan(
-      descriptor.toCPointer(),
-      outDevice.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_gpu_device_wrap_web_gpu(context: Long, outDevice: Long, outDiagnostic: Long): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_gpu_device_wrap_web_gpu(
-      context.toCPointer(),
       outDevice.toCPointer(),
       outDiagnostic.toCPointer(),
     )
@@ -1465,15 +1432,21 @@ internal actual object C {
       outDiagnostic.toCPointer(),
     )
 
+  actual fun mln_network_get_mode(outMode: Long, outDiagnostic: Long): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_network_get_mode(
+      outMode.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
   actual fun mln_network_get_status(outStatus: Long, outDiagnostic: Long): Int =
     org.maplibre.nativeffi.internal.cinterop.mln_network_get_status(
       outStatus.toCPointer(),
       outDiagnostic.toCPointer(),
     )
 
-  actual fun mln_network_set_status(status: Int, outDiagnostic: Long): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_network_set_status(
-      status.toUInt(),
+  actual fun mln_network_set_mode(mode: Int, outDiagnostic: Long): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_network_set_mode(
+      mode.toUInt(),
       outDiagnostic.toCPointer(),
     )
 
@@ -1505,6 +1478,17 @@ internal actual object C {
   actual fun mln_registry_builder_create(outBuilder: Long, outDiagnostic: Long): Int =
     org.maplibre.nativeffi.internal.cinterop.mln_registry_builder_create(
       outBuilder.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
+  actual fun mln_registry_builder_load_plugin(
+    builder: Long,
+    plugin: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_registry_builder_load_plugin(
+      builder.toULong(),
+      plugin.toCPointer(),
       outDiagnostic.toCPointer(),
     )
 

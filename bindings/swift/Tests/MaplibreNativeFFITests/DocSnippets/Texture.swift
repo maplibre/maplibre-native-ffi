@@ -55,8 +55,8 @@
 
     // #region attach-borrowed
     // Your VkDevice and graphics queue.
-    let device = try GpuDeviceHandle.wrapVulkan(
-      descriptor: VulkanDeviceDescriptor(
+    let device = try GpuDeviceHandle.wrap(
+      descriptor: .vulkan(VulkanDeviceDescriptor(
         context: vulkan,
         // Only if your renderer also submits to the graphics queue.
         queueLock: QueueLock(lock: lockQueue, unlock: unlockQueue),
@@ -65,7 +65,7 @@
           "VK_KHR_swapchain",
           "VK_KHR_external_semaphore_fd",
         ]
-      )
+      ))
     )
 
     let ring = VulkanBorrowedTexturesTarget(

@@ -102,6 +102,7 @@ function(mln_ffi_install_c_api_framework target shared component)
 
   install(
     FILES "${PROJECT_SOURCE_DIR}/include/maplibre_native_c.h"
+    "${PROJECT_SOURCE_DIR}/include/maplibre_plugin_abi.h"
     DESTINATION "${content}/Headers"
     COMPONENT "${component}")
   install(

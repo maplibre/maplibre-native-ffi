@@ -4,9 +4,9 @@
 const std = @import("std");
 const maplibre = @import("maplibre_native_ffi");
 
-// Targets without Vulkan, such as Mac Catalyst, can't wrap a Vulkan device.
+// Targets without Vulkan, such as Mac Catalyst, lack getVulkanTexture.
 comptime {
-    if (@TypeOf(maplibre.GpuDevice.wrapVulkan) != void) _ = &renderToTexture;
+    if (@TypeOf(maplibre.AcquiredFrame.getVulkanTexture) != void) _ = &renderToTexture;
 }
 
 var session: maplibre.RenderSession = undefined;
@@ -61,12 +61,14 @@ fn renderToTexture(
 
     // #region attach-borrowed
     // Your VkDevice and graphics queue.
-    var device = try maplibre.GpuDevice.wrapVulkan(allocator, .{
-        .context = vulkan,
-        // Only if your renderer also submits to the graphics queue.
-        .queue_lock = .{ .lock = lockQueue, .unlock = unlockQueue },
-        // The device extensions that you enabled on your VkDevice.
-        .enabled_extensions = &.{ "VK_KHR_swapchain", "VK_KHR_external_semaphore_fd" },
+    var device = try maplibre.GpuDevice.wrap(allocator, .{
+        .vulkan = .{
+            .context = vulkan,
+            // Only if your renderer also submits to the graphics queue.
+            .queue_lock = .{ .lock = lockQueue, .unlock = unlockQueue },
+            // The device extensions that you enabled on your VkDevice.
+            .enabled_extensions = &.{ "VK_KHR_swapchain", "VK_KHR_external_semaphore_fd" },
+        },
     }, null);
     // The session keeps the device until it detaches.
     defer device.release();

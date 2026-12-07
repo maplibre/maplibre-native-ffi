@@ -9,7 +9,6 @@
 #include "maplibre_native_c/logging.h"
 #include "maplibre_native_c/map.h"
 #include "maplibre_native_c/platform/android.h"
-#include "maplibre_native_c/plugin_expression.h"
 #include "maplibre_native_c/plugin_source.h"
 #include "maplibre_native_c/projection.h"
 #include "maplibre_native_c/query.h"
@@ -135,6 +134,9 @@ void mln_ts_dispatch_runtime_event_callback(
   void* user_data, const mln_event_batch_view* events
 );
 void mln_ts_dispatch_wake_callback(void* user_data);
+napi_value mln_ts_read_acquired_frame_info(
+  napi_env env, const mln_acquired_frame_info* source, size_t size
+);
 napi_value mln_ts_read_android_hardware_buffer_frame(
   napi_env env, const mln_android_hardware_buffer_frame* source, size_t size
 );
@@ -561,6 +563,10 @@ bool mln_ts_write_gesture_box_zoom_options(
   mln_ts_call* call, napi_value value, mln_gesture_box_zoom_options* out,
   const char* path
 );
+bool mln_ts_write_gesture_confirm_tap(
+  mln_ts_call* call, napi_value value, mln_gesture_confirm_tap* out,
+  const char* path
+);
 bool mln_ts_write_gesture_delta(
   mln_ts_call* call, napi_value value, mln_gesture_delta* out, const char* path
 );
@@ -619,6 +625,10 @@ bool mln_ts_write_gesture_tap_drag_options(
 );
 bool mln_ts_write_gesture_tap_zoom_options(
   mln_ts_call* call, napi_value value, mln_gesture_tap_zoom_options* out,
+  const char* path
+);
+bool mln_ts_write_gpu_device_descriptor(
+  mln_ts_call* call, napi_value value, mln_gpu_device_descriptor* out,
   const char* path
 );
 bool mln_ts_write_gpu_device_options(
@@ -795,10 +805,6 @@ bool mln_ts_write_open_gl_borrowed_textures_target(
   mln_ts_call* call, napi_value value,
   mln_open_gl_borrowed_textures_target* out, const char* path
 );
-bool mln_ts_write_open_gl_context_descriptor(
-  mln_ts_call* call, napi_value value, mln_open_gl_context_descriptor* out,
-  const char* path
-);
 bool mln_ts_write_open_gl_surface_target(
   mln_ts_call* call, napi_value value, mln_open_gl_surface_target* out,
   const char* path
@@ -806,6 +812,13 @@ bool mln_ts_write_open_gl_surface_target(
 bool mln_ts_write_plugin_geometry_source_options(
   mln_ts_call* call, napi_value value, mln_plugin_geometry_source_options* out,
   const char* path
+);
+bool mln_ts_write_plugin_library_path_module(
+  mln_ts_call* call, napi_value value, mln_plugin_library_path_module* out,
+  const char* path
+);
+bool mln_ts_write_plugin_module(
+  mln_ts_call* call, napi_value value, mln_plugin_module* out, const char* path
 );
 bool mln_ts_write_plugin_raster_dem_source_options(
   mln_ts_call* call, napi_value value,
@@ -837,6 +850,10 @@ bool mln_ts_write_plugin_tile_response(
 );
 bool mln_ts_write_plugin_tile_times(
   mln_ts_call* call, napi_value value, mln_plugin_tile_times* out,
+  const char* path
+);
+bool mln_ts_write_plugin_web_module(
+  mln_ts_call* call, napi_value value, mln_plugin_web_module* out,
   const char* path
 );
 bool mln_ts_write_premultiplied_rgba8_image(

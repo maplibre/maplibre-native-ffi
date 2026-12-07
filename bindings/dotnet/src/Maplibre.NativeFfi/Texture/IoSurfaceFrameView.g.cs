@@ -13,9 +13,5 @@ public sealed class IoSurfaceFrameView
         this.scope = scope;
     }
 
-    public uint Width => value.Width;
-    public uint Height => value.Height;
-    public double ScaleFactor => value.ScaleFactor;
-    public uint Slot => value.Slot;
     public NativePointer Surface => scope.Active(value).Surface;
 }

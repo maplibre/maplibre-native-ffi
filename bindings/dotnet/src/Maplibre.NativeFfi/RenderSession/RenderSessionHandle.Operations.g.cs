@@ -83,8 +83,8 @@ public sealed unsafe partial class RenderSessionHandle
     /// as a release does, except that it abandons a session whose frames you
     /// hold, which ends those frames. Keep servicing a session driven by
     /// <c>RenderDriverKind.CallerGraphicsThread</c> until
-    /// <c>RenderSessionHandle.ServiceDriverWork()</c> no longer accepts
-    /// it.</para>
+    /// <c>RenderSessionHandle.ServiceDriverWork()</c> no longer accepts it. A
+    /// session that was released or disposed already is left as it is.</para>
     /// <para>See <c>mln_render_session_dispose</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -765,7 +765,7 @@ public sealed unsafe partial class RenderSessionHandle
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.Unsupported</c> when the session renders
-    /// offscreen or into an exported ring.</description></item>
+    /// offscreen.</description></item>
     /// <item><description><c>Status.TargetLost</c> when the session loses its
     /// target before the release runs.</description></item>
     /// <item><description><c>Status.NativeError</c> when the session can't
@@ -868,10 +868,11 @@ public sealed unsafe partial class RenderSessionHandle
     /// </summary>
     /// <remarks>
     /// <para>At the first display refresh after the session has something new
-    /// to draw, the library demands a frame without flags and with token 0,
-    /// unless you demanded one first. Each call replaces the session's pacing,
-    /// and a null <c>options</c> stops it. You can call it once the attach call
-    /// returns.</para>
+    /// to draw (or immediately when an update lands just after an active
+    /// follow-up refresh), the library demands a frame without flags and with
+    /// token 0, unless you demanded one first. Each call replaces the session's
+    /// pacing, and a null <c>options</c> stops it. You can call it once the
+    /// attach call returns.</para>
     /// <para>On iOS, macOS, and tvOS, the library uses a <c>CADisplayLink</c>
     /// on a thread of its own. With <c>FramePacingOptions.View</c>, call it on
     /// the main thread. The library asks the system for the frame rate limit's
@@ -927,41 +928,42 @@ public sealed unsafe partial class RenderSessionHandle
     }
 
     /// <summary>
-    /// Replaces the window, surface, or borrowed ring that the session renders
-    /// to, and resizes the map to it.
+    /// Replaces the window, surface, or ring that the session renders to, and
+    /// resizes the map to it.
     /// </summary>
     /// <remarks>
     /// <para>Use it to give the session a target again after
     /// <c>RenderSessionHandle.ReleaseTargetAsync()</c>, to move it to another
-    /// window or surface, or to give a borrowed ring new textures, such as of a
-    /// new size. The session renders to <c>target</c> with the device that it
+    /// window or surface, or to give a ring new textures, such as of a new
+    /// size. The session renders to <c>target</c> with the device that it
     /// attached with. Once the replacement completes, the session no longer
     /// uses the old target. A borrowed ring takes only a ring of the kind it
     /// attached with, with as many textures, with depth textures only when it
     /// attached with them, and with the same formats, final layouts, and owner.
-    /// Release every acquired frame of a borrowed ring first. For a borrowed
-    /// ring, the replacement completes with an <c>GpuSync</c>: wait for it
-    /// before you reuse or destroy the textures that the new ring doesn't have,
-    /// as <c>RenderSessionHandle.ReleaseTargetAsync()</c> says. When it lets go
-    /// of no textures, such as after a release, the sync is
+    /// An exported ring takes only an exported ring of the kind it attached
+    /// with, with as many textures, and allocates new ones of <c>target</c>'s
+    /// size. Release every acquired frame of a ring first. For a borrowed ring,
+    /// the replacement completes with an <c>GpuSync</c>: wait for it before you
+    /// reuse or destroy the textures that the new ring doesn't have, as
+    /// <c>RenderSessionHandle.ReleaseTargetAsync()</c> says. When it lets go of
+    /// no textures, such as after a release, the sync is
     /// <c>GpuSyncKind.CpuComplete</c>. For another target, the completion has
     /// no value.</para>
     /// <para>See <c>mln_render_session_set_target</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when a borrowed ring
-    /// gets more or fewer textures than it attached with, or depth textures but
-    /// not one for each texture.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when a ring gets more
+    /// or fewer textures than it attached with, a borrowed ring gets depth
+    /// textures but not one for each texture, or an exported ring gets export
+    /// kinds without its own.</description></item>
     /// <item><description><c>Status.InvalidState</c> when a window is minimized
-    /// or has no client area, or while you hold one of a borrowed ring's
-    /// acquired frames.</description></item>
+    /// or has no client area.</description></item>
     /// <item><description><c>Status.Unsupported</c> when the session renders
-    /// offscreen or into an exported ring, when <c>target</c> is offscreen or
-    /// an exported ring, when a session that presents gets a borrowed ring or a
-    /// borrowed ring gets anything else, or when no backend of this build
-    /// renders to the target's kind. An exported ring takes a new size from
-    /// <c>RenderSessionHandle.ResizeAsync()</c> instead.</description></item>
+    /// offscreen, when <c>target</c> is offscreen, when a session that presents
+    /// gets a ring, a borrowed ring gets anything else, or an exported ring
+    /// gets anything else, or when no backend of this build renders to the
+    /// target's kind.</description></item>
     /// <item><description><c>Status.InvalidState</c> when a window was
     /// minimized or had no client area when the replacement
     /// ran.</description></item>

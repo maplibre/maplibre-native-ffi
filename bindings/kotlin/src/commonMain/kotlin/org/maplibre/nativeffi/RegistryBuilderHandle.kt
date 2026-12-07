@@ -50,7 +50,8 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_STATE` if the builder has already been built.
+   * - `Status.INVALID_STATE` if the builder has already been built, or a plugin's entry function is
+   *   still running on it.
    */
   public fun build(): RegistryHandle =
     nativeCall(this, binding) {
@@ -60,15 +61,42 @@ private constructor(
     }
 
   /**
+   * Loads a compiled plugin module into `builder`.
+   *
+   * Locates or instantiates the plugin described by `plugin` and runs its entry point synchronously
+   * so the plugin can register layer types, expression functions, projections, style members, and
+   * target routers against `builder`.
+   *
+   * See `mln_registry_builder_load_plugin` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` if `plugin` is null or malformed, or if the plugin's registration
+   *   descriptors are invalid.
+   * - `Status.INVALID_STATE` if `builder` has already been built, or another plugin's entry
+   *   function is still running on it.
+   * - `Status.UNSUPPORTED` if `plugin->kind` is not supported on this platform.
+   * - `Status.NOT_FOUND` if the shared library or entry symbol cannot be found.
+   * - `Status.ALREADY_EXISTS` if a plugin registration collides with an existing type in `builder`.
+   * - `Status.NATIVE_ERROR` if loading, instantiating, or initializing the plugin fails.
+   */
+  public fun loadPlugin(plugin: PluginModule): Unit =
+    nativeCall(this, binding) {
+      check(C.mln_registry_builder_load_plugin(handle, writePluginModule(plugin), diagnostic))
+    }
+
+  /**
    * Registers the MapLibre Style Spec built-in layer types, source types, expression functions, and
-   * projections, plus bundled layer plugins (`org.maplibre.location-puck`).
+   * projections.
    *
    * See `mln_registry_builder_register_builtins` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
    *
    * Errors:
    *
-   * - `Status.INVALID_STATE` if the builder has already been built.
+   * - `Status.INVALID_STATE` if the builder has already been built, or a plugin's entry function is
+   *   still running on it.
    * - `Status.ALREADY_EXISTS` if built-ins were already registered or collide with a type already
    *   added to the builder.
    */
@@ -88,7 +116,8 @@ private constructor(
    * Errors:
    *
    * - `Status.INVALID_ARGUMENT` if `options` or `handler` is invalid.
-   * - `Status.INVALID_STATE` if `builder` has already been built.
+   * - `Status.INVALID_STATE` if `builder` has already been built, or a plugin's entry function is
+   *   still running on it.
    * - `Status.ALREADY_EXISTS` if a source type with the same name is already registered on
    *   `builder`.
    */
@@ -126,7 +155,8 @@ private constructor(
      * Creates an empty registry builder.
      *
      * Call `RegistryBuilderHandle.registerBuiltins()` to add the MapLibre Style Spec built-ins,
-     * register any additional layer or source types, and then call `RegistryBuilderHandle.build()`.
+     * load any plugins or register custom source types, and then call
+     * `RegistryBuilderHandle.build()`.
      *
      * See `mln_registry_builder_create` in the
      * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).

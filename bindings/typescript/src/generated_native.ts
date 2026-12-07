@@ -1,6 +1,7 @@
 // Generated from the C headers by tools/bindgen. Do not edit.
 
 import type {
+  AcquiredFrameInfo,
   AndroidHardwareBufferFrame,
   BoundOptions,
   CacheDatabaseOperation,
@@ -10,7 +11,6 @@ import type {
   CameraOptions,
   CameraUpdate,
   CanonicalTileId,
-  D3d12DeviceDescriptor,
   D3d12TextureFrame,
   DmaBufFrame,
   DxgiSharedTextureFrame,
@@ -24,6 +24,7 @@ import type {
   GestureResult,
   GpuDeviceCapabilities,
   GpuDeviceD3d12ContextResult,
+  GpuDeviceDescriptor,
   GpuDeviceOptions,
   GpuDeviceVulkanContextResult,
   GpuSync,
@@ -42,15 +43,15 @@ import type {
   MapTileOptions,
   MapView,
   MapViewportOptions,
-  MetalDeviceDescriptor,
   MetalTextureFrame,
+  NetworkMode,
   NetworkStatus,
   OfflineRegionDefinition,
   OfflineRegionDownloadState,
   OpaqueFdFrame,
-  OpenGlContextDescriptor,
   OpenGlContextProviderFlag,
   OpenGlTextureFrame,
+  PluginModule,
   PluginSourceHandler,
   PluginSourceTypeOptions,
   PluginTileResponse,
@@ -81,10 +82,8 @@ import type {
   StyleExpressionOptions,
   StyleImageOptions,
   StyleTransitionOptions,
-  VulkanDeviceDescriptor,
   VulkanTextureFrame,
   WebGlTextureFrame,
-  WebGpuContextDescriptor,
   WebGpuTextureFrame,
 } from "./generated_values.ts";
 import type { NativeCompletion } from "./internal/addon.ts";
@@ -100,6 +99,7 @@ export interface NativeOperations {
   mln_acquired_frame_get_dxgi_shared_texture(
     frame: bigint,
   ): DxgiSharedTextureFrame;
+  mln_acquired_frame_get_info(frame: bigint): AcquiredFrameInfo;
   mln_acquired_frame_get_io_surface(frame: bigint): IoSurfaceFrame;
   mln_acquired_frame_get_metal_texture(frame: bigint): MetalTextureFrame;
   mln_acquired_frame_get_opaque_fd(frame: bigint): OpaqueFdFrame;
@@ -148,11 +148,7 @@ export interface NativeOperations {
     device: bigint,
   ): GpuDeviceVulkanContextResult;
   mln_gpu_device_release(device: bigint, token: object | undefined): void;
-  mln_gpu_device_wrap_d3d12(descriptor: D3d12DeviceDescriptor): bigint;
-  mln_gpu_device_wrap_metal(descriptor: MetalDeviceDescriptor): bigint;
-  mln_gpu_device_wrap_open_gl(context: OpenGlContextDescriptor): bigint;
-  mln_gpu_device_wrap_vulkan(descriptor: VulkanDeviceDescriptor): bigint;
-  mln_gpu_device_wrap_web_gpu(context: WebGpuContextDescriptor): bigint;
+  mln_gpu_device_wrap(descriptor: GpuDeviceDescriptor): bigint;
   mln_lat_lng_for_projected_meters(meters: ProjectedMeters): LatLng;
   mln_log_clear_callback(): void;
   mln_log_set_async_severity_mask(mask: LogSeverityFlag): void;
@@ -550,12 +546,14 @@ export interface NativeOperations {
     update: CameraUpdate,
     completion: NativeCompletion | undefined,
   ): void;
+  mln_network_get_mode(): NetworkMode;
   mln_network_get_status(): NetworkStatus;
-  mln_network_set_status(status: NetworkStatus): void;
+  mln_network_set_mode(mode: NetworkMode): void;
   mln_open_gl_supported_context_provider_mask(): OpenGlContextProviderFlag;
   mln_projected_meters_for_lat_lng(coordinate: LatLng): ProjectedMeters;
   mln_registry_builder_build(builder: bigint): bigint;
   mln_registry_builder_create(): bigint;
+  mln_registry_builder_load_plugin(builder: bigint, plugin: PluginModule): void;
   mln_registry_builder_register_builtins(builder: bigint): void;
   mln_registry_builder_register_source_type(
     builder: bigint,

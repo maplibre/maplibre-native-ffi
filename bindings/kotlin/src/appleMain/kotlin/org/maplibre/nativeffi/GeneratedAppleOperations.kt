@@ -29,7 +29,7 @@ public fun <T> AcquiredFrameHandle.withIoSurface(block: (IoSurfaceFrame) -> T): 
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(32, 40, 28), w(8, 8, 4))
+      val out = sized(w(8, 16), w(4, 8))
       check(C.mln_acquired_frame_get_io_surface(handle, out, diagnostic))
       block(readIoSurfaceFrame(out, scope))
     }
@@ -56,25 +56,8 @@ public fun <T> AcquiredFrameHandle.withMetalTexture(block: (MetalTextureFrame) -
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(64, 72, 52), w(8, 8, 4))
+      val out = sized(w(40, 48, 32), w(8, 8, 4))
       check(C.mln_acquired_frame_get_metal_texture(handle, out, diagnostic))
       block(readMetalTextureFrame(out, scope))
     }
-  }
-
-/**
- * Wraps your Metal device and command queue, so that sessions render on them.
- *
- * See `mln_gpu_device_wrap_metal` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- *
- * Errors:
- *
- * - `Status.UNSUPPORTED` when `supportedRenderBackendMask()` lacks `RenderBackendFlag.METAL`.
- */
-public fun GpuDeviceHandle.Companion.wrapMetal(descriptor: MetalDeviceDescriptor): GpuDeviceHandle =
-  nativeCall(null, null) {
-    val out = allocate(8, w(8, 8, 4))
-    check(C.mln_gpu_device_wrap_metal(writeMetalDeviceDescriptor(descriptor), out, diagnostic))
-    adopt(out, GeneratedOwnerDisposal::gpuDevice) { GpuDeviceHandle.wrap(it) }
   }

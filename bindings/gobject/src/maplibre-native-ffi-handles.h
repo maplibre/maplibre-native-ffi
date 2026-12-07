@@ -92,6 +92,23 @@ MaplibreNativeFfiDmaBufFrame* maplibre_native_ffi_acquired_frame_get_dma_buf(
 );
 #endif
 
+/**
+ * maplibre_native_ffi_acquired_frame_get_info:
+ *
+ * Reads the size, scale factor, and ring slot of an acquired frame's texture.
+ *
+ * It succeeds until you release or discard the frame, whatever the session's
+ * state.
+ *
+ * See `mln_acquired_frame_get_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ *
+ * Returns: (transfer full): the value
+ */
+MaplibreNativeFfiAcquiredFrameInfo* maplibre_native_ffi_acquired_frame_get_info(
+  MaplibreNativeFfiAcquiredFrame* self, GError** error
+);
+
 #if defined(__APPLE__)
 /**
  * maplibre_native_ffi_acquired_frame_get_io_surface:
@@ -190,13 +207,13 @@ maplibre_native_ffi_acquired_frame_get_opaque_fd(
  *
  * Gets the OpenGL texture of an acquired frame.
  *
- * It gets a borrowed ring's texture, or an exported ring's on an OpenGL device:
- * the texture of the dmabuf that
- * `maplibre_native_ffi_acquired_frame_get_dma_buf()` gets, and the frame's
- * depth texture with `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`,
- * in the device's share group. An exported ring's textures hold the frame
- * upside down from OpenGL's rows, top row first, as a dmabuf's readers take it,
- * so negate clip y to draw into them. Wait for
+ * It gets a borrowed ring's texture, or an exported ring's on an OpenGL device
+ * whose shared memory stays bound as an OpenGL texture while acquired (a dmabuf
+ * or Android hardware buffer), and the frame's depth texture with
+ * `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`, in the device's
+ * share group. An exported ring's textures hold the frame upside down from
+ * OpenGL's rows, top row first, as the exported buffer's readers take it, so
+ * negate clip y to draw into them. Wait for
  * `maplibre_native_ffi_acquired_frame_get_producer_sync()` before you use them.
  *
  * See `mln_acquired_frame_get_open_gl_texture` in the
@@ -258,10 +275,14 @@ maplibre_native_ffi_acquired_frame_get_result(
  *
  * It gets a borrowed ring's image, or an exported ring's on a Vulkan device:
  * the image whose memory the ring shares, and the frame's depth image with
- * `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`. An exported ring's
- * frame releases them to VK_QUEUE_FAMILY_EXTERNAL, so acquire them from there.
- * Wait for `maplibre_native_ffi_acquired_frame_get_producer_sync()` before you
- * use them.
+ * `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`. A borrowed ring's
+ * frame leaves them with the queue family that its
+ * `MaplibreNativeFfiVulkanImageOwner` names. An exported ring's frame releases
+ * them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for
+ * dmabufs on a device with VK_EXT_queue_family_foreign, and to
+ * VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue family. Wait
+ * for `maplibre_native_ffi_acquired_frame_get_producer_sync()` before you use
+ * them.
  *
  * See `mln_acquired_frame_get_vulkan_texture` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -393,11 +414,11 @@ gboolean maplibre_native_ffi_gesture_recognizer_set_options(
 /**
  * maplibre_native_ffi_gesture_recognizer_tick:
  *
- * Times long presses, steps the eases of discrete deltas, ends deltas once they
- * idle, and samples the camera for notches, at `time_ms` on the inputs' clock.
- * Call it when the last result's `next_tick` says: on the next display frame,
- * or at its time with a frame or a timer. A tick at any other time does no
- * harm.
+ * Times long presses and single-tap confirmations, steps the eases of discrete
+ * deltas, ends deltas once they idle, and samples the camera for notches, at
+ * `time_ms` on the inputs' clock. Call it when the last result's `next_tick`
+ * says: on the next display frame, or at its time with a frame or a timer. A
+ * tick at any other time does no harm.
  *
  * See `mln_gesture_recognizer_tick` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -530,84 +551,45 @@ maplibre_native_ffi_gpu_device_get_vulkan_context(
  */
 void maplibre_native_ffi_gpu_device_release(MaplibreNativeFfiGpuDevice* self);
 
-#if defined(__APPLE__)
 /**
- * maplibre_native_ffi_gpu_device_wrap_metal: (constructor)
+ * maplibre_native_ffi_gpu_device_wrap: (constructor)
  *
- * Wraps your Metal device and command queue, so that sessions render on them.
+ * Wraps your GPU device or graphics context, so that sessions render on it.
  *
- * See `mln_gpu_device_wrap_metal` in the
+ * For Vulkan, sessions render into your images, present to your surfaces, and
+ * submit to your queue, under your queue lock when you give one; sessions of
+ * several devices that wrap one queue never submit to it at once. For Metal and
+ * D3D12, sessions render into your textures and submit to your queue. For WGL
+ * and EGL, each session makes a context of its own that shares objects with
+ * yours, so that it can render into your textures and present to your surfaces.
+ * WebGL has no share groups: its sessions render in your context into a
+ * borrowed ring of your `WebGLTexture`s, or present to a web canvas target
+ * whose canvas is the context's own, and take turns in the context; the library
+ * resets the context's state that it tracks at the start of each frame, and
+ * leaves it undefined after.
+ *
+ * See `mln_gpu_device_wrap` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when
- *   `maplibre_native_ffi_supported_render_backend_mask()` lacks
- *   `MAPLIBRE_NATIVE_FFI_RENDER_BACKEND_FLAG_METAL`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when this build or platform lacks
+ *   the descriptor's backend or OpenGL context provider, when a D3D12 device
+ *   runs no shader model 6.0, when its `command_queue` isn't a direct queue of
+ *   `device`, when the library can't load DXC (`dxcompiler.dll`) to compile
+ *   D3D12 shaders, or for
+ *   `maplibre_native_ffi_gpu_device_descriptor_get_web_gpu` in every build (the
+ *   library's WebGPU can't wrap a `GPUDevice` yet:
+ *   https://github.com/maplibre/mln-rs/issues/263).
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when a D3D12 `device` or
+ *   `command_queue` isn't of its interface.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the library can't load a
+ *   Vulkan device's functions or when the platform rejects an OpenGL context.
  *
  * Returns: (transfer full): the object
  */
-MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap_metal(
-  MaplibreNativeFfiMetalDeviceDescriptor* descriptor, GError** error
-);
-#endif
-
-/**
- * maplibre_native_ffi_gpu_device_wrap_open_gl: (constructor)
- *
- * Makes an OpenGL device whose share group is your context's.
- *
- * Each session on the device makes a context of its own that shares objects
- * with yours, so that it can render into your textures and present to your
- * surfaces. A device that the library creates is a share group of its own.
- *
- * WebGL has no share groups: a WebGL device is your context. Its sessions
- * render into a borrowed ring of your `WebGLTexture`s in that context, or
- * present to a web canvas target whose canvas is the context's own, and take
- * turns in the context. The library resets the context's state that it tracks
- * at the start of each frame, and leaves it undefined after.
- *
- * See `mln_gpu_device_wrap_open_gl` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when
- *   `maplibre_native_ffi_open_gl_supported_context_provider_mask()` lacks the
- *   context's platform.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the platform rejects the
- *   context.
- *
- * Returns: (transfer full): the object
- */
-MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap_open_gl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* context, GError** error
-);
-
-/**
- * maplibre_native_ffi_gpu_device_wrap_vulkan: (constructor)
- *
- * Wraps your Vulkan device and queue, so that sessions render on them.
- *
- * Sessions on the device render into your images, present to your surfaces, and
- * submit to your queue, under your queue lock when you give one. Sessions of
- * several devices that wrap one queue never submit to it at once.
- *
- * See `mln_gpu_device_wrap_vulkan` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when
- *   `maplibre_native_ffi_supported_render_backend_mask()` lacks
- *   `MAPLIBRE_NATIVE_FFI_RENDER_BACKEND_FLAG_VULKAN`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the library can't load the
- *   device's functions.
- *
- * Returns: (transfer full): the object
- */
-MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap_vulkan(
-  MaplibreNativeFfiVulkanDeviceDescriptor* descriptor, GError** error
+MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap(
+  const MaplibreNativeFfiGpuDeviceDescriptor* descriptor, GError** error
 );
 
 /**
@@ -1184,7 +1166,8 @@ maplibre_native_ffi_map_clear_source_tiles_finish(
  * Releases the map in any state, and finishes in the background.
  *
  * Use it from destructors and finalizers. Otherwise, use
- * `maplibre_native_ffi_map_release_async()`.
+ * `maplibre_native_ffi_map_release_async()`. A map that was released or
+ * disposed already is left as it is.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -1819,17 +1802,16 @@ char* maplibre_native_ffi_map_get_style_url_finish(
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`) expression
- * functions on `map` so affected style properties, color ramps, and tiled
- * layouts re-evaluate on the next frame.
+ * Invalidates host-dependent expression functions on `map` so affected style
+ * properties, color ramps, and tiled layouts re-evaluate on the next frame.
  *
- * Pass `function_count == 0` (`function_names` may be NULL) to invalidate all
+ * Pass `function_count == 0` (`function_names` may be null) to invalidate all
  * host-dependent expression functions on `map`. Otherwise, only properties,
  * color ramps, and tiled sources referencing at least one named function are
  * invalidated.
  *
  * See `mln_map_invalidate_expression_functions` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -3626,7 +3608,7 @@ guint64 maplibre_native_ffi_registry_builder_get_id(
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` if the builder has already been
- *   built.
+ *   built, or a plugin's entry function is still running on it.
  *
  * Returns: (transfer full): the object
  */
@@ -3640,8 +3622,8 @@ MaplibreNativeFfiRegistry* maplibre_native_ffi_registry_builder_build(
  * Creates an empty registry builder.
  *
  * Call `maplibre_native_ffi_registry_builder_register_builtins()` to add the
- * MapLibre Style Spec built-ins, register any additional layer or source types,
- * and then call `maplibre_native_ffi_registry_builder_build()`.
+ * MapLibre Style Spec built-ins, load any plugins or register custom source
+ * types, and then call `maplibre_native_ffi_registry_builder_build()`.
  *
  * See `mln_registry_builder_create` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
@@ -3653,11 +3635,44 @@ MaplibreNativeFfiRegistryBuilder* maplibre_native_ffi_registry_builder_create(
 );
 
 /**
+ * maplibre_native_ffi_registry_builder_load_plugin:
+ *
+ * Loads a compiled plugin module into `builder`.
+ *
+ * Locates or instantiates the plugin described by `plugin` and runs its entry
+ * point synchronously so the plugin can register layer types, expression
+ * functions, projections, style members, and target routers against `builder`.
+ *
+ * See `mln_registry_builder_load_plugin` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` if `plugin` is null or
+ *   malformed, or if the plugin's registration descriptors are invalid.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` if `builder` has already been
+ *   built, or another plugin's entry function is still running on it.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` if `plugin->kind` is not supported
+ *   on this platform.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` if the shared library or entry symbol
+ *   cannot be found.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` if a plugin registration
+ *   collides with an existing type in `builder`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` if loading, instantiating, or
+ *   initializing the plugin fails.
+ *
+ * Returns: %TRUE on success, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_registry_builder_load_plugin(
+  MaplibreNativeFfiRegistryBuilder* self,
+  const MaplibreNativeFfiPluginModule* plugin, GError** error
+);
+
+/**
  * maplibre_native_ffi_registry_builder_register_builtins:
  *
  * Registers the MapLibre Style Spec built-in layer types, source types,
- * expression functions, and projections, plus bundled layer plugins
- * (`org.maplibre.location-puck`).
+ * expression functions, and projections.
  *
  * See `mln_registry_builder_register_builtins` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
@@ -3665,7 +3680,7 @@ MaplibreNativeFfiRegistryBuilder* maplibre_native_ffi_registry_builder_create(
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` if the builder has already been
- *   built.
+ *   built, or a plugin's entry function is still running on it.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` if built-ins were already
  *   registered or collide with a type already added to the builder.
  *
@@ -3691,7 +3706,7 @@ gboolean maplibre_native_ffi_registry_builder_register_builtins(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` if `options` or `handler` is
  *   invalid.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` if `builder` has already been
- *   built.
+ *   built, or a plugin's entry function is still running on it.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` if a source type with the same
  *   name is already registered on `builder`.
  *
@@ -3965,7 +3980,7 @@ gboolean maplibre_native_ffi_render_session_detach_finish(
  * hold, which ends those frames. Keep servicing a session driven by
  * `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD` until
  * `maplibre_native_ffi_render_session_service_driver_work()` no longer accepts
- * it.
+ * it. A session that was released or disposed already is left as it is.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -4425,8 +4440,7 @@ gboolean maplibre_native_ffi_render_session_release_finish(
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session renders offscreen
- *   or into an exported ring.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session renders offscreen.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session loses its target
  *   before the release runs.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the session can't submit its
@@ -4532,7 +4546,8 @@ gboolean maplibre_native_ffi_render_session_service_driver_work(
  *
  * Paces the session's frames to the display.
  *
- * At the first display refresh after the session has something new to draw, the
+ * At the first display refresh after the session has something new to draw (or
+ * immediately when an update lands just after an active follow-up refresh), the
  * library demands a frame without flags and with token 0, unless you demanded
  * one first. Each call replaces the session's pacing, and a null `options`
  * stops it. You can call it once the attach call returns.
@@ -4586,20 +4601,22 @@ gboolean maplibre_native_ffi_render_session_set_frame_pacing(
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Replaces the window, surface, or borrowed ring that the session renders to,
- * and resizes the map to it.
+ * Replaces the window, surface, or ring that the session renders to, and
+ * resizes the map to it.
  *
  * Use it to give the session a target again after
  * `maplibre_native_ffi_render_session_release_target_async()`, to move it to
- * another window or surface, or to give a borrowed ring new textures, such as
- * of a new size. The session renders to `target` with the device that it
- * attached with. Once the replacement completes, the session no longer uses the
- * old target. A borrowed ring takes only a ring of the kind it attached with,
- * with as many textures, with depth textures only when it attached with them,
- * and with the same formats, final layouts, and owner. Release every acquired
- * frame of a borrowed ring first. For a borrowed ring, the replacement
- * completes with an `MaplibreNativeFfiGpuSync`: wait for it before you reuse or
- * destroy the textures that the new ring doesn't have, as
+ * another window or surface, or to give a ring new textures, such as of a new
+ * size. The session renders to `target` with the device that it attached with.
+ * Once the replacement completes, the session no longer uses the old target. A
+ * borrowed ring takes only a ring of the kind it attached with, with as many
+ * textures, with depth textures only when it attached with them, and with the
+ * same formats, final layouts, and owner. An exported ring takes only an
+ * exported ring of the kind it attached with, with as many textures, and
+ * allocates new ones of `target`'s size. Release every acquired frame of a ring
+ * first. For a borrowed ring, the replacement completes with an
+ * `MaplibreNativeFfiGpuSync`: wait for it before you reuse or destroy the
+ * textures that the new ring doesn't have, as
  * `maplibre_native_ffi_render_session_release_target_async()` says. When it
  * lets go of no textures, such as after a release, the sync is
  * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_CPU_COMPLETE`. For another target, the
@@ -4610,17 +4627,16 @@ gboolean maplibre_native_ffi_render_session_set_frame_pacing(
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when a borrowed ring gets more
- *   or fewer textures than it attached with, or depth textures but not one for
- *   each texture.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when a ring gets more or fewer
+ *   textures than it attached with, a borrowed ring gets depth textures but not
+ *   one for each texture, or an exported ring gets export kinds without its
+ *   own.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when a window is minimized or has
- *   no client area, or while you hold one of a borrowed ring's acquired frames.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session renders offscreen
- *   or into an exported ring, when `target` is offscreen or an exported ring,
- *   when a session that presents gets a borrowed ring or a borrowed ring gets
- *   anything else, or when no backend of this build renders to the target's
- *   kind. An exported ring takes a new size from
- *   `maplibre_native_ffi_render_session_resize_async()` instead.
+ *   no client area.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session renders offscreen,
+ *   when `target` is offscreen, when a session that presents gets a ring, a
+ *   borrowed ring gets anything else, or an exported ring gets anything else,
+ *   or when no backend of this build renders to the target's kind.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when a window was minimized or
  *   had no client area when the replacement ran.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session's device can't
@@ -5163,7 +5179,8 @@ gboolean maplibre_native_ffi_runtime_delete_offline_region_finish(
  *
  * Releases a runtime in any state, without waiting.
  *
- * The runtime finishes its teardown after its maps are released.
+ * The runtime finishes its teardown after its maps are released. A runtime that
+ * was released or disposed already is left as it is.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -6034,9 +6051,27 @@ gboolean maplibre_native_ffi_logical_extent_physical_size(
 );
 
 /**
+ * maplibre_native_ffi_get_network_mode:
+ *
+ * Reads how the library decides whether it may use the network.
+ *
+ * See `mln_network_get_mode` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiNetworkMode maplibre_native_ffi_get_network_mode(
+  GError** error
+);
+
+/**
  * maplibre_native_ffi_get_network_status:
  *
- * Reads whether the library may use the network.
+ * Reads whether the library may currently use the network.
+ *
+ * In `MAPLIBRE_NATIVE_FFI_NETWORK_MODE_AUTOMATIC` this reflects the latest
+ * operating-system reachability observation while a runtime is alive, or
+ * `MAPLIBRE_NATIVE_FFI_NETWORK_STATUS_ONLINE` otherwise.
  *
  * See `mln_network_get_status` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -6048,22 +6083,24 @@ MaplibreNativeFfiNetworkStatus maplibre_native_ffi_get_network_status(
 );
 
 /**
- * maplibre_native_ffi_set_network_status:
+ * maplibre_native_ffi_set_network_mode:
  *
- * Tells the library whether it may use the network.
+ * Sets how the library decides whether it may use the network.
  *
- * While the status is `MAPLIBRE_NATIVE_FFI_NETWORK_STATUS_OFFLINE`, the library
- * starts no network requests. The requests that wait start when the status
- * returns to `MAPLIBRE_NATIVE_FFI_NETWORK_STATUS_ONLINE`. The status starts as
- * online and applies to every runtime in the process.
+ * The mode starts as `MAPLIBRE_NATIVE_FFI_NETWORK_MODE_AUTOMATIC` and applies
+ * to every runtime in the process. While the effective status is
+ * `MAPLIBRE_NATIVE_FFI_NETWORK_STATUS_OFFLINE`, the library starts no network
+ * requests. Waiting requests retry when the status returns to
+ * `MAPLIBRE_NATIVE_FFI_NETWORK_STATUS_ONLINE` or the active network path
+ * changes.
  *
- * See `mln_network_set_status` in the
+ * See `mln_network_set_mode` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  *
  * Returns: %TRUE on success, or %FALSE with `error` set
  */
-gboolean maplibre_native_ffi_set_network_status(
-  MaplibreNativeFfiNetworkStatus status, GError** error
+gboolean maplibre_native_ffi_set_network_mode(
+  MaplibreNativeFfiNetworkMode mode, GError** error
 );
 
 /**

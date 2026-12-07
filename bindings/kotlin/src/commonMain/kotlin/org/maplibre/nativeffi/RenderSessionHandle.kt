@@ -188,7 +188,8 @@ private constructor(
    * Use it from destructors and finalizers, and `RenderSessionHandle.release()` elsewhere. It ends
    * the session as a release does, except that it abandons a session whose frames you hold, which
    * ends those frames. Keep servicing a session driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD`
-   * until `RenderSessionHandle.serviceDriverWork()` no longer accepts it.
+   * until `RenderSessionHandle.serviceDriverWork()` no longer accepts it. A session that was
+   * released or disposed already is left as it is.
    *
    * See `mln_render_session_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
@@ -574,7 +575,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.UNSUPPORTED` when the session renders offscreen or into an exported ring.
+   * - `Status.UNSUPPORTED` when the session renders offscreen.
    * - `Status.TARGET_LOST` when the session loses its target before the release runs.
    * - `Status.NATIVE_ERROR` when the session can't submit its work on a borrowed ring's textures.
    *   It keeps them then.
@@ -643,9 +644,10 @@ private constructor(
   /**
    * Paces the session's frames to the display.
    *
-   * At the first display refresh after the session has something new to draw, the library demands a
-   * frame without flags and with token 0, unless you demanded one first. Each call replaces the
-   * session's pacing, and a null `options` stops it. You can call it once the attach call returns.
+   * At the first display refresh after the session has something new to draw (or immediately when
+   * an update lands just after an active follow-up refresh), the library demands a frame without
+   * flags and with token 0, unless you demanded one first. Each call replaces the session's pacing,
+   * and a null `options` stops it. You can call it once the attach call returns.
    *
    * On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a thread of its own. With
    * `FramePacingOptions.view`, call it on the main thread. The library asks the system for the
@@ -691,34 +693,33 @@ private constructor(
     }
 
   /**
-   * Replaces the window, surface, or borrowed ring that the session renders to, and resizes the map
-   * to it.
+   * Replaces the window, surface, or ring that the session renders to, and resizes the map to it.
    *
    * Use it to give the session a target again after `RenderSessionHandle.releaseTarget()`, to move
-   * it to another window or surface, or to give a borrowed ring new textures, such as of a new
-   * size. The session renders to `target` with the device that it attached with. Once the
-   * replacement completes, the session no longer uses the old target. A borrowed ring takes only a
-   * ring of the kind it attached with, with as many textures, with depth textures only when it
-   * attached with them, and with the same formats, final layouts, and owner. Release every acquired
-   * frame of a borrowed ring first. For a borrowed ring, the replacement completes with an
-   * `GpuSync`: wait for it before you reuse or destroy the textures that the new ring doesn't have,
-   * as `RenderSessionHandle.releaseTarget()` says. When it lets go of no textures, such as after a
-   * release, the sync is `GpuSyncKind.CPU_COMPLETE`. For another target, the completion has no
-   * value.
+   * it to another window or surface, or to give a ring new textures, such as of a new size. The
+   * session renders to `target` with the device that it attached with. Once the replacement
+   * completes, the session no longer uses the old target. A borrowed ring takes only a ring of the
+   * kind it attached with, with as many textures, with depth textures only when it attached with
+   * them, and with the same formats, final layouts, and owner. An exported ring takes only an
+   * exported ring of the kind it attached with, with as many textures, and allocates new ones of
+   * `target`'s size. Release every acquired frame of a ring first. For a borrowed ring, the
+   * replacement completes with an `GpuSync`: wait for it before you reuse or destroy the textures
+   * that the new ring doesn't have, as `RenderSessionHandle.releaseTarget()` says. When it lets go
+   * of no textures, such as after a release, the sync is `GpuSyncKind.CPU_COMPLETE`. For another
+   * target, the completion has no value.
    *
    * See `mln_render_session_set_target` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when a borrowed ring gets more or fewer textures than it attached
-   *   with, or depth textures but not one for each texture.
-   * - `Status.INVALID_STATE` when a window is minimized or has no client area, or while you hold
-   *   one of a borrowed ring's acquired frames.
-   * - `Status.UNSUPPORTED` when the session renders offscreen or into an exported ring, when
-   *   `target` is offscreen or an exported ring, when a session that presents gets a borrowed ring
-   *   or a borrowed ring gets anything else, or when no backend of this build renders to the
-   *   target's kind. An exported ring takes a new size from `RenderSessionHandle.resize()` instead.
+   * - `Status.INVALID_ARGUMENT` when a ring gets more or fewer textures than it attached with, a
+   *   borrowed ring gets depth textures but not one for each texture, or an exported ring gets
+   *   export kinds without its own.
+   * - `Status.INVALID_STATE` when a window is minimized or has no client area.
+   * - `Status.UNSUPPORTED` when the session renders offscreen, when `target` is offscreen, when a
+   *   session that presents gets a ring, a borrowed ring gets anything else, or an exported ring
+   *   gets anything else, or when no backend of this build renders to the target's kind.
    * - `Status.INVALID_STATE` when a window was minimized or had no client area when the replacement
    *   ran.
    * - `Status.UNSUPPORTED` when the session's device can't render to `target`, the new target needs

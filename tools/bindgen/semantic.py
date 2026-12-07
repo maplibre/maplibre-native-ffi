@@ -1441,6 +1441,9 @@ class Binder:
             ):
                 if descriptor.kind == "reference" and descriptor.element:
                     collect_registrations(descriptor.element, path)
+                elif descriptor.kind == "union":
+                    for member in descriptor.fields:
+                        collect_registrations(member.value, (*path, member.name))
                 elif descriptor.kind == "record":
                     registration = descriptor.registration
                     if registration:

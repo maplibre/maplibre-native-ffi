@@ -236,6 +236,30 @@ public struct GestureBoxZoomOptions: Equatable, Hashable, Sendable {
   }
 }
 
+/// Confirms a pending tap by pointer `id` as an `GestureEvent.singleTap` now,
+/// so later presses do not pair with it into a double tap or double-tap drag.
+/// Confirmations match by pointer `id`, so do not reuse an `id` across taps
+/// while an earlier tap's confirmation may still arrive.
+///
+/// See `mln_gesture_confirm_tap` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureConfirmTap: Equatable, Hashable, Sendable {
+  public var id: UInt32
+  public init(id: UInt32 = 0) {
+    self.id = id
+  }
+
+  init(raw: mln_gesture_confirm_tap) {
+    id = raw.id
+  }
+
+  func nativeValue() -> mln_gesture_confirm_tap {
+    var raw = mln_gesture_confirm_tap()
+    raw.id = id
+    return raw
+  }
+}
+
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
 /// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
 /// platform recognized, which the host converts into camera units. Zooms and
@@ -677,6 +701,7 @@ public enum GestureInput: Equatable, Hashable, Sendable {
   case delta(GestureDelta)
   case deltaEnd(GestureDeltaEnd)
   case dragDecision(GestureDragDecision)
+  case confirmTap(GestureConfirmTap)
   case deltaCancel
   func nativeValue(arena _: NativeInputArena) throws -> mln_gesture_input {
     var raw = mln_gesture_input()
@@ -700,6 +725,8 @@ public enum GestureInput: Equatable, Hashable, Sendable {
     case let .dragDecision(item): raw
       .type = MLN_GESTURE_INPUT_DRAG_DECISION; raw.data.drag_decision = item
       .nativeValue()
+    case let .confirmTap(item): raw.type = MLN_GESTURE_INPUT_CONFIRM_TAP; raw
+      .data.confirm_tap = item.nativeValue()
     case .deltaCancel: raw.type = MLN_GESTURE_INPUT_DELTA_CANCEL
     }
     return raw
@@ -854,7 +881,7 @@ public struct GestureNextTick: RawRepresentable, CustomStringConvertible,
   /// snap may reach a notch.
   public static let frame: GestureNextTick = .init(rawValue: 1)
   /// At `next_tick_ms`, on the inputs' clock: when a press becomes a long
-  /// press, or idle deltas end.
+  /// press, a pending tap confirms as a single tap, or idle deltas end.
   public static let at: GestureNextTick = .init(rawValue: 2)
   public var description: String {
     switch rawValue {

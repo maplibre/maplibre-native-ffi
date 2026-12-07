@@ -6,6 +6,7 @@ package org.maplibre.nativeffi.docsnippets;
 import java.util.List;
 import java.util.concurrent.locks.Lock;
 import org.maplibre.nativeffi.AcquiredFrameHandle;
+import org.maplibre.nativeffi.GpuDeviceDescriptor;
 import org.maplibre.nativeffi.GpuDeviceHandle;
 import org.maplibre.nativeffi.GpuSync;
 import org.maplibre.nativeffi.GpuSyncKind;
@@ -74,20 +75,21 @@ public class TextureTest {
     // #region attach-borrowed
     // Your VkDevice and graphics queue.
     GpuDeviceHandle device =
-        MaplibreNative.wrapVulkan(
-            GpuDeviceHandle.Companion,
-            VulkanDeviceDescriptor.of(vulkan)
-                // Only if your renderer also submits to the graphics
-                // queue.
-                .withQueueLock(
-                    new QueueLock(
-                        queueMutex::lock, queueMutex::unlock))
-                // The device extensions that you enabled on your
-                // VkDevice.
-                .withEnabledExtensions(
-                    List.of(
-                        "VK_KHR_swapchain",
-                        "VK_KHR_external_semaphore_fd")));
+        GpuDeviceHandle.wrap(
+            new GpuDeviceDescriptor.Vulkan(
+                VulkanDeviceDescriptor.of(vulkan)
+                    // Only if your renderer also submits to the
+                    // graphics
+                    // queue.
+                    .withQueueLock(
+                        new QueueLock(
+                            queueMutex::lock, queueMutex::unlock))
+                    // The device extensions that you enabled on your
+                    // VkDevice.
+                    .withEnabledExtensions(
+                        List.of(
+                            "VK_KHR_swapchain",
+                            "VK_KHR_external_semaphore_fd"))));
 
     VulkanBorrowedTexturesTarget ring =
         VulkanBorrowedTexturesTarget.of(

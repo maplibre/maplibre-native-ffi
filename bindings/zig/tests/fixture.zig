@@ -340,26 +340,27 @@ pub const Graphics = struct {
         return error.GraphicsUnavailable;
     }
 
-    fn openGlContext(self: *const Graphics) maplibre.OpenGlContextDescriptor {
-        if (supports_egl) return .{ .egl = .{
-            .display = self.context.egl_display,
-            .config = self.context.egl_config,
-            .share_context = self.context.egl_context,
-            .get_proc_address = self.context.get_proc_address,
-        } };
-        return .{ .wgl = .{
-            .device_context = self.context.wgl_device_context,
-            .share_context = self.context.wgl_context,
-            .get_proc_address = self.context.get_proc_address,
-        } };
-    }
-
     /// Wraps the graphics object's device, or its OpenGL context, in a GPU
     /// device for the sessions that render into its textures.
     fn wrapDevice(self: *const Graphics) !maplibre.GpuDevice {
-        if (build_options.supports_metal) return maplibre.GpuDevice.wrapMetal(.{ .device = self.context.metal_device }, null);
-        if (build_options.supports_vulkan) return maplibre.GpuDevice.wrapVulkan(testing.allocator, .{ .context = self.vulkanContext() }, null);
-        return maplibre.GpuDevice.wrapOpenGl(self.openGlContext(), null);
+        const descriptor: maplibre.GpuDeviceDescriptor = if (build_options.supports_metal)
+            .{ .metal = .{ .device = self.context.metal_device } }
+        else if (build_options.supports_vulkan)
+            .{ .vulkan = .{ .context = self.vulkanContext() } }
+        else if (supports_egl)
+            .{ .egl = .{
+                .display = self.context.egl_display,
+                .config = self.context.egl_config,
+                .share_context = self.context.egl_context,
+                .get_proc_address = self.context.get_proc_address,
+            } }
+        else
+            .{ .wgl = .{
+                .device_context = self.context.wgl_device_context,
+                .share_context = self.context.wgl_context,
+                .get_proc_address = self.context.get_proc_address,
+            } };
+        return maplibre.GpuDevice.wrap(testing.allocator, descriptor, null);
     }
 
     fn vulkanContext(self: *const Graphics) maplibre.VulkanContextDescriptor {

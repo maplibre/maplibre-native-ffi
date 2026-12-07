@@ -23,7 +23,7 @@ public fun <T> AcquiredFrameHandle.withWebGlTexture(block: (WebGlTextureFrame) -
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(40, 40, 36), w(8, 8, 4))
+      val out = sized(16, 4)
       check(C.mln_acquired_frame_get_web_gl_texture(handle, out, diagnostic))
       block(readWebGlTextureFrame(out, scope))
     }
@@ -45,29 +45,10 @@ public fun <T> AcquiredFrameHandle.withWebGpuTexture(block: (WebGpuTextureFrame)
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(56, 80, 52), w(8, 8, 4))
+      val out = sized(w(32, 56), w(4, 8))
       check(C.mln_acquired_frame_get_web_gpu_texture(handle, out, diagnostic))
       block(readWebGpuTextureFrame(out, scope))
     }
-  }
-
-/**
- * Wraps your WebGPU device, so that sessions render on it, into your textures and your canvases.
- *
- * See `mln_gpu_device_wrap_web_gpu` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- *
- * Errors:
- *
- * - `Status.UNSUPPORTED` in every build: the library's WebGPU (wgpu) can't wrap a `GPUDevice` yet
- *   (https://github.com/maplibre/mln-rs/issues/263). Attach a web canvas target without a device,
- *   and the session asks the browser for one.
- */
-public fun GpuDeviceHandle.Companion.wrapWebGpu(context: WebGpuContextDescriptor): GpuDeviceHandle =
-  nativeCall(null, null) {
-    val out = allocate(8, w(8, 8, 4))
-    check(C.mln_gpu_device_wrap_web_gpu(writeWebGpuContextDescriptor(context), out, diagnostic))
-    adopt(out, GeneratedOwnerDisposal::gpuDevice) { GpuDeviceHandle.wrap(it) }
   }
 
 /**

@@ -40,6 +40,9 @@ internal actual object C {
       word(outDiagnostic),
     )
 
+  actual fun mln_acquired_frame_get_info(frame: Long, outInfo: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_acquired_frame_get_info(bigInt(frame), word(outInfo), word(outDiagnostic))
+
   actual fun mln_acquired_frame_get_io_surface(
     frame: Long,
     outFrame: Long,
@@ -232,29 +235,8 @@ internal actual object C {
     mln_kw_mln_gpu_device_release(bigInt(device))
   }
 
-  actual fun mln_gpu_device_wrap_d3d12(
-    descriptor: Long,
-    outDevice: Long,
-    outDiagnostic: Long,
-  ): Int = mln_kw_mln_gpu_device_wrap_d3d12(word(descriptor), word(outDevice), word(outDiagnostic))
-
-  actual fun mln_gpu_device_wrap_metal(
-    descriptor: Long,
-    outDevice: Long,
-    outDiagnostic: Long,
-  ): Int = mln_kw_mln_gpu_device_wrap_metal(word(descriptor), word(outDevice), word(outDiagnostic))
-
-  actual fun mln_gpu_device_wrap_open_gl(context: Long, outDevice: Long, outDiagnostic: Long): Int =
-    mln_kw_mln_gpu_device_wrap_open_gl(word(context), word(outDevice), word(outDiagnostic))
-
-  actual fun mln_gpu_device_wrap_vulkan(
-    descriptor: Long,
-    outDevice: Long,
-    outDiagnostic: Long,
-  ): Int = mln_kw_mln_gpu_device_wrap_vulkan(word(descriptor), word(outDevice), word(outDiagnostic))
-
-  actual fun mln_gpu_device_wrap_web_gpu(context: Long, outDevice: Long, outDiagnostic: Long): Int =
-    mln_kw_mln_gpu_device_wrap_web_gpu(word(context), word(outDevice), word(outDiagnostic))
+  actual fun mln_gpu_device_wrap(descriptor: Long, outDevice: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_gpu_device_wrap(word(descriptor), word(outDevice), word(outDiagnostic))
 
   actual fun mln_http_header_transform_response_set_header(
     response: Long,
@@ -1251,11 +1233,14 @@ internal actual object C {
   ): Int =
     mln_kw_mln_map_update_camera(bigInt(map), word(update), word(completion), word(outDiagnostic))
 
+  actual fun mln_network_get_mode(outMode: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_network_get_mode(word(outMode), word(outDiagnostic))
+
   actual fun mln_network_get_status(outStatus: Long, outDiagnostic: Long): Int =
     mln_kw_mln_network_get_status(word(outStatus), word(outDiagnostic))
 
-  actual fun mln_network_set_status(status: Int, outDiagnostic: Long): Int =
-    mln_kw_mln_network_set_status(status, word(outDiagnostic))
+  actual fun mln_network_set_mode(mode: Int, outDiagnostic: Long): Int =
+    mln_kw_mln_network_set_mode(mode, word(outDiagnostic))
 
   actual fun mln_open_gl_supported_context_provider_mask(): Int =
     mln_kw_mln_open_gl_supported_context_provider_mask()
@@ -1276,6 +1261,13 @@ internal actual object C {
 
   actual fun mln_registry_builder_create(outBuilder: Long, outDiagnostic: Long): Int =
     mln_kw_mln_registry_builder_create(word(outBuilder), word(outDiagnostic))
+
+  actual fun mln_registry_builder_load_plugin(
+    builder: Long,
+    plugin: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_registry_builder_load_plugin(bigInt(builder), word(plugin), word(outDiagnostic))
 
   actual fun mln_registry_builder_register_builtins(builder: Long, outDiagnostic: Long): Int =
     mln_kw_mln_registry_builder_register_builtins(bigInt(builder), word(outDiagnostic))
@@ -1970,6 +1962,9 @@ private fun mln_kw_mln_acquired_frame_get_dxgi_shared_texture(p0: JsBigInt, p1: 
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_acquired_frame_get_dxgi_shared_texture(p0, p1, p2)",
   )
 
+private fun mln_kw_mln_acquired_frame_get_info(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_acquired_frame_get_info(p0, p1, p2)")
+
 private fun mln_kw_mln_acquired_frame_get_io_surface(p0: JsBigInt, p1: Int, p2: Int): Int =
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_acquired_frame_get_io_surface(p0, p1, p2)",
@@ -2090,20 +2085,8 @@ private fun mln_kw_mln_gpu_device_get_vulkan_context(p0: JsBigInt, p1: Int, p2: 
 private fun mln_kw_mln_gpu_device_release(p0: JsBigInt): Unit =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_device_release(p0)")
 
-private fun mln_kw_mln_gpu_device_wrap_d3d12(p0: Int, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_device_wrap_d3d12(p0, p1, p2)")
-
-private fun mln_kw_mln_gpu_device_wrap_metal(p0: Int, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_device_wrap_metal(p0, p1, p2)")
-
-private fun mln_kw_mln_gpu_device_wrap_open_gl(p0: Int, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_device_wrap_open_gl(p0, p1, p2)")
-
-private fun mln_kw_mln_gpu_device_wrap_vulkan(p0: Int, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_device_wrap_vulkan(p0, p1, p2)")
-
-private fun mln_kw_mln_gpu_device_wrap_web_gpu(p0: Int, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_device_wrap_web_gpu(p0, p1, p2)")
+private fun mln_kw_mln_gpu_device_wrap(p0: Int, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_device_wrap(p0, p1, p2)")
 
 private fun mln_kw_mln_http_header_transform_response_set_header(
   p0: Int,
@@ -2726,11 +2709,14 @@ private fun mln_kw_mln_map_set_viewport_options(p0: JsBigInt, p1: Int, p2: Int, 
 private fun mln_kw_mln_map_update_camera(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_update_camera(p0, p1, p2, p3)")
 
+private fun mln_kw_mln_network_get_mode(p0: Int, p1: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_network_get_mode(p0, p1)")
+
 private fun mln_kw_mln_network_get_status(p0: Int, p1: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_network_get_status(p0, p1)")
 
-private fun mln_kw_mln_network_set_status(p0: Int, p1: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_network_set_status(p0, p1)")
+private fun mln_kw_mln_network_set_mode(p0: Int, p1: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_network_set_mode(p0, p1)")
 
 private fun mln_kw_mln_open_gl_supported_context_provider_mask(): Int =
   js(
@@ -2747,6 +2733,11 @@ private fun mln_kw_mln_registry_builder_build(p0: JsBigInt, p1: Int, p2: Int): I
 
 private fun mln_kw_mln_registry_builder_create(p0: Int, p1: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_registry_builder_create(p0, p1)")
+
+private fun mln_kw_mln_registry_builder_load_plugin(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_registry_builder_load_plugin(p0, p1, p2)",
+  )
 
 private fun mln_kw_mln_registry_builder_register_builtins(p0: JsBigInt, p1: Int): Int =
   js(

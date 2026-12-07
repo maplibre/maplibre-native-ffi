@@ -11,9 +11,6 @@ namespace Maplibre.NativeFfi;
 /// <para>See <c>mln_d3d12_texture_frame</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
 /// </remarks>
-/// <param name="Slot">
-/// The texture's index in the descriptor's <c>textures</c>, or in the ring.
-/// </param>
 /// <param name="Resource">
 /// The <c>ID3D12Resource</c>.
 /// </param>
@@ -36,10 +33,6 @@ namespace Maplibre.NativeFfi;
 /// The <c>D3D12_RESOURCE_STATES</c> that the frame left the depth resource in.
 /// </param>
 public readonly partial record struct D3d12TextureFrame(
-    uint Width,
-    uint Height,
-    double ScaleFactor,
-    uint Slot,
     NativePointer Resource,
     NativePointer Device,
     uint Format,

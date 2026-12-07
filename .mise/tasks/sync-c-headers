@@ -18,5 +18,8 @@ target = root / "include"
 if not (source / "maplibre_native_c.h").is_file():
     sys.exit("third_party/mln-rs is not checked out; run `mise deps`")
 shutil.rmtree(target / "maplibre_native_c", ignore_errors=True)
+for stale in target.glob("*.h"):
+    stale.unlink()
 shutil.copytree(source / "maplibre_native_c", target / "maplibre_native_c")
-shutil.copy2(source / "maplibre_native_c.h", target / "maplibre_native_c.h")
+for header in sorted(source.glob("*.h")):
+    shutil.copy2(header, target / header.name)

@@ -205,12 +205,17 @@ public sealed class RenderTests
                 ?? throw new InvalidOperationException("No rendered frame is ready");
             var done = new GpuSync { Kind = GpuSyncKind.CpuComplete };
             Assert.Equal(rendered.FrameGeneration, frame.GetResult().FrameGeneration);
+            var info = frame.GetInfo();
+            Assert.Equal(RenderFixture.Width, info.Width);
+            Assert.Equal(RenderFixture.Height, info.Height);
 
-            Func<uint>? escapedWidth = null;
+            ulong expectedPlain = 0;
+            Func<ulong>? escapedPlain = null;
             Action? escapedTexture = null;
-            void Inside(Func<uint> width, Action texture)
+            void Inside(Func<ulong> plain, Action texture)
             {
-                Assert.Equal(RenderFixture.Width, width());
+                expectedPlain = plain();
+                Assert.NotEqual(0ul, expectedPlain);
                 texture();
                 // The view borrows the frame, so neither the session nor the frame can end
                 // while it is in scope.
@@ -218,7 +223,7 @@ public sealed class RenderTests
                 Assert.Equal(Status.Busy, busy.Status);
                 var inUse = Assert.Throws<MaplibreException>(() => frame.Release(done));
                 Assert.Equal(Status.Busy, inUse.Status);
-                escapedWidth = width;
+                escapedPlain = plain;
                 escapedTexture = texture;
             }
             switch (backend)
@@ -229,7 +234,7 @@ public sealed class RenderTests
                         || OperatingSystem.IsTvOS()
                         || OperatingSystem.IsMacCatalyst():
                     frame.WithMetalTexture(view =>
-                        Inside(() => view.Width, () => _ = view.Texture)
+                        Inside(() => view.PixelFormat, () => _ = view.Texture)
                     );
                     break;
                 case TestGraphicsBackend.Vulkan
@@ -237,19 +242,21 @@ public sealed class RenderTests
                         || OperatingSystem.IsLinux()
                         || OperatingSystem.IsMacOS()
                         || OperatingSystem.IsWindows():
-                    frame.WithVulkanTexture(view => Inside(() => view.Width, () => _ = view.Image));
+                    frame.WithVulkanTexture(view =>
+                        Inside(() => view.Format, () => _ = view.Image)
+                    );
                     break;
                 default:
                     frame.WithOpenGlTexture(view =>
-                        Inside(() => view.Width, () => _ = view.Texture)
+                        Inside(() => view.Target, () => _ = view.Texture)
                     );
                     break;
             }
 
             // Only the texture that the frame lends expires with the scope.
-            Assert.NotNull(escapedWidth);
+            Assert.NotNull(escapedPlain);
             Assert.NotNull(escapedTexture);
-            Assert.Equal(RenderFixture.Width, escapedWidth());
+            Assert.Equal(expectedPlain, escapedPlain());
             Assert.Throws<MaplibreException>(() => escapedTexture());
             Assert.False(frame.IsClosed);
             frame.Release(done);
@@ -267,10 +274,6 @@ public sealed class RenderTests
         var scope = new NativeViewScope();
         var frame = new VulkanTextureFrameView(
             new VulkanTextureFrame(
-                2,
-                3,
-                4,
-                6,
                 7,
                 8,
                 NativePointer.FromBorrowedAddress(9),
@@ -294,7 +297,6 @@ public sealed class RenderTests
         // The scope guards only what the frame lends; plain values stay readable.
         scope.Expire();
         Assert.Throws<MaplibreException>(() => frame.ImageView);
-        Assert.Equal(2u, frame.Width);
         Assert.Equal(10u, frame.Format);
     }
 }

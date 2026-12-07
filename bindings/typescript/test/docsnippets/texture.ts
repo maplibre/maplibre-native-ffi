@@ -66,19 +66,22 @@ export async function renderToTexture(
 
   // #region attach-borrowed
   // Your VkDevice and graphics queue.
-  const device = GpuDeviceHandle.wrapVulkan({
-    context: vulkan,
-    // Only if your renderer also submits to the graphics queue. The
-    // lock and unlock are native function pointers.
-    queueLock: QueueLock.native({
-      lock: lockQueue,
-      unlock: unlockQueue,
-    }),
-    // The device extensions that you enabled on your VkDevice.
-    enabledExtensions: [
-      "VK_KHR_swapchain",
-      "VK_KHR_external_semaphore_fd",
-    ],
+  const device = GpuDeviceHandle.wrap({
+    kind: "vulkan",
+    value: {
+      context: vulkan,
+      // Only if your renderer also submits to the graphics queue. The
+      // lock and unlock are native function pointers.
+      queueLock: QueueLock.native({
+        lock: lockQueue,
+        unlock: unlockQueue,
+      }),
+      // The device extensions that you enabled on your VkDevice.
+      enabledExtensions: [
+        "VK_KHR_swapchain",
+        "VK_KHR_external_semaphore_fd",
+      ],
+    },
   });
 
   const ring: RenderTarget = {

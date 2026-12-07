@@ -4,6 +4,7 @@
 package org.maplibre.nativeffi.docsnippets
 
 import java.util.concurrent.locks.Lock
+import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
@@ -20,7 +21,6 @@ import org.maplibre.nativeffi.VulkanContextDescriptor
 import org.maplibre.nativeffi.VulkanDeviceDescriptor
 import org.maplibre.nativeffi.Wake
 import org.maplibre.nativeffi.withVulkanTexture
-import org.maplibre.nativeffi.wrapVulkan
 
 private lateinit var session: RenderSessionHandle
 
@@ -72,21 +72,23 @@ private suspend fun renderToTexture(
   // #region attach-borrowed
   // Your VkDevice and graphics queue.
   val device =
-    GpuDeviceHandle.wrapVulkan(
-      VulkanDeviceDescriptor(
-        context = vulkan,
-        // Only if your renderer also submits to the graphics queue.
-        queueLock =
-          QueueLock(
-            lock = { queueMutex.lock() },
-            unlock = { queueMutex.unlock() },
-          ),
-        // The device extensions that you enabled on your VkDevice.
-        enabledExtensions =
-          listOf(
-            "VK_KHR_swapchain",
-            "VK_KHR_external_semaphore_fd",
-          ),
+    GpuDeviceHandle.wrap(
+      GpuDeviceDescriptor.Vulkan(
+        VulkanDeviceDescriptor(
+          context = vulkan,
+          // Only if your renderer also submits to the graphics queue.
+          queueLock =
+            QueueLock(
+              lock = { queueMutex.lock() },
+              unlock = { queueMutex.unlock() },
+            ),
+          // The device extensions that you enabled on your VkDevice.
+          enabledExtensions =
+            listOf(
+              "VK_KHR_swapchain",
+              "VK_KHR_external_semaphore_fd",
+            ),
+        ),
       ),
     )
 

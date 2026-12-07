@@ -433,7 +433,7 @@ final class GestureNextTick extends _Enum {
   static const frame = GestureNextTick.fromRawValue(1);
 
   /// At `next_tick_ms`, on the inputs' clock: when a press becomes a long
-  /// press, or idle deltas end.
+  /// press, a pending tap confirms as a single tap, or idle deltas end.
   static const at = GestureNextTick.fromRawValue(2);
   @override
   String toString() => switch (rawValue) {
@@ -784,6 +784,31 @@ final class MomentumDecayModel extends _Enum {
     0 => 'MomentumDecayModel.friction',
     1 => 'MomentumDecayModel.curve',
     _ => 'MomentumDecayModel($rawValue)',
+  };
+}
+
+/// How the library decides whether it may use the network.
+///
+/// See `mln_network_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+final class NetworkMode extends _Enum {
+  const NetworkMode.fromRawValue(super.rawValue);
+
+  /// Follows operating-system network reachability while a runtime is alive,
+  /// assuming online when the platform cannot report it.
+  static const automatic = NetworkMode.fromRawValue(1);
+
+  /// Permits network requests regardless of operating-system reachability.
+  static const online = NetworkMode.fromRawValue(2);
+
+  /// Disables network requests regardless of operating-system reachability.
+  static const offline = NetworkMode.fromRawValue(3);
+  @override
+  String toString() => switch (rawValue) {
+    1 => 'NetworkMode.automatic',
+    2 => 'NetworkMode.online',
+    3 => 'NetworkMode.offline',
+    _ => 'NetworkMode($rawValue)',
   };
 }
 
@@ -1914,33 +1939,16 @@ final class VulkanImageOwner extends _Enum {
 /// See `mln_android_hardware_buffer_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 final class AndroidHardwareBufferFrame extends _Value {
-  const AndroidHardwareBufferFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
-    this.buffer = NativePointer.nullPointer,
-  });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The buffer's index in the ring.
-  final int slot;
+  const AndroidHardwareBufferFrame({this.buffer = NativePointer.nullPointer});
 
   /// The `AHardwareBuffer*`.
   final NativePointer buffer;
 
   @override
-  List<Object?> get _members => [width, height, scaleFactor, slot, buffer];
+  List<Object?> get _members => [buffer];
   @override
-  String toString() => _describe('AndroidHardwareBufferFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
-    'buffer',
-  ]);
+  String toString() =>
+      _describe('AndroidHardwareBufferFrame', const ['buffer']);
 }
 
 /// The D3D12 texture of an acquired frame.
@@ -1952,10 +1960,6 @@ final class AndroidHardwareBufferFrame extends _Value {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 final class D3d12TextureFrame extends _Value {
   const D3d12TextureFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
     this.resource = NativePointer.nullPointer,
     this.device = NativePointer.nullPointer,
     this.format = 0,
@@ -1964,12 +1968,6 @@ final class D3d12TextureFrame extends _Value {
     this.depthFormat = 0,
     this.depthState = 0,
   });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The texture's index in the descriptor's `textures`, or in the ring.
-  final int slot;
 
   /// The `ID3D12Resource`.
   final NativePointer resource;
@@ -1994,10 +1992,6 @@ final class D3d12TextureFrame extends _Value {
 
   @override
   List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
     resource,
     device,
     format,
@@ -2008,10 +2002,6 @@ final class D3d12TextureFrame extends _Value {
   ];
   @override
   String toString() => _describe('D3d12TextureFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
     'resource',
     'device',
     'format',
@@ -2052,20 +2042,10 @@ final class DmaBufPlane extends _Value {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 final class DmaBufFrame extends _Value {
   DmaBufFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
     this.fourcc = 0,
     this.modifier = 0,
     List<DmaBufPlane> planes = const [],
   }) : planes = List.unmodifiable(planes);
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The buffer's index in the ring.
-  final int slot;
   final int fourcc;
   final int modifier;
 
@@ -2075,25 +2055,10 @@ final class DmaBufFrame extends _Value {
   final List<DmaBufPlane> planes;
 
   @override
-  List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
-    fourcc,
-    modifier,
-    planes,
-  ];
+  List<Object?> get _members => [fourcc, modifier, planes];
   @override
-  String toString() => _describe('DmaBufFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
-    'fourcc',
-    'modifier',
-    'planes',
-  ]);
+  String toString() =>
+      _describe('DmaBufFrame', const ['fourcc', 'modifier', 'planes']);
 }
 
 /// The DXGI shared texture of an exported ring's acquired frame.
@@ -2102,19 +2067,9 @@ final class DmaBufFrame extends _Value {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 final class DxgiSharedTextureFrame extends _Value {
   const DxgiSharedTextureFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
     this.format = 0,
     this.handle = NativePointer.nullPointer,
   });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The texture's index in the ring.
-  final int slot;
 
   /// The texture's `DXGI_FORMAT`.
   final int format;
@@ -2123,22 +2078,45 @@ final class DxgiSharedTextureFrame extends _Value {
   final NativePointer handle;
 
   @override
-  List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
-    format,
-    handle,
-  ];
+  List<Object?> get _members => [format, handle];
   @override
-  String toString() => _describe('DxgiSharedTextureFrame', const [
+  String toString() =>
+      _describe('DxgiSharedTextureFrame', const ['format', 'handle']);
+}
+
+/// The texture of an acquired frame, whatever its render backend.
+///
+/// See `mln_acquired_frame_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class AcquiredFrameInfo extends _Value {
+  const AcquiredFrameInfo({
+    this.width = 0,
+    this.height = 0,
+    this.scaleFactor = 0,
+    this.slot = 0,
+  });
+
+  /// The texture's width in pixels.
+  final int width;
+
+  /// The texture's height in pixels.
+  final int height;
+
+  /// The map's scale factor in the frame.
+  final double scaleFactor;
+
+  /// The texture's index in its ring: in a borrowed ring's descriptor's
+  /// `textures`, or among an exported ring's textures.
+  final int slot;
+
+  @override
+  List<Object?> get _members => [width, height, scaleFactor, slot];
+  @override
+  String toString() => _describe('AcquiredFrameInfo', const [
     'width',
     'height',
     'scaleFactor',
     'slot',
-    'format',
-    'handle',
   ]);
 }
 
@@ -2147,33 +2125,15 @@ final class DxgiSharedTextureFrame extends _Value {
 /// See `mln_io_surface_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 final class IoSurfaceFrame extends _Value {
-  const IoSurfaceFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
-    this.surface = NativePointer.nullPointer,
-  });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The surface's index in the ring.
-  final int slot;
+  const IoSurfaceFrame({this.surface = NativePointer.nullPointer});
 
   /// The `IOSurfaceRef`.
   final NativePointer surface;
 
   @override
-  List<Object?> get _members => [width, height, scaleFactor, slot, surface];
+  List<Object?> get _members => [surface];
   @override
-  String toString() => _describe('IoSurfaceFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
-    'surface',
-  ]);
+  String toString() => _describe('IoSurfaceFrame', const ['surface']);
 }
 
 /// The Metal texture of an acquired frame.
@@ -2186,22 +2146,12 @@ final class IoSurfaceFrame extends _Value {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 final class MetalTextureFrame extends _Value {
   const MetalTextureFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
     this.texture = NativePointer.nullPointer,
     this.device = NativePointer.nullPointer,
     this.pixelFormat = 0,
     this.depthTexture = NativePointer.nullPointer,
     this.depthPixelFormat = 0,
   });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The texture's index in the descriptor's `textures`.
-  final int slot;
 
   /// The MTLTexture.
   final NativePointer texture;
@@ -2220,10 +2170,6 @@ final class MetalTextureFrame extends _Value {
 
   @override
   List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
     texture,
     device,
     pixelFormat,
@@ -2232,10 +2178,6 @@ final class MetalTextureFrame extends _Value {
   ];
   @override
   String toString() => _describe('MetalTextureFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
     'texture',
     'device',
     'pixelFormat',
@@ -2271,10 +2213,6 @@ final class MetalTextureFrame extends _Value {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 final class OpaqueFdFrame extends _Value {
   const OpaqueFdFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
     this.fd = 0,
     this.allocationSize = 0,
     this.dedicated = false,
@@ -2284,12 +2222,6 @@ final class OpaqueFdFrame extends _Value {
     this.depthDedicated = false,
     this.depthFormat = 0,
   });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The texture's index in the ring.
-  final int slot;
 
   /// The file descriptor of the image's memory.
   final int fd;
@@ -2318,10 +2250,6 @@ final class OpaqueFdFrame extends _Value {
 
   @override
   List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
     fd,
     allocationSize,
     dedicated,
@@ -2333,10 +2261,6 @@ final class OpaqueFdFrame extends _Value {
   ];
   @override
   String toString() => _describe('OpaqueFdFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
     'fd',
     'allocationSize',
     'dedicated',
@@ -2357,21 +2281,11 @@ final class OpaqueFdFrame extends _Value {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 final class OpenGlTextureFrame extends _Value {
   const OpenGlTextureFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
     this.texture = 0,
     this.target = 0,
     this.depthTexture = 0,
     this.depthInternalFormat = 0,
   });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The texture's index in the descriptor's `textures`.
-  final int slot;
   final int texture;
   final int target;
 
@@ -2384,10 +2298,6 @@ final class OpenGlTextureFrame extends _Value {
 
   @override
   List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
     texture,
     target,
     depthTexture,
@@ -2395,10 +2305,6 @@ final class OpenGlTextureFrame extends _Value {
   ];
   @override
   String toString() => _describe('OpenGlTextureFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
     'texture',
     'target',
     'depthTexture',
@@ -3099,10 +3005,6 @@ final class RenderFrameResult extends _Value {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 final class VulkanTextureFrame extends _Value {
   const VulkanTextureFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
     this.image = 0,
     this.imageView = 0,
     this.device = NativePointer.nullPointer,
@@ -3113,12 +3015,6 @@ final class VulkanTextureFrame extends _Value {
     this.depthFormat = 0,
     this.depthLayout = 0,
   });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The image's index in the descriptor's `textures`.
-  final int slot;
 
   /// The VkImage.
   final int image;
@@ -3149,10 +3045,6 @@ final class VulkanTextureFrame extends _Value {
 
   @override
   List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
     image,
     imageView,
     device,
@@ -3165,10 +3057,6 @@ final class VulkanTextureFrame extends _Value {
   ];
   @override
   String toString() => _describe('VulkanTextureFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
     'image',
     'imageView',
     'device',
@@ -4369,6 +4257,26 @@ final class GestureDragDecision extends _Value {
       _describe('GestureDragDecision', const ['id', 'dragAction']);
 }
 
+/// Confirms a pending tap by pointer `id` as an `GestureEventSingleTap` now, so
+/// later presses do not pair with it into a double tap or double-tap drag.
+/// Confirmations match by pointer `id`, so do not reuse an `id` across taps
+/// while an earlier tap's confirmation may still arrive.
+///
+/// See `mln_gesture_confirm_tap` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureConfirmTap extends _Value {
+  const GestureConfirmTap({this.id = 0});
+  final int id;
+
+  /// A copy of this value with the given members replaced.
+  GestureConfirmTap copyWith({int? id}) => GestureConfirmTap(id: id ?? this.id);
+
+  @override
+  List<Object?> get _members => [id];
+  @override
+  String toString() => _describe('GestureConfirmTap', const ['id']);
+}
+
 /// One input, in logical pixels from the map's top-left corner.
 ///
 /// When the view loses focus, the host cancels the pointers it sent and sends
@@ -4392,6 +4300,8 @@ sealed class GestureInput {
       GestureInputDeltaEnd;
   const factory GestureInput.dragDecision(GestureDragDecision value) =
       GestureInputDragDecision;
+  const factory GestureInput.confirmTap(GestureConfirmTap value) =
+      GestureInputConfirmTap;
   const factory GestureInput.deltaCancel() = GestureInputDeltaCancel;
 }
 
@@ -4471,6 +4381,16 @@ final class GestureInputDragDecision extends GestureInput {
   @override
   bool operator ==(Object other) =>
       other is GestureInputDragDecision && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GestureInputConfirmTap extends GestureInput {
+  const GestureInputConfirmTap(this.value) : super._();
+  final GestureConfirmTap value;
+  @override
+  bool operator ==(Object other) =>
+      other is GestureInputConfirmTap && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
@@ -4951,11 +4871,11 @@ final class GpuDeviceD3d12ContextResult extends _Value {
 
 /// The Vulkan device and queue that a render session uses.
 ///
-/// Keep these objects alive until a detach or release of the session completes,
-/// or an abandon of it returns.
+/// Keep these objects alive until every session on the device detaches or is
+/// released, or is abandoned, and you release the device.
 ///
 /// See `mln_vulkan_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 final class VulkanContextDescriptor extends _Value {
   const VulkanContextDescriptor({
     required this.instance,
@@ -5045,42 +4965,51 @@ final class GpuDeviceVulkanContextResult extends _Value {
       _describe('GpuDeviceVulkanContextResult', const ['context']);
 }
 
-/// Your D3D12 device and direct command queue, for
-/// `GpuDeviceHandle.wrapD3d12()`.
+/// Your Vulkan device and queue, for `GpuDeviceHandle.wrap()`.
 ///
-/// See `mln_d3d12_device_descriptor` in the
+/// See `mln_vulkan_device_descriptor` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-final class D3d12DeviceDescriptor extends _Value {
-  const D3d12DeviceDescriptor({
-    required this.device,
-    required this.commandQueue,
-  });
+final class VulkanDeviceDescriptor extends _Value {
+  VulkanDeviceDescriptor({
+    required this.context,
+    this.queueLock,
+    List<String> enabledExtensions = const [],
+  }) : enabledExtensions = List.unmodifiable(enabledExtensions);
+  final VulkanContextDescriptor context;
 
-  /// Your `ID3D12Device`.
-  final NativePointer device;
+  /// Your lock on `context.graphics_queue`, when you submit to it yourself.
+  /// Give every device that wraps the queue the same lock.
+  final QueueLock? queueLock;
 
-  /// Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
-  /// which sessions on the device submit to. Submit your reads of a borrowed
-  /// ring's textures to it for `GpuSyncKind.queueOrder`.
-  final NativePointer commandQueue;
+  /// The names of the device extensions that you enabled on `context.device`,
+  /// such as "VK_KHR_external_semaphore_fd". Vulkan offers no way to ask a
+  /// device which extensions it has, so the device offers the export kinds and
+  /// `GpuSyncKind.syncFd` only when the extensions that they need are listed
+  /// here, and none of them when the list is empty.
+  final List<String> enabledExtensions;
 
   /// A copy of this value with the given members replaced.
-  D3d12DeviceDescriptor copyWith({
-    NativePointer? device,
-    NativePointer? commandQueue,
-  }) => D3d12DeviceDescriptor(
-    device: device ?? this.device,
-    commandQueue: commandQueue ?? this.commandQueue,
+  VulkanDeviceDescriptor copyWith({
+    VulkanContextDescriptor? context,
+    QueueLock? queueLock,
+    List<String>? enabledExtensions,
+  }) => VulkanDeviceDescriptor(
+    context: context ?? this.context,
+    queueLock: queueLock ?? this.queueLock,
+    enabledExtensions: enabledExtensions ?? this.enabledExtensions,
   );
 
   @override
-  List<Object?> get _members => [device, commandQueue];
+  List<Object?> get _members => [context, queueLock, enabledExtensions];
   @override
-  String toString() =>
-      _describe('D3d12DeviceDescriptor', const ['device', 'commandQueue']);
+  String toString() => _describe('VulkanDeviceDescriptor', const [
+    'context',
+    'queueLock',
+    'enabledExtensions',
+  ]);
 }
 
-/// Your Metal device and command queue, for `GpuDeviceHandle.wrapMetal()`.
+/// Your Metal device and command queue, for `GpuDeviceHandle.wrap()`.
 ///
 /// See `mln_metal_device_descriptor` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -5094,7 +5023,8 @@ final class MetalDeviceDescriptor extends _Value {
   final NativePointer device;
 
   /// Your `MTLCommandQueue` on `device`, or null for a queue of the library's.
-  /// With your queue, borrowed rings can use `GpuSyncKind.queueOrder`.
+  /// With your queue, borrowed and exported rings can use
+  /// `GpuSyncKind.queueOrder`.
   final NativePointer commandQueue;
 
   /// A copy of this value with the given members replaced.
@@ -5113,10 +5043,44 @@ final class MetalDeviceDescriptor extends _Value {
       _describe('MetalDeviceDescriptor', const ['device', 'commandQueue']);
 }
 
+/// Your D3D12 device and direct command queue, for `GpuDeviceHandle.wrap()`.
+///
+/// See `mln_d3d12_device_descriptor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+final class D3d12DeviceDescriptor extends _Value {
+  const D3d12DeviceDescriptor({
+    required this.device,
+    required this.commandQueue,
+  });
+
+  /// Your `ID3D12Device`.
+  final NativePointer device;
+
+  /// Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
+  /// which sessions on the device submit to. Submit your reads of a borrowed or
+  /// exported ring's textures to it for `GpuSyncKind.queueOrder`.
+  final NativePointer commandQueue;
+
+  /// A copy of this value with the given members replaced.
+  D3d12DeviceDescriptor copyWith({
+    NativePointer? device,
+    NativePointer? commandQueue,
+  }) => D3d12DeviceDescriptor(
+    device: device ?? this.device,
+    commandQueue: commandQueue ?? this.commandQueue,
+  );
+
+  @override
+  List<Object?> get _members => [device, commandQueue];
+  @override
+  String toString() =>
+      _describe('D3d12DeviceDescriptor', const ['device', 'commandQueue']);
+}
+
 /// Your WGL context, which each session's context shares objects with.
 ///
 /// See `mln_wgl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 final class WglContextDescriptor extends _Value {
   const WglContextDescriptor({
     required this.deviceContext,
@@ -5160,7 +5124,7 @@ final class WglContextDescriptor extends _Value {
 /// and version of `share_context`.
 ///
 /// See `mln_egl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 final class EglContextDescriptor extends _Value {
   const EglContextDescriptor({
     required this.display,
@@ -5208,7 +5172,7 @@ final class EglContextDescriptor extends _Value {
 /// The WebGL2 context that an OpenGL device wraps.
 ///
 /// See `mln_web_gl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 final class WebGlContextDescriptor extends _Value {
   const WebGlContextDescriptor({required this.context});
 
@@ -5225,93 +5189,117 @@ final class WebGlContextDescriptor extends _Value {
   String toString() => _describe('WebGlContextDescriptor', const ['context']);
 }
 
-/// Your OpenGL context, for `GpuDeviceHandle.wrapOpenGl()`: the root of the
-/// share group that the device's sessions join.
+/// The WebGPU device that a render session uses.
 ///
-/// See `mln_open_gl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-sealed class OpenGlContextDescriptor {
-  const OpenGlContextDescriptor._();
-  const factory OpenGlContextDescriptor.wgl(WglContextDescriptor value) =
-      OpenGlContextDescriptorWgl;
-  const factory OpenGlContextDescriptor.egl(EglContextDescriptor value) =
-      OpenGlContextDescriptorEgl;
-  const factory OpenGlContextDescriptor.webGl(WebGlContextDescriptor value) =
-      OpenGlContextDescriptorWebGl;
+/// See `mln_web_gpu_context_descriptor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+final class WebGpuContextDescriptor extends _Value {
+  const WebGpuContextDescriptor({required this.device});
+
+  /// Your `GPUDevice`. Sessions submit to its `queue`.
+  final int device;
+
+  /// A copy of this value with the given members replaced.
+  WebGpuContextDescriptor copyWith({int? device}) =>
+      WebGpuContextDescriptor(device: device ?? this.device);
+
+  @override
+  List<Object?> get _members => [device];
+  @override
+  String toString() => _describe('WebGpuContextDescriptor', const ['device']);
 }
 
-final class OpenGlContextDescriptorWgl extends OpenGlContextDescriptor {
-  const OpenGlContextDescriptorWgl(this.value) : super._();
+/// Your GPU device or graphics context, for `GpuDeviceHandle.wrap()`: one kind
+/// of device, and its descriptor.
+///
+/// See `mln_gpu_device_descriptor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+sealed class GpuDeviceDescriptor {
+  const GpuDeviceDescriptor._();
+  const factory GpuDeviceDescriptor.vulkan(VulkanDeviceDescriptor value) =
+      GpuDeviceDescriptorVulkan;
+  const factory GpuDeviceDescriptor.metal(MetalDeviceDescriptor value) =
+      GpuDeviceDescriptorMetal;
+  const factory GpuDeviceDescriptor.d3d12(D3d12DeviceDescriptor value) =
+      GpuDeviceDescriptorD3d12;
+  const factory GpuDeviceDescriptor.wgl(WglContextDescriptor value) =
+      GpuDeviceDescriptorWgl;
+  const factory GpuDeviceDescriptor.egl(EglContextDescriptor value) =
+      GpuDeviceDescriptorEgl;
+  const factory GpuDeviceDescriptor.webGl(WebGlContextDescriptor value) =
+      GpuDeviceDescriptorWebGl;
+  const factory GpuDeviceDescriptor.webGpu(WebGpuContextDescriptor value) =
+      GpuDeviceDescriptorWebGpu;
+}
+
+final class GpuDeviceDescriptorVulkan extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorVulkan(this.value) : super._();
+  final VulkanDeviceDescriptor value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuDeviceDescriptorVulkan && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuDeviceDescriptorMetal extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorMetal(this.value) : super._();
+  final MetalDeviceDescriptor value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuDeviceDescriptorMetal && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuDeviceDescriptorD3d12 extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorD3d12(this.value) : super._();
+  final D3d12DeviceDescriptor value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuDeviceDescriptorD3d12 && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuDeviceDescriptorWgl extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorWgl(this.value) : super._();
   final WglContextDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is OpenGlContextDescriptorWgl && other.value == value;
+      other is GpuDeviceDescriptorWgl && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
 
-final class OpenGlContextDescriptorEgl extends OpenGlContextDescriptor {
-  const OpenGlContextDescriptorEgl(this.value) : super._();
+final class GpuDeviceDescriptorEgl extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorEgl(this.value) : super._();
   final EglContextDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is OpenGlContextDescriptorEgl && other.value == value;
+      other is GpuDeviceDescriptorEgl && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
 
-final class OpenGlContextDescriptorWebGl extends OpenGlContextDescriptor {
-  const OpenGlContextDescriptorWebGl(this.value) : super._();
+final class GpuDeviceDescriptorWebGl extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorWebGl(this.value) : super._();
   final WebGlContextDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is OpenGlContextDescriptorWebGl && other.value == value;
+      other is GpuDeviceDescriptorWebGl && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
 
-/// Your Vulkan device and queue, for `GpuDeviceHandle.wrapVulkan()`.
-///
-/// See `mln_vulkan_device_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-final class VulkanDeviceDescriptor extends _Value {
-  VulkanDeviceDescriptor({
-    required this.context,
-    this.queueLock,
-    List<String> enabledExtensions = const [],
-  }) : enabledExtensions = List.unmodifiable(enabledExtensions);
-  final VulkanContextDescriptor context;
-
-  /// Your lock on `context.graphics_queue`, when you submit to it yourself.
-  /// Give every device that wraps the queue the same lock.
-  final QueueLock? queueLock;
-
-  /// The names of the device extensions that you enabled on `context.device`,
-  /// such as "VK_KHR_external_semaphore_fd". Vulkan offers no way to ask a
-  /// device which extensions it has, so the device offers the export kinds and
-  /// `GpuSyncKind.syncFd` only when the extensions that they need are listed
-  /// here, and none of them when the list is empty.
-  final List<String> enabledExtensions;
-
-  /// A copy of this value with the given members replaced.
-  VulkanDeviceDescriptor copyWith({
-    VulkanContextDescriptor? context,
-    QueueLock? queueLock,
-    List<String>? enabledExtensions,
-  }) => VulkanDeviceDescriptor(
-    context: context ?? this.context,
-    queueLock: queueLock ?? this.queueLock,
-    enabledExtensions: enabledExtensions ?? this.enabledExtensions,
-  );
-
+final class GpuDeviceDescriptorWebGpu extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorWebGpu(this.value) : super._();
+  final WebGpuContextDescriptor value;
   @override
-  List<Object?> get _members => [context, queueLock, enabledExtensions];
+  bool operator ==(Object other) =>
+      other is GpuDeviceDescriptorWebGpu && other.value == value;
   @override
-  String toString() => _describe('VulkanDeviceDescriptor', const [
-    'context',
-    'queueLock',
-    'enabledExtensions',
-  ]);
+  int get hashCode => value.hashCode;
 }
 
 /// A point in the Web Mercator projection, in meters.
@@ -5950,7 +5938,7 @@ final class VulkanSurfaceTarget extends _Value {
 }
 
 /// Your OpenGL surface to present to, with the context that
-/// `GpuDeviceHandle.wrapOpenGl()` wrapped.
+/// `GpuDeviceHandle.wrap()` wrapped.
 ///
 /// The session makes its context current on the surface for each frame, and
 /// swaps the surface's buffers to present.
@@ -6223,7 +6211,7 @@ final class OpenGlBorrowedTexture extends _Value {
 }
 
 /// A ring of your OpenGL textures to render into, on an OpenGL device that
-/// `GpuDeviceHandle.wrapOpenGl()` made from your context.
+/// `GpuDeviceHandle.wrap()` made from your context.
 ///
 /// `physical_width` and `physical_height` give the textures' size in pixels,
 /// which is usually `logical_size` times the map's scale factor. Each texture
@@ -6330,6 +6318,10 @@ final class WebGpuBorrowedTexture extends _Value {
 /// depth and stencil into it, and stores them. They must be 2D with the size of
 /// `textures`, `depth_format`, one layer, one mip level, one sample, and
 /// `GPUTextureUsage.RENDER_ATTACHMENT`.
+///
+/// The ring renders on a device from `GpuDeviceHandle.wrap()` with
+/// `GpuDeviceDescriptorWebGpu`, which no build has yet: an attach with it fails
+/// with `Status.unsupported`.
 ///
 /// See `mln_web_gpu_borrowed_textures_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -6446,13 +6438,13 @@ final class DmaBufFormat extends _Value {
 ///   `AcquiredFrameHandle.withAndroidHardwareBuffer()`.
 /// - `GpuExportKind.dxgiSharedHandle`: textures of the format
 ///   DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
-///   resources and render targets: D3D11 textures on a Vulkan device, and
-///   committed D3D12 resources in a shared heap on a D3D12 device, which each
-///   frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or D3D12
-///   device of the same adapter, which you pick with
-///   `GpuDeviceOptions.adapterLuid`. Get each frame's texture with
-///   `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12 device its
-///   resource with `AcquiredFrameHandle.withD3d12Texture()`.
+///   resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
+///   and committed D3D12 resources in a shared heap on a D3D12 device, which
+///   each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
+///   D3D12 device of the same adapter, which you pick with
+///   `GpuDeviceOptions.adapterLuid` on Vulkan and D3D12. Get each frame's
+///   texture with `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12
+///   device its resource with `AcquiredFrameHandle.withD3d12Texture()`.
 /// - `GpuExportKind.dmaBuf`: dmabufs of a format and modifier from
 ///   `dma_buf_formats`. Get each frame's buffer with
 ///   `AcquiredFrameHandle.withDmaBuf()`.
@@ -6467,12 +6459,14 @@ final class DmaBufFormat extends _Value {
 /// renders on the first of the platform's backends whose device exports one of
 /// `export_kinds`.
 ///
-/// Each frame hands over with `GpuSyncKind.cpuComplete` or with the sync kind
-/// that crosses APIs on its platform: `GpuSyncKind.metalSharedEvent` for an
-/// IOSurface, `GpuSyncKind.d3d12Fence` for a DXGI shared texture, and
-/// `GpuSyncKind.syncFd` for the others, where the device has them. For a reader
-/// that waits on neither, such as a Wayland compositor without explicit
-/// synchronization or Flutter's `copyPixelBuffer`, leave them out of
+/// Each frame hands over with `GpuSyncKind.cpuComplete`, with
+/// `GpuSyncKind.queueOrder` on a D3D12 device or a Metal device that wraps your
+/// command queue, or with the sync kind that crosses APIs on its platform:
+/// `GpuSyncKind.metalSharedEvent` for an IOSurface, `GpuSyncKind.d3d12Fence`
+/// for a DXGI shared texture, and `GpuSyncKind.syncFd` for the others, where
+/// the device has them. For a reader that waits on none of them, such as a
+/// Wayland compositor without explicit synchronization or Flutter's
+/// `copyPixelBuffer`, leave them out of
 /// `RenderSessionAttachOptions.producerSyncKinds`, so that each frame finishes
 /// before you acquire it, and release each frame only once the reader is done
 /// with its texture. Give the ring 3 textures, so the session can render while
@@ -6777,7 +6771,7 @@ final class WebGlBorrowedTexture extends _Value {
 }
 
 /// A ring of your WebGL2 textures to render into, on an OpenGL device that
-/// `GpuDeviceHandle.wrapOpenGl()` made from your `WebGL2RenderingContext`.
+/// `GpuDeviceHandle.wrap()` made from your `WebGL2RenderingContext`.
 ///
 /// `physical_width` and `physical_height` give the textures' size in pixels,
 /// which is usually `logical_size` times the map's scale factor. Each texture
@@ -7176,19 +7170,23 @@ final class RenderSessionAttachOptions extends _Value {
 
   /// Called when frame results are waiting for
   /// `RenderSessionHandle.drainFrameResults()`. It isn't called again until a
-  /// drain takes them.
+  /// drain takes them. A call that the wake's queue holds is skipped when a
+  /// drain takes the results before the queue runs it.
   final Wake frameWake;
 
   /// Called when the session has something new to draw. Demand a frame at your
   /// next display refresh. It isn't called again until you demand a frame, or
-  /// while the session has no target.
+  /// while the session has no target. A call that the wake's queue holds is
+  /// skipped when you demand a frame before the queue runs it.
   final Wake redrawWake;
 
   /// Called when a session driven by `RenderDriverKind.callerGraphicsThread`
   /// has work for `mln_render_session_service_driver_work()`. It isn't called
   /// again until a service runs. It's never called on your graphics thread
   /// during a service: the service runs the work that comes while it runs, so
-  /// you can call `mln_render_session_service_driver_work()` from the wake.
+  /// you can call `mln_render_session_service_driver_work()` from the wake. A
+  /// call that the wake's queue holds is skipped when a service runs before the
+  /// queue runs it.
   final Wake driverWorkWake;
 
   /// Whether an exported ring keeps the depth and stencil of each frame for
@@ -7198,9 +7196,9 @@ final class RenderSessionAttachOptions extends _Value {
   /// the device, and `AcquiredFrameHandle.withOpaqueFd()` shares it across APIs
   /// when `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
   /// depth costs memory bandwidth, most on tile-based GPUs. A borrowed ring
-  /// keeps depth in the textures that you give it instead, and the other
-  /// targets keep none, so an attach to them with `keep_depth` fails with
-  /// `Status.unsupported`.
+  /// keeps depth in the textures that you give it instead, a DXGI exported ring
+  /// on OpenGL keeps none, and the other targets keep none, so an attach to
+  /// them with `keep_depth` fails with `Status.unsupported`.
   final bool keepDepth;
 
   /// A copy of this value with the given members replaced.
@@ -8461,6 +8459,109 @@ final class CameraUpdate extends _Value {
       _describe('CameraUpdate', const ['mode', 'camera', 'animation']);
 }
 
+/// A plugin loaded from a shared library file on disk.
+///
+/// See `mln_plugin_library_path_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+final class PluginLibraryPathModule extends _Value {
+  PluginLibraryPathModule({
+    required this.path,
+    this.symbol = '',
+    Uint8List? config,
+  }) : config = Uint8List.fromList(
+         config ?? const <int>[],
+       ).asUnmodifiableView();
+
+  /// Filesystem path to the shared library (`.so`, `.dylib`, `.dll`).
+  final String path;
+
+  /// Exported entry symbol name. Empty defaults to `"mln_plugin_entry"`.
+  final String symbol;
+
+  /// Optional opaque configuration bytes forwarded to the plugin entry point.
+  final Uint8List config;
+
+  /// A copy of this value with the given members replaced.
+  PluginLibraryPathModule copyWith({
+    String? path,
+    String? symbol,
+    Uint8List? config,
+  }) => PluginLibraryPathModule(
+    path: path ?? this.path,
+    symbol: symbol ?? this.symbol,
+    config: config ?? this.config,
+  );
+
+  @override
+  List<Object?> get _members => [path, symbol, config];
+  @override
+  String toString() =>
+      _describe('PluginLibraryPathModule', const ['path', 'symbol', 'config']);
+}
+
+/// A separately compiled WebAssembly plugin module for the browser.
+///
+/// See `mln_plugin_web_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+final class PluginWebModule extends _Value {
+  PluginWebModule({required this.module, Uint8List? config})
+    : config = Uint8List.fromList(config ?? const <int>[]).asUnmodifiableView();
+
+  /// A compiled `WebAssembly.Module` inserted via `mlnWebObjectInsert()`.
+  ///
+  /// The library retains its own reference to the module before
+  /// `RegistryBuilderHandle.loadPlugin()` returns, so you may release the
+  /// handle right after the call.
+  final int module;
+
+  /// Optional opaque configuration bytes forwarded to the plugin entry point.
+  final Uint8List config;
+
+  /// A copy of this value with the given members replaced.
+  PluginWebModule copyWith({int? module, Uint8List? config}) => PluginWebModule(
+    module: module ?? this.module,
+    config: config ?? this.config,
+  );
+
+  @override
+  List<Object?> get _members => [module, config];
+  @override
+  String toString() => _describe('PluginWebModule', const ['module', 'config']);
+}
+
+/// A compiled plugin module to load into a registry builder via
+/// `RegistryBuilderHandle.loadPlugin()`.
+///
+/// See `mln_plugin_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+sealed class PluginModule {
+  const PluginModule._();
+  const factory PluginModule.libraryPath(PluginLibraryPathModule value) =
+      PluginModuleLibraryPath;
+  const factory PluginModule.webModule(PluginWebModule value) =
+      PluginModuleWebModule;
+}
+
+final class PluginModuleLibraryPath extends PluginModule {
+  const PluginModuleLibraryPath(this.value) : super._();
+  final PluginLibraryPathModule value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginModuleLibraryPath && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PluginModuleWebModule extends PluginModule {
+  const PluginModuleWebModule(this.value) : super._();
+  final PluginWebModule value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginModuleWebModule && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
 /// Default GeoJSON tiling options for a
 /// `PluginSourceTypeOptionsKindOptionsGeometry` plugin source.
 ///
@@ -9352,10 +9453,9 @@ final class RuntimeOptions extends _Value {
   /// memory.
   final String cachePath;
 
-  /// An optional registry of layer types, source types, and expression
-  /// functions. Pass `null` to use the library's default registry (the MapLibre
-  /// Style Spec built-ins plus bundled layer plugins such as
-  /// `org.maplibre.location-puck`).
+  /// An optional registry of layer types, source types, expression functions,
+  /// and projections. Pass `null` to use the library's default registry (the
+  /// MapLibre Style Spec built-ins).
   final RegistryHandle? registry;
 
   /// The `User-Agent` header of the runtime's HTTP requests outside the
@@ -11027,13 +11127,6 @@ const int frameDemandTokenStillImage = 0xFFFFFFFFFFFFFFFF;
 /// See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 const int gestureResultEventCapacity = 4;
-
-/// Coordinate extent of one tile along each axis (`[0,
-/// MLN_PLUGIN_TILE_EXTENT]`).
-///
-/// See `MLN_PLUGIN_TILE_EXTENT` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
-const int pluginTileExtent = 8192;
 
 /// The most textures that a render session's texture ring can have.
 ///

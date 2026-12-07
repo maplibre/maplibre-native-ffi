@@ -4,8 +4,7 @@ namespace Maplibre.NativeFfi;
 
 /// <summary>
 /// A ring of your WebGL2 textures to render into, on an OpenGL device that
-/// <c>GpuDeviceHandle.WrapOpenGl()</c> made from your
-/// <c>WebGL2RenderingContext</c>.
+/// <c>GpuDeviceHandle.Wrap()</c> made from your <c>WebGL2RenderingContext</c>.
 /// </summary>
 /// <remarks>
 /// <para><c>physical_width</c> and <c>physical_height</c> give the textures'

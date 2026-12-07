@@ -114,32 +114,44 @@ private constructor(
       }
 
     /**
-     * Makes an OpenGL device whose share group is your context's.
+     * Wraps your GPU device or graphics context, so that sessions render on it.
      *
-     * Each session on the device makes a context of its own that shares objects with yours, so that
-     * it can render into your textures and present to your surfaces. A device that the library
-     * creates is a share group of its own.
+     * For Vulkan, sessions render into your images, present to your surfaces, and submit to your
+     * queue, under your queue lock when you give one; sessions of several devices that wrap one
+     * queue never submit to it at once. For Metal and D3D12, sessions render into your textures and
+     * submit to your queue. For WGL and EGL, each session makes a context of its own that shares
+     * objects with yours, so that it can render into your textures and present to your surfaces.
+     * WebGL has no share groups: its sessions render in your context into a borrowed ring of your
+     * `WebGLTexture`s, or present to a web canvas target whose canvas is the context's own, and
+     * take turns in the context; the library resets the context's state that it tracks at the start
+     * of each frame, and leaves it undefined after.
      *
-     * WebGL has no share groups: a WebGL device is your context. Its sessions render into a
-     * borrowed ring of your `WebGLTexture`s in that context, or present to a web canvas target
-     * whose canvas is the context's own, and take turns in the context. The library resets the
-     * context's state that it tracks at the start of each frame, and leaves it undefined after.
-     *
-     * See `mln_gpu_device_wrap_open_gl` in the
+     * See `mln_gpu_device_wrap` in the
      * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
      *
      * Errors:
      *
-     * - `Status.UNSUPPORTED` when `openGlSupportedContextProviderMask()` lacks the context's
-     *   platform.
-     * - `Status.NATIVE_ERROR` when the platform rejects the context.
+     * - `Status.UNSUPPORTED` when this build or platform lacks the descriptor's backend or OpenGL
+     *   context provider, when a D3D12 device runs no shader model 6.0, when its `command_queue`
+     *   isn't a direct queue of `device`, when the library can't load DXC (`dxcompiler.dll`) to
+     *   compile D3D12 shaders, or for `GpuDeviceDescriptor.WebGpu` in every build (the library's
+     *   WebGPU can't wrap a `GPUDevice` yet: https://github.com/maplibre/mln-rs/issues/263).
+     * - `Status.INVALID_ARGUMENT` when a D3D12 `device` or `command_queue` isn't of its interface.
+     * - `Status.NATIVE_ERROR` when the library can't load a Vulkan device's functions or when the
+     *   platform rejects an OpenGL context.
      */
     @JvmStatic
-    public fun wrapOpenGl(context: OpenGlContextDescriptor): GpuDeviceHandle =
+    public fun wrap(descriptor: GpuDeviceDescriptor): GpuDeviceHandle =
       nativeCall(null, null) {
         val out = allocate(8, w(8, 8, 4))
-        check(C.mln_gpu_device_wrap_open_gl(writeOpenGlContextDescriptor(context), out, diagnostic))
-        adopt(out, GeneratedOwnerDisposal::gpuDevice) { GpuDeviceHandle.wrap(it) }
+        check(C.mln_gpu_device_wrap(writeGpuDeviceDescriptor(descriptor), out, diagnostic))
+        adoptRegistered(
+          out,
+          GeneratedOwnerDisposal::gpuDevice,
+          { GpuDeviceHandle.wrap(it) },
+          { it.bindingCallbacks },
+          { it.release() },
+        )
       }
 
     /** Creates the owner of `handle`. */

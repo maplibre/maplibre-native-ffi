@@ -14,7 +14,7 @@ import org.maplibre.nativeffi.LogicalExtent;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.MaplibreNative;
-import org.maplibre.nativeffi.NetworkStatus;
+import org.maplibre.nativeffi.NetworkMode;
 import org.maplibre.nativeffi.PluginGeometrySourceOptions;
 import org.maplibre.nativeffi.PluginSourceHandler;
 import org.maplibre.nativeffi.PluginSourceTypeOptions;
@@ -155,10 +155,10 @@ public class NetworkTest {
     // #endregion provider
 
     // #region status
-    MaplibreNative.setNetworkStatus(NetworkStatus.OFFLINE);
+    MaplibreNative.setNetworkMode(NetworkMode.OFFLINE);
 
-    // Later, when the connection returns:
-    MaplibreNative.setNetworkStatus(NetworkStatus.ONLINE);
+    // Later, to resume following OS reachability:
+    MaplibreNative.setNetworkMode(NetworkMode.AUTOMATIC);
     // #endregion status
   }
 
@@ -174,7 +174,7 @@ public class NetworkTest {
       network(fixture.runtime);
 
       assertEquals(
-          NetworkStatus.ONLINE, MaplibreNative.getNetworkStatus());
+          NetworkMode.AUTOMATIC, MaplibreNative.getNetworkMode());
     }
   }
 

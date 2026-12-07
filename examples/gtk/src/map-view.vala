@@ -583,11 +583,12 @@ namespace Example {
 		// Wraps the frame's dmabuf in a texture, which gives the frame back
 		// when GTK lets go of it.
 		private Gdk.Texture wrap_frame (HeldFrame held_frame) throws GLib.Error {
+			var info = held_frame.frame.get_info ();
 			var dma_buf = held_frame.frame.get_dma_buf ();
 			var builder = new Gdk.DmabufTextureBuilder ();
 			builder.display = display;
-			builder.width = dma_buf.get_width ();
-			builder.height = dma_buf.get_height ();
+			builder.width = info.width;
+			builder.height = info.height;
 			builder.fourcc = dma_buf.get_fourcc ();
 			builder.modifier = dma_buf.get_modifier ();
 			unowned var planes = dma_buf.get_planes ();

@@ -11,6 +11,7 @@ from . import _native
 from ._completion import CommandCompletion
 from ._future import map_future
 from ._generated_values import (
+    AcquiredFrameInfo,
     AndroidHardwareBufferFrame,
     BoundOptions,
     CacheDatabaseOperation,
@@ -21,7 +22,6 @@ from ._generated_values import (
     CameraQueryResult,
     CameraUpdate,
     CanonicalTileId,
-    D3d12DeviceDescriptor,
     D3d12TextureFrame,
     DmaBufFrame,
     DxgiSharedTextureFrame,
@@ -35,6 +35,7 @@ from ._generated_values import (
     GestureResult,
     GpuDeviceCapabilities,
     GpuDeviceD3d12ContextResult,
+    GpuDeviceDescriptor,
     GpuDeviceOptions,
     GpuDeviceVulkanContextResult,
     GpuSync,
@@ -53,8 +54,8 @@ from ._generated_values import (
     MapTileOptions,
     MapView,
     MapViewportOptions,
-    MetalDeviceDescriptor,
     MetalTextureFrame,
+    NetworkMode,
     NetworkStatus,
     OfflineRegionDefinition,
     OfflineRegionDownloadState,
@@ -62,9 +63,9 @@ from ._generated_values import (
     OfflineRegionInfo,
     OfflineRegionStatus,
     OpaqueFdFrame,
-    OpenGlContextDescriptor,
     OpenGlContextProviderFlag,
     OpenGlTextureFrame,
+    PluginModule,
     PluginSourceHandler,
     PluginSourceTypeOptions,
     PluginTileResponse,
@@ -101,7 +102,6 @@ from ._generated_values import (
     StyleSourceInfo,
     StyleTransitionOptions,
     TextureReadbackResult,
-    VulkanDeviceDescriptor,
     VulkanTextureFrame,
     _maybe,
 )
@@ -264,6 +264,18 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
             lambda raw: DxgiSharedTextureFrame._from_native(raw),
         )
 
+    def get_info(self) -> AcquiredFrameInfo:
+        """Reads the size, scale factor, and ring slot of an acquired frame's
+        texture.
+
+        It succeeds until you release or discard the frame, whatever the
+        session's state.
+
+        See `mln_acquired_frame_get_info` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+        """
+        return AcquiredFrameInfo._from_native(self._native.get_info())
+
     def io_surface(self) -> AbstractContextManager[IoSurfaceFrame]:
         """Gets the IOSurface of an exported ring's acquired frame.
 
@@ -352,12 +364,12 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
         """Gets the OpenGL texture of an acquired frame.
 
         It gets a borrowed ring's texture, or an exported ring's on an OpenGL
-        device: the texture of the dmabuf that
-        `AcquiredFrameHandle.dma_buf()` gets, and the frame's depth texture
-        with `RenderSessionAttachOptions.keep_depth`, in the device's share
-        group. An exported ring's textures hold the frame upside down from
-        OpenGL's rows, top row first, as a dmabuf's readers take it, so
-        negate clip y to draw into them. Wait for
+        device whose shared memory stays bound as an OpenGL texture while
+        acquired (a dmabuf or Android hardware buffer), and the frame's depth
+        texture with `RenderSessionAttachOptions.keep_depth`, in the device's
+        share group. An exported ring's textures hold the frame upside down
+        from OpenGL's rows, top row first, as the exported buffer's readers
+        take it, so negate clip y to draw into them. Wait for
         `AcquiredFrameHandle.producer_sync()` before you use them.
 
         Native resources remain valid only inside the `with` block.
@@ -367,6 +379,9 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
 
         Errors:
 
+        - `Status.UNSUPPORTED` when the frame isn't of an OpenGL device, or
+          for a DXGI exported ring on Windows (read it with
+          `AcquiredFrameHandle.dxgi_shared_texture()` instead).
         - `Status.TARGET_LOST` when the session failed, or you detached,
           abandoned, or disposed it.
         """
@@ -411,10 +426,14 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
 
         It gets a borrowed ring's image, or an exported ring's on a Vulkan
         device: the image whose memory the ring shares, and the frame's depth
-        image with `RenderSessionAttachOptions.keep_depth`. An exported
-        ring's frame releases them to VK_QUEUE_FAMILY_EXTERNAL, so acquire
-        them from there. Wait for `AcquiredFrameHandle.producer_sync()`
-        before you use them.
+        image with `RenderSessionAttachOptions.keep_depth`. A borrowed ring's
+        frame leaves them with the queue family that its `VulkanImageOwner`
+        names. An exported ring's frame releases them to
+        VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for
+        dmabufs on a device with VK_EXT_queue_family_foreign, and to
+        VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue
+        family. Wait for `AcquiredFrameHandle.producer_sync()` before you use
+        them.
 
         Native resources remain valid only inside the `with` block.
 
@@ -492,11 +511,11 @@ class _GestureRecognizerHandleOperations(GeneratedOperations):
         return self._native.set_options(options)
 
     def tick(self, time_ms: float) -> GestureResult:
-        """Times long presses, steps the eases of discrete deltas, ends deltas
-        once they idle, and samples the camera for notches, at `time_ms` on
-        the inputs' clock. Call it when the last result's `next_tick` says:
-        on the next display frame, or at its time with a frame or a timer. A
-        tick at any other time does no harm.
+        """Times long presses and single-tap confirmations, steps the eases of
+        discrete deltas, ends deltas once they idle, and samples the camera
+        for notches, at `time_ms` on the inputs' clock. Call it when the last
+        result's `next_tick` says: on the next display frame, or at its time
+        with a frame or a timer. A tick at any other time does no harm.
 
         See `mln_gesture_recognizer_tick` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -604,98 +623,43 @@ class _GpuDeviceHandleOperations(GeneratedOperations):
         return self._native.release()
 
     @classmethod
-    def wrap_d3d12(cls, descriptor: D3d12DeviceDescriptor) -> GpuDeviceHandle:
-        """Wraps your D3D12 device and direct command queue, so that sessions
-        render on them.
+    def wrap(cls, descriptor: GpuDeviceDescriptor) -> GpuDeviceHandle:
+        """Wraps your GPU device or graphics context, so that sessions render on
+        it.
 
-        Sessions on the device render into your textures and submit to your
-        queue.
-
-        See `mln_gpu_device_wrap_d3d12` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-
-        Errors:
-
-        - `Status.UNSUPPORTED` when `supported_render_backend_mask()` lacks
-          `RenderBackendFlag.D3D12`, when the device runs no shader model
-          6.0, when `command_queue` isn't a direct queue of `device`, or when
-          the library can't load DXC (`dxcompiler.dll`) to compile its
-          shaders.
-        - `Status.INVALID_ARGUMENT` when `device` or `command_queue` isn't of
-          its interface.
-        """
-        return _adopt_value(
-            _native._GpuDeviceHandle.wrap_d3d12(descriptor), "GpuDeviceHandle", None
-        )
-
-    @classmethod
-    def wrap_metal(cls, descriptor: MetalDeviceDescriptor) -> GpuDeviceHandle:
-        """Wraps your Metal device and command queue, so that sessions render on
-        them.
-
-        See `mln_gpu_device_wrap_metal` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-
-        Errors:
-
-        - `Status.UNSUPPORTED` when `supported_render_backend_mask()` lacks
-          `RenderBackendFlag.METAL`.
-        """
-        return _adopt_value(
-            _native._GpuDeviceHandle.wrap_metal(descriptor), "GpuDeviceHandle", None
-        )
-
-    @classmethod
-    def wrap_open_gl(cls, context: OpenGlContextDescriptor) -> GpuDeviceHandle:
-        """Makes an OpenGL device whose share group is your context's.
-
-        Each session on the device makes a context of its own that shares
-        objects with yours, so that it can render into your textures and
-        present to your surfaces. A device that the library creates is a
-        share group of its own.
-
-        WebGL has no share groups: a WebGL device is your context. Its
-        sessions render into a borrowed ring of your `WebGLTexture`s in that
-        context, or present to a web canvas target whose canvas is the
-        context's own, and take turns in the context. The library resets the
-        context's state that it tracks at the start of each frame, and leaves
-        it undefined after.
-
-        See `mln_gpu_device_wrap_open_gl` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-
-        Errors:
-
-        - `Status.UNSUPPORTED` when
-          `open_gl_supported_context_provider_mask()` lacks the context's
-          platform.
-        - `Status.NATIVE_ERROR` when the platform rejects the context.
-        """
-        return _adopt_value(
-            _native._GpuDeviceHandle.wrap_open_gl(context), "GpuDeviceHandle", None
-        )
-
-    @classmethod
-    def wrap_vulkan(cls, descriptor: VulkanDeviceDescriptor) -> GpuDeviceHandle:
-        """Wraps your Vulkan device and queue, so that sessions render on them.
-
-        Sessions on the device render into your images, present to your
+        For Vulkan, sessions render into your images, present to your
         surfaces, and submit to your queue, under your queue lock when you
-        give one. Sessions of several devices that wrap one queue never
-        submit to it at once.
+        give one; sessions of several devices that wrap one queue never
+        submit to it at once. For Metal and D3D12, sessions render into your
+        textures and submit to your queue. For WGL and EGL, each session
+        makes a context of its own that shares objects with yours, so that it
+        can render into your textures and present to your surfaces. WebGL has
+        no share groups: its sessions render in your context into a borrowed
+        ring of your `WebGLTexture`s, or present to a web canvas target whose
+        canvas is the context's own, and take turns in the context; the
+        library resets the context's state that it tracks at the start of
+        each frame, and leaves it undefined after.
 
-        See `mln_gpu_device_wrap_vulkan` in the
+        See `mln_gpu_device_wrap` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 
         Errors:
 
-        - `Status.UNSUPPORTED` when `supported_render_backend_mask()` lacks
-          `RenderBackendFlag.VULKAN`.
-        - `Status.NATIVE_ERROR` when the library can't load the device's
-          functions.
+        - `Status.UNSUPPORTED` when this build or platform lacks the
+          descriptor's backend or OpenGL context provider, when a D3D12
+          device runs no shader model 6.0, when its `command_queue` isn't a
+          direct queue of `device`, when the library can't load DXC
+          (`dxcompiler.dll`) to compile D3D12 shaders, or for
+          `GpuDeviceDescriptorWebGpuVariant` in every build (the library's
+          WebGPU can't wrap a `GPUDevice` yet:
+          https://github.com/maplibre/mln-rs/issues/263).
+        - `Status.INVALID_ARGUMENT` when a D3D12 `device` or `command_queue`
+          isn't of its interface.
+        - `Status.NATIVE_ERROR` when the library can't load a Vulkan device's
+          functions or when the platform rejects an OpenGL context.
         """
         return _adopt_value(
-            _native._GpuDeviceHandle.wrap_vulkan(descriptor), "GpuDeviceHandle", None
+            _native._GpuDeviceHandle.wrap(descriptor), "GpuDeviceHandle", None
         )
 
 
@@ -1277,17 +1241,17 @@ class _MapHandleOperations(GeneratedOperations):
     def invalidate_expression_functions(
         self, function_names: Sequence[str]
     ) -> Future[CommandCompletion]:
-        """Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`)
-        expression functions on `map` so affected style properties, color
-        ramps, and tiled layouts re-evaluate on the next frame.
+        """Invalidates host-dependent expression functions on `map` so affected
+        style properties, color ramps, and tiled layouts re-evaluate on the
+        next frame.
 
-        Pass `function_count == 0` (`function_names` may be NULL) to
+        Pass `function_count == 0` (`function_names` may be null) to
         invalidate all host-dependent expression functions on `map`.
         Otherwise, only properties, color ramps, and tiled sources
         referencing at least one named function are invalidated.
 
         See `mln_map_invalidate_expression_functions` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
         """
         return self._native.invalidate_expression_functions(function_names)
 
@@ -2103,7 +2067,8 @@ class _RegistryBuilderHandleOperations(GeneratedOperations):
 
         Errors:
 
-        - `Status.INVALID_STATE` if the builder has already been built.
+        - `Status.INVALID_STATE` if the builder has already been built, or a
+          plugin's entry function is still running on it.
         """
         return _adopt_value(self._native.build(), "RegistryHandle", None)
 
@@ -2112,8 +2077,8 @@ class _RegistryBuilderHandleOperations(GeneratedOperations):
         """Creates an empty registry builder.
 
         Call `RegistryBuilderHandle.register_builtins()` to add the MapLibre
-        Style Spec built-ins, register any additional layer or source types,
-        and then call `RegistryBuilderHandle.build()`.
+        Style Spec built-ins, load any plugins or register custom source
+        types, and then call `RegistryBuilderHandle.build()`.
 
         See `mln_registry_builder_create` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
@@ -2122,17 +2087,45 @@ class _RegistryBuilderHandleOperations(GeneratedOperations):
             _native._RegistryBuilderHandle.create(), "RegistryBuilderHandle", None
         )
 
+    def load_plugin(self, plugin: PluginModule) -> None:
+        """Loads a compiled plugin module into `builder`.
+
+        Locates or instantiates the plugin described by `plugin` and runs its
+        entry point synchronously so the plugin can register layer types,
+        expression functions, projections, style members, and target routers
+        against `builder`.
+
+        See `mln_registry_builder_load_plugin` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` if `plugin` is null or malformed, or if
+          the plugin's registration descriptors are invalid.
+        - `Status.INVALID_STATE` if `builder` has already been built, or
+          another plugin's entry function is still running on it.
+        - `Status.UNSUPPORTED` if `plugin->kind` is not supported on this
+          platform.
+        - `Status.NOT_FOUND` if the shared library or entry symbol cannot be
+          found.
+        - `Status.ALREADY_EXISTS` if a plugin registration collides with an
+          existing type in `builder`.
+        - `Status.NATIVE_ERROR` if loading, instantiating, or initializing
+          the plugin fails.
+        """
+        return self._native.load_plugin(plugin)
+
     def register_builtins(self) -> None:
         """Registers the MapLibre Style Spec built-in layer types, source types,
-        expression functions, and projections, plus bundled layer plugins
-        (`org.maplibre.location-puck`).
+        expression functions, and projections.
 
         See `mln_registry_builder_register_builtins` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
 
         Errors:
 
-        - `Status.INVALID_STATE` if the builder has already been built.
+        - `Status.INVALID_STATE` if the builder has already been built, or a
+          plugin's entry function is still running on it.
         - `Status.ALREADY_EXISTS` if built-ins were already registered or
           collide with a type already added to the builder.
         """
@@ -2152,7 +2145,8 @@ class _RegistryBuilderHandleOperations(GeneratedOperations):
         Errors:
 
         - `Status.INVALID_ARGUMENT` if `options` or `handler` is invalid.
-        - `Status.INVALID_STATE` if `builder` has already been built.
+        - `Status.INVALID_STATE` if `builder` has already been built, or a
+          plugin's entry function is still running on it.
         - `Status.ALREADY_EXISTS` if a source type with the same name is
           already registered on `builder`.
         """
@@ -2580,8 +2574,7 @@ class _RenderSessionHandleOperations(GeneratedOperations):
 
         Errors:
 
-        - `Status.UNSUPPORTED` when the session renders offscreen or into an
-          exported ring.
+        - `Status.UNSUPPORTED` when the session renders offscreen.
         - `Status.TARGET_LOST` when the session loses its target before the
           release runs.
         - `Status.NATIVE_ERROR` when the session can't submit its work on a
@@ -2646,10 +2639,11 @@ class _RenderSessionHandleOperations(GeneratedOperations):
         """Paces the session's frames to the display.
 
         At the first display refresh after the session has something new to
-        draw, the library demands a frame without flags and with token 0,
-        unless you demanded one first. Each call replaces the session's
-        pacing, and a null `options` stops it. You can call it once the
-        attach call returns.
+        draw (or immediately when an update lands just after an active
+        follow-up refresh), the library demands a frame without flags and
+        with token 0, unless you demanded one first. Each call replaces the
+        session's pacing, and a null `options` stops it. You can call it once
+        the attach call returns.
 
         On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a
         thread of its own. With `FramePacingOptions.view`, call it on the
@@ -2691,18 +2685,20 @@ class _RenderSessionHandleOperations(GeneratedOperations):
         return self._native.set_frame_pacing(options)
 
     def set_target(self, target: RenderTarget) -> Future[GpuSync | None]:
-        """Replaces the window, surface, or borrowed ring that the session
-        renders to, and resizes the map to it.
+        """Replaces the window, surface, or ring that the session renders to,
+        and resizes the map to it.
 
         Use it to give the session a target again after
         `RenderSessionHandle.release_target()`, to move it to another window
-        or surface, or to give a borrowed ring new textures, such as of a new
-        size. The session renders to `target` with the device that it
-        attached with. Once the replacement completes, the session no longer
-        uses the old target. A borrowed ring takes only a ring of the kind it
-        attached with, with as many textures, with depth textures only when
-        it attached with them, and with the same formats, final layouts, and
-        owner. Release every acquired frame of a borrowed ring first. For a
+        or surface, or to give a ring new textures, such as of a new size.
+        The session renders to `target` with the device that it attached
+        with. Once the replacement completes, the session no longer uses the
+        old target. A borrowed ring takes only a ring of the kind it attached
+        with, with as many textures, with depth textures only when it
+        attached with them, and with the same formats, final layouts, and
+        owner. An exported ring takes only an exported ring of the kind it
+        attached with, with as many textures, and allocates new ones of
+        `target`'s size. Release every acquired frame of a ring first. For a
         borrowed ring, the replacement completes with an `GpuSync`: wait for
         it before you reuse or destroy the textures that the new ring doesn't
         have, as `RenderSessionHandle.release_target()` says. When it lets go
@@ -2715,17 +2711,17 @@ class _RenderSessionHandleOperations(GeneratedOperations):
 
         Errors:
 
-        - `Status.INVALID_ARGUMENT` when a borrowed ring gets more or fewer
-          textures than it attached with, or depth textures but not one for
-          each texture.
+        - `Status.INVALID_ARGUMENT` when a ring gets more or fewer textures
+          than it attached with, a borrowed ring gets depth textures but not
+          one for each texture, or an exported ring gets export kinds without
+          its own.
         - `Status.INVALID_STATE` when a window is minimized or has no client
-          area, or while you hold one of a borrowed ring's acquired frames.
-        - `Status.UNSUPPORTED` when the session renders offscreen or into an
-          exported ring, when `target` is offscreen or an exported ring, when
-          a session that presents gets a borrowed ring or a borrowed ring
-          gets anything else, or when no backend of this build renders to the
-          target's kind. An exported ring takes a new size from
-          `RenderSessionHandle.resize()` instead.
+          area.
+        - `Status.UNSUPPORTED` when the session renders offscreen, when
+          `target` is offscreen, when a session that presents gets a ring, a
+          borrowed ring gets anything else, or an exported ring gets anything
+          else, or when no backend of this build renders to the target's
+          kind.
         - `Status.INVALID_STATE` when a window was minimized or had no client
           area when the replacement ran.
         - `Status.UNSUPPORTED` when the session's device can't render to
@@ -3314,7 +3310,9 @@ def init_android(jni_env: int, context: int) -> None:
 
     Call it before creating a runtime. `jni_env` is the calling thread's
     `JNIEnv*`, and `context` is an Android `Context`, such as the
-    application.
+    application. When the app holds
+    `android.permission.ACCESS_NETWORK_STATE`, the context also enables
+    automatic network reachability monitoring.
 
     See `mln_android_init` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/android_8h.html).
@@ -3425,8 +3423,21 @@ def logical_extent_physical_size(
     return LogicalExtentPhysicalSizeResult(raw["width"], raw["height"])
 
 
+def get_network_mode() -> NetworkMode:
+    """Reads how the library decides whether it may use the network.
+
+    See `mln_network_get_mode` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+    """
+    return NetworkMode(_native.get_network_mode())
+
+
 def get_network_status() -> NetworkStatus:
-    """Reads whether the library may use the network.
+    """Reads whether the library may currently use the network.
+
+    In `NetworkMode.AUTOMATIC` this reflects the latest operating-system
+    reachability observation while a runtime is alive, or
+    `NetworkStatus.ONLINE` otherwise.
 
     See `mln_network_get_status` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -3434,18 +3445,19 @@ def get_network_status() -> NetworkStatus:
     return NetworkStatus(_native.get_network_status())
 
 
-def set_network_status(status: NetworkStatus) -> None:
-    """Tells the library whether it may use the network.
+def set_network_mode(mode: NetworkMode) -> None:
+    """Sets how the library decides whether it may use the network.
 
-    While the status is `NetworkStatus.OFFLINE`, the library starts no
-    network requests. The requests that wait start when the status
-    returns to `NetworkStatus.ONLINE`. The status starts as online and
-    applies to every runtime in the process.
+    The mode starts as `NetworkMode.AUTOMATIC` and applies to every
+    runtime in the process. While the effective status is
+    `NetworkStatus.OFFLINE`, the library starts no network requests.
+    Waiting requests retry when the status returns to
+    `NetworkStatus.ONLINE` or the active network path changes.
 
-    See `mln_network_set_status` in the
+    See `mln_network_set_mode` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
     """
-    return _native.set_network_status(status)
+    return _native.set_network_mode(mode)
 
 
 def open_gl_supported_context_provider_mask() -> OpenGlContextProviderFlag:
@@ -3683,17 +3695,17 @@ class MapHandleDiscarding:
         return self._native._discard_fit_camera_to_lat_lngs(coordinates, update)
 
     def invalidate_expression_functions(self, function_names: Sequence[str]) -> None:
-        """Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`)
-        expression functions on `map` so affected style properties, color
-        ramps, and tiled layouts re-evaluate on the next frame.
+        """Invalidates host-dependent expression functions on `map` so affected
+        style properties, color ramps, and tiled layouts re-evaluate on the
+        next frame.
 
-        Pass `function_count == 0` (`function_names` may be NULL) to
+        Pass `function_count == 0` (`function_names` may be null) to
         invalidate all host-dependent expression functions on `map`.
         Otherwise, only properties, color ramps, and tiled sources
         referencing at least one named function are invalidated.
 
         See `mln_map_invalidate_expression_functions` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
         """
         return self._native._discard_invalidate_expression_functions(function_names)
 

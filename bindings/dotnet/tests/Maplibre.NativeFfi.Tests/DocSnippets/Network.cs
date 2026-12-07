@@ -107,10 +107,10 @@ internal static class Network
         // #endregion provider
 
         // #region status
-        MaplibreNative.SetNetworkStatus(NetworkStatus.Offline);
+        MaplibreNative.SetNetworkMode(NetworkMode.Offline);
 
-        // Later, when the connection returns:
-        MaplibreNative.SetNetworkStatus(NetworkStatus.Online);
+        // Later, to resume following OS reachability:
+        MaplibreNative.SetNetworkMode(NetworkMode.Automatic);
         // #endregion status
     }
 

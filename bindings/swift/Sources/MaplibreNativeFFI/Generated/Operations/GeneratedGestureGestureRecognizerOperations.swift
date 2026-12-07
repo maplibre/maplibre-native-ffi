@@ -55,11 +55,11 @@ public extension GestureRecognizerHandle {
     }
   }
 
-  /// Times long presses, steps the eases of discrete deltas, ends deltas once
-  /// they idle, and samples the camera for notches, at `timeMs` on the inputs'
-  /// clock. Call it when the last result's `next_tick` says: on the next
-  /// display frame, or at its time with a frame or a timer. A tick at any other
-  /// time does no harm.
+  /// Times long presses and single-tap confirmations, steps the eases of
+  /// discrete deltas, ends deltas once they idle, and samples the camera for
+  /// notches, at `timeMs` on the inputs' clock. Call it when the last result's
+  /// `next_tick` says: on the next display frame, or at its time with a frame
+  /// or a timer. A tick at any other time does no harm.
   ///
   /// See `mln_gesture_recognizer_tick` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).

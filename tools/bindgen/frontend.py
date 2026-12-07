@@ -600,6 +600,9 @@ def extract_headers(
         found = {
             path.relative_to(include_directory)
             for path in include_directory.rglob("*.h")
+            # maplibre_plugin_abi.h is the standalone plugin ABI header, not
+            # included by maplibre_native_c.h, so host binding generators skip it.
+            if path.relative_to(include_directory).as_posix() != "maplibre_plugin_abi.h"
         }
         headers = tuple(path.as_posix() for path in sorted(found))
     if not headers:
@@ -727,17 +730,46 @@ def without_native_only(api: Api) -> Api:
         for item in kind
         if item.metadata.get(NATIVE_ONLY, "true") != "true"
     ]
+    for record in api.records:
+        for field in record.fields:
+            if NATIVE_ONLY not in field.metadata:
+                continue
+            if field.metadata[NATIVE_ONLY] != "true":
+                errors.append(
+                    f"{field.location}: {record.name}.{field.name}: native_only takes only true"
+                )
+            elif record.kind != "union" or "variant" not in field.metadata:
+                errors.append(
+                    f"{field.location}: {record.name}.{field.name}: native_only on a field requires a union variant"
+                )
     dropped = {
         item.name
         for kind in (api.functions, api.records, api.enums, api.typedefs)
         for item in kind
         if native(item)
     }
-    if not dropped and not errors:
+    has_native_fields = any(
+        field.metadata.get(NATIVE_ONLY) == "true"
+        for record in api.records
+        for field in record.fields
+    )
+    if not dropped and not has_native_fields and not errors:
         return api
 
     def without(items):
         return tuple(item for item in items if item.name not in dropped)
+
+    def without_native_fields(record):
+        fields = tuple(
+            field
+            for field in record.fields
+            if field.metadata.get(NATIVE_ONLY) != "true"
+        )
+        return (
+            record
+            if len(fields) == len(record.fields)
+            else replace(record, fields=fields)
+        )
 
     def strip(item):
         metadata = getattr(item, "metadata", None)
@@ -764,14 +796,17 @@ def without_native_only(api: Api) -> Api:
             )
         ),
         functions=without(api.functions),
-        records=without(api.records),
+        records=tuple(without_native_fields(record) for record in without(api.records)),
         enums=tuple(strip(enum) for enum in without(api.enums)),
         typedefs=tuple(strip(typedef) for typedef in without(api.typedefs)),
     )
-    reached = reachable_types(api, kept.functions)
+    graph = replace(
+        api, records=tuple(without_native_fields(record) for record in api.records)
+    )
+    reached = reachable_types(graph, kept.functions)
     for record in kept.records:
         reached |= reachable_types(
-            api,
+            graph,
             (
                 Function(
                     record.name,
@@ -785,7 +820,7 @@ def without_native_only(api: Api) -> Api:
         )
     for typedef in kept.typedefs:
         reached |= reachable_types(
-            api,
+            graph,
             (
                 Function(typedef.name, typedef.type, (), {}, typedef.location),
                 *(

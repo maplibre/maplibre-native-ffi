@@ -8,16 +8,12 @@ namespace Maplibre.NativeFfi.Internal.Struct;
 
 internal static unsafe class GeneratedValues
 {
+    internal static AcquiredFrameInfo CopyAcquiredFrameInfo(mln_acquired_frame_info value) =>
+        new(value.width, value.height, value.scale_factor, value.slot);
+
     internal static AndroidHardwareBufferFrame CopyAndroidHardwareBufferFrame(
         mln_android_hardware_buffer_frame value
-    ) =>
-        new(
-            value.width,
-            value.height,
-            value.scale_factor,
-            value.slot,
-            NativePointer.FromNativeAddress((nint)value.buffer)
-        );
+    ) => new(NativePointer.FromNativeAddress((nint)value.buffer));
 
     internal static mln_android_window_target NativeAndroidWindowTarget(AndroidWindowTarget value)
     {
@@ -357,7 +353,6 @@ internal static unsafe class GeneratedValues
     )
     {
         var native = new mln_d3d12_device_descriptor();
-        native.size = (uint)sizeof(mln_d3d12_device_descriptor);
         native.device = (void*)value.Device.Address;
         native.command_queue = (void*)value.CommandQueue.Address;
         return native;
@@ -365,10 +360,6 @@ internal static unsafe class GeneratedValues
 
     internal static D3d12TextureFrame CopyD3d12TextureFrame(mln_d3d12_texture_frame value) =>
         new(
-            value.width,
-            value.height,
-            value.scale_factor,
-            value.slot,
             NativePointer.FromNativeAddress((nint)value.resource),
             NativePointer.FromNativeAddress((nint)value.device),
             value.format,
@@ -389,10 +380,6 @@ internal static unsafe class GeneratedValues
     internal static DmaBufFrame CopyDmaBufFrame(mln_dma_buf_frame value) =>
         default(DmaBufFrame) with
         {
-            Width = value.width,
-            Height = value.height,
-            ScaleFactor = value.scale_factor,
-            Slot = value.slot,
             Fourcc = value.fourcc,
             Modifier = value.modifier,
             PlanesStorage = new(
@@ -409,15 +396,7 @@ internal static unsafe class GeneratedValues
 
     internal static DxgiSharedTextureFrame CopyDxgiSharedTextureFrame(
         mln_dxgi_shared_texture_frame value
-    ) =>
-        new(
-            value.width,
-            value.height,
-            value.scale_factor,
-            value.slot,
-            value.format,
-            NativePointer.FromNativeAddress((nint)value.handle)
-        );
+    ) => new(value.format, NativePointer.FromNativeAddress((nint)value.handle));
 
     internal static EdgeInsets CopyEdgeInsets(mln_edge_insets value) =>
         new(value.top, value.left, value.bottom, value.right);
@@ -788,6 +767,13 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static mln_gesture_confirm_tap NativeGestureConfirmTap(GestureConfirmTap value)
+    {
+        var native = new mln_gesture_confirm_tap();
+        native.id = value.Id;
+        return native;
+    }
+
     internal static mln_gesture_delta NativeGestureDelta(GestureDelta value)
     {
         var native = new mln_gesture_delta();
@@ -945,6 +931,10 @@ internal static unsafe class GeneratedValues
             case GestureInput.DragDecision selected:
                 native.type = mln_gesture_input_type.MLN_GESTURE_INPUT_DRAG_DECISION;
                 native.data.drag_decision = NativeGestureDragDecision(selected.Value);
+                break;
+            case GestureInput.ConfirmTap selected:
+                native.type = mln_gesture_input_type.MLN_GESTURE_INPUT_CONFIRM_TAP;
+                native.data.confirm_tap = NativeGestureConfirmTap(selected.Value);
                 break;
             case GestureInput.DeltaCancel:
                 native.type = mln_gesture_input_type.MLN_GESTURE_INPUT_DELTA_CANCEL;
@@ -1219,6 +1209,49 @@ internal static unsafe class GeneratedValues
             NativePointer.FromNativeAddress((nint)value.command_queue)
         );
 
+    internal static mln_gpu_device_descriptor NativeGpuDeviceDescriptor(
+        GpuDeviceDescriptor value,
+        NativeCallScope scope
+    )
+    {
+        var native = new mln_gpu_device_descriptor();
+        native.size = (uint)sizeof(mln_gpu_device_descriptor);
+        switch (value)
+        {
+            case GpuDeviceDescriptor.Vulkan selected:
+                native.kind = mln_gpu_device_kind.MLN_GPU_DEVICE_KIND_VULKAN;
+                native.data.vulkan = NativeVulkanDeviceDescriptor(selected.Value, scope);
+                break;
+            case GpuDeviceDescriptor.Metal selected:
+                native.kind = mln_gpu_device_kind.MLN_GPU_DEVICE_KIND_METAL;
+                native.data.metal = NativeMetalDeviceDescriptor(selected.Value);
+                break;
+            case GpuDeviceDescriptor.D3d12 selected:
+                native.kind = mln_gpu_device_kind.MLN_GPU_DEVICE_KIND_D3D12;
+                native.data.d3d12 = NativeD3d12DeviceDescriptor(selected.Value);
+                break;
+            case GpuDeviceDescriptor.Wgl selected:
+                native.kind = mln_gpu_device_kind.MLN_GPU_DEVICE_KIND_WGL;
+                native.data.wgl = NativeWglContextDescriptor(selected.Value);
+                break;
+            case GpuDeviceDescriptor.Egl selected:
+                native.kind = mln_gpu_device_kind.MLN_GPU_DEVICE_KIND_EGL;
+                native.data.egl = NativeEglContextDescriptor(selected.Value);
+                break;
+            case GpuDeviceDescriptor.WebGl selected:
+                native.kind = mln_gpu_device_kind.MLN_GPU_DEVICE_KIND_WEB_GL;
+                native.data.web_gl = NativeWebGlContextDescriptor(selected.Value);
+                break;
+            case GpuDeviceDescriptor.WebGpu selected:
+                native.kind = mln_gpu_device_kind.MLN_GPU_DEVICE_KIND_WEB_GPU;
+                native.data.web_gpu = NativeWebGpuContextDescriptor(selected.Value);
+                break;
+            default:
+                throw new ArgumentException("A union variant is required.", nameof(value));
+        }
+        return native;
+    }
+
     internal static mln_gpu_device_options NativeGpuDeviceOptions(
         GpuDeviceOptions value,
         NativeCallScope scope
@@ -1400,13 +1433,7 @@ internal static unsafe class GeneratedValues
     }
 
     internal static IoSurfaceFrame CopyIoSurfaceFrame(mln_io_surface_frame value) =>
-        new(
-            value.width,
-            value.height,
-            value.scale_factor,
-            value.slot,
-            NativePointer.FromNativeAddress((nint)value.surface)
-        );
+        new(NativePointer.FromNativeAddress((nint)value.surface));
 
     internal static LatLng CopyLatLng(mln_lat_lng value) => new(value.latitude, value.longitude);
 
@@ -1720,7 +1747,6 @@ internal static unsafe class GeneratedValues
     )
     {
         var native = new mln_metal_device_descriptor();
-        native.size = (uint)sizeof(mln_metal_device_descriptor);
         native.device = (void*)value.Device.Address;
         native.command_queue = (void*)value.CommandQueue.Address;
         return native;
@@ -1736,10 +1762,6 @@ internal static unsafe class GeneratedValues
 
     internal static MetalTextureFrame CopyMetalTextureFrame(mln_metal_texture_frame value) =>
         new(
-            value.width,
-            value.height,
-            value.scale_factor,
-            value.slot,
             NativePointer.FromNativeAddress((nint)value.texture),
             NativePointer.FromNativeAddress((nint)value.device),
             value.pixel_format,
@@ -1969,10 +1991,6 @@ internal static unsafe class GeneratedValues
 
     internal static OpaqueFdFrame CopyOpaqueFdFrame(mln_opaque_fd_frame value) =>
         new(
-            value.width,
-            value.height,
-            value.scale_factor,
-            value.slot,
             value.fd,
             value.allocation_size,
             value.dedicated != 0,
@@ -2015,31 +2033,6 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
-    internal static mln_open_gl_context_descriptor NativeOpenGlContextDescriptor(
-        OpenGlContextDescriptor value
-    )
-    {
-        var native = new mln_open_gl_context_descriptor();
-        switch (value)
-        {
-            case OpenGlContextDescriptor.Wgl selected:
-                native.platform = mln_open_gl_context_platform.MLN_OPEN_GL_CONTEXT_PLATFORM_WGL;
-                native.data.wgl = NativeWglContextDescriptor(selected.Value);
-                break;
-            case OpenGlContextDescriptor.Egl selected:
-                native.platform = mln_open_gl_context_platform.MLN_OPEN_GL_CONTEXT_PLATFORM_EGL;
-                native.data.egl = NativeEglContextDescriptor(selected.Value);
-                break;
-            case OpenGlContextDescriptor.WebGl selected:
-                native.platform = mln_open_gl_context_platform.MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL;
-                native.data.web_gl = NativeWebGlContextDescriptor(selected.Value);
-                break;
-            default:
-                throw new ArgumentException("A union variant is required.", nameof(value));
-        }
-        return native;
-    }
-
     internal static mln_open_gl_surface_target NativeOpenGlSurfaceTarget(OpenGlSurfaceTarget value)
     {
         var native = new mln_open_gl_surface_target();
@@ -2049,16 +2042,7 @@ internal static unsafe class GeneratedValues
     }
 
     internal static OpenGlTextureFrame CopyOpenGlTextureFrame(mln_open_gl_texture_frame value) =>
-        new(
-            value.width,
-            value.height,
-            value.scale_factor,
-            value.slot,
-            value.texture,
-            value.target,
-            value.depth_texture,
-            value.depth_internal_format
-        );
+        new(value.texture, value.target, value.depth_texture, value.depth_internal_format);
 
     internal static mln_plugin_geometry_source_options NativePluginGeometrySourceOptions(
         PluginGeometrySourceOptions value
@@ -2088,6 +2072,40 @@ internal static unsafe class GeneratedValues
             MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP,
             static present => (byte)(present ? 1 : 0)
         );
+        return native;
+    }
+
+    internal static mln_plugin_library_path_module NativePluginLibraryPathModule(
+        PluginLibraryPathModule value,
+        NativeCallScope scope
+    )
+    {
+        Required(value.Path, "PluginLibraryPathModule.Path must not be null.");
+        Required(value.Symbol, "PluginLibraryPathModule.Symbol must not be null.");
+        var native = new mln_plugin_library_path_module();
+        native.path = scope.Utf8(value.Path);
+        native.symbol = scope.Utf8(value.Symbol);
+        native.config = scope.Buffer(value.ConfigStorage.Items);
+        return native;
+    }
+
+    internal static mln_plugin_module NativePluginModule(PluginModule value, NativeCallScope scope)
+    {
+        var native = new mln_plugin_module();
+        native.size = (uint)sizeof(mln_plugin_module);
+        switch (value)
+        {
+            case PluginModule.LibraryPath selected:
+                native.kind = mln_plugin_module_kind.MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH;
+                native.data.library_path = NativePluginLibraryPathModule(selected.Value, scope);
+                break;
+            case PluginModule.WebModule selected:
+                native.kind = mln_plugin_module_kind.MLN_PLUGIN_MODULE_KIND_WEB_MODULE;
+                native.data.web_module = NativePluginWebModule(selected.Value, scope);
+                break;
+            default:
+                throw new ArgumentException("A union variant is required.", nameof(value));
+        }
         return native;
     }
 
@@ -2349,6 +2367,17 @@ internal static unsafe class GeneratedValues
             ref native.expires_unix_ms,
             MLN_PLUGIN_TILE_TIMES_EXPIRES
         );
+        return native;
+    }
+
+    internal static mln_plugin_web_module NativePluginWebModule(
+        PluginWebModule value,
+        NativeCallScope scope
+    )
+    {
+        var native = new mln_plugin_web_module();
+        native.module = value.Module;
+        native.config = scope.Buffer(value.ConfigStorage.Items);
         return native;
     }
 
@@ -3698,7 +3727,6 @@ internal static unsafe class GeneratedValues
     )
     {
         var native = new mln_vulkan_device_descriptor();
-        native.size = (uint)sizeof(mln_vulkan_device_descriptor);
         native.context = NativeVulkanContextDescriptor(value.Context);
         native.queue_lock = NativeQueueLock(value.QueueLock, scope);
         native.enabled_extensions = scope.Array<mln_buffer_view, string>(
@@ -3721,10 +3749,6 @@ internal static unsafe class GeneratedValues
 
     internal static VulkanTextureFrame CopyVulkanTextureFrame(mln_vulkan_texture_frame value) =>
         new(
-            value.width,
-            value.height,
-            value.scale_factor,
-            value.slot,
             value.image,
             value.image_view,
             NativePointer.FromNativeAddress((nint)value.device),
@@ -3870,6 +3894,15 @@ internal static unsafe class GeneratedValues
         );
         native.depth_texture_count = checked((nuint)value.DepthTexturesStorage.Items.Length);
         native.depth_format = scope.Utf8(value.DepthFormat);
+        return native;
+    }
+
+    internal static mln_web_gpu_context_descriptor NativeWebGpuContextDescriptor(
+        WebGpuContextDescriptor value
+    )
+    {
+        var native = new mln_web_gpu_context_descriptor();
+        native.device = value.Device;
         return native;
     }
 

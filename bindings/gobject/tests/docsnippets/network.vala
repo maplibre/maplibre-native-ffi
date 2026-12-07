@@ -125,10 +125,10 @@ namespace Network {
 		// #endregion provider
 
 		// #region status
-		set_network_status (NetworkStatus.OFFLINE);
+		set_network_mode (NetworkMode.OFFLINE);
 
-		// Later, when the connection returns:
-		set_network_status (NetworkStatus.ONLINE);
+		// Later, to resume following OS reachability:
+		set_network_mode (NetworkMode.AUTOMATIC);
 		// #endregion status
 	}
 }

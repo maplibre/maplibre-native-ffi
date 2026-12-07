@@ -1441,6 +1441,7 @@ MLN_API mln_status mln_map_release(
  * Releases the map in any state, and finishes in the background.
  *
  * Use it from destructors and finalizers. Otherwise, use mln_map_release().
+ * A map that was released or disposed already is left as it is.
  */
 MLN_API mln_status
 mln_map_dispose(mln_map map, mln_diagnostic* out_diagnostic) MLN_NOEXCEPT;
@@ -1511,6 +1512,23 @@ MLN_API mln_status mln_map_get_style_url(
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_event_mask(
   mln_map map, mln_runtime_event_flags mask, const mln_completion* completion,
+  mln_diagnostic* out_diagnostic
+) MLN_NOEXCEPT;
+
+/**
+ * Invalidates host-dependent expression functions on `map` so affected style
+ * properties, color ramps, and tiled layouts re-evaluate on the next frame.
+ *
+ * Pass `function_count == 0` (`function_names` may be null) to invalidate all
+ * host-dependent expression functions on `map`. Otherwise, only properties,
+ * color ramps, and tiled sources referencing at least one named function are
+ * invalidated.
+ */
+MLN_BINDING("execution=command")
+MLN_API mln_status mln_map_invalidate_expression_functions(
+  mln_map map,
+  const mln_buffer_view* function_names MLN_BINDING("length=function_count"),
+  size_t function_count, const mln_completion* completion,
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 

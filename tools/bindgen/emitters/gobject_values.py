@@ -2285,7 +2285,7 @@ class Values:
                 borrowed = "TRUE" if unwrapped.ownership == "borrowed" else "FALSE"
                 setup += (
                     f"  {type_name(handle.native)}* {local} = "
-                    f"{symbol_name(handle.native)}_wrap({name}, NULL, {borrowed}, NULL);\n"
+                    f"{symbol_name(handle.native)}_wrap_handle({name}, NULL, {borrowed}, NULL);\n"
                 )
                 cleanup += f"  g_object_unref({local});\n"
                 arguments.append(local)

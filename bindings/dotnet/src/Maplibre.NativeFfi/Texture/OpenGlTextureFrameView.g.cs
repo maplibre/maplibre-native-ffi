@@ -13,10 +13,6 @@ public sealed class OpenGlTextureFrameView
         this.scope = scope;
     }
 
-    public uint Width => value.Width;
-    public uint Height => value.Height;
-    public double ScaleFactor => value.ScaleFactor;
-    public uint Slot => value.Slot;
     public uint Texture => scope.Active(value).Texture;
     public uint Target => value.Target;
     public uint DepthTexture => scope.Active(value).DepthTexture;

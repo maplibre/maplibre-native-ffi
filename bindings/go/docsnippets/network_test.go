@@ -110,13 +110,13 @@ func network(runtime *maplibre.RuntimeHandle) error {
 	// #endregion provider
 
 	// #region status
-	err = maplibre.SetNetworkStatus(maplibre.NetworkStatusOffline)
+	err = maplibre.SetNetworkMode(maplibre.NetworkModeOffline)
 	if err != nil {
 		return err
 	}
 
-	// Later, when the connection returns:
-	err = maplibre.SetNetworkStatus(maplibre.NetworkStatusOnline)
+	// Later, to resume following OS reachability:
+	err = maplibre.SetNetworkMode(maplibre.NetworkModeAutomatic)
 	if err != nil {
 		return err
 	}

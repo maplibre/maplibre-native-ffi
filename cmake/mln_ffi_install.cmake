@@ -221,6 +221,7 @@ function(mln_ffi_install_c_api_library target)
 
   install(
     FILES "${PROJECT_SOURCE_DIR}/include/maplibre_native_c.h"
+    "${PROJECT_SOURCE_DIR}/include/maplibre_plugin_abi.h"
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
     COMPONENT "${MLN_FFI_NATIVE_COMPONENT}")
   # binding_support.h is binding-internal support that bindings in this

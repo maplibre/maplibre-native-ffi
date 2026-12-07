@@ -15,7 +15,6 @@ import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.getHardwareBuffer
 import org.maplibre.nativeffi.runSuspendTest
-import org.maplibre.nativeffi.withAndroidHardwareBuffer
 import org.maplibre.nativeffi.withMap
 
 /**
@@ -45,7 +44,8 @@ class AndroidHardwareBufferTest {
         setStyle(RED_BACKGROUND_STYLE)
         renderFrame()
         val frame = assertNotNull(session.acquireFrame())
-        val (width, height) = frame.withAndroidHardwareBuffer { it.width to it.height }
+        val info = frame.getInfo()
+        val (width, height) = info.width to info.height
         val buffer =
           try {
             frame.getHardwareBuffer()

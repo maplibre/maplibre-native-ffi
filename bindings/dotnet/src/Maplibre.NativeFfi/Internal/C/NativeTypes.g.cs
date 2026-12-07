@@ -33,13 +33,18 @@ internal readonly record struct MlnStyleExpression(ulong Value) : IMlnHandle;
 
 internal readonly record struct MlnTileRequest(ulong Value) : IMlnHandle;
 
-internal unsafe struct mln_android_hardware_buffer_frame
+internal unsafe struct mln_acquired_frame_info
 {
     public uint size;
     public uint width;
     public uint height;
     public double scale_factor;
     public uint slot;
+}
+
+internal unsafe struct mln_android_hardware_buffer_frame
+{
+    public uint size;
     public void* buffer;
 }
 
@@ -242,7 +247,6 @@ internal unsafe struct mln_d3d12_composition_target
 
 internal unsafe struct mln_d3d12_device_descriptor
 {
-    public uint size;
     public void* device;
     public void* command_queue;
 }
@@ -250,10 +254,6 @@ internal unsafe struct mln_d3d12_device_descriptor
 internal unsafe struct mln_d3d12_texture_frame
 {
     public uint size;
-    public uint width;
-    public uint height;
-    public double scale_factor;
-    public uint slot;
     public void* resource;
     public void* device;
     public uint format;
@@ -284,10 +284,6 @@ internal unsafe struct mln_dma_buf_format
 internal unsafe struct mln_dma_buf_frame
 {
     public uint size;
-    public uint width;
-    public uint height;
-    public double scale_factor;
-    public uint slot;
     public uint fourcc;
     public ulong modifier;
     public mln_dma_buf_plane* planes;
@@ -304,10 +300,6 @@ internal unsafe struct mln_dma_buf_plane
 internal unsafe struct mln_dxgi_shared_texture_frame
 {
     public uint size;
-    public uint width;
-    public uint height;
-    public double scale_factor;
-    public uint slot;
     public uint format;
     public void* handle;
 }
@@ -471,6 +463,11 @@ internal unsafe struct mln_gesture_box_zoom_options
     public double duration_ms;
 }
 
+internal unsafe struct mln_gesture_confirm_tap
+{
+    public uint id;
+}
+
 internal unsafe struct mln_gesture_delta
 {
     public byte has_anchor;
@@ -592,6 +589,9 @@ internal unsafe struct mln_gesture_input_data
 
     [FieldOffset(0)]
     public mln_gesture_drag_decision drag_decision;
+
+    [FieldOffset(0)]
+    public mln_gesture_confirm_tap confirm_tap;
 }
 
 internal unsafe struct mln_gesture_metrics
@@ -724,6 +724,38 @@ internal unsafe struct mln_gpu_device_d3d12_context_result
     public void* command_queue;
 }
 
+internal unsafe struct mln_gpu_device_descriptor
+{
+    public uint size;
+    public mln_gpu_device_kind kind;
+    public mln_gpu_device_descriptor_data data;
+}
+
+[StructLayout(LayoutKind.Explicit)]
+internal unsafe struct mln_gpu_device_descriptor_data
+{
+    [FieldOffset(0)]
+    public mln_vulkan_device_descriptor vulkan;
+
+    [FieldOffset(0)]
+    public mln_metal_device_descriptor metal;
+
+    [FieldOffset(0)]
+    public mln_d3d12_device_descriptor d3d12;
+
+    [FieldOffset(0)]
+    public mln_wgl_context_descriptor wgl;
+
+    [FieldOffset(0)]
+    public mln_egl_context_descriptor egl;
+
+    [FieldOffset(0)]
+    public mln_web_gl_context_descriptor web_gl;
+
+    [FieldOffset(0)]
+    public mln_web_gpu_context_descriptor web_gpu;
+}
+
 internal unsafe struct mln_gpu_device_options
 {
     public uint size;
@@ -805,10 +837,6 @@ internal unsafe struct mln_image_stretch
 internal unsafe struct mln_io_surface_frame
 {
     public uint size;
-    public uint width;
-    public uint height;
-    public double scale_factor;
-    public uint slot;
     public void* surface;
 }
 
@@ -973,14 +1001,8 @@ internal unsafe struct mln_metal_borrowed_textures_target
     public nuint depth_texture_count;
 }
 
-internal unsafe struct mln_metal_context_descriptor
-{
-    public void* device;
-}
-
 internal unsafe struct mln_metal_device_descriptor
 {
-    public uint size;
     public void* device;
     public void* command_queue;
 }
@@ -994,10 +1016,6 @@ internal unsafe struct mln_metal_layer_target
 internal unsafe struct mln_metal_texture_frame
 {
     public uint size;
-    public uint width;
-    public uint height;
-    public double scale_factor;
-    public uint slot;
     public void* texture;
     public void* device;
     public ulong pixel_format;
@@ -1110,10 +1128,6 @@ internal unsafe struct mln_ohos_window_target
 internal unsafe struct mln_opaque_fd_frame
 {
     public uint size;
-    public uint width;
-    public uint height;
-    public double scale_factor;
-    public uint slot;
     public int fd;
     public ulong allocation_size;
     public byte dedicated;
@@ -1141,25 +1155,6 @@ internal unsafe struct mln_open_gl_borrowed_textures_target
     public nuint depth_texture_count;
 }
 
-internal unsafe struct mln_open_gl_context_descriptor
-{
-    public mln_open_gl_context_platform platform;
-    public mln_open_gl_context_descriptor_data data;
-}
-
-[StructLayout(LayoutKind.Explicit)]
-internal unsafe struct mln_open_gl_context_descriptor_data
-{
-    [FieldOffset(0)]
-    public mln_wgl_context_descriptor wgl;
-
-    [FieldOffset(0)]
-    public mln_egl_context_descriptor egl;
-
-    [FieldOffset(0)]
-    public mln_web_gl_context_descriptor web_gl;
-}
-
 internal unsafe struct mln_open_gl_surface_target
 {
     public mln_logical_size logical_size;
@@ -1169,10 +1164,6 @@ internal unsafe struct mln_open_gl_surface_target
 internal unsafe struct mln_open_gl_texture_frame
 {
     public uint size;
-    public uint width;
-    public uint height;
-    public double scale_factor;
-    public uint slot;
     public uint texture;
     public uint target;
     public uint depth_texture;
@@ -1186,6 +1177,30 @@ internal unsafe struct mln_plugin_geometry_source_options
     public double tolerance;
     public byte clip;
     public byte wrap;
+}
+
+internal unsafe struct mln_plugin_library_path_module
+{
+    public mln_buffer_view path;
+    public mln_buffer_view symbol;
+    public mln_buffer_view config;
+}
+
+internal unsafe struct mln_plugin_module
+{
+    public uint size;
+    public mln_plugin_module_kind kind;
+    public mln_plugin_module_data data;
+}
+
+[StructLayout(LayoutKind.Explicit)]
+internal unsafe struct mln_plugin_module_data
+{
+    [FieldOffset(0)]
+    public mln_plugin_library_path_module library_path;
+
+    [FieldOffset(0)]
+    public mln_plugin_web_module web_module;
 }
 
 internal unsafe struct mln_plugin_raster_dem_source_options
@@ -1305,6 +1320,12 @@ internal unsafe struct mln_plugin_tile_times
     public mln_plugin_tile_times_field fields;
     public long modified_unix_ms;
     public long expires_unix_ms;
+}
+
+internal unsafe struct mln_plugin_web_module
+{
+    public uint module;
+    public mln_buffer_view config;
 }
 
 internal unsafe struct mln_premultiplied_rgba8_image
@@ -2026,7 +2047,6 @@ internal unsafe struct mln_vulkan_context_descriptor
 
 internal unsafe struct mln_vulkan_device_descriptor
 {
-    public uint size;
     public mln_vulkan_context_descriptor context;
     public mln_queue_lock queue_lock;
     public mln_buffer_view* enabled_extensions;
@@ -2042,10 +2062,6 @@ internal unsafe struct mln_vulkan_surface_target
 internal unsafe struct mln_vulkan_texture_frame
 {
     public uint size;
-    public uint width;
-    public uint height;
-    public double scale_factor;
-    public uint slot;
     public ulong image;
     public ulong image_view;
     public void* device;
@@ -2103,10 +2119,6 @@ internal unsafe struct mln_web_gl_context_descriptor
 internal unsafe struct mln_web_gl_texture_frame
 {
     public uint size;
-    public uint width;
-    public uint height;
-    public double scale_factor;
-    public uint slot;
     public uint texture;
     public uint target;
     public uint depth_texture;
@@ -2138,10 +2150,6 @@ internal unsafe struct mln_web_gpu_context_descriptor
 internal unsafe struct mln_web_gpu_texture_frame
 {
     public uint size;
-    public uint width;
-    public uint height;
-    public double scale_factor;
-    public uint slot;
     public uint texture;
     public uint device;
     public mln_buffer_view format;
@@ -2409,6 +2417,7 @@ internal enum mln_gesture_input_type : uint
     MLN_GESTURE_INPUT_DELTA_END = 7,
     MLN_GESTURE_INPUT_DELTA_CANCEL = 8,
     MLN_GESTURE_INPUT_DRAG_DECISION = 9,
+    MLN_GESTURE_INPUT_CONFIRM_TAP = 10,
 }
 
 internal enum mln_gesture_metric_field : uint
@@ -2475,6 +2484,17 @@ internal enum mln_gesture_tap_zoom_option_field : uint
     MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED = 1,
     MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS = 2,
     MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR = 4,
+}
+
+internal enum mln_gpu_device_kind : uint
+{
+    MLN_GPU_DEVICE_KIND_VULKAN = 1,
+    MLN_GPU_DEVICE_KIND_METAL = 2,
+    MLN_GPU_DEVICE_KIND_D3D12 = 3,
+    MLN_GPU_DEVICE_KIND_WGL = 4,
+    MLN_GPU_DEVICE_KIND_EGL = 5,
+    MLN_GPU_DEVICE_KIND_WEB_GL = 6,
+    MLN_GPU_DEVICE_KIND_WEB_GPU = 7,
 }
 
 internal enum mln_gpu_device_option_field : uint
@@ -2636,6 +2656,13 @@ internal enum mln_momentum_snap_field : uint
     MLN_MOMENTUM_SNAP_DURATION_MS = 8,
 }
 
+internal enum mln_network_mode : uint
+{
+    MLN_NETWORK_MODE_AUTOMATIC = 1,
+    MLN_NETWORK_MODE_ONLINE = 2,
+    MLN_NETWORK_MODE_OFFLINE = 3,
+}
+
 internal enum mln_network_status : uint
 {
     MLN_NETWORK_STATUS_ONLINE = 1,
@@ -2675,14 +2702,6 @@ internal enum mln_open_gl_client_api : uint
     MLN_OPEN_GL_CLIENT_API_GLES = 2,
 }
 
-internal enum mln_open_gl_context_platform : uint
-{
-    MLN_OPEN_GL_CONTEXT_PLATFORM_UNSPECIFIED = 0,
-    MLN_OPEN_GL_CONTEXT_PLATFORM_WGL = 1,
-    MLN_OPEN_GL_CONTEXT_PLATFORM_EGL = 2,
-    MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL = 3,
-}
-
 internal enum mln_open_gl_context_provider_flag : uint
 {
     MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL = 1,
@@ -2696,6 +2715,13 @@ internal enum mln_plugin_geometry_source_option_field : uint
     MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_TOLERANCE = 2,
     MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_CLIP = 4,
     MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP = 8,
+}
+
+internal enum mln_plugin_module_kind : uint
+{
+    MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH = 1,
+    MLN_PLUGIN_MODULE_KIND_ENTRY_POINT = 2,
+    MLN_PLUGIN_MODULE_KIND_WEB_MODULE = 3,
 }
 
 internal enum mln_plugin_raster_dem_source_option_field : uint

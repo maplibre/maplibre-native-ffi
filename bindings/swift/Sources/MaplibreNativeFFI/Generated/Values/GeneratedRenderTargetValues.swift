@@ -256,60 +256,6 @@ public struct DmaBufFormat: Equatable, Hashable, Sendable {
   }
 }
 
-/// Your EGL context, which each session's context shares objects with.
-///
-/// Each session makes its context on `display` with `config` and the client API
-/// and version of `share_context`.
-///
-/// See `mln_egl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct EglContextDescriptor: Equatable, Hashable, Sendable {
-  /// An `EGLDisplay`, which you initialized.
-  public var display: NativePointer
-  /// The `EGLConfig` of `share_context`.
-  public var config: NativePointer
-  /// Your `EGLContext`.
-  public var shareContext: NativePointer
-  /// Your `eglGetProcAddress`, or null to use the system's.
-  public var getProcAddress: NativePointer
-  public init(
-    display: NativePointer,
-    config: NativePointer,
-    shareContext: NativePointer,
-    getProcAddress: NativePointer = .null
-  ) {
-    self.display = display
-    self.config = config
-    self.shareContext = shareContext
-    self.getProcAddress = getProcAddress
-  }
-
-  init(raw: mln_egl_context_descriptor) {
-    display = NativePointer(bitPattern: unsafeBitCast(
-      raw.display,
-      to: UInt.self
-    ))
-    config = NativePointer(bitPattern: unsafeBitCast(raw.config, to: UInt.self))
-    shareContext = NativePointer(bitPattern: unsafeBitCast(
-      raw.share_context,
-      to: UInt.self
-    ))
-    getProcAddress = NativePointer(bitPattern: unsafeBitCast(
-      raw.get_proc_address,
-      to: UInt.self
-    ))
-  }
-
-  func nativeValue() -> mln_egl_context_descriptor {
-    var raw = mln_egl_context_descriptor()
-    raw.display = display.unsafeMutableRawPointer
-    raw.config = config.unsafeMutableRawPointer
-    raw.share_context = shareContext.unsafeMutableRawPointer
-    raw.get_proc_address = getProcAddress.unsafeMutableRawPointer
-    return raw
-  }
-}
-
 /// A ring of textures that the session allocates on its device and shares with
 /// you, in one of the ways that you can import.
 ///
@@ -333,13 +279,13 @@ public struct EglContextDescriptor: Equatable, Hashable, Sendable {
 ///   `AcquiredFrameHandle.withAndroidHardwareBuffer()`.
 /// - `GpuExportKind.dxgiSharedHandle`: textures of the format
 ///   DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
-///   resources and render targets: D3D11 textures on a Vulkan device, and
-///   committed D3D12 resources in a shared heap on a D3D12 device, which each
-///   frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or D3D12
-///   device of the same adapter, which you pick with
-///   `GpuDeviceOptions.adapterLuid`. Get each frame's texture with
-///   `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12 device its
-///   resource with `AcquiredFrameHandle.withD3d12Texture()`.
+///   resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
+///   and committed D3D12 resources in a shared heap on a D3D12 device, which
+///   each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
+///   D3D12 device of the same adapter, which you pick with
+///   `GpuDeviceOptions.adapterLuid` on Vulkan and D3D12. Get each frame's
+///   texture with `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12
+///   device its resource with `AcquiredFrameHandle.withD3d12Texture()`.
 /// - `GpuExportKind.dmaBuf`: dmabufs of a format and modifier from
 ///   `dma_buf_formats`. Get each frame's buffer with
 ///   `AcquiredFrameHandle.withDmaBuf()`.
@@ -354,12 +300,14 @@ public struct EglContextDescriptor: Equatable, Hashable, Sendable {
 /// renders on the first of the platform's backends whose device exports one of
 /// `export_kinds`.
 ///
-/// Each frame hands over with `GpuSyncKind.cpuComplete` or with the sync kind
-/// that crosses APIs on its platform: `GpuSyncKind.metalSharedEvent` for an
-/// IOSurface, `GpuSyncKind.d3d12Fence` for a DXGI shared texture, and
-/// `GpuSyncKind.syncFd` for the others, where the device has them. For a reader
-/// that waits on neither, such as a Wayland compositor without explicit
-/// synchronization or Flutter's `copyPixelBuffer`, leave them out of
+/// Each frame hands over with `GpuSyncKind.cpuComplete`, with
+/// `GpuSyncKind.queueOrder` on a D3D12 device or a Metal device that wraps your
+/// command queue, or with the sync kind that crosses APIs on its platform:
+/// `GpuSyncKind.metalSharedEvent` for an IOSurface, `GpuSyncKind.d3d12Fence`
+/// for a DXGI shared texture, and `GpuSyncKind.syncFd` for the others, where
+/// the device has them. For a reader that waits on none of them, such as a
+/// Wayland compositor without explicit synchronization or Flutter's
+/// `copyPixelBuffer`, leave them out of
 /// `RenderSessionAttachOptions.producerSyncKinds`, so that each frame finishes
 /// before you acquire it, and release each frame only once the reader is done
 /// with its texture. Give the ring 3 textures, so the session can render while
@@ -759,7 +707,7 @@ public struct OpenGlBorrowedTexture: Equatable, Hashable, Sendable {
 }
 
 /// A ring of your OpenGL textures to render into, on an OpenGL device that
-/// `GpuDeviceHandle.wrapOpenGl()` made from your context.
+/// `GpuDeviceHandle.wrap()` made from your context.
 ///
 /// `physical_width` and `physical_height` give the textures' size in pixels,
 /// which is usually `logical_size` times the map's scale factor. Each texture
@@ -840,32 +788,6 @@ public struct OpenGlClientApi: RawRepresentable, CustomStringConvertible,
   }
 }
 
-/// Your OpenGL context, for `GpuDeviceHandle.wrapOpenGl()`: the root of the
-/// share group that the device's sessions join.
-///
-/// See `mln_open_gl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public enum OpenGlContextDescriptor: Equatable, Hashable, Sendable {
-  case wgl(WglContextDescriptor)
-  case egl(EglContextDescriptor)
-  case webGl(WebGlContextDescriptor)
-  func nativeValue(arena _: NativeInputArena) throws
-    -> mln_open_gl_context_descriptor
-  {
-    var raw = mln_open_gl_context_descriptor()
-    switch self {
-    case let .wgl(item): raw.platform = MLN_OPEN_GL_CONTEXT_PLATFORM_WGL; raw
-      .data.wgl = item.nativeValue()
-    case let .egl(item): raw.platform = MLN_OPEN_GL_CONTEXT_PLATFORM_EGL; raw
-      .data.egl = item.nativeValue()
-    case let .webGl(item): raw
-      .platform = MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL; raw.data.web_gl = item
-      .nativeValue()
-    }
-    return raw
-  }
-}
-
 /// An OpenGL context platform, as a bit in a set.
 ///
 /// See `mln_open_gl_context_provider_flag` in the
@@ -884,7 +806,7 @@ public struct OpenGlContextProviderFlag: OptionSet, NativeOpenValue, Equatable,
 }
 
 /// Your OpenGL surface to present to, with the context that
-/// `GpuDeviceHandle.wrapOpenGl()` wrapped.
+/// `GpuDeviceHandle.wrap()` wrapped.
 ///
 /// The session makes its context current on the surface for each frame, and
 /// swaps the surface's buffers to present.
@@ -1032,17 +954,21 @@ public struct RenderSessionAttachOptions: Sendable {
   public var producerSyncKinds: GpuSyncKindFlag
   /// Called when frame results are waiting for
   /// `RenderSessionHandle.drainFrameResults()`. It isn't called again until a
-  /// drain takes them.
+  /// drain takes them. A call that the wake's queue holds is skipped when a
+  /// drain takes the results before the queue runs it.
   public var frameWake: Wake
   /// Called when the session has something new to draw. Demand a frame at your
   /// next display refresh. It isn't called again until you demand a frame, or
-  /// while the session has no target.
+  /// while the session has no target. A call that the wake's queue holds is
+  /// skipped when you demand a frame before the queue runs it.
   public var redrawWake: Wake
   /// Called when a session driven by `RenderDriverKind.callerGraphicsThread`
   /// has work for `RenderSessionHandle.serviceDriverWork()`. It isn't called
   /// again until a service runs. It's never called on your graphics thread
   /// during a service: the service runs the work that comes while it runs, so
-  /// you can call `RenderSessionHandle.serviceDriverWork()` from the wake.
+  /// you can call `RenderSessionHandle.serviceDriverWork()` from the wake. A
+  /// call that the wake's queue holds is skipped when a service runs before the
+  /// queue runs it.
   public var driverWorkWake: Wake
   /// Whether an exported ring keeps the depth and stencil of each frame for
   /// you, so that you can draw into the frame depth-tested against the map, as
@@ -1051,9 +977,9 @@ public struct RenderSessionAttachOptions: Sendable {
   /// the device, and `AcquiredFrameHandle.withOpaqueFd()` shares it across APIs
   /// when `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
   /// depth costs memory bandwidth, most on tile-based GPUs. A borrowed ring
-  /// keeps depth in the textures that you give it instead, and the other
-  /// targets keep none, so an attach to them with `keep_depth` fails with
-  /// `Status.unsupported`.
+  /// keeps depth in the textures that you give it instead, a DXGI exported ring
+  /// on OpenGL keeps none, and the other targets keep none, so an attach to
+  /// them with `keep_depth` fails with `Status.unsupported`.
   public var keepDepth: Bool
   public init(
     driver: RenderDriverKind,
@@ -1395,84 +1321,6 @@ public struct VulkanBorrowedTexturesTarget: Equatable, Hashable, Sendable {
   }
 }
 
-/// The Vulkan device and queue that a render session uses.
-///
-/// Keep these objects alive until a detach or release of the session completes,
-/// or an abandon of it returns.
-///
-/// See `mln_vulkan_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct VulkanContextDescriptor: Equatable, Hashable, Sendable {
-  /// A `VkInstance`.
-  public var instance: NativePointer
-  /// A `VkPhysicalDevice`.
-  public var physicalDevice: NativePointer
-  /// A `VkDevice`.
-  public var device: NativePointer
-  /// A `VkQueue` from `graphics_queue_family_index` that supports graphics. If
-  /// you submit to it too, give the device your `QueueLock`.
-  public var graphicsQueue: NativePointer
-  public var graphicsQueueFamilyIndex: UInt32
-  /// Your `vkGetInstanceProcAddr`, or null to use the Vulkan loader's.
-  public var getInstanceProcAddr: NativePointer
-  /// Your `vkGetDeviceProcAddr`, or null to look it up from the instance.
-  public var getDeviceProcAddr: NativePointer
-  public init(
-    instance: NativePointer,
-    physicalDevice: NativePointer,
-    device: NativePointer,
-    graphicsQueue: NativePointer,
-    graphicsQueueFamilyIndex: UInt32 = 0,
-    getInstanceProcAddr: NativePointer = .null,
-    getDeviceProcAddr: NativePointer = .null
-  ) {
-    self.instance = instance
-    self.physicalDevice = physicalDevice
-    self.device = device
-    self.graphicsQueue = graphicsQueue
-    self.graphicsQueueFamilyIndex = graphicsQueueFamilyIndex
-    self.getInstanceProcAddr = getInstanceProcAddr
-    self.getDeviceProcAddr = getDeviceProcAddr
-  }
-
-  init(raw: mln_vulkan_context_descriptor) {
-    instance = NativePointer(bitPattern: unsafeBitCast(
-      raw.instance,
-      to: UInt.self
-    ))
-    physicalDevice = NativePointer(bitPattern: unsafeBitCast(
-      raw.physical_device,
-      to: UInt.self
-    ))
-    device = NativePointer(bitPattern: unsafeBitCast(raw.device, to: UInt.self))
-    graphicsQueue = NativePointer(bitPattern: unsafeBitCast(
-      raw.graphics_queue,
-      to: UInt.self
-    ))
-    graphicsQueueFamilyIndex = raw.graphics_queue_family_index
-    getInstanceProcAddr = NativePointer(bitPattern: unsafeBitCast(
-      raw.get_instance_proc_addr,
-      to: UInt.self
-    ))
-    getDeviceProcAddr = NativePointer(bitPattern: unsafeBitCast(
-      raw.get_device_proc_addr,
-      to: UInt.self
-    ))
-  }
-
-  func nativeValue() -> mln_vulkan_context_descriptor {
-    var raw = mln_vulkan_context_descriptor()
-    raw.instance = instance.unsafeMutableRawPointer
-    raw.physical_device = physicalDevice.unsafeMutableRawPointer
-    raw.device = device.unsafeMutableRawPointer
-    raw.graphics_queue = graphicsQueue.unsafeMutableRawPointer
-    raw.graphics_queue_family_index = graphicsQueueFamilyIndex
-    raw.get_instance_proc_addr = getInstanceProcAddr.unsafeMutableRawPointer
-    raw.get_device_proc_addr = getDeviceProcAddr.unsafeMutableRawPointer
-    return raw
-  }
-}
-
 /// The queue family that a borrowed image goes to after each frame.
 ///
 /// With `VulkanImageOwner.external` or `VulkanImageOwner.foreign`, acquire the
@@ -1645,7 +1493,7 @@ public struct WebGlBorrowedTexture: Equatable, Hashable, Sendable {
 }
 
 /// A ring of your WebGL2 textures to render into, on an OpenGL device that
-/// `GpuDeviceHandle.wrapOpenGl()` made from your `WebGL2RenderingContext`.
+/// `GpuDeviceHandle.wrap()` made from your `WebGL2RenderingContext`.
 ///
 /// `physical_width` and `physical_height` give the textures' size in pixels,
 /// which is usually `logical_size` times the map's scale factor. Each texture
@@ -1696,28 +1544,6 @@ public struct WebGlBorrowedTexturesTarget: Equatable, Hashable, Sendable {
   }
 }
 
-/// The WebGL2 context that an OpenGL device wraps.
-///
-/// See `mln_web_gl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct WebGlContextDescriptor: Equatable, Hashable, Sendable {
-  /// Your `WebGL2RenderingContext`.
-  public var context: UInt32
-  public init(context: UInt32) {
-    self.context = context
-  }
-
-  init(raw: mln_web_gl_context_descriptor) {
-    context = raw.context
-  }
-
-  func nativeValue() -> mln_web_gl_context_descriptor {
-    var raw = mln_web_gl_context_descriptor()
-    raw.context = context
-    return raw
-  }
-}
-
 /// A WebGPU texture of a borrowed ring.
 ///
 /// See `mln_web_gpu_borrowed_texture` in the
@@ -1755,6 +1581,10 @@ public struct WebGpuBorrowedTexture: Equatable, Hashable, Sendable {
 /// depth and stencil into it, and stores them. They must be 2D with the size of
 /// `textures`, `depth_format`, one layer, one mip level, one sample, and
 /// `GPUTextureUsage.RENDER_ATTACHMENT`.
+///
+/// The ring renders on a device from `GpuDeviceHandle.wrap()` with
+/// `GpuDeviceDescriptor.webGpu`, which no build has yet: an attach with it
+/// fails with `Status.unsupported`.
 ///
 /// See `mln_web_gpu_borrowed_textures_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -1800,51 +1630,6 @@ public struct WebGpuBorrowedTexturesTarget: Equatable, Hashable, Sendable {
     raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
     raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
     raw.depth_format = arena.view(depthFormat)
-    return raw
-  }
-}
-
-/// Your WGL context, which each session's context shares objects with.
-///
-/// See `mln_wgl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct WglContextDescriptor: Equatable, Hashable, Sendable {
-  /// An `HDC` with the pixel format of `share_context`.
-  public var deviceContext: NativePointer
-  /// Your `HGLRC`.
-  public var shareContext: NativePointer
-  /// Your `wglGetProcAddress`, or null to use the system's.
-  public var getProcAddress: NativePointer
-  public init(
-    deviceContext: NativePointer,
-    shareContext: NativePointer,
-    getProcAddress: NativePointer = .null
-  ) {
-    self.deviceContext = deviceContext
-    self.shareContext = shareContext
-    self.getProcAddress = getProcAddress
-  }
-
-  init(raw: mln_wgl_context_descriptor) {
-    deviceContext = NativePointer(bitPattern: unsafeBitCast(
-      raw.device_context,
-      to: UInt.self
-    ))
-    shareContext = NativePointer(bitPattern: unsafeBitCast(
-      raw.share_context,
-      to: UInt.self
-    ))
-    getProcAddress = NativePointer(bitPattern: unsafeBitCast(
-      raw.get_proc_address,
-      to: UInt.self
-    ))
-  }
-
-  func nativeValue() -> mln_wgl_context_descriptor {
-    var raw = mln_wgl_context_descriptor()
-    raw.device_context = deviceContext.unsafeMutableRawPointer
-    raw.share_context = shareContext.unsafeMutableRawPointer
-    raw.get_proc_address = getProcAddress.unsafeMutableRawPointer
     return raw
   }
 }

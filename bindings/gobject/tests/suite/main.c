@@ -892,7 +892,9 @@ static void attach_borrowed(Target* target, uint32_t backend) {
     g_autoptr(MaplibreNativeFfiVulkanDeviceDescriptor) device = g_object_new(
       MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_DEVICE_DESCRIPTOR, "context", vulkan, NULL
     );
-    target->device = maplibre_native_ffi_gpu_device_wrap_vulkan(device, &error);
+    g_autoptr(MaplibreNativeFfiGpuDeviceDescriptor) descriptor =
+      maplibre_native_ffi_gpu_device_descriptor_new_vulkan(device);
+    target->device = maplibre_native_ffi_gpu_device_wrap(descriptor, &error);
     g_assert_no_error(error);
     MaplibreNativeFfiVulkanBorrowedTexture texture = {
       .image = info.vulkan_image, .image_view = info.vulkan_image_view
@@ -918,10 +920,9 @@ static void attach_borrowed(Target* target, uint32_t backend) {
       context.egl_display, "config", context.egl_config, "share-context",
       context.egl_context, "get-proc-address", context.get_proc_address, NULL
     );
-    g_autoptr(MaplibreNativeFfiOpenGlContextDescriptor) opengl =
-      maplibre_native_ffi_open_gl_context_descriptor_new_egl(egl);
-    target->device =
-      maplibre_native_ffi_gpu_device_wrap_open_gl(opengl, &error);
+    g_autoptr(MaplibreNativeFfiGpuDeviceDescriptor) descriptor =
+      maplibre_native_ffi_gpu_device_descriptor_new_egl(egl);
+    target->device = maplibre_native_ffi_gpu_device_wrap(descriptor, &error);
     g_assert_no_error(error);
     MaplibreNativeFfiOpenGlBorrowedTexture texture = {
       .texture = info.opengl_texture

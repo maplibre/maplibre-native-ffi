@@ -174,28 +174,33 @@ test(
     const session = await frameSession(map);
     const frame = session.acquireFrame();
     assert.ok(frame, "the session exposed no frame");
+    assert.equal(frame.getInfo().width, renderSize);
     const done = { kind: GpuSyncKind.cpuComplete, handle: 0n, value: 0n };
 
-    // Reads a view's width, a plain value, and the texture object it lends.
-    type Reader = { width(): number; texture(): unknown };
+    // Reads a view's plain value (when the backend has one) and the texture
+    // object it lends.
+    type Reader = { plain?: () => number | bigint; texture(): unknown };
     const withTexture = <T>(use: (view: Reader) => T): T =>
       backend() === "metal"
         ? frame.withMetalTexture((view) =>
-            use({ width: () => view.width, texture: () => view.texture }),
+            use({
+              plain: () => view.pixelFormat,
+              texture: () => view.texture,
+            }),
           )
         : backend() === "vulkan"
           ? frame.withVulkanTexture((view) =>
-              use({ width: () => view.width, texture: () => view.image }),
+              use({ plain: () => view.format, texture: () => view.image }),
             )
           : backend() === "webgpu"
             ? frame.withWebGpuTexture((view) =>
-                use({ width: () => view.width, texture: () => view.texture }),
+                use({ texture: () => view.texture }),
               )
             : frame.withOpenGlTexture((view) =>
-                use({ width: () => view.width, texture: () => view.texture }),
+                use({ plain: () => view.target, texture: () => view.texture }),
               );
     let escaped: Reader | undefined;
-    const width = withTexture((view) => {
+    const plain = withTexture((view) => {
       escaped = view;
       view.texture();
       // The view borrows the frame, so native refuses to release the frame or
@@ -209,12 +214,13 @@ test(
         (error) =>
           error instanceof MaplibreError && error.status === Status.busy,
       );
-      return view.width();
+      return view.plain?.();
     });
-    assert.equal(width, renderSize);
     // A view that escapes its scope refuses to read the texture it lends, and
     // still reads its plain values.
-    assert.equal(escaped!.width(), renderSize);
+    if (escaped!.plain !== undefined) {
+      assert.equal(escaped!.plain(), plain);
+    }
     assert.throws(
       () => escaped!.texture(),
       (error) =>

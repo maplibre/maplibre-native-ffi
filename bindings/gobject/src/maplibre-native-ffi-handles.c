@@ -505,7 +505,7 @@ static void maplibre_native_ffi_acquired_frame_init(
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiAcquiredFrame* maplibre_native_ffi_acquired_frame_wrap(
+MaplibreNativeFfiAcquiredFrame* maplibre_native_ffi_acquired_frame_wrap_handle(
   mln_acquired_frame handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -571,6 +571,23 @@ MaplibreNativeFfiDmaBufFrame* maplibre_native_ffi_acquired_frame_get_dma_buf(
   return value_;
 }
 #endif
+
+MaplibreNativeFfiAcquiredFrameInfo* maplibre_native_ffi_acquired_frame_get_info(
+  MaplibreNativeFfiAcquiredFrame* self, GError** error
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_ACQUIRED_FRAME(self), NULL);
+  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
+  mln_acquired_frame_info out_info_;
+  memset(&out_info_, 0, sizeof out_info_);
+  (&out_info_)->size = sizeof *(&out_info_);
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ =
+    mln_acquired_frame_get_info(self->handle, &out_info_, &diagnostic_);
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    return NULL;
+  }
+  return maplibre_native_ffi_acquired_frame_info_from_native(&out_info_);
+}
 
 #if defined(__APPLE__)
 MaplibreNativeFfiIoSurfaceFrame*
@@ -826,7 +843,8 @@ static void maplibre_native_ffi_gesture_recognizer_init(
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiGestureRecognizer* maplibre_native_ffi_gesture_recognizer_wrap(
+MaplibreNativeFfiGestureRecognizer*
+maplibre_native_ffi_gesture_recognizer_wrap_handle(
   mln_gesture_recognizer handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -953,7 +971,7 @@ static void maplibre_native_ffi_gpu_device_init(
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap(
+MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap_handle(
   mln_gpu_device handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -1002,7 +1020,9 @@ MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_create(
     return NULL;
   }
   maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-  return maplibre_native_ffi_gpu_device_wrap(out_device_, NULL, FALSE, NULL);
+  return maplibre_native_ffi_gpu_device_wrap_handle(
+    out_device_, NULL, FALSE, NULL
+  );
 }
 
 MaplibreNativeFfiGpuDeviceCapabilities*
@@ -1052,72 +1072,30 @@ void maplibre_native_ffi_gpu_device_release(MaplibreNativeFfiGpuDevice* self) {
   self->handle = MLN_HANDLE_NULL;
 }
 
-#if defined(__APPLE__)
-MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap_metal(
-  MaplibreNativeFfiMetalDeviceDescriptor* descriptor, GError** error
+MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap(
+  const MaplibreNativeFfiGpuDeviceDescriptor* descriptor, GError** error
 ) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_METAL_DEVICE_DESCRIPTOR(descriptor), NULL
-  );
-  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  mln_metal_device_descriptor descriptor_native_;
-  maplibre_native_ffi_metal_device_descriptor_to_native(
-    descriptor, &descriptor_native_, NULL
-  );
-  mln_gpu_device out_device_ = MLN_HANDLE_NULL;
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ =
-    mln_gpu_device_wrap_metal(&descriptor_native_, &out_device_, &diagnostic_);
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    return NULL;
-  }
-  return maplibre_native_ffi_gpu_device_wrap(out_device_, NULL, FALSE, NULL);
-}
-#endif
-
-MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap_open_gl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* context, GError** error
-) {
-  g_return_val_if_fail(context != NULL, NULL);
-  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  mln_open_gl_context_descriptor context_native_;
-  maplibre_native_ffi_open_gl_context_descriptor_to_native(
-    context, &context_native_, NULL
-  );
-  mln_gpu_device out_device_ = MLN_HANDLE_NULL;
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ =
-    mln_gpu_device_wrap_open_gl(&context_native_, &out_device_, &diagnostic_);
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    return NULL;
-  }
-  return maplibre_native_ffi_gpu_device_wrap(out_device_, NULL, FALSE, NULL);
-}
-
-MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap_vulkan(
-  MaplibreNativeFfiVulkanDeviceDescriptor* descriptor, GError** error
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(descriptor), NULL
-  );
+  g_return_val_if_fail(descriptor != NULL, NULL);
   g_return_val_if_fail(error == NULL || *error == NULL, NULL);
   MaplibreNativeFfiCall call_;
   maplibre_native_ffi_call_init(&call_);
-  mln_vulkan_device_descriptor descriptor_native_;
-  maplibre_native_ffi_vulkan_device_descriptor_to_native(
+  mln_gpu_device_descriptor descriptor_native_;
+  maplibre_native_ffi_gpu_device_descriptor_to_native(
     descriptor, &descriptor_native_, &call_
   );
   mln_gpu_device out_device_ = MLN_HANDLE_NULL;
   if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
   mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
   mln_status status_ =
-    mln_gpu_device_wrap_vulkan(&descriptor_native_, &out_device_, &diagnostic_);
+    mln_gpu_device_wrap(&descriptor_native_, &out_device_, &diagnostic_);
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
     maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
     return NULL;
   }
   maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-  return maplibre_native_ffi_gpu_device_wrap(out_device_, NULL, FALSE, NULL);
+  return maplibre_native_ffi_gpu_device_wrap_handle(
+    out_device_, NULL, FALSE, NULL
+  );
 }
 
 G_DEFINE_FINAL_TYPE(
@@ -1146,7 +1124,7 @@ static void maplibre_native_ffi_map_init(MaplibreNativeFfiMap* self) {
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiMap* maplibre_native_ffi_map_wrap(
+MaplibreNativeFfiMap* maplibre_native_ffi_map_wrap_handle(
   mln_map handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -1196,7 +1174,7 @@ maplibre_native_ffi_map_gesture_recognizer_create(
     return NULL;
   }
   maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-  return maplibre_native_ffi_gesture_recognizer_wrap(
+  return maplibre_native_ffi_gesture_recognizer_wrap_handle(
     out_recognizer_, NULL, FALSE, NULL
   );
 }
@@ -1418,7 +1396,9 @@ MaplibreNativeFfiRenderSession* maplibre_native_ffi_map_attach(
     return NULL;
   }
   MaplibreNativeFfiRenderSession* object_ =
-    maplibre_native_ffi_render_session_wrap(out_session_, self, FALSE, ready_);
+    maplibre_native_ffi_render_session_wrap_handle(
+      out_session_, self, FALSE, ready_
+    );
   maplibre_native_ffi_ready_unref(ready_);
   return object_;
 }
@@ -2482,7 +2462,7 @@ MaplibreNativeFfiMapProjection* maplibre_native_ffi_map_projection_create(
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
     return NULL;
   }
-  return maplibre_native_ffi_map_projection_wrap(
+  return maplibre_native_ffi_map_projection_wrap_handle(
     out_projection_, NULL, FALSE, NULL
   );
 }
@@ -3514,7 +3494,7 @@ static void maplibre_native_ffi_map_projection_init(
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiMapProjection* maplibre_native_ffi_map_projection_wrap(
+MaplibreNativeFfiMapProjection* maplibre_native_ffi_map_projection_wrap_handle(
   mln_map_projection handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -3845,7 +3825,7 @@ static void maplibre_native_ffi_registry_init(MaplibreNativeFfiRegistry* self) {
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiRegistry* maplibre_native_ffi_registry_wrap(
+MaplibreNativeFfiRegistry* maplibre_native_ffi_registry_wrap_handle(
   mln_registry handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -3907,7 +3887,8 @@ static void maplibre_native_ffi_registry_builder_init(
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiRegistryBuilder* maplibre_native_ffi_registry_builder_wrap(
+MaplibreNativeFfiRegistryBuilder*
+maplibre_native_ffi_registry_builder_wrap_handle(
   mln_registry_builder handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -3943,7 +3924,9 @@ MaplibreNativeFfiRegistry* maplibre_native_ffi_registry_builder_build(
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
     return NULL;
   }
-  return maplibre_native_ffi_registry_wrap(out_registry_, NULL, FALSE, NULL);
+  return maplibre_native_ffi_registry_wrap_handle(
+    out_registry_, NULL, FALSE, NULL
+  );
 }
 
 MaplibreNativeFfiRegistryBuilder* maplibre_native_ffi_registry_builder_create(
@@ -3956,9 +3939,28 @@ MaplibreNativeFfiRegistryBuilder* maplibre_native_ffi_registry_builder_create(
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
     return NULL;
   }
-  return maplibre_native_ffi_registry_builder_wrap(
+  return maplibre_native_ffi_registry_builder_wrap_handle(
     out_builder_, NULL, FALSE, NULL
   );
+}
+
+gboolean maplibre_native_ffi_registry_builder_load_plugin(
+  MaplibreNativeFfiRegistryBuilder* self,
+  const MaplibreNativeFfiPluginModule* plugin, GError** error
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_REGISTRY_BUILDER(self), FALSE);
+  g_return_val_if_fail(plugin != NULL, FALSE);
+  g_return_val_if_fail(error == NULL || *error == NULL, FALSE);
+  mln_plugin_module plugin_native_;
+  maplibre_native_ffi_plugin_module_to_native(plugin, &plugin_native_, NULL);
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ = mln_registry_builder_load_plugin(
+    self->handle, &plugin_native_, &diagnostic_
+  );
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    return FALSE;
+  }
+  return TRUE;
 }
 
 gboolean maplibre_native_ffi_registry_builder_register_builtins(
@@ -4049,7 +4051,7 @@ static void maplibre_native_ffi_render_session_init(
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiRenderSession* maplibre_native_ffi_render_session_wrap(
+MaplibreNativeFfiRenderSession* maplibre_native_ffi_render_session_wrap_handle(
   mln_render_session handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -4106,7 +4108,9 @@ maplibre_native_ffi_render_session_acquire_frame(
   }
   return (
     out_frame_ != MLN_HANDLE_NULL
-      ? maplibre_native_ffi_acquired_frame_wrap(out_frame_, self, FALSE, NULL)
+      ? maplibre_native_ffi_acquired_frame_wrap_handle(
+          out_frame_, self, FALSE, NULL
+        )
       : NULL
   );
 }
@@ -4793,7 +4797,8 @@ static void maplibre_native_ffi_resource_request_init(
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiResourceRequest* maplibre_native_ffi_resource_request_wrap(
+MaplibreNativeFfiResourceRequest*
+maplibre_native_ffi_resource_request_wrap_handle(
   mln_resource_request handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -4952,7 +4957,7 @@ static void maplibre_native_ffi_resource_transform_request_init(
 }
 
 MaplibreNativeFfiResourceTransformRequest*
-maplibre_native_ffi_resource_transform_request_wrap(
+maplibre_native_ffi_resource_transform_request_wrap_handle(
   mln_resource_transform_request handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -5067,7 +5072,7 @@ static void maplibre_native_ffi_runtime_init(MaplibreNativeFfiRuntime* self) {
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiRuntime* maplibre_native_ffi_runtime_wrap(
+MaplibreNativeFfiRuntime* maplibre_native_ffi_runtime_wrap_handle(
   mln_runtime handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -5226,7 +5231,9 @@ MaplibreNativeFfiRuntime* maplibre_native_ffi_runtime_create(
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
     return NULL;
   }
-  return maplibre_native_ffi_runtime_wrap(out_runtime_, NULL, FALSE, NULL);
+  return maplibre_native_ffi_runtime_wrap_handle(
+    out_runtime_, NULL, FALSE, NULL
+  );
 }
 
 MaplibreNativeFfiMap* maplibre_native_ffi_runtime_create_map(
@@ -5261,7 +5268,7 @@ MaplibreNativeFfiMap* maplibre_native_ffi_runtime_create_map(
     return NULL;
   }
   MaplibreNativeFfiMap* object_ =
-    maplibre_native_ffi_map_wrap(out_map_, self, FALSE, ready_);
+    maplibre_native_ffi_map_wrap_handle(out_map_, self, FALSE, ready_);
   maplibre_native_ffi_ready_unref(ready_);
   return object_;
 }
@@ -5868,7 +5875,8 @@ static void maplibre_native_ffi_style_expression_init(
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiStyleExpression* maplibre_native_ffi_style_expression_wrap(
+MaplibreNativeFfiStyleExpression*
+maplibre_native_ffi_style_expression_wrap_handle(
   mln_style_expression handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -5915,7 +5923,7 @@ MaplibreNativeFfiStyleExpression* maplibre_native_ffi_style_expression_create(
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
     return NULL;
   }
-  return maplibre_native_ffi_style_expression_wrap(
+  return maplibre_native_ffi_style_expression_wrap_handle(
     out_expression_, NULL, FALSE, NULL
   );
 }
@@ -6019,7 +6027,7 @@ static void maplibre_native_ffi_tile_request_init(
   self->released_handle = MLN_HANDLE_NULL;
 }
 
-MaplibreNativeFfiTileRequest* maplibre_native_ffi_tile_request_wrap(
+MaplibreNativeFfiTileRequest* maplibre_native_ffi_tile_request_wrap_handle(
   mln_tile_request handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 ) {
@@ -6191,6 +6199,21 @@ gboolean maplibre_native_ffi_logical_extent_physical_size(
   return TRUE;
 }
 
+MaplibreNativeFfiNetworkMode maplibre_native_ffi_get_network_mode(
+  GError** error
+) {
+  g_return_val_if_fail(
+    error == NULL || *error == NULL, (MaplibreNativeFfiNetworkMode)0
+  );
+  mln_network_mode out_mode_ = 0;
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ = mln_network_get_mode(&out_mode_, &diagnostic_);
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    return (MaplibreNativeFfiNetworkMode)0;
+  }
+  return (MaplibreNativeFfiNetworkMode)(out_mode_);
+}
+
 MaplibreNativeFfiNetworkStatus maplibre_native_ffi_get_network_status(
   GError** error
 ) {
@@ -6206,13 +6229,13 @@ MaplibreNativeFfiNetworkStatus maplibre_native_ffi_get_network_status(
   return (MaplibreNativeFfiNetworkStatus)(out_status_);
 }
 
-gboolean maplibre_native_ffi_set_network_status(
-  MaplibreNativeFfiNetworkStatus status, GError** error
+gboolean maplibre_native_ffi_set_network_mode(
+  MaplibreNativeFfiNetworkMode mode, GError** error
 ) {
   g_return_val_if_fail(error == NULL || *error == NULL, FALSE);
   mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
   mln_status status_ =
-    mln_network_set_status((mln_network_status)(status), &diagnostic_);
+    mln_network_set_mode((mln_network_mode)(mode), &diagnostic_);
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
     return FALSE;
   }

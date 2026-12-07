@@ -15,7 +15,8 @@ public extension RegistryBuilderHandle {
   /// Errors:
   ///
   /// - `Status.invalidArgument` if `options` or `handler` is invalid.
-  /// - `Status.invalidState` if `builder` has already been built.
+  /// - `Status.invalidState` if `builder` has already been built, or a plugin's
+  ///   entry function is still running on it.
   /// - `Status.alreadyExists` if a source type with the same name is already
   ///   registered on `builder`.
   func registerSourceType(

@@ -11,9 +11,6 @@ namespace Maplibre.NativeFfi;
 /// <para>See <c>mln_vulkan_texture_frame</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
 /// </remarks>
-/// <param name="Slot">
-/// The image's index in the descriptor's <c>textures</c>.
-/// </param>
 /// <param name="Image">
 /// The VkImage.
 /// </param>
@@ -42,10 +39,6 @@ namespace Maplibre.NativeFfi;
 /// The VkImageLayout that the frame left the depth image in.
 /// </param>
 public readonly partial record struct VulkanTextureFrame(
-    uint Width,
-    uint Height,
-    double ScaleFactor,
-    uint Slot,
     ulong Image,
     ulong ImageView,
     NativePointer Device,

@@ -6,14 +6,15 @@
  * memory. Beside the functions below, the module's JavaScript bindings export
  * two setup hooks to call before creating the first runtime:
  *
- * - `mlnWebConfigureTileWorkers(count, spawn)` configures tile Web Workers
- *   (`count` workers, or a default when undefined, each created by `spawn()`).
- *   Each worker receives `{module, port}` per map, initializes the bindings
- *   with `module` on the first message, and calls
- *   `mlnWebServeTileWorker(port, registry)` — omitting `registry` (or passing
- *   `0n`) for the default built-in registry, or passing an `mln_registry`
- *   handle with matching custom registrations. Without `spawn`, tiles load on
- *   the instance's thread.
+ * - `mlnWebConfigureTileWorkers(count, spawn, dataCacheBytes)` sets how tile
+ *   workers start. Each worker is created by `spawn()`. Without `spawn`, tiles
+ *   load on the runtime's thread. The default cache budget divides 32 MiB
+ *   among the workers for each map, with a 4 MiB minimum per worker. The
+ *   worker receives `{module, port, dataCacheBytes}` per map and initializes
+ *   the bindings on its first message. It serves each port with
+ *   `mlnWebServeTileWorker(port, registry, dataCacheBytes)`. Omit `registry` or
+ *   pass `0n` for built-ins. Pass an `mln_registry` handle for custom
+ *   registrations.
  * - `mlnWebSetShaperLoader(loader)` supplies an async function returning the
  *   initialized font-face shaper module bindings when a style declares font
  *   faces.

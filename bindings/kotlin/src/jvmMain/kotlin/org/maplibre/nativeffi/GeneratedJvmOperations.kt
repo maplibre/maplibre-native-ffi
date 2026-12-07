@@ -32,7 +32,7 @@ public fun <T> AcquiredFrameHandle.withD3d12Texture(block: (D3d12TextureFrame) -
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(56, 72, 52), w(8, 8, 4))
+      val out = sized(w(32, 48), w(4, 8))
       check(C.mln_acquired_frame_get_d3d12_texture(handle, out, diagnostic))
       block(readD3d12TextureFrame(out, scope))
     }
@@ -64,7 +64,7 @@ public fun <T> AcquiredFrameHandle.withDmaBuf(block: (DmaBufFrame) -> T): T =
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(48, 56, 44), w(8, 8, 4))
+      val out = sized(w(24, 32), w(8, 8, 4))
       check(C.mln_acquired_frame_get_dma_buf(handle, out, diagnostic))
       block(readDmaBufFrame(out, scope))
     }
@@ -95,7 +95,7 @@ public fun <T> AcquiredFrameHandle.withDxgiSharedTexture(block: (DxgiSharedTextu
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(40, 40, 32), w(8, 8, 4))
+      val out = sized(w(12, 16), w(4, 8))
       check(C.mln_acquired_frame_get_dxgi_shared_texture(handle, out, diagnostic))
       block(readDxgiSharedTextureFrame(out, scope))
     }
@@ -124,7 +124,7 @@ public fun <T> AcquiredFrameHandle.withIoSurface(block: (IoSurfaceFrame) -> T): 
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(32, 40, 28), w(8, 8, 4))
+      val out = sized(w(8, 16), w(4, 8))
       check(C.mln_acquired_frame_get_io_surface(handle, out, diagnostic))
       block(readIoSurfaceFrame(out, scope))
     }
@@ -151,49 +151,10 @@ public fun <T> AcquiredFrameHandle.withMetalTexture(block: (MetalTextureFrame) -
       { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
       { C.mln_acquired_frame_view_end(it) },
     ) { scope ->
-      val out = sized(w(64, 72, 52), w(8, 8, 4))
+      val out = sized(w(40, 48, 32), w(8, 8, 4))
       check(C.mln_acquired_frame_get_metal_texture(handle, out, diagnostic))
       block(readMetalTextureFrame(out, scope))
     }
-  }
-
-/**
- * Wraps your D3D12 device and direct command queue, so that sessions render on them.
- *
- * Sessions on the device render into your textures and submit to your queue.
- *
- * See `mln_gpu_device_wrap_d3d12` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- *
- * Errors:
- *
- * - `Status.UNSUPPORTED` when `supportedRenderBackendMask()` lacks `RenderBackendFlag.D3D12`, when
- *   the device runs no shader model 6.0, when `command_queue` isn't a direct queue of `device`, or
- *   when the library can't load DXC (`dxcompiler.dll`) to compile its shaders.
- * - `Status.INVALID_ARGUMENT` when `device` or `command_queue` isn't of its interface.
- */
-public fun GpuDeviceHandle.Companion.wrapD3d12(descriptor: D3d12DeviceDescriptor): GpuDeviceHandle =
-  nativeCall(null, null) {
-    val out = allocate(8, w(8, 8, 4))
-    check(C.mln_gpu_device_wrap_d3d12(writeD3d12DeviceDescriptor(descriptor), out, diagnostic))
-    adopt(out, GeneratedOwnerDisposal::gpuDevice) { GpuDeviceHandle.wrap(it) }
-  }
-
-/**
- * Wraps your Metal device and command queue, so that sessions render on them.
- *
- * See `mln_gpu_device_wrap_metal` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- *
- * Errors:
- *
- * - `Status.UNSUPPORTED` when `supportedRenderBackendMask()` lacks `RenderBackendFlag.METAL`.
- */
-public fun GpuDeviceHandle.Companion.wrapMetal(descriptor: MetalDeviceDescriptor): GpuDeviceHandle =
-  nativeCall(null, null) {
-    val out = allocate(8, w(8, 8, 4))
-    check(C.mln_gpu_device_wrap_metal(writeMetalDeviceDescriptor(descriptor), out, diagnostic))
-    adopt(out, GeneratedOwnerDisposal::gpuDevice) { GpuDeviceHandle.wrap(it) }
   }
 
 /**

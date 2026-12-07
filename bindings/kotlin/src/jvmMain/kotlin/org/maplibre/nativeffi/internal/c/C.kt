@@ -28,6 +28,8 @@ internal actual object C {
       JAVA_LONG,
       JAVA_LONG,
     )
+  private val mln_acquired_frame_get_info =
+    Ffm.downcall("mln_acquired_frame_get_info", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_acquired_frame_get_io_surface =
     Ffm.downcall("mln_acquired_frame_get_io_surface", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_acquired_frame_get_metal_texture =
@@ -123,16 +125,8 @@ internal actual object C {
   private val mln_gpu_device_get_vulkan_context =
     Ffm.downcall("mln_gpu_device_get_vulkan_context", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_gpu_device_release = Ffm.downcall("mln_gpu_device_release", null, JAVA_LONG)
-  private val mln_gpu_device_wrap_d3d12 =
-    Ffm.downcall("mln_gpu_device_wrap_d3d12", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
-  private val mln_gpu_device_wrap_metal =
-    Ffm.downcall("mln_gpu_device_wrap_metal", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
-  private val mln_gpu_device_wrap_open_gl =
-    Ffm.downcall("mln_gpu_device_wrap_open_gl", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
-  private val mln_gpu_device_wrap_vulkan =
-    Ffm.downcall("mln_gpu_device_wrap_vulkan", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
-  private val mln_gpu_device_wrap_web_gpu =
-    Ffm.downcall("mln_gpu_device_wrap_web_gpu", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_gpu_device_wrap =
+    Ffm.downcall("mln_gpu_device_wrap", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_http_header_transform_response_set_header =
     Ffm.downcall(
       "mln_http_header_transform_response_set_header",
@@ -762,10 +756,12 @@ internal actual object C {
     )
   private val mln_map_update_camera =
     Ffm.downcall("mln_map_update_camera", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_network_get_mode =
+    Ffm.downcall("mln_network_get_mode", JAVA_INT, JAVA_LONG, JAVA_LONG)
   private val mln_network_get_status =
     Ffm.downcall("mln_network_get_status", JAVA_INT, JAVA_LONG, JAVA_LONG)
-  private val mln_network_set_status =
-    Ffm.downcall("mln_network_set_status", JAVA_INT, JAVA_INT, JAVA_LONG)
+  private val mln_network_set_mode =
+    Ffm.downcall("mln_network_set_mode", JAVA_INT, JAVA_INT, JAVA_LONG)
   private val mln_open_gl_supported_context_provider_mask =
     Ffm.downcall("mln_open_gl_supported_context_provider_mask", JAVA_INT)
   private val mln_projected_meters_for_lat_lng =
@@ -774,6 +770,8 @@ internal actual object C {
     Ffm.downcall("mln_registry_builder_build", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_registry_builder_create =
     Ffm.downcall("mln_registry_builder_create", JAVA_INT, JAVA_LONG, JAVA_LONG)
+  private val mln_registry_builder_load_plugin =
+    Ffm.downcall("mln_registry_builder_load_plugin", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_registry_builder_register_builtins =
     Ffm.downcall("mln_registry_builder_register_builtins", JAVA_INT, JAVA_LONG, JAVA_LONG)
   private val mln_registry_builder_register_source_type =
@@ -1182,6 +1180,9 @@ internal actual object C {
   ): Int =
     mln_acquired_frame_get_dxgi_shared_texture.invokeExact(frame, outFrame, outDiagnostic) as Int
 
+  actual fun mln_acquired_frame_get_info(frame: Long, outInfo: Long, outDiagnostic: Long): Int =
+    mln_acquired_frame_get_info.invokeExact(frame, outInfo, outDiagnostic) as Int
+
   actual fun mln_acquired_frame_get_io_surface(
     frame: Long,
     outFrame: Long,
@@ -1336,29 +1337,8 @@ internal actual object C {
     mln_gpu_device_release.invoke(device)
   }
 
-  actual fun mln_gpu_device_wrap_d3d12(
-    descriptor: Long,
-    outDevice: Long,
-    outDiagnostic: Long,
-  ): Int = mln_gpu_device_wrap_d3d12.invokeExact(descriptor, outDevice, outDiagnostic) as Int
-
-  actual fun mln_gpu_device_wrap_metal(
-    descriptor: Long,
-    outDevice: Long,
-    outDiagnostic: Long,
-  ): Int = mln_gpu_device_wrap_metal.invokeExact(descriptor, outDevice, outDiagnostic) as Int
-
-  actual fun mln_gpu_device_wrap_open_gl(context: Long, outDevice: Long, outDiagnostic: Long): Int =
-    mln_gpu_device_wrap_open_gl.invokeExact(context, outDevice, outDiagnostic) as Int
-
-  actual fun mln_gpu_device_wrap_vulkan(
-    descriptor: Long,
-    outDevice: Long,
-    outDiagnostic: Long,
-  ): Int = mln_gpu_device_wrap_vulkan.invokeExact(descriptor, outDevice, outDiagnostic) as Int
-
-  actual fun mln_gpu_device_wrap_web_gpu(context: Long, outDevice: Long, outDiagnostic: Long): Int =
-    mln_gpu_device_wrap_web_gpu.invokeExact(context, outDevice, outDiagnostic) as Int
+  actual fun mln_gpu_device_wrap(descriptor: Long, outDevice: Long, outDiagnostic: Long): Int =
+    mln_gpu_device_wrap.invokeExact(descriptor, outDevice, outDiagnostic) as Int
 
   actual fun mln_http_header_transform_response_set_header(
     response: Long,
@@ -2303,11 +2283,14 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int = mln_map_update_camera.invokeExact(map, update, completion, outDiagnostic) as Int
 
+  actual fun mln_network_get_mode(outMode: Long, outDiagnostic: Long): Int =
+    mln_network_get_mode.invokeExact(outMode, outDiagnostic) as Int
+
   actual fun mln_network_get_status(outStatus: Long, outDiagnostic: Long): Int =
     mln_network_get_status.invokeExact(outStatus, outDiagnostic) as Int
 
-  actual fun mln_network_set_status(status: Int, outDiagnostic: Long): Int =
-    mln_network_set_status.invokeExact(status, outDiagnostic) as Int
+  actual fun mln_network_set_mode(mode: Int, outDiagnostic: Long): Int =
+    mln_network_set_mode.invokeExact(mode, outDiagnostic) as Int
 
   actual fun mln_open_gl_supported_context_provider_mask(): Int =
     mln_open_gl_supported_context_provider_mask.invokeExact() as Int
@@ -2331,6 +2314,12 @@ internal actual object C {
 
   actual fun mln_registry_builder_create(outBuilder: Long, outDiagnostic: Long): Int =
     mln_registry_builder_create.invokeExact(outBuilder, outDiagnostic) as Int
+
+  actual fun mln_registry_builder_load_plugin(
+    builder: Long,
+    plugin: Long,
+    outDiagnostic: Long,
+  ): Int = mln_registry_builder_load_plugin.invokeExact(builder, plugin, outDiagnostic) as Int
 
   actual fun mln_registry_builder_register_builtins(builder: Long, outDiagnostic: Long): Int =
     mln_registry_builder_register_builtins.invokeExact(builder, outDiagnostic) as Int

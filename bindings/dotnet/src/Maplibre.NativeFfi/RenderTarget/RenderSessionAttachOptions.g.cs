@@ -69,14 +69,16 @@ public readonly partial record struct RenderSessionAttachOptions
     /// <summary>
     /// Called when frame results are waiting for
     /// <c>RenderSessionHandle.DrainFrameResults()</c>. It isn't called again
-    /// until a drain takes them.
+    /// until a drain takes them. A call that the wake's queue holds is skipped
+    /// when a drain takes the results before the queue runs it.
     /// </summary>
     public Wake FrameWake { get; init; }
 
     /// <summary>
     /// Called when the session has something new to draw. Demand a frame at
     /// your next display refresh. It isn't called again until you demand a
-    /// frame, or while the session has no target.
+    /// frame, or while the session has no target. A call that the wake's queue
+    /// holds is skipped when you demand a frame before the queue runs it.
     /// </summary>
     public Wake RedrawWake { get; init; }
 
@@ -86,7 +88,9 @@ public readonly partial record struct RenderSessionAttachOptions
     /// <c>RenderSessionHandle.ServiceDriverWork()</c>. It isn't called again
     /// until a service runs. It's never called on your graphics thread during a
     /// service: the service runs the work that comes while it runs, so you can
-    /// call <c>RenderSessionHandle.ServiceDriverWork()</c> from the wake.
+    /// call <c>RenderSessionHandle.ServiceDriverWork()</c> from the wake. A
+    /// call that the wake's queue holds is skipped when a service runs before
+    /// the queue runs it.
     /// </summary>
     public Wake DriverWorkWake { get; init; }
 
@@ -99,8 +103,9 @@ public readonly partial record struct RenderSessionAttachOptions
     /// shares it across APIs when <c>GpuDeviceCapabilities.DepthExportKinds</c>
     /// has the ring's kind. Keeping depth costs memory bandwidth, most on
     /// tile-based GPUs. A borrowed ring keeps depth in the textures that you
-    /// give it instead, and the other targets keep none, so an attach to them
-    /// with <c>keep_depth</c> fails with <c>Status.Unsupported</c>.
+    /// give it instead, a DXGI exported ring on OpenGL keeps none, and the
+    /// other targets keep none, so an attach to them with <c>keep_depth</c>
+    /// fails with <c>Status.Unsupported</c>.
     /// </summary>
     public bool KeepDepth { get; init; }
 }

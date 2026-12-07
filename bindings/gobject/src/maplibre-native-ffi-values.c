@@ -34,15 +34,51 @@ G_STATIC_ASSERT(
   MLN_GESTURE_RESULT_EVENT_CAPACITY
 );
 G_STATIC_ASSERT(
-  MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_EXTENT == MLN_PLUGIN_TILE_EXTENT
-);
-G_STATIC_ASSERT(
   MAPLIBRE_NATIVE_FFI_TEXTURE_RING_MAX_DEPTH == MLN_TEXTURE_RING_MAX_DEPTH
 );
 G_STATIC_ASSERT(
   MAPLIBRE_NATIVE_FFI_VULKAN_NON_DISPATCHABLE_HANDLE_NULL ==
   MLN_VULKAN_NON_DISPATCHABLE_HANDLE_NULL
 );
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiAcquiredFrameInfo, maplibre_native_ffi_acquired_frame_info,
+  maplibre_native_ffi_acquired_frame_info_copy,
+  maplibre_native_ffi_acquired_frame_info_free
+)
+
+MaplibreNativeFfiAcquiredFrameInfo*
+maplibre_native_ffi_acquired_frame_info_copy(
+  const MaplibreNativeFfiAcquiredFrameInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_acquired_frame_info_free(
+  MaplibreNativeFfiAcquiredFrameInfo* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_acquired_frame_info_read(
+  MaplibreNativeFfiAcquiredFrameInfo* out, const mln_acquired_frame_info* in
+) {
+  out->width = (guint32)(in->width);
+  out->height = (guint32)(in->height);
+  out->scale_factor = (gdouble)(in->scale_factor);
+  out->slot = (guint32)(in->slot);
+}
+
+MaplibreNativeFfiAcquiredFrameInfo*
+maplibre_native_ffi_acquired_frame_info_from_native(
+  const mln_acquired_frame_info* in
+) {
+  MaplibreNativeFfiAcquiredFrameInfo* self =
+    g_new0(MaplibreNativeFfiAcquiredFrameInfo, 1);
+  maplibre_native_ffi_acquired_frame_info_read(self, in);
+  return self;
+}
 
 G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiLogicalSize, maplibre_native_ffi_logical_size,
@@ -3831,6 +3867,156 @@ void maplibre_native_ffi_d3d12_composition_target_to_native(
   out->object = (void*)(self->object);
 }
 
+struct _MaplibreNativeFfiD3d12DeviceDescriptor {
+  GObject parent_instance;
+  gpointer device;
+  gpointer command_queue;
+};
+
+enum {
+  D3D12_DEVICE_DESCRIPTOR_PROP_0,
+  D3D12_DEVICE_DESCRIPTOR_PROP_DEVICE,
+  D3D12_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE,
+  D3D12_DEVICE_DESCRIPTOR_N_PROPERTIES
+};
+
+static GParamSpec*
+  d3d12_device_descriptor_properties[D3D12_DEVICE_DESCRIPTOR_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiD3d12DeviceDescriptor,
+  maplibre_native_ffi_d3d12_device_descriptor, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_d3d12_device_descriptor_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiD3d12DeviceDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_D3D12_DEVICE_DESCRIPTOR(object);
+  switch (id) {
+    case D3D12_DEVICE_DESCRIPTOR_PROP_DEVICE:
+      g_value_set_pointer(value, self->device);
+      break;
+    case D3D12_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE:
+      g_value_set_pointer(value, self->command_queue);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_d3d12_device_descriptor_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiD3d12DeviceDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_D3D12_DEVICE_DESCRIPTOR(object);
+  switch (id) {
+    case D3D12_DEVICE_DESCRIPTOR_PROP_DEVICE:
+      maplibre_native_ffi_d3d12_device_descriptor_set_device(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case D3D12_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE:
+      maplibre_native_ffi_d3d12_device_descriptor_set_command_queue(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_d3d12_device_descriptor_class_init(
+  MaplibreNativeFfiD3d12DeviceDescriptorClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->get_property =
+    maplibre_native_ffi_d3d12_device_descriptor_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_d3d12_device_descriptor_set_property;
+  d3d12_device_descriptor_properties[D3D12_DEVICE_DESCRIPTOR_PROP_DEVICE] =
+    g_param_spec_pointer("device", NULL, NULL, PROPERTY_FLAGS);
+  d3d12_device_descriptor_properties
+    [D3D12_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE] =
+      g_param_spec_pointer("command-queue", NULL, NULL, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, D3D12_DEVICE_DESCRIPTOR_N_PROPERTIES,
+    d3d12_device_descriptor_properties
+  );
+}
+
+static void maplibre_native_ffi_d3d12_device_descriptor_init(
+  MaplibreNativeFfiD3d12DeviceDescriptor* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiD3d12DeviceDescriptor*
+maplibre_native_ffi_d3d12_device_descriptor_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_D3D12_DEVICE_DESCRIPTOR, NULL);
+}
+
+gpointer maplibre_native_ffi_d3d12_device_descriptor_get_device(
+  MaplibreNativeFfiD3d12DeviceDescriptor* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_D3D12_DEVICE_DESCRIPTOR(self), 0);
+  return self->device;
+}
+
+void maplibre_native_ffi_d3d12_device_descriptor_set_device(
+  MaplibreNativeFfiD3d12DeviceDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_D3D12_DEVICE_DESCRIPTOR(self));
+  gboolean changed = self->device != value;
+  self->device = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      d3d12_device_descriptor_properties[D3D12_DEVICE_DESCRIPTOR_PROP_DEVICE]
+    );
+}
+
+gpointer maplibre_native_ffi_d3d12_device_descriptor_get_command_queue(
+  MaplibreNativeFfiD3d12DeviceDescriptor* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_D3D12_DEVICE_DESCRIPTOR(self), 0);
+  return self->command_queue;
+}
+
+void maplibre_native_ffi_d3d12_device_descriptor_set_command_queue(
+  MaplibreNativeFfiD3d12DeviceDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_D3D12_DEVICE_DESCRIPTOR(self));
+  gboolean changed = self->command_queue != value;
+  self->command_queue = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), d3d12_device_descriptor_properties
+                        [D3D12_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE]
+    );
+}
+
+MaplibreNativeFfiD3d12DeviceDescriptor*
+maplibre_native_ffi_d3d12_device_descriptor_copy(
+  const MaplibreNativeFfiD3d12DeviceDescriptor* self
+) {
+  MaplibreNativeFfiD3d12DeviceDescriptor* copy =
+    maplibre_native_ffi_d3d12_device_descriptor_new();
+  copy->device = self->device;
+  copy->command_queue = self->command_queue;
+  return copy;
+}
+
+void maplibre_native_ffi_d3d12_device_descriptor_to_native(
+  const MaplibreNativeFfiD3d12DeviceDescriptor* self,
+  mln_d3d12_device_descriptor* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->device = (void*)(self->device);
+  out->command_queue = (void*)(self->command_queue);
+}
+
 G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiDmaBufFormat, maplibre_native_ffi_dma_buf_format,
   maplibre_native_ffi_dma_buf_format_copy,
@@ -3922,10 +4108,6 @@ MaplibreNativeFfiDmaBufPlane* maplibre_native_ffi_dma_buf_plane_from_native(
 }
 
 struct _MaplibreNativeFfiDmaBufFrame {
-  guint32 width;
-  guint32 height;
-  gdouble scale_factor;
-  guint32 slot;
   guint32 fourcc;
   guint64 modifier;
   GPtrArray* planes;
@@ -3970,34 +4152,6 @@ void maplibre_native_ffi_dma_buf_frame_free(
   g_free(self);
 }
 
-guint32 maplibre_native_ffi_dma_buf_frame_get_width(
-  const MaplibreNativeFfiDmaBufFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->width;
-}
-
-guint32 maplibre_native_ffi_dma_buf_frame_get_height(
-  const MaplibreNativeFfiDmaBufFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->height;
-}
-
-gdouble maplibre_native_ffi_dma_buf_frame_get_scale_factor(
-  const MaplibreNativeFfiDmaBufFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->scale_factor;
-}
-
-guint32 maplibre_native_ffi_dma_buf_frame_get_slot(
-  const MaplibreNativeFfiDmaBufFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->slot;
-}
-
 guint32 maplibre_native_ffi_dma_buf_frame_get_fourcc(
   const MaplibreNativeFfiDmaBufFrame* self
 ) {
@@ -4023,10 +4177,6 @@ MaplibreNativeFfiDmaBufFrame* maplibre_native_ffi_dma_buf_frame_from_native(
   const mln_dma_buf_frame* in
 ) {
   MaplibreNativeFfiDmaBufFrame* self = maplibre_native_ffi_dma_buf_frame_new();
-  self->width = (guint32)(in->width);
-  self->height = (guint32)(in->height);
-  self->scale_factor = (gdouble)(in->scale_factor);
-  self->slot = (guint32)(in->slot);
   self->fourcc = (guint32)(in->fourcc);
   self->modifier = (guint64)(in->modifier);
   g_clear_pointer(&self->planes, g_ptr_array_unref);
@@ -9965,6 +10115,39 @@ void maplibre_native_ffi_gesture_behavior_options_to_native(
 }
 
 G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureConfirmTap, maplibre_native_ffi_gesture_confirm_tap,
+  maplibre_native_ffi_gesture_confirm_tap_copy,
+  maplibre_native_ffi_gesture_confirm_tap_free
+)
+
+MaplibreNativeFfiGestureConfirmTap*
+maplibre_native_ffi_gesture_confirm_tap_copy(
+  const MaplibreNativeFfiGestureConfirmTap* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_confirm_tap_free(
+  MaplibreNativeFfiGestureConfirmTap* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiGestureConfirmTap) == sizeof(mln_gesture_confirm_tap)
+);
+SAME_MEMBER(MaplibreNativeFfiGestureConfirmTap, mln_gesture_confirm_tap, id);
+
+void maplibre_native_ffi_gesture_confirm_tap_to_native(
+  const MaplibreNativeFfiGestureConfirmTap* self, mln_gesture_confirm_tap* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiGestureDelta, maplibre_native_ffi_gesture_delta,
   maplibre_native_ffi_gesture_delta_copy, maplibre_native_ffi_gesture_delta_free
 )
@@ -10505,6 +10688,7 @@ struct _MaplibreNativeFfiGestureInput {
   MaplibreNativeFfiGestureDelta delta;
   MaplibreNativeFfiGestureDeltaEnd delta_end;
   MaplibreNativeFfiGestureDragDecision drag_decision;
+  MaplibreNativeFfiGestureConfirmTap confirm_tap;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -10747,6 +10931,34 @@ maplibre_native_ffi_gesture_input_get_drag_decision(
 }
 
 MaplibreNativeFfiGestureInput*
+maplibre_native_ffi_gesture_input_new_confirm_tap(
+  const MaplibreNativeFfiGestureConfirmTap* value
+) {
+  g_return_val_if_fail(value != NULL, NULL);
+  MaplibreNativeFfiGestureInput* self =
+    g_new0(MaplibreNativeFfiGestureInput, 1);
+  self->tag = MLN_GESTURE_INPUT_CONFIRM_TAP;
+  self->confirm_tap = *value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gesture_input_is_confirm_tap(
+  const MaplibreNativeFfiGestureInput* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GESTURE_INPUT_CONFIRM_TAP;
+}
+
+MaplibreNativeFfiGestureConfirmTap*
+maplibre_native_ffi_gesture_input_get_confirm_tap(
+  const MaplibreNativeFfiGestureInput* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GESTURE_INPUT_CONFIRM_TAP, NULL);
+  return (MaplibreNativeFfiGestureConfirmTap*)&self->confirm_tap;
+}
+
+MaplibreNativeFfiGestureInput*
 maplibre_native_ffi_gesture_input_new_delta_cancel(void) {
   MaplibreNativeFfiGestureInput* self =
     g_new0(MaplibreNativeFfiGestureInput, 1);
@@ -10806,6 +11018,11 @@ void maplibre_native_ffi_gesture_input_to_native(
     case MLN_GESTURE_INPUT_DRAG_DECISION:
       maplibre_native_ffi_gesture_drag_decision_to_native(
         &self->drag_decision, &data->drag_decision, call
+      );
+      break;
+    case MLN_GESTURE_INPUT_CONFIRM_TAP:
+      maplibre_native_ffi_gesture_confirm_tap_to_native(
+        &self->confirm_tap, &data->confirm_tap, call
       );
       break;
     default:
@@ -11666,6 +11883,371 @@ maplibre_native_ffi_gpu_device_capabilities_from_native(
   return self;
 }
 
+struct _MaplibreNativeFfiVulkanContextDescriptor {
+  GObject parent_instance;
+  gpointer instance;
+  gpointer physical_device;
+  gpointer device;
+  gpointer graphics_queue;
+  guint32 graphics_queue_family_index;
+  gpointer get_instance_proc_addr;
+  gpointer get_device_proc_addr;
+};
+
+enum {
+  VULKAN_CONTEXT_DESCRIPTOR_PROP_0,
+  VULKAN_CONTEXT_DESCRIPTOR_PROP_INSTANCE,
+  VULKAN_CONTEXT_DESCRIPTOR_PROP_PHYSICAL_DEVICE,
+  VULKAN_CONTEXT_DESCRIPTOR_PROP_DEVICE,
+  VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE,
+  VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE_FAMILY_INDEX,
+  VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_INSTANCE_PROC_ADDR,
+  VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_DEVICE_PROC_ADDR,
+  VULKAN_CONTEXT_DESCRIPTOR_N_PROPERTIES
+};
+
+static GParamSpec*
+  vulkan_context_descriptor_properties[VULKAN_CONTEXT_DESCRIPTOR_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiVulkanContextDescriptor,
+  maplibre_native_ffi_vulkan_context_descriptor, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_vulkan_context_descriptor_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiVulkanContextDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_VULKAN_CONTEXT_DESCRIPTOR(object);
+  switch (id) {
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_INSTANCE:
+      g_value_set_pointer(value, self->instance);
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_PHYSICAL_DEVICE:
+      g_value_set_pointer(value, self->physical_device);
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_DEVICE:
+      g_value_set_pointer(value, self->device);
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE:
+      g_value_set_pointer(value, self->graphics_queue);
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE_FAMILY_INDEX:
+      g_value_set_uint(value, self->graphics_queue_family_index);
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_INSTANCE_PROC_ADDR:
+      g_value_set_pointer(value, self->get_instance_proc_addr);
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_DEVICE_PROC_ADDR:
+      g_value_set_pointer(value, self->get_device_proc_addr);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_vulkan_context_descriptor_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiVulkanContextDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_VULKAN_CONTEXT_DESCRIPTOR(object);
+  switch (id) {
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_INSTANCE:
+      maplibre_native_ffi_vulkan_context_descriptor_set_instance(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_PHYSICAL_DEVICE:
+      maplibre_native_ffi_vulkan_context_descriptor_set_physical_device(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_DEVICE:
+      maplibre_native_ffi_vulkan_context_descriptor_set_device(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE:
+      maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE_FAMILY_INDEX:
+      maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index(
+        self, g_value_get_uint(value)
+      );
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_INSTANCE_PROC_ADDR:
+      maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_DEVICE_PROC_ADDR:
+      maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_vulkan_context_descriptor_class_init(
+  MaplibreNativeFfiVulkanContextDescriptorClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->get_property =
+    maplibre_native_ffi_vulkan_context_descriptor_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_vulkan_context_descriptor_set_property;
+  vulkan_context_descriptor_properties
+    [VULKAN_CONTEXT_DESCRIPTOR_PROP_INSTANCE] =
+      g_param_spec_pointer("instance", NULL, NULL, PROPERTY_FLAGS);
+  vulkan_context_descriptor_properties
+    [VULKAN_CONTEXT_DESCRIPTOR_PROP_PHYSICAL_DEVICE] =
+      g_param_spec_pointer("physical-device", NULL, NULL, PROPERTY_FLAGS);
+  vulkan_context_descriptor_properties[VULKAN_CONTEXT_DESCRIPTOR_PROP_DEVICE] =
+    g_param_spec_pointer("device", NULL, NULL, PROPERTY_FLAGS);
+  vulkan_context_descriptor_properties
+    [VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE] =
+      g_param_spec_pointer("graphics-queue", NULL, NULL, PROPERTY_FLAGS);
+  vulkan_context_descriptor_properties
+    [VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE_FAMILY_INDEX] =
+      g_param_spec_uint(
+        "graphics-queue-family-index", NULL, NULL, 0, G_MAXUINT32, 0,
+        PROPERTY_FLAGS
+      );
+  vulkan_context_descriptor_properties
+    [VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_INSTANCE_PROC_ADDR] =
+      g_param_spec_pointer(
+        "get-instance-proc-addr", NULL, NULL, PROPERTY_FLAGS
+      );
+  vulkan_context_descriptor_properties
+    [VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_DEVICE_PROC_ADDR] =
+      g_param_spec_pointer("get-device-proc-addr", NULL, NULL, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, VULKAN_CONTEXT_DESCRIPTOR_N_PROPERTIES,
+    vulkan_context_descriptor_properties
+  );
+}
+
+static void maplibre_native_ffi_vulkan_context_descriptor_init(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiVulkanContextDescriptor*
+maplibre_native_ffi_vulkan_context_descriptor_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_CONTEXT_DESCRIPTOR, NULL);
+}
+
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_instance(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
+  );
+  return self->instance;
+}
+
+void maplibre_native_ffi_vulkan_context_descriptor_set_instance(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
+  gboolean changed = self->instance != value;
+  self->instance = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), vulkan_context_descriptor_properties
+                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_INSTANCE]
+    );
+}
+
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_physical_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
+  );
+  return self->physical_device;
+}
+
+void maplibre_native_ffi_vulkan_context_descriptor_set_physical_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
+  gboolean changed = self->physical_device != value;
+  self->physical_device = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), vulkan_context_descriptor_properties
+                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_PHYSICAL_DEVICE]
+    );
+}
+
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
+  );
+  return self->device;
+}
+
+void maplibre_native_ffi_vulkan_context_descriptor_set_device(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
+  gboolean changed = self->device != value;
+  self->device = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), vulkan_context_descriptor_properties
+                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_DEVICE]
+    );
+}
+
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
+  );
+  return self->graphics_queue;
+}
+
+void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
+  gboolean changed = self->graphics_queue != value;
+  self->graphics_queue = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), vulkan_context_descriptor_properties
+                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE]
+    );
+}
+
+guint32
+maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue_family_index(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
+  );
+  return self->graphics_queue_family_index;
+}
+
+void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index(
+  MaplibreNativeFfiVulkanContextDescriptor* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
+  gboolean changed = self->graphics_queue_family_index != value;
+  self->graphics_queue_family_index = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      vulkan_context_descriptor_properties
+        [VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE_FAMILY_INDEX]
+    );
+}
+
+gpointer
+maplibre_native_ffi_vulkan_context_descriptor_get_get_instance_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
+  );
+  return self->get_instance_proc_addr;
+}
+
+void maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
+  gboolean changed = self->get_instance_proc_addr != value;
+  self->get_instance_proc_addr = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), vulkan_context_descriptor_properties
+                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_INSTANCE_PROC_ADDR]
+    );
+}
+
+gpointer maplibre_native_ffi_vulkan_context_descriptor_get_get_device_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
+  );
+  return self->get_device_proc_addr;
+}
+
+void maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr(
+  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
+  gboolean changed = self->get_device_proc_addr != value;
+  self->get_device_proc_addr = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), vulkan_context_descriptor_properties
+                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_DEVICE_PROC_ADDR]
+    );
+}
+
+MaplibreNativeFfiVulkanContextDescriptor*
+maplibre_native_ffi_vulkan_context_descriptor_copy(
+  const MaplibreNativeFfiVulkanContextDescriptor* self
+) {
+  MaplibreNativeFfiVulkanContextDescriptor* copy =
+    maplibre_native_ffi_vulkan_context_descriptor_new();
+  copy->instance = self->instance;
+  copy->physical_device = self->physical_device;
+  copy->device = self->device;
+  copy->graphics_queue = self->graphics_queue;
+  copy->graphics_queue_family_index = self->graphics_queue_family_index;
+  copy->get_instance_proc_addr = self->get_instance_proc_addr;
+  copy->get_device_proc_addr = self->get_device_proc_addr;
+  return copy;
+}
+
+void maplibre_native_ffi_vulkan_context_descriptor_to_native(
+  const MaplibreNativeFfiVulkanContextDescriptor* self,
+  mln_vulkan_context_descriptor* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->instance = (void*)(self->instance);
+  out->physical_device = (void*)(self->physical_device);
+  out->device = (void*)(self->device);
+  out->graphics_queue = (void*)(self->graphics_queue);
+  out->graphics_queue_family_index =
+    (uint32_t)(self->graphics_queue_family_index);
+  out->get_instance_proc_addr = (void*)(self->get_instance_proc_addr);
+  out->get_device_proc_addr = (void*)(self->get_device_proc_addr);
+}
+
+MaplibreNativeFfiVulkanContextDescriptor*
+maplibre_native_ffi_vulkan_context_descriptor_from_native(
+  const mln_vulkan_context_descriptor* in
+) {
+  MaplibreNativeFfiVulkanContextDescriptor* self =
+    maplibre_native_ffi_vulkan_context_descriptor_new();
+  self->instance = (gpointer)(in->instance);
+  self->physical_device = (gpointer)(in->physical_device);
+  self->device = (gpointer)(in->device);
+  self->graphics_queue = (gpointer)(in->graphics_queue);
+  self->graphics_queue_family_index =
+    (guint32)(in->graphics_queue_family_index);
+  self->get_instance_proc_addr = (gpointer)(in->get_instance_proc_addr);
+  self->get_device_proc_addr = (gpointer)(in->get_device_proc_addr);
+  return self;
+}
+
 struct _MaplibreNativeFfiQueueLock {
   MaplibreNativeFfiClosure* lock;
   MaplibreNativeFfiClosure* unlock;
@@ -11755,6 +12337,996 @@ void maplibre_native_ffi_queue_lock_to_native(
     out->release_user_data = maplibre_native_ffi_registration_release;
     out->lock = self->lock != NULL ? queue_lock_lock_trampoline : NULL;
     out->unlock = self->unlock != NULL ? queue_lock_unlock_trampoline : NULL;
+  }
+}
+
+struct _MaplibreNativeFfiVulkanDeviceDescriptor {
+  GObject parent_instance;
+  MaplibreNativeFfiVulkanContextDescriptor* context;
+  MaplibreNativeFfiQueueLock* queue_lock;
+  char** enabled_extensions;
+};
+
+enum {
+  VULKAN_DEVICE_DESCRIPTOR_PROP_0,
+  VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT,
+  VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK,
+  VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS,
+  VULKAN_DEVICE_DESCRIPTOR_N_PROPERTIES
+};
+
+static GParamSpec*
+  vulkan_device_descriptor_properties[VULKAN_DEVICE_DESCRIPTOR_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiVulkanDeviceDescriptor,
+  maplibre_native_ffi_vulkan_device_descriptor, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_vulkan_device_descriptor_finalize(
+  GObject* object
+) {
+  MaplibreNativeFfiVulkanDeviceDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_VULKAN_DEVICE_DESCRIPTOR(object);
+  g_clear_object(&self->context);
+  g_clear_pointer(&self->queue_lock, maplibre_native_ffi_queue_lock_free);
+  g_strfreev(self->enabled_extensions);
+  G_OBJECT_CLASS(maplibre_native_ffi_vulkan_device_descriptor_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_vulkan_device_descriptor_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiVulkanDeviceDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_VULKAN_DEVICE_DESCRIPTOR(object);
+  switch (id) {
+    case VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT:
+      g_value_set_object(value, self->context);
+      break;
+    case VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK:
+      g_value_set_boxed(value, self->queue_lock);
+      break;
+    case VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS:
+      g_value_set_boxed(value, self->enabled_extensions);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_vulkan_device_descriptor_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiVulkanDeviceDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_VULKAN_DEVICE_DESCRIPTOR(object);
+  switch (id) {
+    case VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT:
+      maplibre_native_ffi_vulkan_device_descriptor_set_context(
+        self, g_value_get_object(value)
+      );
+      break;
+    case VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK:
+      maplibre_native_ffi_vulkan_device_descriptor_set_queue_lock(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    case VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS:
+      maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_vulkan_device_descriptor_class_init(
+  MaplibreNativeFfiVulkanDeviceDescriptorClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize =
+    maplibre_native_ffi_vulkan_device_descriptor_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_vulkan_device_descriptor_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_vulkan_device_descriptor_set_property;
+  vulkan_device_descriptor_properties[VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT] =
+    g_param_spec_object(
+      "context", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_CONTEXT_DESCRIPTOR,
+      PROPERTY_FLAGS
+    );
+  vulkan_device_descriptor_properties
+    [VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK] = g_param_spec_boxed(
+      "queue-lock", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_QUEUE_LOCK,
+      PROPERTY_FLAGS
+    );
+  vulkan_device_descriptor_properties
+    [VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS] = g_param_spec_boxed(
+      "enabled-extensions", NULL, NULL, G_TYPE_STRV, PROPERTY_FLAGS
+    );
+  g_object_class_install_properties(
+    object_class, VULKAN_DEVICE_DESCRIPTOR_N_PROPERTIES,
+    vulkan_device_descriptor_properties
+  );
+}
+
+static void maplibre_native_ffi_vulkan_device_descriptor_init(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self
+) {
+  self->context = maplibre_native_ffi_vulkan_context_descriptor_new();
+  self->queue_lock = maplibre_native_ffi_queue_lock_new();
+  self->enabled_extensions = g_new0(char*, 1);
+}
+
+MaplibreNativeFfiVulkanDeviceDescriptor*
+maplibre_native_ffi_vulkan_device_descriptor_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_DEVICE_DESCRIPTOR, NULL);
+}
+
+MaplibreNativeFfiVulkanContextDescriptor*
+maplibre_native_ffi_vulkan_device_descriptor_get_context(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self), NULL
+  );
+  return self->context;
+}
+
+void maplibre_native_ffi_vulkan_device_descriptor_set_context(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self,
+  MaplibreNativeFfiVulkanContextDescriptor* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(value));
+  MaplibreNativeFfiVulkanContextDescriptor* previous = self->context;
+  self->context = maplibre_native_ffi_vulkan_context_descriptor_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  g_object_notify_by_pspec(
+    G_OBJECT(self),
+    vulkan_device_descriptor_properties[VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT]
+  );
+}
+
+MaplibreNativeFfiQueueLock*
+maplibre_native_ffi_vulkan_device_descriptor_get_queue_lock(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self), NULL
+  );
+  return self->queue_lock;
+}
+
+void maplibre_native_ffi_vulkan_device_descriptor_set_queue_lock(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self,
+  const MaplibreNativeFfiQueueLock* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self));
+  g_return_if_fail(value != NULL);
+  MaplibreNativeFfiQueueLock* previous = self->queue_lock;
+  self->queue_lock = maplibre_native_ffi_queue_lock_copy(value);
+  if (previous != NULL) maplibre_native_ffi_queue_lock_free(previous);
+  g_object_notify_by_pspec(
+    G_OBJECT(self), vulkan_device_descriptor_properties
+                      [VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK]
+  );
+}
+
+const char* const*
+maplibre_native_ffi_vulkan_device_descriptor_get_enabled_extensions(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self), NULL
+  );
+  return (const char* const*)self->enabled_extensions;
+}
+
+void maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self, const char* const* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self));
+  char** previous = self->enabled_extensions;
+  self->enabled_extensions =
+    value != NULL ? g_strdupv((char**)value) : g_new0(char*, 1);
+  gboolean changed =
+    !maplibre_native_ffi_strv_equal(previous, self->enabled_extensions);
+  g_strfreev(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), vulkan_device_descriptor_properties
+                        [VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS]
+    );
+}
+
+MaplibreNativeFfiVulkanDeviceDescriptor*
+maplibre_native_ffi_vulkan_device_descriptor_copy(
+  const MaplibreNativeFfiVulkanDeviceDescriptor* self
+) {
+  MaplibreNativeFfiVulkanDeviceDescriptor* copy =
+    maplibre_native_ffi_vulkan_device_descriptor_new();
+  g_clear_object(&copy->context);
+  copy->context =
+    self->context != NULL
+      ? maplibre_native_ffi_vulkan_context_descriptor_copy(self->context)
+      : NULL;
+  g_clear_pointer(&copy->queue_lock, maplibre_native_ffi_queue_lock_free);
+  copy->queue_lock = self->queue_lock != NULL
+                       ? maplibre_native_ffi_queue_lock_copy(self->queue_lock)
+                       : NULL;
+  g_strfreev(copy->enabled_extensions);
+  copy->enabled_extensions = g_strdupv(self->enabled_extensions);
+  return copy;
+}
+
+void maplibre_native_ffi_vulkan_device_descriptor_to_native(
+  const MaplibreNativeFfiVulkanDeviceDescriptor* self,
+  mln_vulkan_device_descriptor* out, MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  if (self->context != NULL)
+    maplibre_native_ffi_vulkan_context_descriptor_to_native(
+      self->context, &out->context, call
+    );
+  if (self->queue_lock != NULL)
+    maplibre_native_ffi_queue_lock_to_native(
+      self->queue_lock, &out->queue_lock, call
+    );
+  if (self->enabled_extensions != NULL && self->enabled_extensions[0] != NULL) {
+    guint count = g_strv_length(self->enabled_extensions);
+    mln_buffer_view* items =
+      maplibre_native_ffi_call_alloc(call, count, sizeof *items);
+    for (guint index = 0; index < count; index++) {
+      items[index] =
+        maplibre_native_ffi_text_view(self->enabled_extensions[index]);
+    }
+    out->enabled_extensions = items;
+    out->enabled_extension_count = count;
+  }
+}
+
+struct _MaplibreNativeFfiMetalDeviceDescriptor {
+  GObject parent_instance;
+  gpointer device;
+  gpointer command_queue;
+};
+
+enum {
+  METAL_DEVICE_DESCRIPTOR_PROP_0,
+  METAL_DEVICE_DESCRIPTOR_PROP_DEVICE,
+  METAL_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE,
+  METAL_DEVICE_DESCRIPTOR_N_PROPERTIES
+};
+
+static GParamSpec*
+  metal_device_descriptor_properties[METAL_DEVICE_DESCRIPTOR_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiMetalDeviceDescriptor,
+  maplibre_native_ffi_metal_device_descriptor, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_metal_device_descriptor_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiMetalDeviceDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_METAL_DEVICE_DESCRIPTOR(object);
+  switch (id) {
+    case METAL_DEVICE_DESCRIPTOR_PROP_DEVICE:
+      g_value_set_pointer(value, self->device);
+      break;
+    case METAL_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE:
+      g_value_set_pointer(value, self->command_queue);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_metal_device_descriptor_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiMetalDeviceDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_METAL_DEVICE_DESCRIPTOR(object);
+  switch (id) {
+    case METAL_DEVICE_DESCRIPTOR_PROP_DEVICE:
+      maplibre_native_ffi_metal_device_descriptor_set_device(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case METAL_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE:
+      maplibre_native_ffi_metal_device_descriptor_set_command_queue(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_metal_device_descriptor_class_init(
+  MaplibreNativeFfiMetalDeviceDescriptorClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->get_property =
+    maplibre_native_ffi_metal_device_descriptor_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_metal_device_descriptor_set_property;
+  metal_device_descriptor_properties[METAL_DEVICE_DESCRIPTOR_PROP_DEVICE] =
+    g_param_spec_pointer("device", NULL, NULL, PROPERTY_FLAGS);
+  metal_device_descriptor_properties
+    [METAL_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE] =
+      g_param_spec_pointer("command-queue", NULL, NULL, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, METAL_DEVICE_DESCRIPTOR_N_PROPERTIES,
+    metal_device_descriptor_properties
+  );
+}
+
+static void maplibre_native_ffi_metal_device_descriptor_init(
+  MaplibreNativeFfiMetalDeviceDescriptor* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiMetalDeviceDescriptor*
+maplibre_native_ffi_metal_device_descriptor_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_METAL_DEVICE_DESCRIPTOR, NULL);
+}
+
+gpointer maplibre_native_ffi_metal_device_descriptor_get_device(
+  MaplibreNativeFfiMetalDeviceDescriptor* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_DEVICE_DESCRIPTOR(self), 0);
+  return self->device;
+}
+
+void maplibre_native_ffi_metal_device_descriptor_set_device(
+  MaplibreNativeFfiMetalDeviceDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_DEVICE_DESCRIPTOR(self));
+  gboolean changed = self->device != value;
+  self->device = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      metal_device_descriptor_properties[METAL_DEVICE_DESCRIPTOR_PROP_DEVICE]
+    );
+}
+
+gpointer maplibre_native_ffi_metal_device_descriptor_get_command_queue(
+  MaplibreNativeFfiMetalDeviceDescriptor* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_DEVICE_DESCRIPTOR(self), 0);
+  return self->command_queue;
+}
+
+void maplibre_native_ffi_metal_device_descriptor_set_command_queue(
+  MaplibreNativeFfiMetalDeviceDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_DEVICE_DESCRIPTOR(self));
+  gboolean changed = self->command_queue != value;
+  self->command_queue = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), metal_device_descriptor_properties
+                        [METAL_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE]
+    );
+}
+
+MaplibreNativeFfiMetalDeviceDescriptor*
+maplibre_native_ffi_metal_device_descriptor_copy(
+  const MaplibreNativeFfiMetalDeviceDescriptor* self
+) {
+  MaplibreNativeFfiMetalDeviceDescriptor* copy =
+    maplibre_native_ffi_metal_device_descriptor_new();
+  copy->device = self->device;
+  copy->command_queue = self->command_queue;
+  return copy;
+}
+
+void maplibre_native_ffi_metal_device_descriptor_to_native(
+  const MaplibreNativeFfiMetalDeviceDescriptor* self,
+  mln_metal_device_descriptor* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->device = (void*)(self->device);
+  out->command_queue = (void*)(self->command_queue);
+}
+
+struct _MaplibreNativeFfiWglContextDescriptor {
+  GObject parent_instance;
+  gpointer device_context;
+  gpointer share_context;
+  gpointer get_proc_address;
+};
+
+enum {
+  WGL_CONTEXT_DESCRIPTOR_PROP_0,
+  WGL_CONTEXT_DESCRIPTOR_PROP_DEVICE_CONTEXT,
+  WGL_CONTEXT_DESCRIPTOR_PROP_SHARE_CONTEXT,
+  WGL_CONTEXT_DESCRIPTOR_PROP_GET_PROC_ADDRESS,
+  WGL_CONTEXT_DESCRIPTOR_N_PROPERTIES
+};
+
+static GParamSpec*
+  wgl_context_descriptor_properties[WGL_CONTEXT_DESCRIPTOR_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiWglContextDescriptor,
+  maplibre_native_ffi_wgl_context_descriptor, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_wgl_context_descriptor_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiWglContextDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_WGL_CONTEXT_DESCRIPTOR(object);
+  switch (id) {
+    case WGL_CONTEXT_DESCRIPTOR_PROP_DEVICE_CONTEXT:
+      g_value_set_pointer(value, self->device_context);
+      break;
+    case WGL_CONTEXT_DESCRIPTOR_PROP_SHARE_CONTEXT:
+      g_value_set_pointer(value, self->share_context);
+      break;
+    case WGL_CONTEXT_DESCRIPTOR_PROP_GET_PROC_ADDRESS:
+      g_value_set_pointer(value, self->get_proc_address);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_wgl_context_descriptor_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiWglContextDescriptor* self =
+    MAPLIBRE_NATIVE_FFI_WGL_CONTEXT_DESCRIPTOR(object);
+  switch (id) {
+    case WGL_CONTEXT_DESCRIPTOR_PROP_DEVICE_CONTEXT:
+      maplibre_native_ffi_wgl_context_descriptor_set_device_context(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case WGL_CONTEXT_DESCRIPTOR_PROP_SHARE_CONTEXT:
+      maplibre_native_ffi_wgl_context_descriptor_set_share_context(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case WGL_CONTEXT_DESCRIPTOR_PROP_GET_PROC_ADDRESS:
+      maplibre_native_ffi_wgl_context_descriptor_set_get_proc_address(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_wgl_context_descriptor_class_init(
+  MaplibreNativeFfiWglContextDescriptorClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->get_property =
+    maplibre_native_ffi_wgl_context_descriptor_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_wgl_context_descriptor_set_property;
+  wgl_context_descriptor_properties
+    [WGL_CONTEXT_DESCRIPTOR_PROP_DEVICE_CONTEXT] =
+      g_param_spec_pointer("device-context", NULL, NULL, PROPERTY_FLAGS);
+  wgl_context_descriptor_properties[WGL_CONTEXT_DESCRIPTOR_PROP_SHARE_CONTEXT] =
+    g_param_spec_pointer("share-context", NULL, NULL, PROPERTY_FLAGS);
+  wgl_context_descriptor_properties
+    [WGL_CONTEXT_DESCRIPTOR_PROP_GET_PROC_ADDRESS] =
+      g_param_spec_pointer("get-proc-address", NULL, NULL, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, WGL_CONTEXT_DESCRIPTOR_N_PROPERTIES,
+    wgl_context_descriptor_properties
+  );
+}
+
+static void maplibre_native_ffi_wgl_context_descriptor_init(
+  MaplibreNativeFfiWglContextDescriptor* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiWglContextDescriptor*
+maplibre_native_ffi_wgl_context_descriptor_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_WGL_CONTEXT_DESCRIPTOR, NULL);
+}
+
+gpointer maplibre_native_ffi_wgl_context_descriptor_get_device_context(
+  MaplibreNativeFfiWglContextDescriptor* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self), 0);
+  return self->device_context;
+}
+
+void maplibre_native_ffi_wgl_context_descriptor_set_device_context(
+  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self));
+  gboolean changed = self->device_context != value;
+  self->device_context = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), wgl_context_descriptor_properties
+                        [WGL_CONTEXT_DESCRIPTOR_PROP_DEVICE_CONTEXT]
+    );
+}
+
+gpointer maplibre_native_ffi_wgl_context_descriptor_get_share_context(
+  MaplibreNativeFfiWglContextDescriptor* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self), 0);
+  return self->share_context;
+}
+
+void maplibre_native_ffi_wgl_context_descriptor_set_share_context(
+  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self));
+  gboolean changed = self->share_context != value;
+  self->share_context = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), wgl_context_descriptor_properties
+                        [WGL_CONTEXT_DESCRIPTOR_PROP_SHARE_CONTEXT]
+    );
+}
+
+gpointer maplibre_native_ffi_wgl_context_descriptor_get_get_proc_address(
+  MaplibreNativeFfiWglContextDescriptor* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self), 0);
+  return self->get_proc_address;
+}
+
+void maplibre_native_ffi_wgl_context_descriptor_set_get_proc_address(
+  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self));
+  gboolean changed = self->get_proc_address != value;
+  self->get_proc_address = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), wgl_context_descriptor_properties
+                        [WGL_CONTEXT_DESCRIPTOR_PROP_GET_PROC_ADDRESS]
+    );
+}
+
+MaplibreNativeFfiWglContextDescriptor*
+maplibre_native_ffi_wgl_context_descriptor_copy(
+  const MaplibreNativeFfiWglContextDescriptor* self
+) {
+  MaplibreNativeFfiWglContextDescriptor* copy =
+    maplibre_native_ffi_wgl_context_descriptor_new();
+  copy->device_context = self->device_context;
+  copy->share_context = self->share_context;
+  copy->get_proc_address = self->get_proc_address;
+  return copy;
+}
+
+void maplibre_native_ffi_wgl_context_descriptor_to_native(
+  const MaplibreNativeFfiWglContextDescriptor* self,
+  mln_wgl_context_descriptor* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->device_context = (void*)(self->device_context);
+  out->share_context = (void*)(self->share_context);
+  out->get_proc_address = (void*)(self->get_proc_address);
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiWebGlContextDescriptor,
+  maplibre_native_ffi_web_gl_context_descriptor,
+  maplibre_native_ffi_web_gl_context_descriptor_copy,
+  maplibre_native_ffi_web_gl_context_descriptor_free
+)
+
+MaplibreNativeFfiWebGlContextDescriptor*
+maplibre_native_ffi_web_gl_context_descriptor_copy(
+  const MaplibreNativeFfiWebGlContextDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_web_gl_context_descriptor_free(
+  MaplibreNativeFfiWebGlContextDescriptor* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiWebGlContextDescriptor) ==
+  sizeof(mln_web_gl_context_descriptor)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiWebGlContextDescriptor, mln_web_gl_context_descriptor,
+  context
+);
+
+void maplibre_native_ffi_web_gl_context_descriptor_to_native(
+  const MaplibreNativeFfiWebGlContextDescriptor* self,
+  mln_web_gl_context_descriptor* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiWebGpuContextDescriptor,
+  maplibre_native_ffi_web_gpu_context_descriptor,
+  maplibre_native_ffi_web_gpu_context_descriptor_copy,
+  maplibre_native_ffi_web_gpu_context_descriptor_free
+)
+
+MaplibreNativeFfiWebGpuContextDescriptor*
+maplibre_native_ffi_web_gpu_context_descriptor_copy(
+  const MaplibreNativeFfiWebGpuContextDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_web_gpu_context_descriptor_free(
+  MaplibreNativeFfiWebGpuContextDescriptor* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiWebGpuContextDescriptor) ==
+  sizeof(mln_web_gpu_context_descriptor)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiWebGpuContextDescriptor, mln_web_gpu_context_descriptor,
+  device
+);
+
+void maplibre_native_ffi_web_gpu_context_descriptor_to_native(
+  const MaplibreNativeFfiWebGpuContextDescriptor* self,
+  mln_web_gpu_context_descriptor* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+struct _MaplibreNativeFfiGpuDeviceDescriptor {
+  gint64 tag;
+  MaplibreNativeFfiVulkanDeviceDescriptor* vulkan;
+  MaplibreNativeFfiMetalDeviceDescriptor* metal;
+  MaplibreNativeFfiD3d12DeviceDescriptor* d3d12;
+  MaplibreNativeFfiWglContextDescriptor* wgl;
+  MaplibreNativeFfiEglContextDescriptor* egl;
+  MaplibreNativeFfiWebGlContextDescriptor web_gl;
+  MaplibreNativeFfiWebGpuContextDescriptor web_gpu;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGpuDeviceDescriptor,
+  maplibre_native_ffi_gpu_device_descriptor,
+  maplibre_native_ffi_gpu_device_descriptor_copy,
+  maplibre_native_ffi_gpu_device_descriptor_free
+)
+
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_copy(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiGpuDeviceDescriptor* copy = g_memdup2(self, sizeof *self);
+  copy->vulkan =
+    self->vulkan != NULL
+      ? maplibre_native_ffi_vulkan_device_descriptor_copy(self->vulkan)
+      : NULL;
+  copy->metal =
+    self->metal != NULL
+      ? maplibre_native_ffi_metal_device_descriptor_copy(self->metal)
+      : NULL;
+  copy->d3d12 =
+    self->d3d12 != NULL
+      ? maplibre_native_ffi_d3d12_device_descriptor_copy(self->d3d12)
+      : NULL;
+  copy->wgl = self->wgl != NULL
+                ? maplibre_native_ffi_wgl_context_descriptor_copy(self->wgl)
+                : NULL;
+  copy->egl = self->egl != NULL
+                ? maplibre_native_ffi_egl_context_descriptor_copy(self->egl)
+                : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_gpu_device_descriptor_free(
+  MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  if (self == NULL) return;
+  g_clear_object(&self->vulkan);
+  g_clear_object(&self->metal);
+  g_clear_object(&self->d3d12);
+  g_clear_object(&self->wgl);
+  g_clear_object(&self->egl);
+  g_free(self);
+}
+
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_vulkan(
+  MaplibreNativeFfiVulkanDeviceDescriptor* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(value), NULL
+  );
+  MaplibreNativeFfiGpuDeviceDescriptor* self =
+    g_new0(MaplibreNativeFfiGpuDeviceDescriptor, 1);
+  self->tag = MLN_GPU_DEVICE_KIND_VULKAN;
+  self->vulkan = maplibre_native_ffi_vulkan_device_descriptor_new();
+  MaplibreNativeFfiVulkanDeviceDescriptor* previous = self->vulkan;
+  self->vulkan = maplibre_native_ffi_vulkan_device_descriptor_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_vulkan(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_DEVICE_KIND_VULKAN;
+}
+
+MaplibreNativeFfiVulkanDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_vulkan(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_DEVICE_KIND_VULKAN, NULL);
+  return self->vulkan;
+}
+
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_metal(
+  MaplibreNativeFfiMetalDeviceDescriptor* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_METAL_DEVICE_DESCRIPTOR(value), NULL
+  );
+  MaplibreNativeFfiGpuDeviceDescriptor* self =
+    g_new0(MaplibreNativeFfiGpuDeviceDescriptor, 1);
+  self->tag = MLN_GPU_DEVICE_KIND_METAL;
+  self->metal = maplibre_native_ffi_metal_device_descriptor_new();
+  MaplibreNativeFfiMetalDeviceDescriptor* previous = self->metal;
+  self->metal = maplibre_native_ffi_metal_device_descriptor_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_metal(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_DEVICE_KIND_METAL;
+}
+
+MaplibreNativeFfiMetalDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_metal(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_DEVICE_KIND_METAL, NULL);
+  return self->metal;
+}
+
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_d3d12(
+  MaplibreNativeFfiD3d12DeviceDescriptor* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_D3D12_DEVICE_DESCRIPTOR(value), NULL
+  );
+  MaplibreNativeFfiGpuDeviceDescriptor* self =
+    g_new0(MaplibreNativeFfiGpuDeviceDescriptor, 1);
+  self->tag = MLN_GPU_DEVICE_KIND_D3D12;
+  self->d3d12 = maplibre_native_ffi_d3d12_device_descriptor_new();
+  MaplibreNativeFfiD3d12DeviceDescriptor* previous = self->d3d12;
+  self->d3d12 = maplibre_native_ffi_d3d12_device_descriptor_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_d3d12(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_DEVICE_KIND_D3D12;
+}
+
+MaplibreNativeFfiD3d12DeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_d3d12(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_DEVICE_KIND_D3D12, NULL);
+  return self->d3d12;
+}
+
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_wgl(
+  MaplibreNativeFfiWglContextDescriptor* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(value), NULL
+  );
+  MaplibreNativeFfiGpuDeviceDescriptor* self =
+    g_new0(MaplibreNativeFfiGpuDeviceDescriptor, 1);
+  self->tag = MLN_GPU_DEVICE_KIND_WGL;
+  self->wgl = maplibre_native_ffi_wgl_context_descriptor_new();
+  MaplibreNativeFfiWglContextDescriptor* previous = self->wgl;
+  self->wgl = maplibre_native_ffi_wgl_context_descriptor_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_wgl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_DEVICE_KIND_WGL;
+}
+
+MaplibreNativeFfiWglContextDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_wgl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_DEVICE_KIND_WGL, NULL);
+  return self->wgl;
+}
+
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_egl(
+  MaplibreNativeFfiEglContextDescriptor* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_EGL_CONTEXT_DESCRIPTOR(value), NULL
+  );
+  MaplibreNativeFfiGpuDeviceDescriptor* self =
+    g_new0(MaplibreNativeFfiGpuDeviceDescriptor, 1);
+  self->tag = MLN_GPU_DEVICE_KIND_EGL;
+  self->egl = maplibre_native_ffi_egl_context_descriptor_new();
+  MaplibreNativeFfiEglContextDescriptor* previous = self->egl;
+  self->egl = maplibre_native_ffi_egl_context_descriptor_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_egl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_DEVICE_KIND_EGL;
+}
+
+MaplibreNativeFfiEglContextDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_egl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_DEVICE_KIND_EGL, NULL);
+  return self->egl;
+}
+
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_web_gl(
+  const MaplibreNativeFfiWebGlContextDescriptor* value
+) {
+  g_return_val_if_fail(value != NULL, NULL);
+  MaplibreNativeFfiGpuDeviceDescriptor* self =
+    g_new0(MaplibreNativeFfiGpuDeviceDescriptor, 1);
+  self->tag = MLN_GPU_DEVICE_KIND_WEB_GL;
+  self->web_gl = *value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_web_gl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_DEVICE_KIND_WEB_GL;
+}
+
+MaplibreNativeFfiWebGlContextDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_web_gl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_DEVICE_KIND_WEB_GL, NULL);
+  return (MaplibreNativeFfiWebGlContextDescriptor*)&self->web_gl;
+}
+
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_web_gpu(
+  const MaplibreNativeFfiWebGpuContextDescriptor* value
+) {
+  g_return_val_if_fail(value != NULL, NULL);
+  MaplibreNativeFfiGpuDeviceDescriptor* self =
+    g_new0(MaplibreNativeFfiGpuDeviceDescriptor, 1);
+  self->tag = MLN_GPU_DEVICE_KIND_WEB_GPU;
+  self->web_gpu = *value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_web_gpu(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_DEVICE_KIND_WEB_GPU;
+}
+
+MaplibreNativeFfiWebGpuContextDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_web_gpu(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_DEVICE_KIND_WEB_GPU, NULL);
+  return (MaplibreNativeFfiWebGpuContextDescriptor*)&self->web_gpu;
+}
+
+void maplibre_native_ffi_gpu_device_descriptor_to_native(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self,
+  mln_gpu_device_descriptor* out, MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  out->size = sizeof *out;
+  out->kind = (mln_gpu_device_kind)self->tag;
+  mln_gpu_device_descriptor_data* data = &out->data;
+  switch (self->tag) {
+    case MLN_GPU_DEVICE_KIND_VULKAN:
+      if (self->vulkan != NULL)
+        maplibre_native_ffi_vulkan_device_descriptor_to_native(
+          self->vulkan, &data->vulkan, call
+        );
+      break;
+    case MLN_GPU_DEVICE_KIND_METAL:
+      if (self->metal != NULL)
+        maplibre_native_ffi_metal_device_descriptor_to_native(
+          self->metal, &data->metal, call
+        );
+      break;
+    case MLN_GPU_DEVICE_KIND_D3D12:
+      if (self->d3d12 != NULL)
+        maplibre_native_ffi_d3d12_device_descriptor_to_native(
+          self->d3d12, &data->d3d12, call
+        );
+      break;
+    case MLN_GPU_DEVICE_KIND_WGL:
+      if (self->wgl != NULL)
+        maplibre_native_ffi_wgl_context_descriptor_to_native(
+          self->wgl, &data->wgl, call
+        );
+      break;
+    case MLN_GPU_DEVICE_KIND_EGL:
+      if (self->egl != NULL)
+        maplibre_native_ffi_egl_context_descriptor_to_native(
+          self->egl, &data->egl, call
+        );
+      break;
+    case MLN_GPU_DEVICE_KIND_WEB_GL:
+      maplibre_native_ffi_web_gl_context_descriptor_to_native(
+        &self->web_gl, &data->web_gl, call
+      );
+      break;
+    case MLN_GPU_DEVICE_KIND_WEB_GPU:
+      maplibre_native_ffi_web_gpu_context_descriptor_to_native(
+        &self->web_gpu, &data->web_gpu, call
+      );
+      break;
+    default:
+      break;
   }
 }
 
@@ -12166,371 +13738,6 @@ void maplibre_native_ffi_gpu_device_options_to_native(
     maplibre_native_ffi_queue_lock_to_native(
       self->queue_lock, &out->queue_lock, call
     );
-}
-
-struct _MaplibreNativeFfiVulkanContextDescriptor {
-  GObject parent_instance;
-  gpointer instance;
-  gpointer physical_device;
-  gpointer device;
-  gpointer graphics_queue;
-  guint32 graphics_queue_family_index;
-  gpointer get_instance_proc_addr;
-  gpointer get_device_proc_addr;
-};
-
-enum {
-  VULKAN_CONTEXT_DESCRIPTOR_PROP_0,
-  VULKAN_CONTEXT_DESCRIPTOR_PROP_INSTANCE,
-  VULKAN_CONTEXT_DESCRIPTOR_PROP_PHYSICAL_DEVICE,
-  VULKAN_CONTEXT_DESCRIPTOR_PROP_DEVICE,
-  VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE,
-  VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE_FAMILY_INDEX,
-  VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_INSTANCE_PROC_ADDR,
-  VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_DEVICE_PROC_ADDR,
-  VULKAN_CONTEXT_DESCRIPTOR_N_PROPERTIES
-};
-
-static GParamSpec*
-  vulkan_context_descriptor_properties[VULKAN_CONTEXT_DESCRIPTOR_N_PROPERTIES];
-
-G_DEFINE_FINAL_TYPE(
-  MaplibreNativeFfiVulkanContextDescriptor,
-  maplibre_native_ffi_vulkan_context_descriptor, G_TYPE_OBJECT
-)
-
-static void maplibre_native_ffi_vulkan_context_descriptor_get_property(
-  GObject* object, guint id, GValue* value, GParamSpec* pspec
-) {
-  MaplibreNativeFfiVulkanContextDescriptor* self =
-    MAPLIBRE_NATIVE_FFI_VULKAN_CONTEXT_DESCRIPTOR(object);
-  switch (id) {
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_INSTANCE:
-      g_value_set_pointer(value, self->instance);
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_PHYSICAL_DEVICE:
-      g_value_set_pointer(value, self->physical_device);
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_DEVICE:
-      g_value_set_pointer(value, self->device);
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE:
-      g_value_set_pointer(value, self->graphics_queue);
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE_FAMILY_INDEX:
-      g_value_set_uint(value, self->graphics_queue_family_index);
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_INSTANCE_PROC_ADDR:
-      g_value_set_pointer(value, self->get_instance_proc_addr);
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_DEVICE_PROC_ADDR:
-      g_value_set_pointer(value, self->get_device_proc_addr);
-      break;
-    default:
-      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
-  }
-}
-
-static void maplibre_native_ffi_vulkan_context_descriptor_set_property(
-  GObject* object, guint id, const GValue* value, GParamSpec* pspec
-) {
-  MaplibreNativeFfiVulkanContextDescriptor* self =
-    MAPLIBRE_NATIVE_FFI_VULKAN_CONTEXT_DESCRIPTOR(object);
-  switch (id) {
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_INSTANCE:
-      maplibre_native_ffi_vulkan_context_descriptor_set_instance(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_PHYSICAL_DEVICE:
-      maplibre_native_ffi_vulkan_context_descriptor_set_physical_device(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_DEVICE:
-      maplibre_native_ffi_vulkan_context_descriptor_set_device(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE:
-      maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE_FAMILY_INDEX:
-      maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index(
-        self, g_value_get_uint(value)
-      );
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_INSTANCE_PROC_ADDR:
-      maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    case VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_DEVICE_PROC_ADDR:
-      maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    default:
-      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
-  }
-}
-
-static void maplibre_native_ffi_vulkan_context_descriptor_class_init(
-  MaplibreNativeFfiVulkanContextDescriptorClass* klass
-) {
-  GObjectClass* object_class = G_OBJECT_CLASS(klass);
-  object_class->get_property =
-    maplibre_native_ffi_vulkan_context_descriptor_get_property;
-  object_class->set_property =
-    maplibre_native_ffi_vulkan_context_descriptor_set_property;
-  vulkan_context_descriptor_properties
-    [VULKAN_CONTEXT_DESCRIPTOR_PROP_INSTANCE] =
-      g_param_spec_pointer("instance", NULL, NULL, PROPERTY_FLAGS);
-  vulkan_context_descriptor_properties
-    [VULKAN_CONTEXT_DESCRIPTOR_PROP_PHYSICAL_DEVICE] =
-      g_param_spec_pointer("physical-device", NULL, NULL, PROPERTY_FLAGS);
-  vulkan_context_descriptor_properties[VULKAN_CONTEXT_DESCRIPTOR_PROP_DEVICE] =
-    g_param_spec_pointer("device", NULL, NULL, PROPERTY_FLAGS);
-  vulkan_context_descriptor_properties
-    [VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE] =
-      g_param_spec_pointer("graphics-queue", NULL, NULL, PROPERTY_FLAGS);
-  vulkan_context_descriptor_properties
-    [VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE_FAMILY_INDEX] =
-      g_param_spec_uint(
-        "graphics-queue-family-index", NULL, NULL, 0, G_MAXUINT32, 0,
-        PROPERTY_FLAGS
-      );
-  vulkan_context_descriptor_properties
-    [VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_INSTANCE_PROC_ADDR] =
-      g_param_spec_pointer(
-        "get-instance-proc-addr", NULL, NULL, PROPERTY_FLAGS
-      );
-  vulkan_context_descriptor_properties
-    [VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_DEVICE_PROC_ADDR] =
-      g_param_spec_pointer("get-device-proc-addr", NULL, NULL, PROPERTY_FLAGS);
-  g_object_class_install_properties(
-    object_class, VULKAN_CONTEXT_DESCRIPTOR_N_PROPERTIES,
-    vulkan_context_descriptor_properties
-  );
-}
-
-static void maplibre_native_ffi_vulkan_context_descriptor_init(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-) {
-  (void)self;
-}
-
-MaplibreNativeFfiVulkanContextDescriptor*
-maplibre_native_ffi_vulkan_context_descriptor_new(void) {
-  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_CONTEXT_DESCRIPTOR, NULL);
-}
-
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_instance(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
-  );
-  return self->instance;
-}
-
-void maplibre_native_ffi_vulkan_context_descriptor_set_instance(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
-  gboolean changed = self->instance != value;
-  self->instance = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), vulkan_context_descriptor_properties
-                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_INSTANCE]
-    );
-}
-
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_physical_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
-  );
-  return self->physical_device;
-}
-
-void maplibre_native_ffi_vulkan_context_descriptor_set_physical_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
-  gboolean changed = self->physical_device != value;
-  self->physical_device = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), vulkan_context_descriptor_properties
-                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_PHYSICAL_DEVICE]
-    );
-}
-
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
-  );
-  return self->device;
-}
-
-void maplibre_native_ffi_vulkan_context_descriptor_set_device(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
-  gboolean changed = self->device != value;
-  self->device = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), vulkan_context_descriptor_properties
-                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_DEVICE]
-    );
-}
-
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
-  );
-  return self->graphics_queue;
-}
-
-void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
-  gboolean changed = self->graphics_queue != value;
-  self->graphics_queue = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), vulkan_context_descriptor_properties
-                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE]
-    );
-}
-
-guint32
-maplibre_native_ffi_vulkan_context_descriptor_get_graphics_queue_family_index(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
-  );
-  return self->graphics_queue_family_index;
-}
-
-void maplibre_native_ffi_vulkan_context_descriptor_set_graphics_queue_family_index(
-  MaplibreNativeFfiVulkanContextDescriptor* self, guint32 value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
-  gboolean changed = self->graphics_queue_family_index != value;
-  self->graphics_queue_family_index = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self),
-      vulkan_context_descriptor_properties
-        [VULKAN_CONTEXT_DESCRIPTOR_PROP_GRAPHICS_QUEUE_FAMILY_INDEX]
-    );
-}
-
-gpointer
-maplibre_native_ffi_vulkan_context_descriptor_get_get_instance_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
-  );
-  return self->get_instance_proc_addr;
-}
-
-void maplibre_native_ffi_vulkan_context_descriptor_set_get_instance_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
-  gboolean changed = self->get_instance_proc_addr != value;
-  self->get_instance_proc_addr = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), vulkan_context_descriptor_properties
-                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_INSTANCE_PROC_ADDR]
-    );
-}
-
-gpointer maplibre_native_ffi_vulkan_context_descriptor_get_get_device_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self), 0
-  );
-  return self->get_device_proc_addr;
-}
-
-void maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr(
-  MaplibreNativeFfiVulkanContextDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(self));
-  gboolean changed = self->get_device_proc_addr != value;
-  self->get_device_proc_addr = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), vulkan_context_descriptor_properties
-                        [VULKAN_CONTEXT_DESCRIPTOR_PROP_GET_DEVICE_PROC_ADDR]
-    );
-}
-
-MaplibreNativeFfiVulkanContextDescriptor*
-maplibre_native_ffi_vulkan_context_descriptor_copy(
-  const MaplibreNativeFfiVulkanContextDescriptor* self
-) {
-  MaplibreNativeFfiVulkanContextDescriptor* copy =
-    maplibre_native_ffi_vulkan_context_descriptor_new();
-  copy->instance = self->instance;
-  copy->physical_device = self->physical_device;
-  copy->device = self->device;
-  copy->graphics_queue = self->graphics_queue;
-  copy->graphics_queue_family_index = self->graphics_queue_family_index;
-  copy->get_instance_proc_addr = self->get_instance_proc_addr;
-  copy->get_device_proc_addr = self->get_device_proc_addr;
-  return copy;
-}
-
-void maplibre_native_ffi_vulkan_context_descriptor_to_native(
-  const MaplibreNativeFfiVulkanContextDescriptor* self,
-  mln_vulkan_context_descriptor* out, MaplibreNativeFfiCall* call
-) {
-  (void)call;
-  memset(out, 0, sizeof *out);
-  out->instance = (void*)(self->instance);
-  out->physical_device = (void*)(self->physical_device);
-  out->device = (void*)(self->device);
-  out->graphics_queue = (void*)(self->graphics_queue);
-  out->graphics_queue_family_index =
-    (uint32_t)(self->graphics_queue_family_index);
-  out->get_instance_proc_addr = (void*)(self->get_instance_proc_addr);
-  out->get_device_proc_addr = (void*)(self->get_device_proc_addr);
-}
-
-MaplibreNativeFfiVulkanContextDescriptor*
-maplibre_native_ffi_vulkan_context_descriptor_from_native(
-  const mln_vulkan_context_descriptor* in
-) {
-  MaplibreNativeFfiVulkanContextDescriptor* self =
-    maplibre_native_ffi_vulkan_context_descriptor_new();
-  self->instance = (gpointer)(in->instance);
-  self->physical_device = (gpointer)(in->physical_device);
-  self->device = (gpointer)(in->device);
-  self->graphics_queue = (gpointer)(in->graphics_queue);
-  self->graphics_queue_family_index =
-    (guint32)(in->graphics_queue_family_index);
-  self->get_instance_proc_addr = (gpointer)(in->get_instance_proc_addr);
-  self->get_device_proc_addr = (gpointer)(in->get_device_proc_addr);
-  return self;
 }
 
 struct _MaplibreNativeFfiGpuDeviceVulkanContextResult {
@@ -13253,10 +14460,6 @@ MaplibreNativeFfiImageStretch* maplibre_native_ffi_image_stretch_from_native(
 }
 
 struct _MaplibreNativeFfiIoSurfaceFrame {
-  guint32 width;
-  guint32 height;
-  gdouble scale_factor;
-  guint32 slot;
   gpointer surface;
 };
 
@@ -13289,34 +14492,6 @@ void maplibre_native_ffi_io_surface_frame_free(
   g_free(self);
 }
 
-guint32 maplibre_native_ffi_io_surface_frame_get_width(
-  const MaplibreNativeFfiIoSurfaceFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->width;
-}
-
-guint32 maplibre_native_ffi_io_surface_frame_get_height(
-  const MaplibreNativeFfiIoSurfaceFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->height;
-}
-
-gdouble maplibre_native_ffi_io_surface_frame_get_scale_factor(
-  const MaplibreNativeFfiIoSurfaceFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->scale_factor;
-}
-
-guint32 maplibre_native_ffi_io_surface_frame_get_slot(
-  const MaplibreNativeFfiIoSurfaceFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->slot;
-}
-
 gpointer maplibre_native_ffi_io_surface_frame_get_surface(
   const MaplibreNativeFfiIoSurfaceFrame* self
 ) {
@@ -13330,10 +14505,6 @@ maplibre_native_ffi_io_surface_frame_from_native(
 ) {
   MaplibreNativeFfiIoSurfaceFrame* self =
     maplibre_native_ffi_io_surface_frame_new();
-  self->width = (guint32)(in->width);
-  self->height = (guint32)(in->height);
-  self->scale_factor = (gdouble)(in->scale_factor);
-  self->slot = (guint32)(in->slot);
   self->surface = (gpointer)(in->surface);
   return self;
 }
@@ -15520,146 +16691,6 @@ void maplibre_native_ffi_metal_borrowed_textures_target_to_native(
   }
 }
 
-struct _MaplibreNativeFfiMetalDeviceDescriptor {
-  GObject parent_instance;
-  gpointer device;
-  gpointer command_queue;
-};
-
-enum {
-  METAL_DEVICE_DESCRIPTOR_PROP_0,
-  METAL_DEVICE_DESCRIPTOR_PROP_DEVICE,
-  METAL_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE,
-  METAL_DEVICE_DESCRIPTOR_N_PROPERTIES
-};
-
-static GParamSpec*
-  metal_device_descriptor_properties[METAL_DEVICE_DESCRIPTOR_N_PROPERTIES];
-
-G_DEFINE_FINAL_TYPE(
-  MaplibreNativeFfiMetalDeviceDescriptor,
-  maplibre_native_ffi_metal_device_descriptor, G_TYPE_OBJECT
-)
-
-static void maplibre_native_ffi_metal_device_descriptor_get_property(
-  GObject* object, guint id, GValue* value, GParamSpec* pspec
-) {
-  MaplibreNativeFfiMetalDeviceDescriptor* self =
-    MAPLIBRE_NATIVE_FFI_METAL_DEVICE_DESCRIPTOR(object);
-  switch (id) {
-    case METAL_DEVICE_DESCRIPTOR_PROP_DEVICE:
-      g_value_set_pointer(value, self->device);
-      break;
-    case METAL_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE:
-      g_value_set_pointer(value, self->command_queue);
-      break;
-    default:
-      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
-  }
-}
-
-static void maplibre_native_ffi_metal_device_descriptor_set_property(
-  GObject* object, guint id, const GValue* value, GParamSpec* pspec
-) {
-  MaplibreNativeFfiMetalDeviceDescriptor* self =
-    MAPLIBRE_NATIVE_FFI_METAL_DEVICE_DESCRIPTOR(object);
-  switch (id) {
-    case METAL_DEVICE_DESCRIPTOR_PROP_DEVICE:
-      maplibre_native_ffi_metal_device_descriptor_set_device(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    case METAL_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE:
-      maplibre_native_ffi_metal_device_descriptor_set_command_queue(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    default:
-      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
-  }
-}
-
-static void maplibre_native_ffi_metal_device_descriptor_class_init(
-  MaplibreNativeFfiMetalDeviceDescriptorClass* klass
-) {
-  GObjectClass* object_class = G_OBJECT_CLASS(klass);
-  object_class->get_property =
-    maplibre_native_ffi_metal_device_descriptor_get_property;
-  object_class->set_property =
-    maplibre_native_ffi_metal_device_descriptor_set_property;
-  metal_device_descriptor_properties[METAL_DEVICE_DESCRIPTOR_PROP_DEVICE] =
-    g_param_spec_pointer("device", NULL, NULL, PROPERTY_FLAGS);
-  metal_device_descriptor_properties
-    [METAL_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE] =
-      g_param_spec_pointer("command-queue", NULL, NULL, PROPERTY_FLAGS);
-  g_object_class_install_properties(
-    object_class, METAL_DEVICE_DESCRIPTOR_N_PROPERTIES,
-    metal_device_descriptor_properties
-  );
-}
-
-static void maplibre_native_ffi_metal_device_descriptor_init(
-  MaplibreNativeFfiMetalDeviceDescriptor* self
-) {
-  (void)self;
-}
-
-MaplibreNativeFfiMetalDeviceDescriptor*
-maplibre_native_ffi_metal_device_descriptor_new(void) {
-  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_METAL_DEVICE_DESCRIPTOR, NULL);
-}
-
-gpointer maplibre_native_ffi_metal_device_descriptor_get_device(
-  MaplibreNativeFfiMetalDeviceDescriptor* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_DEVICE_DESCRIPTOR(self), 0);
-  return self->device;
-}
-
-void maplibre_native_ffi_metal_device_descriptor_set_device(
-  MaplibreNativeFfiMetalDeviceDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_DEVICE_DESCRIPTOR(self));
-  gboolean changed = self->device != value;
-  self->device = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self),
-      metal_device_descriptor_properties[METAL_DEVICE_DESCRIPTOR_PROP_DEVICE]
-    );
-}
-
-gpointer maplibre_native_ffi_metal_device_descriptor_get_command_queue(
-  MaplibreNativeFfiMetalDeviceDescriptor* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_DEVICE_DESCRIPTOR(self), 0);
-  return self->command_queue;
-}
-
-void maplibre_native_ffi_metal_device_descriptor_set_command_queue(
-  MaplibreNativeFfiMetalDeviceDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_DEVICE_DESCRIPTOR(self));
-  gboolean changed = self->command_queue != value;
-  self->command_queue = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), metal_device_descriptor_properties
-                        [METAL_DEVICE_DESCRIPTOR_PROP_COMMAND_QUEUE]
-    );
-}
-
-void maplibre_native_ffi_metal_device_descriptor_to_native(
-  const MaplibreNativeFfiMetalDeviceDescriptor* self,
-  mln_metal_device_descriptor* out, MaplibreNativeFfiCall* call
-) {
-  (void)call;
-  memset(out, 0, sizeof *out);
-  out->size = sizeof *out;
-  out->device = (void*)(self->device);
-  out->command_queue = (void*)(self->command_queue);
-}
-
 struct _MaplibreNativeFfiMetalLayerTarget {
   GObject parent_instance;
   MaplibreNativeFfiLogicalSize logical_size;
@@ -15817,10 +16848,6 @@ void maplibre_native_ffi_metal_layer_target_to_native(
 }
 
 struct _MaplibreNativeFfiMetalTextureFrame {
-  guint32 width;
-  guint32 height;
-  gdouble scale_factor;
-  guint32 slot;
   gpointer texture;
   gpointer device;
   guint64 pixel_format;
@@ -15856,34 +16883,6 @@ void maplibre_native_ffi_metal_texture_frame_free(
 ) {
   if (self == NULL) return;
   g_free(self);
-}
-
-guint32 maplibre_native_ffi_metal_texture_frame_get_width(
-  const MaplibreNativeFfiMetalTextureFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->width;
-}
-
-guint32 maplibre_native_ffi_metal_texture_frame_get_height(
-  const MaplibreNativeFfiMetalTextureFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->height;
-}
-
-gdouble maplibre_native_ffi_metal_texture_frame_get_scale_factor(
-  const MaplibreNativeFfiMetalTextureFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->scale_factor;
-}
-
-guint32 maplibre_native_ffi_metal_texture_frame_get_slot(
-  const MaplibreNativeFfiMetalTextureFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->slot;
 }
 
 gpointer maplibre_native_ffi_metal_texture_frame_get_texture(
@@ -15927,10 +16926,6 @@ maplibre_native_ffi_metal_texture_frame_from_native(
 ) {
   MaplibreNativeFfiMetalTextureFrame* self =
     maplibre_native_ffi_metal_texture_frame_new();
-  self->width = (guint32)(in->width);
-  self->height = (guint32)(in->height);
-  self->scale_factor = (gdouble)(in->scale_factor);
-  self->slot = (guint32)(in->slot);
   self->texture = (gpointer)(in->texture);
   self->device = (gpointer)(in->device);
   self->pixel_format = (guint64)(in->pixel_format);
@@ -17292,10 +18287,6 @@ void maplibre_native_ffi_opaque_fd_frame_free(
 void maplibre_native_ffi_opaque_fd_frame_read(
   MaplibreNativeFfiOpaqueFdFrame* out, const mln_opaque_fd_frame* in
 ) {
-  out->width = (guint32)(in->width);
-  out->height = (guint32)(in->height);
-  out->scale_factor = (gdouble)(in->scale_factor);
-  out->slot = (guint32)(in->slot);
   out->fd = (gint32)(in->fd);
   out->allocation_size = (guint64)(in->allocation_size);
   out->dedicated = (in->dedicated) ? TRUE : FALSE;
@@ -17743,392 +18734,6 @@ void maplibre_native_ffi_open_gl_borrowed_textures_target_to_native(
   }
 }
 
-struct _MaplibreNativeFfiWglContextDescriptor {
-  GObject parent_instance;
-  gpointer device_context;
-  gpointer share_context;
-  gpointer get_proc_address;
-};
-
-enum {
-  WGL_CONTEXT_DESCRIPTOR_PROP_0,
-  WGL_CONTEXT_DESCRIPTOR_PROP_DEVICE_CONTEXT,
-  WGL_CONTEXT_DESCRIPTOR_PROP_SHARE_CONTEXT,
-  WGL_CONTEXT_DESCRIPTOR_PROP_GET_PROC_ADDRESS,
-  WGL_CONTEXT_DESCRIPTOR_N_PROPERTIES
-};
-
-static GParamSpec*
-  wgl_context_descriptor_properties[WGL_CONTEXT_DESCRIPTOR_N_PROPERTIES];
-
-G_DEFINE_FINAL_TYPE(
-  MaplibreNativeFfiWglContextDescriptor,
-  maplibre_native_ffi_wgl_context_descriptor, G_TYPE_OBJECT
-)
-
-static void maplibre_native_ffi_wgl_context_descriptor_get_property(
-  GObject* object, guint id, GValue* value, GParamSpec* pspec
-) {
-  MaplibreNativeFfiWglContextDescriptor* self =
-    MAPLIBRE_NATIVE_FFI_WGL_CONTEXT_DESCRIPTOR(object);
-  switch (id) {
-    case WGL_CONTEXT_DESCRIPTOR_PROP_DEVICE_CONTEXT:
-      g_value_set_pointer(value, self->device_context);
-      break;
-    case WGL_CONTEXT_DESCRIPTOR_PROP_SHARE_CONTEXT:
-      g_value_set_pointer(value, self->share_context);
-      break;
-    case WGL_CONTEXT_DESCRIPTOR_PROP_GET_PROC_ADDRESS:
-      g_value_set_pointer(value, self->get_proc_address);
-      break;
-    default:
-      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
-  }
-}
-
-static void maplibre_native_ffi_wgl_context_descriptor_set_property(
-  GObject* object, guint id, const GValue* value, GParamSpec* pspec
-) {
-  MaplibreNativeFfiWglContextDescriptor* self =
-    MAPLIBRE_NATIVE_FFI_WGL_CONTEXT_DESCRIPTOR(object);
-  switch (id) {
-    case WGL_CONTEXT_DESCRIPTOR_PROP_DEVICE_CONTEXT:
-      maplibre_native_ffi_wgl_context_descriptor_set_device_context(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    case WGL_CONTEXT_DESCRIPTOR_PROP_SHARE_CONTEXT:
-      maplibre_native_ffi_wgl_context_descriptor_set_share_context(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    case WGL_CONTEXT_DESCRIPTOR_PROP_GET_PROC_ADDRESS:
-      maplibre_native_ffi_wgl_context_descriptor_set_get_proc_address(
-        self, g_value_get_pointer(value)
-      );
-      break;
-    default:
-      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
-  }
-}
-
-static void maplibre_native_ffi_wgl_context_descriptor_class_init(
-  MaplibreNativeFfiWglContextDescriptorClass* klass
-) {
-  GObjectClass* object_class = G_OBJECT_CLASS(klass);
-  object_class->get_property =
-    maplibre_native_ffi_wgl_context_descriptor_get_property;
-  object_class->set_property =
-    maplibre_native_ffi_wgl_context_descriptor_set_property;
-  wgl_context_descriptor_properties
-    [WGL_CONTEXT_DESCRIPTOR_PROP_DEVICE_CONTEXT] =
-      g_param_spec_pointer("device-context", NULL, NULL, PROPERTY_FLAGS);
-  wgl_context_descriptor_properties[WGL_CONTEXT_DESCRIPTOR_PROP_SHARE_CONTEXT] =
-    g_param_spec_pointer("share-context", NULL, NULL, PROPERTY_FLAGS);
-  wgl_context_descriptor_properties
-    [WGL_CONTEXT_DESCRIPTOR_PROP_GET_PROC_ADDRESS] =
-      g_param_spec_pointer("get-proc-address", NULL, NULL, PROPERTY_FLAGS);
-  g_object_class_install_properties(
-    object_class, WGL_CONTEXT_DESCRIPTOR_N_PROPERTIES,
-    wgl_context_descriptor_properties
-  );
-}
-
-static void maplibre_native_ffi_wgl_context_descriptor_init(
-  MaplibreNativeFfiWglContextDescriptor* self
-) {
-  (void)self;
-}
-
-MaplibreNativeFfiWglContextDescriptor*
-maplibre_native_ffi_wgl_context_descriptor_new(void) {
-  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_WGL_CONTEXT_DESCRIPTOR, NULL);
-}
-
-gpointer maplibre_native_ffi_wgl_context_descriptor_get_device_context(
-  MaplibreNativeFfiWglContextDescriptor* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self), 0);
-  return self->device_context;
-}
-
-void maplibre_native_ffi_wgl_context_descriptor_set_device_context(
-  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self));
-  gboolean changed = self->device_context != value;
-  self->device_context = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), wgl_context_descriptor_properties
-                        [WGL_CONTEXT_DESCRIPTOR_PROP_DEVICE_CONTEXT]
-    );
-}
-
-gpointer maplibre_native_ffi_wgl_context_descriptor_get_share_context(
-  MaplibreNativeFfiWglContextDescriptor* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self), 0);
-  return self->share_context;
-}
-
-void maplibre_native_ffi_wgl_context_descriptor_set_share_context(
-  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self));
-  gboolean changed = self->share_context != value;
-  self->share_context = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), wgl_context_descriptor_properties
-                        [WGL_CONTEXT_DESCRIPTOR_PROP_SHARE_CONTEXT]
-    );
-}
-
-gpointer maplibre_native_ffi_wgl_context_descriptor_get_get_proc_address(
-  MaplibreNativeFfiWglContextDescriptor* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self), 0);
-  return self->get_proc_address;
-}
-
-void maplibre_native_ffi_wgl_context_descriptor_set_get_proc_address(
-  MaplibreNativeFfiWglContextDescriptor* self, gpointer value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(self));
-  gboolean changed = self->get_proc_address != value;
-  self->get_proc_address = value;
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), wgl_context_descriptor_properties
-                        [WGL_CONTEXT_DESCRIPTOR_PROP_GET_PROC_ADDRESS]
-    );
-}
-
-MaplibreNativeFfiWglContextDescriptor*
-maplibre_native_ffi_wgl_context_descriptor_copy(
-  const MaplibreNativeFfiWglContextDescriptor* self
-) {
-  MaplibreNativeFfiWglContextDescriptor* copy =
-    maplibre_native_ffi_wgl_context_descriptor_new();
-  copy->device_context = self->device_context;
-  copy->share_context = self->share_context;
-  copy->get_proc_address = self->get_proc_address;
-  return copy;
-}
-
-void maplibre_native_ffi_wgl_context_descriptor_to_native(
-  const MaplibreNativeFfiWglContextDescriptor* self,
-  mln_wgl_context_descriptor* out, MaplibreNativeFfiCall* call
-) {
-  (void)call;
-  memset(out, 0, sizeof *out);
-  out->device_context = (void*)(self->device_context);
-  out->share_context = (void*)(self->share_context);
-  out->get_proc_address = (void*)(self->get_proc_address);
-}
-
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiWebGlContextDescriptor,
-  maplibre_native_ffi_web_gl_context_descriptor,
-  maplibre_native_ffi_web_gl_context_descriptor_copy,
-  maplibre_native_ffi_web_gl_context_descriptor_free
-)
-
-MaplibreNativeFfiWebGlContextDescriptor*
-maplibre_native_ffi_web_gl_context_descriptor_copy(
-  const MaplibreNativeFfiWebGlContextDescriptor* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
-}
-
-void maplibre_native_ffi_web_gl_context_descriptor_free(
-  MaplibreNativeFfiWebGlContextDescriptor* self
-) {
-  g_free(self);
-}
-
-G_STATIC_ASSERT(
-  sizeof(MaplibreNativeFfiWebGlContextDescriptor) ==
-  sizeof(mln_web_gl_context_descriptor)
-);
-SAME_MEMBER(
-  MaplibreNativeFfiWebGlContextDescriptor, mln_web_gl_context_descriptor,
-  context
-);
-
-void maplibre_native_ffi_web_gl_context_descriptor_to_native(
-  const MaplibreNativeFfiWebGlContextDescriptor* self,
-  mln_web_gl_context_descriptor* out, MaplibreNativeFfiCall* call
-) {
-  (void)call;
-  memcpy(out, self, sizeof *out);
-}
-
-struct _MaplibreNativeFfiOpenGlContextDescriptor {
-  gint64 tag;
-  MaplibreNativeFfiWglContextDescriptor* wgl;
-  MaplibreNativeFfiEglContextDescriptor* egl;
-  MaplibreNativeFfiWebGlContextDescriptor web_gl;
-};
-
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiOpenGlContextDescriptor,
-  maplibre_native_ffi_open_gl_context_descriptor,
-  maplibre_native_ffi_open_gl_context_descriptor_copy,
-  maplibre_native_ffi_open_gl_context_descriptor_free
-)
-
-MaplibreNativeFfiOpenGlContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_copy(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  MaplibreNativeFfiOpenGlContextDescriptor* copy =
-    g_memdup2(self, sizeof *self);
-  copy->wgl = self->wgl != NULL
-                ? maplibre_native_ffi_wgl_context_descriptor_copy(self->wgl)
-                : NULL;
-  copy->egl = self->egl != NULL
-                ? maplibre_native_ffi_egl_context_descriptor_copy(self->egl)
-                : NULL;
-  return copy;
-}
-
-void maplibre_native_ffi_open_gl_context_descriptor_free(
-  MaplibreNativeFfiOpenGlContextDescriptor* self
-) {
-  if (self == NULL) return;
-  g_clear_object(&self->wgl);
-  g_clear_object(&self->egl);
-  g_free(self);
-}
-
-MaplibreNativeFfiOpenGlContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_new_wgl(
-  MaplibreNativeFfiWglContextDescriptor* value
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_WGL_CONTEXT_DESCRIPTOR(value), NULL
-  );
-  MaplibreNativeFfiOpenGlContextDescriptor* self =
-    g_new0(MaplibreNativeFfiOpenGlContextDescriptor, 1);
-  self->tag = MLN_OPEN_GL_CONTEXT_PLATFORM_WGL;
-  self->wgl = maplibre_native_ffi_wgl_context_descriptor_new();
-  MaplibreNativeFfiWglContextDescriptor* previous = self->wgl;
-  self->wgl = maplibre_native_ffi_wgl_context_descriptor_copy(value);
-  if (previous != NULL) g_object_unref(previous);
-  return self;
-}
-
-gboolean maplibre_native_ffi_open_gl_context_descriptor_is_wgl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-) {
-  g_return_val_if_fail(self != NULL, FALSE);
-  return self->tag == MLN_OPEN_GL_CONTEXT_PLATFORM_WGL;
-}
-
-MaplibreNativeFfiWglContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_get_wgl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  g_return_val_if_fail(self->tag == MLN_OPEN_GL_CONTEXT_PLATFORM_WGL, NULL);
-  return self->wgl;
-}
-
-MaplibreNativeFfiOpenGlContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_new_egl(
-  MaplibreNativeFfiEglContextDescriptor* value
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_EGL_CONTEXT_DESCRIPTOR(value), NULL
-  );
-  MaplibreNativeFfiOpenGlContextDescriptor* self =
-    g_new0(MaplibreNativeFfiOpenGlContextDescriptor, 1);
-  self->tag = MLN_OPEN_GL_CONTEXT_PLATFORM_EGL;
-  self->egl = maplibre_native_ffi_egl_context_descriptor_new();
-  MaplibreNativeFfiEglContextDescriptor* previous = self->egl;
-  self->egl = maplibre_native_ffi_egl_context_descriptor_copy(value);
-  if (previous != NULL) g_object_unref(previous);
-  return self;
-}
-
-gboolean maplibre_native_ffi_open_gl_context_descriptor_is_egl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-) {
-  g_return_val_if_fail(self != NULL, FALSE);
-  return self->tag == MLN_OPEN_GL_CONTEXT_PLATFORM_EGL;
-}
-
-MaplibreNativeFfiEglContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_get_egl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  g_return_val_if_fail(self->tag == MLN_OPEN_GL_CONTEXT_PLATFORM_EGL, NULL);
-  return self->egl;
-}
-
-MaplibreNativeFfiOpenGlContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_new_web_gl(
-  const MaplibreNativeFfiWebGlContextDescriptor* value
-) {
-  g_return_val_if_fail(value != NULL, NULL);
-  MaplibreNativeFfiOpenGlContextDescriptor* self =
-    g_new0(MaplibreNativeFfiOpenGlContextDescriptor, 1);
-  self->tag = MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL;
-  self->web_gl = *value;
-  return self;
-}
-
-gboolean maplibre_native_ffi_open_gl_context_descriptor_is_web_gl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-) {
-  g_return_val_if_fail(self != NULL, FALSE);
-  return self->tag == MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL;
-}
-
-MaplibreNativeFfiWebGlContextDescriptor*
-maplibre_native_ffi_open_gl_context_descriptor_get_web_gl(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  g_return_val_if_fail(self->tag == MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL, NULL);
-  return (MaplibreNativeFfiWebGlContextDescriptor*)&self->web_gl;
-}
-
-void maplibre_native_ffi_open_gl_context_descriptor_to_native(
-  const MaplibreNativeFfiOpenGlContextDescriptor* self,
-  mln_open_gl_context_descriptor* out, MaplibreNativeFfiCall* call
-) {
-  memset(out, 0, sizeof *out);
-  out->platform = (mln_open_gl_context_platform)self->tag;
-  mln_open_gl_context_descriptor_data* data = &out->data;
-  switch (self->tag) {
-    case MLN_OPEN_GL_CONTEXT_PLATFORM_WGL:
-      if (self->wgl != NULL)
-        maplibre_native_ffi_wgl_context_descriptor_to_native(
-          self->wgl, &data->wgl, call
-        );
-      break;
-    case MLN_OPEN_GL_CONTEXT_PLATFORM_EGL:
-      if (self->egl != NULL)
-        maplibre_native_ffi_egl_context_descriptor_to_native(
-          self->egl, &data->egl, call
-        );
-      break;
-    case MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL:
-      maplibre_native_ffi_web_gl_context_descriptor_to_native(
-        &self->web_gl, &data->web_gl, call
-      );
-      break;
-    default:
-      break;
-  }
-}
-
 struct _MaplibreNativeFfiOpenGlSurfaceTarget {
   GObject parent_instance;
   MaplibreNativeFfiLogicalSize logical_size;
@@ -18312,10 +18917,6 @@ void maplibre_native_ffi_open_gl_texture_frame_free(
 void maplibre_native_ffi_open_gl_texture_frame_read(
   MaplibreNativeFfiOpenGlTextureFrame* out, const mln_open_gl_texture_frame* in
 ) {
-  out->width = (guint32)(in->width);
-  out->height = (guint32)(in->height);
-  out->scale_factor = (gdouble)(in->scale_factor);
-  out->slot = (guint32)(in->slot);
   out->texture = (guint32)(in->texture);
   out->target = (guint32)(in->target);
   out->depth_texture = (guint32)(in->depth_texture);
@@ -18616,6 +19217,506 @@ void maplibre_native_ffi_plugin_geometry_source_options_to_native(
   out->wrap = (self->wrap) != FALSE;
 }
 
+struct _MaplibreNativeFfiPluginLibraryPathModule {
+  GObject parent_instance;
+  char* path;
+  char* symbol;
+  GBytes* config;
+};
+
+enum {
+  PLUGIN_LIBRARY_PATH_MODULE_PROP_0,
+  PLUGIN_LIBRARY_PATH_MODULE_PROP_PATH,
+  PLUGIN_LIBRARY_PATH_MODULE_PROP_SYMBOL,
+  PLUGIN_LIBRARY_PATH_MODULE_PROP_CONFIG,
+  PLUGIN_LIBRARY_PATH_MODULE_N_PROPERTIES
+};
+
+static GParamSpec* plugin_library_path_module_properties
+  [PLUGIN_LIBRARY_PATH_MODULE_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiPluginLibraryPathModule,
+  maplibre_native_ffi_plugin_library_path_module, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_plugin_library_path_module_finalize(
+  GObject* object
+) {
+  MaplibreNativeFfiPluginLibraryPathModule* self =
+    MAPLIBRE_NATIVE_FFI_PLUGIN_LIBRARY_PATH_MODULE(object);
+  g_free(self->path);
+  g_free(self->symbol);
+  g_clear_pointer(&self->config, g_bytes_unref);
+  G_OBJECT_CLASS(maplibre_native_ffi_plugin_library_path_module_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_plugin_library_path_module_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiPluginLibraryPathModule* self =
+    MAPLIBRE_NATIVE_FFI_PLUGIN_LIBRARY_PATH_MODULE(object);
+  switch (id) {
+    case PLUGIN_LIBRARY_PATH_MODULE_PROP_PATH:
+      g_value_set_string(value, self->path);
+      break;
+    case PLUGIN_LIBRARY_PATH_MODULE_PROP_SYMBOL:
+      g_value_set_string(value, self->symbol);
+      break;
+    case PLUGIN_LIBRARY_PATH_MODULE_PROP_CONFIG:
+      g_value_set_boxed(value, self->config);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_plugin_library_path_module_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiPluginLibraryPathModule* self =
+    MAPLIBRE_NATIVE_FFI_PLUGIN_LIBRARY_PATH_MODULE(object);
+  switch (id) {
+    case PLUGIN_LIBRARY_PATH_MODULE_PROP_PATH:
+      maplibre_native_ffi_plugin_library_path_module_set_path(
+        self, g_value_get_string(value)
+      );
+      break;
+    case PLUGIN_LIBRARY_PATH_MODULE_PROP_SYMBOL:
+      maplibre_native_ffi_plugin_library_path_module_set_symbol(
+        self, g_value_get_string(value)
+      );
+      break;
+    case PLUGIN_LIBRARY_PATH_MODULE_PROP_CONFIG:
+      maplibre_native_ffi_plugin_library_path_module_set_config(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_plugin_library_path_module_class_init(
+  MaplibreNativeFfiPluginLibraryPathModuleClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize =
+    maplibre_native_ffi_plugin_library_path_module_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_plugin_library_path_module_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_plugin_library_path_module_set_property;
+  plugin_library_path_module_properties[PLUGIN_LIBRARY_PATH_MODULE_PROP_PATH] =
+    g_param_spec_string("path", NULL, NULL, "", PROPERTY_FLAGS);
+  plugin_library_path_module_properties
+    [PLUGIN_LIBRARY_PATH_MODULE_PROP_SYMBOL] =
+      g_param_spec_string("symbol", NULL, NULL, "", PROPERTY_FLAGS);
+  plugin_library_path_module_properties
+    [PLUGIN_LIBRARY_PATH_MODULE_PROP_CONFIG] =
+      g_param_spec_boxed("config", NULL, NULL, G_TYPE_BYTES, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, PLUGIN_LIBRARY_PATH_MODULE_N_PROPERTIES,
+    plugin_library_path_module_properties
+  );
+}
+
+static void maplibre_native_ffi_plugin_library_path_module_init(
+  MaplibreNativeFfiPluginLibraryPathModule* self
+) {
+  self->path = g_strdup("");
+  self->symbol = g_strdup("");
+}
+
+MaplibreNativeFfiPluginLibraryPathModule*
+maplibre_native_ffi_plugin_library_path_module_new(void) {
+  return g_object_new(
+    MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_LIBRARY_PATH_MODULE, NULL
+  );
+}
+
+const char* maplibre_native_ffi_plugin_library_path_module_get_path(
+  MaplibreNativeFfiPluginLibraryPathModule* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_PLUGIN_LIBRARY_PATH_MODULE(self), NULL
+  );
+  return self->path;
+}
+
+void maplibre_native_ffi_plugin_library_path_module_set_path(
+  MaplibreNativeFfiPluginLibraryPathModule* self, const char* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_LIBRARY_PATH_MODULE(self));
+  char* previous = self->path;
+  self->path = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->path) != 0;
+  g_free(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), plugin_library_path_module_properties
+                        [PLUGIN_LIBRARY_PATH_MODULE_PROP_PATH]
+    );
+}
+
+const char* maplibre_native_ffi_plugin_library_path_module_get_symbol(
+  MaplibreNativeFfiPluginLibraryPathModule* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_PLUGIN_LIBRARY_PATH_MODULE(self), NULL
+  );
+  return self->symbol;
+}
+
+void maplibre_native_ffi_plugin_library_path_module_set_symbol(
+  MaplibreNativeFfiPluginLibraryPathModule* self, const char* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_LIBRARY_PATH_MODULE(self));
+  char* previous = self->symbol;
+  self->symbol = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->symbol) != 0;
+  g_free(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), plugin_library_path_module_properties
+                        [PLUGIN_LIBRARY_PATH_MODULE_PROP_SYMBOL]
+    );
+}
+
+GBytes* maplibre_native_ffi_plugin_library_path_module_get_config(
+  MaplibreNativeFfiPluginLibraryPathModule* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_PLUGIN_LIBRARY_PATH_MODULE(self), NULL
+  );
+  return self->config;
+}
+
+void maplibre_native_ffi_plugin_library_path_module_set_config(
+  MaplibreNativeFfiPluginLibraryPathModule* self, GBytes* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_LIBRARY_PATH_MODULE(self));
+  GBytes* previous = self->config;
+  self->config = value != NULL ? g_bytes_ref(value) : NULL;
+  gboolean changed = !maplibre_native_ffi_bytes_equal(previous, self->config);
+  if (previous != NULL) g_bytes_unref(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), plugin_library_path_module_properties
+                        [PLUGIN_LIBRARY_PATH_MODULE_PROP_CONFIG]
+    );
+}
+
+MaplibreNativeFfiPluginLibraryPathModule*
+maplibre_native_ffi_plugin_library_path_module_copy(
+  const MaplibreNativeFfiPluginLibraryPathModule* self
+) {
+  MaplibreNativeFfiPluginLibraryPathModule* copy =
+    maplibre_native_ffi_plugin_library_path_module_new();
+  g_free(copy->path);
+  copy->path = g_strdup(self->path);
+  g_free(copy->symbol);
+  copy->symbol = g_strdup(self->symbol);
+  copy->config = self->config != NULL ? g_bytes_ref(self->config) : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_plugin_library_path_module_to_native(
+  const MaplibreNativeFfiPluginLibraryPathModule* self,
+  mln_plugin_library_path_module* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->path = maplibre_native_ffi_text_view(self->path);
+  out->symbol = maplibre_native_ffi_text_view(self->symbol);
+  out->config = maplibre_native_ffi_bytes_view(self->config);
+}
+
+struct _MaplibreNativeFfiPluginWebModule {
+  GObject parent_instance;
+  guint32 module;
+  GBytes* config;
+};
+
+enum {
+  PLUGIN_WEB_MODULE_PROP_0,
+  PLUGIN_WEB_MODULE_PROP_MODULE,
+  PLUGIN_WEB_MODULE_PROP_CONFIG,
+  PLUGIN_WEB_MODULE_N_PROPERTIES
+};
+
+static GParamSpec* plugin_web_module_properties[PLUGIN_WEB_MODULE_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiPluginWebModule, maplibre_native_ffi_plugin_web_module,
+  G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_plugin_web_module_finalize(GObject* object) {
+  MaplibreNativeFfiPluginWebModule* self =
+    MAPLIBRE_NATIVE_FFI_PLUGIN_WEB_MODULE(object);
+  g_clear_pointer(&self->config, g_bytes_unref);
+  G_OBJECT_CLASS(maplibre_native_ffi_plugin_web_module_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_plugin_web_module_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiPluginWebModule* self =
+    MAPLIBRE_NATIVE_FFI_PLUGIN_WEB_MODULE(object);
+  switch (id) {
+    case PLUGIN_WEB_MODULE_PROP_MODULE:
+      g_value_set_uint(value, self->module);
+      break;
+    case PLUGIN_WEB_MODULE_PROP_CONFIG:
+      g_value_set_boxed(value, self->config);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_plugin_web_module_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiPluginWebModule* self =
+    MAPLIBRE_NATIVE_FFI_PLUGIN_WEB_MODULE(object);
+  switch (id) {
+    case PLUGIN_WEB_MODULE_PROP_MODULE:
+      maplibre_native_ffi_plugin_web_module_set_module(
+        self, g_value_get_uint(value)
+      );
+      break;
+    case PLUGIN_WEB_MODULE_PROP_CONFIG:
+      maplibre_native_ffi_plugin_web_module_set_config(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_plugin_web_module_class_init(
+  MaplibreNativeFfiPluginWebModuleClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_plugin_web_module_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_plugin_web_module_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_plugin_web_module_set_property;
+  plugin_web_module_properties[PLUGIN_WEB_MODULE_PROP_MODULE] =
+    g_param_spec_uint("module", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS);
+  plugin_web_module_properties[PLUGIN_WEB_MODULE_PROP_CONFIG] =
+    g_param_spec_boxed("config", NULL, NULL, G_TYPE_BYTES, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, PLUGIN_WEB_MODULE_N_PROPERTIES, plugin_web_module_properties
+  );
+}
+
+static void maplibre_native_ffi_plugin_web_module_init(
+  MaplibreNativeFfiPluginWebModule* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiPluginWebModule* maplibre_native_ffi_plugin_web_module_new(
+  void
+) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_WEB_MODULE, NULL);
+}
+
+guint32 maplibre_native_ffi_plugin_web_module_get_module(
+  MaplibreNativeFfiPluginWebModule* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_WEB_MODULE(self), 0);
+  return self->module;
+}
+
+void maplibre_native_ffi_plugin_web_module_set_module(
+  MaplibreNativeFfiPluginWebModule* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_WEB_MODULE(self));
+  gboolean changed = self->module != value;
+  self->module = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      plugin_web_module_properties[PLUGIN_WEB_MODULE_PROP_MODULE]
+    );
+}
+
+GBytes* maplibre_native_ffi_plugin_web_module_get_config(
+  MaplibreNativeFfiPluginWebModule* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_WEB_MODULE(self), NULL);
+  return self->config;
+}
+
+void maplibre_native_ffi_plugin_web_module_set_config(
+  MaplibreNativeFfiPluginWebModule* self, GBytes* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_WEB_MODULE(self));
+  GBytes* previous = self->config;
+  self->config = value != NULL ? g_bytes_ref(value) : NULL;
+  gboolean changed = !maplibre_native_ffi_bytes_equal(previous, self->config);
+  if (previous != NULL) g_bytes_unref(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      plugin_web_module_properties[PLUGIN_WEB_MODULE_PROP_CONFIG]
+    );
+}
+
+MaplibreNativeFfiPluginWebModule* maplibre_native_ffi_plugin_web_module_copy(
+  const MaplibreNativeFfiPluginWebModule* self
+) {
+  MaplibreNativeFfiPluginWebModule* copy =
+    maplibre_native_ffi_plugin_web_module_new();
+  copy->module = self->module;
+  copy->config = self->config != NULL ? g_bytes_ref(self->config) : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_plugin_web_module_to_native(
+  const MaplibreNativeFfiPluginWebModule* self, mln_plugin_web_module* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->module = (mln_web_object)(self->module);
+  out->config = maplibre_native_ffi_bytes_view(self->config);
+}
+
+struct _MaplibreNativeFfiPluginModule {
+  gint64 tag;
+  MaplibreNativeFfiPluginLibraryPathModule* library_path;
+  MaplibreNativeFfiPluginWebModule* web_module;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiPluginModule, maplibre_native_ffi_plugin_module,
+  maplibre_native_ffi_plugin_module_copy, maplibre_native_ffi_plugin_module_free
+)
+
+MaplibreNativeFfiPluginModule* maplibre_native_ffi_plugin_module_copy(
+  const MaplibreNativeFfiPluginModule* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiPluginModule* copy = g_memdup2(self, sizeof *self);
+  copy->library_path =
+    self->library_path != NULL
+      ? maplibre_native_ffi_plugin_library_path_module_copy(self->library_path)
+      : NULL;
+  copy->web_module =
+    self->web_module != NULL
+      ? maplibre_native_ffi_plugin_web_module_copy(self->web_module)
+      : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_plugin_module_free(
+  MaplibreNativeFfiPluginModule* self
+) {
+  if (self == NULL) return;
+  g_clear_object(&self->library_path);
+  g_clear_object(&self->web_module);
+  g_free(self);
+}
+
+MaplibreNativeFfiPluginModule*
+maplibre_native_ffi_plugin_module_new_library_path(
+  MaplibreNativeFfiPluginLibraryPathModule* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_PLUGIN_LIBRARY_PATH_MODULE(value), NULL
+  );
+  MaplibreNativeFfiPluginModule* self =
+    g_new0(MaplibreNativeFfiPluginModule, 1);
+  self->tag = MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH;
+  self->library_path = maplibre_native_ffi_plugin_library_path_module_new();
+  MaplibreNativeFfiPluginLibraryPathModule* previous = self->library_path;
+  self->library_path =
+    maplibre_native_ffi_plugin_library_path_module_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_plugin_module_is_library_path(
+  const MaplibreNativeFfiPluginModule* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH;
+}
+
+MaplibreNativeFfiPluginLibraryPathModule*
+maplibre_native_ffi_plugin_module_get_library_path(
+  const MaplibreNativeFfiPluginModule* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH, NULL);
+  return self->library_path;
+}
+
+MaplibreNativeFfiPluginModule* maplibre_native_ffi_plugin_module_new_web_module(
+  MaplibreNativeFfiPluginWebModule* value
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_WEB_MODULE(value), NULL);
+  MaplibreNativeFfiPluginModule* self =
+    g_new0(MaplibreNativeFfiPluginModule, 1);
+  self->tag = MLN_PLUGIN_MODULE_KIND_WEB_MODULE;
+  self->web_module = maplibre_native_ffi_plugin_web_module_new();
+  MaplibreNativeFfiPluginWebModule* previous = self->web_module;
+  self->web_module = maplibre_native_ffi_plugin_web_module_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_plugin_module_is_web_module(
+  const MaplibreNativeFfiPluginModule* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_PLUGIN_MODULE_KIND_WEB_MODULE;
+}
+
+MaplibreNativeFfiPluginWebModule*
+maplibre_native_ffi_plugin_module_get_web_module(
+  const MaplibreNativeFfiPluginModule* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_PLUGIN_MODULE_KIND_WEB_MODULE, NULL);
+  return self->web_module;
+}
+
+void maplibre_native_ffi_plugin_module_to_native(
+  const MaplibreNativeFfiPluginModule* self, mln_plugin_module* out,
+  MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  out->size = sizeof *out;
+  out->kind = (mln_plugin_module_kind)self->tag;
+  mln_plugin_module_data* data = &out->data;
+  switch (self->tag) {
+    case MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH:
+      if (self->library_path != NULL)
+        maplibre_native_ffi_plugin_library_path_module_to_native(
+          self->library_path, &data->library_path, call
+        );
+      break;
+    case MLN_PLUGIN_MODULE_KIND_WEB_MODULE:
+      if (self->web_module != NULL)
+        maplibre_native_ffi_plugin_web_module_to_native(
+          self->web_module, &data->web_module, call
+        );
+      break;
+    default:
+      break;
+  }
+}
+
 struct _MaplibreNativeFfiPluginRasterDemSourceOptions {
   GObject parent_instance;
   guint64 fields;
@@ -18837,7 +19938,7 @@ static void plugin_source_handler_fetch_tile_trampoline(
   MaplibreNativeFfiPluginTileFetchInfo* info_ =
     maplibre_native_ffi_plugin_tile_fetch_info_from_native(info);
   MaplibreNativeFfiTileRequest* request_ =
-    maplibre_native_ffi_tile_request_wrap(request, NULL, FALSE, NULL);
+    maplibre_native_ffi_tile_request_wrap_handle(request, NULL, FALSE, NULL);
   ((MaplibreNativeFfiPluginSourceFetchTileCallback)(void (*)(void))
      closure->func)(info_, request_, closure->user_data);
   maplibre_native_ffi_plugin_tile_fetch_info_free(info_);
@@ -25819,7 +26920,7 @@ static void resource_provider_callback_trampoline(
   MaplibreNativeFfiResourceRequestInfo* request_ =
     maplibre_native_ffi_resource_request_info_from_native(request);
   MaplibreNativeFfiResourceRequest* handle_ =
-    maplibre_native_ffi_resource_request_wrap(handle, NULL, FALSE, NULL);
+    maplibre_native_ffi_resource_request_wrap_handle(handle, NULL, FALSE, NULL);
   ((MaplibreNativeFfiResourceProviderCallback)(void (*)(void))closure->func)(
     request_, handle_, closure->user_data
   );
@@ -27207,7 +28308,7 @@ static void resource_transform_callback_trampoline(
   if (closure == NULL) return;
   char* url_ = maplibre_native_ffi_text_new(url);
   MaplibreNativeFfiResourceTransformRequest* request_ =
-    maplibre_native_ffi_resource_transform_request_wrap(
+    maplibre_native_ffi_resource_transform_request_wrap_handle(
       request, NULL, FALSE, NULL
     );
   ((MaplibreNativeFfiResourceTransformCallback)(void (*)(void))closure->func)(
@@ -31399,239 +32500,7 @@ maplibre_native_ffi_texture_readback_result_from_native(
   return self;
 }
 
-struct _MaplibreNativeFfiVulkanDeviceDescriptor {
-  GObject parent_instance;
-  MaplibreNativeFfiVulkanContextDescriptor* context;
-  MaplibreNativeFfiQueueLock* queue_lock;
-  char** enabled_extensions;
-};
-
-enum {
-  VULKAN_DEVICE_DESCRIPTOR_PROP_0,
-  VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT,
-  VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK,
-  VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS,
-  VULKAN_DEVICE_DESCRIPTOR_N_PROPERTIES
-};
-
-static GParamSpec*
-  vulkan_device_descriptor_properties[VULKAN_DEVICE_DESCRIPTOR_N_PROPERTIES];
-
-G_DEFINE_FINAL_TYPE(
-  MaplibreNativeFfiVulkanDeviceDescriptor,
-  maplibre_native_ffi_vulkan_device_descriptor, G_TYPE_OBJECT
-)
-
-static void maplibre_native_ffi_vulkan_device_descriptor_finalize(
-  GObject* object
-) {
-  MaplibreNativeFfiVulkanDeviceDescriptor* self =
-    MAPLIBRE_NATIVE_FFI_VULKAN_DEVICE_DESCRIPTOR(object);
-  g_clear_object(&self->context);
-  g_clear_pointer(&self->queue_lock, maplibre_native_ffi_queue_lock_free);
-  g_strfreev(self->enabled_extensions);
-  G_OBJECT_CLASS(maplibre_native_ffi_vulkan_device_descriptor_parent_class)
-    ->finalize(object);
-}
-
-static void maplibre_native_ffi_vulkan_device_descriptor_get_property(
-  GObject* object, guint id, GValue* value, GParamSpec* pspec
-) {
-  MaplibreNativeFfiVulkanDeviceDescriptor* self =
-    MAPLIBRE_NATIVE_FFI_VULKAN_DEVICE_DESCRIPTOR(object);
-  switch (id) {
-    case VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT:
-      g_value_set_object(value, self->context);
-      break;
-    case VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK:
-      g_value_set_boxed(value, self->queue_lock);
-      break;
-    case VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS:
-      g_value_set_boxed(value, self->enabled_extensions);
-      break;
-    default:
-      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
-  }
-}
-
-static void maplibre_native_ffi_vulkan_device_descriptor_set_property(
-  GObject* object, guint id, const GValue* value, GParamSpec* pspec
-) {
-  MaplibreNativeFfiVulkanDeviceDescriptor* self =
-    MAPLIBRE_NATIVE_FFI_VULKAN_DEVICE_DESCRIPTOR(object);
-  switch (id) {
-    case VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT:
-      maplibre_native_ffi_vulkan_device_descriptor_set_context(
-        self, g_value_get_object(value)
-      );
-      break;
-    case VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK:
-      maplibre_native_ffi_vulkan_device_descriptor_set_queue_lock(
-        self, g_value_get_boxed(value)
-      );
-      break;
-    case VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS:
-      maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions(
-        self, g_value_get_boxed(value)
-      );
-      break;
-    default:
-      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
-  }
-}
-
-static void maplibre_native_ffi_vulkan_device_descriptor_class_init(
-  MaplibreNativeFfiVulkanDeviceDescriptorClass* klass
-) {
-  GObjectClass* object_class = G_OBJECT_CLASS(klass);
-  object_class->finalize =
-    maplibre_native_ffi_vulkan_device_descriptor_finalize;
-  object_class->get_property =
-    maplibre_native_ffi_vulkan_device_descriptor_get_property;
-  object_class->set_property =
-    maplibre_native_ffi_vulkan_device_descriptor_set_property;
-  vulkan_device_descriptor_properties[VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT] =
-    g_param_spec_object(
-      "context", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_CONTEXT_DESCRIPTOR,
-      PROPERTY_FLAGS
-    );
-  vulkan_device_descriptor_properties
-    [VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK] = g_param_spec_boxed(
-      "queue-lock", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_QUEUE_LOCK,
-      PROPERTY_FLAGS
-    );
-  vulkan_device_descriptor_properties
-    [VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS] = g_param_spec_boxed(
-      "enabled-extensions", NULL, NULL, G_TYPE_STRV, PROPERTY_FLAGS
-    );
-  g_object_class_install_properties(
-    object_class, VULKAN_DEVICE_DESCRIPTOR_N_PROPERTIES,
-    vulkan_device_descriptor_properties
-  );
-}
-
-static void maplibre_native_ffi_vulkan_device_descriptor_init(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self
-) {
-  self->context = maplibre_native_ffi_vulkan_context_descriptor_new();
-  self->queue_lock = maplibre_native_ffi_queue_lock_new();
-  self->enabled_extensions = g_new0(char*, 1);
-}
-
-MaplibreNativeFfiVulkanDeviceDescriptor*
-maplibre_native_ffi_vulkan_device_descriptor_new(void) {
-  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_DEVICE_DESCRIPTOR, NULL);
-}
-
-MaplibreNativeFfiVulkanContextDescriptor*
-maplibre_native_ffi_vulkan_device_descriptor_get_context(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self), NULL
-  );
-  return self->context;
-}
-
-void maplibre_native_ffi_vulkan_device_descriptor_set_context(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self,
-  MaplibreNativeFfiVulkanContextDescriptor* value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self));
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_CONTEXT_DESCRIPTOR(value));
-  MaplibreNativeFfiVulkanContextDescriptor* previous = self->context;
-  self->context = maplibre_native_ffi_vulkan_context_descriptor_copy(value);
-  if (previous != NULL) g_object_unref(previous);
-  g_object_notify_by_pspec(
-    G_OBJECT(self),
-    vulkan_device_descriptor_properties[VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT]
-  );
-}
-
-MaplibreNativeFfiQueueLock*
-maplibre_native_ffi_vulkan_device_descriptor_get_queue_lock(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self), NULL
-  );
-  return self->queue_lock;
-}
-
-void maplibre_native_ffi_vulkan_device_descriptor_set_queue_lock(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self,
-  const MaplibreNativeFfiQueueLock* value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self));
-  g_return_if_fail(value != NULL);
-  MaplibreNativeFfiQueueLock* previous = self->queue_lock;
-  self->queue_lock = maplibre_native_ffi_queue_lock_copy(value);
-  if (previous != NULL) maplibre_native_ffi_queue_lock_free(previous);
-  g_object_notify_by_pspec(
-    G_OBJECT(self), vulkan_device_descriptor_properties
-                      [VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK]
-  );
-}
-
-const char* const*
-maplibre_native_ffi_vulkan_device_descriptor_get_enabled_extensions(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self), NULL
-  );
-  return (const char* const*)self->enabled_extensions;
-}
-
-void maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions(
-  MaplibreNativeFfiVulkanDeviceDescriptor* self, const char* const* value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self));
-  char** previous = self->enabled_extensions;
-  self->enabled_extensions =
-    value != NULL ? g_strdupv((char**)value) : g_new0(char*, 1);
-  gboolean changed =
-    !maplibre_native_ffi_strv_equal(previous, self->enabled_extensions);
-  g_strfreev(previous);
-  if (changed)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), vulkan_device_descriptor_properties
-                        [VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS]
-    );
-}
-
-void maplibre_native_ffi_vulkan_device_descriptor_to_native(
-  const MaplibreNativeFfiVulkanDeviceDescriptor* self,
-  mln_vulkan_device_descriptor* out, MaplibreNativeFfiCall* call
-) {
-  memset(out, 0, sizeof *out);
-  out->size = sizeof *out;
-  if (self->context != NULL)
-    maplibre_native_ffi_vulkan_context_descriptor_to_native(
-      self->context, &out->context, call
-    );
-  if (self->queue_lock != NULL)
-    maplibre_native_ffi_queue_lock_to_native(
-      self->queue_lock, &out->queue_lock, call
-    );
-  if (self->enabled_extensions != NULL && self->enabled_extensions[0] != NULL) {
-    guint count = g_strv_length(self->enabled_extensions);
-    mln_buffer_view* items =
-      maplibre_native_ffi_call_alloc(call, count, sizeof *items);
-    for (guint index = 0; index < count; index++) {
-      items[index] =
-        maplibre_native_ffi_text_view(self->enabled_extensions[index]);
-    }
-    out->enabled_extensions = items;
-    out->enabled_extension_count = count;
-  }
-}
-
 struct _MaplibreNativeFfiVulkanTextureFrame {
-  guint32 width;
-  guint32 height;
-  gdouble scale_factor;
-  guint32 slot;
   guint64 image;
   guint64 image_view;
   gpointer device;
@@ -31670,34 +32539,6 @@ void maplibre_native_ffi_vulkan_texture_frame_free(
 ) {
   if (self == NULL) return;
   g_free(self);
-}
-
-guint32 maplibre_native_ffi_vulkan_texture_frame_get_width(
-  const MaplibreNativeFfiVulkanTextureFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->width;
-}
-
-guint32 maplibre_native_ffi_vulkan_texture_frame_get_height(
-  const MaplibreNativeFfiVulkanTextureFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->height;
-}
-
-gdouble maplibre_native_ffi_vulkan_texture_frame_get_scale_factor(
-  const MaplibreNativeFfiVulkanTextureFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->scale_factor;
-}
-
-guint32 maplibre_native_ffi_vulkan_texture_frame_get_slot(
-  const MaplibreNativeFfiVulkanTextureFrame* self
-) {
-  g_return_val_if_fail(self != NULL, 0);
-  return self->slot;
 }
 
 guint64 maplibre_native_ffi_vulkan_texture_frame_get_image(
@@ -31769,10 +32610,6 @@ maplibre_native_ffi_vulkan_texture_frame_from_native(
 ) {
   MaplibreNativeFfiVulkanTextureFrame* self =
     maplibre_native_ffi_vulkan_texture_frame_new();
-  self->width = (guint32)(in->width);
-  self->height = (guint32)(in->height);
-  self->scale_factor = (gdouble)(in->scale_factor);
-  self->slot = (guint32)(in->slot);
   self->image = (guint64)(in->image);
   self->image_view = (guint64)(in->image_view);
   self->device = (gpointer)(in->device);

@@ -302,12 +302,17 @@ private func attachBorrowedTexture(
     let session = rendered.session
     try await session.awaitRenderedFrame()
     let first = try #require(try session.acquireFrame())
+    let info = try first.getInfo()
+    #expect(info.width == 32)
+    #expect(info.height == 32)
 
+    var plainValue: UInt64 = 0
     let escaped = try graphics.withTextureView(of: first) { view in
-      #expect(view.width == 32)
-      #expect(view.height == 32)
+      plainValue = view.plainValue
+      #expect(plainValue != 0)
       try view.readTexture()
-      #expect(try graphics.withTextureView(of: first) { $0.width } == 32)
+      #expect(try graphics
+        .withTextureView(of: first) { $0.plainValue } == plainValue)
       do {
         try first.release(consumerCompletion: GpuSync(kind: .cpuComplete))
         Issue.record("release inside a view should be busy")
@@ -322,7 +327,7 @@ private func attachBorrowedTexture(
       }
       return view
     }
-    #expect(escaped.width == 32)
+    #expect(escaped.plainValue == plainValue)
     #expect(throws: MaplibreError.self) { try escaped.readTexture() }
 
     // The refused release left the frame open; a second release after the

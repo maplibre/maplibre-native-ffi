@@ -14,7 +14,9 @@ public static unsafe partial class MaplibreNative
     /// <remarks>
     /// <para>Call it before creating a runtime. <c>jniEnv</c> is the calling
     /// thread's <c>JNIEnv*</c>, and <c>context</c> is an Android
-    /// <c>Context</c>, such as the application.</para>
+    /// <c>Context</c>, such as the application. When the app holds
+    /// <c>android.permission.ACCESS_NETWORK_STATE</c>, the context also enables
+    /// automatic network reachability monitoring.</para>
     /// <para>See <c>mln_android_init</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/android_8h.html">C API reference</see>.</para>
     /// </remarks>

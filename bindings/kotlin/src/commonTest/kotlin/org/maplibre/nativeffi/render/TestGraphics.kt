@@ -5,6 +5,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.maplibre.nativeffi.AcquiredFrameHandle
 import org.maplibre.nativeffi.EglContextDescriptor
+import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.LogicalSize
 import org.maplibre.nativeffi.MapHandle
@@ -14,7 +15,6 @@ import org.maplibre.nativeffi.MetalDeviceDescriptor
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.OpenGlBorrowedTexture
 import org.maplibre.nativeffi.OpenGlBorrowedTexturesTarget
-import org.maplibre.nativeffi.OpenGlContextDescriptor
 import org.maplibre.nativeffi.OpenGlContextProviderFlag
 import org.maplibre.nativeffi.QueueLock
 import org.maplibre.nativeffi.RenderBackend
@@ -29,6 +29,7 @@ import org.maplibre.nativeffi.VulkanDeviceDescriptor
 import org.maplibre.nativeffi.WebGlContextDescriptor
 import org.maplibre.nativeffi.WebGpuBorrowedTexture
 import org.maplibre.nativeffi.WebGpuBorrowedTexturesTarget
+import org.maplibre.nativeffi.WebGpuContextDescriptor
 import org.maplibre.nativeffi.WglContextDescriptor
 import org.maplibre.nativeffi.openGlSupportedContextProviderMask
 import org.maplibre.nativeffi.supportedRenderBackendMask
@@ -283,10 +284,10 @@ internal object TestGraphics {
    */
   suspend fun wrapDevice(queueLock: QueueLock = QueueLock()): GpuDeviceHandle {
     val context = context()
-    val openGl =
+    val descriptor =
       when (backend) {
         TestBackend.EGL ->
-          OpenGlContextDescriptor.Egl(
+          GpuDeviceDescriptor.Egl(
             EglContextDescriptor(
               pointer(context.eglDisplay),
               pointer(context.eglConfig),
@@ -295,20 +296,20 @@ internal object TestGraphics {
             ),
           )
         TestBackend.WGL ->
-          OpenGlContextDescriptor.Wgl(
+          GpuDeviceDescriptor.Wgl(
             WglContextDescriptor(
               pointer(context.wglDeviceContext),
               pointer(context.wglContext),
               NativePointer.NULL_POINTER,
             ),
           )
-        TestBackend.WEBGL ->
-          OpenGlContextDescriptor.WebGl(WebGlContextDescriptor(context.webGlContext))
-        TestBackend.METAL,
-        TestBackend.VULKAN,
-        TestBackend.WEBGPU -> return wrapBackendDevice(context, queueLock)
+        TestBackend.WEBGL -> GpuDeviceDescriptor.WebGl(WebGlContextDescriptor(context.webGlContext))
+        TestBackend.METAL -> GpuDeviceDescriptor.Metal(metalDevice(context))
+        TestBackend.VULKAN -> GpuDeviceDescriptor.Vulkan(vulkanDevice(context, queueLock))
+        TestBackend.WEBGPU ->
+          GpuDeviceDescriptor.WebGpu(WebGpuContextDescriptor(context.webGpuDevice))
       }
-    return GpuDeviceHandle.wrapOpenGl(openGl)
+    return GpuDeviceHandle.wrap(descriptor)
   }
 
   /** The borrowed ring of [textures], from [createTextures], on the build's backend. */
@@ -374,18 +375,11 @@ internal object TestGraphics {
   ): RenderSessionHandle =
     wrapDevice(queueLock).use { device -> map.attach(borrowedTarget(textures), device, options) }
 
-  /** Reads the size of the backend texture behind [frame] through its typed view. */
+  /** Reads the size of the backend texture behind [frame]. */
   fun frameTextureSize(frame: AcquiredFrameHandle): Pair<UInt, UInt> =
-    when (backend) {
-      TestBackend.EGL,
-      TestBackend.WGL,
-      TestBackend.WEBGL -> frame.withOpenGlTexture { it.width to it.height }
-      TestBackend.METAL,
-      TestBackend.VULKAN,
-      TestBackend.WEBGPU -> backendTextureSize(frame)
-    }
+    frame.getInfo().let { it.width to it.height }
 
-  /** The Vulkan device of [context], for `GpuDeviceHandle.wrapVulkan`, with [queueLock]. */
+  /** The Vulkan device of [context], for `GpuDeviceHandle.wrap`, with [queueLock]. */
   fun vulkanDevice(context: TestGraphicsContext, queueLock: QueueLock): VulkanDeviceDescriptor =
     VulkanDeviceDescriptor(
       VulkanContextDescriptor(
@@ -400,22 +394,9 @@ internal object TestGraphics {
       queueLock,
     )
 
-  /** The Metal device of [context], for `GpuDeviceHandle.wrapMetal`, with its own queue. */
+  /** The Metal device of [context], for `GpuDeviceHandle.wrap`, with its own queue. */
   fun metalDevice(context: TestGraphicsContext): MetalDeviceDescriptor =
     MetalDeviceDescriptor(pointer(context.metalDevice), NativePointer.NULL_POINTER)
 
   private fun pointer(address: Long): NativePointer = NativePointer.ofAddress(address)
 }
-
-/**
- * Wraps the device of [context] on a backend whose wrap only some targets declare: Metal, Vulkan
- * with [queueLock], or WebGPU. Each target wraps the backends that its source sets declare and
- * rejects the others.
- */
-internal expect fun TestGraphics.wrapBackendDevice(
-  context: TestGraphicsContext,
-  queueLock: QueueLock,
-): GpuDeviceHandle
-
-/** Reads the texture size of [frame] on a backend whose view only some targets declare. */
-internal expect fun TestGraphics.backendTextureSize(frame: AcquiredFrameHandle): Pair<UInt, UInt>

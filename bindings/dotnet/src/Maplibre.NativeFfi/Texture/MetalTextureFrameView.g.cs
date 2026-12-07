@@ -13,10 +13,6 @@ public sealed class MetalTextureFrameView
         this.scope = scope;
     }
 
-    public uint Width => value.Width;
-    public uint Height => value.Height;
-    public double ScaleFactor => value.ScaleFactor;
-    public uint Slot => value.Slot;
     public NativePointer Texture => scope.Active(value).Texture;
     public NativePointer Device => scope.Active(value).Device;
     public ulong PixelFormat => value.PixelFormat;

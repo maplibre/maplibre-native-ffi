@@ -198,6 +198,24 @@ public extension AcquiredFrameHandle {
     }
   #endif
 
+  /// Reads the size, scale factor, and ring slot of an acquired frame's
+  /// texture.
+  ///
+  /// It succeeds until you release or discard the frame, whatever the session's
+  /// state.
+  ///
+  /// See `mln_acquired_frame_get_info` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+  func getInfo() throws -> AcquiredFrameInfo {
+    var value0 = mln_acquired_frame_info()
+    value0.size = UInt32(MemoryLayout<mln_acquired_frame_info>.size)
+    return try nativeInvoke { raw, _, diagnostic in mln_acquired_frame_get_info(
+      raw,
+      &value0,
+      diagnostic
+    ) } result: { AcquiredFrameInfo(raw: value0) }
+  }
+
   #if os(iOS) || os(macOS) || os(tvOS) || os(visionOS)
     /// Gets the IOSurface of an exported ring's acquired frame.
     ///
@@ -339,19 +357,22 @@ public extension AcquiredFrameHandle {
   /// Gets the OpenGL texture of an acquired frame.
   ///
   /// It gets a borrowed ring's texture, or an exported ring's on an OpenGL
-  /// device: the texture of the dmabuf that `AcquiredFrameHandle.withDmaBuf()`
-  /// gets, and the frame's depth texture with
+  /// device whose shared memory stays bound as an OpenGL texture while acquired
+  /// (a dmabuf or Android hardware buffer), and the frame's depth texture with
   /// `RenderSessionAttachOptions.keepDepth`, in the device's share group. An
   /// exported ring's textures hold the frame upside down from OpenGL's rows,
-  /// top row first, as a dmabuf's readers take it, so negate clip y to draw
-  /// into them. Wait for `AcquiredFrameHandle.withProducerSync()` before you
-  /// use them.
+  /// top row first, as the exported buffer's readers take it, so negate clip y
+  /// to draw into them. Wait for `AcquiredFrameHandle.withProducerSync()`
+  /// before you use them.
   ///
   /// See `mln_acquired_frame_get_open_gl_texture` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
   ///
   /// Errors:
   ///
+  /// - `Status.unsupported` when the frame isn't of an OpenGL device, or for a
+  ///   DXGI exported ring on Windows (read it with
+  ///   `AcquiredFrameHandle.withDxgiSharedTexture()` instead).
   /// - `Status.targetLost` when the session failed, or you detached, abandoned,
   ///   or disposed it.
   func withOpenGlTexture<Result>(_ body: (OpenGlTextureFrameView) throws
@@ -384,9 +405,13 @@ public extension AcquiredFrameHandle {
     /// It gets a borrowed ring's image, or an exported ring's on a Vulkan
     /// device:
     /// the image whose memory the ring shares, and the frame's depth image with
-    /// `RenderSessionAttachOptions.keepDepth`. An exported ring's frame
-    /// releases
-    /// them to VK_QUEUE_FAMILY_EXTERNAL, so acquire them from there. Wait for
+    /// `RenderSessionAttachOptions.keepDepth`. A borrowed ring's frame leaves
+    /// them with the queue family that its `VulkanImageOwner` names. An
+    /// exported
+    /// ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android
+    /// hardware buffers, and for dmabufs on a device with
+    /// VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL otherwise.
+    /// Acquire them from that queue family. Wait for
     /// `AcquiredFrameHandle.withProducerSync()` before you use them.
     ///
     /// See `mln_acquired_frame_get_vulkan_texture` in the

@@ -49,12 +49,6 @@ pub const frame_demand_token_still_image: u64 = 18446744073709551615;
 /// See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const gesture_result_event_capacity: i32 = 4;
-/// Coordinate extent of one tile along each axis (`[0,
-/// MLN_PLUGIN_TILE_EXTENT]`).
-///
-/// See `MLN_PLUGIN_TILE_EXTENT` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
-pub const plugin_tile_extent: i32 = 8192;
 /// The most textures that a render session's texture ring can have.
 ///
 /// See `MLN_TEXTURE_RING_MAX_DEPTH` in the
@@ -190,6 +184,17 @@ pub const AcquiredFrame = struct {
         }
     }.function else {};
 
+    /// Reads the size, scale factor, and ring slot of an acquired frame's texture.
+    ///
+    /// It succeeds until you release or discard the frame, whatever the session's
+    /// state.
+    ///
+    /// See `mln_acquired_frame_get_info` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    pub fn getInfo(self: AcquiredFrame, diagnostic: ?*diagnostics.Diagnostic) status.Error!AcquiredFrameInfo {
+        return call.invoke("mln_acquired_frame_get_info", .handle, self, null, diagnostic, .{call.sizedOut(AcquiredFrameInfo)});
+    }
+
     /// Gets the IOSurface of an exported ring's acquired frame.
     ///
     /// Wait for `AcquiredFrame.getProducerSync()` before you read the surface. Once
@@ -262,19 +267,23 @@ pub const AcquiredFrame = struct {
 
     /// Gets the OpenGL texture of an acquired frame.
     ///
-    /// It gets a borrowed ring's texture, or an exported ring's on an OpenGL
-    /// device: the texture of the dmabuf that `AcquiredFrame.getDmaBuf()` gets, and
-    /// the frame's depth texture with `RenderSessionAttachOptions.keep_depth`, in
-    /// the device's share group. An exported ring's textures hold the frame upside
-    /// down from OpenGL's rows, top row first, as a dmabuf's readers take it, so
-    /// negate clip y to draw into them. Wait for `AcquiredFrame.getProducerSync()`
-    /// before you use them.
+    /// It gets a borrowed ring's texture, or an exported ring's on an OpenGL device
+    /// whose shared memory stays bound as an OpenGL texture while acquired (a
+    /// dmabuf or Android hardware buffer), and the frame's depth texture with
+    /// `RenderSessionAttachOptions.keep_depth`, in the device's share group. An
+    /// exported ring's textures hold the frame upside down from OpenGL's rows, top
+    /// row first, as the exported buffer's readers take it, so negate clip y to
+    /// draw into them. Wait for `AcquiredFrame.getProducerSync()` before you use
+    /// them.
     ///
     /// See `mln_acquired_frame_get_open_gl_texture` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     ///
     /// Errors:
     ///
+    /// - `error.Unsupported` when the frame isn't of an OpenGL device, or for a
+    ///   DXGI exported ring on Windows (read it with
+    ///   `AcquiredFrame.getDxgiSharedTexture()` instead).
     /// - `error.TargetLost` when the session failed, or you detached, abandoned, or
     ///   disposed it.
     pub fn getOpenGlTexture(self: AcquiredFrame, context: anytype, comptime use: anytype, diagnostic: ?*diagnostics.Diagnostic) call.ViewResult(@TypeOf(use)) {
@@ -309,9 +318,12 @@ pub const AcquiredFrame = struct {
     ///
     /// It gets a borrowed ring's image, or an exported ring's on a Vulkan device:
     /// the image whose memory the ring shares, and the frame's depth image with
-    /// `RenderSessionAttachOptions.keep_depth`. An exported ring's frame releases
-    /// them to VK_QUEUE_FAMILY_EXTERNAL, so acquire them from there. Wait for
-    /// `AcquiredFrame.getProducerSync()` before you use them.
+    /// `RenderSessionAttachOptions.keep_depth`. A borrowed ring's frame leaves them
+    /// with the queue family that its `VulkanImageOwner` names. An exported ring's
+    /// frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware
+    /// buffers, and for dmabufs on a device with VK_EXT_queue_family_foreign, and
+    /// to VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue family.
+    /// Wait for `AcquiredFrame.getProducerSync()` before you use them.
     ///
     /// See `mln_acquired_frame_get_vulkan_texture` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -401,11 +413,11 @@ pub const GestureRecognizer = struct {
         return call.invoke("mln_gesture_recognizer_set_options", .handle, self, allocator, diagnostic, .{options});
     }
 
-    /// Times long presses, steps the eases of discrete deltas, ends deltas once
-    /// they idle, and samples the camera for notches, at `time_ms` on the inputs'
-    /// clock. Call it when the last result's `next_tick` says: on the next display
-    /// frame, or at its time with a frame or a timer. A tick at any other time does
-    /// no harm.
+    /// Times long presses and single-tap confirmations, steps the eases of discrete
+    /// deltas, ends deltas once they idle, and samples the camera for notches, at
+    /// `time_ms` on the inputs' clock. Call it when the last result's `next_tick`
+    /// says: on the next display frame, or at its time with a frame or a timer. A
+    /// tick at any other time does no harm.
     ///
     /// See `mln_gesture_recognizer_tick` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -523,86 +535,39 @@ pub const GpuDevice = struct {
         self.closed = true;
     }
 
-    /// Wraps your D3D12 device and direct command queue, so that sessions render on
-    /// them.
+    /// Wraps your GPU device or graphics context, so that sessions render on it.
     ///
-    /// Sessions on the device render into your textures and submit to your queue.
-    ///
-    /// See `mln_gpu_device_wrap_d3d12` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.Unsupported` when `supportedRenderBackendMask()` lacks
-    ///   `RenderBackendFlag.d3d12`, when the device runs no shader model 6.0, when
-    ///   `command_queue` isn't a direct queue of `device`, or when the library
-    ///   can't load DXC (`dxcompiler.dll`) to compile its shaders.
-    /// - `error.InvalidArgument` when `device` or `command_queue` isn't of its
-    ///   interface.
-    pub const wrapD3d12 = if (builtin.os.tag == .windows) struct {
-        fn function(descriptor: D3d12DeviceDescriptor, diagnostic: ?*diagnostics.Diagnostic) status.Error!GpuDevice {
-            return call.invoke("mln_gpu_device_wrap_d3d12", .none, {}, null, diagnostic, .{ descriptor, call.adopt(GpuDevice) });
-        }
-    }.function else {};
-
-    /// Wraps your Metal device and command queue, so that sessions render on them.
-    ///
-    /// See `mln_gpu_device_wrap_metal` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.Unsupported` when `supportedRenderBackendMask()` lacks
-    ///   `RenderBackendFlag.metal`.
-    pub const wrapMetal = if (builtin.os.tag == .maccatalyst or builtin.os.tag == .macos) struct {
-        fn function(descriptor: MetalDeviceDescriptor, diagnostic: ?*diagnostics.Diagnostic) status.Error!GpuDevice {
-            return call.invoke("mln_gpu_device_wrap_metal", .none, {}, null, diagnostic, .{ descriptor, call.adopt(GpuDevice) });
-        }
-    }.function else {};
-
-    /// Makes an OpenGL device whose share group is your context's.
-    ///
-    /// Each session on the device makes a context of its own that shares objects
+    /// For Vulkan, sessions render into your images, present to your surfaces, and
+    /// submit to your queue, under your queue lock when you give one; sessions of
+    /// several devices that wrap one queue never submit to it at once. For Metal
+    /// and D3D12, sessions render into your textures and submit to your queue. For
+    /// WGL and EGL, each session makes a context of its own that shares objects
     /// with yours, so that it can render into your textures and present to your
-    /// surfaces. A device that the library creates is a share group of its own.
+    /// surfaces. WebGL has no share groups: its sessions render in your context
+    /// into a borrowed ring of your `WebGLTexture`s, or present to a web canvas
+    /// target whose canvas is the context's own, and take turns in the context; the
+    /// library resets the context's state that it tracks at the start of each
+    /// frame, and leaves it undefined after.
     ///
-    /// WebGL has no share groups: a WebGL device is your context. Its sessions
-    /// render into a borrowed ring of your `WebGLTexture`s in that context, or
-    /// present to a web canvas target whose canvas is the context's own, and take
-    /// turns in the context. The library resets the context's state that it tracks
-    /// at the start of each frame, and leaves it undefined after.
-    ///
-    /// See `mln_gpu_device_wrap_open_gl` in the
+    /// See `mln_gpu_device_wrap` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
     ///
     /// Errors:
     ///
-    /// - `error.Unsupported` when `openGlSupportedContextProviderMask()` lacks the
-    ///   context's platform.
-    /// - `error.NativeError` when the platform rejects the context.
-    pub fn wrapOpenGl(context: OpenGlContextDescriptor, diagnostic: ?*diagnostics.Diagnostic) status.Error!GpuDevice {
-        return call.invoke("mln_gpu_device_wrap_open_gl", .none, {}, null, diagnostic, .{ context, call.adopt(GpuDevice) });
+    /// - `error.Unsupported` when this build or platform lacks the descriptor's
+    ///   backend or OpenGL context provider, when a D3D12 device runs no shader
+    ///   model 6.0, when its `command_queue` isn't a direct queue of `device`, when
+    ///   the library can't load DXC (`dxcompiler.dll`) to compile D3D12 shaders, or
+    ///   for `GpuDeviceDescriptor.web_gpu` in every build (the library's WebGPU
+    ///   can't wrap a `GPUDevice` yet:
+    ///   https://github.com/maplibre/mln-rs/issues/263).
+    /// - `error.InvalidArgument` when a D3D12 `device` or `command_queue` isn't of
+    ///   its interface.
+    /// - `error.NativeError` when the library can't load a Vulkan device's
+    ///   functions or when the platform rejects an OpenGL context.
+    pub fn wrap(allocator: std.mem.Allocator, descriptor: GpuDeviceDescriptor, diagnostic: ?*diagnostics.Diagnostic) status.Error!GpuDevice {
+        return call.invoke("mln_gpu_device_wrap", .none, {}, allocator, diagnostic, .{ descriptor, call.adopt(GpuDevice) });
     }
-
-    /// Wraps your Vulkan device and queue, so that sessions render on them.
-    ///
-    /// Sessions on the device render into your images, present to your surfaces,
-    /// and submit to your queue, under your queue lock when you give one. Sessions
-    /// of several devices that wrap one queue never submit to it at once.
-    ///
-    /// See `mln_gpu_device_wrap_vulkan` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.Unsupported` when `supportedRenderBackendMask()` lacks
-    ///   `RenderBackendFlag.vulkan`.
-    /// - `error.NativeError` when the library can't load the device's functions.
-    pub const wrapVulkan = if (builtin.abi.isAndroid() or builtin.os.tag == .freebsd or (builtin.os.tag == .linux and !builtin.abi.isAndroid() and !builtin.abi.isOpenHarmony()) or builtin.os.tag == .macos or builtin.abi.isOpenHarmony() or builtin.os.tag == .windows) struct {
-        fn function(allocator: std.mem.Allocator, descriptor: VulkanDeviceDescriptor, diagnostic: ?*diagnostics.Diagnostic) status.Error!GpuDevice {
-            return call.invoke("mln_gpu_device_wrap_vulkan", .none, {}, allocator, diagnostic, .{ descriptor, call.adopt(GpuDevice) });
-        }
-    }.function else {};
 };
 
 /// A map, with its style and camera.
@@ -874,7 +839,8 @@ pub const Map = struct {
 
     /// Releases the map in any state, and finishes in the background.
     ///
-    /// Use it from destructors and finalizers. Otherwise, use `Map.release()`.
+    /// Use it from destructors and finalizers. Otherwise, use `Map.release()`. A
+    /// map that was released or disposed already is left as it is.
     ///
     /// See `mln_map_dispose` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -1127,17 +1093,16 @@ pub const Map = struct {
         return call.submit("mln_map_get_style_url", .handle, self, call.value(OwnedValue([]const u8), c.mln_buffer_view), allocator, diagnostic, .{});
     }
 
-    /// Invalidates host-dependent (`MLN_PLUGIN_EXPR_CAPABILITY_HOST`) expression
-    /// functions on `map` so affected style properties, color ramps, and tiled
-    /// layouts re-evaluate on the next frame.
+    /// Invalidates host-dependent expression functions on `map` so affected style
+    /// properties, color ramps, and tiled layouts re-evaluate on the next frame.
     ///
-    /// Pass `function_count == 0` (`function_names` may be NULL) to invalidate all
+    /// Pass `function_count == 0` (`function_names` may be null) to invalidate all
     /// host-dependent expression functions on `map`. Otherwise, only properties,
     /// color ramps, and tiled sources referencing at least one named function are
     /// invalidated.
     ///
     /// See `mln_map_invalidate_expression_functions` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__expression_8h.html).
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     pub fn invalidateExpressionFunctions(self: Map, allocator: std.mem.Allocator, function_names: []const []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_invalidate_expression_functions", .handle, self, call.command, allocator, diagnostic, .{ function_names, function_names.len });
     }
@@ -1921,7 +1886,8 @@ pub const RegistryBuilder = struct {
     ///
     /// Errors:
     ///
-    /// - `error.InvalidState` if the builder has already been built.
+    /// - `error.InvalidState` if the builder has already been built, or a plugin's
+    ///   entry function is still running on it.
     pub fn build(self: RegistryBuilder, diagnostic: ?*diagnostics.Diagnostic) status.Error!Registry {
         return call.invoke("mln_registry_builder_build", .handle, self, null, diagnostic, .{call.adopt(Registry)});
     }
@@ -1929,7 +1895,7 @@ pub const RegistryBuilder = struct {
     /// Creates an empty registry builder.
     ///
     /// Call `RegistryBuilder.registerBuiltins()` to add the MapLibre Style Spec
-    /// built-ins, register any additional layer or source types, and then call
+    /// built-ins, load any plugins or register custom source types, and then call
     /// `RegistryBuilder.build()`.
     ///
     /// See `mln_registry_builder_create` in the
@@ -1938,16 +1904,41 @@ pub const RegistryBuilder = struct {
         return call.invoke("mln_registry_builder_create", .none, {}, null, diagnostic, .{call.adopt(RegistryBuilder)});
     }
 
+    /// Loads a compiled plugin module into `builder`.
+    ///
+    /// Locates or instantiates the plugin described by `plugin` and runs its entry
+    /// point synchronously so the plugin can register layer types, expression
+    /// functions, projections, style members, and target routers against `builder`.
+    ///
+    /// See `mln_registry_builder_load_plugin` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidArgument` if `plugin` is null or malformed, or if the
+    ///   plugin's registration descriptors are invalid.
+    /// - `error.InvalidState` if `builder` has already been built, or another
+    ///   plugin's entry function is still running on it.
+    /// - `error.Unsupported` if `plugin->kind` is not supported on this platform.
+    /// - `error.NotFound` if the shared library or entry symbol cannot be found.
+    /// - `error.AlreadyExists` if a plugin registration collides with an existing
+    ///   type in `builder`.
+    /// - `error.NativeError` if loading, instantiating, or initializing the plugin
+    ///   fails.
+    pub fn loadPlugin(self: RegistryBuilder, plugin: PluginModule, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        return call.invoke("mln_registry_builder_load_plugin", .handle, self, null, diagnostic, .{plugin});
+    }
+
     /// Registers the MapLibre Style Spec built-in layer types, source types,
-    /// expression functions, and projections, plus bundled layer plugins
-    /// (`org.maplibre.location-puck`).
+    /// expression functions, and projections.
     ///
     /// See `mln_registry_builder_register_builtins` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
     ///
     /// Errors:
     ///
-    /// - `error.InvalidState` if the builder has already been built.
+    /// - `error.InvalidState` if the builder has already been built, or a plugin's
+    ///   entry function is still running on it.
     /// - `error.AlreadyExists` if built-ins were already registered or collide with
     ///   a type already added to the builder.
     pub fn registerBuiltins(self: RegistryBuilder, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
@@ -1965,7 +1956,8 @@ pub const RegistryBuilder = struct {
     /// Errors:
     ///
     /// - `error.InvalidArgument` if `options` or `handler` is invalid.
-    /// - `error.InvalidState` if `builder` has already been built.
+    /// - `error.InvalidState` if `builder` has already been built, or a plugin's
+    ///   entry function is still running on it.
     /// - `error.AlreadyExists` if a source type with the same name is already
     ///   registered on `builder`.
     pub fn registerSourceType(self: RegistryBuilder, options: PluginSourceTypeOptions, handler: PluginSourceHandler, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
@@ -2138,7 +2130,8 @@ pub const RenderSession = struct {
     /// elsewhere. It ends the session as a release does, except that it abandons a
     /// session whose frames you hold, which ends those frames. Keep servicing a
     /// session driven by `RenderDriverKind.caller_graphics_thread` until
-    /// `RenderSession.serviceDriverWork()` no longer accepts it.
+    /// `RenderSession.serviceDriverWork()` no longer accepts it. A session that was
+    /// released or disposed already is left as it is.
     ///
     /// See `mln_render_session_dispose` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
@@ -2374,8 +2367,7 @@ pub const RenderSession = struct {
     ///
     /// Errors:
     ///
-    /// - `error.Unsupported` when the session renders offscreen or into an exported
-    ///   ring.
+    /// - `error.Unsupported` when the session renders offscreen.
     /// - `error.TargetLost` when the session loses its target before the release
     ///   runs.
     /// - `error.NativeError` when the session can't submit its work on a borrowed
@@ -2433,7 +2425,8 @@ pub const RenderSession = struct {
 
     /// Paces the session's frames to the display.
     ///
-    /// At the first display refresh after the session has something new to draw,
+    /// At the first display refresh after the session has something new to draw (or
+    /// immediately when an update lands just after an active follow-up refresh),
     /// the library demands a frame without flags and with token 0, unless you
     /// demanded one first. Each call replaces the session's pacing, and a null
     /// `options` stops it. You can call it once the attach call returns.
@@ -2476,37 +2469,38 @@ pub const RenderSession = struct {
         return call.invoke("mln_render_session_set_frame_pacing", .handle, self, null, diagnostic, .{options});
     }
 
-    /// Replaces the window, surface, or borrowed ring that the session renders to,
-    /// and resizes the map to it.
+    /// Replaces the window, surface, or ring that the session renders to, and
+    /// resizes the map to it.
     ///
     /// Use it to give the session a target again after
     /// `RenderSession.releaseTarget()`, to move it to another window or surface, or
-    /// to give a borrowed ring new textures, such as of a new size. The session
-    /// renders to `target` with the device that it attached with. Once the
-    /// replacement completes, the session no longer uses the old target. A borrowed
-    /// ring takes only a ring of the kind it attached with, with as many textures,
-    /// with depth textures only when it attached with them, and with the same
-    /// formats, final layouts, and owner. Release every acquired frame of a
-    /// borrowed ring first. For a borrowed ring, the replacement completes with an
-    /// `GpuSync`: wait for it before you reuse or destroy the textures that the new
-    /// ring doesn't have, as `RenderSession.releaseTarget()` says. When it lets go
-    /// of no textures, such as after a release, the sync is
-    /// `GpuSyncKind.cpu_complete`. For another target, the completion has no value.
+    /// to give a ring new textures, such as of a new size. The session renders to
+    /// `target` with the device that it attached with. Once the replacement
+    /// completes, the session no longer uses the old target. A borrowed ring takes
+    /// only a ring of the kind it attached with, with as many textures, with depth
+    /// textures only when it attached with them, and with the same formats, final
+    /// layouts, and owner. An exported ring takes only an exported ring of the kind
+    /// it attached with, with as many textures, and allocates new ones of
+    /// `target`'s size. Release every acquired frame of a ring first. For a
+    /// borrowed ring, the replacement completes with an `GpuSync`: wait for it
+    /// before you reuse or destroy the textures that the new ring doesn't have, as
+    /// `RenderSession.releaseTarget()` says. When it lets go of no textures, such
+    /// as after a release, the sync is `GpuSyncKind.cpu_complete`. For another
+    /// target, the completion has no value.
     ///
     /// See `mln_render_session_set_target` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when a borrowed ring gets more or fewer textures
-    ///   than it attached with, or depth textures but not one for each texture.
-    /// - `error.InvalidState` when a window is minimized or has no client area, or
-    ///   while you hold one of a borrowed ring's acquired frames.
-    /// - `error.Unsupported` when the session renders offscreen or into an exported
-    ///   ring, when `target` is offscreen or an exported ring, when a session that
-    ///   presents gets a borrowed ring or a borrowed ring gets anything else, or
-    ///   when no backend of this build renders to the target's kind. An exported
-    ///   ring takes a new size from `RenderSession.resize()` instead.
+    /// - `error.InvalidArgument` when a ring gets more or fewer textures than it
+    ///   attached with, a borrowed ring gets depth textures but not one for each
+    ///   texture, or an exported ring gets export kinds without its own.
+    /// - `error.InvalidState` when a window is minimized or has no client area.
+    /// - `error.Unsupported` when the session renders offscreen, when `target` is
+    ///   offscreen, when a session that presents gets a ring, a borrowed ring gets
+    ///   anything else, or an exported ring gets anything else, or when no backend
+    ///   of this build renders to the target's kind.
     /// - `error.InvalidState` when a window was minimized or had no client area
     ///   when the replacement ran.
     /// - `error.Unsupported` when the session's device can't render to `target`,
@@ -2793,7 +2787,8 @@ pub const Runtime = struct {
 
     /// Releases a runtime in any state, without waiting.
     ///
-    /// The runtime finishes its teardown after its maps are released.
+    /// The runtime finishes its teardown after its maps are released. A runtime
+    /// that was released or disposed already is left as it is.
     ///
     /// See `mln_runtime_dispose` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -3134,24 +3129,39 @@ pub const TileRequest = struct {
     }
 };
 
-/// The Android hardware buffer of an exported ring's acquired frame.
+/// The texture of an acquired frame, whatever its render backend.
 ///
-/// See `mln_android_hardware_buffer_frame` in the
+/// See `mln_acquired_frame_info` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-pub const AndroidHardwareBufferFrame = struct {
+pub const AcquiredFrameInfo = struct {
+    /// The texture's width in pixels.
     width: u32 = 0,
+    /// The texture's height in pixels.
     height: u32 = 0,
+    /// The map's scale factor in the frame.
     scale_factor: f64 = 0,
-    /// The buffer's index in the ring.
+    /// The texture's index in its ring: in a borrowed ring's descriptor's
+    /// `textures`, or among an exported ring's textures.
     slot: u32 = 0,
-    /// The `AHardwareBuffer*`.
-    buffer: ?*anyopaque = null,
-    pub fn fromNative(raw: c.mln_android_hardware_buffer_frame) AndroidHardwareBufferFrame {
+    pub fn fromNative(raw: c.mln_acquired_frame_info) AcquiredFrameInfo {
         return .{
             .width = raw.width,
             .height = raw.height,
             .scale_factor = raw.scale_factor,
             .slot = raw.slot,
+        };
+    }
+};
+
+/// The Android hardware buffer of an exported ring's acquired frame.
+///
+/// See `mln_android_hardware_buffer_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const AndroidHardwareBufferFrame = struct {
+    /// The `AHardwareBuffer*`.
+    buffer: ?*anyopaque = null,
+    pub fn fromNative(raw: c.mln_android_hardware_buffer_frame) AndroidHardwareBufferFrame {
+        return .{
             .buffer = raw.buffer,
         };
     }
@@ -4020,7 +4030,7 @@ pub const D3d12CompositionTarget = struct {
     }
 };
 
-/// Your D3D12 device and direct command queue, for `GpuDevice.wrapD3d12()`.
+/// Your D3D12 device and direct command queue, for `GpuDevice.wrap()`.
 ///
 /// See `mln_d3d12_device_descriptor` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -4029,11 +4039,11 @@ pub const D3d12DeviceDescriptor = struct {
     device: ?*anyopaque,
     /// Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on
     /// `device`, which sessions on the device submit to. Submit your reads of a
-    /// borrowed ring's textures to it for `GpuSyncKind.queue_order`.
+    /// borrowed or exported ring's textures to it for
+    /// `GpuSyncKind.queue_order`.
     command_queue: ?*anyopaque,
     pub fn toNative(self: D3d12DeviceDescriptor) c.mln_d3d12_device_descriptor {
         var raw = std.mem.zeroes(c.mln_d3d12_device_descriptor);
-        raw.size = @sizeOf(c.mln_d3d12_device_descriptor);
         raw.device = self.device;
         raw.command_queue = self.command_queue;
         return raw;
@@ -4054,11 +4064,6 @@ pub const D3d12DeviceDescriptor = struct {
 /// See `mln_d3d12_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 pub const D3d12TextureFrame = struct {
-    width: u32 = 0,
-    height: u32 = 0,
-    scale_factor: f64 = 0,
-    /// The texture's index in the descriptor's `textures`, or in the ring.
-    slot: u32 = 0,
     /// The `ID3D12Resource`.
     resource: ?*anyopaque = null,
     /// The resource's `ID3D12Device`.
@@ -4075,10 +4080,6 @@ pub const D3d12TextureFrame = struct {
     depth_state: u32 = 0,
     pub fn fromNative(raw: c.mln_d3d12_texture_frame) D3d12TextureFrame {
         return .{
-            .width = raw.width,
-            .height = raw.height,
-            .scale_factor = raw.scale_factor,
-            .slot = raw.slot,
             .resource = raw.resource,
             .device = raw.device,
             .format = raw.format,
@@ -4138,11 +4139,6 @@ pub const DmaBufFormat = struct {
 /// See `mln_dma_buf_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 pub const DmaBufFrame = struct {
-    width: u32 = 0,
-    height: u32 = 0,
-    scale_factor: f64 = 0,
-    /// The buffer's index in the ring.
-    slot: u32 = 0,
     fourcc: u32 = 0,
     modifier: u64 = 0,
     /// The buffer's planes, in the order that its fourcc and modifier define.
@@ -4152,10 +4148,6 @@ pub const DmaBufFrame = struct {
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_dma_buf_frame) status.Error!DmaBufFrame {
         return .{
-            .width = raw.width,
-            .height = raw.height,
-            .scale_factor = raw.scale_factor,
-            .slot = raw.slot,
             .fourcc = raw.fourcc,
             .modifier = raw.modifier,
             .planes = blk: {
@@ -4193,21 +4185,12 @@ pub const DmaBufPlane = struct {
 /// See `mln_dxgi_shared_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 pub const DxgiSharedTextureFrame = struct {
-    width: u32 = 0,
-    height: u32 = 0,
-    scale_factor: f64 = 0,
-    /// The texture's index in the ring.
-    slot: u32 = 0,
     /// The texture's `DXGI_FORMAT`.
     format: u32 = 0,
     /// The texture's shared NT `HANDLE`.
     handle: ?*anyopaque = null,
     pub fn fromNative(raw: c.mln_dxgi_shared_texture_frame) DxgiSharedTextureFrame {
         return .{
-            .width = raw.width,
-            .height = raw.height,
-            .scale_factor = raw.scale_factor,
-            .slot = raw.slot,
             .format = raw.format,
             .handle = raw.handle,
         };
@@ -4247,7 +4230,7 @@ pub const EdgeInsets = struct {
 /// and version of `share_context`.
 ///
 /// See `mln_egl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 pub const EglContextDescriptor = struct {
     /// An `EGLDisplay`, which you initialized.
     display: ?*anyopaque,
@@ -4298,13 +4281,13 @@ pub const EglContextDescriptor = struct {
 ///   `AcquiredFrame.getAndroidHardwareBuffer()`.
 /// - `GpuExportKind.dxgi_shared_handle`: textures of the format
 ///   DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
-///   resources and render targets: D3D11 textures on a Vulkan device, and
-///   committed D3D12 resources in a shared heap on a D3D12 device, which each
-///   frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or D3D12
-///   device of the same adapter, which you pick with
-///   `GpuDeviceOptions.adapter_luid`. Get each frame's texture with
-///   `AcquiredFrame.getDxgiSharedTexture()`, and on a D3D12 device its resource
-///   with `AcquiredFrame.getD3d12Texture()`.
+///   resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
+///   and committed D3D12 resources in a shared heap on a D3D12 device, which
+///   each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
+///   D3D12 device of the same adapter, which you pick with
+///   `GpuDeviceOptions.adapter_luid` on Vulkan and D3D12. Get each frame's
+///   texture with `AcquiredFrame.getDxgiSharedTexture()`, and on a D3D12 device
+///   its resource with `AcquiredFrame.getD3d12Texture()`.
 /// - `GpuExportKind.dma_buf`: dmabufs of a format and modifier from
 ///   `dma_buf_formats`. Get each frame's buffer with
 ///   `AcquiredFrame.getDmaBuf()`.
@@ -4319,12 +4302,14 @@ pub const EglContextDescriptor = struct {
 /// session renders on the first of the platform's backends whose device exports
 /// one of `export_kinds`.
 ///
-/// Each frame hands over with `GpuSyncKind.cpu_complete` or with the sync kind
-/// that crosses APIs on its platform: `GpuSyncKind.metal_shared_event` for an
-/// IOSurface, `GpuSyncKind.d3d12_fence` for a DXGI shared texture, and
-/// `GpuSyncKind.sync_fd` for the others, where the device has them. For a
-/// reader that waits on neither, such as a Wayland compositor without explicit
-/// synchronization or Flutter's `copyPixelBuffer`, leave them out of
+/// Each frame hands over with `GpuSyncKind.cpu_complete`, with
+/// `GpuSyncKind.queue_order` on a D3D12 device or a Metal device that wraps
+/// your command queue, or with the sync kind that crosses APIs on its platform:
+/// `GpuSyncKind.metal_shared_event` for an IOSurface, `GpuSyncKind.d3d12_fence`
+/// for a DXGI shared texture, and `GpuSyncKind.sync_fd` for the others, where
+/// the device has them. For a reader that waits on none of them, such as a
+/// Wayland compositor without explicit synchronization or Flutter's
+/// `copyPixelBuffer`, leave them out of
 /// `RenderSessionAttachOptions.producer_sync_kinds`, so that each frame
 /// finishes before you acquire it, and release each frame only once the reader
 /// is done with its texture. Give the ring 3 textures, so the session can
@@ -4888,6 +4873,27 @@ pub const GestureBoxZoomOptions = struct {
     }
 };
 
+/// Confirms a pending tap by pointer `id` as an `GestureEvent.single_tap` now,
+/// so later presses do not pair with it into a double tap or double-tap drag.
+/// Confirmations match by pointer `id`, so do not reuse an `id` across taps
+/// while an earlier tap's confirmation may still arrive.
+///
+/// See `mln_gesture_confirm_tap` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureConfirmTap = struct {
+    id: u32 = 0,
+    pub fn toNative(self: GestureConfirmTap) c.mln_gesture_confirm_tap {
+        var raw = std.mem.zeroes(c.mln_gesture_confirm_tap);
+        raw.id = self.id;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_confirm_tap) GestureConfirmTap {
+        return .{
+            .id = raw.id,
+        };
+    }
+};
+
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
 /// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
 /// platform recognized, which the host converts into camera units. Zooms and
@@ -5196,6 +5202,7 @@ pub const GestureInput = union(enum) {
     delta: GestureDelta,
     delta_end: GestureDeltaEnd,
     drag_decision: GestureDragDecision,
+    confirm_tap: GestureConfirmTap,
     delta_cancel,
 
     pub fn toNative(self: GestureInput) status.Error!c.mln_gesture_input {
@@ -5234,6 +5241,10 @@ pub const GestureInput = union(enum) {
                 raw.type = c.MLN_GESTURE_INPUT_DRAG_DECISION;
                 raw.data.drag_decision = item.toNative();
             },
+            .confirm_tap => |item| {
+                raw.type = c.MLN_GESTURE_INPUT_CONFIRM_TAP;
+                raw.data.confirm_tap = item.toNative();
+            },
             .delta_cancel => raw.type = c.MLN_GESTURE_INPUT_DELTA_CANCEL,
         }
         return raw;
@@ -5250,6 +5261,7 @@ pub const GestureInput = union(enum) {
             c.MLN_GESTURE_INPUT_DELTA => .{ .delta = GestureDelta.fromNative(raw.data.delta) },
             c.MLN_GESTURE_INPUT_DELTA_END => .{ .delta_end = GestureDeltaEnd.fromNative(raw.data.delta_end) },
             c.MLN_GESTURE_INPUT_DRAG_DECISION => .{ .drag_decision = GestureDragDecision.fromNative(raw.data.drag_decision) },
+            c.MLN_GESTURE_INPUT_CONFIRM_TAP => .{ .confirm_tap = GestureConfirmTap.fromNative(raw.data.confirm_tap) },
             c.MLN_GESTURE_INPUT_DELTA_CANCEL => .delta_cancel,
             else => return error.NativeError,
         };
@@ -5344,7 +5356,7 @@ pub const GestureNextTick = enum(u32) {
     /// snap may reach a notch.
     frame = 1,
     /// At `next_tick_ms`, on the inputs' clock: when a press becomes a long
-    /// press, or idle deltas end.
+    /// press, a pending tap confirms as a single tap, or idle deltas end.
     at = 2,
     _,
     pub const fromNative = marshal.EnumMethods(@This()).fromNative;
@@ -5764,6 +5776,70 @@ pub const GpuDeviceD3d12ContextResult = struct {
         return .{
             .device = raw.device,
             .command_queue = raw.command_queue,
+        };
+    }
+};
+
+/// Your GPU device or graphics context, for `GpuDevice.wrap()`: one kind of
+/// device, and its descriptor.
+///
+/// See `mln_gpu_device_descriptor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+pub const GpuDeviceDescriptor = union(enum) {
+    vulkan: VulkanDeviceDescriptor,
+    metal: MetalDeviceDescriptor,
+    d3d12: D3d12DeviceDescriptor,
+    wgl: WglContextDescriptor,
+    egl: EglContextDescriptor,
+    web_gl: WebGlContextDescriptor,
+    web_gpu: WebGpuContextDescriptor,
+
+    pub fn toNative(self: GpuDeviceDescriptor, allocator: std.mem.Allocator, roots: *callbacks.Roots) status.Error!c.mln_gpu_device_descriptor {
+        var raw = std.mem.zeroes(c.mln_gpu_device_descriptor);
+        raw.size = @sizeOf(c.mln_gpu_device_descriptor);
+        switch (self) {
+            .vulkan => |item| {
+                raw.kind = c.MLN_GPU_DEVICE_KIND_VULKAN;
+                raw.data.vulkan = try item.toNative(allocator, roots);
+            },
+            .metal => |item| {
+                raw.kind = c.MLN_GPU_DEVICE_KIND_METAL;
+                raw.data.metal = item.toNative();
+            },
+            .d3d12 => |item| {
+                raw.kind = c.MLN_GPU_DEVICE_KIND_D3D12;
+                raw.data.d3d12 = item.toNative();
+            },
+            .wgl => |item| {
+                raw.kind = c.MLN_GPU_DEVICE_KIND_WGL;
+                raw.data.wgl = item.toNative();
+            },
+            .egl => |item| {
+                raw.kind = c.MLN_GPU_DEVICE_KIND_EGL;
+                raw.data.egl = item.toNative();
+            },
+            .web_gl => |item| {
+                raw.kind = c.MLN_GPU_DEVICE_KIND_WEB_GL;
+                raw.data.web_gl = item.toNative();
+            },
+            .web_gpu => |item| {
+                raw.kind = c.MLN_GPU_DEVICE_KIND_WEB_GPU;
+                raw.data.web_gpu = item.toNative();
+            },
+        }
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gpu_device_descriptor) status.Error!GpuDeviceDescriptor {
+        return switch (raw.kind) {
+            c.MLN_GPU_DEVICE_KIND_VULKAN => .{ .vulkan = try VulkanDeviceDescriptor.fromNative(allocator, raw.data.vulkan) },
+            c.MLN_GPU_DEVICE_KIND_METAL => .{ .metal = MetalDeviceDescriptor.fromNative(raw.data.metal) },
+            c.MLN_GPU_DEVICE_KIND_D3D12 => .{ .d3d12 = D3d12DeviceDescriptor.fromNative(raw.data.d3d12) },
+            c.MLN_GPU_DEVICE_KIND_WGL => .{ .wgl = WglContextDescriptor.fromNative(raw.data.wgl) },
+            c.MLN_GPU_DEVICE_KIND_EGL => .{ .egl = EglContextDescriptor.fromNative(raw.data.egl) },
+            c.MLN_GPU_DEVICE_KIND_WEB_GL => .{ .web_gl = WebGlContextDescriptor.fromNative(raw.data.web_gl) },
+            c.MLN_GPU_DEVICE_KIND_WEB_GPU => .{ .web_gpu = WebGpuContextDescriptor.fromNative(raw.data.web_gpu) },
+            else => return error.NativeError,
         };
     }
 };
@@ -6189,19 +6265,10 @@ pub const ImageStretch = struct {
 /// See `mln_io_surface_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 pub const IoSurfaceFrame = struct {
-    width: u32 = 0,
-    height: u32 = 0,
-    scale_factor: f64 = 0,
-    /// The surface's index in the ring.
-    slot: u32 = 0,
     /// The `IOSurfaceRef`.
     surface: ?*anyopaque = null,
     pub fn fromNative(raw: c.mln_io_surface_frame) IoSurfaceFrame {
         return .{
-            .width = raw.width,
-            .height = raw.height,
-            .scale_factor = raw.scale_factor,
-            .slot = raw.slot,
             .surface = raw.surface,
         };
     }
@@ -6867,7 +6934,7 @@ pub const MetalBorrowedTexturesTarget = struct {
     }
 };
 
-/// Your Metal device and command queue, for `GpuDevice.wrapMetal()`.
+/// Your Metal device and command queue, for `GpuDevice.wrap()`.
 ///
 /// See `mln_metal_device_descriptor` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -6875,12 +6942,11 @@ pub const MetalDeviceDescriptor = struct {
     /// Your `MTLDevice`.
     device: ?*anyopaque,
     /// Your `MTLCommandQueue` on `device`, or null for a queue of the
-    /// library's. With your queue, borrowed rings can use
+    /// library's. With your queue, borrowed and exported rings can use
     /// `GpuSyncKind.queue_order`.
     command_queue: ?*anyopaque = null,
     pub fn toNative(self: MetalDeviceDescriptor) c.mln_metal_device_descriptor {
         var raw = std.mem.zeroes(c.mln_metal_device_descriptor);
-        raw.size = @sizeOf(c.mln_metal_device_descriptor);
         raw.device = self.device;
         raw.command_queue = self.command_queue;
         return raw;
@@ -6926,11 +6992,6 @@ pub const MetalLayerTarget = struct {
 /// See `mln_metal_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 pub const MetalTextureFrame = struct {
-    width: u32 = 0,
-    height: u32 = 0,
-    scale_factor: f64 = 0,
-    /// The texture's index in the descriptor's `textures`.
-    slot: u32 = 0,
     /// The MTLTexture.
     texture: ?*anyopaque = null,
     /// The texture's MTLDevice.
@@ -6943,10 +7004,6 @@ pub const MetalTextureFrame = struct {
     depth_pixel_format: u64 = 0,
     pub fn fromNative(raw: c.mln_metal_texture_frame) MetalTextureFrame {
         return .{
-            .width = raw.width,
-            .height = raw.height,
-            .scale_factor = raw.scale_factor,
-            .slot = raw.slot,
             .texture = raw.texture,
             .device = raw.device,
             .pixel_format = raw.pixel_format,
@@ -7081,6 +7138,23 @@ pub const MomentumSnap = struct {
             .duration_ms = if (raw.fields & c.MLN_MOMENTUM_SNAP_DURATION_MS != 0) raw.duration_ms else null,
         };
     }
+};
+
+/// How the library decides whether it may use the network.
+///
+/// See `mln_network_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+pub const NetworkMode = enum(u32) {
+    /// Follows operating-system network reachability while a runtime is alive,
+    /// assuming online when the platform cannot report it.
+    automatic = 1,
+    /// Permits network requests regardless of operating-system reachability.
+    online = 2,
+    /// Disables network requests regardless of operating-system reachability.
+    offline = 3,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
 /// Whether the library may use the network.
@@ -7387,11 +7461,6 @@ pub const OhosWindowTarget = struct {
 /// See `mln_opaque_fd_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 pub const OpaqueFdFrame = struct {
-    width: u32 = 0,
-    height: u32 = 0,
-    scale_factor: f64 = 0,
-    /// The texture's index in the ring.
-    slot: u32 = 0,
     /// The file descriptor of the image's memory.
     fd: i32 = 0,
     /// The size of the memory in bytes.
@@ -7411,10 +7480,6 @@ pub const OpaqueFdFrame = struct {
     depth_format: u32 = 0,
     pub fn fromNative(raw: c.mln_opaque_fd_frame) OpaqueFdFrame {
         return .{
-            .width = raw.width,
-            .height = raw.height,
-            .scale_factor = raw.scale_factor,
-            .slot = raw.slot,
             .fd = raw.fd,
             .allocation_size = raw.allocation_size,
             .dedicated = raw.dedicated,
@@ -7447,7 +7512,7 @@ pub const OpenGlBorrowedTexture = struct {
 };
 
 /// A ring of your OpenGL textures to render into, on an OpenGL device that
-/// `GpuDevice.wrapOpenGl()` made from your context.
+/// `GpuDevice.wrap()` made from your context.
 ///
 /// `physical_width` and `physical_height` give the textures' size in pixels,
 /// which is usually `logical_size` times the map's scale factor. Each texture
@@ -7525,46 +7590,6 @@ pub const OpenGlClientApi = enum(u32) {
     pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
-/// Your OpenGL context, for `GpuDevice.wrapOpenGl()`: the root of the share
-/// group that the device's sessions join.
-///
-/// See `mln_open_gl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-pub const OpenGlContextDescriptor = union(enum) {
-    wgl: WglContextDescriptor,
-    egl: EglContextDescriptor,
-    web_gl: WebGlContextDescriptor,
-
-    pub fn toNative(self: OpenGlContextDescriptor) status.Error!c.mln_open_gl_context_descriptor {
-        var raw = std.mem.zeroes(c.mln_open_gl_context_descriptor);
-        switch (self) {
-            .wgl => |item| {
-                raw.platform = c.MLN_OPEN_GL_CONTEXT_PLATFORM_WGL;
-                raw.data.wgl = item.toNative();
-            },
-            .egl => |item| {
-                raw.platform = c.MLN_OPEN_GL_CONTEXT_PLATFORM_EGL;
-                raw.data.egl = item.toNative();
-            },
-            .web_gl => |item| {
-                raw.platform = c.MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL;
-                raw.data.web_gl = item.toNative();
-            },
-        }
-        return raw;
-    }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_open_gl_context_descriptor) status.Error!OpenGlContextDescriptor {
-        _ = allocator;
-        return switch (raw.platform) {
-            c.MLN_OPEN_GL_CONTEXT_PLATFORM_WGL => .{ .wgl = WglContextDescriptor.fromNative(raw.data.wgl) },
-            c.MLN_OPEN_GL_CONTEXT_PLATFORM_EGL => .{ .egl = EglContextDescriptor.fromNative(raw.data.egl) },
-            c.MLN_OPEN_GL_CONTEXT_PLATFORM_WEB_GL => .{ .web_gl = WebGlContextDescriptor.fromNative(raw.data.web_gl) },
-            else => return error.NativeError,
-        };
-    }
-};
-
 /// An OpenGL context platform, as a bit in a set.
 ///
 /// See `mln_open_gl_context_provider_flag` in the
@@ -7580,8 +7605,8 @@ pub const OpenGlContextProviderFlag = struct {
     pub const toNative = methods.toNative;
 };
 
-/// Your OpenGL surface to present to, with the context that
-/// `GpuDevice.wrapOpenGl()` wrapped.
+/// Your OpenGL surface to present to, with the context that `GpuDevice.wrap()`
+/// wrapped.
 ///
 /// The session makes its context current on the surface for each frame, and
 /// swaps the surface's buffers to present.
@@ -7615,11 +7640,6 @@ pub const OpenGlSurfaceTarget = struct {
 /// See `mln_open_gl_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 pub const OpenGlTextureFrame = struct {
-    width: u32 = 0,
-    height: u32 = 0,
-    scale_factor: f64 = 0,
-    /// The texture's index in the descriptor's `textures`.
-    slot: u32 = 0,
     texture: u32 = 0,
     target: u32 = 0,
     /// The `GL_TEXTURE_2D` texture that holds the frame's depth and stencil.
@@ -7629,10 +7649,6 @@ pub const OpenGlTextureFrame = struct {
     depth_internal_format: u32 = 0,
     pub fn fromNative(raw: c.mln_open_gl_texture_frame) OpenGlTextureFrame {
         return .{
-            .width = raw.width,
-            .height = raw.height,
-            .scale_factor = raw.scale_factor,
-            .slot = raw.slot,
             .texture = raw.texture,
             .target = raw.target,
             .depth_texture = raw.depth_texture,
@@ -7673,6 +7689,68 @@ pub const PluginGeometrySourceOptions = struct {
             .tolerance = if (raw.fields & c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_TOLERANCE != 0) raw.tolerance else null,
             .clip = if (raw.fields & c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_CLIP != 0) raw.clip else null,
             .wrap = if (raw.fields & c.MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP != 0) raw.wrap else null,
+        };
+    }
+};
+
+/// A plugin loaded from a shared library file on disk.
+///
+/// See `mln_plugin_library_path_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+pub const PluginLibraryPathModule = struct {
+    /// Filesystem path to the shared library (`.so`, `.dylib`, `.dll`).
+    path: []const u8,
+    /// Exported entry symbol name. Empty defaults to `"mln_plugin_entry"`.
+    symbol: []const u8 = &.{},
+    /// Optional opaque configuration bytes forwarded to the plugin entry point.
+    config: []const u8 = &.{},
+    pub fn toNative(self: PluginLibraryPathModule) status.Error!c.mln_plugin_library_path_module {
+        var raw = std.mem.zeroes(c.mln_plugin_library_path_module);
+        raw.path = marshal.view(self.path);
+        raw.symbol = marshal.view(self.symbol);
+        raw.config = marshal.view(self.config);
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_plugin_library_path_module) status.Error!PluginLibraryPathModule {
+        return .{
+            .path = try marshal.copyView(allocator, raw.path),
+            .symbol = try marshal.copyView(allocator, raw.symbol),
+            .config = try marshal.copyView(allocator, raw.config),
+        };
+    }
+};
+
+/// A compiled plugin module to load into a registry builder via
+/// `RegistryBuilder.loadPlugin()`.
+///
+/// See `mln_plugin_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+pub const PluginModule = union(enum) {
+    library_path: PluginLibraryPathModule,
+    web_module: PluginWebModule,
+
+    pub fn toNative(self: PluginModule) status.Error!c.mln_plugin_module {
+        var raw = std.mem.zeroes(c.mln_plugin_module);
+        raw.size = @sizeOf(c.mln_plugin_module);
+        switch (self) {
+            .library_path => |item| {
+                raw.kind = c.MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH;
+                raw.data.library_path = try item.toNative();
+            },
+            .web_module => |item| {
+                raw.kind = c.MLN_PLUGIN_MODULE_KIND_WEB_MODULE;
+                raw.data.web_module = try item.toNative();
+            },
+        }
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_plugin_module) status.Error!PluginModule {
+        return switch (raw.kind) {
+            c.MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH => .{ .library_path = try PluginLibraryPathModule.fromNative(allocator, raw.data.library_path) },
+            c.MLN_PLUGIN_MODULE_KIND_WEB_MODULE => .{ .web_module = try PluginWebModule.fromNative(allocator, raw.data.web_module) },
+            else => return error.NativeError,
         };
     }
 };
@@ -8095,6 +8173,34 @@ pub const PluginTileTimes = struct {
         return .{
             .modified_unix_ms = if (raw.fields & c.MLN_PLUGIN_TILE_TIMES_MODIFIED != 0) raw.modified_unix_ms else null,
             .expires_unix_ms = if (raw.fields & c.MLN_PLUGIN_TILE_TIMES_EXPIRES != 0) raw.expires_unix_ms else null,
+        };
+    }
+};
+
+/// A separately compiled WebAssembly plugin module for the browser.
+///
+/// See `mln_plugin_web_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+pub const PluginWebModule = struct {
+    /// A compiled `WebAssembly.Module` inserted via `mlnWebObjectInsert()`.
+    ///
+    /// The library retains its own reference to the module before
+    /// `RegistryBuilder.loadPlugin()` returns, so you may release the handle
+    /// right after the call.
+    module: u32,
+    /// Optional opaque configuration bytes forwarded to the plugin entry point.
+    config: []const u8 = &.{},
+    pub fn toNative(self: PluginWebModule) status.Error!c.mln_plugin_web_module {
+        var raw = std.mem.zeroes(c.mln_plugin_web_module);
+        raw.module = self.module;
+        raw.config = marshal.view(self.config);
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_plugin_web_module) status.Error!PluginWebModule {
+        return .{
+            .module = raw.module,
+            .config = try marshal.copyView(allocator, raw.config),
         };
     }
 };
@@ -8561,18 +8667,22 @@ pub const RenderSessionAttachOptions = struct {
     producer_sync_kinds: GpuSyncKindFlag = .{},
     /// Called when frame results are waiting for
     /// `RenderSession.drainFrameResults()`. It isn't called again until a drain
-    /// takes them.
+    /// takes them. A call that the wake's queue holds is skipped when a drain
+    /// takes the results before the queue runs it.
     frame_wake: Wake = .{},
     /// Called when the session has something new to draw. Demand a frame at
     /// your next display refresh. It isn't called again until you demand a
-    /// frame, or while the session has no target.
+    /// frame, or while the session has no target. A call that the wake's queue
+    /// holds is skipped when you demand a frame before the queue runs it.
     redraw_wake: Wake = .{},
     /// Called when a session driven by
     /// `RenderDriverKind.caller_graphics_thread` has work for
     /// `RenderSession.serviceDriverWork()`. It isn't called again until a
     /// service runs. It's never called on your graphics thread during a
     /// service: the service runs the work that comes while it runs, so you can
-    /// call `RenderSession.serviceDriverWork()` from the wake.
+    /// call `RenderSession.serviceDriverWork()` from the wake. A call that the
+    /// wake's queue holds is skipped when a service runs before the queue runs
+    /// it.
     driver_work_wake: Wake = .{},
     /// Whether an exported ring keeps the depth and stencil of each frame for
     /// you, so that you can draw into the frame depth-tested against the map,
@@ -8581,9 +8691,9 @@ pub const RenderSessionAttachOptions = struct {
     /// device, and `AcquiredFrame.getOpaqueFd()` shares it across APIs when
     /// `GpuDeviceCapabilities.depth_export_kinds` has the ring's kind. Keeping
     /// depth costs memory bandwidth, most on tile-based GPUs. A borrowed ring
-    /// keeps depth in the textures that you give it instead, and the other
-    /// targets keep none, so an attach to them with `keep_depth` fails with
-    /// `error.Unsupported`.
+    /// keeps depth in the textures that you give it instead, a DXGI exported
+    /// ring on OpenGL keeps none, and the other targets keep none, so an attach
+    /// to them with `keep_depth` fails with `error.Unsupported`.
     keep_depth: bool = false,
     pub fn toNative(self: RenderSessionAttachOptions, roots: *callbacks.Roots) status.Error!c.mln_render_session_attach_options {
         var raw = std.mem.zeroes(c.mln_render_session_attach_options);
@@ -9969,10 +10079,9 @@ pub const RuntimeOptions = struct {
     /// offline regions. Its directory must be writable. Empty keeps the cache
     /// in memory.
     cache_path: []const u8 = &.{},
-    /// An optional registry of layer types, source types, and expression
-    /// functions. Pass `null` to use the library's default registry (the
-    /// MapLibre Style Spec built-ins plus bundled layer plugins such as
-    /// `org.maplibre.location-puck`).
+    /// An optional registry of layer types, source types, expression functions,
+    /// and projections. Pass `null` to use the library's default registry (the
+    /// MapLibre Style Spec built-ins).
     registry: ?Registry = null,
     /// The `User-Agent` header of the runtime's HTTP requests outside the
     /// browser, when a header transform doesn't set its own. Empty uses the
@@ -11023,11 +11132,11 @@ pub const VulkanBorrowedTexturesTarget = struct {
 
 /// The Vulkan device and queue that a render session uses.
 ///
-/// Keep these objects alive until a detach or release of the session completes,
-/// or an abandon of it returns.
+/// Keep these objects alive until every session on the device detaches or is
+/// released, or is abandoned, and you release the device.
 ///
 /// See `mln_vulkan_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 pub const VulkanContextDescriptor = struct {
     /// A `VkInstance`.
     instance: ?*anyopaque,
@@ -11067,7 +11176,7 @@ pub const VulkanContextDescriptor = struct {
     }
 };
 
-/// Your Vulkan device and queue, for `GpuDevice.wrapVulkan()`.
+/// Your Vulkan device and queue, for `GpuDevice.wrap()`.
 ///
 /// See `mln_vulkan_device_descriptor` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -11084,7 +11193,6 @@ pub const VulkanDeviceDescriptor = struct {
     enabled_extensions: []const []const u8 = &.{},
     pub fn toNative(self: VulkanDeviceDescriptor, allocator: std.mem.Allocator, roots: *callbacks.Roots) status.Error!c.mln_vulkan_device_descriptor {
         var raw = std.mem.zeroes(c.mln_vulkan_device_descriptor);
-        raw.size = @sizeOf(c.mln_vulkan_device_descriptor);
         raw.context = self.context.toNative();
         raw.queue_lock = try self.queue_lock.toNative(roots);
         raw.enabled_extensions = blk: {
@@ -11162,11 +11270,6 @@ pub const VulkanSurfaceTarget = struct {
 /// See `mln_vulkan_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 pub const VulkanTextureFrame = struct {
-    width: u32 = 0,
-    height: u32 = 0,
-    scale_factor: f64 = 0,
-    /// The image's index in the descriptor's `textures`.
-    slot: u32 = 0,
     /// The VkImage.
     image: u64 = 0,
     /// The VkImageView.
@@ -11187,10 +11290,6 @@ pub const VulkanTextureFrame = struct {
     depth_layout: u32 = 0,
     pub fn fromNative(raw: c.mln_vulkan_texture_frame) VulkanTextureFrame {
         return .{
-            .width = raw.width,
-            .height = raw.height,
-            .scale_factor = raw.scale_factor,
-            .slot = raw.slot,
             .image = raw.image,
             .image_view = raw.image_view,
             .device = raw.device,
@@ -11358,7 +11457,7 @@ pub const WebGlBorrowedTexture = struct {
 };
 
 /// A ring of your WebGL2 textures to render into, on an OpenGL device that
-/// `GpuDevice.wrapOpenGl()` made from your `WebGL2RenderingContext`.
+/// `GpuDevice.wrap()` made from your `WebGL2RenderingContext`.
 ///
 /// `physical_width` and `physical_height` give the textures' size in pixels,
 /// which is usually `logical_size` times the map's scale factor. Each texture
@@ -11422,7 +11521,7 @@ pub const WebGlBorrowedTexturesTarget = struct {
 /// The WebGL2 context that an OpenGL device wraps.
 ///
 /// See `mln_web_gl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 pub const WebGlContextDescriptor = struct {
     /// Your `WebGL2RenderingContext`.
     context: u32,
@@ -11472,6 +11571,10 @@ pub const WebGpuBorrowedTexture = struct {
 /// depth and stencil into it, and stores them. They must be 2D with the size of
 /// `textures`, `depth_format`, one layer, one mip level, one sample, and
 /// `GPUTextureUsage.RENDER_ATTACHMENT`.
+///
+/// The ring renders on a device from `GpuDevice.wrap()` with
+/// `GpuDeviceDescriptor.web_gpu`, which no build has yet: an attach with it
+/// fails with `error.Unsupported`.
 ///
 /// See `mln_web_gpu_borrowed_textures_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -11529,10 +11632,29 @@ pub const WebGpuBorrowedTexturesTarget = struct {
     }
 };
 
+/// The WebGPU device that a render session uses.
+///
+/// See `mln_web_gpu_context_descriptor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+pub const WebGpuContextDescriptor = struct {
+    /// Your `GPUDevice`. Sessions submit to its `queue`.
+    device: u32,
+    pub fn toNative(self: WebGpuContextDescriptor) c.mln_web_gpu_context_descriptor {
+        var raw = std.mem.zeroes(c.mln_web_gpu_context_descriptor);
+        raw.device = self.device;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_web_gpu_context_descriptor) WebGpuContextDescriptor {
+        return .{
+            .device = raw.device,
+        };
+    }
+};
+
 /// Your WGL context, which each session's context shares objects with.
 ///
 /// See `mln_wgl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 pub const WglContextDescriptor = struct {
     /// An `HDC` with the pixel format of `share_context`.
     device_context: ?*anyopaque,
@@ -11632,6 +11754,8 @@ pub const NewRenderSession = struct {
 ///
 /// Call it before creating a runtime. `jni_env` is the calling thread's
 /// `JNIEnv*`, and `context` is an Android `Context`, such as the application.
+/// When the app holds `android.permission.ACCESS_NETWORK_STATE`, the context
+/// also enables automatic network reachability monitoring.
 ///
 /// See `mln_android_init` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/android_8h.html).
@@ -11732,7 +11856,19 @@ pub fn logicalExtentPhysicalSize(extent: LogicalExtent, diagnostic: ?*diagnostic
     return .{ .width = out[0], .height = out[1] };
 }
 
-/// Reads whether the library may use the network.
+/// Reads how the library decides whether it may use the network.
+///
+/// See `mln_network_get_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+pub fn getNetworkMode(diagnostic: ?*diagnostics.Diagnostic) status.Error!NetworkMode {
+    return call.invoke("mln_network_get_mode", .none, {}, null, diagnostic, .{call.out(NetworkMode)});
+}
+
+/// Reads whether the library may currently use the network.
+///
+/// In `NetworkMode.automatic` this reflects the latest operating-system
+/// reachability observation while a runtime is alive, or `NetworkStatus.online`
+/// otherwise.
 ///
 /// See `mln_network_get_status` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -11740,17 +11876,17 @@ pub fn getNetworkStatus(diagnostic: ?*diagnostics.Diagnostic) status.Error!Netwo
     return call.invoke("mln_network_get_status", .none, {}, null, diagnostic, .{call.out(NetworkStatus)});
 }
 
-/// Tells the library whether it may use the network.
+/// Sets how the library decides whether it may use the network.
 ///
-/// While the status is `NetworkStatus.offline`, the library starts no network
-/// requests. The requests that wait start when the status returns to
-/// `NetworkStatus.online`. The status starts as online and applies to every
-/// runtime in the process.
+/// The mode starts as `NetworkMode.automatic` and applies to every runtime in
+/// the process. While the effective status is `NetworkStatus.offline`, the
+/// library starts no network requests. Waiting requests retry when the status
+/// returns to `NetworkStatus.online` or the active network path changes.
 ///
-/// See `mln_network_set_status` in the
+/// See `mln_network_set_mode` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-pub fn setNetworkStatus(status_input: NetworkStatus, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-    return call.invoke("mln_network_set_status", .none, {}, null, diagnostic, .{status_input});
+pub fn setNetworkMode(mode: NetworkMode, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+    return call.invoke("mln_network_set_mode", .none, {}, null, diagnostic, .{mode});
 }
 
 /// Reports the OpenGL context platforms that this build of the library has.

@@ -196,26 +196,30 @@ final class TestGraphics {
     final GpuDeviceHandle device;
     switch (context.backend) {
       case _backendMetal:
-        device = GpuDeviceHandle.wrapMetal(
-          MetalDeviceDescriptor(device: pointer(context.metalDevice)),
+        device = GpuDeviceHandle.wrap(
+          GpuDeviceDescriptor.metal(
+            MetalDeviceDescriptor(device: pointer(context.metalDevice)),
+          ),
         );
       case _backendVulkan:
-        device = GpuDeviceHandle.wrapVulkan(
-          VulkanDeviceDescriptor(
-            context: VulkanContextDescriptor(
-              instance: pointer(context.vulkanInstance),
-              physicalDevice: pointer(context.vulkanPhysicalDevice),
-              device: pointer(context.vulkanDevice),
-              graphicsQueue: pointer(context.vulkanQueue),
-              graphicsQueueFamilyIndex: context.vulkanQueueFamilyIndex,
-              getInstanceProcAddr: pointer(context.vulkanGetInstanceProcAddr),
-              getDeviceProcAddr: pointer(context.vulkanGetDeviceProcAddr),
+        device = GpuDeviceHandle.wrap(
+          GpuDeviceDescriptor.vulkan(
+            VulkanDeviceDescriptor(
+              context: VulkanContextDescriptor(
+                instance: pointer(context.vulkanInstance),
+                physicalDevice: pointer(context.vulkanPhysicalDevice),
+                device: pointer(context.vulkanDevice),
+                graphicsQueue: pointer(context.vulkanQueue),
+                graphicsQueueFamilyIndex: context.vulkanQueueFamilyIndex,
+                getInstanceProcAddr: pointer(context.vulkanGetInstanceProcAddr),
+                getDeviceProcAddr: pointer(context.vulkanGetDeviceProcAddr),
+              ),
+              queueLock: queueLock,
+              enabledExtensions: [
+                for (var i = 0; i < context.vulkanDeviceExtensionCount; i++)
+                  context.vulkanDeviceExtensions[i].toDartString(),
+              ],
             ),
-            queueLock: queueLock,
-            enabledExtensions: [
-              for (var i = 0; i < context.vulkanDeviceExtensionCount; i++)
-                context.vulkanDeviceExtensions[i].toDartString(),
-            ],
           ),
         );
       default:

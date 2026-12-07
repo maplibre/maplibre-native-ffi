@@ -294,7 +294,8 @@ typedef struct mln_plugin_source_handler {
  *
  * Returns:
  * - MLN_STATUS_INVALID_ARGUMENT if `options` or `handler` is invalid.
- * - MLN_STATUS_INVALID_STATE if `builder` has already been built.
+ * - MLN_STATUS_INVALID_STATE if `builder` has already been built, or a
+ *   plugin's entry function is still running on it.
  * - MLN_STATUS_ALREADY_EXISTS if a source type with the same name is already
  *   registered on `builder`.
  *

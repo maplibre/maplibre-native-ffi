@@ -79,28 +79,33 @@ def _wrap_device(
     object submits to.
     """
     if backend == "metal":
-        return mln.GpuDeviceHandle.wrap_metal(
-            mln.MetalDeviceDescriptor(device=context.metal_device or 0)
+        return mln.GpuDeviceHandle.wrap(
+            mln.GpuDeviceDescriptorMetalVariant(
+                mln.MetalDeviceDescriptor(device=context.metal_device or 0)
+            )
         )
     if backend == "vulkan":
-        return mln.GpuDeviceHandle.wrap_vulkan(
-            mln.VulkanDeviceDescriptor(
-                context=mln.VulkanContextDescriptor(
-                    instance=context.vulkan_instance or 0,
-                    physical_device=context.vulkan_physical_device or 0,
-                    device=context.vulkan_device or 0,
-                    graphics_queue=context.vulkan_queue or 0,
-                    graphics_queue_family_index=context.vulkan_queue_family_index,
-                    get_instance_proc_addr=context.vulkan_get_instance_proc_addr or 0,
-                    get_device_proc_addr=context.vulkan_get_device_proc_addr or 0,
-                ),
-                queue_lock=mln.QueueLock() if queue_lock is None else queue_lock,
-                enabled_extensions=graphics.vulkan_device_extensions(context),
+        return mln.GpuDeviceHandle.wrap(
+            mln.GpuDeviceDescriptorVulkanVariant(
+                mln.VulkanDeviceDescriptor(
+                    context=mln.VulkanContextDescriptor(
+                        instance=context.vulkan_instance or 0,
+                        physical_device=context.vulkan_physical_device or 0,
+                        device=context.vulkan_device or 0,
+                        graphics_queue=context.vulkan_queue or 0,
+                        graphics_queue_family_index=context.vulkan_queue_family_index,
+                        get_instance_proc_addr=context.vulkan_get_instance_proc_addr
+                        or 0,
+                        get_device_proc_addr=context.vulkan_get_device_proc_addr or 0,
+                    ),
+                    queue_lock=mln.QueueLock() if queue_lock is None else queue_lock,
+                    enabled_extensions=graphics.vulkan_device_extensions(context),
+                )
             )
         )
     if backend == "egl":
-        return mln.GpuDeviceHandle.wrap_open_gl(
-            mln.OpenGlContextDescriptorEglVariant(
+        return mln.GpuDeviceHandle.wrap(
+            mln.GpuDeviceDescriptorEglVariant(
                 mln.EglContextDescriptor(
                     display=context.egl_display or 0,
                     config=context.egl_config or 0,
@@ -109,8 +114,8 @@ def _wrap_device(
                 )
             )
         )
-    return mln.GpuDeviceHandle.wrap_open_gl(
-        mln.OpenGlContextDescriptorWglVariant(
+    return mln.GpuDeviceHandle.wrap(
+        mln.GpuDeviceDescriptorWglVariant(
             mln.WglContextDescriptor(
                 device_context=context.wgl_device_context or 0,
                 share_context=context.wgl_context or 0,
