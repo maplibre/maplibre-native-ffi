@@ -71,7 +71,7 @@ function tick(
 }
 // #endregion gesture
 
-export async function camera(map: MapHandle): Promise<void> {
+export async function camera(map: MapHandle): Promise<ScreenPoint> {
   // #region read
   const snapshot = map.getSnapshot();
   useCamera(snapshot.view.camera);
@@ -138,5 +138,5 @@ export async function camera(map: MapHandle): Promise<void> {
 
   projection.release();
   // #endregion convert
-  void point;
+  return point;
 }
