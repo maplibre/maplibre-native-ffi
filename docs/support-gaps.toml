@@ -431,6 +431,14 @@ reason = "Kotlin/Native ships no Windows ARM64 target."
 link = "https://youtrack.jetbrains.com/issue/KT-73917"
 
 [[entry]]
+bindings = ["kotlin-native"]
+platforms = ["macos"]
+archs = ["x64"]
+status = "blocked"
+reason = "Kotlin 2.5 dropped the macosX64 Kotlin/Native target."
+link = "https://kotlinlang.org/docs/native-target-support.html"
+
+[[entry]]
 bindings = ["python"]
 platforms = ["android"]
 archs = ["arm", "x86"]

@@ -78,7 +78,6 @@ fun nativeTargets(runtime: MaplibreRuntime): Map<String, NativeTargetConfigurati
         put("tvosArm64", NativeTargetConfiguration("ios.def"))
         put("tvosSimulatorArm64", NativeTargetConfiguration("ios.def"))
         put("macosArm64", NativeTargetConfiguration("macos.def"))
-        put("macosX64", NativeTargetConfiguration("macos.def"))
       }
 
     MaplibreRuntime.WEBGL,
@@ -435,7 +434,6 @@ canonicalizeKmpRootMetadata(
           put("linuxArm64", "$mavenArtifact-linuxarm64")
           put("linuxX64", "$mavenArtifact-linuxx64")
           put("macosArm64", "$mavenArtifact-macosarm64")
-          put("macosX64", "$mavenArtifact-macosx64")
         }
 
       MaplibreRuntime.WEBGL,
