@@ -218,13 +218,16 @@ runs:
 
     # The hosted runner image has Android build tools and KVM, but no system
     # QEMU. Keep the emulator dependency out of every other job and the dev
-    # container.
+    # container. devices-cli converts the Oniro disk image with qemu-img,
+    # which qemu-system-x86 does not pull in under --no-install-recommends.
     - name: Install the OpenHarmony emulator host
       if: ${{ runner.os == 'Linux' && inputs.device == 'OpenHarmony emulator' }}
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install --no-install-recommends --yes qemu-system-x86
+        sudo apt-get install --no-install-recommends --yes \
+          qemu-system-x86 \
+          qemu-utils
 
     # The FreeBSD suites run in a virtual machine that anyvm boots from a UEFI
     # disk image.
@@ -402,7 +405,7 @@ runs:
         # without a runtime keeps every later run from getting one. The version
         # is the only part of that key this action exposes, so a patch bump is
         # what retires the entry.
-        vulkan_version: 1.4.363.0
+        vulkan_version: 1.4.363.1
         # The cache stores a folder outside the workspace by its path from the
         # workspace, and runners don't keep the workspace on one drive, so the
         # action's default of C:\VulkanSDK can restore to another drive's root
@@ -502,7 +505,7 @@ runs:
         GITHUB_TOKEN: ${{ github.token }}
       with:
         # Match `min_version` in .config/mise.toml.
-        version: 2026.10.24
+        version: 2026.12.3
         cache: false
         bootstrap: true
 

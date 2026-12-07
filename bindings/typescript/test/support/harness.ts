@@ -67,9 +67,9 @@ export async function releaseIfLive(
   try {
     await release();
   } catch (error) {
-    if (
-      !(error instanceof MaplibreError && error.status === Status.invalidState)
-    ) {
+    if (!(
+      error instanceof MaplibreError && error.status === Status.invalidState
+    )) {
       throw error;
     }
   }

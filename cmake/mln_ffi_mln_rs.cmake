@@ -319,9 +319,9 @@ function(mln_ffi_library_files)
   endforeach()
 endfunction()
 
-# The llvm-objcopy of the Rust toolchain's llvm-tools component, which every
-# host installs, and which reads every target's objects.
-function(mln_ffi_rust_llvm_objcopy out_var)
+# llvm-* from the pinned Rust toolchain's llvm-tools component, which every host
+# installs, and which reads every target's objects.
+function(mln_ffi_rust_llvm_tool tool out_var)
   find_program(RUSTC_EXECUTABLE rustc REQUIRED)
   execute_process(
     COMMAND "${RUSTC_EXECUTABLE}" --print sysroot
@@ -331,15 +331,17 @@ function(mln_ffi_rust_llvm_objcopy out_var)
     COMMAND "${RUSTC_EXECUTABLE}" --print host-tuple
     OUTPUT_VARIABLE host OUTPUT_STRIP_TRAILING_WHITESPACE
     COMMAND_ERROR_IS_FATAL ANY)
-  set(objcopy
-      "${sysroot}/lib/rustlib/${host}/bin/llvm-objcopy${CMAKE_HOST_EXECUTABLE_SUFFIX}"
-  )
-  if(NOT EXISTS "${objcopy}")
+  find_program(
+    path
+    NAMES "llvm-${tool}"
+    PATHS "${sysroot}/lib/rustlib/${host}/bin" NO_DEFAULT_PATH
+    NO_CACHE)
+  if(NOT path)
     message(
       FATAL_ERROR
-        "The Rust toolchain has no llvm-objcopy; add its llvm-tools component")
+        "The Rust toolchain has no llvm-${tool}; add its llvm-tools component")
   endif()
-  set(${out_var} "${objcopy}" PARENT_SCOPE)
+  set(${out_var} "${path}" PARENT_SCOPE)
 endfunction()
 
 # The name that Apple's ld gives the platform of the preset's Rust target, for
@@ -368,7 +370,9 @@ endfunction()
 # Apple archive comes out as one relocatable object whose only global symbols
 # are the C API's, so the Rust standard library, compiler-builtins, and C
 # dependencies inside it never meet a consumer's own copies, such as those of
-# another Rust library that the consumer links.
+# another Rust library that the consumer links. A COFF archive keeps Cargo's
+# members, minus the LLVM LTO sections that Go 1.27 cgo rejects in #cgo
+# LDFLAGS.
 #
 # Neither an ELF nor an Apple archive keeps the LLVM bitcode that the standard
 # library's prebuilt objects embed, such as compiler-builtins', which rustc
@@ -419,17 +423,19 @@ function(mln_ffi_static_archive_commands out_var input output)
         -f
         "${object}")
   elseif(format STREQUAL "apple")
-    mln_ffi_rust_llvm_objcopy(objcopy)
+    mln_ffi_rust_llvm_tool(objcopy objcopy)
     mln_ffi_apple_ld_platform(platform)
     set(stripped "${output}.stripped.a")
     set(object "${output}.o")
     # Apple's ld turns the globals that -exported_symbol doesn't name into
     # private externs, and then, without -keep_private_externs, into locals.
+    # Go 1.27's isDisallowedLTOSection also rejects Mach-O __LLVM,__asm.
     set(commands
         COMMAND
         "${objcopy}"
         --remove-section=__LLVM,__bitcode
         --remove-section=__LLVM,__cmdline
+        --remove-section=__LLVM,__asm
         "${input}"
         "${stripped}"
         COMMAND
@@ -468,6 +474,19 @@ function(mln_ffi_static_archive_commands out_var input output)
         -f
         "${stripped}"
         "${object}")
+  elseif(format STREQUAL "coff")
+    mln_ffi_rust_llvm_tool(ar llvm_ar)
+    mln_ffi_rust_llvm_tool(objcopy llvm_objcopy)
+    set(commands
+        COMMAND
+        "${CMAKE_COMMAND}"
+        -P
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/strip_lto_archive.cmake"
+        --
+        "${llvm_ar}"
+        "${llvm_objcopy}"
+        "${input}"
+        "${output}")
   else()
     set(commands COMMAND "${CMAKE_COMMAND}" -E copy "${input}" "${output}")
   endif()

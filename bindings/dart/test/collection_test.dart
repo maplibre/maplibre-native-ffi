@@ -64,7 +64,7 @@ void main() {
     final runtime = await within(styleLoaded.future, 'the style load event');
     await within(map.release(), 'map release');
     await within(runtime.release(), 'runtime release');
-  });
+  }, skip: collectGarbageSkip);
 
   for (final identicalCallback in [false, true]) {
     test(
@@ -91,6 +91,7 @@ void main() {
         await calls.cancel();
         await receiver.calls.close();
       },
+      skip: collectGarbageSkip,
     );
   }
 }
