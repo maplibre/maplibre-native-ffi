@@ -2,22 +2,7 @@
     .name = .maplibre_native_ffi,
     // The release stamps its version into the package it publishes.
     .version = "0.0.0",
-    .dependencies = .{
-        .translate_c = .{
-            // codeberg.org/ziglang/translate-c's zig-0.17.x commit, fetched through
-            // GitHub so that a Codeberg outage doesn't block the build. GitHub serves
-            // it only through a fork of its archived mirror, not from a branch.
-            .url = "https://github.com/ziglang/translate-c/archive/cfac21f3199b2b02ce3fd7db652aa456421fe4ab.tar.gz",
-            .hash = "translate_c-2.0.2-Q_BUWvBNBwDnyehSiuAJmdFcMYHYGA-Jc3KiYdrV2Dqx",
-        },
-        // translate-c's own dependency, codeberg.org/ziglang/arocc. Declaring its
-        // hash here makes Zig fetch it from GitHub instead, where it is likewise
-        // reachable only through a fork.
-        .aro = .{
-            .url = "https://github.com/Vexu/arocc/archive/630d99ed60fe61ccabe721f1af60881f8b2adde3.tar.gz",
-            .hash = "aro-0.0.0-JSD1QvCRNwC2O1Jkop9TO6sXb1U1vhrH8FnYK1VdEMKn",
-        },
-    },
+    .dependencies = .{},
     .paths = .{
         "build.zig",
         "build.zig.zon",

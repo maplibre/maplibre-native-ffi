@@ -34,7 +34,6 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           software-gpu: vulkan,egl
-          zig: cache
           save-toolchains: true
       - name: Preserve the environment for Testbox SSH commands
         run: ci/preserve-testbox-env.sh

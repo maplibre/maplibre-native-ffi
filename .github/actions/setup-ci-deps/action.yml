@@ -31,13 +31,6 @@ inputs:
       Cloudflare API token with R2 Object Read & Write (push jobs only)
     required: false
     default: ""
-  zig:
-    description: >-
-      How the job gets its Zig packages: cache restores the Zig package cache
-      and exposes its key for a later save, fetch downloads them, and skip
-      leaves out the Zig projects
-    required: false
-    default: fetch
   gradle:
     description:
       Set up Gradle and its user-home cache; jobs that run no Gradle build leave
@@ -51,16 +44,6 @@ inputs:
       instead of one per job.
     required: false
     default: "false"
-
-outputs:
-  zig-cache-key:
-    description:
-      Key the job saves the Zig package cache under once its checks pass
-    value: ${{ steps.zig-cache-key.outputs.key }}
-  zig-cache-hit:
-    description:
-      Whether the Zig package cache was restored from an exact key match
-    value: ${{ steps.zig-packages.outputs.cache-hit }}
 
 runs:
   using: composite
@@ -340,35 +323,6 @@ runs:
         restore-keys: |
           ${{ runner.os }}-${{ runner.arch }}-pkg-v2-
 
-    # Zig's global cache holds downloaded package tarballs. Windows resolves it
-    # under LOCALAPPDATA; every other platform, including macOS, uses ~/.cache.
-    #
-    # Restore only; the job saves this cache itself, after the checks that
-    # populate it pass. A key is never overwritten, so a partial fetch that won
-    # the key would make one transient network error permanent.
-    - name: Compute Zig package cache key
-      if: ${{ inputs.zig == 'cache' }}
-      id: zig-cache-key
-      shell: bash
-      run: >-
-        echo "key=${{ runner.os }}-${{ runner.arch }}-zig-packages-v2-${{
-        hashFiles('**/build.zig.zon') }}" >> "$GITHUB_OUTPUT"
-
-    # Only `p`, the downloaded package tarballs. The rest of the global cache
-    # holds compilation artifacts keyed by this key's `build.zig.zon` hash, so
-    # they go stale the moment a source file changes and never get replaced.
-    - name: Restore Zig packages
-      if: ${{ inputs.zig == 'cache' }}
-      id: zig-packages
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: |
-          ~/.cache/zig/p
-          ~/AppData/Local/zig/p
-        key: ${{ steps.zig-cache-key.outputs.key }}
-        restore-keys: |
-          ${{ runner.os }}-${{ runner.arch }}-zig-packages-v2-
-
     # Caches Gradle User Home and stops the daemons in its post-action, before
     # the cache is saved. Daemons that outlive the job keep Windows file locks
     # on `caches/*/**/*.lock`, which a plain archive step cannot read. The
@@ -555,23 +509,15 @@ runs:
     # `mise deps --monorepo` installs tools and fetches packages for every
     # `[monorepo].config_roots` entry. Download failures during setup qualify
     # for the infrastructure retry, and every job populates the same tool cache.
-    # Run providers serially so Zig projects reuse the downloaded packages.
     # Retry failed installs in place to retain successful downloads on the runner.
     - name: Install project dependencies (Unix)
       if: runner.os != 'Windows'
       shell: bash
       env:
         GITHUB_TOKEN: ${{ github.token }}
-        ZIG: ${{ inputs.zig }}
       run: |
-        deps_args=(--monorepo --jobs 1)
-        if [[ "$ZIG" == skip ]]; then
-          deps_args+=(
-            --skip //bindings/zig:zig
-          )
-        fi
         for attempt in 1 2 3; do
-          if MISE_NO_HOOKS=1 mise deps "${deps_args[@]}"; then
+          if MISE_NO_HOOKS=1 mise deps --monorepo --jobs 1; then
             exit 0
           fi
           echo "::warning::mise deps --monorepo failed (attempt $attempt/3)"
@@ -591,17 +537,10 @@ runs:
       shell: pwsh
       env:
         GITHUB_TOKEN: ${{ github.token }}
-        ZIG: ${{ inputs.zig }}
       run: |
         $env:MISE_NO_HOOKS = "1"
-        $depsArgs = @("--monorepo", "--jobs", "1")
-        if ($env:ZIG -eq "skip") {
-          $depsArgs += @(
-            "--skip", "//bindings/zig:zig"
-          )
-        }
         foreach ($attempt in 1..3) {
-          mise deps @depsArgs
+          mise deps --monorepo --jobs 1
           if ($LASTEXITCODE -eq 0) {
             exit 0
           }

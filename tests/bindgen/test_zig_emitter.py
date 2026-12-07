@@ -48,11 +48,9 @@ class ZigEmitterTests(unittest.TestCase):
             for path, text in emitted(zig, api).items():
                 (source / path).write_text(text)
             for path in (BINDING / "src").glob("*.zig"):
-                if not (source / path.name).exists() and path.name != "c.zig":
+                if not (source / path.name).exists():
                     shutil.copy(path, source / path.name)
-            shutil.copy(ROOT / "build.zig.zon", root)
             shutil.copy(FIXTURES / "probes/zig/build.zig", root)
-            (source / "c.zig").write_text('pub const raw = @import("c_api");\n')
             shutil.copy(FIXTURES / "probes/zig/probe_test.zig", source)
             zig_tool.run(
                 self,

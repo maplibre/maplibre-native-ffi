@@ -1,13 +1,5 @@
 # Commands name the root manifest with `--build-file` rather than changing
-# directory: a `cd` covers the tasks but not this dependency provider, which
-# runs in the platform shell.
-[deps.zig]
-auto = true
-description = "Fetch Zig package dependencies."
-sources = ["../../build.zig", "../../build.zig.zon"]
-outputs = ["../../zig-pkg"]
-timeout = "10m"
-run = "zig build --build-file ../../build.zig --fetch=needed"
+# directory.
 
 [tasks.build]
 description = "Build the Zig binding against a native preset's install."
@@ -16,6 +8,5 @@ run = '''
 source "$MISE_MONOREPO_ROOT/tools/env/zig-cross-env.sh" "$usage_preset"
 zig build --build-file ../../build.zig \
   -Dlocal-build="$MISE_MONOREPO_ROOT/build/$usage_preset/install" \
-  -Ddependency-include-dir="$MISE_MONOREPO_ROOT/third_party/Vulkan-Headers/include" \
   ${zig_cross_args[@]+"${zig_cross_args[@]}"}
 '''

@@ -633,12 +633,14 @@ pub const Diagnostic = diagnostics.Diagnostic;
         + "\n"
         + "\n".join([*owners, *chunks, *variants])
     )
+    from .zig_native import generate as generate_c
+
     status_value = bound.public_values.get(STATUS)
+    raw_api = api.source if isinstance(api, BoundApi) else api
     files = {
+        "generated_c.zig": generate_c(raw_api),
         "maplibre_native_ffi.zig": source,
-        "generated_abi.zig": abi_wrappers(
-            api.source if isinstance(api, BoundApi) else api
-        ),
+        "generated_abi.zig": abi_wrappers(raw_api),
     }
     if status_value:
         entries = [

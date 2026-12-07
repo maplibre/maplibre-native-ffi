@@ -340,7 +340,6 @@ def jvm_runtimes(all_targets: list[Target]) -> dict[str, str]:
     return result
 
 
-ZIG_PROJECTS = ("//bindings/zig:",)
 GRADLE_PROJECTS = ("//bindings/kotlin:", "//:kotlin:")
 SWIFT_PROJECTS = ("//bindings/swift:",)
 
@@ -373,19 +372,10 @@ def python_wheel(target: Target) -> bool:
 def row(target: Target, save_toolchains: bool) -> dict[str, object]:
     """Return how the target job sets up, runs, and uploads for one target."""
     tasks = [suite.task for suite in target_suites(target)]
-    # The key hashes every `build.zig.zon` and is shared by all rows on the
-    # same runner. Cache keys are immutable, so a row that fetches only some
-    # projects would claim the key with an incomplete cache. A row that runs no
-    # Zig project skips the fetch.
-    zig_projects = [
-        any(task.startswith(project) for task in tasks) for project in ZIG_PROJECTS
-    ]
-    zig = "cache" if all(zig_projects) else "fetch" if any(zig_projects) else "skip"
     return {
         "preset": target.preset,
         "runner": target.runner,
         "save_toolchains": save_toolchains,
-        "zig": zig,
         "mise_env": target.mise_env,
         # The graphics APIs, such as vulkan and egl, whose software drivers
         # the suites draw with, separated by commas.

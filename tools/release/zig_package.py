@@ -67,8 +67,8 @@ def published_manifest(
     )
     return substitute(
         manifest,
-        r"^    \.dependencies = \.\{\n",
-        "    .dependencies = .{\n" + dependencies,
+        r"^    \.dependencies = \.\{\},$",
+        "    .dependencies = .{\n" + dependencies + "    },",
     )
 
 
