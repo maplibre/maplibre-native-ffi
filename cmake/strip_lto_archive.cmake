@@ -1,12 +1,10 @@
-# Strip rustc 1.100 LLVM LTO sections from a static archive so Go 1.27 cgo
-# accepts it in #cgo LDFLAGS (isDisallowedLTOSection).
+# Strip LLVM LTO sections from a COFF static archive so Go 1.27 cgo accepts it
+# in #cgo LDFLAGS (isDisallowedLTOSection).
 #
 # cmake -P cmake/strip_lto_archive.cmake -- <ar> <objcopy> <input> <output>
-# <format>
 #
-# ar, objcopy, input, output, and format follow `--`. format is apple or coff
-# (llvm-ar --format=darwin or --format=coff). ar should be llvm-ar, which can
-# extract both Darwin and COFF rustc staticlibs; MSVC lib.exe cannot.
+# ar should be llvm-ar, which can extract COFF rustc staticlibs; MSVC lib.exe
+# cannot.
 #
 # rustc Windows staticlibs mix COFF objects with import-library members that
 # share names (advapi32.dll, *_imports.lib), and object members whose archive
@@ -27,11 +25,10 @@ math(EXPR ar_i "${dash}+1")
 math(EXPR objcopy_i "${dash}+2")
 math(EXPR input_i "${dash}+3")
 math(EXPR output_i "${dash}+4")
-math(EXPR format_i "${dash}+5")
-if(dash GREATER_EQUAL CMAKE_ARGC OR format_i GREATER_EQUAL CMAKE_ARGC)
+if(dash GREATER_EQUAL CMAKE_ARGC OR output_i GREATER_EQUAL CMAKE_ARGC)
   message(
     FATAL_ERROR
-      "usage: cmake -P strip_lto_archive.cmake -- <ar> <objcopy> <input> <output> <format>"
+      "usage: cmake -P strip_lto_archive.cmake -- <ar> <objcopy> <input> <output>"
   )
 endif()
 
@@ -39,22 +36,6 @@ set(ar "${CMAKE_ARGV${ar_i}}")
 set(objcopy "${CMAKE_ARGV${objcopy_i}}")
 set(input "${CMAKE_ARGV${input_i}}")
 set(output "${CMAKE_ARGV${output_i}}")
-set(format "${CMAKE_ARGV${format_i}}")
-if(format STREQUAL "apple")
-  set(ar_format darwin)
-elseif(format STREQUAL "coff")
-  set(ar_format coff)
-else()
-  message(
-    FATAL_ERROR "strip_lto_archive format must be apple or coff, got ${format}")
-endif()
-
-# Go 1.27 cmd/cgo isDisallowedLTOSection: ELF/COFF .llvmbc/.llvmcmd/.llvm_lto
-# and Mach-O __LLVM,__bitcode/__cmdline/__asm. rustc 1.100 still emits them
-# with -Cembed-bitcode=no.
-set(sections
-    .llvmbc .llvmcmd .llvm_lto "__LLVM,__bitcode" "__LLVM,__cmdline"
-    "__LLVM,__asm")
 
 set(scratch "${output}.lto-strip")
 file(REMOVE_RECURSE "${scratch}")
@@ -73,9 +54,9 @@ foreach(member IN LISTS members)
   if(member STREQUAL "")
     continue()
   endif()
-  # Apple ar writes a table of contents member; COFF archives start with
-  # linker members named / and //. `ar s` rebuilds both; leave them out.
-  if(member MATCHES "^__\\." OR member STREQUAL "/" OR member STREQUAL "//")
+  # COFF archives start with linker members named / and //. `ar s` rebuilds
+  # them; leave them out.
+  if(member STREQUAL "/" OR member STREQUAL "//")
     continue()
   endif()
   string(REPLACE "\\" "/" member_unix "${member}")
@@ -84,7 +65,7 @@ foreach(member IN LISTS members)
     continue()
   endif()
   math(EXPR index "${index}+1")
-  string(MAKE_C_IDENTIFIER "${member}" key)
+  string(SHA1 key "${member}")
   if(NOT DEFINED count_${key})
     set(count_${key} 0)
   endif()
@@ -115,27 +96,21 @@ foreach(member IN LISTS members)
           "${ar} xN ${count_${key}} ${input} ${member}: missing ${object}")
     endif()
   endif()
-  foreach(section IN LISTS sections)
+  # rustc Windows staticlibs carry import-library members named like
+  # advapi32.dll that llvm-objcopy cannot parse; keep those as rustc wrote them.
+  if(NOT member_name MATCHES "\\.[dD][lL][lL]$")
     execute_process(
-      COMMAND "${objcopy}" "--remove-section=${section}" "${object}"
+      COMMAND
+        "${objcopy}" --remove-section=.llvmbc --remove-section=.llvmcmd
+        --remove-section=.llvm_lto "${object}"
       RESULT_VARIABLE status
       ERROR_VARIABLE error OUTPUT_QUIET)
-    if(NOT status)
-      continue()
+    if(
+      status AND NOT error MATCHES
+      "unsupported object file format|not recognized as a valid object")
+      message(FATAL_ERROR "${objcopy} ${object}: ${error}")
     endif()
-    if(error MATCHES "not found|does not exist|no such")
-      continue()
-    endif()
-    # rustc 1.100 Windows staticlibs also carry import-library members named
-    # like advapi32.dll. llvm-objcopy cannot parse those; keep them as rustc
-    # wrote them.
-    if(error MATCHES
-       "unsupported object file format|not recognized as a valid object")
-      break()
-    endif()
-    message(
-      FATAL_ERROR "${objcopy} --remove-section=${section} ${object}: ${error}")
-  endforeach()
+  endif()
   # Unique slot paths so duplicate basenames stay distinct on disk; ar q
   # records the basename, including advapi32.dll and colliding *.o names.
   set(packed "${slot}/${member_name}")
@@ -151,14 +126,13 @@ if(NOT objects)
 endif()
 # A rustc staticlib has hundreds of members. Passing them on argv exceeds
 # Windows' command-line limit (os error 206 / "name too long"). posix quoting
-# keeps long COFF names intact; --format=coff/darwin avoids BSD's 16-char
-# member-name limit that GNU ar reports as "name too long".
+# keeps long COFF names intact; --format=coff avoids BSD's 16-char member-name
+# limit.
 set(rsp "${scratch}/members.rsp")
 string(REPLACE ";" "\n" rsp_body "${objects}")
 file(WRITE "${rsp}" "${rsp_body}\n")
 execute_process(
-  COMMAND
-    "${ar}" --format=${ar_format} --rsp-quoting=posix qc "${output}" "@${rsp}"
+  COMMAND "${ar}" --format=coff --rsp-quoting=posix qc "${output}" "@${rsp}"
   WORKING_DIRECTORY "${scratch}"
   COMMAND_ERROR_IS_FATAL ANY)
 execute_process(COMMAND "${ar}" s "${output}" COMMAND_ERROR_IS_FATAL ANY)

@@ -319,16 +319,16 @@ function(mln_ffi_library_files)
   endforeach()
 endfunction()
 
-# llvm-* from the pinned Rust toolchain's llvm-tools. Apple and Windows
-# presets do not take their binutils from zig.cmake.
+# llvm-* from the pinned Rust toolchain's llvm-tools component, which every host
+# installs, and which reads every target's objects.
 function(mln_ffi_rust_llvm_tool tool out_var)
-  find_program(MLN_FFI_RUSTC NAMES rustc REQUIRED)
+  find_program(RUSTC_EXECUTABLE rustc REQUIRED)
   execute_process(
-    COMMAND "${MLN_FFI_RUSTC}" --print sysroot
+    COMMAND "${RUSTC_EXECUTABLE}" --print sysroot
     OUTPUT_VARIABLE sysroot OUTPUT_STRIP_TRAILING_WHITESPACE
     COMMAND_ERROR_IS_FATAL ANY)
   execute_process(
-    COMMAND "${MLN_FFI_RUSTC}" --print host-tuple
+    COMMAND "${RUSTC_EXECUTABLE}" --print host-tuple
     OUTPUT_VARIABLE host OUTPUT_STRIP_TRAILING_WHITESPACE
     COMMAND_ERROR_IS_FATAL ANY)
   set(path
@@ -397,10 +397,6 @@ function(mln_ffi_static_archive_commands out_var input output)
         # The final link keeps one COMDAT group of each name and discards the
         # rest, which would drop members that the now local code still uses.
         --remove-section=.group
-        # Go 1.27's isDisallowedLTOSection rejects .llvmbc and .llvmcmd in
-        # archives named by #cgo LDFLAGS. rustc 1.100 still emits those, and
-        # .llvm_lto, even with -Cembed-bitcode=no; strip them from every ELF
-        # archive (Linux, Android, OpenHarmony, FreeBSD).
         --remove-section=.llvmbc
         --remove-section=.llvmcmd
         --remove-section=.llvm_lto
@@ -478,9 +474,6 @@ function(mln_ffi_static_archive_commands out_var input output)
         "${stripped}"
         "${object}")
   elseif(format STREQUAL "coff")
-    # Go 1.27's isDisallowedLTOSection rejects COFF .llvmbc/.llvmcmd/.llvm_lto
-    # in archives named by #cgo LDFLAGS. rustc 1.100 still emits those even
-    # with -Cembed-bitcode=no; strip them from each member.
     mln_ffi_rust_llvm_tool(ar llvm_ar)
     mln_ffi_rust_llvm_tool(objcopy llvm_objcopy)
     set(commands
@@ -492,8 +485,7 @@ function(mln_ffi_static_archive_commands out_var input output)
         "${llvm_ar}"
         "${llvm_objcopy}"
         "${input}"
-        "${output}"
-        "${format}")
+        "${output}")
   else()
     set(commands COMMAND "${CMAKE_COMMAND}" -E copy "${input}" "${output}")
   endif()
