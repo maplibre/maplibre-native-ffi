@@ -5,17 +5,18 @@ method that finds the registration's root and runs the host callback, and a
 platform stub that native calls. The platform stub converts only primitives, so
 the C side of every site has the same shape.
 
-Common code takes each registration that behaves the same on every target, in
-the form that `async_hosts` gives a host that cannot run code on a native
-thread:
+Common code declares every callback, registration, and scoped response:
 
 - A `queue` registration's callbacks receive what a queue delivery carries and
   return nothing. A threaded target's site runs the callback. The site owns
   each handle that the call passes with ownership, and releases it when the
   callback throws or the registration is gone. A browser target also names the
   registration's queue, so the page runs the site when it dispatches the queue.
-- A `wake` registration names the queue too, and a `native` or callback-less
-  registration keeps its callbacks.
+- A `wake` registration names the queue too.
+- A `rules` or `native` registration keeps its callbacks in common code. On the
+  JVM, Android, and Kotlin/Native, native calls them on its own threads. In the
+  browser, leaving the callbacks unset works (such as a rules-only
+  `HttpHeaderTransform`), while setting a callback fails with `Status.UNSUPPORTED`.
 
 A registration that `async_hosts.accepts_native` admits also takes a native
 registration: the host's own function pointers, context, and release, which
@@ -24,15 +25,6 @@ JVM, ART, or the Kotlin/Native runtime on every call, and a native registration
 calls the host's native function directly. Common code holds the registration
 in an internal member of the record. The threaded source set declares its
 factory, because a browser page has no native functions of its own to pass.
-
-A registration whose answer a rule replaces is split: its forms differ by
-target, so common code declares none of them (see `Values.split`). The threaded
-targets, which run Kotlin on MapLibre's threads, take it under its own name in
-the `threadedMain` source set, with callbacks that compute native's answer as
-the C callback does. The browser targets take its rules form, which holds only the
-native rules, under the name with `Rules` after it. The operations that take a
-split registration, and the scoped responses of its callbacks, are extensions
-in the source set of each form.
 """
 
 from __future__ import annotations
@@ -46,10 +38,6 @@ from ..semantic import required_callbacks
 from . import kotlin_java as java
 from .kotlin_values import Unsupported, doc, identifier, name, owner_class
 
-# The split lowerings: the threaded targets' forms, and the browser targets'.
-THREADED = "threaded"
-ASYNC = "async"
-
 
 @dataclass(frozen=True)
 class Site:
@@ -62,18 +50,11 @@ class Site:
     body: str
     failure: str = "0"
     callback: str | None = None
-    # The split lowering whose form the site serves, THREADED or ASYNC, or None
-    # for a common site.
-    split: str | None = None
     # The `async_hosts` form of the registration that the site serves, which
     # tells a target without native-thread upcalls how to reach it.
     form: str | None = None
     # The Kotlin type of the registration whose root the site looks up.
     root: str | None = None
-
-    @property
-    def owner(self) -> str:
-        return SPLIT_UPCALLS[self.split][0] if self.split else "Upcalls"
 
 
 def status_callback(callback):
@@ -85,53 +66,12 @@ def form(value, values):
     return async_hosts.form(values.bound, value)
 
 
-def splits(value, values):
-    """Whether a registration's forms differ by target, so common code declares none."""
-    return bool(value.registration) and form(value, values) == "rules"
-
-
-def split(value, values):
-    """Whether [value] takes a target's own form in the current split lowering."""
-    return bool(values.split) and splits(value, values)
-
-
-def public_name(value, values):
-    """The Kotlin name of a callback, registration, or response in the current lowering."""
-    base = name(value.native)
-    if values.split != ASYNC or not split(value, values):
-        return base
-    return base + "Rules"
-
-
-def split_registration(plan, values):
-    """Whether [plan] takes a split registration, so each target's source set extends it."""
-    for parameter in plan.inputs:
-        value = parameter.value
-        if value.kind == "reference" and value.element:
-            value = value.element
-        if value.registration and splits(value, values):
-            return True
-    return False
-
-
-def omitted_fields(value, values):
-    """The callback fields that a registration's rules form leaves out."""
-    if values.split == THREADED or form(value, values) != "rules":
-        return set()
-    return {
-        field.name
-        for field in async_hosts.callback_fields(value)
-        if async_hosts.omitted(values.bound, field)
-    }
-
-
 def check(value, values):
     if not (value.kind == "callback" or value.registration or value.response):
         return False
-    used = values.split_used[values.split] if values.split else values.used
-    if value.native in used:
+    if value.native in values.used:
         return True
-    used[value.native] = value
+    values.used[value.native] = value
     if value.kind == "callback":
         callback = values.bound.callbacks[value.native]
         if not callback.context:
@@ -149,31 +89,14 @@ def check(value, values):
 def public(value, values):
     if not check(value, values):
         return None
-    return public_name(value, values) + ("?" if value.nullable else "")
-
-
-def split_note(value, values):
-    """What a split form says about the target that takes it and how it answers native."""
-    if values.split == THREADED:
-        values.split = ASYNC
-        try:
-            wasm = public_name(value, values)
-        finally:
-            values.split = THREADED
-        return f"Kotlin/JS and Kotlin/Wasm take `{wasm}` in its place."
-    return (
-        "This is the browser form, which holds only native header rules, "
-        "because the page cannot run Kotlin while native waits for an answer. "
-        f"The JVM, Android, and Kotlin/Native take `{name(value.native)}`."
-    )
+    return name(value.native) + ("?" if value.nullable else "")
 
 
 def registration_forms(value, values):
     """The `async_hosts` forms of the registrations that take callback [value]."""
     return {
         form(registration, values)
-        for used in (values.used, *values.split_used.values())
-        for registration in used.values()
+        for registration in values.used.values()
         if registration.registration
         and any(
             field.value.native == value.native
@@ -184,12 +107,12 @@ def registration_forms(value, values):
 
 def thread_note(value, values):
     """Which thread runs a callback on each target that takes it."""
-    if values.split == ASYNC:
-        return "The page calls it when it dispatches the binding's delivery queue."
     forms = registration_forms(value, values)
-    if values.split == THREADED or forms <= {"rules"}:
+    if "rules" in forms:
         return (
-            "Native code calls it on one of its own threads and waits for it to return."
+            "On the JVM, Android, and Kotlin/Native, native code calls it on one of "
+            "its own threads and waits for it to return. A browser page cannot run "
+            "Kotlin on a native thread, so it refuses a registration that sets one."
         )
     if "native" in forms:
         return (
@@ -221,7 +144,7 @@ def throw_note(value, values):
 
 
 def declaration_doc(value, values):
-    """The KDoc of a declaration, which says how a split form differs by target."""
+    """The KDoc of a declaration, including target-specific thread constraints."""
     from .kotlin import symbols
 
     symbol = symbols(values.bound)
@@ -246,18 +169,42 @@ def declaration_doc(value, values):
             f"native functions with `{factory.registration}.{factory.function}`."
         )
         return docs.block_comment(replace(found, notes=(*found.notes, note)), symbol)
-    if split(value, values):
-        note = split_note(value, values)
-    else:
-        return doc(values.bound, value.native)
-    if found is None:
-        return docs.block_comment(docs.Doc(value.native, note), symbol)
-    return docs.block_comment(replace(found, summary=f"{found.summary} {note}"), symbol)
+    if form(value, values) == "rules":
+        note = (
+            "A browser page cannot run Kotlin on a native thread, so Kotlin/JS "
+            "and Kotlin/Wasm accept only `rules` and refuse a registration with "
+            "a callback."
+        )
+        if found is None:
+            return docs.block_comment(docs.Doc(value.native, note), symbol)
+        return docs.block_comment(replace(found, notes=(*found.notes, note)), symbol)
+    return doc(values.bound, value.native)
+
+
+def response_class(value, values, methods):
+    """The Kotlin class of a callback response and its scoped operations."""
+    public_type = name(value.native)
+    scope = "org.maplibre.nativeffi.internal.callback.CallbackScope"
+    body = "".join(methods)
+    if body:
+        body = "\n" + body + "\n"
+    return (
+        f"{doc(values.bound, value.native)}public class {public_type} private constructor("
+        "@get:JvmSynthetic internal val bindingAddress: Long, "
+        f"@get:JvmSynthetic internal val bindingScope: {scope}) {{{body}"
+        # Java can read an internal companion, but can't call its members.
+        "  internal companion object {\n"
+        "    /** Creates the response at `address`, which `scope` keeps valid. */\n"
+        f"    @JvmSynthetic internal fun wrap(address: Long, scope: {scope}): {public_type} =\n"
+        f"      {public_type}(address, scope)\n"
+        "  }\n"
+        "}"
+    )
 
 
 def declaration(value, values):
-    """The Kotlin declaration of one callback, registration, or response."""
-    public = public_name(value, values)
+    """The Kotlin declaration of one callback or registration."""
+    public_type = name(value.native)
     if value.kind == "callback":
         callback = values.bound.callbacks[value.native]
         parameters = ", ".join(
@@ -270,24 +217,10 @@ def declaration(value, values):
             else values.public(callback.result)
         )
         return (
-            f"{declaration_doc(value, values)}public fun interface {public} {{\n"
+            f"{declaration_doc(value, values)}public fun interface {public_type} {{\n"
             f"  public operator fun invoke({parameters})"
             + ("" if returns == "Unit" else f": {returns}")
             + "\n}"
-        )
-    if value.response:
-        scope = "org.maplibre.nativeffi.internal.callback.CallbackScope"
-        return (
-            f"{doc(values.bound, value.native)}public class {public} private constructor("
-            "@get:JvmSynthetic internal val bindingAddress: Long, "
-            f"@get:JvmSynthetic internal val bindingScope: {scope}) {{\n"
-            # Java can read an internal companion, but can't call its members.
-            "  internal companion object {\n"
-            "    /** Creates the response at `address`, which `scope` keeps valid. */\n"
-            f"    @JvmSynthetic internal fun wrap(address: Long, scope: {scope}): {public} =\n"
-            f"      {public}(address, scope)\n"
-            "  }\n"
-            "}"
         )
     parameters = []
     defaults = []
@@ -307,15 +240,17 @@ def declaration(value, values):
             + ("" if accepts_native(value, values) or not default else f" = {default}")
         )
     if not accepts_native(value, values):
-        body, companion = java.record(public, typed) if values.java else ([], [])
+        body, companion = java.record(public_type, typed) if values.java else ([], [])
         return (
-            f"{declaration_doc(value, values)}public data class {public}(\n"
+            f"{declaration_doc(value, values)}public data class {public_type}(\n"
             + ",\n".join(parameters)
             + "\n)"
             + java.class_body(body, companion)
         )
     if any(java.unsigned(typ) for _, typ, _ in typed):
-        raise ValueError(f"{public}: a native registration takes no unsigned member")
+        raise ValueError(
+            f"{public_type}: a native registration takes no unsigned member"
+        )
     # The private member holds a native registration, which only the threaded
     # factory creates, so the public constructor leaves it null. It is private
     # because Java would see an internal one, and its component function, as
@@ -336,7 +271,7 @@ def declaration(value, values):
     )
     return (
         f"{declaration_doc(value, values)}@ConsistentCopyVisibility\n"
-        f"public data class {public} private constructor(\n"
+        f"public data class {public_type} private constructor(\n"
         + ",\n".join(parameters)
         + "\n) {\n"
         f"  /** A registration of Kotlin callbacks. */\n"
@@ -346,8 +281,8 @@ def declaration(value, values):
         "    get() = nativeRegistration\n\n"
         "  public companion object {\n"
         "    /** A registration of native functions, which only `native` creates. */\n"
-        f"    @JvmSynthetic internal fun wrap(native: NativeRegistration): {public} =\n"
-        f"      {public}({nulls}native)\n"
+        f"    @JvmSynthetic internal fun wrap(native: NativeRegistration): {public_type} =\n"
+        f"      {public_type}({nulls}native)\n"
         "  }\n"
         "}"
     )
@@ -447,33 +382,13 @@ def native_factories(values):
 
 
 def common(values):
-    """The callback, registration, and response types that common code declares."""
+    """The callback and registration types that common code declares."""
     result = [
         declaration(value, values)
         for value in list(values.used.values())
-        if is_callback_value(value)
+        if value.kind == "callback" or value.registration
     ]
     return "\n".join(result) + "\n"
-
-
-def is_callback_value(value):
-    return value.kind == "callback" or bool(value.registration or value.response)
-
-
-def split_declarations(values, lowering):
-    """The forms of a split lowering, and the types that only they use, which its
-    source set declares."""
-    previous = values.split
-    values.split = lowering
-    try:
-        return [
-            declaration(value, values)
-            for value in list(values.split_used[lowering].values())
-            if is_callback_value(value)
-            and (value.native not in values.used or split(value, values))
-        ]
-    finally:
-        values.split = previous
 
 
 def argument(value, expression):
@@ -600,7 +515,7 @@ def callback_argument(parameter, values):
     local = identifier(parameter.name)
     if value.kind == "reference":
         if value.element.response:
-            return f"{public_name(value.element, values)}.wrap({local}, scope)"
+            return f"{name(value.element.native)}.wrap({local}, scope)"
         decoded = values.decode(value.element, local)
         return f"if ({local} == 0L) null else {decoded}" if value.nullable else decoded
     if value.kind == "buffer" and value.length == "nul":
@@ -701,7 +616,6 @@ def callback_site(site_name, callback_value, member, root_type, values, site_for
         body,
         failure,
         callback.native,
-        values.split,
         site_form,
         root_type,
     )
@@ -758,7 +672,6 @@ def queued_site(
         body,
         "Unit",
         callback.native,
-        values.split,
         "queue",
         root_type,
     )
@@ -816,82 +729,33 @@ def upcall_object(entries, owner, doc_line, static="@JvmStatic "):
 
 
 def upcalls(values):
-    """The common `Upcalls` methods, and the `UpcallStubs` behind every site that
+    """The `Upcalls` methods, and the `UpcallStubs` behind every site that
     native calls as a function pointer."""
-    every = [site for site in sites(values).values() if site.split != ASYNC]
-    common_sites = [site for site in every if not site.split]
+    every = list(sites(values).values())
     return (
         "// Generated by tools/bindgen. Do not edit.\n"
         "package org.maplibre.nativeffi.internal.c\n\n"
         + JVM_STATIC
         + UPCALL_IMPORTS
         + upcall_object(
-            common_sites,
+            every,
             "Upcalls",
             "The Kotlin side of each C function pointer the binding hands to native.",
         )
-        + "\n/**\n"
-        " * The C function pointer that calls each [Upcalls] method, and on a threaded target each\n"
-        " * `ThreadedUpcalls` method.\n"
-        " */\n"
+        + "\n/** The C function pointer that calls each [Upcalls] method. */\n"
         "internal expect object UpcallStubs {\n"
         + "\n".join(f"  val {site.name}: Long" for site in every)
         + "\n}\n"
     )
 
 
-# The upcall object of each split lowering's sites, and its KDoc.
-SPLIT_UPCALLS = {
-    THREADED: (
-        "ThreadedUpcalls",
-        (
-            "The Kotlin side of each threaded form's C function pointer, which "
-            "computes native's answer on the calling thread."
-        ),
-    ),
-    ASYNC: (
-        "WebUpcalls",
-        (
-            "The Kotlin side of each browser form's C function pointer, which "
-            "the page runs as it dispatches the binding's delivery queue."
-        ),
-    ),
-}
-
-
-def split_upcalls(values, lowering):
-    """The upcall object of a split lowering's sites, which its source set declares."""
-    owner, line = SPLIT_UPCALLS[lowering]
-    # Only JNI and FFM call a threaded site by its static method; the page calls
-    # a browser site through `DispatchedUpcalls`.
-    static = lowering == THREADED
-    return (
-        "// Generated by tools/bindgen. Do not edit.\n"
-        "package org.maplibre.nativeffi.internal.c\n\n"
-        + (JVM_STATIC if static else "")
-        + UPCALL_IMPORTS
-        + upcall_object(
-            [site for site in sites(values).values() if site.split == lowering],
-            owner,
-            line,
-            "@JvmStatic " if static else "",
-        )
-    )
-
-
 def put_function(value, values):
     """Write a callback registration descriptor, rooting its value until native releases it."""
-    public = public_name(value, values)
-    threaded = values.split == THREADED and split(value, values)
-    registration_form = "direct" if threaded else form(value, values)
-    omitted = omitted_fields(value, values)
-    callbacks = [
-        f
-        for f in value.fields
-        if f.name in value.registration.callbacks and f.name not in omitted
-    ]
+    public_type = name(value.native)
+    registration_form = form(value, values)
+    callbacks = [f for f in value.fields if f.name in value.registration.callbacks]
     lines = [
-        f"{values.hidden}internal fun NativeCall.{values.put(value)}(target: Long, value: {public}) {{"
+        f"{values.hidden}internal fun NativeCall.{values.put(value)}(target: Long, value: {public_type}) {{"
     ]
     for field in value.fields:
         if field.role == "presence_mask":
@@ -932,9 +796,8 @@ def put_function(value, values):
                 )
             )
     if not callbacks:
-        # Native rules answer in place of every callback, so nothing is rooted.
         lines.append("}")
-        lines.append(writer(value, values, public))
+        lines.append(writer(value, values, public_type))
         return "\n".join(lines)
     if accepts_native(value, values):
         # The call consumes a native registration before it writes the fields,
@@ -969,10 +832,10 @@ def put_function(value, values):
     writes = []
     for field in callbacks:
         site = callback_site(
-            public[0].lower() + public[1:] + name(field.name),
+            public_type[0].lower() + public_type[1:] + name(field.name),
             field.value,
             identifier(field.name),
-            public,
+            public_type,
             values,
             registration_form,
         )
@@ -990,13 +853,13 @@ def put_function(value, values):
         queue = values.at("target", value, value.registration.queue)
         lines.append(f"  writeI64({queue}, HostDelivery.queue)")
     lines.append("}")
-    lines.append(writer(value, values, public))
+    lines.append(writer(value, values, public_type))
     return "\n".join(lines)
 
 
-def writer(value, values, public):
+def writer(value, values, public_type):
     return (
-        f"{values.hidden}internal fun NativeCall.{values.write(value)}(value: {public}): Long = "
+        f"{values.hidden}internal fun NativeCall.{values.write(value)}(value: {public_type}): Long = "
         f"allocate({values.size(value.native)}, {values.align(value.native)}).also {{ {values.put(value)}(it, value) }}"
     )
 
@@ -1004,8 +867,7 @@ def writer(value, values, public):
 def read_function(value, values):
     """Copy a registration that native returns, whose callbacks are unset.
     The reader takes the required callbacks, which the copy cannot hold."""
-    public_name = name(value.native)
-    omitted = omitted_fields(value, values)
+    public_type = name(value.native)
     callbacks = [f for f in value.fields if f.name in value.registration.callbacks]
     required = required_callbacks(value)
     locals = []
@@ -1017,8 +879,6 @@ def read_function(value, values):
             )
     arguments = []
     for member, _typ, field in values.members(value):
-        if field.name in omitted:
-            continue
         if field in required:
             arguments.append(f"{member} = {member}")
             continue
@@ -1029,7 +889,7 @@ def read_function(value, values):
         if field.presence and field.presence.mask:
             decoded = f"if ({values.present('source', value, field.presence.mask, field.presence.bit)}) {decoded} else null"
         arguments.append(f"{member} = {decoded}")
-    body = f"{public_name}({', '.join(arguments)})"
+    body = f"{public_type}({', '.join(arguments)})"
     parameters = ", ".join(
         [
             "source: Long",
@@ -1038,11 +898,11 @@ def read_function(value, values):
     )
     if locals:
         return (
-            f"{values.hidden}internal fun {values.read(value)}({parameters}): {public_name} {{\n  "
+            f"{values.hidden}internal fun {values.read(value)}({parameters}): {public_type} {{\n  "
             + "\n  ".join(locals)
             + f"\n  return {body}\n}}"
         )
-    return f"{values.hidden}internal fun {values.read(value)}({parameters}): {public_name} = {body}"
+    return f"{values.hidden}internal fun {values.read(value)}({parameters}): {public_type} = {body}"
 
 
 def operation(plan, values, native):
@@ -1055,8 +915,6 @@ def operation(plan, values, native):
     )
 
     if plan.scoped_receiver:
-        if values.split != THREADED:
-            raise Unsupported("a callback response exists only inside a threaded form")
         lengths = {p.value.length for p in plan.inputs if p.value.kind == "buffer"}
         inputs = [
             p
@@ -1065,8 +923,6 @@ def operation(plan, values, native):
             and p.name not in lengths
         ]
         params = [(parameter_name(p.name), values.public(p.value)) for p in inputs]
-        # The split source set declares a response operation as an extension of
-        # its response (see `scoped_response`).
         arguments = call_arguments(plan, values)
         index = [p.name for p in plan.inputs].index(plan.scoped_receiver)
         arguments[index] = "handle"

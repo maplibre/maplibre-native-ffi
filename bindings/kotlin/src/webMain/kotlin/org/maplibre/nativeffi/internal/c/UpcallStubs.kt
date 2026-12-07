@@ -21,13 +21,6 @@ internal actual object UpcallStubs {
   actual val releaseRoot: Long
     get() = upcallFunction("mln_user_data_release")
 
-  actual val httpHeaderTransformCallback: Long
-    get() =
-      throw MaplibreException(
-        Status.UNSUPPORTED,
-        "httpHeaderTransformCallback needs Kotlin on a native thread, which the browser cannot run",
-      )
-
   actual val logHandlerCallback: Long
     get() = upcallFunction("mln_log_callback")
 
@@ -42,6 +35,13 @@ internal actual object UpcallStubs {
 
   actual val runtimeEventHandlerCallback: Long
     get() = upcallFunction("mln_runtime_event_callback")
+
+  actual val httpHeaderTransformCallback: Long
+    get() =
+      throw MaplibreException(
+        Status.UNSUPPORTED,
+        "httpHeaderTransformCallback needs Kotlin on a native thread, which the browser cannot run",
+      )
 
   actual val resourceProviderCallback: Long
     get() = upcallFunction("mln_resource_provider_callback")

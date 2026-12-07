@@ -1,14 +1,11 @@
 """Generate the Kotlin binding: one common API over a primitive native-call shim per platform.
 
-The common source set holds every generated value, codec, owner, and operation
-that behaves the same on every target. A split callback registration has a form
-per target instead (see kotlin_callbacks): the threadedMain source set holds the
-forms that answer native on a MapLibre thread, with their scoped responses, and
-webMain holds the forms that the page serves. The threadedMain source set also
-holds the factories of native registrations. Each declares the operations that
-take its forms as extensions. The JVM, Kotlin/Native, Android, and web source
-sets also hold the declarations of the C functions and upcall stubs that the
-shared code uses (see kotlin_native).
+The common source set holds every generated value, codec, owner, callback
+response, and operation that serves every target. The threadedMain source set
+holds the factories of native registrations. Platform source sets declare the
+operations that serve only some platforms as extensions. The JVM,
+Kotlin/Native, Android, and web source sets also hold the declarations of the C
+functions and upcall stubs that the shared code uses (see kotlin_native).
 """
 
 import re
@@ -44,17 +41,6 @@ from .kotlin_values import name as value_name
 
 COMMON = "src/commonMain/kotlin/org/maplibre/nativeffi"
 DIRECTORY = "bindings/kotlin"
-# The source set and file names of each split lowering's forms.
-SPLIT = {
-    kotlin_callbacks.THREADED: (
-        "src/threadedMain/kotlin/org/maplibre/nativeffi",
-        "GeneratedThreadedCallbacks",
-    ),
-    kotlin_callbacks.ASYNC: (
-        "src/webMain/kotlin/org/maplibre/nativeffi",
-        "GeneratedWebCallbacks",
-    ),
-}
 PLATFORMS = {
     "jvmMain": "jvm",
     "nativeMain": "native",
@@ -198,8 +184,6 @@ def symbols(bound: BoundApi) -> docs.Symbol:
 
 def _symbols(bound: BoundApi) -> docs.Symbol:
     values = Values(bound)
-    # A split registration's threaded form keeps every field.
-    values.split = kotlin_callbacks.THREADED
     # A union is presented as the record that holds it as its only value, or
     # as the type of the record's union field.
     unions = {}
@@ -309,21 +293,12 @@ def constants_source(bound: BoundApi) -> str:
 
 
 def lowered(api: Api | BoundApi):
-    """Lowers every operation in its common form, or in each split lowering's form
-    when it takes a split registration. A scoped response exists only in the
-    threaded lowering.
-
-    The split operations of each lowering are in `split[lowering]`.
-    """
+    """Lowers every operation in its Kotlin form."""
     unsupported = {}
     bound = compile_api(api, TARGETS)
     values = Values(bound)
     native = Native(bound)
     bodies = {}
-    split = {lowering: {} for lowering in SPLIT}
-    # The discarding forms of split commands, which extend each split source
-    # set's discarding view.
-    values.split_discards = {lowering: {} for lowering in SPLIT}
     for value in bound.public_values.values():
         if value.kind == "enum":
             values.check(value)
@@ -336,51 +311,24 @@ def lowered(api: Api | BoundApi):
         groups.setdefault(receiver, []).append(plan)
     for plan in (plan for plans in groups.values() for plan in plans):
         function = plan.function
-        if placement(plan) and (
-            plan.scoped_receiver or kotlin_callbacks.split_registration(plan, values)
-        ):
+        if placement(plan) and plan.scoped_receiver:
             unsupported[function.name] = (
                 f"{function.location}: an operation that serves only some "
-                "platforms takes no split registration"
+                "platforms takes no scoped response"
             )
             continue
-        if plan.scoped_receiver:
-            lowerings = [kotlin_callbacks.THREADED]
-        elif kotlin_callbacks.split_registration(plan, values):
-            lowerings = list(SPLIT)
-        else:
-            lowerings = [None]
         values.jvm_placement = java_placement(plan)
         try:
-            for lowering in lowerings:
-                values.split = lowering
-                source = operation(plan, values, native)
-                (split[lowering] if lowering else bodies)[function.name] = source
-                if (
-                    lowering
-                    and plan.receiver
-                    and plan.completion
-                    and plan.completion.discardable
-                ):
-                    values.split_discards[lowering][function.name] = operation(
-                        plan, values, native, discard=True
-                    )
+            bodies[function.name] = operation(plan, values, native)
         except Unsupported as error:
             bodies.pop(function.name, None)
-            for lowered_split in (*split.values(), *values.split_discards.values()):
-                lowered_split.pop(function.name, None)
             unsupported[function.name] = f"{function.location}: {error}"
         finally:
-            values.split = None
             values.jvm_placement = True
     for handwritten in HANDWRITTEN:
         bodies.pop(handwritten, None)
-    functions = [
-        plan.function
-        for plan in bound.operations
-        if plan.name in bodies or any(plan.name in s for s in split.values())
-    ]
-    return functions, unsupported, bodies, split, values, native
+    functions = [plan.function for plan in bound.operations if plan.name in bodies]
+    return functions, unsupported, bodies, values, native
 
 
 def callback_owner(bound, receiver):
@@ -458,15 +406,25 @@ def companion(bound, plan) -> str:
 
 def lower(api: Api | BoundApi) -> Lowered:
     bound = compile_api(api, TARGETS)
-    functions, unsupported, rendered, split, values, native = lowered(bound)
+    functions, unsupported, rendered, values, native = lowered(bound)
     platform_extensions: dict[str, list[str]] = {}
     groups: dict[str | None, list[OperationPlan]] = {}
     # The common factories of each handle, which its owner's companion declares.
     factories: dict[str, list[str]] = {}
+    # The methods of each callback response, by its C struct name.
+    responses: dict[str, list[str]] = {}
     for function in functions:
         if function.name not in rendered:
             continue
         plan = bound.operations_by_name[function.name]
+        if plan.scoped_receiver:
+            response = next(
+                p.value for p in plan.inputs if p.name == plan.scoped_receiver
+            )
+            responses.setdefault(response.unwrapped.native, []).append(
+                operation_doc(bound, plan, "  ") + rendered[plan.name]
+            )
+            continue
         if plan.factory and not placement(plan):
             # Java calls a common factory on the owner's class, as it calls
             # a record's `of`.
@@ -548,14 +506,8 @@ def lower(api: Api | BoundApi) -> Lowered:
             )
         trailer = ""
         commands = [p for p in common if p.completion and p.completion.discardable]
-        split_commands = any(
-            p.name in discards
-            for p in bound.operations
-            if p.receiver and receiver_value(p).native == receiver
-            for discards in values.split_discards.values()
-        )
         gated_commands = any(p.completion and p.completion.discardable for p in gated)
-        if commands or split_commands or gated_commands:
+        if commands or gated_commands:
             view = f"{family}Discarding"
             body.append(
                 "  /**\n"
@@ -572,7 +524,7 @@ def lower(api: Api | BoundApi) -> Lowered:
                 f"  @get:JvmSynthetic internal val binding get() = owner.binding\n"
                 + (
                     "  @get:JvmSynthetic internal val bindingCallbacks get() = owner.bindingCallbacks\n"
-                    if any(p.registrations for p in commands) or split_commands
+                    if any(p.registrations for p in commands)
                     else ""
                 )
                 + "\n".join(
@@ -600,57 +552,21 @@ def lower(api: Api | BoundApi) -> Lowered:
             + "\n"
             + "\n".join(extensions)
         )
-    # The split forms come first: their writers can name records whose common
-    # codecs and values are emitted below.
-    for lowering, (directory, file) in SPLIT.items():
-        extensions = []
-        for function in functions:
-            if function.name not in split[lowering]:
-                continue
-            plan = bound.operations_by_name[function.name]
-            if plan.receiver:
-                receiver = owner_name(bound.handles[receiver_value(plan).native])
-            elif plan.scoped_receiver:
-                receiver = kotlin_callbacks.scoped_response(plan)
-            elif plan.factory:
-                receiver = companion(bound, plan)
-            else:
-                receiver = None
-            extensions.append(
-                operation_doc(bound, plan)
-                + (
-                    extension(split[lowering][function.name], receiver)
-                    if receiver
-                    else top_level(split[lowering][function.name])
-                )
-            )
-            if function.name in values.split_discards[lowering]:
-                family = value_name(receiver_value(plan).native)
-                owner = owner_name(bound.handles[receiver_value(plan).native])
-                extensions.append(
-                    f"/** [{owner}.{method_name(plan)}] without its completion. */\n"
-                    + extension(
-                        values.split_discards[lowering][function.name],
-                        f"{family}Discarding",
-                    )
-                )
-        declarations = kotlin_callbacks.split_declarations(values, lowering)
-        codecs = values.split_codecs(lowering)
-        outputs[f"{directory}/{file}.kt"] = (
+    for value in list(values.used.values()):
+        if not value.response:
+            continue
+        response = value_name(value.native)
+        outputs[f"{COMMON}/{response}.kt"] = (
             "// Generated from the C headers by tools/bindgen. Do not edit.\n"
             "package org.maplibre.nativeffi\n\n"
             + OPERATION_IMPORTS
-            + ("" if lowering == kotlin_callbacks.ASYNC else SYNTHETIC_IMPORT)
-            + "import org.maplibre.nativeffi.internal.delivery.HostDelivery\n\n"
-            + "\n\n".join([*declarations, *codecs])
-            + "\n\n"
-            + "\n".join(extensions)
-        )
-        if any(s.split == lowering for s in kotlin_callbacks.sites(values).values()):
-            upcalls = kotlin_callbacks.SPLIT_UPCALLS[lowering][0]
-            outputs[f"{directory}/internal/c/{upcalls}.kt"] = (
-                kotlin_callbacks.split_upcalls(values, lowering)
+            + SYNTHETIC_IMPORT
+            + "\n"
+            + kotlin_callbacks.response_class(
+                value, values, responses.get(value.native, [])
             )
+            + "\n"
+        )
     outputs.update(
         kotlin_owners.generate_owners(
             bound,

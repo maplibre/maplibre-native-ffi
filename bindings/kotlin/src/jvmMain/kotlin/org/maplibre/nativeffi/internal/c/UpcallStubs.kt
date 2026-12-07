@@ -9,16 +9,6 @@ internal actual object UpcallStubs {
   actual val completionRelease: Long =
     Ffm.upcall(Upcalls::class.java, "completionRelease", null, JAVA_LONG)
   actual val releaseRoot: Long = Ffm.upcall(Upcalls::class.java, "releaseRoot", null, JAVA_LONG)
-  actual val httpHeaderTransformCallback: Long =
-    Ffm.upcall(
-      ThreadedUpcalls::class.java,
-      "httpHeaderTransformCallback",
-      JAVA_INT,
-      JAVA_LONG,
-      JAVA_INT,
-      mln_buffer_view,
-      JAVA_LONG,
-    )
   actual val logHandlerCallback: Long =
     Ffm.upcall(
       Upcalls::class.java,
@@ -51,6 +41,16 @@ internal actual object UpcallStubs {
     )
   actual val runtimeEventHandlerCallback: Long =
     Ffm.upcall(Upcalls::class.java, "runtimeEventHandlerCallback", null, JAVA_LONG, JAVA_LONG)
+  actual val httpHeaderTransformCallback: Long =
+    Ffm.upcall(
+      Upcalls::class.java,
+      "httpHeaderTransformCallback",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_INT,
+      mln_buffer_view,
+      JAVA_LONG,
+    )
   actual val resourceProviderCallback: Long =
     Ffm.upcall(
       Upcalls::class.java,

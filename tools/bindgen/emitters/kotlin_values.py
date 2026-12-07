@@ -169,15 +169,6 @@ class Values:
         self.writers = {}
         self.readers = {}
         self.sites = None
-        # The split lowering in progress, if any: THREADED for the forms that
-        # threadedMain declares, or ASYNC for those that webMain declares.
-        # Each split lowering keeps the callback values that it used and the
-        # writers of its split registrations.
-        self.split: str | None = None
-        self.split_used = {"threaded": {}, "async": {}}
-        self.split_writers = {"threaded": {}, "async": {}}
-        # The discarding forms of each split lowering's commands, by C name.
-        self.split_discards: dict[str, dict[str, tuple[str, str | None]]] = {}
         # Whether every source set of the operation in progress can name the
         # `kotlin.jvm` annotations that the forms Java calls need.
         self.jvm_placement = True
@@ -185,9 +176,7 @@ class Values:
     @property
     def java(self):
         """Whether the declarations in progress need the forms that Java calls."""
-        from .kotlin_callbacks import ASYNC
-
-        return self.jvm_placement and self.split != ASYNC
+        return self.jvm_placement
 
     def jvm_name(self, method, types):
         """The `@JvmName` that keeps a function's JVM name, if an unsigned type
@@ -232,10 +221,6 @@ class Values:
         controls |= {
             f.presence.mask for f in value.fields if f.presence and f.presence.mask
         }
-        if value.registration:
-            from . import kotlin_callbacks
-
-            controls |= kotlin_callbacks.omitted_fields(value, self)
         return tuple(f for f in value.fields if f.name not in controls)
 
     def check(self, value):
@@ -337,9 +322,7 @@ class Values:
 
     def output_only(self, value):
         """Whether only the library creates [value], so no call or callback answer writes it."""
-        return value.native not in self.writers and not any(
-            value.native in writers for writers in self.split_writers.values()
-        )
+        return value.native not in self.writers
 
     def member_default(self, field, typ, required=False):
         """The default of a record member of Kotlin type [typ], or None when
@@ -694,11 +677,6 @@ class Values:
 
     def put(self, record):
         """Name the in-place writer of [record], emitting it once."""
-        from . import kotlin_callbacks
-
-        if self.split and kotlin_callbacks.split(record, self):
-            self.split_writers[self.split].setdefault(record.native, record)
-            return "put" + kotlin_callbacks.public_name(record, self)
         self.writers.setdefault(record.native, record)
         return "put" + name(record.native)
 
@@ -1117,26 +1095,8 @@ class Values:
 
     @property
     def hidden(self):
-        """What hides an internal declaration from Java, which sees it as public.
-
-        The browser targets have no Java, and their source set can't name the
-        annotation, which is an optional expectation.
-        """
-        from .kotlin_callbacks import ASYNC
-
-        return "" if self.split == ASYNC else "@JvmSynthetic "
-
-    def split_codecs(self, lowering):
-        """The writers of a split lowering's registrations, which its source set declares."""
-        previous = self.split
-        self.split = lowering
-        try:
-            return [
-                self.put_function(value)
-                for value in self.split_writers[lowering].values()
-            ]
-        finally:
-            self.split = previous
+        """What hides an internal declaration from Java, which sees it as public."""
+        return "@JvmSynthetic "
 
     def codecs(self):
         """The common read and write functions for every record a binding uses."""

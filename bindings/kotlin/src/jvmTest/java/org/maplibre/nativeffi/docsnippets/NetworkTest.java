@@ -109,9 +109,11 @@ public class NetworkTest {
                 List.of(
                     HttpHeader.of("Authorization")
                         .withValue("Bearer my-token")));
-    MaplibreNative.setHttpHeaderTransform(
-        runtime.getDiscarding(),
-        HttpHeaderTransform.of().withRules(List.of(authorization)));
+    runtime
+        .getDiscarding()
+        .setHttpHeaderTransform(
+            HttpHeaderTransform.of()
+                .withRules(List.of(authorization)));
     // #endregion headers
 
     // #region query-rules
