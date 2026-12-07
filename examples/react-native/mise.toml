@@ -26,7 +26,7 @@ run = '''
 # cocoapods-core 1.17 rejects). Repair the isolated gem home once if `pod`
 # cannot start.
 if ! pod --version >/dev/null 2>&1; then
-  cocoa="$(mise where gem:cocoapods)/libexec"
+  cocoa="$(mise where gem:cocoapods@1.17.0)/libexec"
   GEM_HOME="$cocoa" GEM_PATH="$cocoa" gem install cocoapods --version 1.17.0
 fi
 (cd ios && pod install)
@@ -34,6 +34,8 @@ fi
 
 [tasks.ios]
 description = "Build the C library for the iOS simulator, then build the React Native example and run it in a simulator."
+# React Native CLI can invoke `pod` directly for forwarded pod flags.
+tools = { "core:ruby" = "3.4.13", "gem:cocoapods" = "1.17.0" }
 usage = 'arg "[args]..." var=#true help="Options for react-native run-ios, such as --udid <udid>"'
 depends = [":_prepare-ios"]
 run = 'pnpm exec react-native run-ios --no-packager ${usage_args:-}'

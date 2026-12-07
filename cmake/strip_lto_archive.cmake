@@ -11,7 +11,7 @@
 # names are the rustc compile path (C:\a\rust\...\foo.o). Extract-all plus
 # GLOB would collapse duplicates; extracting to ${slot}/${member} misses the
 # basename llvm-ar actually writes. Walk `ar t` order, extract each instance
-# with xN --output into a unique slot, and pack by basename so names and
+# with xNP --output into a unique slot, and pack by basename so names and
 # order stay as rustc wrote them.
 
 set(dash 0)
@@ -73,13 +73,13 @@ foreach(member IN LISTS members)
   set(slot "${scratch}/${index}")
   file(MAKE_DIRECTORY "${slot}")
   # --output keeps members whose archive names are rustc compile paths from
-  # writing to C:\a\rust\...; xN still matches the name `ar t` printed.
+  # writing to C:\a\rust\...; xNP matches the full name `ar t` printed.
   execute_process(
     COMMAND
       "${ar}"
       --output
       "${slot}"
-      xN
+      xNP
       "${count_${key}}"
       "${input}"
       "${member}"
@@ -93,7 +93,7 @@ foreach(member IN LISTS members)
     else()
       message(
         FATAL_ERROR
-          "${ar} xN ${count_${key}} ${input} ${member}: missing ${object}")
+          "${ar} xNP ${count_${key}} ${input} ${member}: missing ${object}")
     endif()
   endif()
   # rustc Windows staticlibs carry import-library members named like
@@ -102,7 +102,7 @@ foreach(member IN LISTS members)
     execute_process(
       COMMAND
         "${objcopy}" --remove-section=.llvmbc --remove-section=.llvmcmd
-        --remove-section=.llvm_lto "${object}"
+        "${object}"
       RESULT_VARIABLE status
       ERROR_VARIABLE error OUTPUT_QUIET)
     if(
@@ -117,7 +117,10 @@ foreach(member IN LISTS members)
   if(NOT object STREQUAL packed)
     file(COPY_FILE "${object}" "${packed}")
   endif()
-  list(APPEND objects "${index}/${member_name}")
+  set(entry "${index}/${member_name}")
+  string(REPLACE "\\" "\\\\" entry "${entry}")
+  string(REPLACE "\"" "\\\"" entry "${entry}")
+  list(APPEND objects "\"${entry}\"")
 endforeach()
 
 file(REMOVE "${output}")

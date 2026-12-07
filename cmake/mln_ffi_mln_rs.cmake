@@ -331,10 +331,12 @@ function(mln_ffi_rust_llvm_tool tool out_var)
     COMMAND "${RUSTC_EXECUTABLE}" --print host-tuple
     OUTPUT_VARIABLE host OUTPUT_STRIP_TRAILING_WHITESPACE
     COMMAND_ERROR_IS_FATAL ANY)
-  set(path
-      "${sysroot}/lib/rustlib/${host}/bin/llvm-${tool}${CMAKE_HOST_EXECUTABLE_SUFFIX}"
-  )
-  if(NOT EXISTS "${path}")
+  find_program(
+    path
+    NAMES "llvm-${tool}"
+    PATHS "${sysroot}/lib/rustlib/${host}/bin" NO_DEFAULT_PATH
+    NO_CACHE)
+  if(NOT path)
     message(
       FATAL_ERROR
         "The Rust toolchain has no llvm-${tool}; add its llvm-tools component")
@@ -399,7 +401,6 @@ function(mln_ffi_static_archive_commands out_var input output)
         --remove-section=.group
         --remove-section=.llvmbc
         --remove-section=.llvmcmd
-        --remove-section=.llvm_lto
         "${object}"
         COMMAND
         "${CMAKE_COMMAND}"
