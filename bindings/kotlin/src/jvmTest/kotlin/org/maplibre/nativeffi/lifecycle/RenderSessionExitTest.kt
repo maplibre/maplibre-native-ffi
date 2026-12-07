@@ -11,6 +11,7 @@ import org.maplibre.nativeffi.EMPTY_STYLE_JSON
 import org.maplibre.nativeffi.FrameDemand
 import org.maplibre.nativeffi.FrameDemandFlag
 import org.maplibre.nativeffi.RenderResult
+import org.maplibre.nativeffi.RenderSessionState
 import org.maplibre.nativeffi.libraryProperties
 import org.maplibre.nativeffi.loadNativeLibrary
 import org.maplibre.nativeffi.render.withOffscreenSession
@@ -25,7 +26,7 @@ class RenderSessionExitTest {
   @Test
   fun jvmExitAbandonsALiveRenderSession() {
     val child = runRenderingChild("live")
-    // Only abandon resolves the parked demand, and it wakes the frame receiver as it does.
+    // Only abandon transitions the session and resolves the parked demand before exit.
     assertTrue(
       child.output.lineSequence().any { it == ABANDONED_AT_EXIT },
       "The shutdown hook did not abandon the live session:\n${child.output}",
@@ -48,9 +49,6 @@ class RenderSessionExitTest {
 }
 
 object RenderSessionExitProbe {
-  @Volatile private var exiting = false
-  private val resolvedAtExit = CountDownLatch(1)
-
   @JvmStatic
   fun main(args: Array<String>) {
     loadNativeLibrary()
@@ -66,7 +64,7 @@ object RenderSessionExitProbe {
    * no update after its still image, so nothing but abandon resolves that demand before exit.
    */
   private fun exitWithParkedDemand(): Unit = runSuspendTest {
-    withOffscreenSession(onFrameWake = { if (exiting) resolvedAtExit.countDown() }) {
+    withOffscreenSession {
       setStyle(EMPTY_STYLE_JSON)
       renderStill()
       val rendered = renderFrame().disposition
@@ -78,18 +76,31 @@ object RenderSessionExitProbe {
       // logs publishes no map update, so a demand without a result by then is waiting.
       complete(session.dumpDebugLogs(), "the fence")
       check(session.drainFrameResults().isEmpty()) { "the parked demand resolved before exit" }
-      // The abandon resolves the demand on the session's worker, whose frame wake can arrive after
-      // the binding's hook returns. Hooks run at once and the JVM halts after the last, so this one
-      // keeps the JVM up until the wake arrives.
+      // Shutdown hooks run concurrently, and abandon retires frame wakes instead of firing them, so
+      // this hook waits for the binding's hook to abandon the session and resolve the parked
+      // demand.
       Runtime.getRuntime()
         .addShutdownHook(
           Thread {
-            if (resolvedAtExit.await(EXIT_WAKE_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-              println(ABANDONED_AT_EXIT)
+            val deadline =
+              System.nanoTime() + TimeUnit.SECONDS.toNanos(EXIT_ABANDON_TIMEOUT_SECONDS)
+            var resolved = false
+            while (System.nanoTime() < deadline) {
+              if (
+                session.drainFrameResults().any {
+                  it.token == PARKED_TOKEN && it.disposition == RenderResult.TARGET_NOT_READY
+                }
+              ) {
+                resolved = true
+              }
+              if (resolved && session.getSnapshot().state == RenderSessionState.ABANDONED) {
+                println(ABANDONED_AT_EXIT)
+                return@Thread
+              }
+              Thread.yield()
             }
           },
         )
-      exiting = true
       exitProcess(0)
     }
   }
@@ -125,6 +136,6 @@ object RenderSessionExitProbe {
 }
 
 private const val PARKED_TOKEN = 99uL
-private const val EXIT_WAKE_TIMEOUT_SECONDS = 10L
+private const val EXIT_ABANDON_TIMEOUT_SECONDS = 10L
 private const val ABANDONED_AT_EXIT = "The parked demand resolved during exit"
 private const val EXITING_FROM_CALLBACK = "Requesting JVM exit from a render-session completion"
