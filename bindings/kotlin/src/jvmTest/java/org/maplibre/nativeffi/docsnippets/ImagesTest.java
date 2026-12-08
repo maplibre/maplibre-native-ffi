@@ -19,9 +19,8 @@ import org.maplibre.nativeffi.MapMode;
 import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.MaplibreNative;
 import org.maplibre.nativeffi.OffscreenTarget;
+import org.maplibre.nativeffi.RenderAttachOptions;
 import org.maplibre.nativeffi.RenderDriverKind;
-import org.maplibre.nativeffi.RenderSessionAttachOptions;
-import org.maplibre.nativeffi.RenderSessionHandle;
 import org.maplibre.nativeffi.RenderTarget;
 import org.maplibre.nativeffi.RuntimeHandle;
 import org.maplibre.nativeffi.TextureReadbackResult;
@@ -58,15 +57,13 @@ public class ImagesTest {
       // #endregion style
 
       // #region attach
-      RenderSessionHandle session =
-          map.attach(
+      map.attachTarget(
               new RenderTarget.Offscreen(
                   new OffscreenTarget(LogicalSize.of(800, 600))),
               null,
               // The library renders on its own thread.
-              RenderSessionAttachOptions.of(
-                  RenderDriverKind.CORE_WORKER));
-      session.getReady().join();
+              RenderAttachOptions.of(RenderDriverKind.CORE_WORKER))
+          .join();
       // #endregion attach
 
       try {
@@ -84,13 +81,12 @@ public class ImagesTest {
         // #endregion image
 
         // #region read
-        TextureReadbackResult image = session.readTexture().join();
+        TextureReadbackResult image = map.readTexture().join();
         copyPixels(image.getData(), image.getInfo().getStride());
         // #endregion read
         // 600 logical pixels at a scale factor of 2.
         assertEquals(1200, copiedRows);
       } finally {
-        session.release().join();
         map.release().join();
       }
 

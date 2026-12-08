@@ -90,7 +90,7 @@ void main() {
     );
     await expectCommitted(map.setStyleJson(emptyStyle));
 
-    // A static map with no render session never produces the image, so the
+    // A static map with no render target never produces the image, so the
     // request stays owed. A future cannot be cancelled in Dart; a waiter
     // gives up on it with a timeout instead.
     final image = map.requestStillImage();

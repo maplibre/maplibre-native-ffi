@@ -230,6 +230,11 @@ public sealed unsafe partial class RuntimeHandle
     /// download active.</para>
     /// <para>See <c>mln_runtime_create_offline_region</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
+    /// </list>
     /// </remarks>
     public Task<OfflineRegionInfo> CreateOfflineRegionAsync(
         OfflineRegionDefinition definition,
@@ -270,6 +275,8 @@ public sealed unsafe partial class RuntimeHandle
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
     /// <item><description><c>Status.NotFound</c> when the cache file has no
     /// region <c>regionId</c>.</description></item>
     /// </list>
@@ -295,6 +302,11 @@ public sealed unsafe partial class RuntimeHandle
     /// ID.</para>
     /// <para>See <c>mln_runtime_get_offline_region</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
+    /// </list>
     /// </remarks>
     public Task<OfflineRegionInfo?> GetOfflineRegionAsync(long regionId)
     {
@@ -326,6 +338,8 @@ public sealed unsafe partial class RuntimeHandle
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
     /// <item><description><c>Status.NotFound</c> when the cache file has no
     /// region <c>regionId</c>.</description></item>
     /// </list>
@@ -363,6 +377,8 @@ public sealed unsafe partial class RuntimeHandle
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
     /// <item><description><c>Status.NotFound</c> when the cache file has no
     /// region <c>regionId</c>.</description></item>
     /// </list>
@@ -404,6 +420,8 @@ public sealed unsafe partial class RuntimeHandle
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
     /// <item><description><c>Status.NotFound</c> when the cache file has no
     /// region <c>regionId</c>.</description></item>
     /// </list>
@@ -425,8 +443,13 @@ public sealed unsafe partial class RuntimeHandle
     /// Lists the offline regions in the runtime's cache file.
     /// </summary>
     /// <remarks>
-    /// See <c>mln_runtime_list_offline_regions</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.
+    /// <para>See <c>mln_runtime_list_offline_regions</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
+    /// </list>
     /// </remarks>
     public Task<OfflineRegionInfo[]> ListOfflineRegionsAsync()
     {
@@ -463,6 +486,8 @@ public sealed unsafe partial class RuntimeHandle
     /// <item><description><c>Status.InvalidArgument</c> when
     /// <c>sideDatabasePath</c> isn't a readable database
     /// file.</description></item>
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
     /// </list>
     /// </remarks>
     public Task<OfflineRegionInfo[]> MergeOfflineRegionsAsync(string sideDatabasePath)
@@ -518,8 +543,13 @@ public sealed unsafe partial class RuntimeHandle
     /// Runs a maintenance action on the runtime's cache database.
     /// </summary>
     /// <remarks>
-    /// See <c>mln_runtime_run_cache_database_operation</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.
+    /// <para>See <c>mln_runtime_run_cache_database_operation</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache database.</description></item>
+    /// </list>
     /// </remarks>
     public Task RunCacheDatabaseOperationAsync(CacheDatabaseOperation operation)
     {
@@ -591,6 +621,11 @@ public sealed unsafe partial class RuntimeHandle
     /// file.</para>
     /// <para>See <c>mln_runtime_set_maximum_ambient_cache_size</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no ambient cache.</description></item>
+    /// </list>
     /// </remarks>
     public Task SetMaximumAmbientCacheSizeAsync(ulong size)
     {
@@ -618,6 +653,8 @@ public sealed unsafe partial class RuntimeHandle
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
     /// <item><description><c>Status.NotFound</c> when the cache file has no
     /// region <c>regionId</c>.</description></item>
     /// </list>
@@ -649,6 +686,8 @@ public sealed unsafe partial class RuntimeHandle
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
     /// <item><description><c>Status.NotFound</c> when the cache file has no
     /// region <c>regionId</c>.</description></item>
     /// </list>
@@ -722,6 +761,8 @@ public sealed unsafe partial class RuntimeHandle
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> in a browser, where the
+    /// runtime has no cache file.</description></item>
     /// <item><description><c>Status.NotFound</c> when the cache file has no
     /// region <c>regionId</c>.</description></item>
     /// </list>

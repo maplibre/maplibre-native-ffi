@@ -2406,6 +2406,43 @@ napi_value mln_ts_read_render_abandon_result(
   return result;
 }
 
+napi_value mln_ts_read_render_capabilities(
+  napi_env env, const mln_render_capabilities* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "driver", mln_ts_number(env, (double)(source->driver))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "textureRingDepth",
+        mln_ts_number(env, (double)(source->texture_ring_depth))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "flags", mln_ts_number(env, (double)(source->flags))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "producerSyncKind",
+        mln_ts_number(env, (double)(source->producer_sync_kind))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "consumerSyncKinds",
+        mln_ts_number(env, (double)(source->consumer_sync_kinds))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "exportKind",
+        mln_ts_number(env, (double)(source->export_kind))
+      ))
+    return NULL;
+  return result;
+}
+
 napi_value mln_ts_read_render_frame_batch_view(
   napi_env env, const mln_render_frame_batch_view* source, size_t size
 ) {
@@ -2488,45 +2525,8 @@ napi_value mln_ts_read_render_frame_result(
   return result;
 }
 
-napi_value mln_ts_read_render_session_capabilities(
-  napi_env env, const mln_render_session_capabilities* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "driver", mln_ts_number(env, (double)(source->driver))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "textureRingDepth",
-        mln_ts_number(env, (double)(source->texture_ring_depth))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "flags", mln_ts_number(env, (double)(source->flags))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "producerSyncKind",
-        mln_ts_number(env, (double)(source->producer_sync_kind))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "consumerSyncKinds",
-        mln_ts_number(env, (double)(source->consumer_sync_kinds))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "exportKind",
-        mln_ts_number(env, (double)(source->export_kind))
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_render_session_snapshot(
-  napi_env env, const mln_render_session_snapshot* source, size_t size
+napi_value mln_ts_read_render_snapshot(
+  napi_env env, const mln_render_snapshot* source, size_t size
 ) {
   (void)size;
   napi_value result = mln_ts_object(env);
@@ -7077,6 +7077,12 @@ bool mln_ts_write_map_options(
     }
     out->fields |= MLN_MAP_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT;
   }
+  if (!mln_ts_member(call, value, "textLanguage", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "textLanguage");
+  if (!mln_ts_is_absent(call, member)) {
+    if (!mln_ts_read_text_view(call, member, &out->text_language, child))
+      return false;
+  }
   return true;
 }
 
@@ -7862,6 +7868,38 @@ bool mln_ts_write_open_gl_surface_target(
   return true;
 }
 
+bool mln_ts_write_plugin_entry_point_module(
+  mln_ts_call* call, napi_value value, mln_plugin_entry_point_module* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "entry", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "entry");
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, member, &number, child)) return false;
+    out->entry = (mln_plugin_entry_fn)(uintptr_t)number;
+  }
+  if (!mln_ts_member(call, value, "userData", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "userData");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      uint64_t number = 0;
+      if (!mln_ts_read_u64(call, member, &number, child)) return false;
+      out->user_data = (void*)(uintptr_t)number;
+    }
+  }
+  if (!mln_ts_member(call, value, "config", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "config");
+  if (!mln_ts_is_absent(call, member)) {
+    if (!mln_ts_read_bytes_view(call, member, &out->config, child))
+      return false;
+  }
+  return true;
+}
+
 bool mln_ts_write_plugin_geometry_source_options(
   mln_ts_call* call, napi_value value, mln_plugin_geometry_source_options* out,
   const char* path
@@ -7942,12 +7980,14 @@ bool mln_ts_write_plugin_module(
 ) {
   if (!mln_ts_read_record(call, value, path)) return false;
   {
-    static const char* const kinds[] = {"libraryPath", "webModule"};
+    static const char* const kinds[] = {
+      "libraryPath", "entryPoint", "webModule"
+    };
     napi_value arm;
     char arm_path[256];
     (void)arm;
     (void)arm_path;
-    switch (mln_ts_read_kind(call, value, kinds, 2, path)) {
+    switch (mln_ts_read_kind(call, value, kinds, 3, path)) {
       case 0:
         out->kind = MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH;
         if (!mln_ts_member(call, value, "value", &arm)) return false;
@@ -7960,6 +8000,17 @@ bool mln_ts_write_plugin_module(
           return false;
         break;
       case 1:
+        out->kind = MLN_PLUGIN_MODULE_KIND_ENTRY_POINT;
+        if (!mln_ts_member(call, value, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, path, "value");
+        memset(&out->data.entry_point, 0, sizeof out->data.entry_point);
+        if (!mln_ts_read_record(call, arm, arm_path)) return false;
+        if (!mln_ts_write_plugin_entry_point_module(
+              call, arm, &out->data.entry_point, arm_path
+            ))
+          return false;
+        break;
+      case 2:
         out->kind = MLN_PLUGIN_MODULE_KIND_WEB_MODULE;
         if (!mln_ts_member(call, value, "value", &arm)) return false;
         mln_ts_path(arm_path, sizeof arm_path, path, "value");
@@ -8569,8 +8620,8 @@ bool mln_ts_write_quaternion(
   return true;
 }
 
-bool mln_ts_write_render_session_attach_options(
-  mln_ts_call* call, napi_value value, mln_render_session_attach_options* out,
+bool mln_ts_write_render_attach_options(
+  mln_ts_call* call, napi_value value, mln_render_attach_options* out,
   const char* path
 ) {
   napi_value member;

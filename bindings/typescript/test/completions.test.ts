@@ -85,7 +85,7 @@ test("a wait that is abandoned leaves its completion to arrive later", async () 
   });
   await bounded(map.setStyleJson(emptyStyle()), "a command");
 
-  // A static map with no render session never produces the image, so the
+  // A static map with no render target never produces the image, so the
   // request stays owed. A Promise cannot be cancelled; a waiter races it
   // against an AbortSignal and gives up instead.
   const image = map.requestStillImage();

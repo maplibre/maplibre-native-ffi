@@ -17,7 +17,7 @@ import org.maplibre.nativeffi.internal.memory.*
 public class AcquiredFrameHandle
 private constructor(
   handle: Long,
-  @Suppress("unused") private val parent: RenderSessionHandle,
+  @Suppress("unused") private val parent: MapHandle,
 ) {
   @get:JvmSynthetic
   internal val binding =
@@ -35,13 +35,13 @@ private constructor(
   /**
    * Gives up an acquired frame without saying when your GPU stops reading it.
    *
-   * Because your GPU may still read the frame's texture, the session never renders into that
-   * texture again, even when `RenderSessionHandle.setTarget()` gives it the texture again, until
-   * `RenderSessionHandle.releaseTarget()` releases the ring. A view that is open on the frame keeps
-   * the frame's sync objects in place until it ends.
+   * Because your GPU may still read the frame's texture, the map never renders into that texture
+   * again, even when `MapHandle.setTarget()` gives it the texture again, until
+   * `MapHandle.releaseTarget()` releases the ring. A view that is open on the frame keeps the
+   * frame's sync objects in place until it ends.
    *
    * See `mln_acquired_frame_discard` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
    */
   public fun discard(): Unit =
     nativeClose(this, binding) { check(C.mln_acquired_frame_discard(handle, diagnostic)) }
@@ -66,8 +66,8 @@ private constructor(
    *
    * It gets a borrowed ring's texture, or an exported ring's on an OpenGL device whose shared
    * memory stays bound as an OpenGL texture while acquired (a dmabuf or Android hardware buffer),
-   * and the frame's depth texture with `RenderSessionAttachOptions.keepDepth`, in the device's
-   * share group. An exported ring's textures hold the frame upside down from OpenGL's rows, top row
+   * and the frame's depth texture with `RenderAttachOptions.keepDepth`, in the device's share
+   * group. An exported ring's textures hold the frame upside down from OpenGL's rows, top row
    * first, as the exported buffer's readers take it, so negate clip y to draw into them. Wait for
    * `AcquiredFrameHandle.withProducerSync()` before you use them.
    *
@@ -96,11 +96,12 @@ private constructor(
    * Reads what to wait for before you read an acquired frame's texture.
    *
    * See `mln_acquired_frame_get_producer_sync` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
    *
    * Errors:
    *
-   * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
+   * - `Status.TARGET_LOST` when rendering failed, or you detached, abandoned, or disposed the
+   *   target or map.
    */
   public fun <T> withProducerSync(block: (GpuSync) -> T): T =
     nativeCall(this, binding) {
@@ -117,10 +118,10 @@ private constructor(
   /**
    * Reads the frame result of an acquired frame.
    *
-   * It succeeds until you release or discard the frame, whatever the session's state.
+   * It succeeds until you release or discard the frame, whatever the map's render state.
    *
    * See `mln_acquired_frame_get_result` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
    */
   public fun getResult(): RenderFrameResult =
     nativeCall(this, binding) {
@@ -130,19 +131,19 @@ private constructor(
     }
 
   /**
-   * Gives an acquired frame back to the session once you're done reading it.
+   * Gives an acquired frame back to the map once you're done reading it.
    *
    * `consumerCompletion` says when your GPU work on the texture, and on its depth texture,
-   * finishes. Pass `GpuSyncKind.CPU_COMPLETE` when that work has already finished. The session
-   * waits for that point before it renders into the textures again. If that wait fails, such as for
-   * an OpenGL fence outside the session's share group, the session fails.
+   * finishes. Pass `GpuSyncKind.CPU_COMPLETE` when that work has already finished. The map waits
+   * for that point before it renders into the textures again. If that wait fails, such as for an
+   * OpenGL fence outside the target's share group, rendering fails.
    *
    * See `mln_acquired_frame_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
    *
    * Errors:
    *
-   * - `Status.UNSUPPORTED` when `RenderSessionCapabilities.consumerSyncKinds` lacks the kind of
+   * - `Status.UNSUPPORTED` when `RenderCapabilities.consumerSyncKinds` lacks the kind of
    *   `consumerCompletion`.
    */
   public fun release(consumerCompletion: GpuSync): Unit =
@@ -156,7 +157,7 @@ private constructor(
   internal companion object {
     /** Creates the owner of `handle`. */
     @JvmSynthetic
-    internal fun wrap(handle: Long, parent: RenderSessionHandle): AcquiredFrameHandle =
+    internal fun wrap(handle: Long, parent: MapHandle): AcquiredFrameHandle =
       AcquiredFrameHandle(handle, parent)
   }
 }

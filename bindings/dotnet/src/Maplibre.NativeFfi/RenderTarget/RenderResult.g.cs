@@ -6,7 +6,7 @@ namespace Maplibre.NativeFfi;
 /// </summary>
 /// <remarks>
 /// See <c>mln_render_result</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
 /// </remarks>
 public enum RenderResult : uint
 {
@@ -19,8 +19,8 @@ public enum RenderResult : uint
 
     /// <summary>
     /// The target couldn't take a frame, such as while a window is hidden or
-    /// destroyed, or after <c>RenderSessionHandle.ReleaseTargetAsync()</c>.
-    /// Demand a frame again later.
+    /// destroyed, or after <c>MapHandle.ReleaseTargetAsync()</c>. Demand a
+    /// frame again later.
     /// </summary>
     TargetNotReady = 2,
 
@@ -30,9 +30,9 @@ public enum RenderResult : uint
     Superseded = 3,
 
     /// <summary>
-    /// The session failed, and <c>RenderSessionHandle.GetFailure()</c> reports
-    /// why. Once <c>RenderSessionHandle.ReleaseAsync()</c> completes, you can
-    /// attach a new session.
+    /// Rendering failed, and <c>MapHandle.GetRenderFailure()</c> reports why.
+    /// Once <c>MapHandle.DetachTargetAsync()</c> completes or
+    /// <c>MapHandle.AbandonTarget()</c> returns, you can attach a new target.
     /// </summary>
     Failed = 4,
 }

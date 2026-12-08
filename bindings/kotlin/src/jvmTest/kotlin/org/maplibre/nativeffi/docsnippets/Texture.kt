@@ -11,9 +11,8 @@ import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.LogicalSize
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.QueueLock
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
-import org.maplibre.nativeffi.RenderSessionAttachOptions
-import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.VulkanBorrowedTexture
 import org.maplibre.nativeffi.VulkanBorrowedTexturesTarget
@@ -22,7 +21,7 @@ import org.maplibre.nativeffi.VulkanDeviceDescriptor
 import org.maplibre.nativeffi.Wake
 import org.maplibre.nativeffi.withVulkanTexture
 
-private lateinit var session: RenderSessionHandle
+private lateinit var map: MapHandle
 
 // The frame wake from the Render to a window page.
 private fun onFrameWake() {}
@@ -41,7 +40,7 @@ private fun destroyTextures(
 
 private fun drawFrame() {
   // #region acquire
-  val frame = session.acquireFrame() ?: return // No new frame yet.
+  val frame = map.acquireFrame() ?: return // No new frame yet.
 
   // Sample the texture, and wait for those reads to finish.
   frame.withVulkanTexture { texture -> drawMap(texture.imageView) }
@@ -53,7 +52,6 @@ private fun drawFrame() {
 // queueMutex is the lock your renderer takes around its own calls on
 // the graphics queue.
 private suspend fun renderToTexture(
-  map: MapHandle,
   vulkan: VulkanContextDescriptor,
   queueMutex: Lock,
   images: List<ULong>,
@@ -63,7 +61,7 @@ private suspend fun renderToTexture(
 ) {
   // #region attach-options
   val options =
-    RenderSessionAttachOptions(
+    RenderAttachOptions(
       driver = RenderDriverKind.CORE_WORKER,
       frameWake = Wake(::onFrameWake),
     )
@@ -115,15 +113,15 @@ private suspend fun renderToTexture(
       finalLayout = 5u, // VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
     )
 
-  session =
-    map.attach(
+  val attach =
+    map.attachTarget(
       RenderTarget.VulkanBorrowedTextures(ring),
       device,
       options,
     )
-  // The session keeps the device until it detaches.
+  // The map keeps the device until the target detaches.
   device.release()
-  session.ready.await()
+  attach.await()
   // #endregion attach-borrowed
 
   drawFrame()
@@ -149,7 +147,7 @@ private suspend fun renderToTexture(
     )
 
   val sync =
-    session
+    map
       .setTarget(RenderTarget.VulkanBorrowedTextures(resized))
       .await()
   // Wait for its sync before you destroy the old textures.

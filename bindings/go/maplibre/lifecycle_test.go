@@ -111,9 +111,9 @@ func TestHandleIDNamesItsEventsAndOutlivesItsRelease(t *testing.T) {
 // A nil pointer or a zero value of a handle type fails with the binding's
 // error instead of reaching native, whether it is the receiver or an input.
 func TestNilAndZeroHandlesAreRejected(t *testing.T) {
-	for _, session := range []*RenderSessionHandle{nil, {}} {
-		if _, err := session.Capabilities(); !errors.Is(err, StatusInvalidArgument) {
-			t.Fatalf("receiver %#v: %v, want StatusInvalidArgument", session, err)
+	for _, m := range []*MapHandle{nil, {}} {
+		if _, err := m.RenderCapabilities(); !errors.Is(err, StatusInvalidArgument) {
+			t.Fatalf("receiver %#v: %v, want StatusInvalidArgument", m, err)
 		}
 	}
 	for _, frame := range []*AcquiredFrameHandle{nil, {}} {
@@ -127,9 +127,9 @@ func TestNilAndZeroHandlesAreRejected(t *testing.T) {
 	}
 
 	f := newFixture(t)
-	session, ready, err := f.m.Attach(RenderTargetOffscreenVariant{}, &GPUDeviceHandle{}, RenderSessionAttachOptions{})
-	if session != nil || ready != nil || !errors.Is(err, StatusInvalidArgument) {
-		t.Fatalf("zero input handle: (%v, %v, %v), want nil and StatusInvalidArgument", session, ready, err)
+	ready, err := f.m.AttachTarget(RenderTargetOffscreenVariant{}, &GPUDeviceHandle{}, RenderAttachOptions{})
+	if ready != nil || !errors.Is(err, StatusInvalidArgument) {
+		t.Fatalf("zero input handle: (%v, %v), want nil and StatusInvalidArgument", ready, err)
 	}
 }
 

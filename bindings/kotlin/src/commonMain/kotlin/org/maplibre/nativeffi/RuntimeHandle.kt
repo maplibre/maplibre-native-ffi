@@ -125,6 +125,10 @@ private constructor(
    *
    * See `mln_runtime_create_offline_region` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    */
   public fun createOfflineRegion(
     definition: OfflineRegionDefinition,
@@ -155,6 +159,7 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun deleteOfflineRegion(regionId: Long): Completion<Unit> =
@@ -181,6 +186,10 @@ private constructor(
    *
    * See `mln_runtime_get_offline_region` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    */
   public fun getOfflineRegion(regionId: Long): Completion<OfflineRegionInfo?> =
     nativeSubmit(
@@ -202,6 +211,7 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun getOfflineRegionExpiry(regionId: Long): Completion<OfflineRegionExpiry> =
@@ -225,6 +235,7 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun getOfflineRegionStatus(regionId: Long): Completion<OfflineRegionStatus> =
@@ -251,6 +262,7 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun invalidateOfflineRegion(regionId: Long): Completion<Unit> =
@@ -263,6 +275,10 @@ private constructor(
    *
    * See `mln_runtime_list_offline_regions` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    */
   public fun listOfflineRegions(): Completion<List<OfflineRegionInfo>> =
     nativeSubmit(
@@ -294,6 +310,7 @@ private constructor(
    * Errors:
    *
    * - `Status.INVALID_ARGUMENT` when `sideDatabasePath` isn't a readable database file.
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    */
   public fun mergeOfflineRegions(sideDatabasePath: String): Completion<List<OfflineRegionInfo>> =
     nativeSubmit(
@@ -331,6 +348,10 @@ private constructor(
    *
    * See `mln_runtime_run_cache_database_operation` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache database.
    */
   public fun runCacheDatabaseOperation(operation: CacheDatabaseOperation): Completion<Unit> =
     nativeUnit(this, binding) {
@@ -396,6 +417,10 @@ private constructor(
    *
    * See `mln_runtime_set_maximum_ambient_cache_size` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no ambient cache.
    */
   @JvmName("setMaximumAmbientCacheSize")
   public fun setMaximumAmbientCacheSize(size: ULong): Completion<Unit> =
@@ -417,6 +442,7 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun setOfflineRegionDownloadState(
@@ -447,6 +473,7 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun setOfflineRegionObserved(regionId: Long, events: RuntimeEventFlag): Completion<Unit> =
@@ -512,6 +539,7 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun updateOfflineRegionMetadata(

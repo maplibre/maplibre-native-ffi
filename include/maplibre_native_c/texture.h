@@ -43,7 +43,7 @@ typedef struct mln_acquired_frame_info {
  *
  * The depth members are set when the frame has a depth texture: one of a
  * borrowed ring's `depth_textures`, or an exported ring's with
- * mln_render_session_attach_options.keep_depth. Otherwise they are zero.
+ * mln_render_attach_options.keep_depth. Otherwise they are zero.
  */
 typedef struct mln_metal_texture_frame {
   uint32_t size;
@@ -231,7 +231,7 @@ typedef struct mln_dxgi_shared_texture_frame {
  * glTexStorageMem2DEXT() at offset 0. Each frame leaves the image in
  * VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
  *
- * With mln_render_session_attach_options.keep_depth, on a device whose
+ * With mln_render_attach_options.keep_depth, on a device whose
  * mln_gpu_device_capabilities.depth_export_kinds has
  * MLN_GPU_EXPORT_KIND_OPAQUE_FD, the depth members share the memory of the
  * frame's depth image in the same way. Otherwise `depth_fd` is -1 and the
@@ -266,7 +266,7 @@ typedef struct mln_opaque_fd_frame {
   uint32_t depth_format;
 } mln_opaque_fd_frame;
 
-/** The layout of the pixels that mln_render_session_read_texture() reads. */
+/** The layout of the pixels that mln_map_read_texture() reads. */
 typedef struct mln_texture_image_info {
   uint32_t width;
   uint32_t height;
@@ -275,7 +275,7 @@ typedef struct mln_texture_image_info {
   size_t byte_length;
 } mln_texture_image_info;
 
-/** The pixels that mln_render_session_read_texture() reads. */
+/** The pixels that mln_map_read_texture() reads. */
 typedef struct mln_texture_readback_result {
   /**
    * Premultiplied RGBA pixels with 8 bits per channel, in rows from top to
@@ -286,18 +286,19 @@ typedef struct mln_texture_readback_result {
 } mln_texture_readback_result;
 
 /**
- * Reads the pixels of the last frame that the session rendered.
+ * Reads the pixels of the last frame that the map rendered.
+ *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED when the map's render capabilities lack
+ *   MLN_RENDER_CAPABILITY_READBACK.
  *
  * Completes with:
- * - MLN_STATUS_UNSUPPORTED when the session's capabilities lack
- *   MLN_RENDER_SESSION_CAPABILITY_READBACK.
- * - MLN_STATUS_INVALID_STATE when the session hasn't rendered a frame since it
- *   attached, resized, or changed its target.
+ * - MLN_STATUS_INVALID_STATE when the map hasn't rendered a frame since its
+ *   target attached, resized, or changed.
  */
 MLN_BINDING("execution=query;result=mln_texture_readback_result")
-MLN_API mln_status mln_render_session_read_texture(
-  mln_render_session session, const mln_completion* completion,
-  mln_diagnostic* out_diagnostic
+MLN_API mln_status mln_map_read_texture(
+  mln_map map, const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**
@@ -318,10 +319,11 @@ MLN_API mln_status mln_acquired_frame_get_info(
  * It gets a borrowed ring's texture, or an exported ring's on a Metal device:
  * the texture of the IOSurface that mln_acquired_frame_get_io_surface()
  * gets, and the frame's depth texture with
- * mln_render_session_attach_options.keep_depth. Wait for
+ * mln_render_attach_options.keep_depth. Wait for
  * mln_acquired_frame_get_producer_sync() before you use them.
  *
  * Returns:
+ * - MLN_STATUS_UNSUPPORTED when the frame isn't of a Metal device.
  * - MLN_STATUS_TARGET_LOST when the session failed, or you detached, abandoned,
  *   or disposed it.
  *
@@ -343,15 +345,16 @@ MLN_API mln_status mln_acquired_frame_get_metal_texture(
  *
  * It gets a borrowed ring's image, or an exported ring's on a Vulkan device:
  * the image whose memory the ring shares, and the frame's depth image with
- * mln_render_session_attach_options.keep_depth. A borrowed ring's frame
- * leaves them with the queue family that its mln_vulkan_image_owner names. An
- * exported ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for
- * Android hardware buffers, and for dmabufs on a device with
+ * mln_render_attach_options.keep_depth. A borrowed ring's frame leaves them
+ * with the queue family that its mln_vulkan_image_owner names. An exported
+ * ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android
+ * hardware buffers, and for dmabufs on a device with
  * VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL otherwise.
  * Acquire them from that queue family. Wait for
  * mln_acquired_frame_get_producer_sync() before you use them.
  *
  * Returns:
+ * - MLN_STATUS_UNSUPPORTED when the frame isn't of a Vulkan device.
  * - MLN_STATUS_TARGET_LOST when the session failed, or you detached, abandoned,
  *   or disposed it.
  *
@@ -376,7 +379,7 @@ MLN_API mln_status mln_acquired_frame_get_vulkan_texture(
  * It gets a borrowed ring's texture, or an exported ring's on an OpenGL
  * device whose shared memory stays bound as an OpenGL texture while acquired
  * (a dmabuf or Android hardware buffer), and the frame's depth texture with
- * mln_render_session_attach_options.keep_depth, in the device's share group.
+ * mln_render_attach_options.keep_depth, in the device's share group.
  * An exported ring's textures hold the frame upside down from OpenGL's rows,
  * top row first, as the exported buffer's readers take it, so negate clip y to
  * draw into them. Wait for mln_acquired_frame_get_producer_sync() before you
@@ -427,6 +430,8 @@ MLN_API mln_status mln_acquired_frame_get_web_gl_texture(
  * Gets the WebGPU texture of an acquired frame.
  *
  * Returns:
+ * - MLN_STATUS_UNSUPPORTED in every build: the library doesn't lend a WebGPU
+ *   session's texture.
  * - MLN_STATUS_TARGET_LOST when the session failed, or you detached, abandoned,
  *   or disposed it.
  *
@@ -536,7 +541,7 @@ MLN_API mln_status mln_acquired_frame_get_android_hardware_buffer(
  *
  * It gets a borrowed ring's texture, or an exported ring's on a D3D12 device:
  * the resource whose memory the ring shares, and the frame's depth resource
- * with mln_render_session_attach_options.keep_depth. Wait for
+ * with mln_render_attach_options.keep_depth. Wait for
  * mln_acquired_frame_get_producer_sync() before you use them.
  *
  * Returns:

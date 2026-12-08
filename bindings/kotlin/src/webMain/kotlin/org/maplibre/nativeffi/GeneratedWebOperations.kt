@@ -37,6 +37,7 @@ public fun <T> AcquiredFrameHandle.withWebGlTexture(block: (WebGlTextureFrame) -
  *
  * Errors:
  *
+ * - `Status.UNSUPPORTED` in every build: the library doesn't lend a WebGPU session's texture.
  * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
  */
 public fun <T> AcquiredFrameHandle.withWebGpuTexture(block: (WebGpuTextureFrame) -> T): T =

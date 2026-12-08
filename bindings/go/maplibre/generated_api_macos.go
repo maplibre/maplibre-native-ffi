@@ -44,13 +44,14 @@ func (receiver *AcquiredFrameHandle) WithIoSurface(callback func(IoSurfaceFrameV
 //
 // It gets a borrowed ring's texture, or an exported ring's on a Metal device:
 // the texture of the IOSurface that AcquiredFrameHandle.WithIoSurface() gets,
-// and the frame's depth texture with RenderSessionAttachOptions.KeepDepth. Wait
-// for AcquiredFrameHandle.WithProducerSync() before you use them.
+// and the frame's depth texture with RenderAttachOptions.KeepDepth. Wait for
+// AcquiredFrameHandle.WithProducerSync() before you use them.
 //
 // See mln_acquired_frame_get_metal_texture in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
 //
 // Errors:
+//   - StatusUnsupported when the frame isn't of a Metal device.
 //   - StatusTargetLost when the session failed, or you detached, abandoned, or
 //     disposed it.
 func (receiver *AcquiredFrameHandle) WithMetalTexture(callback func(MetalTextureFrameView) error) error {

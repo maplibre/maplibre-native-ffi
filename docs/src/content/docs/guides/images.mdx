@@ -21,12 +21,11 @@ as in [Create a map](/maplibre-native-ffi/guides/create-a-map/#set-a-style).
 
 ## Render offscreen
 
-Attach an offscreen render session to the map with [](api:mln_map_attach) and an
-offscreen [](api:mln_render_target), at the map's size. It renders on a GPU
-device that the library creates, so your app doesn't need a graphics context.
-Use the render session it returns.
+Attach an offscreen [](api:mln_render_target) to the map with
+[](api:mln_map_attach_target), at the map's size. It renders on a GPU device
+that the library creates, so your app doesn't need a graphics context.
 
-To share one device among the sessions of many maps, or to pick a GPU, create a
+To share one device among many maps, or to pick a GPU, create a
 [](api:mln_gpu_device) and pass it when you attach.
 
 <Snippet page="images" region="attach" />
@@ -38,14 +37,13 @@ you want, as in
 [Move the camera](/maplibre-native-ffi/guides/camera/#move-the-camera), then
 request a still image with [](api:mln_map_request_still_image).
 
-To change the image size, resize the render session with
-[](api:mln_render_session_resize), and it resizes the map too.
+To change the image size, resize the map with [](api:mln_map_resize).
 
 <Snippet page="images" region="image" />
 
 ## Read the pixels
 
-Read the image's pixels with [](api:mln_render_session_read_texture).
+Read the image's pixels with [](api:mln_map_read_texture).
 
 To use the images on the GPU instead, see
 [Render to a texture](/maplibre-native-ffi/guides/texture/).

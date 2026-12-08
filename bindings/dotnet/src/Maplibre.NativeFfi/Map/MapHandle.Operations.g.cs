@@ -9,8 +9,12 @@ namespace Maplibre.NativeFfi;
 /// A map, with its style and camera.
 /// </summary>
 /// <remarks>
-/// See <c>mln_map</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.
+/// <para>With a caller-graphics-thread driver, <c>AttachTargetAsync</c>,
+/// <c>DetachTargetAsync</c>, <c>RenderBarrierAsync</c>, and <c>ResizeAsync</c>
+/// progress only through <c>ServiceDriverWork</c>, so awaiting one on the
+/// graphics thread without servicing driver work never completes.</para>
+/// <para>See <c>mln_map</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
 /// </remarks>
 public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, INativeOwner<MlnMap>
 {
@@ -64,8 +68,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para>Use it from destructors and finalizers. Otherwise, use
-    /// <c>MapHandle.ReleaseAsync()</c>. A map that was released or disposed
-    /// already is left as it is.</para>
+    /// <c>MapHandle.ReleaseAsync()</c>. Any attached target is detached or
+    /// abandoned, ending any held acquired frames. A map that was released or
+    /// disposed already is left as it is.</para>
     /// <para>See <c>mln_map_dispose</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -107,6 +112,71 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         );
         scope.Accept();
         return GestureRecognizerHandle.Adopt(outRecognizer);
+    }
+
+    /// <summary>
+    /// Stops rendering right away, without running pending graphics work.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it when the target's graphics objects are going away and a
+    /// detach can't finish first. Pending work completes with
+    /// <c>Status.TargetLost</c>, and pending frame demands finish with
+    /// <c>RenderResult.TargetNotReady</c>. Once the call returns, the library
+    /// no longer uses your graphics objects, and you can attach another target
+    /// to the map.</para>
+    /// <para>Abandon keeps OpenGL and WebGPU objects until the process exits,
+    /// and reports how many it kept. Detach the target instead to free
+    /// them.</para>
+    /// <para>The map lets go of your graphics objects later when you call this
+    /// on the thread that runs its graphics work: from a callback that
+    /// rendering runs there, once the callback returns, and for a target driven
+    /// by <c>RenderDriverKind.CallerGraphicsThread</c>, at your next
+    /// <c>MapHandle.ServiceDriverWork()</c> for it.</para>
+    /// <para>See <c>mln_map_abandon_target</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// </remarks>
+    public RenderAbandonResult AbandonTarget()
+    {
+        using var call = Enter(this);
+        var outResult = new mln_render_abandon_result
+        {
+            size = (uint)sizeof(mln_render_abandon_result),
+        };
+        Check(NativeMethods.mln_map_abandon_target(NativeHandle, &outResult, Diagnostic));
+        return CopyRenderAbandonResult(outResult);
+    }
+
+    /// <summary>
+    /// Takes the newest rendered frame from the map's texture ring, if one is
+    /// ready.
+    /// </summary>
+    /// <remarks>
+    /// <para>Older frames that you haven't acquired are dropped, and the map
+    /// can render over a frame before you acquire it. While you hold a frame in
+    /// every texture of the ring, new frames wait until you release one. When
+    /// no frame is ready, it succeeds and writes the null handle.</para>
+    /// <para>See <c>mln_map_acquire_frame</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> when the map's render
+    /// capabilities lack
+    /// <c>RenderCapabilityFlag.FrameAcquisition</c>.</description></item>
+    /// <item><description><c>Status.TargetLost</c> or
+    /// <c>Status.NativeError</c>, as <c>RenderSnapshot.FailureStatus</c>
+    /// reports, when rendering has failed.</description></item>
+    /// <item><description><c>Status.InvalidState</c> when the map has no
+    /// attached target, or you detached or abandoned it.</description></item>
+    /// </list>
+    /// </remarks>
+    public AcquiredFrameHandle? AcquireFrame()
+    {
+        using var call = Enter(this);
+        MlnAcquiredFrame outFrame = default;
+        Check(NativeMethods.mln_map_acquire_frame(NativeHandle, &outFrame, Diagnostic));
+        if (outFrame.Value == 0)
+            return null;
+        return AcquiredFrameHandle.Adopt(this, outFrame);
     }
 
     /// <summary>
@@ -297,21 +367,26 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Attaches a render session that renders the map into <c>target</c>.
+    /// Attaches a render target to <c>map</c> so that the map renders into
+    /// <c>target</c>.
     /// </summary>
     /// <remarks>
-    /// <para>The session renders on <c>device</c>. When <c>device</c> is null,
-    /// the session creates a device with the default options, and releases it
-    /// when the session ends.</para>
-    /// <para>See <c>mln_map_attach</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.</para>
+    /// <para>The map renders on <c>device</c>. When <c>device</c> is null, the
+    /// map creates a device with the default options, and releases it when the
+    /// target detaches or the map is released.</para>
+    /// <para>If attaching fails, the map stays in <c>RenderState.Failed</c> so
+    /// <c>MapHandle.GetRenderFailure()</c> can read the error; call
+    /// <c>MapHandle.DetachTargetAsync()</c> or <c>MapHandle.AbandonTarget()</c>
+    /// before attaching another target.</para>
+    /// <para>See <c>mln_map_attach_target</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidArgument</c> when a borrowed ring
     /// has depth textures, but not one for each of its
     /// textures.</description></item>
-    /// <item><description><c>Status.InvalidState</c> when the map already has a
-    /// render session, or a window is minimized or has no client
+    /// <item><description><c>Status.InvalidState</c> when the map already has
+    /// an attached target, or a window is minimized or has no client
     /// area.</description></item>
     /// <item><description><c>Status.Unsupported</c> when the device's
     /// <c>GpuDeviceCapabilities.TargetKinds</c> lacks the target's kind, or,
@@ -330,29 +405,25 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// its graphics context or present to the window.</description></item>
     /// </list>
     /// </remarks>
-    public RenderSessionHandle Attach(
+    public Task AttachTargetAsync(
         RenderTarget target,
         GpuDeviceHandle? device,
-        RenderSessionAttachOptions options
+        RenderAttachOptions options
     )
     {
         using var scope = new NativeCallScope(this);
         var nativeTarget = NativeRenderTarget(target, scope);
-        var nativeOptions = NativeRenderSessionAttachOptions(options, scope);
-        MlnRenderSession outSession = default;
+        var nativeOptions = NativeRenderAttachOptions(options, scope);
         mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_attach(
+        var nativeStatus = NativeMethods.mln_map_attach_target(
             NativeHandle,
             &nativeTarget,
             scope.UseOptional(device),
             &nativeOptions,
-            &outSession,
             NativeCompletion.StartUnit(&nativeCompletion, out var nativePending),
             Diagnostic
         );
-        var nativeReady = nativePending.Submitted(nativeStatus);
-        scope.Accept();
-        return RenderSessionHandle.Adopt(this, outSession, nativeReady);
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
     }
 
     /// <summary>
@@ -553,6 +624,31 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
+    /// Clears the data that the map's renderer holds, such as loaded tiles, and
+    /// draws the map again.
+    /// </summary>
+    /// <remarks>
+    /// <para>See <c>mln_map_clear_data</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.TargetLost</c> when the map loses its
+    /// target before the work runs.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task ClearDataAsync()
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_clear_data(
+            NativeHandle,
+            NativeCompletion.StartUnit(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
     /// Clears all live and cached tiles of a plugin source so they load anew.
     /// </summary>
     /// <remarks>
@@ -580,6 +676,102 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
+    /// Asks the map to render a frame.
+    /// </summary>
+    /// <remarks>
+    /// <para>The frame shows the map commands that you sent before the call,
+    /// and the map's camera animations as they are at the time of the call.
+    /// Demand each frame when the display is ready for it, so that animations
+    /// move evenly. <c>MapHandle.SetFramePacing()</c> does that for you.</para>
+    /// <para>You can call it once <c>MapHandle.AttachTargetAsync()</c> returns.
+    /// While the attach runs, the demand waits for it to complete. Every demand
+    /// finishes with one frame result that carries its token, and
+    /// <c>MapHandle.DrainFrameResults()</c> takes it. A demand without
+    /// <c>FrameDemandFlag.Force</c> replaces each pending demand with the same
+    /// flags.</para>
+    /// <para>See <c>mln_map_demand_frame</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when
+    /// <c>demand.token</c> is <c>MaplibreNative.FrameDemandTokenStillImage</c>
+    /// or <c>MaplibreNative.FrameDemandTokenPaced</c>.</description></item>
+    /// <item><description><c>Status.TargetLost</c> or
+    /// <c>Status.NativeError</c>, as <c>RenderSnapshot.FailureStatus</c>
+    /// reports, when rendering has failed.</description></item>
+    /// <item><description><c>Status.InvalidState</c> when the map has no
+    /// attached target, or you detached or abandoned it, or discarded a frame
+    /// from every texture of its ring.</description></item>
+    /// </list>
+    /// </remarks>
+    public void DemandFrame(FrameDemand demand)
+    {
+        using var call = Enter(this);
+        var nativeDemand = NativeFrameDemand(demand);
+        Check(NativeMethods.mln_map_demand_frame(NativeHandle, &nativeDemand, Diagnostic));
+    }
+
+    /// <summary>
+    /// Detaches the map's render target and frees its graphics objects.
+    /// </summary>
+    /// <remarks>
+    /// <para>Release every acquired frame first. Pending frame demands finish
+    /// with <c>RenderResult.TargetNotReady</c>. Once the detach completes, the
+    /// library no longer uses your graphics objects, and you can attach another
+    /// target to the map.</para>
+    /// <para>See <c>mln_map_detach_target</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.TargetLost</c> when the map loses its
+    /// target before the detach runs.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task DetachTargetAsync()
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_detach_target(
+            NativeHandle,
+            NativeCompletion.StartUnit(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Takes the frame results that the map has queued.
+    /// </summary>
+    /// <remarks>
+    /// <para>When no result is queued, it succeeds and writes the null handle
+    /// and an empty view.</para>
+    /// <para>See <c>mln_map_drain_frame_results</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// </remarks>
+    public RenderFrameResult[] DrainFrameResults()
+    {
+        using var call = Enter(this);
+        MlnRenderFrameBatch outBatch = default;
+        var outView = new mln_render_frame_batch_view
+        {
+            size = (uint)sizeof(mln_render_frame_batch_view),
+        };
+        Check(
+            NativeMethods.mln_map_drain_frame_results(NativeHandle, &outBatch, &outView, Diagnostic)
+        );
+        if (outBatch.Value == 0)
+            return [];
+        try
+        {
+            return CopyRenderFrameBatchViewResults(outView);
+        }
+        finally
+        {
+            NativeMethods.mln_render_frame_batch_release(outBatch);
+        }
+    }
+
+    /// <summary>
     /// Logs debugging information about the map's style and sources.
     /// </summary>
     /// <remarks>
@@ -593,6 +785,30 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         var nativeStatus = NativeMethods.mln_map_dump_debug_logs(
             NativeHandle,
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Logs debugging information about the map's renderer.
+    /// </summary>
+    /// <remarks>
+    /// <para>See <c>mln_map_dump_render_debug_logs</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.TargetLost</c> when the map loses its
+    /// target before the work runs.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task DumpRenderDebugLogsAsync()
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_dump_render_debug_logs(
+            NativeHandle,
+            NativeCompletion.StartUnit(&nativeCompletion, out var nativePending),
             Diagnostic
         );
         return scope.Accepted(nativePending.Submitted(nativeStatus));
@@ -756,6 +972,144 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
+    /// Reads the children of a cluster in a clustered GeoJSON source.
+    /// </summary>
+    /// <remarks>
+    /// <para><c>clusterId</c> is the "cluster_id" property of a cluster
+    /// feature. The result is a GeoJSON feature collection of the clusters and
+    /// points that the cluster splits into at the next zoom level.</para>
+    /// <para>The query reads the source's data from the map's most recent
+    /// render attempt, so a change to the data shows once the map tries to
+    /// render again.</para>
+    /// <para>A cluster ID belongs to one version of the source's data. After
+    /// the data changes, feature queries can return IDs from the earlier
+    /// version until the source's tiles reload, and such an ID completes with
+    /// <c>Status.NotFound</c> or names a different cluster. Query the features
+    /// again for current IDs.</para>
+    /// <para>See <c>mln_map_get_cluster_children</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.NotFound</c> when the map's most recent
+    /// render attempt had no source named <c>sourceId</c>, or the source has no
+    /// cluster <c>clusterId</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the source isn't a
+    /// GeoJSON source with clustering turned on.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<string> GetClusterChildrenAsync(string sourceId, uint clusterId)
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_get_cluster_children(
+            NativeHandle,
+            scope.Utf8(sourceId),
+            clusterId,
+            NativeCompletion.Start<string>(
+                &nativeCompletion,
+                static nativeResult =>
+                    NativeCompletion.Single<mln_buffer_view, string>(
+                        nativeResult,
+                        ValueStructs.CopyUtf8View
+                    ),
+                out var nativePending
+            ),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Reads the zoom level at which a cluster of a clustered GeoJSON source
+    /// splits.
+    /// </summary>
+    /// <remarks>
+    /// <para><c>clusterId</c> is the "cluster_id" property of a cluster
+    /// feature. At the result's zoom level, the cluster splits into two or more
+    /// clusters or points.</para>
+    /// <para>A cluster ID can go out of date as
+    /// <c>MapHandle.GetClusterChildrenAsync()</c> describes.</para>
+    /// <para>See <c>mln_map_get_cluster_expansion_zoom</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.NotFound</c> when the map's most recent
+    /// render attempt had no source named <c>sourceId</c>, or the source has no
+    /// cluster <c>clusterId</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the source isn't a
+    /// GeoJSON source with clustering turned on.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<uint> GetClusterExpansionZoomAsync(string sourceId, uint clusterId)
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_get_cluster_expansion_zoom(
+            NativeHandle,
+            scope.Utf8(sourceId),
+            clusterId,
+            NativeCompletion.Start<uint>(
+                &nativeCompletion,
+                static nativeResult => NativeCompletion.Value<uint>(nativeResult),
+                out var nativePending
+            ),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Reads the points in a cluster of a clustered GeoJSON source.
+    /// </summary>
+    /// <remarks>
+    /// <para><c>clusterId</c> is the "cluster_id" property of a cluster
+    /// feature. The result is a GeoJSON feature collection of the original
+    /// point features. It skips the first <c>offset</c> points and then holds
+    /// up to <c>limit</c> of them, so a <c>limit</c> of 0 gives an empty
+    /// collection.</para>
+    /// <para>A cluster ID can go out of date as
+    /// <c>MapHandle.GetClusterChildrenAsync()</c> describes.</para>
+    /// <para>See <c>mln_map_get_cluster_leaves</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.NotFound</c> when the map's most recent
+    /// render attempt had no source named <c>sourceId</c>, or the source has no
+    /// cluster <c>clusterId</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the source isn't a
+    /// GeoJSON source with clustering turned on.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<string> GetClusterLeavesAsync(
+        string sourceId,
+        uint clusterId,
+        uint limit,
+        uint offset
+    )
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_get_cluster_leaves(
+            NativeHandle,
+            scope.Utf8(sourceId),
+            clusterId,
+            limit,
+            offset,
+            NativeCompletion.Start<string>(
+                &nativeCompletion,
+                static nativeResult =>
+                    NativeCompletion.Single<mln_buffer_view, string>(
+                        nativeResult,
+                        ValueStructs.CopyUtf8View
+                    ),
+                out var nativePending
+            ),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
     /// Reads the state of a feature, as a JSON object.
     /// </summary>
     /// <remarks>
@@ -874,6 +1228,86 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             Diagnostic
         );
         return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Reads what the map's attached render target supports.
+    /// </summary>
+    /// <remarks>
+    /// <para>See <c>mln_map_get_render_capabilities</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidState</c> when no render target has
+    /// been attached to the map.</description></item>
+    /// </list>
+    /// </remarks>
+    public RenderCapabilities GetRenderCapabilities()
+    {
+        using var call = Enter(this);
+        var outCapabilities = new mln_render_capabilities
+        {
+            size = (uint)sizeof(mln_render_capabilities),
+        };
+        Check(
+            NativeMethods.mln_map_get_render_capabilities(
+                NativeHandle,
+                &outCapabilities,
+                Diagnostic
+            )
+        );
+        return CopyRenderCapabilities(outCapabilities);
+    }
+
+    /// <summary>
+    /// Reads the message of the error that made rendering fail.
+    /// </summary>
+    /// <remarks>
+    /// <para><c>RenderSnapshot.FailureStatus</c> reports the error's status.
+    /// The message is empty while rendering hasn't failed, and doesn't change
+    /// once it fails until a new target is attached.</para>
+    /// <para>See <c>mln_map_get_render_failure</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// </remarks>
+    public string GetRenderFailure()
+    {
+        using var scope = new NativeCallScope(this);
+        nuint messageCapacity = 256;
+        nuint outMessageLength = 0;
+        var outMessage = scope.OutputArray<sbyte>((int)messageCapacity);
+        while (true)
+        {
+            Check(
+                NativeMethods.mln_map_get_render_failure(
+                    NativeHandle,
+                    outMessage,
+                    messageCapacity,
+                    &outMessageLength,
+                    Diagnostic
+                )
+            );
+            if (outMessageLength < messageCapacity)
+                break;
+            messageCapacity = outMessageLength + 1;
+            outMessage = scope.OutputArray<sbyte>(checked((int)messageCapacity));
+        }
+        scope.Accept();
+        return RuntimeStructs.CopyUtf8(outMessage, outMessageLength);
+    }
+
+    /// <summary>
+    /// Reads the current state of the map's rendering.
+    /// </summary>
+    /// <remarks>
+    /// See <c>mln_map_get_render_snapshot</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
+    /// </remarks>
+    public RenderSnapshot GetRenderSnapshot()
+    {
+        using var call = Enter(this);
+        var outSnapshot = new mln_render_snapshot { size = (uint)sizeof(mln_render_snapshot) };
+        Check(NativeMethods.mln_map_get_render_snapshot(NativeHandle, &outSnapshot, Diagnostic));
+        return CopyRenderSnapshot(outSnapshot);
     }
 
     /// <summary>
@@ -1372,13 +1806,12 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para><c>view</c> is the view to convert for, such as a frame result's,
-    /// or null for the map's current view. A view doesn't record a registered
-    /// projection, so a non-null <c>view</c> converts on
-    /// <c>view-&gt;projection</c> (Mercator or a globe); pass null to convert
-    /// in the map's current registered projection. Over terrain, coordinates
-    /// convert on the ground that the map drew. The projection doesn't follow
-    /// the map, so create a new one after the map's view or terrain
-    /// changes.</para>
+    /// or null for the map's current view. A view records only a built-in
+    /// projection, so while the map draws in a registered projection, the
+    /// projection converts in that one instead of in
+    /// <c>view-&gt;projection</c>. Over terrain, coordinates convert on the
+    /// ground that the map drew. The projection doesn't follow the map, so
+    /// create a new one after the map's view or terrain changes.</para>
     /// <para>See <c>mln_map_projection_create</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -1405,12 +1838,162 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Releases the map.
+    /// Finds the features that the map drew in an area of the screen.
     /// </summary>
     /// <remarks>
-    /// <para>Detach the map's render session first.</para>
+    /// <para>The query reads the last frame that the map rendered. A feature
+    /// that several layers draw appears once for each layer. The topmost
+    /// layer's features come first, and the bottom layer's last.</para>
+    /// <para>See <c>mln_map_query_rendered_features</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html">C API reference</see>.</para>
+    /// </remarks>
+    public Task<RenderedFeature[]> QueryRenderedFeaturesAsync(
+        RenderedQueryGeometry geometry,
+        RenderedFeatureQueryOptions? options = null
+    )
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeGeometry = NativeRenderedQueryGeometry(geometry, scope);
+        var nativeOptions = options is null
+            ? default(mln_rendered_feature_query_options)
+            : NativeRenderedFeatureQueryOptions(options, scope);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_query_rendered_features(
+            NativeHandle,
+            &nativeGeometry,
+            options is null ? null : &nativeOptions,
+            NativeCompletion.Start<RenderedFeature[]>(
+                &nativeCompletion,
+                static nativeResult =>
+                    NativeCompletion.Array<mln_rendered_feature, RenderedFeature>(
+                        nativeResult,
+                        CopyRenderedFeature
+                    ),
+                out var nativePending
+            ),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Finds the features of the source named <c>sourceId</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>The query covers only the tiles that the source has loaded for the
+    /// current view. A source loads tiles only while a visible layer uses
+    /// it.</para>
+    /// <para>See <c>mln_map_query_source_features</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html">C API reference</see>.</para>
+    /// </remarks>
+    public Task<SourceFeature[]> QuerySourceFeaturesAsync(
+        string sourceId,
+        SourceFeatureQueryOptions? options = null
+    )
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeOptions = options is null
+            ? default(mln_source_feature_query_options)
+            : NativeSourceFeatureQueryOptions(options, scope);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_query_source_features(
+            NativeHandle,
+            scope.Utf8(sourceId),
+            options is null ? null : &nativeOptions,
+            NativeCompletion.Start<SourceFeature[]>(
+                &nativeCompletion,
+                static nativeResult =>
+                    NativeCompletion.Array<mln_source_feature, SourceFeature>(
+                        nativeResult,
+                        CopySourceFeature
+                    ),
+                out var nativePending
+            ),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Reads the pixels of the last frame that the map rendered.
+    /// </summary>
+    /// <remarks>
+    /// <para>See <c>mln_map_read_texture</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> when the map's render
+    /// capabilities lack
+    /// <c>RenderCapabilityFlag.Readback</c>.</description></item>
+    /// <item><description><c>Status.InvalidState</c> when the map hasn't
+    /// rendered a frame since its target attached, resized, or
+    /// changed.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<TextureReadbackResult> ReadTextureAsync()
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_read_texture(
+            NativeHandle,
+            NativeCompletion.Start<TextureReadbackResult>(
+                &nativeCompletion,
+                static nativeResult =>
+                    NativeCompletion.Single<mln_texture_readback_result, TextureReadbackResult>(
+                        nativeResult,
+                        CopyTextureReadbackResult
+                    ),
+                out var nativePending
+            ),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Frees memory that the map's renderer can rebuild, such as caches.
+    /// </summary>
+    /// <remarks>
+    /// <para>See <c>mln_map_reduce_memory_use</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.TargetLost</c> when the map loses its
+    /// target before the work runs.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task ReduceMemoryUseAsync()
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_reduce_memory_use(
+            NativeHandle,
+            NativeCompletion.StartUnit(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Releases the map, detaching any attached render target first.
+    /// </summary>
+    /// <remarks>
+    /// <para>Pending frame demands finish with
+    /// <c>RenderResult.TargetNotReady</c>. Once the release completes, the
+    /// library no longer uses your graphics objects.</para>
+    /// <para>A target driven by <c>RenderDriverKind.CallerGraphicsThread</c>
+    /// detaches at your next <c>MapHandle.ServiceDriverWork()</c>, so keep
+    /// servicing it until the release completes. When the target isn't
+    /// attached, such as while it attaches or after it fails, the release
+    /// abandons it as <c>MapHandle.AbandonTarget()</c> does.</para>
     /// <para>See <c>mln_map_release</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidState</c> while you hold one of the
+    /// map's acquired frames. Release or discard them
+    /// first.</description></item>
+    /// </list>
     /// </remarks>
     public Task ReleaseAsync()
     {
@@ -1430,6 +2013,65 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         );
         teardown = nativePending.Submitted(nativeStatus);
         return mln_status.MLN_STATUS_OK;
+    }
+
+    /// <summary>
+    /// Lets go of the map's surface or textures, and keeps the rest of the
+    /// attached renderer.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it when the platform takes a surface away, such as when your
+    /// app goes to the background. Release every acquired frame first. Frame
+    /// demands that are still pending, and later ones until you give the map a
+    /// new target, finish with <c>RenderResult.TargetNotReady</c>. Once the
+    /// release of a window or surface completes, you can destroy it. An Android
+    /// or OpenHarmony window can go away sooner, as <c>AndroidWindowTarget</c>
+    /// and <c>OhosWindowTarget</c> say.</para>
+    /// <para>For a borrowed ring, the release completes with an <c>GpuSync</c>
+    /// of <c>RenderCapabilities.ProducerSyncKind</c>, or
+    /// <c>GpuSyncKind.CpuComplete</c> when the map has no textures since an
+    /// earlier release. Wait for it before you reuse or destroy the textures,
+    /// as you wait for an acquired frame's producer sync: for
+    /// <c>GpuSyncKind.QueueOrder</c>, destroy them once work that you submit to
+    /// the queue after the completion has finished. The map's GPU work on the
+    /// textures, and its waits for the consumer syncs that you released its
+    /// frames with, end there, so keep those syncs until then too. The map
+    /// keeps nothing of the released textures: a texture that a later target
+    /// gives it again is a new one, even one that you discarded a frame of. For
+    /// another target, the completion has no value.</para>
+    /// <para>See <c>mln_map_release_target</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> when the map renders
+    /// offscreen.</description></item>
+    /// <item><description><c>Status.InvalidState</c> when the map has no
+    /// attached target.</description></item>
+    /// <item><description><c>Status.TargetLost</c> when the map loses its
+    /// target before the release runs.</description></item>
+    /// <item><description><c>Status.NativeError</c> when the map can't submit
+    /// its work on a borrowed ring's textures. It keeps them
+    /// then.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<GpuSync?> ReleaseTargetAsync()
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_release_target(
+            NativeHandle,
+            NativeCompletion.Start<GpuSync?>(
+                &nativeCompletion,
+                static nativeResult =>
+                    NativeCompletion.OptionalValue<mln_gpu_sync, GpuSync>(
+                        nativeResult,
+                        CopyGpuSync
+                    ),
+                out var nativePending
+            ),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
     }
 
     /// <summary>
@@ -1538,6 +2180,33 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
+    /// Ends the map's pending frame demands and waits for its earlier render
+    /// work.
+    /// </summary>
+    /// <remarks>
+    /// <para>Frame demands that haven't started, including those that wait for
+    /// a map update, finish with <c>RenderResult.NoUpdate</c>.</para>
+    /// <para>See <c>mln_map_render_barrier</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.TargetLost</c> when the map loses its
+    /// target before the barrier runs.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task RenderBarrierAsync()
+    {
+        using var scope = new NativeCallScope(this);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_render_barrier(
+            NativeHandle,
+            NativeCompletion.StartUnit(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
     /// Renders a new frame of a continuous map, even when nothing changed.
     /// </summary>
     /// <remarks>
@@ -1560,8 +2229,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// Renders a still image of a static or tile map.
     /// </summary>
     /// <remarks>
-    /// <para>The map's render session draws the image once every resource that
-    /// the image needs has loaded. While the image waits, the session holds a
+    /// <para>The map draws the image to its attached target once every resource
+    /// that the image needs has loaded. While the image waits, the map holds a
     /// demand of its own for it, whose frame result carries
     /// <c>MaplibreNative.FrameDemandTokenStillImage</c>:</para>
     /// <list type="bullet">
@@ -1573,11 +2242,11 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// complete no image.</description></item>
     /// <item><description>Your demands never replace it, nor it
     /// them.</description></item>
-    /// <item><description><c>RenderSessionHandle.BarrierAsync()</c> ends it
-    /// with <c>RenderResult.NoUpdate</c>, and a detach or
-    /// <c>RenderSessionHandle.ReleaseTargetAsync()</c> ends it with
+    /// <item><description><c>MapHandle.RenderBarrierAsync()</c> ends it with
+    /// <c>RenderResult.NoUpdate</c>, and a detach or
+    /// <c>MapHandle.ReleaseTargetAsync()</c> ends it with
     /// <c>RenderResult.TargetNotReady</c>. The image gets a new demand once the
-    /// barrier runs, the session has a target again, or the next session
+    /// barrier runs, the map has a target again, or the next target
     /// attaches.</description></item>
     /// <item><description>An image that fails ends its demand with
     /// <c>RenderResult.NoUpdate</c>.</description></item>
@@ -1606,20 +2275,27 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Sets the map's size and scale factor.
+    /// Sets the map's size and scale factor, and resizes any attached render
+    /// target.
     /// </summary>
     /// <remarks>
-    /// <para>The map keeps its loaded tiles. A map with a render session takes
-    /// its size and scale factor from the session, so resize the session with
-    /// <c>RenderSessionHandle.ResizeAsync()</c> instead.</para>
+    /// <para>The map keeps its loaded tiles, and draws its next frame at the
+    /// new size and scale factor. When a target is attached, you can call this
+    /// once <c>MapHandle.AttachTargetAsync()</c> returns; while the attach
+    /// runs, the resize waits for it to complete. An exported ring gets
+    /// textures of the new size, while already-acquired frames keep their
+    /// textures until you release or discard them.</para>
     /// <para>See <c>mln_map_resize</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidState</c> when the map has a render
-    /// session.</description></item>
-    /// <item><description><c>Status.InvalidState</c> when a render session
-    /// attached to the map before the resize applied.</description></item>
+    /// <item><description><c>Status.Unsupported</c> when the attached target is
+    /// a borrowed ring. Give it new textures of the new size with
+    /// <c>MapHandle.SetTargetAsync()</c> instead.</description></item>
+    /// <item><description><c>Status.InvalidState</c> when the map's attached
+    /// target is detaching or failed.</description></item>
+    /// <item><description><c>Status.TargetLost</c> when the attached target is
+    /// lost before the resize applies.</description></item>
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> ResizeAsync(LogicalExtent extent)
@@ -1633,6 +2309,37 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             Diagnostic
         );
         return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Runs the map's ready graphics work on your graphics thread.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it with <c>RenderDriverKind.CallerGraphicsThread</c>, and call
+    /// it from the same thread every time. Call it each time
+    /// <c>RenderAttachOptions.DriverWorkWake</c> is called, even while you
+    /// demand no frames, until a detach, release, or disposal finishes. It
+    /// returns once no work is ready.</para>
+    /// <para>It accepts a released or disposed map until its target teardown
+    /// finishes.</para>
+    /// <para>With a caller-graphics-thread driver, <c>AttachTargetAsync</c>,
+    /// <c>DetachTargetAsync</c>, <c>RenderBarrierAsync</c>, and
+    /// <c>ResizeAsync</c> progress only through <c>ServiceDriverWork</c>, so
+    /// awaiting one on the graphics thread without servicing driver work never
+    /// completes.</para>
+    /// <para>See <c>mln_map_service_driver_work</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.Busy</c> when called while a service of the
+    /// map already runs on this thread, from a callback that the service
+    /// runs.</description></item>
+    /// </list>
+    /// </remarks>
+    public void ServiceDriverWork()
+    {
+        using var call = Enter(this);
+        Check(NativeMethods.mln_map_service_driver_work(NativeHandle, Diagnostic));
     }
 
     /// <summary>
@@ -1715,6 +2422,71 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             Diagnostic
         );
         return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Paces the map's frames to the display.
+    /// </summary>
+    /// <remarks>
+    /// <para>At the first display refresh after the map has something new to
+    /// draw (or immediately when an update lands just after an active follow-up
+    /// refresh), the library demands a frame without flags and with
+    /// <c>MaplibreNative.FrameDemandTokenPaced</c>, unless you demanded one
+    /// first. Each call replaces the map's pacing, and a null <c>options</c>
+    /// stops it. You can call it once <c>MapHandle.AttachTargetAsync()</c>
+    /// returns.</para>
+    /// <para>On iOS, macOS, and tvOS, the library uses a <c>CADisplayLink</c>
+    /// on a thread of its own. With <c>FramePacingOptions.View</c>, call it on
+    /// the main thread. The library asks the system for the frame rate limit's
+    /// refresh rate. On iPhone, a rate above 60 needs
+    /// <c>CADisableMinimumFrameDurationOnPhone</c> in the app's
+    /// <c>Info.plist</c>.</para>
+    /// <para>On Android, the library uses <c>AChoreographer</c> on a thread of
+    /// its own, from any thread. <c>AChoreographer</c> can stop while the
+    /// phone's display is off, even while a Surface on another display, such as
+    /// an Android Auto projection, still shows the map. The library then keeps
+    /// demanding frames from a timer on that thread, within the frame rate
+    /// limit, until vsyncs arrive again.</para>
+    /// <para>On OpenHarmony, the library uses <c>OH_NativeVSync</c>, from any
+    /// thread.</para>
+    /// <para>See <c>mln_map_set_frame_pacing</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>options</c>
+    /// sets <c>maximum_frames_per_second</c> to 0, or sets <c>view</c> to
+    /// null.</description></item>
+    /// <item><description><c>Status.Unsupported</c> on the other platforms,
+    /// such as visionOS, Linux, and Windows, where the library has no source of
+    /// display refreshes, on macOS before 14, and when <c>options</c> sets
+    /// <c>view</c> on a platform other than macOS, iOS, and
+    /// tvOS.</description></item>
+    /// <item><description><c>Status.TargetLost</c> or
+    /// <c>Status.NativeError</c>, as <c>RenderSnapshot.FailureStatus</c>
+    /// reports, when rendering has failed.</description></item>
+    /// <item><description><c>Status.InvalidState</c> when the map has no
+    /// attached target, when you attached it with a redraw wake, or detached or
+    /// abandoned it, and when <c>options</c> sets <c>view</c> off the main
+    /// thread or, on iOS and tvOS, to a view in no window.</description></item>
+    /// <item><description><c>Status.NativeError</c> on iOS, macOS, and tvOS
+    /// when the system has no display to follow, and on Android and OpenHarmony
+    /// when the system can't report the display's refreshes to the
+    /// process.</description></item>
+    /// </list>
+    /// </remarks>
+    public void SetFramePacing(FramePacingOptions? options = null)
+    {
+        using var call = Enter(this);
+        var nativeOptions = options is null
+            ? default(mln_frame_pacing_options)
+            : NativeFramePacingOptions(options);
+        Check(
+            NativeMethods.mln_map_set_frame_pacing(
+                NativeHandle,
+                options is null ? null : &nativeOptions,
+                Diagnostic
+            )
+        );
     }
 
     /// <summary>
@@ -2251,6 +3023,79 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             NativeHandle,
             scope.Utf8(url),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Replaces the window, surface, or ring that <c>map</c> renders to, and
+    /// resizes the map to it.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it to give the map a target again after
+    /// <c>MapHandle.ReleaseTargetAsync()</c>, to move it to another window or
+    /// surface, or to give a ring new textures, such as of a new size. The map
+    /// renders to <c>target</c> with the device that it attached with. Once the
+    /// replacement completes, the map no longer uses the old target. A borrowed
+    /// ring takes only a ring of the kind it attached with, with as many
+    /// textures, with depth textures only when it attached with them, and with
+    /// the same formats, final layouts, and owner. An exported ring takes only
+    /// an exported ring of the kind it attached with, with as many textures,
+    /// and allocates new ones of <c>target</c>'s size. Release every acquired
+    /// frame of a ring first. For a borrowed ring, the replacement completes
+    /// with an <c>GpuSync</c>: wait for it before you reuse or destroy the
+    /// textures that the new ring doesn't have, as
+    /// <c>MapHandle.ReleaseTargetAsync()</c> says. When it lets go of no
+    /// textures, such as after a release, the sync is
+    /// <c>GpuSyncKind.CpuComplete</c>. For another target, the completion has
+    /// no value.</para>
+    /// <para>See <c>mln_map_set_target</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when a ring gets more
+    /// or fewer textures than it attached with, a borrowed ring gets depth
+    /// textures but not one for each texture, or an exported ring gets export
+    /// kinds without its own.</description></item>
+    /// <item><description><c>Status.InvalidState</c> when the map has no
+    /// attached target, or a window is minimized or has no client
+    /// area.</description></item>
+    /// <item><description><c>Status.Unsupported</c> when the map renders
+    /// offscreen, when <c>target</c> is offscreen, when a map that presents
+    /// gets a ring, a borrowed ring gets anything else, or an exported ring
+    /// gets anything else, or when no backend of this build renders to the
+    /// target's kind.</description></item>
+    /// <item><description><c>Status.InvalidState</c> when a window was
+    /// minimized or had no client area when the replacement
+    /// ran.</description></item>
+    /// <item><description><c>Status.Unsupported</c> when the map's device can't
+    /// render to <c>target</c>, the new target needs a different color format
+    /// or pre-rotation support than the old one, or a borrowed ring's new
+    /// textures differ from the old ones in their formats, final layouts, or
+    /// owner, or in having depth textures. Detach and attach a new target
+    /// instead.</description></item>
+    /// <item><description><c>Status.NativeError</c> when the library can't
+    /// render to the new target.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<GpuSync?> SetTargetAsync(RenderTarget target)
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeTarget = NativeRenderTarget(target, scope);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_set_target(
+            NativeHandle,
+            &nativeTarget,
+            NativeCompletion.Start<GpuSync?>(
+                &nativeCompletion,
+                static nativeResult =>
+                    NativeCompletion.OptionalValue<mln_gpu_sync, GpuSync>(
+                        nativeResult,
+                        CopyGpuSync
+                    ),
+                out var nativePending
+            ),
             Diagnostic
         );
         return scope.Accepted(nativePending.Submitted(nativeStatus));

@@ -3,14 +3,14 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// What an attached render session supports.
+/// What an attached render target supports.
 /// </summary>
 /// <remarks>
-/// See <c>mln_render_session_capabilities</c> in the <see
+/// See <c>mln_render_capabilities</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
 /// </remarks>
 /// <param name="TextureRingDepth">
-/// How many textures the session's texture ring has.
+/// How many textures the target's texture ring has.
 /// </param>
 /// <param name="ProducerSyncKind">
 /// The kind of <c>GpuSync</c> that
@@ -24,10 +24,10 @@ namespace Maplibre.NativeFfi;
 /// How an exported ring shares its textures, which says which getter gets an
 /// acquired frame's texture, or <c>GpuExportKind.None</c> for another target.
 /// </param>
-public readonly partial record struct RenderSessionCapabilities(
+public readonly partial record struct RenderCapabilities(
     RenderDriverKind Driver,
     uint TextureRingDepth,
-    RenderSessionCapabilityFlag Flags,
+    RenderCapabilityFlag Flags,
     GpuSyncKind ProducerSyncKind,
     GpuSyncKindFlag ConsumerSyncKinds,
     GpuExportKind ExportKind

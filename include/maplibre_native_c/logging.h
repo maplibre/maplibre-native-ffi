@@ -43,7 +43,6 @@ typedef uint32_t mln_log_severity_flags;
 typedef enum mln_log_event : uint32_t {
   MLN_LOG_EVENT_GENERAL = 0,
   MLN_LOG_EVENT_SETUP = 1,
-  MLN_LOG_EVENT_SHADER = 2,
   MLN_LOG_EVENT_PARSE_STYLE = 3,
   MLN_LOG_EVENT_PARSE_TILE = 4,
   MLN_LOG_EVENT_RENDER = 5,
@@ -53,8 +52,6 @@ typedef enum mln_log_event : uint32_t {
   MLN_LOG_EVENT_SPRITE = 9,
   MLN_LOG_EVENT_IMAGE = 10,
   MLN_LOG_EVENT_GRAPHICS_BACKEND = 11,
-  MLN_LOG_EVENT_JNI = 12,
-  MLN_LOG_EVENT_ANDROID = 13,
   MLN_LOG_EVENT_CRASH = 14,
   MLN_LOG_EVENT_GLYPH = 15,
   MLN_LOG_EVENT_TIMING = 16,

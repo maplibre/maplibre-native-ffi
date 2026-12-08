@@ -26,6 +26,9 @@ G_STATIC_ASSERT(
   MLN_DIAGNOSTIC_MESSAGE_CAPACITY
 );
 G_STATIC_ASSERT(
+  MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_PACED == MLN_FRAME_DEMAND_TOKEN_PACED
+);
+G_STATIC_ASSERT(
   MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_STILL_IMAGE ==
   MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE
 );
@@ -14722,6 +14725,7 @@ struct _MaplibreNativeFfiMapOptions {
   gboolean local_ideographs_enabled;
   MaplibreNativeFfiTerrainSkirtLength terrain_skirt_length;
   guint64 terrain_drape_memory_limit;
+  char* text_language;
 };
 
 enum {
@@ -14735,6 +14739,7 @@ enum {
   MAP_OPTIONS_PROP_LOCAL_IDEOGRAPHS_ENABLED,
   MAP_OPTIONS_PROP_TERRAIN_SKIRT_LENGTH,
   MAP_OPTIONS_PROP_TERRAIN_DRAPE_MEMORY_LIMIT,
+  MAP_OPTIONS_PROP_TEXT_LANGUAGE,
   MAP_OPTIONS_N_PROPERTIES
 };
 
@@ -14747,6 +14752,7 @@ G_DEFINE_FINAL_TYPE(
 static void maplibre_native_ffi_map_options_finalize(GObject* object) {
   MaplibreNativeFfiMapOptions* self = MAPLIBRE_NATIVE_FFI_MAP_OPTIONS(object);
   g_free(self->fallback_font_faces);
+  g_free(self->text_language);
   G_OBJECT_CLASS(maplibre_native_ffi_map_options_parent_class)
     ->finalize(object);
 }
@@ -14782,6 +14788,9 @@ static void maplibre_native_ffi_map_options_get_property(
       break;
     case MAP_OPTIONS_PROP_TERRAIN_DRAPE_MEMORY_LIMIT:
       g_value_set_uint64(value, self->terrain_drape_memory_limit);
+      break;
+    case MAP_OPTIONS_PROP_TEXT_LANGUAGE:
+      g_value_set_string(value, self->text_language);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
@@ -14838,6 +14847,11 @@ static void maplibre_native_ffi_map_options_set_property(
         self, g_value_get_uint64(value)
       );
       break;
+    case MAP_OPTIONS_PROP_TEXT_LANGUAGE:
+      maplibre_native_ffi_map_options_set_text_language(
+        self, g_value_get_string(value)
+      );
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -14885,6 +14899,8 @@ static void maplibre_native_ffi_map_options_class_init(
       "terrain-drape-memory-limit", NULL, NULL, 0, G_MAXUINT64, 0,
       PROPERTY_FLAGS
     );
+  map_options_properties[MAP_OPTIONS_PROP_TEXT_LANGUAGE] =
+    g_param_spec_string("text-language", NULL, NULL, "", PROPERTY_FLAGS);
   g_object_class_install_properties(
     object_class, MAP_OPTIONS_N_PROPERTIES, map_options_properties
   );
@@ -14894,6 +14910,7 @@ static void maplibre_native_ffi_map_options_init(
   MaplibreNativeFfiMapOptions* self
 ) {
   self->fallback_font_faces = g_strdup("");
+  self->text_language = g_strdup("");
 }
 
 MaplibreNativeFfiMapOptions* maplibre_native_ffi_map_options_new(void) {
@@ -15148,6 +15165,27 @@ void maplibre_native_ffi_map_options_set_terrain_drape_memory_limit(
     );
 }
 
+const char* maplibre_native_ffi_map_options_get_text_language(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), NULL);
+  return self->text_language;
+}
+
+void maplibre_native_ffi_map_options_set_text_language(
+  MaplibreNativeFfiMapOptions* self, const char* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
+  char* previous = self->text_language;
+  self->text_language = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->text_language) != 0;
+  g_free(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_TEXT_LANGUAGE]
+    );
+}
+
 void maplibre_native_ffi_map_options_to_native(
   const MaplibreNativeFfiMapOptions* self, mln_map_options* out,
   MaplibreNativeFfiCall* call
@@ -15169,6 +15207,7 @@ void maplibre_native_ffi_map_options_to_native(
     (mln_terrain_skirt_length)(self->terrain_skirt_length);
   out->terrain_drape_memory_limit =
     (uint64_t)(self->terrain_drape_memory_limit);
+  out->text_language = maplibre_native_ffi_text_view(self->text_language);
 }
 
 G_DEFINE_BOXED_TYPE(
@@ -18933,6 +18972,210 @@ maplibre_native_ffi_open_gl_texture_frame_from_native(
   return self;
 }
 
+struct _MaplibreNativeFfiPluginEntryPointModule {
+  GObject parent_instance;
+  gpointer entry;
+  gpointer user_data;
+  GBytes* config;
+};
+
+enum {
+  PLUGIN_ENTRY_POINT_MODULE_PROP_0,
+  PLUGIN_ENTRY_POINT_MODULE_PROP_ENTRY,
+  PLUGIN_ENTRY_POINT_MODULE_PROP_USER_DATA,
+  PLUGIN_ENTRY_POINT_MODULE_PROP_CONFIG,
+  PLUGIN_ENTRY_POINT_MODULE_N_PROPERTIES
+};
+
+static GParamSpec*
+  plugin_entry_point_module_properties[PLUGIN_ENTRY_POINT_MODULE_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiPluginEntryPointModule,
+  maplibre_native_ffi_plugin_entry_point_module, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_plugin_entry_point_module_finalize(
+  GObject* object
+) {
+  MaplibreNativeFfiPluginEntryPointModule* self =
+    MAPLIBRE_NATIVE_FFI_PLUGIN_ENTRY_POINT_MODULE(object);
+  g_clear_pointer(&self->config, g_bytes_unref);
+  G_OBJECT_CLASS(maplibre_native_ffi_plugin_entry_point_module_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_plugin_entry_point_module_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiPluginEntryPointModule* self =
+    MAPLIBRE_NATIVE_FFI_PLUGIN_ENTRY_POINT_MODULE(object);
+  switch (id) {
+    case PLUGIN_ENTRY_POINT_MODULE_PROP_ENTRY:
+      g_value_set_pointer(value, self->entry);
+      break;
+    case PLUGIN_ENTRY_POINT_MODULE_PROP_USER_DATA:
+      g_value_set_pointer(value, self->user_data);
+      break;
+    case PLUGIN_ENTRY_POINT_MODULE_PROP_CONFIG:
+      g_value_set_boxed(value, self->config);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_plugin_entry_point_module_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiPluginEntryPointModule* self =
+    MAPLIBRE_NATIVE_FFI_PLUGIN_ENTRY_POINT_MODULE(object);
+  switch (id) {
+    case PLUGIN_ENTRY_POINT_MODULE_PROP_ENTRY:
+      maplibre_native_ffi_plugin_entry_point_module_set_entry(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case PLUGIN_ENTRY_POINT_MODULE_PROP_USER_DATA:
+      maplibre_native_ffi_plugin_entry_point_module_set_user_data(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case PLUGIN_ENTRY_POINT_MODULE_PROP_CONFIG:
+      maplibre_native_ffi_plugin_entry_point_module_set_config(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_plugin_entry_point_module_class_init(
+  MaplibreNativeFfiPluginEntryPointModuleClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize =
+    maplibre_native_ffi_plugin_entry_point_module_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_plugin_entry_point_module_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_plugin_entry_point_module_set_property;
+  plugin_entry_point_module_properties[PLUGIN_ENTRY_POINT_MODULE_PROP_ENTRY] =
+    g_param_spec_pointer("entry", NULL, NULL, PROPERTY_FLAGS);
+  plugin_entry_point_module_properties
+    [PLUGIN_ENTRY_POINT_MODULE_PROP_USER_DATA] =
+      g_param_spec_pointer("user-data", NULL, NULL, PROPERTY_FLAGS);
+  plugin_entry_point_module_properties[PLUGIN_ENTRY_POINT_MODULE_PROP_CONFIG] =
+    g_param_spec_boxed("config", NULL, NULL, G_TYPE_BYTES, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, PLUGIN_ENTRY_POINT_MODULE_N_PROPERTIES,
+    plugin_entry_point_module_properties
+  );
+}
+
+static void maplibre_native_ffi_plugin_entry_point_module_init(
+  MaplibreNativeFfiPluginEntryPointModule* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiPluginEntryPointModule*
+maplibre_native_ffi_plugin_entry_point_module_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_ENTRY_POINT_MODULE, NULL);
+}
+
+gpointer maplibre_native_ffi_plugin_entry_point_module_get_entry(
+  MaplibreNativeFfiPluginEntryPointModule* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_PLUGIN_ENTRY_POINT_MODULE(self), 0
+  );
+  return self->entry;
+}
+
+void maplibre_native_ffi_plugin_entry_point_module_set_entry(
+  MaplibreNativeFfiPluginEntryPointModule* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_ENTRY_POINT_MODULE(self));
+  gboolean changed = self->entry != value;
+  self->entry = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      plugin_entry_point_module_properties[PLUGIN_ENTRY_POINT_MODULE_PROP_ENTRY]
+    );
+}
+
+gpointer maplibre_native_ffi_plugin_entry_point_module_get_user_data(
+  MaplibreNativeFfiPluginEntryPointModule* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_PLUGIN_ENTRY_POINT_MODULE(self), 0
+  );
+  return self->user_data;
+}
+
+void maplibre_native_ffi_plugin_entry_point_module_set_user_data(
+  MaplibreNativeFfiPluginEntryPointModule* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_ENTRY_POINT_MODULE(self));
+  gboolean changed = self->user_data != value;
+  self->user_data = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), plugin_entry_point_module_properties
+                        [PLUGIN_ENTRY_POINT_MODULE_PROP_USER_DATA]
+    );
+}
+
+GBytes* maplibre_native_ffi_plugin_entry_point_module_get_config(
+  MaplibreNativeFfiPluginEntryPointModule* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_PLUGIN_ENTRY_POINT_MODULE(self), NULL
+  );
+  return self->config;
+}
+
+void maplibre_native_ffi_plugin_entry_point_module_set_config(
+  MaplibreNativeFfiPluginEntryPointModule* self, GBytes* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_ENTRY_POINT_MODULE(self));
+  GBytes* previous = self->config;
+  self->config = value != NULL ? g_bytes_ref(value) : NULL;
+  gboolean changed = !maplibre_native_ffi_bytes_equal(previous, self->config);
+  if (previous != NULL) g_bytes_unref(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), plugin_entry_point_module_properties
+                        [PLUGIN_ENTRY_POINT_MODULE_PROP_CONFIG]
+    );
+}
+
+MaplibreNativeFfiPluginEntryPointModule*
+maplibre_native_ffi_plugin_entry_point_module_copy(
+  const MaplibreNativeFfiPluginEntryPointModule* self
+) {
+  MaplibreNativeFfiPluginEntryPointModule* copy =
+    maplibre_native_ffi_plugin_entry_point_module_new();
+  copy->entry = self->entry;
+  copy->user_data = self->user_data;
+  copy->config = self->config != NULL ? g_bytes_ref(self->config) : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_plugin_entry_point_module_to_native(
+  const MaplibreNativeFfiPluginEntryPointModule* self,
+  mln_plugin_entry_point_module* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->entry = (mln_plugin_entry_fn)(self->entry);
+  out->user_data = (void*)(self->user_data);
+  out->config = maplibre_native_ffi_bytes_view(self->config);
+}
+
 struct _MaplibreNativeFfiPluginGeometrySourceOptions {
   GObject parent_instance;
   guint64 fields;
@@ -19594,6 +19837,7 @@ void maplibre_native_ffi_plugin_web_module_to_native(
 struct _MaplibreNativeFfiPluginModule {
   gint64 tag;
   MaplibreNativeFfiPluginLibraryPathModule* library_path;
+  MaplibreNativeFfiPluginEntryPointModule* entry_point;
   MaplibreNativeFfiPluginWebModule* web_module;
 };
 
@@ -19611,6 +19855,10 @@ MaplibreNativeFfiPluginModule* maplibre_native_ffi_plugin_module_copy(
     self->library_path != NULL
       ? maplibre_native_ffi_plugin_library_path_module_copy(self->library_path)
       : NULL;
+  copy->entry_point =
+    self->entry_point != NULL
+      ? maplibre_native_ffi_plugin_entry_point_module_copy(self->entry_point)
+      : NULL;
   copy->web_module =
     self->web_module != NULL
       ? maplibre_native_ffi_plugin_web_module_copy(self->web_module)
@@ -19623,6 +19871,7 @@ void maplibre_native_ffi_plugin_module_free(
 ) {
   if (self == NULL) return;
   g_clear_object(&self->library_path);
+  g_clear_object(&self->entry_point);
   g_clear_object(&self->web_module);
   g_free(self);
 }
@@ -19659,6 +19908,39 @@ maplibre_native_ffi_plugin_module_get_library_path(
   g_return_val_if_fail(self != NULL, NULL);
   g_return_val_if_fail(self->tag == MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH, NULL);
   return self->library_path;
+}
+
+MaplibreNativeFfiPluginModule*
+maplibre_native_ffi_plugin_module_new_entry_point(
+  MaplibreNativeFfiPluginEntryPointModule* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_PLUGIN_ENTRY_POINT_MODULE(value), NULL
+  );
+  MaplibreNativeFfiPluginModule* self =
+    g_new0(MaplibreNativeFfiPluginModule, 1);
+  self->tag = MLN_PLUGIN_MODULE_KIND_ENTRY_POINT;
+  self->entry_point = maplibre_native_ffi_plugin_entry_point_module_new();
+  MaplibreNativeFfiPluginEntryPointModule* previous = self->entry_point;
+  self->entry_point = maplibre_native_ffi_plugin_entry_point_module_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_plugin_module_is_entry_point(
+  const MaplibreNativeFfiPluginModule* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_PLUGIN_MODULE_KIND_ENTRY_POINT;
+}
+
+MaplibreNativeFfiPluginEntryPointModule*
+maplibre_native_ffi_plugin_module_get_entry_point(
+  const MaplibreNativeFfiPluginModule* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_PLUGIN_MODULE_KIND_ENTRY_POINT, NULL);
+  return self->entry_point;
 }
 
 MaplibreNativeFfiPluginModule* maplibre_native_ffi_plugin_module_new_web_module(
@@ -19704,6 +19986,12 @@ void maplibre_native_ffi_plugin_module_to_native(
       if (self->library_path != NULL)
         maplibre_native_ffi_plugin_library_path_module_to_native(
           self->library_path, &data->library_path, call
+        );
+      break;
+    case MLN_PLUGIN_MODULE_KIND_ENTRY_POINT:
+      if (self->entry_point != NULL)
+        maplibre_native_ffi_plugin_entry_point_module_to_native(
+          self->entry_point, &data->entry_point, call
         );
       break;
     case MLN_PLUGIN_MODULE_KIND_WEB_MODULE:
@@ -22359,52 +22647,6 @@ maplibre_native_ffi_render_abandon_result_from_native(
   return self;
 }
 
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiRenderFrameResult, maplibre_native_ffi_render_frame_result,
-  maplibre_native_ffi_render_frame_result_copy,
-  maplibre_native_ffi_render_frame_result_free
-)
-
-MaplibreNativeFfiRenderFrameResult*
-maplibre_native_ffi_render_frame_result_copy(
-  const MaplibreNativeFfiRenderFrameResult* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
-}
-
-void maplibre_native_ffi_render_frame_result_free(
-  MaplibreNativeFfiRenderFrameResult* self
-) {
-  g_free(self);
-}
-
-void maplibre_native_ffi_render_frame_result_read(
-  MaplibreNativeFfiRenderFrameResult* out, const mln_render_frame_result* in
-) {
-  out->disposition = (MaplibreNativeFfiRenderResult)(in->disposition);
-  out->token = (guint64)(in->token);
-  out->map_update_generation = (guint64)(in->map_update_generation);
-  out->generation = (guint64)(in->generation);
-  out->frame_generation = (guint64)(in->frame_generation);
-  out->needs_repaint = (in->needs_repaint) ? TRUE : FALSE;
-  maplibre_native_ffi_map_view_read(&out->view, &in->view);
-  maplibre_native_ffi_frame_projection_read(
-    &out->frame_projection, &in->frame_projection
-  );
-  out->mode = (MaplibreNativeFfiRenderMode)(in->mode);
-}
-
-MaplibreNativeFfiRenderFrameResult*
-maplibre_native_ffi_render_frame_result_from_native(
-  const mln_render_frame_result* in
-) {
-  MaplibreNativeFfiRenderFrameResult* self =
-    g_new0(MaplibreNativeFfiRenderFrameResult, 1);
-  maplibre_native_ffi_render_frame_result_read(self, in);
-  return self;
-}
-
 struct _MaplibreNativeFfiWake {
   MaplibreNativeFfiClosure* callback;
 };
@@ -22470,7 +22712,7 @@ void maplibre_native_ffi_wake_to_native(
   }
 }
 
-struct _MaplibreNativeFfiRenderSessionAttachOptions {
+struct _MaplibreNativeFfiRenderAttachOptions {
   GObject parent_instance;
   MaplibreNativeFfiRenderDriverKind driver;
   MaplibreNativeFfiGpuSyncKindFlag producer_sync_kinds;
@@ -22481,58 +22723,58 @@ struct _MaplibreNativeFfiRenderSessionAttachOptions {
 };
 
 enum {
-  RENDER_SESSION_ATTACH_OPTIONS_PROP_0,
-  RENDER_SESSION_ATTACH_OPTIONS_PROP_DRIVER,
-  RENDER_SESSION_ATTACH_OPTIONS_PROP_PRODUCER_SYNC_KINDS,
-  RENDER_SESSION_ATTACH_OPTIONS_PROP_FRAME_WAKE,
-  RENDER_SESSION_ATTACH_OPTIONS_PROP_REDRAW_WAKE,
-  RENDER_SESSION_ATTACH_OPTIONS_PROP_DRIVER_WORK_WAKE,
-  RENDER_SESSION_ATTACH_OPTIONS_PROP_KEEP_DEPTH,
-  RENDER_SESSION_ATTACH_OPTIONS_N_PROPERTIES
+  RENDER_ATTACH_OPTIONS_PROP_0,
+  RENDER_ATTACH_OPTIONS_PROP_DRIVER,
+  RENDER_ATTACH_OPTIONS_PROP_PRODUCER_SYNC_KINDS,
+  RENDER_ATTACH_OPTIONS_PROP_FRAME_WAKE,
+  RENDER_ATTACH_OPTIONS_PROP_REDRAW_WAKE,
+  RENDER_ATTACH_OPTIONS_PROP_DRIVER_WORK_WAKE,
+  RENDER_ATTACH_OPTIONS_PROP_KEEP_DEPTH,
+  RENDER_ATTACH_OPTIONS_N_PROPERTIES
 };
 
-static GParamSpec* render_session_attach_options_properties
-  [RENDER_SESSION_ATTACH_OPTIONS_N_PROPERTIES];
+static GParamSpec*
+  render_attach_options_properties[RENDER_ATTACH_OPTIONS_N_PROPERTIES];
 
 G_DEFINE_FINAL_TYPE(
-  MaplibreNativeFfiRenderSessionAttachOptions,
-  maplibre_native_ffi_render_session_attach_options, G_TYPE_OBJECT
+  MaplibreNativeFfiRenderAttachOptions,
+  maplibre_native_ffi_render_attach_options, G_TYPE_OBJECT
 )
 
-static void maplibre_native_ffi_render_session_attach_options_finalize(
+static void maplibre_native_ffi_render_attach_options_finalize(
   GObject* object
 ) {
-  MaplibreNativeFfiRenderSessionAttachOptions* self =
-    MAPLIBRE_NATIVE_FFI_RENDER_SESSION_ATTACH_OPTIONS(object);
+  MaplibreNativeFfiRenderAttachOptions* self =
+    MAPLIBRE_NATIVE_FFI_RENDER_ATTACH_OPTIONS(object);
   g_clear_pointer(&self->frame_wake, maplibre_native_ffi_wake_free);
   g_clear_pointer(&self->redraw_wake, maplibre_native_ffi_wake_free);
   g_clear_pointer(&self->driver_work_wake, maplibre_native_ffi_wake_free);
-  G_OBJECT_CLASS(maplibre_native_ffi_render_session_attach_options_parent_class)
+  G_OBJECT_CLASS(maplibre_native_ffi_render_attach_options_parent_class)
     ->finalize(object);
 }
 
-static void maplibre_native_ffi_render_session_attach_options_get_property(
+static void maplibre_native_ffi_render_attach_options_get_property(
   GObject* object, guint id, GValue* value, GParamSpec* pspec
 ) {
-  MaplibreNativeFfiRenderSessionAttachOptions* self =
-    MAPLIBRE_NATIVE_FFI_RENDER_SESSION_ATTACH_OPTIONS(object);
+  MaplibreNativeFfiRenderAttachOptions* self =
+    MAPLIBRE_NATIVE_FFI_RENDER_ATTACH_OPTIONS(object);
   switch (id) {
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_DRIVER:
+    case RENDER_ATTACH_OPTIONS_PROP_DRIVER:
       g_value_set_enum(value, self->driver);
       break;
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_PRODUCER_SYNC_KINDS:
+    case RENDER_ATTACH_OPTIONS_PROP_PRODUCER_SYNC_KINDS:
       g_value_set_flags(value, self->producer_sync_kinds);
       break;
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_FRAME_WAKE:
+    case RENDER_ATTACH_OPTIONS_PROP_FRAME_WAKE:
       g_value_set_boxed(value, self->frame_wake);
       break;
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_REDRAW_WAKE:
+    case RENDER_ATTACH_OPTIONS_PROP_REDRAW_WAKE:
       g_value_set_boxed(value, self->redraw_wake);
       break;
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_DRIVER_WORK_WAKE:
+    case RENDER_ATTACH_OPTIONS_PROP_DRIVER_WORK_WAKE:
       g_value_set_boxed(value, self->driver_work_wake);
       break;
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_KEEP_DEPTH:
+    case RENDER_ATTACH_OPTIONS_PROP_KEEP_DEPTH:
       g_value_set_boolean(value, self->keep_depth);
       break;
     default:
@@ -22540,39 +22782,39 @@ static void maplibre_native_ffi_render_session_attach_options_get_property(
   }
 }
 
-static void maplibre_native_ffi_render_session_attach_options_set_property(
+static void maplibre_native_ffi_render_attach_options_set_property(
   GObject* object, guint id, const GValue* value, GParamSpec* pspec
 ) {
-  MaplibreNativeFfiRenderSessionAttachOptions* self =
-    MAPLIBRE_NATIVE_FFI_RENDER_SESSION_ATTACH_OPTIONS(object);
+  MaplibreNativeFfiRenderAttachOptions* self =
+    MAPLIBRE_NATIVE_FFI_RENDER_ATTACH_OPTIONS(object);
   switch (id) {
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_DRIVER:
-      maplibre_native_ffi_render_session_attach_options_set_driver(
+    case RENDER_ATTACH_OPTIONS_PROP_DRIVER:
+      maplibre_native_ffi_render_attach_options_set_driver(
         self, g_value_get_enum(value)
       );
       break;
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_PRODUCER_SYNC_KINDS:
-      maplibre_native_ffi_render_session_attach_options_set_producer_sync_kinds(
+    case RENDER_ATTACH_OPTIONS_PROP_PRODUCER_SYNC_KINDS:
+      maplibre_native_ffi_render_attach_options_set_producer_sync_kinds(
         self, g_value_get_flags(value)
       );
       break;
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_FRAME_WAKE:
-      maplibre_native_ffi_render_session_attach_options_set_frame_wake(
+    case RENDER_ATTACH_OPTIONS_PROP_FRAME_WAKE:
+      maplibre_native_ffi_render_attach_options_set_frame_wake(
         self, g_value_get_boxed(value)
       );
       break;
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_REDRAW_WAKE:
-      maplibre_native_ffi_render_session_attach_options_set_redraw_wake(
+    case RENDER_ATTACH_OPTIONS_PROP_REDRAW_WAKE:
+      maplibre_native_ffi_render_attach_options_set_redraw_wake(
         self, g_value_get_boxed(value)
       );
       break;
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_DRIVER_WORK_WAKE:
-      maplibre_native_ffi_render_session_attach_options_set_driver_work_wake(
+    case RENDER_ATTACH_OPTIONS_PROP_DRIVER_WORK_WAKE:
+      maplibre_native_ffi_render_attach_options_set_driver_work_wake(
         self, g_value_get_boxed(value)
       );
       break;
-    case RENDER_SESSION_ATTACH_OPTIONS_PROP_KEEP_DEPTH:
-      maplibre_native_ffi_render_session_attach_options_set_keep_depth(
+    case RENDER_ATTACH_OPTIONS_PROP_KEEP_DEPTH:
+      maplibre_native_ffi_render_attach_options_set_keep_depth(
         self, g_value_get_boolean(value)
       );
       break;
@@ -22581,214 +22823,205 @@ static void maplibre_native_ffi_render_session_attach_options_set_property(
   }
 }
 
-static void maplibre_native_ffi_render_session_attach_options_class_init(
-  MaplibreNativeFfiRenderSessionAttachOptionsClass* klass
+static void maplibre_native_ffi_render_attach_options_class_init(
+  MaplibreNativeFfiRenderAttachOptionsClass* klass
 ) {
   GObjectClass* object_class = G_OBJECT_CLASS(klass);
-  object_class->finalize =
-    maplibre_native_ffi_render_session_attach_options_finalize;
+  object_class->finalize = maplibre_native_ffi_render_attach_options_finalize;
   object_class->get_property =
-    maplibre_native_ffi_render_session_attach_options_get_property;
+    maplibre_native_ffi_render_attach_options_get_property;
   object_class->set_property =
-    maplibre_native_ffi_render_session_attach_options_set_property;
-  render_session_attach_options_properties
-    [RENDER_SESSION_ATTACH_OPTIONS_PROP_DRIVER] = g_param_spec_enum(
+    maplibre_native_ffi_render_attach_options_set_property;
+  render_attach_options_properties[RENDER_ATTACH_OPTIONS_PROP_DRIVER] =
+    g_param_spec_enum(
       "driver", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_RENDER_DRIVER_KIND,
       MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CORE_WORKER, PROPERTY_FLAGS
     );
-  render_session_attach_options_properties
-    [RENDER_SESSION_ATTACH_OPTIONS_PROP_PRODUCER_SYNC_KINDS] =
-      g_param_spec_flags(
-        "producer-sync-kinds", NULL, NULL,
-        MAPLIBRE_NATIVE_FFI_TYPE_GPU_SYNC_KIND_FLAG, 0, PROPERTY_FLAGS
-      );
-  render_session_attach_options_properties
-    [RENDER_SESSION_ATTACH_OPTIONS_PROP_FRAME_WAKE] = g_param_spec_boxed(
+  render_attach_options_properties
+    [RENDER_ATTACH_OPTIONS_PROP_PRODUCER_SYNC_KINDS] = g_param_spec_flags(
+      "producer-sync-kinds", NULL, NULL,
+      MAPLIBRE_NATIVE_FFI_TYPE_GPU_SYNC_KIND_FLAG, 0, PROPERTY_FLAGS
+    );
+  render_attach_options_properties[RENDER_ATTACH_OPTIONS_PROP_FRAME_WAKE] =
+    g_param_spec_boxed(
       "frame-wake", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_WAKE, PROPERTY_FLAGS
     );
-  render_session_attach_options_properties
-    [RENDER_SESSION_ATTACH_OPTIONS_PROP_REDRAW_WAKE] = g_param_spec_boxed(
+  render_attach_options_properties[RENDER_ATTACH_OPTIONS_PROP_REDRAW_WAKE] =
+    g_param_spec_boxed(
       "redraw-wake", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_WAKE, PROPERTY_FLAGS
     );
-  render_session_attach_options_properties
-    [RENDER_SESSION_ATTACH_OPTIONS_PROP_DRIVER_WORK_WAKE] = g_param_spec_boxed(
+  render_attach_options_properties
+    [RENDER_ATTACH_OPTIONS_PROP_DRIVER_WORK_WAKE] = g_param_spec_boxed(
       "driver-work-wake", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_WAKE,
       PROPERTY_FLAGS
     );
-  render_session_attach_options_properties
-    [RENDER_SESSION_ATTACH_OPTIONS_PROP_KEEP_DEPTH] =
-      g_param_spec_boolean("keep-depth", NULL, NULL, FALSE, PROPERTY_FLAGS);
+  render_attach_options_properties[RENDER_ATTACH_OPTIONS_PROP_KEEP_DEPTH] =
+    g_param_spec_boolean("keep-depth", NULL, NULL, FALSE, PROPERTY_FLAGS);
   g_object_class_install_properties(
-    object_class, RENDER_SESSION_ATTACH_OPTIONS_N_PROPERTIES,
-    render_session_attach_options_properties
+    object_class, RENDER_ATTACH_OPTIONS_N_PROPERTIES,
+    render_attach_options_properties
   );
 }
 
-static void maplibre_native_ffi_render_session_attach_options_init(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+static void maplibre_native_ffi_render_attach_options_init(
+  MaplibreNativeFfiRenderAttachOptions* self
 ) {
   self->frame_wake = maplibre_native_ffi_wake_new();
   self->redraw_wake = maplibre_native_ffi_wake_new();
   self->driver_work_wake = maplibre_native_ffi_wake_new();
 }
 
-MaplibreNativeFfiRenderSessionAttachOptions*
-maplibre_native_ffi_render_session_attach_options_new(void) {
-  return g_object_new(
-    MAPLIBRE_NATIVE_FFI_TYPE_RENDER_SESSION_ATTACH_OPTIONS, NULL
-  );
+MaplibreNativeFfiRenderAttachOptions*
+maplibre_native_ffi_render_attach_options_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_RENDER_ATTACH_OPTIONS, NULL);
 }
 
 MaplibreNativeFfiRenderDriverKind
-maplibre_native_ffi_render_session_attach_options_get_driver(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+maplibre_native_ffi_render_attach_options_get_driver(
+  MaplibreNativeFfiRenderAttachOptions* self
 ) {
   g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self),
+    MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self),
     (MaplibreNativeFfiRenderDriverKind)0
   );
   return self->driver;
 }
 
-void maplibre_native_ffi_render_session_attach_options_set_driver(
-  MaplibreNativeFfiRenderSessionAttachOptions* self,
+void maplibre_native_ffi_render_attach_options_set_driver(
+  MaplibreNativeFfiRenderAttachOptions* self,
   MaplibreNativeFfiRenderDriverKind value
 ) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self));
   gboolean changed = self->driver != value;
   self->driver = value;
   if (changed)
     g_object_notify_by_pspec(
-      G_OBJECT(self), render_session_attach_options_properties
-                        [RENDER_SESSION_ATTACH_OPTIONS_PROP_DRIVER]
+      G_OBJECT(self),
+      render_attach_options_properties[RENDER_ATTACH_OPTIONS_PROP_DRIVER]
     );
 }
 
 MaplibreNativeFfiGpuSyncKindFlag
-maplibre_native_ffi_render_session_attach_options_get_producer_sync_kinds(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+maplibre_native_ffi_render_attach_options_get_producer_sync_kinds(
+  MaplibreNativeFfiRenderAttachOptions* self
 ) {
   g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self),
+    MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self),
     (MaplibreNativeFfiGpuSyncKindFlag)0
   );
   return self->producer_sync_kinds;
 }
 
-void maplibre_native_ffi_render_session_attach_options_set_producer_sync_kinds(
-  MaplibreNativeFfiRenderSessionAttachOptions* self,
+void maplibre_native_ffi_render_attach_options_set_producer_sync_kinds(
+  MaplibreNativeFfiRenderAttachOptions* self,
   MaplibreNativeFfiGpuSyncKindFlag value
 ) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self));
   gboolean changed = self->producer_sync_kinds != value;
   self->producer_sync_kinds = value;
   if (changed)
     g_object_notify_by_pspec(
-      G_OBJECT(self), render_session_attach_options_properties
-                        [RENDER_SESSION_ATTACH_OPTIONS_PROP_PRODUCER_SYNC_KINDS]
+      G_OBJECT(self), render_attach_options_properties
+                        [RENDER_ATTACH_OPTIONS_PROP_PRODUCER_SYNC_KINDS]
     );
 }
 
-MaplibreNativeFfiWake*
-maplibre_native_ffi_render_session_attach_options_get_frame_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+MaplibreNativeFfiWake* maplibre_native_ffi_render_attach_options_get_frame_wake(
+  MaplibreNativeFfiRenderAttachOptions* self
 ) {
   g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self), NULL
+    MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self), NULL
   );
   return self->frame_wake;
 }
 
-void maplibre_native_ffi_render_session_attach_options_set_frame_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self,
-  const MaplibreNativeFfiWake* value
+void maplibre_native_ffi_render_attach_options_set_frame_wake(
+  MaplibreNativeFfiRenderAttachOptions* self, const MaplibreNativeFfiWake* value
 ) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self));
   g_return_if_fail(value != NULL);
   MaplibreNativeFfiWake* previous = self->frame_wake;
   self->frame_wake = maplibre_native_ffi_wake_copy(value);
   if (previous != NULL) maplibre_native_ffi_wake_free(previous);
   g_object_notify_by_pspec(
-    G_OBJECT(self), render_session_attach_options_properties
-                      [RENDER_SESSION_ATTACH_OPTIONS_PROP_FRAME_WAKE]
+    G_OBJECT(self),
+    render_attach_options_properties[RENDER_ATTACH_OPTIONS_PROP_FRAME_WAKE]
   );
 }
 
 MaplibreNativeFfiWake*
-maplibre_native_ffi_render_session_attach_options_get_redraw_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+maplibre_native_ffi_render_attach_options_get_redraw_wake(
+  MaplibreNativeFfiRenderAttachOptions* self
 ) {
   g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self), NULL
+    MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self), NULL
   );
   return self->redraw_wake;
 }
 
-void maplibre_native_ffi_render_session_attach_options_set_redraw_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self,
-  const MaplibreNativeFfiWake* value
+void maplibre_native_ffi_render_attach_options_set_redraw_wake(
+  MaplibreNativeFfiRenderAttachOptions* self, const MaplibreNativeFfiWake* value
 ) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self));
   g_return_if_fail(value != NULL);
   MaplibreNativeFfiWake* previous = self->redraw_wake;
   self->redraw_wake = maplibre_native_ffi_wake_copy(value);
   if (previous != NULL) maplibre_native_ffi_wake_free(previous);
   g_object_notify_by_pspec(
-    G_OBJECT(self), render_session_attach_options_properties
-                      [RENDER_SESSION_ATTACH_OPTIONS_PROP_REDRAW_WAKE]
+    G_OBJECT(self),
+    render_attach_options_properties[RENDER_ATTACH_OPTIONS_PROP_REDRAW_WAKE]
   );
 }
 
 MaplibreNativeFfiWake*
-maplibre_native_ffi_render_session_attach_options_get_driver_work_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+maplibre_native_ffi_render_attach_options_get_driver_work_wake(
+  MaplibreNativeFfiRenderAttachOptions* self
 ) {
   g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self), NULL
+    MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self), NULL
   );
   return self->driver_work_wake;
 }
 
-void maplibre_native_ffi_render_session_attach_options_set_driver_work_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self,
-  const MaplibreNativeFfiWake* value
+void maplibre_native_ffi_render_attach_options_set_driver_work_wake(
+  MaplibreNativeFfiRenderAttachOptions* self, const MaplibreNativeFfiWake* value
 ) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self));
   g_return_if_fail(value != NULL);
   MaplibreNativeFfiWake* previous = self->driver_work_wake;
   self->driver_work_wake = maplibre_native_ffi_wake_copy(value);
   if (previous != NULL) maplibre_native_ffi_wake_free(previous);
   g_object_notify_by_pspec(
-    G_OBJECT(self), render_session_attach_options_properties
-                      [RENDER_SESSION_ATTACH_OPTIONS_PROP_DRIVER_WORK_WAKE]
+    G_OBJECT(self), render_attach_options_properties
+                      [RENDER_ATTACH_OPTIONS_PROP_DRIVER_WORK_WAKE]
   );
 }
 
-gboolean maplibre_native_ffi_render_session_attach_options_get_keep_depth(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+gboolean maplibre_native_ffi_render_attach_options_get_keep_depth(
+  MaplibreNativeFfiRenderAttachOptions* self
 ) {
   g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self), FALSE
+    MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self), FALSE
   );
   return self->keep_depth;
 }
 
-void maplibre_native_ffi_render_session_attach_options_set_keep_depth(
-  MaplibreNativeFfiRenderSessionAttachOptions* self, gboolean value
+void maplibre_native_ffi_render_attach_options_set_keep_depth(
+  MaplibreNativeFfiRenderAttachOptions* self, gboolean value
 ) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_SESSION_ATTACH_OPTIONS(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDER_ATTACH_OPTIONS(self));
   gboolean changed = self->keep_depth != value;
   self->keep_depth = value;
   if (changed)
     g_object_notify_by_pspec(
-      G_OBJECT(self), render_session_attach_options_properties
-                        [RENDER_SESSION_ATTACH_OPTIONS_PROP_KEEP_DEPTH]
+      G_OBJECT(self),
+      render_attach_options_properties[RENDER_ATTACH_OPTIONS_PROP_KEEP_DEPTH]
     );
 }
 
-void maplibre_native_ffi_render_session_attach_options_to_native(
-  const MaplibreNativeFfiRenderSessionAttachOptions* self,
-  mln_render_session_attach_options* out, MaplibreNativeFfiCall* call
+void maplibre_native_ffi_render_attach_options_to_native(
+  const MaplibreNativeFfiRenderAttachOptions* self,
+  mln_render_attach_options* out, MaplibreNativeFfiCall* call
 ) {
   memset(out, 0, sizeof *out);
   out->size = sizeof *out;
@@ -22811,33 +23044,31 @@ void maplibre_native_ffi_render_session_attach_options_to_native(
 }
 
 G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiRenderSessionCapabilities,
-  maplibre_native_ffi_render_session_capabilities,
-  maplibre_native_ffi_render_session_capabilities_copy,
-  maplibre_native_ffi_render_session_capabilities_free
+  MaplibreNativeFfiRenderCapabilities, maplibre_native_ffi_render_capabilities,
+  maplibre_native_ffi_render_capabilities_copy,
+  maplibre_native_ffi_render_capabilities_free
 )
 
-MaplibreNativeFfiRenderSessionCapabilities*
-maplibre_native_ffi_render_session_capabilities_copy(
-  const MaplibreNativeFfiRenderSessionCapabilities* self
+MaplibreNativeFfiRenderCapabilities*
+maplibre_native_ffi_render_capabilities_copy(
+  const MaplibreNativeFfiRenderCapabilities* self
 ) {
   g_return_val_if_fail(self != NULL, NULL);
   return g_memdup2(self, sizeof *self);
 }
 
-void maplibre_native_ffi_render_session_capabilities_free(
-  MaplibreNativeFfiRenderSessionCapabilities* self
+void maplibre_native_ffi_render_capabilities_free(
+  MaplibreNativeFfiRenderCapabilities* self
 ) {
   g_free(self);
 }
 
-void maplibre_native_ffi_render_session_capabilities_read(
-  MaplibreNativeFfiRenderSessionCapabilities* out,
-  const mln_render_session_capabilities* in
+void maplibre_native_ffi_render_capabilities_read(
+  MaplibreNativeFfiRenderCapabilities* out, const mln_render_capabilities* in
 ) {
   out->driver = (MaplibreNativeFfiRenderDriverKind)(in->driver);
   out->texture_ring_depth = (guint32)(in->texture_ring_depth);
-  out->flags = (MaplibreNativeFfiRenderSessionCapabilityFlag)(in->flags);
+  out->flags = (MaplibreNativeFfiRenderCapabilityFlag)(in->flags);
   out->producer_sync_kind =
     (MaplibreNativeFfiGpuSyncKind)(in->producer_sync_kind);
   out->consumer_sync_kinds =
@@ -22845,42 +23076,85 @@ void maplibre_native_ffi_render_session_capabilities_read(
   out->export_kind = (MaplibreNativeFfiGpuExportKind)(in->export_kind);
 }
 
-MaplibreNativeFfiRenderSessionCapabilities*
-maplibre_native_ffi_render_session_capabilities_from_native(
-  const mln_render_session_capabilities* in
+MaplibreNativeFfiRenderCapabilities*
+maplibre_native_ffi_render_capabilities_from_native(
+  const mln_render_capabilities* in
 ) {
-  MaplibreNativeFfiRenderSessionCapabilities* self =
-    g_new0(MaplibreNativeFfiRenderSessionCapabilities, 1);
-  maplibre_native_ffi_render_session_capabilities_read(self, in);
+  MaplibreNativeFfiRenderCapabilities* self =
+    g_new0(MaplibreNativeFfiRenderCapabilities, 1);
+  maplibre_native_ffi_render_capabilities_read(self, in);
   return self;
 }
 
 G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiRenderSessionSnapshot,
-  maplibre_native_ffi_render_session_snapshot,
-  maplibre_native_ffi_render_session_snapshot_copy,
-  maplibre_native_ffi_render_session_snapshot_free
+  MaplibreNativeFfiRenderFrameResult, maplibre_native_ffi_render_frame_result,
+  maplibre_native_ffi_render_frame_result_copy,
+  maplibre_native_ffi_render_frame_result_free
 )
 
-MaplibreNativeFfiRenderSessionSnapshot*
-maplibre_native_ffi_render_session_snapshot_copy(
-  const MaplibreNativeFfiRenderSessionSnapshot* self
+MaplibreNativeFfiRenderFrameResult*
+maplibre_native_ffi_render_frame_result_copy(
+  const MaplibreNativeFfiRenderFrameResult* self
 ) {
   g_return_val_if_fail(self != NULL, NULL);
   return g_memdup2(self, sizeof *self);
 }
 
-void maplibre_native_ffi_render_session_snapshot_free(
-  MaplibreNativeFfiRenderSessionSnapshot* self
+void maplibre_native_ffi_render_frame_result_free(
+  MaplibreNativeFfiRenderFrameResult* self
 ) {
   g_free(self);
 }
 
-void maplibre_native_ffi_render_session_snapshot_read(
-  MaplibreNativeFfiRenderSessionSnapshot* out,
-  const mln_render_session_snapshot* in
+void maplibre_native_ffi_render_frame_result_read(
+  MaplibreNativeFfiRenderFrameResult* out, const mln_render_frame_result* in
 ) {
-  out->state = (MaplibreNativeFfiRenderSessionState)(in->state);
+  out->disposition = (MaplibreNativeFfiRenderResult)(in->disposition);
+  out->token = (guint64)(in->token);
+  out->map_update_generation = (guint64)(in->map_update_generation);
+  out->generation = (guint64)(in->generation);
+  out->frame_generation = (guint64)(in->frame_generation);
+  out->needs_repaint = (in->needs_repaint) ? TRUE : FALSE;
+  maplibre_native_ffi_map_view_read(&out->view, &in->view);
+  maplibre_native_ffi_frame_projection_read(
+    &out->frame_projection, &in->frame_projection
+  );
+  out->mode = (MaplibreNativeFfiRenderMode)(in->mode);
+}
+
+MaplibreNativeFfiRenderFrameResult*
+maplibre_native_ffi_render_frame_result_from_native(
+  const mln_render_frame_result* in
+) {
+  MaplibreNativeFfiRenderFrameResult* self =
+    g_new0(MaplibreNativeFfiRenderFrameResult, 1);
+  maplibre_native_ffi_render_frame_result_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiRenderSnapshot, maplibre_native_ffi_render_snapshot,
+  maplibre_native_ffi_render_snapshot_copy,
+  maplibre_native_ffi_render_snapshot_free
+)
+
+MaplibreNativeFfiRenderSnapshot* maplibre_native_ffi_render_snapshot_copy(
+  const MaplibreNativeFfiRenderSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_render_snapshot_free(
+  MaplibreNativeFfiRenderSnapshot* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_render_snapshot_read(
+  MaplibreNativeFfiRenderSnapshot* out, const mln_render_snapshot* in
+) {
+  out->state = (MaplibreNativeFfiRenderState)(in->state);
   maplibre_native_ffi_logical_extent_read(&out->extent, &in->extent);
   out->generation = (guint64)(in->generation);
   out->frame_generation = (guint64)(in->frame_generation);
@@ -22889,13 +23163,11 @@ void maplibre_native_ffi_render_session_snapshot_read(
   out->has_target = (in->has_target) ? TRUE : FALSE;
 }
 
-MaplibreNativeFfiRenderSessionSnapshot*
-maplibre_native_ffi_render_session_snapshot_from_native(
-  const mln_render_session_snapshot* in
-) {
-  MaplibreNativeFfiRenderSessionSnapshot* self =
-    g_new0(MaplibreNativeFfiRenderSessionSnapshot, 1);
-  maplibre_native_ffi_render_session_snapshot_read(self, in);
+MaplibreNativeFfiRenderSnapshot*
+maplibre_native_ffi_render_snapshot_from_native(const mln_render_snapshot* in) {
+  MaplibreNativeFfiRenderSnapshot* self =
+    g_new0(MaplibreNativeFfiRenderSnapshot, 1);
+  maplibre_native_ffi_render_snapshot_read(self, in);
   return self;
 }
 

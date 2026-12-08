@@ -12,10 +12,8 @@ namespace Maplibre.NativeFfi;
 public sealed record MapOptions
 {
     /// <summary>
-    /// The map's first size, and its scale factor. Render sessions of the map
-    /// render at its scale factor. <c>MapHandle.ResizeAsync()</c> changes both,
-    /// or <c>RenderSessionHandle.ResizeAsync()</c> while a render session is
-    /// attached.
+    /// The map's first size, and its scale factor. The map renders at its scale
+    /// factor, and <c>MapHandle.ResizeAsync()</c> changes both.
     /// </summary>
     public required LogicalExtent InitialExtent { get; init; }
     public MapMode MapMode { get; init; }
@@ -74,4 +72,15 @@ public sealed record MapOptions
     /// blurrier. Without it, there's no limit.
     /// </summary>
     public ulong? TerrainDrapeMemoryLimit { get; init; }
+
+    /// <summary>
+    /// The language of the map's text, a BCP 47 tag such as <c>sr</c> or
+    /// <c>zh-Hant</c>. Fonts that draw some letters in forms of their own for a
+    /// language, such as Serbian Cyrillic's or Traditional Chinese's, draw the
+    /// text in that language's forms. It applies to the text that the map
+    /// shapes with font files: a style's <c>font-faces</c>,
+    /// <c>fallback_font_faces</c> and the system's fonts. Empty for each font's
+    /// default forms.
+    /// </summary>
+    public string TextLanguage { get; init; } = "";
 }

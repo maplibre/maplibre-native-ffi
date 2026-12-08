@@ -11,9 +11,8 @@ import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapMode;
 import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.OffscreenTarget;
+import org.maplibre.nativeffi.RenderAttachOptions;
 import org.maplibre.nativeffi.RenderDriverKind;
-import org.maplibre.nativeffi.RenderSessionAttachOptions;
-import org.maplibre.nativeffi.RenderSessionHandle;
 import org.maplibre.nativeffi.RenderTarget;
 import org.maplibre.nativeffi.ResourceErrorReason;
 import org.maplibre.nativeffi.ResourceProvider;
@@ -85,19 +84,16 @@ final class SnippetFixture implements AutoCloseable {
   }
 
   /**
-   * Attaches an offscreen session at the fixture map's size,
-   * rendering on the library's thread, and waits until it's ready.
+   * Attaches an offscreen target at the fixture map's size, rendering
+   * on the library's thread, and waits until it's ready.
    */
-  RenderSessionHandle attachOffscreen() {
-    RenderSessionHandle session =
-        map.attach(
+  void attachOffscreen() {
+    map.attachTarget(
             new RenderTarget.Offscreen(
                 new OffscreenTarget(LogicalSize.of(64, 64))),
             null,
-            RenderSessionAttachOptions.of(
-                RenderDriverKind.CORE_WORKER));
-    session.getReady().join();
-    return session;
+            RenderAttachOptions.of(RenderDriverKind.CORE_WORKER))
+        .join();
   }
 
   /**

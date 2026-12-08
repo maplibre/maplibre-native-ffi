@@ -2,12 +2,12 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// What <c>RenderSessionHandle.Abandon()</c> did with a session's graphics
+/// What <c>MapHandle.AbandonTarget()</c> did with the target's graphics
 /// objects.
 /// </summary>
 /// <remarks>
 /// See <c>mln_render_abandon_disposition</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
 /// </remarks>
 public enum RenderAbandonDisposition : uint
 {

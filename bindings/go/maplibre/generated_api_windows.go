@@ -15,7 +15,7 @@ import "unsafe"
 //
 // It gets a borrowed ring's texture, or an exported ring's on a D3D12 device:
 // the resource whose memory the ring shares, and the frame's depth resource
-// with RenderSessionAttachOptions.KeepDepth. Wait for
+// with RenderAttachOptions.KeepDepth. Wait for
 // AcquiredFrameHandle.WithProducerSync() before you use them.
 //
 // See mln_acquired_frame_get_d3d12_texture in the C API reference:

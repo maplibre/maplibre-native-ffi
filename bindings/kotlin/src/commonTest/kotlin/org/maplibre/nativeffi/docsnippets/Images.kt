@@ -13,8 +13,8 @@ import org.maplibre.nativeffi.LogicalSize
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.OffscreenTarget
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
-import org.maplibre.nativeffi.RenderSessionAttachOptions
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.cameraForTile
@@ -45,18 +45,18 @@ private suspend fun images(runtime: RuntimeHandle) {
   // #endregion style
 
   // #region attach
-  val session =
-    map.attach(
+  map
+    .attachTarget(
       RenderTarget.Offscreen(
         OffscreenTarget(LogicalSize(width = 800u, height = 600u)),
       ),
       // The library renders on its own thread.
       options =
-        RenderSessionAttachOptions(
+        RenderAttachOptions(
           driver = RenderDriverKind.CORE_WORKER,
         ),
     )
-  session.ready.await()
+    .await()
   // #endregion attach
 
   // #region image
@@ -75,11 +75,10 @@ private suspend fun images(runtime: RuntimeHandle) {
   // #endregion image
 
   // #region read
-  val image = session.readTexture().await()
+  val image = map.readTexture().await()
   copyPixels(image.data, image.info.stride)
   // #endregion read
 
-  session.dispose()
   map.release().await()
 }
 

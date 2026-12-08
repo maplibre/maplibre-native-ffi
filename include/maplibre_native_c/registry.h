@@ -68,12 +68,12 @@ typedef struct mln_plugin_library_path_module {
 /** A plugin loaded directly from an in-process entry function pointer. */
 typedef struct mln_plugin_entry_point_module {
   /** Plugin entry point to invoke synchronously during loading. */
-  mln_plugin_entry_fn entry MLN_BINDING("required=true");
+  mln_plugin_entry_fn entry MLN_BINDING("required=true;kind=native_pointer");
   /** Optional opaque context pointer forwarded to `entry`. */
   void* user_data;
   /** Optional opaque configuration bytes forwarded to `entry`. */
   mln_buffer_view config MLN_BINDING("encoding=bytes");
-} mln_plugin_entry_point_module MLN_BINDING("native_only=true");
+} mln_plugin_entry_point_module;
 
 /** A separately compiled WebAssembly plugin module for the browser. */
 typedef struct mln_plugin_web_module {
@@ -96,8 +96,10 @@ typedef union mln_plugin_module_data {
     "variant=MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH;"
     "platforms=android,freebsd,ios,linux,macos,ohos,tvos,visionos,windows"
   );
-  mln_plugin_entry_point_module entry_point
-    MLN_BINDING("variant=MLN_PLUGIN_MODULE_KIND_ENTRY_POINT;native_only=true");
+  mln_plugin_entry_point_module entry_point MLN_BINDING(
+    "variant=MLN_PLUGIN_MODULE_KIND_ENTRY_POINT;"
+    "platforms=android,freebsd,ios,linux,macos,ohos,tvos,visionos,windows"
+  );
   mln_plugin_web_module web_module
     MLN_BINDING("variant=MLN_PLUGIN_MODULE_KIND_WEB_MODULE;platforms=web");
 } mln_plugin_module_data;

@@ -14,9 +14,8 @@ import org.maplibre.nativeffi.internal.memory.*
  * Gets the D3D12 texture of an acquired frame.
  *
  * It gets a borrowed ring's texture, or an exported ring's on a D3D12 device: the resource whose
- * memory the ring shares, and the frame's depth resource with
- * `RenderSessionAttachOptions.keepDepth`. Wait for `AcquiredFrameHandle.withProducerSync()` before
- * you use them.
+ * memory the ring shares, and the frame's depth resource with `RenderAttachOptions.keepDepth`. Wait
+ * for `AcquiredFrameHandle.withProducerSync()` before you use them.
  *
  * See `mln_acquired_frame_get_d3d12_texture` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -135,14 +134,15 @@ public fun <T> AcquiredFrameHandle.withIoSurface(block: (IoSurfaceFrame) -> T): 
  *
  * It gets a borrowed ring's texture, or an exported ring's on a Metal device: the texture of the
  * IOSurface that `AcquiredFrameHandle.withIoSurface()` gets, and the frame's depth texture with
- * `RenderSessionAttachOptions.keepDepth`. Wait for `AcquiredFrameHandle.withProducerSync()` before
- * you use them.
+ * `RenderAttachOptions.keepDepth`. Wait for `AcquiredFrameHandle.withProducerSync()` before you use
+ * them.
  *
  * See `mln_acquired_frame_get_metal_texture` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  *
  * Errors:
  *
+ * - `Status.UNSUPPORTED` when the frame isn't of a Metal device.
  * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
  */
 public fun <T> AcquiredFrameHandle.withMetalTexture(block: (MetalTextureFrame) -> T): T =

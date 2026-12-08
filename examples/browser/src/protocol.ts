@@ -22,7 +22,7 @@ export type ToWorker =
       readonly type: "start";
       /** The URL of the browser module's `maplibre_native_ffi.js`. */
       readonly module: string;
-      /** The page's canvas, transferred, which the map's session presents to. */
+      /** The page's canvas, transferred, which the map presents to. */
       readonly canvas: OffscreenCanvas;
       readonly size: LogicalSize;
       readonly scaleFactor: number;

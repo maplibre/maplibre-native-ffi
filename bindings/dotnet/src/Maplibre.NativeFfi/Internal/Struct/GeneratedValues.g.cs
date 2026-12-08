@@ -1517,6 +1517,7 @@ internal static unsafe class GeneratedValues
     internal static mln_map_options NativeMapOptions(MapOptions value, NativeCallScope scope)
     {
         Required(value.FallbackFontFaces, "MapOptions.FallbackFontFaces must not be null.");
+        Required(value.TextLanguage, "MapOptions.TextLanguage must not be null.");
         var native = new mln_map_options();
         native.fields = 0;
         native.size = (uint)sizeof(mln_map_options);
@@ -1558,6 +1559,7 @@ internal static unsafe class GeneratedValues
             ref native.terrain_drape_memory_limit,
             MLN_MAP_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT
         );
+        native.text_language = scope.Utf8(value.TextLanguage);
         return native;
     }
 
@@ -2044,6 +2046,18 @@ internal static unsafe class GeneratedValues
     internal static OpenGlTextureFrame CopyOpenGlTextureFrame(mln_open_gl_texture_frame value) =>
         new(value.texture, value.target, value.depth_texture, value.depth_internal_format);
 
+    internal static mln_plugin_entry_point_module NativePluginEntryPointModule(
+        PluginEntryPointModule value,
+        NativeCallScope scope
+    )
+    {
+        var native = new mln_plugin_entry_point_module();
+        native.entry = (void*)value.Entry.Address;
+        native.user_data = (void*)value.UserData.Address;
+        native.config = scope.Buffer(value.ConfigStorage.Items);
+        return native;
+    }
+
     internal static mln_plugin_geometry_source_options NativePluginGeometrySourceOptions(
         PluginGeometrySourceOptions value
     )
@@ -2098,6 +2112,10 @@ internal static unsafe class GeneratedValues
             case PluginModule.LibraryPath selected:
                 native.kind = mln_plugin_module_kind.MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH;
                 native.data.library_path = NativePluginLibraryPathModule(selected.Value, scope);
+                break;
+            case PluginModule.EntryPoint selected:
+                native.kind = mln_plugin_module_kind.MLN_PLUGIN_MODULE_KIND_ENTRY_POINT;
+                native.data.entry_point = NativePluginEntryPointModule(selected.Value, scope);
                 break;
             case PluginModule.WebModule selected:
                 native.kind = mln_plugin_module_kind.MLN_PLUGIN_MODULE_KIND_WEB_MODULE;
@@ -2528,6 +2546,32 @@ internal static unsafe class GeneratedValues
             value.quarantined_resource_count
         );
 
+    internal static mln_render_attach_options NativeRenderAttachOptions(
+        RenderAttachOptions value,
+        NativeCallScope scope
+    )
+    {
+        var native = new mln_render_attach_options();
+        native.size = (uint)sizeof(mln_render_attach_options);
+        native.driver = (mln_render_driver_kind)value.Driver;
+        native.producer_sync_kinds = (uint)value.ProducerSyncKinds;
+        native.frame_wake = NativeWake(value.FrameWake, scope);
+        native.redraw_wake = NativeWake(value.RedrawWake, scope);
+        native.driver_work_wake = NativeWake(value.DriverWorkWake, scope);
+        native.keep_depth = (byte)(value.KeepDepth ? 1 : 0);
+        return native;
+    }
+
+    internal static RenderCapabilities CopyRenderCapabilities(mln_render_capabilities value) =>
+        new(
+            (global::Maplibre.NativeFfi.RenderDriverKind)value.driver,
+            value.texture_ring_depth,
+            (global::Maplibre.NativeFfi.RenderCapabilityFlag)value.flags,
+            (global::Maplibre.NativeFfi.GpuSyncKind)value.producer_sync_kind,
+            (global::Maplibre.NativeFfi.GpuSyncKindFlag)value.consumer_sync_kinds,
+            (global::Maplibre.NativeFfi.GpuExportKind)value.export_kind
+        );
+
     internal static RenderFrameResult[] CopyRenderFrameBatchViewResults(
         mln_render_frame_batch_view value
     )
@@ -2565,39 +2609,9 @@ internal static unsafe class GeneratedValues
             (global::Maplibre.NativeFfi.RenderMode)value.mode
         );
 
-    internal static mln_render_session_attach_options NativeRenderSessionAttachOptions(
-        RenderSessionAttachOptions value,
-        NativeCallScope scope
-    )
-    {
-        var native = new mln_render_session_attach_options();
-        native.size = (uint)sizeof(mln_render_session_attach_options);
-        native.driver = (mln_render_driver_kind)value.Driver;
-        native.producer_sync_kinds = (uint)value.ProducerSyncKinds;
-        native.frame_wake = NativeWake(value.FrameWake, scope);
-        native.redraw_wake = NativeWake(value.RedrawWake, scope);
-        native.driver_work_wake = NativeWake(value.DriverWorkWake, scope);
-        native.keep_depth = (byte)(value.KeepDepth ? 1 : 0);
-        return native;
-    }
-
-    internal static RenderSessionCapabilities CopyRenderSessionCapabilities(
-        mln_render_session_capabilities value
-    ) =>
+    internal static RenderSnapshot CopyRenderSnapshot(mln_render_snapshot value) =>
         new(
-            (global::Maplibre.NativeFfi.RenderDriverKind)value.driver,
-            value.texture_ring_depth,
-            (global::Maplibre.NativeFfi.RenderSessionCapabilityFlag)value.flags,
-            (global::Maplibre.NativeFfi.GpuSyncKind)value.producer_sync_kind,
-            (global::Maplibre.NativeFfi.GpuSyncKindFlag)value.consumer_sync_kinds,
-            (global::Maplibre.NativeFfi.GpuExportKind)value.export_kind
-        );
-
-    internal static RenderSessionSnapshot CopyRenderSessionSnapshot(
-        mln_render_session_snapshot value
-    ) =>
-        new(
-            (global::Maplibre.NativeFfi.RenderSessionState)value.state,
+            (global::Maplibre.NativeFfi.RenderState)value.state,
             CopyLogicalExtent(value.extent),
             value.generation,
             value.frame_generation,

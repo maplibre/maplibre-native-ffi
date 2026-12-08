@@ -3,8 +3,8 @@
 
 import {
   CameraUpdateMode,
+  type MapHandle,
   setLogCallback,
-  type RenderSessionHandle,
   type ResourceRequestHandle,
   RuntimeEventType,
   RuntimeHandle,
@@ -16,7 +16,7 @@ import {
   styleResponse,
   styleRoute,
 } from "./fixture.ts";
-import { renderExtent, demandFrame, TestSession } from "./graphics.ts";
+import { demandFrame, renderExtent, TestTarget } from "./graphics.ts";
 import { bounded, callbackArrival } from "./harness.ts";
 import { backgroundStyle, emptyStyle } from "./styles.ts";
 
@@ -60,7 +60,7 @@ export async function routeRequests(
   registry.release();
   const map = await fixture.openMap({ initialExtent: renderExtent });
   await bounded(map.setStyleUrl(`${scheme}://style.json`), "a command");
-  const worker = await TestSession.offscreen(map);
+  const worker = await TestTarget.offscreen(map);
   for (let frame = 0; frame < 32 && tiles.length === 0; frame++) {
     await worker.renderFrame();
   }
@@ -104,12 +104,12 @@ export async function burst(started: () => void): Promise<never> {
 const liveWork: object[] = [];
 
 /**
- * Leaves native work live for the realm's end: a core-worker session in the
+ * Leaves native work live for the realm's end: a core-worker target in the
  * middle of frames, a provider request that was never answered, and callback
  * registrations of every delivery kind. The process-exit test ends the process
- * or the realm right after it returns. Returns the session.
+ * or the realm right after it returns. Returns the map.
  */
-export async function liveNativeWork(): Promise<RenderSessionHandle> {
+export async function liveNativeWork(): Promise<MapHandle> {
   setLogCallback({ callback: () => {} });
   const registry = pluginRegistry("test.tiles", () => {});
   const runtime = RuntimeHandle.create({ registry });
@@ -143,11 +143,11 @@ export async function liveNativeWork(): Promise<RenderSessionHandle> {
     map.addStyleSourceJson("tiles", { type: "test.tiles" }),
     "a command",
   );
-  const worker = await TestSession.offscreen(map);
+  const worker = await TestTarget.offscreen(map);
   liveWork.push(map, worker);
   await worker.renderFrame();
   for (let token = 100n; token < 104n; token++) {
-    demandFrame(worker.session, token);
+    demandFrame(map, token);
   }
-  return worker.session;
+  return map;
 }

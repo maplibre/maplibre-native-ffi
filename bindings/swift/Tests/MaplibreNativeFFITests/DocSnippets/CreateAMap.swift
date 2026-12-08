@@ -6,9 +6,7 @@ import MaplibreNativeFFI
 private func reportFailure(_: any Error) {}
 
 /// Attaches a render target, as the render target guides show.
-private func attachTarget(_: MapHandle) async throws
-  -> RenderSessionHandle
-{
+private func attachTarget(_: MapHandle) async throws {
   fatalError("not run")
 }
 
@@ -55,10 +53,9 @@ private func createAMap() async throws {
   }
   // #endregion errors
 
-  let session = try await attachTarget(map)
+  try await attachTarget(map)
 
   // #region close
-  try session.dispose()
   try map.dispose()
   try await runtime.release()
   // #endregion close

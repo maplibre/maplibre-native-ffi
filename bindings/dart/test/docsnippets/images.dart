@@ -29,18 +29,15 @@ Future<void> images(RuntimeHandle runtime) async {
   // #endregion style
 
   // #region attach
-  final session = map.attach(
+  await map.attachTarget(
     const RenderTarget.offscreen(
       OffscreenTarget(
         logicalSize: LogicalSize(width: 800, height: 600),
       ),
     ),
     // The library renders on its own thread.
-    const RenderSessionAttachOptions(
-      driver: RenderDriverKind.coreWorker,
-    ),
+    const RenderAttachOptions(driver: RenderDriverKind.coreWorker),
   );
-  await session.ready;
   // #endregion attach
 
   // #region image
@@ -58,11 +55,10 @@ Future<void> images(RuntimeHandle runtime) async {
   // #endregion image
 
   // #region read
-  final image = await session.readTexture();
+  final image = await map.readTexture();
   copyPixels(image.data, image.info.stride);
   // #endregion read
 
-  session.dispose();
   await map.release();
 }
 

@@ -32,19 +32,18 @@ internal static class Images
         // #endregion style
 
         // #region attach
-        // With no device, the session creates its own.
-        var session = map.Attach(
+        // With no device, the map creates its own.
+        await map.AttachTargetAsync(
             new RenderTarget.Offscreen(
                 new OffscreenTarget(new LogicalSize(800, 600))
             ),
             null,
             // The library renders on its own thread.
-            new RenderSessionAttachOptions
+            new RenderAttachOptions
             {
                 Driver = RenderDriverKind.CoreWorker,
             }
         );
-        await session.Ready;
         // #endregion attach
 
         // #region image
@@ -64,11 +63,10 @@ internal static class Images
         // #endregion image
 
         // #region read
-        var image = await session.ReadTextureAsync();
+        var image = await map.ReadTextureAsync();
         CopyPixels(image.Data, image.Info.Stride);
         // #endregion read
 
-        session.Dispose();
         await map.ReleaseAsync();
     }
 

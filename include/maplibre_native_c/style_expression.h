@@ -79,7 +79,10 @@ typedef struct mln_style_expression_options {
 /** Camera state supplied when evaluating a standalone style expression. */
 typedef struct mln_style_expression_camera {
   double zoom;
-  /** Bearing in degrees clockwise from north. */
+  /**
+   * Bearing in degrees clockwise from north, or from a registered
+   * projection's y axis.
+   */
   double bearing;
   /** Pitch in degrees from nadir. */
   double pitch;

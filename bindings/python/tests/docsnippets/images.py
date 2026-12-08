@@ -28,8 +28,8 @@ def images(runtime: mln.RuntimeHandle) -> None:
     # #endregion style
 
     # #region attach
-    # With no device, the session creates its own.
-    session = map_handle.attach(
+    # With no device, the map creates its own.
+    map_handle.attach_target(
         mln.RenderTargetOffscreenVariant(
             mln.OffscreenTarget(
                 logical_size=mln.LogicalSize(width=800, height=600)
@@ -37,11 +37,10 @@ def images(runtime: mln.RuntimeHandle) -> None:
         ),
         None,
         # The library renders on its own thread.
-        mln.RenderSessionAttachOptions(
+        mln.RenderAttachOptions(
             driver=mln.RenderDriverKind.CORE_WORKER
         ),
-    )
-    session.ready.result()
+    ).result()
     # #endregion attach
 
     # #region image
@@ -59,11 +58,10 @@ def images(runtime: mln.RuntimeHandle) -> None:
     # #endregion image
 
     # #region read
-    image = session.read_texture().result()
+    image = map_handle.read_texture().result()
     copy_pixels(image.data, image.info.stride)
     # #endregion read
 
-    session.dispose()
     map_handle.release().result()
 
 

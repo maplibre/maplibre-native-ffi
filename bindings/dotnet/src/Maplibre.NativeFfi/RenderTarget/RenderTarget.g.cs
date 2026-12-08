@@ -9,7 +9,7 @@ namespace Maplibre.NativeFfi;
 /// <para>Every target has a size in logical pixels, which sets the map's size.
 /// The session renders it at the map's scale factor. A borrowed or exported
 /// ring hands each frame to you: acquire it with
-/// <c>RenderSessionHandle.AcquireFrame()</c>, and release it with your GPU's
+/// <c>MapHandle.AcquireFrame()</c>, and release it with your GPU's
 /// synchronization once you have read it.</para>
 /// <para>The session uses the objects that the descriptor names until a
 /// replacement or release of the target completes, a detach or release of the

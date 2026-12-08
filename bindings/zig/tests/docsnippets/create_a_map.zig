@@ -12,7 +12,7 @@ fn reportFailure(message: []const u8) void {
 }
 
 /// Attaches a render target, as the render target guides show.
-fn attachTarget(map: maplibre.Map) !maplibre.RenderSession {
+fn attachTarget(map: maplibre.Map) !void {
     _ = map;
     return error.Unimplemented;
 }
@@ -70,10 +70,9 @@ fn createAMap() !void {
     };
     // #endregion errors
 
-    var session = try attachTarget(map);
+    try attachTarget(map);
 
     // #region close
-    try session.dispose(null);
     try map.dispose(null);
     try (try runtime.release(null)).await(null);
     // #endregion close

@@ -7,17 +7,14 @@ internal static class Query
 {
     private static void UseFeature(string feature) { }
 
-    internal static async Task Run(
-        RenderSessionHandle session,
-        ScreenPoint point
-    )
+    internal static async Task Run(MapHandle map, ScreenPoint point)
     {
         // #region rendered
         var box = new ScreenBox(
             new ScreenPoint(point.X - 5, point.Y - 5),
             new ScreenPoint(point.X + 5, point.Y + 5)
         );
-        var hits = await session.QueryRenderedFeaturesAsync(
+        var hits = await map.QueryRenderedFeaturesAsync(
             new RenderedQueryGeometry.Box(box),
             new RenderedFeatureQueryOptions { LayerIds = ["poi"] }
         );
@@ -29,7 +26,7 @@ internal static class Query
         // #endregion rendered
 
         // #region source
-        var features = await session.QuerySourceFeaturesAsync(
+        var features = await map.QuerySourceFeaturesAsync(
             "openmaptiles",
             new SourceFeatureQueryOptions
             {

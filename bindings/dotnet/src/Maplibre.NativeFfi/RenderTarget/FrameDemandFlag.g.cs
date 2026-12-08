@@ -6,10 +6,10 @@ namespace Maplibre.NativeFfi;
 /// </summary>
 /// <remarks>
 /// <para>Without flags, a demand draws a frame when the map changed since the
-/// last one, and otherwise finishes with <c>RenderResult.NoUpdate</c>. A
-/// session with a surface target shows each frame that it draws.</para>
+/// last one, and otherwise finishes with <c>RenderResult.NoUpdate</c>. A map
+/// attached to a surface target shows each frame that it draws.</para>
 /// <para>See <c>mln_frame_demand_flag</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.</para>
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
 /// </remarks>
 [Flags]
 public enum FrameDemandFlag : uint

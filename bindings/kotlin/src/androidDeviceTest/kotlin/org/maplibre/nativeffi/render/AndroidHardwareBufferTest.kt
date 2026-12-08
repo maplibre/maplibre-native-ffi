@@ -28,7 +28,7 @@ class AndroidHardwareBufferTest {
       withRenderSession(
         RenderDriverKind.CORE_WORKER,
         attach = { options ->
-          map.attach(
+          map.attachTarget(
             RenderTarget.ExportedRing(
               ExportedRingTarget(
                 SIZE,
@@ -43,7 +43,7 @@ class AndroidHardwareBufferTest {
       ) {
         setStyle(RED_BACKGROUND_STYLE)
         renderFrame()
-        val frame = assertNotNull(session.acquireFrame())
+        val frame = assertNotNull(map.acquireFrame())
         val info = frame.getInfo()
         val (width, height) = info.width to info.height
         val buffer =

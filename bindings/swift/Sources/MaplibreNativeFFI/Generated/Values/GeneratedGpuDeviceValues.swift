@@ -107,9 +107,8 @@ public struct GpuDeviceCapabilities: Equatable, Hashable, Sendable {
   /// The formats of the depth textures that a borrowed ring takes.
   public var depthStencilFormats: DepthStencilFormatFlag
   /// The kinds of `export_kinds` whose rings also share each frame's depth
-  /// texture, with `RenderSessionAttachOptions.keepDepth`. An IOSurface or a
-  /// dmabuf holds no depth format, so only `GpuExportKind.opaqueFd` can be
-  /// here.
+  /// texture, with `RenderAttachOptions.keepDepth`. An IOSurface or a dmabuf
+  /// holds no depth format, so only `GpuExportKind.opaqueFd` can be here.
   public var depthExportKinds: GpuExportKindFlag
   public init(
     backend: RenderBackend = .init(rawValue: 0),

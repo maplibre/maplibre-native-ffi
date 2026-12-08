@@ -132,15 +132,15 @@ typedef struct mln_source_feature {
 } mln_source_feature;
 
 /**
- * Finds the features that the session drew in an area of the screen.
+ * Finds the features that the map drew in an area of the screen.
  *
- * The query reads the last frame that the session rendered. A feature that
- * several layers draw appears once for each layer. The topmost layer's
- * features come first, and the bottom layer's last.
+ * The query reads the last frame that the map rendered. A feature that several
+ * layers draw appears once for each layer. The topmost layer's features come
+ * first, and the bottom layer's last.
  */
 MLN_BINDING("execution=query;result=mln_rendered_feature;shape=array")
-MLN_API mln_status mln_render_session_query_rendered_features(
-  mln_render_session session, const mln_rendered_query_geometry* geometry,
+MLN_API mln_status mln_map_query_rendered_features(
+  mln_map map, const mln_rendered_query_geometry* geometry,
   const mln_rendered_feature_query_options* options
     MLN_BINDING("nullable=true"),
   const mln_completion* completion, mln_diagnostic* out_diagnostic
@@ -153,8 +153,8 @@ MLN_API mln_status mln_render_session_query_rendered_features(
  * view. A source loads tiles only while a visible layer uses it.
  */
 MLN_BINDING("execution=query;result=mln_source_feature;shape=array")
-MLN_API mln_status mln_render_session_query_source_features(
-  mln_render_session session, mln_buffer_view source_id,
+MLN_API mln_status mln_map_query_source_features(
+  mln_map map, mln_buffer_view source_id,
   const mln_source_feature_query_options* options MLN_BINDING("nullable=true"),
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
@@ -166,9 +166,8 @@ MLN_API mln_status mln_render_session_query_source_features(
  * is a GeoJSON feature collection of the clusters and points that the cluster
  * splits into at the next zoom level.
  *
- * The query reads the source's data from the session's most recent render
- * attempt, so a change to the data shows once the session tries to render
- * again.
+ * The query reads the source's data from the map's most recent render attempt,
+ * so a change to the data shows once the map tries to render again.
  *
  * A cluster ID belongs to one version of the source's data. After the data
  * changes, feature queries can return IDs from the earlier version until the
@@ -176,14 +175,14 @@ MLN_API mln_status mln_render_session_query_source_features(
  * names a different cluster. Query the features again for current IDs.
  *
  * Completes with:
- * - MLN_STATUS_NOT_FOUND when the session's most recent render attempt had no
+ * - MLN_STATUS_NOT_FOUND when the map's most recent render attempt had no
  *   source named `source_id`, or the source has no cluster `cluster_id`.
  * - MLN_STATUS_INVALID_ARGUMENT when the source isn't a GeoJSON source with
  *   clustering turned on.
  */
 MLN_BINDING("execution=query;result=mln_buffer_view;encoding=json")
-MLN_API mln_status mln_render_session_get_cluster_children(
-  mln_render_session session, mln_buffer_view source_id, uint32_t cluster_id,
+MLN_API mln_status mln_map_get_cluster_children(
+  mln_map map, mln_buffer_view source_id, uint32_t cluster_id,
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
@@ -195,19 +194,18 @@ MLN_API mln_status mln_render_session_get_cluster_children(
  * first `offset` points and then holds up to `limit` of them, so a `limit` of 0
  * gives an empty collection.
  *
- * A cluster ID can go out of date as mln_render_session_get_cluster_children()
- * describes.
+ * A cluster ID can go out of date as mln_map_get_cluster_children() describes.
  *
  * Completes with:
- * - MLN_STATUS_NOT_FOUND when the session's most recent render attempt had no
+ * - MLN_STATUS_NOT_FOUND when the map's most recent render attempt had no
  *   source named `source_id`, or the source has no cluster `cluster_id`.
  * - MLN_STATUS_INVALID_ARGUMENT when the source isn't a GeoJSON source with
  *   clustering turned on.
  */
 MLN_BINDING("execution=query;result=mln_buffer_view;encoding=json")
-MLN_API mln_status mln_render_session_get_cluster_leaves(
-  mln_render_session session, mln_buffer_view source_id, uint32_t cluster_id,
-  uint32_t limit, uint32_t offset, const mln_completion* completion,
+MLN_API mln_status mln_map_get_cluster_leaves(
+  mln_map map, mln_buffer_view source_id, uint32_t cluster_id, uint32_t limit,
+  uint32_t offset, const mln_completion* completion,
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
@@ -217,18 +215,17 @@ MLN_API mln_status mln_render_session_get_cluster_leaves(
  * `cluster_id` is the "cluster_id" property of a cluster feature. At the
  * result's zoom level, the cluster splits into two or more clusters or points.
  *
- * A cluster ID can go out of date as mln_render_session_get_cluster_children()
- * describes.
+ * A cluster ID can go out of date as mln_map_get_cluster_children() describes.
  *
  * Completes with:
- * - MLN_STATUS_NOT_FOUND when the session's most recent render attempt had no
+ * - MLN_STATUS_NOT_FOUND when the map's most recent render attempt had no
  *   source named `source_id`, or the source has no cluster `cluster_id`.
  * - MLN_STATUS_INVALID_ARGUMENT when the source isn't a GeoJSON source with
  *   clustering turned on.
  */
 MLN_BINDING("execution=query;result=uint32_t")
-MLN_API mln_status mln_render_session_get_cluster_expansion_zoom(
-  mln_render_session session, mln_buffer_view source_id, uint32_t cluster_id,
+MLN_API mln_status mln_map_get_cluster_expansion_zoom(
+  mln_map map, mln_buffer_view source_id, uint32_t cluster_id,
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 

@@ -6,23 +6,26 @@ import Testing
   import Metal
 #endif
 
-/// A render fixture: a session attached on the map of a map fixture. A
-/// borrowed-texture session also holds a context and textures from
+/// A render fixture: a target attached on the map of a map fixture. A
+/// borrowed-texture target also holds a context and textures from
 /// tests/graphics for the backend under test; an offscreen one holds neither.
-private struct AttachedSession {
+private struct AttachedTarget {
   let fixture: MapFixture
   let graphics: TestGraphics?
   let textures: [TestTexture]
-  let session: RenderSessionHandle
-  /// The host thread that drives a caller-driven session.
+  /// The host thread that drives a caller-driven target.
   let thread: RenderThread?
 
+  var map: MapHandle {
+    fixture.map
+  }
+
   /// Runs `body`, then tears the fixture down, also when `body` throws. The
-  /// session retires before its textures and graphics go: a session still
-  /// attached when they go away renders into destroyed objects, which crashes
-  /// the process before the failure that skipped the teardown is reported.
+  /// target retires before its textures and graphics go: a map still attached
+  /// when they go away renders into destroyed objects, which crashes the
+  /// process before the failure that skipped the teardown is reported.
   func use<Result>(
-    _ body: (AttachedSession) async throws -> Result
+    _ body: (AttachedTarget) async throws -> Result
   ) async throws -> Result {
     let result: Result
     do {
@@ -35,29 +38,25 @@ private struct AttachedSession {
     return result
   }
 
-  /// Detaches and disposes the session, destroys its textures, then releases
-  /// the map fixture. A session that cannot detach, such as one already
-  /// abandoned or never attached, is abandoned instead, and one the test
-  /// released or disposed stays closed.
+  /// Detaches the target, destroys its textures, then releases the map
+  /// fixture. A target that cannot detach, such as one already abandoned or
+  /// never attached, is abandoned instead.
   func tearDown() async {
     do {
-      try await session.detach()
+      try await map.detachTarget()
     } catch {
       thread?.stop()
-      _ = try? session.abandon()
+      _ = try? map.abandonTarget()
     }
     await destroyTextures()
     thread?.stop()
-    do { try session.dispose() } catch {
-      Issue.record("disposing the render session failed: \(error)")
-    }
     await fixture.release()
     withExtendedLifetime(graphics) {}
   }
 
-  /// Destroys the textures once the session has retired, on the session's
-  /// thread while it runs, since it may hold their OpenGL context current. A
-  /// second call does nothing.
+  /// Destroys the textures once the target has retired, on the target's thread
+  /// while it runs, since it may hold their OpenGL context current. A second
+  /// call does nothing.
   func destroyTextures() async {
     await destroy(textures, on: thread)
   }
@@ -76,51 +75,43 @@ private func destroy(
   body()
 }
 
-/// Attaches an offscreen session to a map showing `style` and runs `body`
-/// once the attach completes, tearing the session down afterwards. The map's
-/// runtime uses `registry`, or the default one.
-private func withOffscreenSession<Result>(
+/// Attaches an offscreen target to a map showing `style` and runs `body` once
+/// the attach completes, tearing the target down afterwards. The map's runtime
+/// uses `registry`, or the default one.
+private func withOffscreenTarget<Result>(
   style: String = emptyStyle,
   registry: RegistryHandle? = nil,
-  _ body: (AttachedSession) async throws -> Result
+  _ body: (AttachedTarget) async throws -> Result
 ) async throws -> Result {
-  try await attachOffscreenSession(style: style, registry: registry).use(body)
+  try await attachOffscreenTarget(style: style, registry: registry).use(body)
 }
 
-/// Attaches an offscreen session to a map showing `style` and returns it once
-/// the attach completes. The session renders on a device of its own and drives
+/// Attaches an offscreen target to a map showing `style` and returns it once
+/// the attach completes. The map renders on a device of its own and drives
 /// itself on a core worker. The map's runtime uses `registry`, or the default
 /// one.
-private func attachOffscreenSession(
+private func attachOffscreenTarget(
   style: String = emptyStyle,
   registry: RegistryHandle? = nil
-) async throws -> AttachedSession {
+) async throws -> AttachedTarget {
   let fixture = try await MapFixture.make(registry: registry)
-  let session: RenderSessionHandle
+  let attached = AttachedTarget(
+    fixture: fixture,
+    graphics: nil,
+    textures: [],
+    thread: nil
+  )
   do {
     try await fixture.map.setStyleJson(style)
-    session = try fixture.map.attachOwnDevice(
+    try await fixture.map.attachOwnDevice(
       target: .offscreen(OffscreenTarget(
         logicalSize: LogicalSize(width: 32, height: 32)
       )),
-      options: RenderSessionAttachOptions(
+      options: RenderAttachOptions(
         driver: .coreWorker,
         frameWake: pulsingFrameWake
       )
     )
-  } catch {
-    await fixture.release()
-    throw error
-  }
-  let attached = AttachedSession(
-    fixture: fixture,
-    graphics: nil,
-    textures: [],
-    session: session,
-    thread: nil
-  )
-  do {
-    try await session.ready
   } catch {
     await attached.tearDown()
     throw error
@@ -128,17 +119,17 @@ private func attachOffscreenSession(
   return attached
 }
 
-/// Attaches a borrowed-texture session with a ring of `ringDepth` textures to
-/// a map showing `style` and runs `body` once the attach completes, tearing
-/// the session down afterwards.
-private func withBorrowedTextureSession<Result>(
+/// Attaches a borrowed-texture target with a ring of `ringDepth` textures to a
+/// map showing `style` and runs `body` once the attach completes, tearing the
+/// target down afterwards.
+private func withBorrowedTextureTarget<Result>(
   style: String = emptyStyle,
   ringDepth: Int = 1,
   queueLock: QueueLock = QueueLock(),
-  _ body: (AttachedSession) async throws -> Result
+  _ body: (AttachedTarget) async throws -> Result
 ) async throws -> Result {
   let fixture = try await MapFixture.make()
-  let attached: AttachedSession
+  let attached: AttachedTarget
   do {
     try await fixture.map.setStyleJson(style)
     attached = try await attachBorrowedTexture(
@@ -150,26 +141,20 @@ private func withBorrowedTextureSession<Result>(
     await fixture.release()
     throw error
   }
-  return try await attached.use { rendered in
-    rendered.thread?.service(rendered.session)
-    try await rendered.session.ready
-    return try await body(rendered)
-  }
+  return try await attached.use(body)
 }
 
-/// Attaches a session to `fixture`'s map that renders into a borrowed ring of
-/// `ringDepth` textures, on a device that wraps the fixture's with `queueLock`,
-/// and returns it without waiting for the attach. A Metal or Vulkan session
-/// drives itself on a core worker unless `callerDriven` is set. An OpenGL
-/// session shares the fixture's context, so it is always caller-driven. A
-/// caller-driven session comes with a host render thread, which holds any
-/// context current and which the caller starts servicing the session.
+/// Attaches a borrowed ring of `ringDepth` textures to `fixture`'s map, on a
+/// device that wraps the fixture's with `queueLock`, and waits for the attach.
+/// A Metal or Vulkan target drives itself on a core worker unless
+/// `callerDriven` is set. An OpenGL target shares the fixture's context, so it
+/// is always caller-driven.
 private func attachBorrowedTexture(
   fixture: MapFixture,
   ringDepth: Int = 1,
   callerDriven: Bool = false,
   queueLock: QueueLock = QueueLock()
-) async throws -> AttachedSession {
+) async throws -> AttachedTarget {
   let graphics = try TestGraphics()
   let textures = try graphics.createTextures(count: ringDepth)
   let thread = callerDriven || graphics.usesCurrentContext
@@ -177,37 +162,38 @@ private func attachBorrowedTexture(
     : nil
   do {
     try await thread?.perform { try graphics.makeCurrentIfNeeded() }
-    let session = try graphics.attachBorrowedTexture(
+    thread?.service(fixture.map)
+    try await graphics.attachBorrowedTexture(
       map: fixture.map,
       textures: textures,
-      options: RenderSessionAttachOptions(
+      options: RenderAttachOptions(
         driver: thread == nil ? .coreWorker : .callerGraphicsThread,
         frameWake: pulsingFrameWake,
         driverWorkWake: thread?.driverWorkWake ?? Wake()
       ),
       queueLock: queueLock
     )
-    return AttachedSession(
+    return AttachedTarget(
       fixture: fixture,
       graphics: graphics,
       textures: textures,
-      session: session,
       thread: thread
     )
   } catch {
+    _ = try? fixture.map.abandonTarget()
     await destroy(textures, on: thread)
     thread?.stop()
     throw error
   }
 }
 
-/// An offscreen session renders a frame, and the binding copies its pixels
-/// out of the native readback.
-@Test func anOffscreenSessionRendersPixelsTheBindingReadsBack() async throws {
-  try await withOffscreenSession(style: redStyle) { rendered in
-    #expect(try await rendered.session.awaitRenderedFrame() != nil)
+/// An offscreen target renders a frame, and the binding copies its pixels out
+/// of the native readback.
+@Test func anOffscreenTargetRendersPixelsTheBindingReadsBack() async throws {
+  try await withOffscreenTarget(style: redStyle) { rendered in
+    #expect(try await rendered.map.awaitRenderedFrame() != nil)
 
-    let readback = try await rendered.session.readTexture()
+    let readback = try await rendered.map.readTexture()
     #expect(readback.info.width == 32)
     #expect(readback.info.height == 32)
     let pixels = [UInt8](readback.data)
@@ -245,10 +231,10 @@ private func attachBorrowedTexture(
    "sources": {"plugin": {"type": "test-geometry"}},
    "layers": [{"id": "dots", "type": "circle", "source": "plugin"}]}
   """#
-  try await withOffscreenSession(style: style, registry: registry) { rendered in
+  try await withOffscreenTarget(style: style, registry: registry) { rendered in
     // The map asks for its tiles as it renders.
     for _ in 0 ..< 32 where fetches.value.isEmpty {
-      try await rendered.session.awaitRenderedFrame()
+      try await rendered.map.awaitRenderedFrame()
     }
     await awaitCondition("a tile fetch") { !fetches.value.isEmpty }
     let first = try #require(fetches.value.first)
@@ -259,16 +245,15 @@ private func attachBorrowedTexture(
 
 #if canImport(Metal)
   /// A Metal frame view lends its texture, device, and pixel format as Metal
-  /// types: the texture the session rendered, on the device it attached with.
+  /// types: the texture the map rendered, on the device it attached with.
   @Test func aMetalFrameLendsTypedObjects() async throws {
-    try await withBorrowedTextureSession { rendered in
+    try await withBorrowedTextureTarget { rendered in
       let graphics = try #require(rendered.graphics)
-      // The backend under test decides whether the session renders with
-      // Metal.
+      // The backend under test decides whether the map renders with Metal.
       guard graphics.backend == MLN_TEST_GRAPHICS_BACKEND_METAL
       else { return }
-      try await rendered.session.awaitRenderedFrame()
-      let frame = try #require(try rendered.session.acquireFrame())
+      try await rendered.map.awaitRenderedFrame()
+      let frame = try #require(try rendered.map.acquireFrame())
       try frame.withMetalTexture { view in
         let texture = try view.mtlTexture
         #expect(texture.width == 32)
@@ -284,9 +269,9 @@ private func attachBorrowedTexture(
 /// Before any demand, the drain and the acquire write null handles, which read
 /// as no results and no frame.
 @Test func aDrainBeforeAnyDemandReturnsNoValue() async throws {
-  try await withBorrowedTextureSession { rendered in
-    let results = try rendered.session.drainFrameResults()
-    let frame = try rendered.session.acquireFrame()
+  try await withBorrowedTextureTarget { rendered in
+    let results = try rendered.map.drainFrameResults()
+    let frame = try rendered.map.acquireFrame()
     #expect(results.isEmpty)
     #expect(frame == nil)
   }
@@ -294,14 +279,15 @@ private func attachBorrowedTexture(
 
 /// A frame view lends its texture only inside its callback, while its plain
 /// values stay readable after. A release of the frame and an abandon of its
-/// session are refused while it is open, and neither a second view of the same
-/// frame nor a sibling frame that the host drops inside the view disturbs it.
+/// map's target are refused while it is open, and neither a second view of the
+/// same frame nor a sibling frame that the host drops inside the view disturbs
+/// it.
 @Test func aFrameViewExpiresWithItsScopeAndHoldsOffAbandon() async throws {
-  try await withBorrowedTextureSession(ringDepth: 2) { rendered in
+  try await withBorrowedTextureTarget(ringDepth: 2) { rendered in
     let graphics = try #require(rendered.graphics)
-    let session = rendered.session
-    try await session.awaitRenderedFrame()
-    let first = try #require(try session.acquireFrame())
+    let map = rendered.map
+    try await map.awaitRenderedFrame()
+    let first = try #require(try map.acquireFrame())
     let info = try first.getInfo()
     #expect(info.width == 32)
     #expect(info.height == 32)
@@ -320,7 +306,7 @@ private func attachBorrowedTexture(
         #expect(error.status == .busy)
       }
       do {
-        _ = try session.abandon()
+        _ = try map.abandonTarget()
         Issue.record("abandon inside a frame view should be refused")
       } catch let error as MaplibreError {
         #expect(error.status == .busy)
@@ -343,73 +329,93 @@ private func attachBorrowedTexture(
   }
 }
 
-/// A synchronous dispose of an attached session reports nothing, and the
-/// release of its map completes once the session has retired.
-@Test func disposingAnAttachedSessionLetsItsMapRelease() async throws {
-  let rendered = try await attachOffscreenSession(style: redStyle)
-  #expect(try await rendered.session.awaitRenderedFrame() != nil)
-  try rendered.session.dispose()
-  #expect(rendered.session.isClosed)
-  // A second dispose is a no-op.
-  try rendered.session.dispose()
-  try await rendered.fixture.map.release()
+/// Releasing a map with an attached target detaches the target first.
+@Test func releasingAMapWithAnAttachedTargetDetachesIt() async throws {
+  let rendered = try await attachOffscreenTarget(style: redStyle)
+  #expect(try await rendered.map.awaitRenderedFrame() != nil)
+  try await rendered.map.release()
+  #expect(rendered.map.isClosed)
   await rendered.fixture.release()
 }
 
-/// Releasing an attached session completes once the session has retired, so
-/// its map takes another session right away.
-@Test func releasingAnAttachedSessionCompletesOnceItHasRetired() async throws {
-  try await attachOffscreenSession(style: redStyle).use { rendered in
-    #expect(try await rendered.session.awaitRenderedFrame() != nil)
-    try await rendered.session.release()
-    // Native code refuses an attach while the map still has a session.
-    let next = try rendered.fixture.map.attachOwnDevice(
+/// Detaching an attached target completes once it has retired, so the map
+/// takes another target right away.
+@Test func detachingAnAttachedTargetCompletesOnceItHasRetired() async throws {
+  try await attachOffscreenTarget(style: redStyle).use { rendered in
+    #expect(try await rendered.map.awaitRenderedFrame() != nil)
+    try await rendered.map.detachTarget()
+    // Native code refuses an attach while the map still has a target.
+    try await rendered.map.attachOwnDevice(
       target: .offscreen(OffscreenTarget(
         logicalSize: LogicalSize(width: 32, height: 32)
       )),
-      options: RenderSessionAttachOptions(driver: .coreWorker)
+      options: RenderAttachOptions(driver: .coreWorker)
     )
-    defer { try? next.dispose() }
-    try await next.ready
   }
 }
 
-/// A caller-driven session runs on a thread the host owns: the thread
-/// services driver work whenever the session's driver-work wake fires, which
-/// completes the attach and renders frames.
-@Test func aCallerDrivenSessionIsServicedOnAHostThread() async throws {
+/// A caller-driven target runs on a thread the host owns: the thread services
+/// driver work whenever the map's driver-work wake fires, which completes the
+/// attach and renders frames.
+@Test func aCallerDrivenTargetIsServicedOnAHostThread() async throws {
   let fixture = try await MapFixture.make()
-  let attached: AttachedSession
+  let graphics: TestGraphics
+  let textures: [TestTexture]
+  let thread = RenderThread()
   do {
-    attached = try await attachBorrowedTexture(
-      fixture: fixture,
-      callerDriven: true
-    )
+    graphics = try TestGraphics()
+    let created = try graphics.createTextures(count: 1)
+    do {
+      try await thread.perform { try graphics.makeCurrentIfNeeded() }
+    } catch {
+      await destroy(created, on: thread)
+      throw error
+    }
+    textures = created
   } catch {
+    thread.stop()
     await fixture.release()
     throw error
   }
+  let attached = AttachedTarget(
+    fixture: fixture,
+    graphics: graphics,
+    textures: textures,
+    thread: thread
+  )
   try await attached.use { rendered in
-    let thread = try #require(rendered.thread)
-    let session = rendered.session
-    #expect(try session.getSnapshot().state == .attaching)
-    thread.service(session)
-    try await session.ready
-    #expect(try session.getCapabilities().driver == .callerGraphicsThread)
+    let map = rendered.map
+    let attach = Task {
+      try await graphics.attachBorrowedTexture(
+        map: map,
+        textures: textures,
+        options: RenderAttachOptions(
+          driver: .callerGraphicsThread,
+          frameWake: pulsingFrameWake,
+          driverWorkWake: thread.driverWorkWake
+        )
+      )
+    }
+    await awaitCondition("the attaching state") {
+      let state = try? map.getRenderSnapshot().state
+      return state == .attaching || state == .failed
+    }
+    #expect(try map.getRenderSnapshot().state == .attaching)
+    thread.service(map)
+    try await attach.value
+    #expect(try map.getRenderCapabilities().driver == .callerGraphicsThread)
 
     // A demand that waits for the style's first update wakes the thread when
     // the update arrives.
-    try session.demandFrame(FrameDemand(flags: [], token: 1))
-    try await fixture.map.setStyleJson(redStyle)
-    #expect(try await session.awaitRenderedFrame()?.disposition == .rendered)
+    try map.demandFrame(FrameDemand(flags: [], token: 1))
+    try await map.setStyleJson(redStyle)
+    #expect(try await map.awaitRenderedFrame()?.disposition == .rendered)
 
-    // Detaching needs the driver serviced; releasing needs the thread done with
-    // the session. The textures go first, while the thread holds their
-    // context.
-    try await session.detach()
+    // Detaching needs the driver serviced. The textures go first, while the
+    // thread holds their context.
+    try await map.detachTarget()
     await rendered.destroyTextures()
     thread.stop()
-    try await session.release()
   }
 }
 
@@ -449,11 +455,11 @@ private func recordingQueueLock(
   )
 }
 
-/// A Vulkan device takes the host's lock on its queue: its session holds the
-/// lock around its queue calls, and the device lets go of the lock once the
-/// session has ended. A device of another backend refuses one, and the
-/// binding still lets go of it.
-@Test func aVulkanDevicesSessionHoldsItsQueueLock() async throws {
+/// A Vulkan device takes the host's lock on its queue: a map attached to it
+/// holds the lock around its queue calls, and the device lets go of the lock
+/// once the target has detached. A device of another backend refuses one, and
+/// the binding still lets go of it.
+@Test func aVulkanDevicesTargetHoldsItsQueueLock() async throws {
   let calls = LockedBox<[String]>([])
   let released = LockedBox(false)
   let backend = try TestBackend.underTest.get().renderBackend
@@ -470,11 +476,11 @@ private func recordingQueueLock(
     #expect(calls.value.isEmpty)
     return
   }
-  try await withBorrowedTextureSession(
+  try await withBorrowedTextureTarget(
     style: redStyle,
     queueLock: recordingQueueLock(calls: calls, released: released)
   ) { rendered in
-    try await rendered.session.awaitRenderedFrame()
+    try await rendered.map.awaitRenderedFrame()
     await awaitCondition("an unlock") { calls.value.contains("unlock") }
     #expect(calls.value.first == "lock")
     #expect(!released.value)

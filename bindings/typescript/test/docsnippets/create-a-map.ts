@@ -5,16 +5,13 @@ import {
   CameraUpdateMode,
   type MapHandle,
   MapMode,
-  type RenderSessionHandle,
   RuntimeHandle,
 } from "../../src/index.ts";
 
 function reportFailure(_error: unknown): void {}
 
 // Attaches a render target, as the render target guides show.
-declare function attachTarget(
-  map: MapHandle,
-): Promise<RenderSessionHandle>;
+declare function attachTarget(map: MapHandle): Promise<void>;
 
 export async function createAMap(): Promise<void> {
   // #region runtime
@@ -56,9 +53,10 @@ export async function createAMap(): Promise<void> {
   }
   // #endregion errors
 
+  await attachTarget(map);
+
   // #region close
-  await using session = await attachTarget(map);
-  // Leaving the scope releases the session, the map, and the runtime, in
-  // that order, and waits for each.
+  // Leaving the scope releases the map (detaching its target first) and the
+  // runtime, in that order, and waits for each.
   // #endregion close
 }

@@ -1229,7 +1229,13 @@ MLN_API mln_status mln_runtime_clear_http_header_transform(
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
-/** Runs a maintenance action on the runtime's cache database. */
+/**
+ * Runs a maintenance action on the runtime's cache database.
+ *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED in a browser, where the runtime has no cache
+ *   database.
+ */
 MLN_BINDING("execution=operation")
 MLN_API mln_status mln_runtime_run_cache_database_operation(
   mln_runtime runtime, mln_cache_database_operation operation,
@@ -1241,6 +1247,10 @@ MLN_API mln_status mln_runtime_run_cache_database_operation(
  *
  * `size` is in bytes. Offline regions don't count toward it. It defaults to
  * 50 MB, or to 0 in the browser when the runtime has no cache file.
+ *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED in a browser, where the runtime has no ambient
+ *   cache.
  */
 MLN_BINDING("execution=operation")
 MLN_API mln_status mln_runtime_set_maximum_ambient_cache_size(

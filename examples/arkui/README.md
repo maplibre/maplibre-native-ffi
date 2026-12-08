@@ -28,12 +28,11 @@ The app installs the HARs that `//bindings/typescript:pack-ohpm` packs, as
 surface's ID. The library's OpenHarmony window target takes the surface's
 `OHNativeWindow`, which ArkTS can't reach, so the app's one native module,
 `entry/src/main/cpp/ohos_window.c`, gets the window from the ID.
-`map/MapController.ets` attaches a render session to that window, gives the
-session each new window, and paces its frames to the display, as the React
-Native example in `examples/react-native` does. The session renders on a library
-thread, in a graphics context that the library makes for the window.
-`map/gestures.ets` passes the component's touches to the map's gesture
-recognizer, which moves the camera.
+`map/MapController.ets` attaches that window to the map, gives the map each new
+window, and paces its frames to the display, as the React Native example in
+`examples/react-native` does. The map renders on a library thread, in a graphics
+context that the library makes for the window. `map/gestures.ets` passes the
+component's touches to the map's gesture recognizer, which moves the camera.
 
 DevEco Studio builds apps with hvigor. Its packages are on the OpenHarmony npm
 registry, but their license is unknown: their `package.json` names a

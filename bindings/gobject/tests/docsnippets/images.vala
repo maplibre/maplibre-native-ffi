@@ -24,19 +24,18 @@ namespace Images {
 		// #endregion style
 
 		// #region attach
-		var attach = new RenderSessionAttachOptions () {
+		var attach = new RenderAttachOptions () {
 			// The library renders on its own thread.
 			driver = RenderDriverKind.CORE_WORKER,
 		};
-		// With no device, the session creates one.
-		var session = map.attach (
+		// With no device, the map creates one.
+		yield map.attach_target_async (
 			new RenderTarget.offscreen (
 				{ logical_size: { width: 800, height: 600 } }
 			),
 			null,
 			attach
 		);
-		yield session.ready_async ();
 		// #endregion attach
 
 		// #region image
@@ -54,11 +53,10 @@ namespace Images {
 		// #endregion image
 
 		// #region read
-		var image = yield session.read_texture_async ();
+		var image = yield map.read_texture_async ();
 		copy_pixels (image.get_data (), image.get_info ().stride);
 		// #endregion read
 
-		session.dispose ();
 		yield map.release_async ();
 	}
 

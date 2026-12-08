@@ -3,16 +3,16 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// Options for attaching a render session to a map.
+/// Options for attaching a render target to a map.
 /// </summary>
 /// <remarks>
-/// See <c>mln_render_session_attach_options</c> in the <see
+/// See <c>mln_render_attach_options</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
 /// </remarks>
-public readonly partial record struct RenderSessionAttachOptions
+public readonly partial record struct RenderAttachOptions
 {
     [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
-    public RenderSessionAttachOptions(
+    public RenderAttachOptions(
         RenderDriverKind Driver,
         GpuSyncKindFlag ProducerSyncKinds,
         Wake FrameWake,
@@ -30,7 +30,7 @@ public readonly partial record struct RenderSessionAttachOptions
     }
 
     /// <summary>
-    /// The thread that runs the session's graphics work, which depends on the
+    /// The thread that runs the map's graphics work, which depends on the
     /// target:
     /// </summary>
     /// <remarks>
@@ -47,7 +47,7 @@ public readonly partial record struct RenderSessionAttachOptions
     /// WebGL2 textures. In a browser both run on the thread that loaded the
     /// library: <c>RenderDriverKind.CoreWorker</c> in the library's own tasks,
     /// and <c>RenderDriverKind.CallerGraphicsThread</c> when you service the
-    /// session.</description></item>
+    /// map.</description></item>
     /// <item><description>Either one for a Metal layer, a Vulkan surface, an
     /// OpenGL surface, or a borrowed ring of Metal, Vulkan, D3D12, or OpenGL
     /// textures. A build may drive these on <c>RenderDriverKind.CoreWorker</c>
@@ -61,36 +61,36 @@ public readonly partial record struct RenderSessionAttachOptions
 
     /// <summary>
     /// The kinds of <c>GpuSync</c> that you can wait on before you read an
-    /// acquired frame. The session uses one of them that its target supports.
-    /// Zero lets the session pick a kind that names no object to wait on.
+    /// acquired frame. The map uses one of them that its target supports. Zero
+    /// lets the map pick a kind that names no object to wait on.
     /// </summary>
     public GpuSyncKindFlag ProducerSyncKinds { get; init; }
 
     /// <summary>
     /// Called when frame results are waiting for
-    /// <c>RenderSessionHandle.DrainFrameResults()</c>. It isn't called again
-    /// until a drain takes them. A call that the wake's queue holds is skipped
-    /// when a drain takes the results before the queue runs it.
+    /// <c>MapHandle.DrainFrameResults()</c>. It isn't called again until a
+    /// drain takes them. A call that the wake's queue holds is skipped when a
+    /// drain takes the results before the queue runs it.
     /// </summary>
     public Wake FrameWake { get; init; }
 
     /// <summary>
-    /// Called when the session has something new to draw. Demand a frame at
-    /// your next display refresh. It isn't called again until you demand a
-    /// frame, or while the session has no target. A call that the wake's queue
-    /// holds is skipped when you demand a frame before the queue runs it.
+    /// Called when the map has something new to draw. Demand a frame at your
+    /// next display refresh. It isn't called again until you demand a frame, or
+    /// while the map has no target. A call that the wake's queue holds is
+    /// skipped when you demand a frame before the queue runs it.
     /// </summary>
     public Wake RedrawWake { get; init; }
 
     /// <summary>
-    /// Called when a session driven by
+    /// Called when a target driven by
     /// <c>RenderDriverKind.CallerGraphicsThread</c> has work for
-    /// <c>RenderSessionHandle.ServiceDriverWork()</c>. It isn't called again
-    /// until a service runs. It's never called on your graphics thread during a
+    /// <c>MapHandle.ServiceDriverWork()</c>. It isn't called again until a
+    /// service runs. It's never called on your graphics thread during a
     /// service: the service runs the work that comes while it runs, so you can
-    /// call <c>RenderSessionHandle.ServiceDriverWork()</c> from the wake. A
-    /// call that the wake's queue holds is skipped when a service runs before
-    /// the queue runs it.
+    /// call <c>MapHandle.ServiceDriverWork()</c> from the wake. A call that the
+    /// wake's queue holds is skipped when a service runs before the queue runs
+    /// it.
     /// </summary>
     public Wake DriverWorkWake { get; init; }
 

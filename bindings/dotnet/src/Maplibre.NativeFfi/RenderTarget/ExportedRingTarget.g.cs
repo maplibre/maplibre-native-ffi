@@ -8,12 +8,12 @@ namespace Maplibre.NativeFfi;
 /// </summary>
 /// <remarks>
 /// <para>Each texture has the size in pixels of <c>logical_size</c> at the
-/// map's scale factor. <c>RenderSessionHandle.ResizeAsync()</c> gives the ring
-/// textures of the new size, and a frame that you hold keeps its texture of the
-/// old size until you release or discard it.</para>
+/// map's scale factor. <c>MapHandle.ResizeAsync()</c> gives the ring textures
+/// of the new size, and a frame that you hold keeps its texture of the old size
+/// until you release or discard it.</para>
 /// <para>The ring shares its textures in the first kind of <c>export_kinds</c>
 /// that the device exports, in this order, and
-/// <c>RenderSessionCapabilities.ExportKind</c> reports it:</para>
+/// <c>RenderCapabilities.ExportKind</c> reports it:</para>
 /// <list type="bullet">
 /// <item><description><c>GpuExportKind.IoSurface</c>: IOSurfaces of the pixel
 /// format kCVPixelFormatType_32BGRA, which Metal names
@@ -57,10 +57,10 @@ namespace Maplibre.NativeFfi;
 /// <c>GpuSyncKind.SyncFd</c> for the others, where the device has them. For a
 /// reader that waits on none of them, such as a Wayland compositor without
 /// explicit synchronization or Flutter's <c>copyPixelBuffer</c>, leave them out
-/// of <c>RenderSessionAttachOptions.ProducerSyncKinds</c>, so that each frame
-/// finishes before you acquire it, and release each frame only once the reader
-/// is done with its texture. Give the ring 3 textures, so the session can
-/// render while you hold two frames.</para>
+/// of <c>RenderAttachOptions.ProducerSyncKinds</c>, so that each frame finishes
+/// before you acquire it, and release each frame only once the reader is done
+/// with its texture. Give the ring 3 textures, so the session can render while
+/// you hold two frames.</para>
 /// <para>See <c>mln_exported_ring_target</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
 /// </remarks>

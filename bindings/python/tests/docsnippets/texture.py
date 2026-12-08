@@ -2,9 +2,11 @@
 # with the tests, which never run them.
 
 
+from typing import cast
+
 import maplibre_native_ffi as mln
 
-session: mln.RenderSessionHandle
+map_handle: mln.MapHandle = cast(mln.MapHandle, None)
 
 
 # The frame wake from the Render to a window page.
@@ -30,7 +32,7 @@ def destroy_textures(
 
 def draw_frame() -> None:
     # #region acquire
-    frame = session.acquire_frame()
+    frame = map_handle.acquire_frame()
     if frame is None:
         return  # No new frame yet.
 
@@ -43,7 +45,6 @@ def draw_frame() -> None:
 
 
 def render_to_texture(
-    map_handle: mln.MapHandle,
     vulkan: mln.VulkanContextDescriptor,
     lock_queue: int,
     unlock_queue: int,
@@ -52,9 +53,8 @@ def render_to_texture(
     new_images: tuple[int, int],
     new_views: tuple[int, int],
 ) -> None:
-    global session
     # #region attach-options
-    options = mln.RenderSessionAttachOptions(
+    options = mln.RenderAttachOptions(
         driver=mln.RenderDriverKind.CORE_WORKER,
         frame_wake=mln.Wake(on_frame_wake),
     )
@@ -101,10 +101,10 @@ def render_to_texture(
         )
     )
 
-    session = map_handle.attach(ring, device, options)
-    # The session keeps the device until it detaches.
+    attach = map_handle.attach_target(ring, device, options)
+    # The map keeps the device until the target detaches.
     device.release()
-    session.ready.result()
+    attach.result()
     # #endregion attach-borrowed
 
     # #region resize-borrowed
@@ -127,8 +127,8 @@ def render_to_texture(
         )
     )
 
-    # The session's last work on the old textures.
-    wait_for_sync(session.set_target(resized).result())
+    # The map's last work on the old textures.
+    wait_for_sync(map_handle.set_target(resized).result())
     # vkDestroyImageView and vkDestroyImage
     destroy_textures(images, views)
     # #endregion resize-borrowed

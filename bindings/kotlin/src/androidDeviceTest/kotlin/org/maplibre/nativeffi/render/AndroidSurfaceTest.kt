@@ -35,12 +35,12 @@ class AndroidSurfaceTest {
             renderFrame()
             first.expectRedFrame()
 
-            complete(session.releaseTarget(), "the target release")
-            complete(session.setAndroidSurfaceTarget(second.surface, SIZE), "the new surface")
+            complete(map.releaseTarget(), "the target release")
+            complete(map.setAndroidSurfaceTarget(second.surface, SIZE), "the new surface")
             renderFrame()
             second.expectRedFrame()
-            // The readers close next, so the session lets go of their windows first.
-            complete(session.releaseTarget(), "the last target release")
+            // The readers close next, so the map lets go of their windows first.
+            complete(map.releaseTarget(), "the last target release")
           }
         }
       }

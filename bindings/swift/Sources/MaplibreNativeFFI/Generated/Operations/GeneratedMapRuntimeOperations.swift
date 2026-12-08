@@ -41,6 +41,10 @@ public extension RuntimeHandle {
   ///
   /// See `mln_runtime_create_offline_region` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   func createOfflineRegion(
     definition bindingArg0: OfflineRegionDefinition,
     metadata bindingArg1: Data
@@ -65,6 +69,7 @@ public extension RuntimeHandle {
   ///
   /// Errors:
   ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   /// - `Status.notFound` when the cache file has no region `regionId`.
   func deleteOfflineRegion(_ bindingArg0: Int64) async throws {
     try await nativeUnit { raw, _, completion, diagnostic in
@@ -83,6 +88,10 @@ public extension RuntimeHandle {
   ///
   /// See `mln_runtime_get_offline_region` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   func getOfflineRegion(_ bindingArg0: Int64) async throws
     -> OfflineRegionInfo?
   {
@@ -111,6 +120,7 @@ public extension RuntimeHandle {
   ///
   /// Errors:
   ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   /// - `Status.notFound` when the cache file has no region `regionId`.
   func getOfflineRegionExpiry(_ bindingArg0: Int64) async throws
     -> OfflineRegionExpiry
@@ -139,6 +149,7 @@ public extension RuntimeHandle {
   ///
   /// Errors:
   ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   /// - `Status.notFound` when the cache file has no region `regionId`.
   func getOfflineRegionStatus(_ bindingArg0: Int64) async throws
     -> OfflineRegionStatus
@@ -171,6 +182,7 @@ public extension RuntimeHandle {
   ///
   /// Errors:
   ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   /// - `Status.notFound` when the cache file has no region `regionId`.
   func invalidateOfflineRegion(_ bindingArg0: Int64) async throws {
     try await nativeUnit { raw, _, completion, diagnostic in
@@ -187,6 +199,10 @@ public extension RuntimeHandle {
   ///
   /// See `mln_runtime_list_offline_regions` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   func listOfflineRegions() async throws -> [OfflineRegionInfo] {
     try await nativeStart(convert: { result in try NativeCompletion.values(
       result,
@@ -213,6 +229,7 @@ public extension RuntimeHandle {
   ///
   /// - `Status.invalidArgument` when `sideDatabasePath` isn't a readable
   ///   database file.
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   func mergeOfflineRegions(sideDatabasePath bindingArg0: String) async throws
     -> [OfflineRegionInfo]
   {
@@ -242,6 +259,7 @@ public extension RuntimeHandle {
   ///
   /// Errors:
   ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   /// - `Status.notFound` when the cache file has no region `regionId`.
   func setOfflineRegionDownloadState(
     _ bindingArg0: Int64,
@@ -270,6 +288,7 @@ public extension RuntimeHandle {
   ///
   /// Errors:
   ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   /// - `Status.notFound` when the cache file has no region `regionId`.
   func setOfflineRegionObserved(
     _ bindingArg0: Int64,
@@ -293,6 +312,7 @@ public extension RuntimeHandle {
   ///
   /// Errors:
   ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
   /// - `Status.notFound` when the cache file has no region `regionId`.
   func updateOfflineRegionMetadata(
     _ bindingArg0: Int64,

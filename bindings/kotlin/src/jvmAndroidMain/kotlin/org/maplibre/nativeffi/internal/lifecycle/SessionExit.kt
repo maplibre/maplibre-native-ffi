@@ -102,13 +102,13 @@ internal class ExitSessions {
   }
 }
 
-// Abandons the render session [handle] for exit, whatever state the session is in.
+// Abandons the map [handle]'s attached render target for exit, whatever state it is in.
 //
-// Every status is ignored: busy leaves a caller-driven session as its host left it, and an invalid
-// state or argument means that the session already released its target or its handle.
+// Every status is ignored: busy leaves a caller-driven target as its host left it, and an invalid
+// state or argument means that the map has no attached target or already released its handle.
 private fun abandonAtExit(handle: Long) {
   NativeArena().use { call ->
     val out = call.sized(RenderAbandonResultLayout.SIZEOF, RenderAbandonResultLayout.ALIGNOF)
-    C.mln_render_session_abandon(handle, out, NativeDiagnostics.buffer())
+    C.mln_map_abandon_target(handle, out, NativeDiagnostics.buffer())
   }
 }

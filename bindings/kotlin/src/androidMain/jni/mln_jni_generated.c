@@ -394,6 +394,24 @@ static jint mln_logical_extent_physical_size_jni(
   );
 }
 
+static jint mln_map_abandon_target_jni(
+  JNIEnv* env, jclass type, jlong map, jlong out_result, jlong out_diagnostic
+) {
+  return (jint)mln_map_abandon_target(
+    (mln_map)map, MLN_JNI_POINTER(mln_render_abandon_result*, out_result),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_acquire_frame_jni(
+  JNIEnv* env, jclass type, jlong map, jlong out_frame, jlong out_diagnostic
+) {
+  return (jint)mln_map_acquire_frame(
+    (mln_map)map, MLN_JNI_POINTER(mln_acquired_frame*, out_frame),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_map_add_geo_json_source_jni(
   JNIEnv* env, jclass type, jlong map, jlong source_id, jlong options,
   jlong attribution, jlong completion, jlong out_diagnostic
@@ -455,15 +473,14 @@ static jint mln_map_apply_camera_delta_jni(
   );
 }
 
-static jint mln_map_attach_jni(
+static jint mln_map_attach_target_jni(
   JNIEnv* env, jclass type, jlong map, jlong target, jlong device,
-  jlong options, jlong out_session, jlong completion, jlong out_diagnostic
+  jlong options, jlong completion, jlong out_diagnostic
 ) {
-  return (jint)mln_map_attach(
+  return (jint)mln_map_attach_target(
     (mln_map)map, MLN_JNI_POINTER(const mln_render_target*, target),
     (mln_gpu_device)device,
-    MLN_JNI_POINTER(const mln_render_session_attach_options*, options),
-    MLN_JNI_POINTER(mln_render_session*, out_session),
+    MLN_JNI_POINTER(const mln_render_attach_options*, options),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
@@ -536,6 +553,15 @@ static jint mln_map_cancel_camera_transitions_with_id_jni(
   );
 }
 
+static jint mln_map_clear_data_jni(
+  JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_clear_data(
+    (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_map_clear_source_tiles_jni(
   JNIEnv* env, jclass type, jlong map, jlong source_id, jlong completion,
   jlong out_diagnostic
@@ -543,6 +569,24 @@ static jint mln_map_clear_source_tiles_jni(
   return (jint)mln_map_clear_source_tiles(
     (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
     MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_demand_frame_jni(
+  JNIEnv* env, jclass type, jlong map, jlong demand, jlong out_diagnostic
+) {
+  return (jint)mln_map_demand_frame(
+    (mln_map)map, MLN_JNI_POINTER(const mln_frame_demand*, demand),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_detach_target_jni(
+  JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_detach_target(
+    (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
 }
@@ -555,10 +599,38 @@ static jint mln_map_dispose_jni(
   );
 }
 
+static jint mln_map_drain_frame_results_critical(
+  jlong map, jlong out_batch, jlong out_view, jlong out_diagnostic
+) {
+  return (jint)mln_map_drain_frame_results(
+    (mln_map)map, MLN_JNI_POINTER(mln_render_frame_batch*, out_batch),
+    MLN_JNI_POINTER(mln_render_frame_batch_view*, out_view),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_drain_frame_results_jni(
+  JNIEnv* env, jclass type, jlong map, jlong out_batch, jlong out_view,
+  jlong out_diagnostic
+) {
+  return mln_map_drain_frame_results_critical(
+    map, out_batch, out_view, out_diagnostic
+  );
+}
+
 static jint mln_map_dump_debug_logs_jni(
   JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
 ) {
   return (jint)mln_map_dump_debug_logs(
+    (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_dump_render_debug_logs_jni(
+  JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_dump_render_debug_logs(
     (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
@@ -619,6 +691,40 @@ static jint mln_map_get_camera_jni(
   );
 }
 
+static jint mln_map_get_cluster_children_jni(
+  JNIEnv* env, jclass type, jlong map, jlong source_id, jint cluster_id,
+  jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_get_cluster_children(
+    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
+    (uint32_t)cluster_id, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_get_cluster_expansion_zoom_jni(
+  JNIEnv* env, jclass type, jlong map, jlong source_id, jint cluster_id,
+  jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_get_cluster_expansion_zoom(
+    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
+    (uint32_t)cluster_id, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_get_cluster_leaves_jni(
+  JNIEnv* env, jclass type, jlong map, jlong source_id, jint cluster_id,
+  jint limit, jint offset, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_get_cluster_leaves(
+    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
+    (uint32_t)cluster_id, (uint32_t)limit, (uint32_t)offset,
+    MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_map_get_feature_state_jni(
   JNIEnv* env, jclass type, jlong map, jlong selector, jlong completion,
   jlong out_diagnostic
@@ -656,6 +762,44 @@ static jint mln_map_get_loaded_style_json_jni(
   return (jint)mln_map_get_loaded_style_json(
     (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_get_render_capabilities_jni(
+  JNIEnv* env, jclass type, jlong map, jlong out_capabilities,
+  jlong out_diagnostic
+) {
+  return (jint)mln_map_get_render_capabilities(
+    (mln_map)map, MLN_JNI_POINTER(mln_render_capabilities*, out_capabilities),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_get_render_failure_jni(
+  JNIEnv* env, jclass type, jlong map, jlong out_message,
+  jlong message_capacity, jlong out_message_length, jlong out_diagnostic
+) {
+  return (jint)mln_map_get_render_failure(
+    (mln_map)map, MLN_JNI_POINTER(char*, out_message), (size_t)message_capacity,
+    MLN_JNI_POINTER(size_t*, out_message_length),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_get_render_snapshot_critical(
+  jlong map, jlong out_snapshot, jlong out_diagnostic
+) {
+  return (jint)mln_map_get_render_snapshot(
+    (mln_map)map, MLN_JNI_POINTER(mln_render_snapshot*, out_snapshot),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_get_render_snapshot_jni(
+  JNIEnv* env, jclass type, jlong map, jlong out_snapshot, jlong out_diagnostic
+) {
+  return mln_map_get_render_snapshot_critical(
+    map, out_snapshot, out_diagnostic
   );
 }
 
@@ -865,6 +1009,17 @@ static jint mln_map_projection_get_camera_jni(
   );
 }
 
+static jint mln_map_projection_get_meters_per_pixel_jni(
+  JNIEnv* env, jclass type, jlong projection, jlong coordinate,
+  jlong out_meters_per_pixel, jlong out_diagnostic
+) {
+  return (jint)mln_map_projection_get_meters_per_pixel(
+    (mln_map_projection)projection, MLN_JNI_RECORD(mln_lat_lng, coordinate),
+    MLN_JNI_POINTER(double*, out_meters_per_pixel),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_map_projection_get_terrain_elevation_jni(
   JNIEnv* env, jclass type, jlong projection, jlong coordinate,
   jlong out_result, jlong out_diagnostic
@@ -933,17 +1088,6 @@ static jint mln_map_projection_lat_lngs_for_pixels_unwrapped_jni(
   );
 }
 
-static jint mln_map_projection_meters_per_pixel_at_latitude_jni(
-  JNIEnv* env, jclass type, jlong projection, jdouble latitude,
-  jlong out_meters_per_pixel, jlong out_diagnostic
-) {
-  return (jint)mln_map_projection_meters_per_pixel_at_latitude(
-    (mln_map_projection)projection, (double)latitude,
-    MLN_JNI_POINTER(double*, out_meters_per_pixel),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
 static jint mln_map_projection_pixel_for_lat_lng_jni(
   JNIEnv* env, jclass type, jlong projection, jlong coordinate, jlong out_point,
   jlong out_diagnostic
@@ -983,10 +1127,61 @@ static jint mln_map_projection_set_camera_jni(
   );
 }
 
+static jint mln_map_query_rendered_features_jni(
+  JNIEnv* env, jclass type, jlong map, jlong geometry, jlong options,
+  jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_query_rendered_features(
+    (mln_map)map, MLN_JNI_POINTER(const mln_rendered_query_geometry*, geometry),
+    MLN_JNI_POINTER(const mln_rendered_feature_query_options*, options),
+    MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_query_source_features_jni(
+  JNIEnv* env, jclass type, jlong map, jlong source_id, jlong options,
+  jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_query_source_features(
+    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
+    MLN_JNI_POINTER(const mln_source_feature_query_options*, options),
+    MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_read_texture_jni(
+  JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_read_texture(
+    (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_reduce_memory_use_jni(
+  JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_reduce_memory_use(
+    (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_map_release_jni(
   JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
 ) {
   return (jint)mln_map_release(
+    (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_release_target_jni(
+  JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_release_target(
     (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
@@ -1036,6 +1231,15 @@ static jint mln_map_remove_style_source_jni(
   );
 }
 
+static jint mln_map_render_barrier_jni(
+  JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_render_barrier(
+    (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_map_request_repaint_jni(
   JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
 ) {
@@ -1062,6 +1266,14 @@ static jint mln_map_resize_jni(
     (mln_map)map, MLN_JNI_RECORD(mln_logical_extent, extent),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_service_driver_work_jni(
+  JNIEnv* env, jclass type, jlong map, jlong out_diagnostic
+) {
+  return (jint)mln_map_service_driver_work(
+    (mln_map)map, MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
 }
 
@@ -1095,6 +1307,15 @@ static jint mln_map_set_feature_state_jni(
     (mln_map)map, MLN_JNI_POINTER(const mln_feature_state_selector*, selector),
     MLN_JNI_RECORD(mln_buffer_view, state),
     MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_set_frame_pacing_jni(
+  JNIEnv* env, jclass type, jlong map, jlong options, jlong out_diagnostic
+) {
+  return (jint)mln_map_set_frame_pacing(
+    (mln_map)map, MLN_JNI_POINTER(const mln_frame_pacing_options*, options),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
 }
@@ -1286,6 +1507,17 @@ static jint mln_map_set_style_url_jni(
   );
 }
 
+static jint mln_map_set_target_jni(
+  JNIEnv* env, jclass type, jlong map, jlong target, jlong completion,
+  jlong out_diagnostic
+) {
+  return (jint)mln_map_set_target(
+    (mln_map)map, MLN_JNI_POINTER(const mln_render_target*, target),
+    MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_map_set_tile_options_jni(
   JNIEnv* env, jclass type, jlong map, jlong options, jlong completion,
   jlong out_diagnostic
@@ -1426,296 +1658,6 @@ static void mln_render_frame_batch_release_jni(
   JNIEnv* env, jclass type, jlong batch
 ) {
   mln_render_frame_batch_release((mln_render_frame_batch)batch);
-}
-
-static jint mln_render_session_abandon_jni(
-  JNIEnv* env, jclass type, jlong session, jlong out_result,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_abandon(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(mln_render_abandon_result*, out_result),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_acquire_frame_jni(
-  JNIEnv* env, jclass type, jlong session, jlong out_frame, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_acquire_frame(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(mln_acquired_frame*, out_frame),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_barrier_jni(
-  JNIEnv* env, jclass type, jlong session, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_barrier(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_clear_data_jni(
-  JNIEnv* env, jclass type, jlong session, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_clear_data(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_demand_frame_jni(
-  JNIEnv* env, jclass type, jlong session, jlong demand, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_demand_frame(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_frame_demand*, demand),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_detach_jni(
-  JNIEnv* env, jclass type, jlong session, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_detach(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_dispose_jni(
-  JNIEnv* env, jclass type, jlong session, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_dispose(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_drain_frame_results_critical(
-  jlong session, jlong out_batch, jlong out_view, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_drain_frame_results(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(mln_render_frame_batch*, out_batch),
-    MLN_JNI_POINTER(mln_render_frame_batch_view*, out_view),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_drain_frame_results_jni(
-  JNIEnv* env, jclass type, jlong session, jlong out_batch, jlong out_view,
-  jlong out_diagnostic
-) {
-  return mln_render_session_drain_frame_results_critical(
-    session, out_batch, out_view, out_diagnostic
-  );
-}
-
-static jint mln_render_session_dump_debug_logs_jni(
-  JNIEnv* env, jclass type, jlong session, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_dump_debug_logs(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_get_capabilities_jni(
-  JNIEnv* env, jclass type, jlong session, jlong out_capabilities,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_get_capabilities(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(mln_render_session_capabilities*, out_capabilities),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_get_cluster_children_jni(
-  JNIEnv* env, jclass type, jlong session, jlong source_id, jint cluster_id,
-  jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_get_cluster_children(
-    (mln_render_session)session, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    (uint32_t)cluster_id, MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_get_cluster_expansion_zoom_jni(
-  JNIEnv* env, jclass type, jlong session, jlong source_id, jint cluster_id,
-  jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_get_cluster_expansion_zoom(
-    (mln_render_session)session, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    (uint32_t)cluster_id, MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_get_cluster_leaves_jni(
-  JNIEnv* env, jclass type, jlong session, jlong source_id, jint cluster_id,
-  jint limit, jint offset, jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_get_cluster_leaves(
-    (mln_render_session)session, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    (uint32_t)cluster_id, (uint32_t)limit, (uint32_t)offset,
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_get_failure_jni(
-  JNIEnv* env, jclass type, jlong session, jlong out_message,
-  jlong message_capacity, jlong out_message_length, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_get_failure(
-    (mln_render_session)session, MLN_JNI_POINTER(char*, out_message),
-    (size_t)message_capacity, MLN_JNI_POINTER(size_t*, out_message_length),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_get_snapshot_critical(
-  jlong session, jlong out_snapshot, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_get_snapshot(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(mln_render_session_snapshot*, out_snapshot),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_get_snapshot_jni(
-  JNIEnv* env, jclass type, jlong session, jlong out_snapshot,
-  jlong out_diagnostic
-) {
-  return mln_render_session_get_snapshot_critical(
-    session, out_snapshot, out_diagnostic
-  );
-}
-
-static jint mln_render_session_query_rendered_features_jni(
-  JNIEnv* env, jclass type, jlong session, jlong geometry, jlong options,
-  jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_query_rendered_features(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_rendered_query_geometry*, geometry),
-    MLN_JNI_POINTER(const mln_rendered_feature_query_options*, options),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_query_source_features_jni(
-  JNIEnv* env, jclass type, jlong session, jlong source_id, jlong options,
-  jlong completion, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_query_source_features(
-    (mln_render_session)session, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    MLN_JNI_POINTER(const mln_source_feature_query_options*, options),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_read_texture_jni(
-  JNIEnv* env, jclass type, jlong session, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_read_texture(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_reduce_memory_use_jni(
-  JNIEnv* env, jclass type, jlong session, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_reduce_memory_use(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_release_jni(
-  JNIEnv* env, jclass type, jlong session, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_release(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_release_target_jni(
-  JNIEnv* env, jclass type, jlong session, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_release_target(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_resize_jni(
-  JNIEnv* env, jclass type, jlong session, jlong extent, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_resize(
-    (mln_render_session)session, MLN_JNI_RECORD(mln_logical_extent, extent),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_service_driver_work_jni(
-  JNIEnv* env, jclass type, jlong session, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_service_driver_work(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_set_frame_pacing_jni(
-  JNIEnv* env, jclass type, jlong session, jlong options, jlong out_diagnostic
-) {
-  return (jint)mln_render_session_set_frame_pacing(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_frame_pacing_options*, options),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_render_session_set_target_jni(
-  JNIEnv* env, jclass type, jlong session, jlong target, jlong completion,
-  jlong out_diagnostic
-) {
-  return (jint)mln_render_session_set_target(
-    (mln_render_session)session,
-    MLN_JNI_POINTER(const mln_render_target*, target),
-    MLN_JNI_POINTER(const mln_completion*, completion),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
 }
 
 static jint mln_resource_request_complete_jni(
@@ -2220,6 +2162,8 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_log_set_callback", "(JJ)I", (void*)mln_log_set_callback_jni},
   {"mln_logical_extent_physical_size", "(JJJJ)I",
    (void*)mln_logical_extent_physical_size_jni},
+  {"mln_map_abandon_target", "(JJJ)I", (void*)mln_map_abandon_target_jni},
+  {"mln_map_acquire_frame", "(JJJ)I", (void*)mln_map_acquire_frame_jni},
   {"mln_map_add_geo_json_source", "(JJJJJJ)I",
    (void*)mln_map_add_geo_json_source_jni},
   {"mln_map_add_image_source_image", "(JJJJJJJ)I",
@@ -2230,7 +2174,7 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_map_add_style_source_json_jni},
   {"mln_map_apply_camera_delta", "(JJJJ)I",
    (void*)mln_map_apply_camera_delta_jni},
-  {"mln_map_attach", "(JJJJJJJ)I", (void*)mln_map_attach_jni},
+  {"mln_map_attach_target", "(JJJJJJ)I", (void*)mln_map_attach_target_jni},
   {"mln_map_begin_command_group", "(JJJ)I",
    (void*)mln_map_begin_command_group_jni},
   {"mln_map_camera_for_geometry", "(JJJJJ)I",
@@ -2243,10 +2187,17 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_map_cancel_camera_transitions_jni},
   {"mln_map_cancel_camera_transitions_with_id", "(JJJJ)I",
    (void*)mln_map_cancel_camera_transitions_with_id_jni},
+  {"mln_map_clear_data", "(JJJ)I", (void*)mln_map_clear_data_jni},
   {"mln_map_clear_source_tiles", "(JJJJ)I",
    (void*)mln_map_clear_source_tiles_jni},
+  {"mln_map_demand_frame", "(JJJ)I", (void*)mln_map_demand_frame_jni},
+  {"mln_map_detach_target", "(JJJ)I", (void*)mln_map_detach_target_jni},
   {"mln_map_dispose", "(JJ)I", (void*)mln_map_dispose_jni},
+  {"mln_map_drain_frame_results", "(JJJJ)I",
+   (void*)mln_map_drain_frame_results_jni},
   {"mln_map_dump_debug_logs", "(JJJ)I", (void*)mln_map_dump_debug_logs_jni},
+  {"mln_map_dump_render_debug_logs", "(JJJ)I",
+   (void*)mln_map_dump_render_debug_logs_jni},
   {"mln_map_end_command_group", "(JJJ)I", (void*)mln_map_end_command_group_jni},
   {"mln_map_fit_camera_to_geometry", "(JJJJJ)I",
    (void*)mln_map_fit_camera_to_geometry_jni},
@@ -2255,6 +2206,12 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_map_fit_camera_to_lat_lngs", "(JJJJJJ)I",
    (void*)mln_map_fit_camera_to_lat_lngs_jni},
   {"mln_map_get_camera", "(JJJ)I", (void*)mln_map_get_camera_jni},
+  {"mln_map_get_cluster_children", "(JJIJJ)I",
+   (void*)mln_map_get_cluster_children_jni},
+  {"mln_map_get_cluster_expansion_zoom", "(JJIJJ)I",
+   (void*)mln_map_get_cluster_expansion_zoom_jni},
+  {"mln_map_get_cluster_leaves", "(JJIIIJJ)I",
+   (void*)mln_map_get_cluster_leaves_jni},
   {"mln_map_get_feature_state", "(JJJJ)I",
    (void*)mln_map_get_feature_state_jni},
   {"mln_map_get_global_state", "(JJJ)I", (void*)mln_map_get_global_state_jni},
@@ -2262,6 +2219,12 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_map_get_image_source_coordinates_jni},
   {"mln_map_get_loaded_style_json", "(JJJ)I",
    (void*)mln_map_get_loaded_style_json_jni},
+  {"mln_map_get_render_capabilities", "(JJJ)I",
+   (void*)mln_map_get_render_capabilities_jni},
+  {"mln_map_get_render_failure", "(JJJJJ)I",
+   (void*)mln_map_get_render_failure_jni},
+  {"mln_map_get_render_snapshot", "(JJJ)I",
+   (void*)mln_map_get_render_snapshot_jni},
   {"mln_map_get_snapshot", "(JJJ)I", (void*)mln_map_get_snapshot_jni},
   {"mln_map_get_style_image", "(JJJJ)I", (void*)mln_map_get_style_image_jni},
   {"mln_map_get_style_layer", "(JJJJ)I", (void*)mln_map_get_style_layer_jni},
@@ -2291,6 +2254,8 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_map_projection_create_jni},
   {"mln_map_projection_get_camera", "(JJJ)I",
    (void*)mln_map_projection_get_camera_jni},
+  {"mln_map_projection_get_meters_per_pixel", "(JJJJ)I",
+   (void*)mln_map_projection_get_meters_per_pixel_jni},
   {"mln_map_projection_get_terrain_elevation", "(JJJJ)I",
    (void*)mln_map_projection_get_terrain_elevation_jni},
   {"mln_map_projection_is_location_occluded", "(JJJJ)I",
@@ -2303,8 +2268,6 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_map_projection_lat_lngs_for_pixels_jni},
   {"mln_map_projection_lat_lngs_for_pixels_unwrapped", "(JJJJJ)I",
    (void*)mln_map_projection_lat_lngs_for_pixels_unwrapped_jni},
-  {"mln_map_projection_meters_per_pixel_at_latitude", "(JDJJ)I",
-   (void*)mln_map_projection_meters_per_pixel_at_latitude_jni},
   {"mln_map_projection_pixel_for_lat_lng", "(JJJJ)I",
    (void*)mln_map_projection_pixel_for_lat_lng_jni},
   {"mln_map_projection_pixels_for_lat_lngs", "(JJJJJ)I",
@@ -2312,7 +2275,14 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_map_projection_release", "(J)V", (void*)mln_map_projection_release_jni},
   {"mln_map_projection_set_camera", "(JJJ)I",
    (void*)mln_map_projection_set_camera_jni},
+  {"mln_map_query_rendered_features", "(JJJJJ)I",
+   (void*)mln_map_query_rendered_features_jni},
+  {"mln_map_query_source_features", "(JJJJJ)I",
+   (void*)mln_map_query_source_features_jni},
+  {"mln_map_read_texture", "(JJJ)I", (void*)mln_map_read_texture_jni},
+  {"mln_map_reduce_memory_use", "(JJJ)I", (void*)mln_map_reduce_memory_use_jni},
   {"mln_map_release", "(JJJ)I", (void*)mln_map_release_jni},
+  {"mln_map_release_target", "(JJJ)I", (void*)mln_map_release_target_jni},
   {"mln_map_remove_feature_state", "(JJJJ)I",
    (void*)mln_map_remove_feature_state_jni},
   {"mln_map_remove_style_image", "(JJJJ)I",
@@ -2321,14 +2291,18 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_map_remove_style_layer_jni},
   {"mln_map_remove_style_source", "(JJJJ)I",
    (void*)mln_map_remove_style_source_jni},
+  {"mln_map_render_barrier", "(JJJ)I", (void*)mln_map_render_barrier_jni},
   {"mln_map_request_repaint", "(JJJ)I", (void*)mln_map_request_repaint_jni},
   {"mln_map_request_still_image", "(JJJ)I",
    (void*)mln_map_request_still_image_jni},
   {"mln_map_resize", "(JJJJ)I", (void*)mln_map_resize_jni},
+  {"mln_map_service_driver_work", "(JJ)I",
+   (void*)mln_map_service_driver_work_jni},
   {"mln_map_set_bounds", "(JJJJ)I", (void*)mln_map_set_bounds_jni},
   {"mln_map_set_event_mask", "(JJJJ)I", (void*)mln_map_set_event_mask_jni},
   {"mln_map_set_feature_state", "(JJJJJ)I",
    (void*)mln_map_set_feature_state_jni},
+  {"mln_map_set_frame_pacing", "(JJJ)I", (void*)mln_map_set_frame_pacing_jni},
   {"mln_map_set_free_camera_options", "(JJJJ)I",
    (void*)mln_map_set_free_camera_options_jni},
   {"mln_map_set_geo_json_source_data", "(JJJJJ)I",
@@ -2358,6 +2332,7 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_map_set_style_transition_options", "(JJJJ)I",
    (void*)mln_map_set_style_transition_options_jni},
   {"mln_map_set_style_url", "(JJJJ)I", (void*)mln_map_set_style_url_jni},
+  {"mln_map_set_target", "(JJJJ)I", (void*)mln_map_set_target_jni},
   {"mln_map_set_tile_options", "(JJJJ)I", (void*)mln_map_set_tile_options_jni},
   {"mln_map_set_viewport_options", "(JJJJ)I",
    (void*)mln_map_set_viewport_options_jni},
@@ -2384,55 +2359,6 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_registry_release", "(J)V", (void*)mln_registry_release_jni},
   {"mln_render_frame_batch_release", "(J)V",
    (void*)mln_render_frame_batch_release_jni},
-  {"mln_render_session_abandon", "(JJJ)I",
-   (void*)mln_render_session_abandon_jni},
-  {"mln_render_session_acquire_frame", "(JJJ)I",
-   (void*)mln_render_session_acquire_frame_jni},
-  {"mln_render_session_barrier", "(JJJ)I",
-   (void*)mln_render_session_barrier_jni},
-  {"mln_render_session_clear_data", "(JJJ)I",
-   (void*)mln_render_session_clear_data_jni},
-  {"mln_render_session_demand_frame", "(JJJ)I",
-   (void*)mln_render_session_demand_frame_jni},
-  {"mln_render_session_detach", "(JJJ)I", (void*)mln_render_session_detach_jni},
-  {"mln_render_session_dispose", "(JJ)I",
-   (void*)mln_render_session_dispose_jni},
-  {"mln_render_session_drain_frame_results", "(JJJJ)I",
-   (void*)mln_render_session_drain_frame_results_jni},
-  {"mln_render_session_dump_debug_logs", "(JJJ)I",
-   (void*)mln_render_session_dump_debug_logs_jni},
-  {"mln_render_session_get_capabilities", "(JJJ)I",
-   (void*)mln_render_session_get_capabilities_jni},
-  {"mln_render_session_get_cluster_children", "(JJIJJ)I",
-   (void*)mln_render_session_get_cluster_children_jni},
-  {"mln_render_session_get_cluster_expansion_zoom", "(JJIJJ)I",
-   (void*)mln_render_session_get_cluster_expansion_zoom_jni},
-  {"mln_render_session_get_cluster_leaves", "(JJIIIJJ)I",
-   (void*)mln_render_session_get_cluster_leaves_jni},
-  {"mln_render_session_get_failure", "(JJJJJ)I",
-   (void*)mln_render_session_get_failure_jni},
-  {"mln_render_session_get_snapshot", "(JJJ)I",
-   (void*)mln_render_session_get_snapshot_jni},
-  {"mln_render_session_query_rendered_features", "(JJJJJ)I",
-   (void*)mln_render_session_query_rendered_features_jni},
-  {"mln_render_session_query_source_features", "(JJJJJ)I",
-   (void*)mln_render_session_query_source_features_jni},
-  {"mln_render_session_read_texture", "(JJJ)I",
-   (void*)mln_render_session_read_texture_jni},
-  {"mln_render_session_reduce_memory_use", "(JJJ)I",
-   (void*)mln_render_session_reduce_memory_use_jni},
-  {"mln_render_session_release", "(JJJ)I",
-   (void*)mln_render_session_release_jni},
-  {"mln_render_session_release_target", "(JJJ)I",
-   (void*)mln_render_session_release_target_jni},
-  {"mln_render_session_resize", "(JJJJ)I",
-   (void*)mln_render_session_resize_jni},
-  {"mln_render_session_service_driver_work", "(JJ)I",
-   (void*)mln_render_session_service_driver_work_jni},
-  {"mln_render_session_set_frame_pacing", "(JJJ)I",
-   (void*)mln_render_session_set_frame_pacing_jni},
-  {"mln_render_session_set_target", "(JJJJ)I",
-   (void*)mln_render_session_set_target_jni},
   {"mln_resource_request_complete", "(JJJ)I",
    (void*)mln_resource_request_complete_jni},
   {"mln_resource_request_is_cancelled", "(JJJ)I",
@@ -2587,6 +2513,8 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_log_set_callback", "(JJ)I", (void*)mln_log_set_callback_jni},
   {"mln_logical_extent_physical_size", "(JJJJ)I",
    (void*)mln_logical_extent_physical_size_jni},
+  {"mln_map_abandon_target", "(JJJ)I", (void*)mln_map_abandon_target_jni},
+  {"mln_map_acquire_frame", "(JJJ)I", (void*)mln_map_acquire_frame_jni},
   {"mln_map_add_geo_json_source", "(JJJJJJ)I",
    (void*)mln_map_add_geo_json_source_jni},
   {"mln_map_add_image_source_image", "(JJJJJJJ)I",
@@ -2597,7 +2525,7 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_map_add_style_source_json_jni},
   {"mln_map_apply_camera_delta", "(JJJJ)I",
    (void*)mln_map_apply_camera_delta_jni},
-  {"mln_map_attach", "(JJJJJJJ)I", (void*)mln_map_attach_jni},
+  {"mln_map_attach_target", "(JJJJJJ)I", (void*)mln_map_attach_target_jni},
   {"mln_map_begin_command_group", "(JJJ)I",
    (void*)mln_map_begin_command_group_jni},
   {"mln_map_camera_for_geometry", "(JJJJJ)I",
@@ -2610,10 +2538,17 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_map_cancel_camera_transitions_jni},
   {"mln_map_cancel_camera_transitions_with_id", "(JJJJ)I",
    (void*)mln_map_cancel_camera_transitions_with_id_jni},
+  {"mln_map_clear_data", "(JJJ)I", (void*)mln_map_clear_data_jni},
   {"mln_map_clear_source_tiles", "(JJJJ)I",
    (void*)mln_map_clear_source_tiles_jni},
+  {"mln_map_demand_frame", "(JJJ)I", (void*)mln_map_demand_frame_jni},
+  {"mln_map_detach_target", "(JJJ)I", (void*)mln_map_detach_target_jni},
   {"mln_map_dispose", "(JJ)I", (void*)mln_map_dispose_jni},
+  {"mln_map_drain_frame_results", "(JJJJ)I",
+   (void*)mln_map_drain_frame_results_critical},
   {"mln_map_dump_debug_logs", "(JJJ)I", (void*)mln_map_dump_debug_logs_jni},
+  {"mln_map_dump_render_debug_logs", "(JJJ)I",
+   (void*)mln_map_dump_render_debug_logs_jni},
   {"mln_map_end_command_group", "(JJJ)I", (void*)mln_map_end_command_group_jni},
   {"mln_map_fit_camera_to_geometry", "(JJJJJ)I",
    (void*)mln_map_fit_camera_to_geometry_jni},
@@ -2622,6 +2557,12 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_map_fit_camera_to_lat_lngs", "(JJJJJJ)I",
    (void*)mln_map_fit_camera_to_lat_lngs_jni},
   {"mln_map_get_camera", "(JJJ)I", (void*)mln_map_get_camera_jni},
+  {"mln_map_get_cluster_children", "(JJIJJ)I",
+   (void*)mln_map_get_cluster_children_jni},
+  {"mln_map_get_cluster_expansion_zoom", "(JJIJJ)I",
+   (void*)mln_map_get_cluster_expansion_zoom_jni},
+  {"mln_map_get_cluster_leaves", "(JJIIIJJ)I",
+   (void*)mln_map_get_cluster_leaves_jni},
   {"mln_map_get_feature_state", "(JJJJ)I",
    (void*)mln_map_get_feature_state_jni},
   {"mln_map_get_global_state", "(JJJ)I", (void*)mln_map_get_global_state_jni},
@@ -2629,6 +2570,12 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_map_get_image_source_coordinates_jni},
   {"mln_map_get_loaded_style_json", "(JJJ)I",
    (void*)mln_map_get_loaded_style_json_jni},
+  {"mln_map_get_render_capabilities", "(JJJ)I",
+   (void*)mln_map_get_render_capabilities_jni},
+  {"mln_map_get_render_failure", "(JJJJJ)I",
+   (void*)mln_map_get_render_failure_jni},
+  {"mln_map_get_render_snapshot", "(JJJ)I",
+   (void*)mln_map_get_render_snapshot_critical},
   {"mln_map_get_snapshot", "(JJJ)I", (void*)mln_map_get_snapshot_critical},
   {"mln_map_get_style_image", "(JJJJ)I", (void*)mln_map_get_style_image_jni},
   {"mln_map_get_style_layer", "(JJJJ)I", (void*)mln_map_get_style_layer_jni},
@@ -2658,6 +2605,8 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_map_projection_create_critical},
   {"mln_map_projection_get_camera", "(JJJ)I",
    (void*)mln_map_projection_get_camera_jni},
+  {"mln_map_projection_get_meters_per_pixel", "(JJJJ)I",
+   (void*)mln_map_projection_get_meters_per_pixel_jni},
   {"mln_map_projection_get_terrain_elevation", "(JJJJ)I",
    (void*)mln_map_projection_get_terrain_elevation_jni},
   {"mln_map_projection_is_location_occluded", "(JJJJ)I",
@@ -2670,8 +2619,6 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_map_projection_lat_lngs_for_pixels_jni},
   {"mln_map_projection_lat_lngs_for_pixels_unwrapped", "(JJJJJ)I",
    (void*)mln_map_projection_lat_lngs_for_pixels_unwrapped_jni},
-  {"mln_map_projection_meters_per_pixel_at_latitude", "(JDJJ)I",
-   (void*)mln_map_projection_meters_per_pixel_at_latitude_jni},
   {"mln_map_projection_pixel_for_lat_lng", "(JJJJ)I",
    (void*)mln_map_projection_pixel_for_lat_lng_jni},
   {"mln_map_projection_pixels_for_lat_lngs", "(JJJJJ)I",
@@ -2679,7 +2626,14 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_map_projection_release", "(J)V", (void*)mln_map_projection_release_jni},
   {"mln_map_projection_set_camera", "(JJJ)I",
    (void*)mln_map_projection_set_camera_jni},
+  {"mln_map_query_rendered_features", "(JJJJJ)I",
+   (void*)mln_map_query_rendered_features_jni},
+  {"mln_map_query_source_features", "(JJJJJ)I",
+   (void*)mln_map_query_source_features_jni},
+  {"mln_map_read_texture", "(JJJ)I", (void*)mln_map_read_texture_jni},
+  {"mln_map_reduce_memory_use", "(JJJ)I", (void*)mln_map_reduce_memory_use_jni},
   {"mln_map_release", "(JJJ)I", (void*)mln_map_release_jni},
+  {"mln_map_release_target", "(JJJ)I", (void*)mln_map_release_target_jni},
   {"mln_map_remove_feature_state", "(JJJJ)I",
    (void*)mln_map_remove_feature_state_jni},
   {"mln_map_remove_style_image", "(JJJJ)I",
@@ -2688,14 +2642,18 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_map_remove_style_layer_jni},
   {"mln_map_remove_style_source", "(JJJJ)I",
    (void*)mln_map_remove_style_source_jni},
+  {"mln_map_render_barrier", "(JJJ)I", (void*)mln_map_render_barrier_jni},
   {"mln_map_request_repaint", "(JJJ)I", (void*)mln_map_request_repaint_jni},
   {"mln_map_request_still_image", "(JJJ)I",
    (void*)mln_map_request_still_image_jni},
   {"mln_map_resize", "(JJJJ)I", (void*)mln_map_resize_jni},
+  {"mln_map_service_driver_work", "(JJ)I",
+   (void*)mln_map_service_driver_work_jni},
   {"mln_map_set_bounds", "(JJJJ)I", (void*)mln_map_set_bounds_jni},
   {"mln_map_set_event_mask", "(JJJJ)I", (void*)mln_map_set_event_mask_jni},
   {"mln_map_set_feature_state", "(JJJJJ)I",
    (void*)mln_map_set_feature_state_jni},
+  {"mln_map_set_frame_pacing", "(JJJ)I", (void*)mln_map_set_frame_pacing_jni},
   {"mln_map_set_free_camera_options", "(JJJJ)I",
    (void*)mln_map_set_free_camera_options_jni},
   {"mln_map_set_geo_json_source_data", "(JJJJJ)I",
@@ -2725,6 +2683,7 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_map_set_style_transition_options", "(JJJJ)I",
    (void*)mln_map_set_style_transition_options_jni},
   {"mln_map_set_style_url", "(JJJJ)I", (void*)mln_map_set_style_url_jni},
+  {"mln_map_set_target", "(JJJJ)I", (void*)mln_map_set_target_jni},
   {"mln_map_set_tile_options", "(JJJJ)I", (void*)mln_map_set_tile_options_jni},
   {"mln_map_set_viewport_options", "(JJJJ)I",
    (void*)mln_map_set_viewport_options_jni},
@@ -2751,55 +2710,6 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_registry_release", "(J)V", (void*)mln_registry_release_jni},
   {"mln_render_frame_batch_release", "(J)V",
    (void*)mln_render_frame_batch_release_jni},
-  {"mln_render_session_abandon", "(JJJ)I",
-   (void*)mln_render_session_abandon_jni},
-  {"mln_render_session_acquire_frame", "(JJJ)I",
-   (void*)mln_render_session_acquire_frame_jni},
-  {"mln_render_session_barrier", "(JJJ)I",
-   (void*)mln_render_session_barrier_jni},
-  {"mln_render_session_clear_data", "(JJJ)I",
-   (void*)mln_render_session_clear_data_jni},
-  {"mln_render_session_demand_frame", "(JJJ)I",
-   (void*)mln_render_session_demand_frame_jni},
-  {"mln_render_session_detach", "(JJJ)I", (void*)mln_render_session_detach_jni},
-  {"mln_render_session_dispose", "(JJ)I",
-   (void*)mln_render_session_dispose_jni},
-  {"mln_render_session_drain_frame_results", "(JJJJ)I",
-   (void*)mln_render_session_drain_frame_results_critical},
-  {"mln_render_session_dump_debug_logs", "(JJJ)I",
-   (void*)mln_render_session_dump_debug_logs_jni},
-  {"mln_render_session_get_capabilities", "(JJJ)I",
-   (void*)mln_render_session_get_capabilities_jni},
-  {"mln_render_session_get_cluster_children", "(JJIJJ)I",
-   (void*)mln_render_session_get_cluster_children_jni},
-  {"mln_render_session_get_cluster_expansion_zoom", "(JJIJJ)I",
-   (void*)mln_render_session_get_cluster_expansion_zoom_jni},
-  {"mln_render_session_get_cluster_leaves", "(JJIIIJJ)I",
-   (void*)mln_render_session_get_cluster_leaves_jni},
-  {"mln_render_session_get_failure", "(JJJJJ)I",
-   (void*)mln_render_session_get_failure_jni},
-  {"mln_render_session_get_snapshot", "(JJJ)I",
-   (void*)mln_render_session_get_snapshot_critical},
-  {"mln_render_session_query_rendered_features", "(JJJJJ)I",
-   (void*)mln_render_session_query_rendered_features_jni},
-  {"mln_render_session_query_source_features", "(JJJJJ)I",
-   (void*)mln_render_session_query_source_features_jni},
-  {"mln_render_session_read_texture", "(JJJ)I",
-   (void*)mln_render_session_read_texture_jni},
-  {"mln_render_session_reduce_memory_use", "(JJJ)I",
-   (void*)mln_render_session_reduce_memory_use_jni},
-  {"mln_render_session_release", "(JJJ)I",
-   (void*)mln_render_session_release_jni},
-  {"mln_render_session_release_target", "(JJJ)I",
-   (void*)mln_render_session_release_target_jni},
-  {"mln_render_session_resize", "(JJJJ)I",
-   (void*)mln_render_session_resize_jni},
-  {"mln_render_session_service_driver_work", "(JJ)I",
-   (void*)mln_render_session_service_driver_work_jni},
-  {"mln_render_session_set_frame_pacing", "(JJJ)I",
-   (void*)mln_render_session_set_frame_pacing_jni},
-  {"mln_render_session_set_target", "(JJJJ)I",
-   (void*)mln_render_session_set_target_jni},
   {"mln_resource_request_complete", "(JJJ)I",
    (void*)mln_resource_request_complete_jni},
   {"mln_resource_request_is_cancelled", "(JJJ)I",

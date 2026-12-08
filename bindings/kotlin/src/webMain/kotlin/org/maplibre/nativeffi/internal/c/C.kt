@@ -280,6 +280,12 @@ internal actual object C {
       word(outDiagnostic),
     )
 
+  actual fun mln_map_abandon_target(map: Long, outResult: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_abandon_target(bigInt(map), word(outResult), word(outDiagnostic))
+
+  actual fun mln_map_acquire_frame(map: Long, outFrame: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_acquire_frame(bigInt(map), word(outFrame), word(outDiagnostic))
+
   actual fun mln_map_add_geo_json_source(
     map: Long,
     sourceId: Long,
@@ -359,21 +365,19 @@ internal actual object C {
       word(outDiagnostic),
     )
 
-  actual fun mln_map_attach(
+  actual fun mln_map_attach_target(
     map: Long,
     target: Long,
     device: Long,
     options: Long,
-    outSession: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int =
-    mln_kw_mln_map_attach(
+    mln_kw_mln_map_attach_target(
       bigInt(map),
       word(target),
       bigInt(device),
       word(options),
-      word(outSession),
       word(completion),
       word(outDiagnostic),
     )
@@ -448,6 +452,9 @@ internal actual object C {
       word(outDiagnostic),
     )
 
+  actual fun mln_map_clear_data(map: Long, completion: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_clear_data(bigInt(map), word(completion), word(outDiagnostic))
+
   actual fun mln_map_clear_source_tiles(
     map: Long,
     sourceId: Long,
@@ -461,11 +468,33 @@ internal actual object C {
       word(outDiagnostic),
     )
 
+  actual fun mln_map_demand_frame(map: Long, demand: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_demand_frame(bigInt(map), word(demand), word(outDiagnostic))
+
+  actual fun mln_map_detach_target(map: Long, completion: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_detach_target(bigInt(map), word(completion), word(outDiagnostic))
+
   actual fun mln_map_dispose(map: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_dispose(bigInt(map), word(outDiagnostic))
 
+  actual fun mln_map_drain_frame_results(
+    map: Long,
+    outBatch: Long,
+    outView: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_drain_frame_results(
+      bigInt(map),
+      word(outBatch),
+      word(outView),
+      word(outDiagnostic),
+    )
+
   actual fun mln_map_dump_debug_logs(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_dump_debug_logs(bigInt(map), word(completion), word(outDiagnostic))
+
+  actual fun mln_map_dump_render_debug_logs(map: Long, completion: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_dump_render_debug_logs(bigInt(map), word(completion), word(outDiagnostic))
 
   actual fun mln_map_end_command_group(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_end_command_group(bigInt(map), word(completion), word(outDiagnostic))
@@ -520,6 +549,55 @@ internal actual object C {
   actual fun mln_map_get_camera(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_get_camera(bigInt(map), word(completion), word(outDiagnostic))
 
+  actual fun mln_map_get_cluster_children(
+    map: Long,
+    sourceId: Long,
+    clusterId: Int,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_get_cluster_children(
+      bigInt(map),
+      word(sourceId),
+      clusterId,
+      word(completion),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_get_cluster_expansion_zoom(
+    map: Long,
+    sourceId: Long,
+    clusterId: Int,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_get_cluster_expansion_zoom(
+      bigInt(map),
+      word(sourceId),
+      clusterId,
+      word(completion),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_get_cluster_leaves(
+    map: Long,
+    sourceId: Long,
+    clusterId: Int,
+    limit: Int,
+    offset: Int,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_get_cluster_leaves(
+      bigInt(map),
+      word(sourceId),
+      clusterId,
+      limit,
+      offset,
+      word(completion),
+      word(outDiagnostic),
+    )
+
   actual fun mln_map_get_feature_state(
     map: Long,
     selector: Long,
@@ -551,6 +629,31 @@ internal actual object C {
 
   actual fun mln_map_get_loaded_style_json(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_get_loaded_style_json(bigInt(map), word(completion), word(outDiagnostic))
+
+  actual fun mln_map_get_render_capabilities(
+    map: Long,
+    outCapabilities: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_get_render_capabilities(bigInt(map), word(outCapabilities), word(outDiagnostic))
+
+  actual fun mln_map_get_render_failure(
+    map: Long,
+    outMessage: Long,
+    messageCapacity: Long,
+    outMessageLength: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_get_render_failure(
+      bigInt(map),
+      word(outMessage),
+      word(messageCapacity),
+      word(outMessageLength),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_get_render_snapshot(map: Long, outSnapshot: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_get_render_snapshot(bigInt(map), word(outSnapshot), word(outDiagnostic))
 
   actual fun mln_map_get_snapshot(map: Long, outSnapshot: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_get_snapshot(bigInt(map), word(outSnapshot), word(outDiagnostic))
@@ -744,6 +847,19 @@ internal actual object C {
   ): Int =
     mln_kw_mln_map_projection_get_camera(bigInt(projection), word(outResult), word(outDiagnostic))
 
+  actual fun mln_map_projection_get_meters_per_pixel(
+    projection: Long,
+    coordinate: Long,
+    outMetersPerPixel: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_projection_get_meters_per_pixel(
+      bigInt(projection),
+      word(coordinate),
+      word(outMetersPerPixel),
+      word(outDiagnostic),
+    )
+
   actual fun mln_map_projection_get_terrain_elevation(
     projection: Long,
     coordinate: Long,
@@ -826,19 +942,6 @@ internal actual object C {
       word(outDiagnostic),
     )
 
-  actual fun mln_map_projection_meters_per_pixel_at_latitude(
-    projection: Long,
-    latitude: Double,
-    outMetersPerPixel: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_map_projection_meters_per_pixel_at_latitude(
-      bigInt(projection),
-      latitude,
-      word(outMetersPerPixel),
-      word(outDiagnostic),
-    )
-
   actual fun mln_map_projection_pixel_for_lat_lng(
     projection: Long,
     coordinate: Long,
@@ -878,8 +981,47 @@ internal actual object C {
   ): Int =
     mln_kw_mln_map_projection_set_camera(bigInt(projection), word(camera), word(outDiagnostic))
 
+  actual fun mln_map_query_rendered_features(
+    map: Long,
+    geometry: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_query_rendered_features(
+      bigInt(map),
+      word(geometry),
+      word(options),
+      word(completion),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_query_source_features(
+    map: Long,
+    sourceId: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_query_source_features(
+      bigInt(map),
+      word(sourceId),
+      word(options),
+      word(completion),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_read_texture(map: Long, completion: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_read_texture(bigInt(map), word(completion), word(outDiagnostic))
+
+  actual fun mln_map_reduce_memory_use(map: Long, completion: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_reduce_memory_use(bigInt(map), word(completion), word(outDiagnostic))
+
   actual fun mln_map_release(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_release(bigInt(map), word(completion), word(outDiagnostic))
+
+  actual fun mln_map_release_target(map: Long, completion: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_release_target(bigInt(map), word(completion), word(outDiagnostic))
 
   actual fun mln_map_remove_feature_state(
     map: Long,
@@ -933,6 +1075,9 @@ internal actual object C {
       word(outDiagnostic),
     )
 
+  actual fun mln_map_render_barrier(map: Long, completion: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_render_barrier(bigInt(map), word(completion), word(outDiagnostic))
+
   actual fun mln_map_request_repaint(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_request_repaint(bigInt(map), word(completion), word(outDiagnostic))
 
@@ -941,6 +1086,9 @@ internal actual object C {
 
   actual fun mln_map_resize(map: Long, extent: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_resize(bigInt(map), word(extent), word(completion), word(outDiagnostic))
+
+  actual fun mln_map_service_driver_work(map: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_service_driver_work(bigInt(map), word(outDiagnostic))
 
   actual fun mln_map_set_bounds(
     map: Long,
@@ -972,6 +1120,9 @@ internal actual object C {
       word(completion),
       word(outDiagnostic),
     )
+
+  actual fun mln_map_set_frame_pacing(map: Long, options: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_set_frame_pacing(bigInt(map), word(options), word(outDiagnostic))
 
   actual fun mln_map_set_free_camera_options(
     map: Long,
@@ -1199,6 +1350,14 @@ internal actual object C {
   ): Int =
     mln_kw_mln_map_set_style_url(bigInt(map), word(url), word(completion), word(outDiagnostic))
 
+  actual fun mln_map_set_target(
+    map: Long,
+    target: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_set_target(bigInt(map), word(target), word(completion), word(outDiagnostic))
+
   actual fun mln_map_set_tile_options(
     map: Long,
     options: Long,
@@ -1296,239 +1455,6 @@ internal actual object C {
   actual fun mln_render_frame_batch_release(batch: Long) {
     mln_kw_mln_render_frame_batch_release(bigInt(batch))
   }
-
-  actual fun mln_render_session_abandon(session: Long, outResult: Long, outDiagnostic: Long): Int =
-    mln_kw_mln_render_session_abandon(bigInt(session), word(outResult), word(outDiagnostic))
-
-  actual fun mln_render_session_acquire_frame(
-    session: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_acquire_frame(bigInt(session), word(outFrame), word(outDiagnostic))
-
-  actual fun mln_render_session_barrier(session: Long, completion: Long, outDiagnostic: Long): Int =
-    mln_kw_mln_render_session_barrier(bigInt(session), word(completion), word(outDiagnostic))
-
-  actual fun mln_render_session_clear_data(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_clear_data(bigInt(session), word(completion), word(outDiagnostic))
-
-  actual fun mln_render_session_demand_frame(
-    session: Long,
-    demand: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_demand_frame(bigInt(session), word(demand), word(outDiagnostic))
-
-  actual fun mln_render_session_detach(session: Long, completion: Long, outDiagnostic: Long): Int =
-    mln_kw_mln_render_session_detach(bigInt(session), word(completion), word(outDiagnostic))
-
-  actual fun mln_render_session_dispose(session: Long, outDiagnostic: Long): Int =
-    mln_kw_mln_render_session_dispose(bigInt(session), word(outDiagnostic))
-
-  actual fun mln_render_session_drain_frame_results(
-    session: Long,
-    outBatch: Long,
-    outView: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_drain_frame_results(
-      bigInt(session),
-      word(outBatch),
-      word(outView),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_dump_debug_logs(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_dump_debug_logs(
-      bigInt(session),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_get_capabilities(
-    session: Long,
-    outCapabilities: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_get_capabilities(
-      bigInt(session),
-      word(outCapabilities),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_get_cluster_children(
-    session: Long,
-    sourceId: Long,
-    clusterId: Int,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_get_cluster_children(
-      bigInt(session),
-      word(sourceId),
-      clusterId,
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_get_cluster_expansion_zoom(
-    session: Long,
-    sourceId: Long,
-    clusterId: Int,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_get_cluster_expansion_zoom(
-      bigInt(session),
-      word(sourceId),
-      clusterId,
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_get_cluster_leaves(
-    session: Long,
-    sourceId: Long,
-    clusterId: Int,
-    limit: Int,
-    offset: Int,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_get_cluster_leaves(
-      bigInt(session),
-      word(sourceId),
-      clusterId,
-      limit,
-      offset,
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_get_failure(
-    session: Long,
-    outMessage: Long,
-    messageCapacity: Long,
-    outMessageLength: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_get_failure(
-      bigInt(session),
-      word(outMessage),
-      word(messageCapacity),
-      word(outMessageLength),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_get_snapshot(
-    session: Long,
-    outSnapshot: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_get_snapshot(bigInt(session), word(outSnapshot), word(outDiagnostic))
-
-  actual fun mln_render_session_query_rendered_features(
-    session: Long,
-    geometry: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_query_rendered_features(
-      bigInt(session),
-      word(geometry),
-      word(options),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_query_source_features(
-    session: Long,
-    sourceId: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_query_source_features(
-      bigInt(session),
-      word(sourceId),
-      word(options),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_read_texture(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_read_texture(bigInt(session), word(completion), word(outDiagnostic))
-
-  actual fun mln_render_session_reduce_memory_use(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_reduce_memory_use(
-      bigInt(session),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_release(session: Long, completion: Long, outDiagnostic: Long): Int =
-    mln_kw_mln_render_session_release(bigInt(session), word(completion), word(outDiagnostic))
-
-  actual fun mln_render_session_release_target(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_release_target(bigInt(session), word(completion), word(outDiagnostic))
-
-  actual fun mln_render_session_resize(
-    session: Long,
-    extent: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_resize(
-      bigInt(session),
-      word(extent),
-      word(completion),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_render_session_service_driver_work(session: Long, outDiagnostic: Long): Int =
-    mln_kw_mln_render_session_service_driver_work(bigInt(session), word(outDiagnostic))
-
-  actual fun mln_render_session_set_frame_pacing(
-    session: Long,
-    options: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_set_frame_pacing(bigInt(session), word(options), word(outDiagnostic))
-
-  actual fun mln_render_session_set_target(
-    session: Long,
-    target: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_render_session_set_target(
-      bigInt(session),
-      word(target),
-      word(completion),
-      word(outDiagnostic),
-    )
 
   actual fun mln_resource_request_complete(handle: Long, response: Long, outDiagnostic: Long): Int =
     mln_kw_mln_resource_request_complete(bigInt(handle), word(response), word(outDiagnostic))
@@ -2117,6 +2043,12 @@ private fun mln_kw_mln_logical_extent_physical_size(p0: Int, p1: Int, p2: Int, p
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_logical_extent_physical_size(p0, p1, p2, p3)",
   )
 
+private fun mln_kw_mln_map_abandon_target(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_abandon_target(p0, p1, p2)")
+
+private fun mln_kw_mln_map_acquire_frame(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_acquire_frame(p0, p1, p2)")
+
 private fun mln_kw_mln_map_add_geo_json_source(
   p0: JsBigInt,
   p1: Int,
@@ -2169,17 +2101,16 @@ private fun mln_kw_mln_map_apply_camera_delta(p0: JsBigInt, p1: Int, p2: Int, p3
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_apply_camera_delta(p0, p1, p2, p3)",
   )
 
-private fun mln_kw_mln_map_attach(
+private fun mln_kw_mln_map_attach_target(
   p0: JsBigInt,
   p1: Int,
   p2: JsBigInt,
   p3: Int,
   p4: Int,
   p5: Int,
-  p6: Int,
 ): Int =
   js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_attach(p0, p1, p2, p3, p4, p5, p6)",
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_attach_target(p0, p1, p2, p3, p4, p5)",
   )
 
 private fun mln_kw_mln_map_begin_command_group(p0: JsBigInt, p1: Int, p2: Int): Int =
@@ -2234,16 +2165,35 @@ private fun mln_kw_mln_map_cancel_camera_transitions_with_id(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_cancel_camera_transitions_with_id(p0, p1, p2, p3)",
   )
 
+private fun mln_kw_mln_map_clear_data(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_clear_data(p0, p1, p2)")
+
 private fun mln_kw_mln_map_clear_source_tiles(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_clear_source_tiles(p0, p1, p2, p3)",
   )
 
+private fun mln_kw_mln_map_demand_frame(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_demand_frame(p0, p1, p2)")
+
+private fun mln_kw_mln_map_detach_target(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_detach_target(p0, p1, p2)")
+
 private fun mln_kw_mln_map_dispose(p0: JsBigInt, p1: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_dispose(p0, p1)")
 
+private fun mln_kw_mln_map_drain_frame_results(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_drain_frame_results(p0, p1, p2, p3)",
+  )
+
 private fun mln_kw_mln_map_dump_debug_logs(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_dump_debug_logs(p0, p1, p2)")
+
+private fun mln_kw_mln_map_dump_render_debug_logs(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_dump_render_debug_logs(p0, p1, p2)",
+  )
 
 private fun mln_kw_mln_map_end_command_group(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_end_command_group(p0, p1, p2)")
@@ -2285,6 +2235,41 @@ private fun mln_kw_mln_map_fit_camera_to_lat_lngs(
 private fun mln_kw_mln_map_get_camera(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_camera(p0, p1, p2)")
 
+private fun mln_kw_mln_map_get_cluster_children(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_cluster_children(p0, p1, p2, p3, p4)",
+  )
+
+private fun mln_kw_mln_map_get_cluster_expansion_zoom(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_cluster_expansion_zoom(p0, p1, p2, p3, p4)",
+  )
+
+private fun mln_kw_mln_map_get_cluster_leaves(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+  p5: Int,
+  p6: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_cluster_leaves(p0, p1, p2, p3, p4, p5, p6)",
+  )
+
 private fun mln_kw_mln_map_get_feature_state(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_feature_state(p0, p1, p2, p3)")
 
@@ -2303,6 +2288,25 @@ private fun mln_kw_mln_map_get_image_source_coordinates(
 
 private fun mln_kw_mln_map_get_loaded_style_json(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_loaded_style_json(p0, p1, p2)")
+
+private fun mln_kw_mln_map_get_render_capabilities(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_render_capabilities(p0, p1, p2)",
+  )
+
+private fun mln_kw_mln_map_get_render_failure(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_render_failure(p0, p1, p2, p3, p4)",
+  )
+
+private fun mln_kw_mln_map_get_render_snapshot(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_render_snapshot(p0, p1, p2)")
 
 private fun mln_kw_mln_map_get_snapshot(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_snapshot(p0, p1, p2)")
@@ -2400,6 +2404,16 @@ private fun mln_kw_mln_map_projection_create(p0: JsBigInt, p1: Int, p2: Int, p3:
 private fun mln_kw_mln_map_projection_get_camera(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_projection_get_camera(p0, p1, p2)")
 
+private fun mln_kw_mln_map_projection_get_meters_per_pixel(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_projection_get_meters_per_pixel(p0, p1, p2, p3)",
+  )
+
 private fun mln_kw_mln_map_projection_get_terrain_elevation(
   p0: JsBigInt,
   p1: Int,
@@ -2462,16 +2476,6 @@ private fun mln_kw_mln_map_projection_lat_lngs_for_pixels_unwrapped(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_projection_lat_lngs_for_pixels_unwrapped(p0, p1, p2, p3, p4)",
   )
 
-private fun mln_kw_mln_map_projection_meters_per_pixel_at_latitude(
-  p0: JsBigInt,
-  p1: Double,
-  p2: Int,
-  p3: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_projection_meters_per_pixel_at_latitude(p0, p1, p2, p3)",
-  )
-
 private fun mln_kw_mln_map_projection_pixel_for_lat_lng(
   p0: JsBigInt,
   p1: Int,
@@ -2499,8 +2503,39 @@ private fun mln_kw_mln_map_projection_release(p0: JsBigInt): Unit =
 private fun mln_kw_mln_map_projection_set_camera(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_projection_set_camera(p0, p1, p2)")
 
+private fun mln_kw_mln_map_query_rendered_features(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_query_rendered_features(p0, p1, p2, p3, p4)",
+  )
+
+private fun mln_kw_mln_map_query_source_features(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_query_source_features(p0, p1, p2, p3, p4)",
+  )
+
+private fun mln_kw_mln_map_read_texture(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_read_texture(p0, p1, p2)")
+
+private fun mln_kw_mln_map_reduce_memory_use(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_reduce_memory_use(p0, p1, p2)")
+
 private fun mln_kw_mln_map_release(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_release(p0, p1, p2)")
+
+private fun mln_kw_mln_map_release_target(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_release_target(p0, p1, p2)")
 
 private fun mln_kw_mln_map_remove_feature_state(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js(
@@ -2522,6 +2557,9 @@ private fun mln_kw_mln_map_remove_style_source(p0: JsBigInt, p1: Int, p2: Int, p
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_remove_style_source(p0, p1, p2, p3)",
   )
 
+private fun mln_kw_mln_map_render_barrier(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_render_barrier(p0, p1, p2)")
+
 private fun mln_kw_mln_map_request_repaint(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_request_repaint(p0, p1, p2)")
 
@@ -2530,6 +2568,9 @@ private fun mln_kw_mln_map_request_still_image(p0: JsBigInt, p1: Int, p2: Int): 
 
 private fun mln_kw_mln_map_resize(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_resize(p0, p1, p2, p3)")
+
+private fun mln_kw_mln_map_service_driver_work(p0: JsBigInt, p1: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_service_driver_work(p0, p1)")
 
 private fun mln_kw_mln_map_set_bounds(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_bounds(p0, p1, p2, p3)")
@@ -2547,6 +2588,9 @@ private fun mln_kw_mln_map_set_feature_state(
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_feature_state(p0, p1, p2, p3, p4)",
   )
+
+private fun mln_kw_mln_map_set_frame_pacing(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_frame_pacing(p0, p1, p2)")
 
 private fun mln_kw_mln_map_set_free_camera_options(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js(
@@ -2698,6 +2742,9 @@ private fun mln_kw_mln_map_set_style_transition_options(
 private fun mln_kw_mln_map_set_style_url(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_style_url(p0, p1, p2, p3)")
 
+private fun mln_kw_mln_map_set_target(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_target(p0, p1, p2, p3)")
+
 private fun mln_kw_mln_map_set_tile_options(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_tile_options(p0, p1, p2, p3)")
 
@@ -2762,160 +2809,6 @@ private fun mln_kw_mln_registry_release(p0: JsBigInt): Unit =
 
 private fun mln_kw_mln_render_frame_batch_release(p0: JsBigInt): Unit =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_frame_batch_release(p0)")
-
-private fun mln_kw_mln_render_session_abandon(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_abandon(p0, p1, p2)")
-
-private fun mln_kw_mln_render_session_acquire_frame(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_acquire_frame(p0, p1, p2)",
-  )
-
-private fun mln_kw_mln_render_session_barrier(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_barrier(p0, p1, p2)")
-
-private fun mln_kw_mln_render_session_clear_data(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_clear_data(p0, p1, p2)")
-
-private fun mln_kw_mln_render_session_demand_frame(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_demand_frame(p0, p1, p2)",
-  )
-
-private fun mln_kw_mln_render_session_detach(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_detach(p0, p1, p2)")
-
-private fun mln_kw_mln_render_session_dispose(p0: JsBigInt, p1: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_dispose(p0, p1)")
-
-private fun mln_kw_mln_render_session_drain_frame_results(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_drain_frame_results(p0, p1, p2, p3)",
-  )
-
-private fun mln_kw_mln_render_session_dump_debug_logs(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_dump_debug_logs(p0, p1, p2)",
-  )
-
-private fun mln_kw_mln_render_session_get_capabilities(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_get_capabilities(p0, p1, p2)",
-  )
-
-private fun mln_kw_mln_render_session_get_cluster_children(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_get_cluster_children(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_render_session_get_cluster_expansion_zoom(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_get_cluster_expansion_zoom(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_render_session_get_cluster_leaves(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-  p5: Int,
-  p6: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_get_cluster_leaves(p0, p1, p2, p3, p4, p5, p6)",
-  )
-
-private fun mln_kw_mln_render_session_get_failure(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_get_failure(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_render_session_get_snapshot(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_get_snapshot(p0, p1, p2)",
-  )
-
-private fun mln_kw_mln_render_session_query_rendered_features(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_query_rendered_features(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_render_session_query_source_features(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_query_source_features(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_render_session_read_texture(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_read_texture(p0, p1, p2)",
-  )
-
-private fun mln_kw_mln_render_session_reduce_memory_use(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_reduce_memory_use(p0, p1, p2)",
-  )
-
-private fun mln_kw_mln_render_session_release(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_release(p0, p1, p2)")
-
-private fun mln_kw_mln_render_session_release_target(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_release_target(p0, p1, p2)",
-  )
-
-private fun mln_kw_mln_render_session_resize(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_resize(p0, p1, p2, p3)")
-
-private fun mln_kw_mln_render_session_service_driver_work(p0: JsBigInt, p1: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_service_driver_work(p0, p1)",
-  )
-
-private fun mln_kw_mln_render_session_set_frame_pacing(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_set_frame_pacing(p0, p1, p2)",
-  )
-
-private fun mln_kw_mln_render_session_set_target(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_render_session_set_target(p0, p1, p2, p3)",
-  )
 
 private fun mln_kw_mln_resource_request_complete(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_resource_request_complete(p0, p1, p2)")

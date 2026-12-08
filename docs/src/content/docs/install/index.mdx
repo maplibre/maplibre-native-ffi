@@ -22,9 +22,9 @@ architectures, and backends each language supports.
 A native package carries every graphics backend of its platform: Metal, Vulkan,
 and OpenGL on macOS; Metal on Apple's other platforms; Vulkan, D3D12, and OpenGL
 on Windows; and Vulkan and OpenGL elsewhere. You choose one at run time, not
-when you install. A render session draws with the backend of the GPU device that
-it attaches with. Create a device to choose one, or attach without a device, and
-the session creates one on the platform's default: Metal on Apple platforms, and
+when you install. A map draws with the backend of the GPU device that you attach
+its target with. Create a device to choose one, or attach without a device, and
+the map creates one on the platform's default: Metal on Apple platforms, and
 elsewhere Vulkan, then D3D12 on Windows, or OpenGL where the system has neither.
 Choose OpenGL in emulators and virtual machines, whose Vulkan drivers are often
 missing or broken, and choose the backend your application already uses if it

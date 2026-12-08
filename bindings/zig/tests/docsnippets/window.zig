@@ -25,29 +25,27 @@ fn runOnGraphicsThread(comptime task: anytype) void {
     _ = &task;
 }
 
-fn replaceSession() void {}
+fn replaceTarget() void {}
 
 fn destroySurface() void {}
 
-// #region attach
-var session: maplibre.RenderSession = undefined;
-// #endregion attach
+var map: maplibre.Map = undefined;
 
 // #region frame-loop
 // Draws the map if it changed since the last frame.
 fn demandFrame() !void {
-    try session.demandFrame(.{}, null);
+    try map.demandFrame(.{}, null);
 }
 
 fn drainFrameResults() !void {
-    var results = try session.drainFrameResults(allocator, null);
+    var results = try map.drainFrameResults(allocator, null);
     defer results.deinit();
     if (results.value.len == 0) return; // No results yet.
 
     for (results.value) |result| {
         if (result.disposition == .failed) {
-            // Dispose the session and attach a new one.
-            return replaceSession();
+            // Detach the target and attach a new one.
+            return replaceTarget();
         }
     }
 }
@@ -69,7 +67,7 @@ fn onFrameWake(_: ?*anyopaque) anyerror!void {
 // scale factor.
 fn onWindowResized(width: u32, height: u32, scale_factor: f64) !void {
     // The window's new size in logical pixels, and its scale factor.
-    try session.discarding().resize(.{
+    try map.discarding().resize(.{
         .width = width,
         .height = height,
         .scale_factor = scale_factor,
@@ -79,26 +77,26 @@ fn onWindowResized(width: u32, height: u32, scale_factor: f64) !void {
 
 // #region service
 // Your graphics context is current on this thread.
-fn serviceSession() !void {
-    try session.serviceDriverWork(null);
+fn serviceTarget() !void {
+    try map.serviceDriverWork(null);
 }
 
 // Runs on a library thread.
 fn onDriverWorkWake(_: ?*anyopaque) anyerror!void {
-    runOnGraphicsThread(serviceSession);
+    runOnGraphicsThread(serviceTarget);
 }
 // #endregion service
 
 fn surfaceLost() !void {
     // #region lost-surface
     // Only a borrowed ring's release completes with a sync.
-    _ = try (try session.releaseTarget(null)).await(null);
+    _ = try (try map.releaseTarget(null)).await(null);
     // #endregion lost-surface
 }
 
 fn surfaceRestored(display: ?*anyopaque, new_surface: ?*anyopaque) !void {
     // #region lost-surface
-    const replaced = try session.setTarget(allocator, .{ .wayland_surface = .{
+    const replaced = try map.setTarget(allocator, .{ .wayland_surface = .{
         .logical_size = .{ .width = 800, .height = 600 },
         .display = display,
         .surface = new_surface,
@@ -107,11 +105,10 @@ fn surfaceRestored(display: ?*anyopaque, new_surface: ?*anyopaque) !void {
     // #endregion lost-surface
 }
 
-fn renderToWindow(map: maplibre.Map, display: ?*anyopaque, window_surface: ?*anyopaque) !void {
+fn renderToWindow(display: ?*anyopaque, window_surface: ?*anyopaque) !void {
     // #region attach
-    // With no device, the session creates one on the platform's own
-    // backend.
-    const attached = try map.attach(allocator, .{
+    // With no device, the map creates one on the platform's own backend.
+    const attached = try map.attachTarget(allocator, .{
         .wayland_surface = .{
             // The window's size in logical pixels. The map's scale factor
             // turns it into pixels.
@@ -125,15 +122,14 @@ fn renderToWindow(map: maplibre.Map, display: ?*anyopaque, window_surface: ?*any
         .redraw_wake = .{ .callback = onRedrawWake },
         .frame_wake = .{ .callback = onFrameWake },
     }, null);
-    session = attached.session;
-    try attached.ready.await(null);
+    try attached.await(null);
     // #endregion attach
 
     try onWindowResized(1024, 768, 2);
 
     // #region service
     const graphics_thread_options =
-        maplibre.RenderSessionAttachOptions{
+        maplibre.RenderAttachOptions{
             .driver = .caller_graphics_thread,
             .redraw_wake = .{ .callback = onRedrawWake },
             .frame_wake = .{ .callback = onFrameWake },
@@ -142,7 +138,7 @@ fn renderToWindow(map: maplibre.Map, display: ?*anyopaque, window_surface: ?*any
     // #endregion service
     _ = graphics_thread_options;
 
-    try (try session.release(null)).await(null);
+    try (try map.detachTarget(null)).await(null);
 
     destroySurface(); // For example, with wl_surface_destroy.
 }

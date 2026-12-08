@@ -77,16 +77,16 @@ PRIMITIVES = {
 
 
 CALLER_DRIVER_NOTE = (
-    "With a caller-graphics-thread driver, `Ready`, `DetachAsync`, "
-    "`BarrierAsync`, and `ResizeAsync` progress only through "
-    "`ServiceDriverWork`, so awaiting one on the graphics thread without "
-    "servicing driver work never completes."
+    "With a caller-graphics-thread driver, `AttachTargetAsync`, "
+    "`DetachTargetAsync`, `RenderBarrierAsync`, and `ResizeAsync` progress "
+    "only through `ServiceDriverWork`, so awaiting one on the graphics thread "
+    "without servicing driver work never completes."
 )
 
 # Paragraphs about what .NET adds to a declaration's C contract.
 NOTES = {
-    "mln_render_session": (CALLER_DRIVER_NOTE,),
-    "mln_render_session_service_driver_work": (CALLER_DRIVER_NOTE,),
+    "mln_map": (CALLER_DRIVER_NOTE,),
+    "mln_map_service_driver_work": (CALLER_DRIVER_NOTE,),
 }
 
 

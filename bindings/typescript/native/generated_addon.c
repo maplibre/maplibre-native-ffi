@@ -1008,6 +1008,59 @@ done:
   return mln_ts_end(call);
 }
 
+static napi_value mln_ts_export_mln_map_abandon_target(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_render_abandon_result arg_out_result;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 1)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  memset(&arg_out_result, 0, sizeof arg_out_result);
+  arg_out_result.size = sizeof arg_out_result;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_abandon_target(arg_map, &arg_out_result, &diagnostic);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result = mln_ts_read_render_abandon_result(
+    env, &(arg_out_result), sizeof(arg_out_result)
+  );
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_acquire_frame(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_acquired_frame arg_out_frame = MLN_HANDLE_NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 1)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_acquire_frame(arg_map, &arg_out_frame, &diagnostic);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  if (arg_out_frame == MLN_HANDLE_NULL) goto done;
+  call->result = mln_ts_u64(env, (uint64_t)arg_out_frame);
+done:
+  return mln_ts_end(call);
+}
+
 static napi_value mln_ts_export_mln_map_add_geo_json_source(
   napi_env env, napi_callback_info info
 ) {
@@ -1235,7 +1288,7 @@ done:
   return mln_ts_end(call);
 }
 
-static napi_value mln_ts_export_mln_map_attach(
+static napi_value mln_ts_export_mln_map_attach_target(
   napi_env env, napi_callback_info info
 ) {
   mln_ts_call call_state;
@@ -1243,8 +1296,7 @@ static napi_value mln_ts_export_mln_map_attach(
   mln_map arg_map = 0;
   mln_render_target arg_target;
   uint64_t arg_device = 0;
-  mln_render_session_attach_options arg_options;
-  mln_render_session arg_out_session = MLN_HANDLE_NULL;
+  mln_render_attach_options arg_options;
   mln_completion arg_completion;
   const mln_completion* present_completion = NULL;
   mln_diagnostic diagnostic;
@@ -1266,7 +1318,7 @@ static napi_value mln_ts_export_mln_map_attach(
   memset(&arg_options, 0, sizeof arg_options);
   arg_options.size = sizeof arg_options;
   if (!mln_ts_read_record(call, call->argv[3], "options")) goto done;
-  if (!mln_ts_write_render_session_attach_options(
+  if (!mln_ts_write_render_attach_options(
         call, call->argv[3], &arg_options, "options"
       ))
     goto done;
@@ -1276,13 +1328,12 @@ static napi_value mln_ts_export_mln_map_attach(
     goto done;
   diagnostic.size = sizeof diagnostic;
   diagnostic.message[0] = '\0';
-  status = mln_map_attach(
-    arg_map, &arg_target, arg_device, &arg_options, &arg_out_session,
-    present_completion, &diagnostic
+  status = mln_map_attach_target(
+    arg_map, &arg_target, arg_device, &arg_options, present_completion,
+    &diagnostic
   );
   if (status == MLN_STATUS_OK) mln_ts_accept(call);
   if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_u64(env, (uint64_t)arg_out_session);
 done:
   return mln_ts_end(call);
 }
@@ -1539,6 +1590,35 @@ done:
   return mln_ts_end(call);
 }
 
+static napi_value mln_ts_export_mln_map_clear_data(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[1], false, NULL, &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_clear_data(arg_map, present_completion, &diagnostic);
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
 static napi_value mln_ts_export_mln_map_clear_source_tiles(
   napi_env env, napi_callback_info info
 ) {
@@ -1573,6 +1653,63 @@ done:
   return mln_ts_end(call);
 }
 
+static napi_value mln_ts_export_mln_map_demand_frame(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_frame_demand arg_demand;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  memset(&arg_demand, 0, sizeof arg_demand);
+  arg_demand.size = sizeof arg_demand;
+  if (!mln_ts_read_record(call, call->argv[1], "demand")) goto done;
+  if (!mln_ts_write_frame_demand(call, call->argv[1], &arg_demand, "demand"))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_demand_frame(arg_map, &arg_demand, &diagnostic);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_detach_target(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[1], false, NULL, &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_detach_target(arg_map, present_completion, &diagnostic);
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
 static napi_value mln_ts_export_mln_map_dispose(
   napi_env env, napi_callback_info info
 ) {
@@ -1593,6 +1730,39 @@ static napi_value mln_ts_export_mln_map_dispose(
   status = mln_map_dispose(arg_map, &diagnostic);
   if (status == MLN_STATUS_OK) mln_ts_consume(call);
   if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_drain_frame_results(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_render_frame_batch arg_out_batch = MLN_HANDLE_NULL;
+  mln_render_frame_batch_view arg_out_view;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 1)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  memset(&arg_out_view, 0, sizeof arg_out_view);
+  arg_out_view.size = sizeof arg_out_view;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_drain_frame_results(
+    arg_map, &arg_out_batch, &arg_out_view, &diagnostic
+  );
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  if (arg_out_batch == MLN_HANDLE_NULL) goto done;
+  call->result = mln_ts_read_render_frame_batch_view(
+    env, &(arg_out_view), sizeof(arg_out_view)
+  );
+  mln_render_frame_batch_release(arg_out_batch);
 done:
   return mln_ts_end(call);
 }
@@ -1620,6 +1790,36 @@ static napi_value mln_ts_export_mln_map_dump_debug_logs(
   diagnostic.size = sizeof diagnostic;
   diagnostic.message[0] = '\0';
   status = mln_map_dump_debug_logs(arg_map, present_completion, &diagnostic);
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_dump_render_debug_logs(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[1], false, NULL, &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status =
+    mln_map_dump_render_debug_logs(arg_map, present_completion, &diagnostic);
   if (status == MLN_STATUS_OK) mln_ts_accept(call);
   if (!mln_ts_check(call, status, &diagnostic)) goto done;
 done:
@@ -1826,6 +2026,162 @@ done:
   return mln_ts_end(call);
 }
 
+static napi_value mln_ts_export_mln_map_get_cluster_children(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_buffer_view arg_source_id = {0};
+  uint32_t arg_cluster_id;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 4)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_text_view(call, call->argv[1], &arg_source_id, "sourceId"))
+    goto done;
+  memset(&arg_cluster_id, 0, sizeof arg_cluster_id);
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(
+          call, call->argv[2], 0LL, 4294967295LL, &number, "clusterId"
+        ))
+      goto done;
+    arg_cluster_id = (uint32_t)number;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[3], false, mln_ts_decode_buffer_view_json,
+        &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_get_cluster_children(
+    arg_map, arg_source_id, arg_cluster_id, present_completion, &diagnostic
+  );
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_get_cluster_expansion_zoom(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_buffer_view arg_source_id = {0};
+  uint32_t arg_cluster_id;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 4)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_text_view(call, call->argv[1], &arg_source_id, "sourceId"))
+    goto done;
+  memset(&arg_cluster_id, 0, sizeof arg_cluster_id);
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(
+          call, call->argv[2], 0LL, 4294967295LL, &number, "clusterId"
+        ))
+      goto done;
+    arg_cluster_id = (uint32_t)number;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[3], false, mln_ts_decode_uint32_t, &arg_completion,
+        &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_get_cluster_expansion_zoom(
+    arg_map, arg_source_id, arg_cluster_id, present_completion, &diagnostic
+  );
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_get_cluster_leaves(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_buffer_view arg_source_id = {0};
+  uint32_t arg_cluster_id;
+  uint32_t arg_limit;
+  uint32_t arg_offset;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 6)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_text_view(call, call->argv[1], &arg_source_id, "sourceId"))
+    goto done;
+  memset(&arg_cluster_id, 0, sizeof arg_cluster_id);
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(
+          call, call->argv[2], 0LL, 4294967295LL, &number, "clusterId"
+        ))
+      goto done;
+    arg_cluster_id = (uint32_t)number;
+  }
+  memset(&arg_limit, 0, sizeof arg_limit);
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(
+          call, call->argv[3], 0LL, 4294967295LL, &number, "limit"
+        ))
+      goto done;
+    arg_limit = (uint32_t)number;
+  }
+  memset(&arg_offset, 0, sizeof arg_offset);
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(
+          call, call->argv[4], 0LL, 4294967295LL, &number, "offset"
+        ))
+      goto done;
+    arg_offset = (uint32_t)number;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[5], false, mln_ts_decode_buffer_view_json,
+        &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_get_cluster_leaves(
+    arg_map, arg_source_id, arg_cluster_id, arg_limit, arg_offset,
+    present_completion, &diagnostic
+  );
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
 static napi_value mln_ts_export_mln_map_get_feature_state(
   napi_env env, napi_callback_info info
 ) {
@@ -1958,6 +2314,104 @@ static napi_value mln_ts_export_mln_map_get_loaded_style_json(
     mln_map_get_loaded_style_json(arg_map, present_completion, &diagnostic);
   if (status == MLN_STATUS_OK) mln_ts_accept(call);
   if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_get_render_capabilities(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_render_capabilities arg_out_capabilities;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 1)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  memset(&arg_out_capabilities, 0, sizeof arg_out_capabilities);
+  arg_out_capabilities.size = sizeof arg_out_capabilities;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_get_render_capabilities(
+    arg_map, &arg_out_capabilities, &diagnostic
+  );
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result = mln_ts_read_render_capabilities(
+    env, &(arg_out_capabilities), sizeof(arg_out_capabilities)
+  );
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_get_render_failure(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  char* arg_out_message = NULL;
+  size_t arg_message_capacity = 256;
+  size_t arg_out_message_length = 0;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 1)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  arg_out_message = mln_ts_allocate(call, arg_message_capacity);
+  if (arg_out_message == NULL) goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  for (;;) {
+    status = mln_map_get_render_failure(
+      arg_map, arg_out_message, arg_message_capacity, &arg_out_message_length,
+      &diagnostic
+    );
+    if (
+      status != MLN_STATUS_OK || arg_out_message_length < arg_message_capacity
+    )
+      break;
+    arg_message_capacity = arg_out_message_length + 1;
+    arg_out_message = mln_ts_allocate(call, arg_message_capacity);
+    if (arg_out_message == NULL) goto done;
+  }
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result = mln_ts_text(env, arg_out_message, arg_out_message_length);
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_get_render_snapshot(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_render_snapshot arg_out_snapshot;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 1)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  memset(&arg_out_snapshot, 0, sizeof arg_out_snapshot);
+  arg_out_snapshot.size = sizeof arg_out_snapshot;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_get_render_snapshot(arg_map, &arg_out_snapshot, &diagnostic);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result = mln_ts_read_render_snapshot(
+    env, &(arg_out_snapshot), sizeof(arg_out_snapshot)
+  );
 done:
   return mln_ts_end(call);
 }
@@ -2598,6 +3052,38 @@ done:
   return mln_ts_end(call);
 }
 
+static napi_value mln_ts_export_mln_map_projection_get_meters_per_pixel(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map_projection arg_projection = 0;
+  mln_lat_lng arg_coordinate;
+  double arg_out_meters_per_pixel;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "projection")) goto done;
+    arg_projection = (mln_map_projection)number;
+  }
+  memset(&arg_coordinate, 0, sizeof arg_coordinate);
+  if (!mln_ts_read_record(call, call->argv[1], "coordinate")) goto done;
+  if (!mln_ts_write_lat_lng(call, call->argv[1], &arg_coordinate, "coordinate"))
+    goto done;
+  memset(&arg_out_meters_per_pixel, 0, sizeof arg_out_meters_per_pixel);
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_projection_get_meters_per_pixel(
+    arg_projection, arg_coordinate, &arg_out_meters_per_pixel, &diagnostic
+  );
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result = mln_ts_number(env, (double)(arg_out_meters_per_pixel));
+done:
+  return mln_ts_end(call);
+}
+
 static napi_value mln_ts_export_mln_map_projection_get_terrain_elevation(
   napi_env env, napi_callback_info info
 ) {
@@ -2818,41 +3304,6 @@ done:
   return mln_ts_end(call);
 }
 
-static napi_value mln_ts_export_mln_map_projection_meters_per_pixel_at_latitude(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_map_projection arg_projection = 0;
-  double arg_latitude;
-  double arg_out_meters_per_pixel;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "projection")) goto done;
-    arg_projection = (mln_map_projection)number;
-  }
-  memset(&arg_latitude, 0, sizeof arg_latitude);
-  {
-    double number = 0;
-    if (!mln_ts_read_double(call, call->argv[1], &number, "latitude"))
-      goto done;
-    arg_latitude = (double)number;
-  }
-  memset(&arg_out_meters_per_pixel, 0, sizeof arg_out_meters_per_pixel);
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_map_projection_meters_per_pixel_at_latitude(
-    arg_projection, arg_latitude, &arg_out_meters_per_pixel, &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_number(env, (double)(arg_out_meters_per_pixel));
-done:
-  return mln_ts_end(call);
-}
-
 static napi_value mln_ts_export_mln_map_projection_pixel_for_lat_lng(
   napi_env env, napi_callback_info info
 ) {
@@ -2977,6 +3428,164 @@ done:
   return mln_ts_end(call);
 }
 
+static napi_value mln_ts_export_mln_map_query_rendered_features(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_rendered_query_geometry arg_geometry;
+  mln_rendered_feature_query_options arg_options;
+  const void* present_options = NULL;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 4)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  memset(&arg_geometry, 0, sizeof arg_geometry);
+  arg_geometry.size = sizeof arg_geometry;
+  if (!mln_ts_read_record(call, call->argv[1], "geometry")) goto done;
+  if (!mln_ts_write_rendered_query_geometry(
+        call, call->argv[1], &arg_geometry, "geometry"
+      ))
+    goto done;
+  if (!mln_ts_is_absent(call, call->argv[2])) {
+    memset(&arg_options, 0, sizeof arg_options);
+    arg_options.size = sizeof arg_options;
+    if (!mln_ts_read_record(call, call->argv[2], "options")) goto done;
+    if (!mln_ts_write_rendered_feature_query_options(
+          call, call->argv[2], &arg_options, "options"
+        ))
+      goto done;
+    present_options = &arg_options;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[3], false, mln_ts_decode_rendered_feature_list,
+        &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_query_rendered_features(
+    arg_map, &arg_geometry, present_options, present_completion, &diagnostic
+  );
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_query_source_features(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_buffer_view arg_source_id = {0};
+  mln_source_feature_query_options arg_options;
+  const void* present_options = NULL;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 4)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_text_view(call, call->argv[1], &arg_source_id, "sourceId"))
+    goto done;
+  if (!mln_ts_is_absent(call, call->argv[2])) {
+    memset(&arg_options, 0, sizeof arg_options);
+    arg_options.size = sizeof arg_options;
+    if (!mln_ts_read_record(call, call->argv[2], "options")) goto done;
+    if (!mln_ts_write_source_feature_query_options(
+          call, call->argv[2], &arg_options, "options"
+        ))
+      goto done;
+    present_options = &arg_options;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[3], false, mln_ts_decode_source_feature_list,
+        &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_query_source_features(
+    arg_map, arg_source_id, present_options, present_completion, &diagnostic
+  );
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_read_texture(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[1], false, mln_ts_decode_texture_readback_result,
+        &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_read_texture(arg_map, present_completion, &diagnostic);
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_reduce_memory_use(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[1], false, NULL, &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_reduce_memory_use(arg_map, present_completion, &diagnostic);
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
 static napi_value mln_ts_export_mln_map_release(
   napi_env env, napi_callback_info info
 ) {
@@ -3003,6 +3612,36 @@ static napi_value mln_ts_export_mln_map_release(
   status = mln_map_release(arg_map, present_completion, &diagnostic);
   if (status == MLN_STATUS_OK) mln_ts_accept(call);
   if (status == MLN_STATUS_OK) mln_ts_consume(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_release_target(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[1], false, mln_ts_decode_gpu_sync_optional,
+        &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_release_target(arg_map, present_completion, &diagnostic);
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
   if (!mln_ts_check(call, status, &diagnostic)) goto done;
 done:
   return mln_ts_end(call);
@@ -3149,6 +3788,35 @@ done:
   return mln_ts_end(call);
 }
 
+static napi_value mln_ts_export_mln_map_render_barrier(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_completion(
+        call, call->argv[1], false, NULL, &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_render_barrier(arg_map, present_completion, &diagnostic);
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
 static napi_value mln_ts_export_mln_map_request_repaint(
   napi_env env, napi_callback_info info
 ) {
@@ -3237,6 +3905,28 @@ static napi_value mln_ts_export_mln_map_resize(
   diagnostic.message[0] = '\0';
   status = mln_map_resize(arg_map, arg_extent, present_completion, &diagnostic);
   if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_service_driver_work(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 1)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_service_driver_work(arg_map, &diagnostic);
   if (!mln_ts_check(call, status, &diagnostic)) goto done;
 done:
   return mln_ts_end(call);
@@ -3352,6 +4042,40 @@ static napi_value mln_ts_export_mln_map_set_feature_state(
     arg_map, &arg_selector, arg_state, present_completion, &diagnostic
   );
   if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_map_set_frame_pacing(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_frame_pacing_options arg_options;
+  const void* present_options = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_is_absent(call, call->argv[1])) {
+    memset(&arg_options, 0, sizeof arg_options);
+    arg_options.size = sizeof arg_options;
+    if (!mln_ts_read_record(call, call->argv[1], "options")) goto done;
+    if (!mln_ts_write_frame_pacing_options(
+          call, call->argv[1], &arg_options, "options"
+        ))
+      goto done;
+    present_options = &arg_options;
+  }
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_set_frame_pacing(arg_map, present_options, &diagnostic);
   if (!mln_ts_check(call, status, &diagnostic)) goto done;
 done:
   return mln_ts_end(call);
@@ -3993,6 +4717,43 @@ done:
   return mln_ts_end(call);
 }
 
+static napi_value mln_ts_export_mln_map_set_target(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_render_target arg_target;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 3)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  memset(&arg_target, 0, sizeof arg_target);
+  arg_target.size = sizeof arg_target;
+  if (!mln_ts_read_record(call, call->argv[1], "target")) goto done;
+  if (!mln_ts_write_render_target(call, call->argv[1], &arg_target, "target"))
+    goto done;
+  if (!mln_ts_read_completion(
+        call, call->argv[2], false, mln_ts_decode_gpu_sync_optional,
+        &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status =
+    mln_map_set_target(arg_map, &arg_target, present_completion, &diagnostic);
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
 static napi_value mln_ts_export_mln_map_set_tile_options(
   napi_env env, napi_callback_info info
 ) {
@@ -4382,882 +5143,6 @@ static napi_value mln_ts_export_mln_registry_release(
   if (!mln_ts_read_owner(call, call->argv[1])) goto done;
   mln_registry_release(arg_registry);
   mln_ts_consume(call);
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_abandon(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_render_abandon_result arg_out_result;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 1)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  memset(&arg_out_result, 0, sizeof arg_out_result);
-  arg_out_result.size = sizeof arg_out_result;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status =
-    mln_render_session_abandon(arg_session, &arg_out_result, &diagnostic);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_read_render_abandon_result(
-    env, &(arg_out_result), sizeof(arg_out_result)
-  );
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_acquire_frame(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_acquired_frame arg_out_frame = MLN_HANDLE_NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 1)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status =
-    mln_render_session_acquire_frame(arg_session, &arg_out_frame, &diagnostic);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  if (arg_out_frame == MLN_HANDLE_NULL) goto done;
-  call->result = mln_ts_u64(env, (uint64_t)arg_out_frame);
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_barrier(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[1], false, NULL, &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status =
-    mln_render_session_barrier(arg_session, present_completion, &diagnostic);
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_clear_data(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[1], false, NULL, &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status =
-    mln_render_session_clear_data(arg_session, present_completion, &diagnostic);
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_demand_frame(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_frame_demand arg_demand;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  memset(&arg_demand, 0, sizeof arg_demand);
-  arg_demand.size = sizeof arg_demand;
-  if (!mln_ts_read_record(call, call->argv[1], "demand")) goto done;
-  if (!mln_ts_write_frame_demand(call, call->argv[1], &arg_demand, "demand"))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status =
-    mln_render_session_demand_frame(arg_session, &arg_demand, &diagnostic);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_detach(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[1], false, NULL, &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status =
-    mln_render_session_detach(arg_session, present_completion, &diagnostic);
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_dispose(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_owner(call, call->argv[1])) goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_dispose(arg_session, &diagnostic);
-  if (status == MLN_STATUS_OK) mln_ts_consume(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_drain_frame_results(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_render_frame_batch arg_out_batch = MLN_HANDLE_NULL;
-  mln_render_frame_batch_view arg_out_view;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 1)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  memset(&arg_out_view, 0, sizeof arg_out_view);
-  arg_out_view.size = sizeof arg_out_view;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_drain_frame_results(
-    arg_session, &arg_out_batch, &arg_out_view, &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  if (arg_out_batch == MLN_HANDLE_NULL) goto done;
-  call->result = mln_ts_read_render_frame_batch_view(
-    env, &(arg_out_view), sizeof(arg_out_view)
-  );
-  mln_render_frame_batch_release(arg_out_batch);
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_dump_debug_logs(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[1], false, NULL, &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_dump_debug_logs(
-    arg_session, present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_get_capabilities(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_render_session_capabilities arg_out_capabilities;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 1)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  memset(&arg_out_capabilities, 0, sizeof arg_out_capabilities);
-  arg_out_capabilities.size = sizeof arg_out_capabilities;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_get_capabilities(
-    arg_session, &arg_out_capabilities, &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_read_render_session_capabilities(
-    env, &(arg_out_capabilities), sizeof(arg_out_capabilities)
-  );
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_get_cluster_children(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_buffer_view arg_source_id = {0};
-  uint32_t arg_cluster_id;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 4)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_text_view(call, call->argv[1], &arg_source_id, "sourceId"))
-    goto done;
-  memset(&arg_cluster_id, 0, sizeof arg_cluster_id);
-  {
-    int64_t number = 0;
-    if (!mln_ts_read_int(
-          call, call->argv[2], 0LL, 4294967295LL, &number, "clusterId"
-        ))
-      goto done;
-    arg_cluster_id = (uint32_t)number;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[3], false, mln_ts_decode_buffer_view_json,
-        &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_get_cluster_children(
-    arg_session, arg_source_id, arg_cluster_id, present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_get_cluster_expansion_zoom(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_buffer_view arg_source_id = {0};
-  uint32_t arg_cluster_id;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 4)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_text_view(call, call->argv[1], &arg_source_id, "sourceId"))
-    goto done;
-  memset(&arg_cluster_id, 0, sizeof arg_cluster_id);
-  {
-    int64_t number = 0;
-    if (!mln_ts_read_int(
-          call, call->argv[2], 0LL, 4294967295LL, &number, "clusterId"
-        ))
-      goto done;
-    arg_cluster_id = (uint32_t)number;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[3], false, mln_ts_decode_uint32_t, &arg_completion,
-        &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_get_cluster_expansion_zoom(
-    arg_session, arg_source_id, arg_cluster_id, present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_get_cluster_leaves(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_buffer_view arg_source_id = {0};
-  uint32_t arg_cluster_id;
-  uint32_t arg_limit;
-  uint32_t arg_offset;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 6)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_text_view(call, call->argv[1], &arg_source_id, "sourceId"))
-    goto done;
-  memset(&arg_cluster_id, 0, sizeof arg_cluster_id);
-  {
-    int64_t number = 0;
-    if (!mln_ts_read_int(
-          call, call->argv[2], 0LL, 4294967295LL, &number, "clusterId"
-        ))
-      goto done;
-    arg_cluster_id = (uint32_t)number;
-  }
-  memset(&arg_limit, 0, sizeof arg_limit);
-  {
-    int64_t number = 0;
-    if (!mln_ts_read_int(
-          call, call->argv[3], 0LL, 4294967295LL, &number, "limit"
-        ))
-      goto done;
-    arg_limit = (uint32_t)number;
-  }
-  memset(&arg_offset, 0, sizeof arg_offset);
-  {
-    int64_t number = 0;
-    if (!mln_ts_read_int(
-          call, call->argv[4], 0LL, 4294967295LL, &number, "offset"
-        ))
-      goto done;
-    arg_offset = (uint32_t)number;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[5], false, mln_ts_decode_buffer_view_json,
-        &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_get_cluster_leaves(
-    arg_session, arg_source_id, arg_cluster_id, arg_limit, arg_offset,
-    present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_get_failure(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  char* arg_out_message = NULL;
-  size_t arg_message_capacity = 256;
-  size_t arg_out_message_length = 0;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 1)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  arg_out_message = mln_ts_allocate(call, arg_message_capacity);
-  if (arg_out_message == NULL) goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  for (;;) {
-    status = mln_render_session_get_failure(
-      arg_session, arg_out_message, arg_message_capacity,
-      &arg_out_message_length, &diagnostic
-    );
-    if (
-      status != MLN_STATUS_OK || arg_out_message_length < arg_message_capacity
-    )
-      break;
-    arg_message_capacity = arg_out_message_length + 1;
-    arg_out_message = mln_ts_allocate(call, arg_message_capacity);
-    if (arg_out_message == NULL) goto done;
-  }
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_text(env, arg_out_message, arg_out_message_length);
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_get_snapshot(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_render_session_snapshot arg_out_snapshot;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 1)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  memset(&arg_out_snapshot, 0, sizeof arg_out_snapshot);
-  arg_out_snapshot.size = sizeof arg_out_snapshot;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_get_snapshot(
-    arg_session, &arg_out_snapshot, &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_read_render_session_snapshot(
-    env, &(arg_out_snapshot), sizeof(arg_out_snapshot)
-  );
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_query_rendered_features(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_rendered_query_geometry arg_geometry;
-  mln_rendered_feature_query_options arg_options;
-  const void* present_options = NULL;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 4)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  memset(&arg_geometry, 0, sizeof arg_geometry);
-  arg_geometry.size = sizeof arg_geometry;
-  if (!mln_ts_read_record(call, call->argv[1], "geometry")) goto done;
-  if (!mln_ts_write_rendered_query_geometry(
-        call, call->argv[1], &arg_geometry, "geometry"
-      ))
-    goto done;
-  if (!mln_ts_is_absent(call, call->argv[2])) {
-    memset(&arg_options, 0, sizeof arg_options);
-    arg_options.size = sizeof arg_options;
-    if (!mln_ts_read_record(call, call->argv[2], "options")) goto done;
-    if (!mln_ts_write_rendered_feature_query_options(
-          call, call->argv[2], &arg_options, "options"
-        ))
-      goto done;
-    present_options = &arg_options;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[3], false, mln_ts_decode_rendered_feature_list,
-        &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_query_rendered_features(
-    arg_session, &arg_geometry, present_options, present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_query_source_features(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_buffer_view arg_source_id = {0};
-  mln_source_feature_query_options arg_options;
-  const void* present_options = NULL;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 4)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_text_view(call, call->argv[1], &arg_source_id, "sourceId"))
-    goto done;
-  if (!mln_ts_is_absent(call, call->argv[2])) {
-    memset(&arg_options, 0, sizeof arg_options);
-    arg_options.size = sizeof arg_options;
-    if (!mln_ts_read_record(call, call->argv[2], "options")) goto done;
-    if (!mln_ts_write_source_feature_query_options(
-          call, call->argv[2], &arg_options, "options"
-        ))
-      goto done;
-    present_options = &arg_options;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[3], false, mln_ts_decode_source_feature_list,
-        &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_query_source_features(
-    arg_session, arg_source_id, present_options, present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_read_texture(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[1], false, mln_ts_decode_texture_readback_result,
-        &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_read_texture(
-    arg_session, present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_reduce_memory_use(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[1], false, NULL, &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_reduce_memory_use(
-    arg_session, present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_release(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 3)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_owner(call, call->argv[1])) goto done;
-  if (!mln_ts_read_completion(
-        call, call->argv[2], false, NULL, &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status =
-    mln_render_session_release(arg_session, present_completion, &diagnostic);
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (status == MLN_STATUS_OK) mln_ts_consume(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_release_target(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_read_completion(
-        call, call->argv[1], false, mln_ts_decode_gpu_sync_optional,
-        &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_release_target(
-    arg_session, present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_resize(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_logical_extent arg_extent;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 3)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  memset(&arg_extent, 0, sizeof arg_extent);
-  if (!mln_ts_read_record(call, call->argv[1], "extent")) goto done;
-  if (!mln_ts_write_logical_extent(call, call->argv[1], &arg_extent, "extent"))
-    goto done;
-  if (!mln_ts_read_completion(
-        call, call->argv[2], true, NULL, &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_resize(
-    arg_session, arg_extent, present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_service_driver_work(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 1)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_service_driver_work(arg_session, &diagnostic);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_set_frame_pacing(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_frame_pacing_options arg_options;
-  const void* present_options = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  if (!mln_ts_is_absent(call, call->argv[1])) {
-    memset(&arg_options, 0, sizeof arg_options);
-    arg_options.size = sizeof arg_options;
-    if (!mln_ts_read_record(call, call->argv[1], "options")) goto done;
-    if (!mln_ts_write_frame_pacing_options(
-          call, call->argv[1], &arg_options, "options"
-        ))
-      goto done;
-    present_options = &arg_options;
-  }
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_set_frame_pacing(
-    arg_session, present_options, &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_render_session_set_target(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_render_session arg_session = 0;
-  mln_render_target arg_target;
-  mln_completion arg_completion;
-  const mln_completion* present_completion = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 3)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "session")) goto done;
-    arg_session = (mln_render_session)number;
-  }
-  memset(&arg_target, 0, sizeof arg_target);
-  arg_target.size = sizeof arg_target;
-  if (!mln_ts_read_record(call, call->argv[1], "target")) goto done;
-  if (!mln_ts_write_render_target(call, call->argv[1], &arg_target, "target"))
-    goto done;
-  if (!mln_ts_read_completion(
-        call, call->argv[2], false, mln_ts_decode_gpu_sync_optional,
-        &arg_completion, &present_completion
-      ))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_render_session_set_target(
-    arg_session, &arg_target, present_completion, &diagnostic
-  );
-  if (status == MLN_STATUS_OK) mln_ts_accept(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
 done:
   return mln_ts_end(call);
 }
@@ -6802,6 +6687,8 @@ static const mln_ts_export exports[] = {
   {"mln_log_set_callback", mln_ts_export_mln_log_set_callback},
   {"mln_logical_extent_physical_size",
    mln_ts_export_mln_logical_extent_physical_size},
+  {"mln_map_abandon_target", mln_ts_export_mln_map_abandon_target},
+  {"mln_map_acquire_frame", mln_ts_export_mln_map_acquire_frame},
   {"mln_map_add_geo_json_source", mln_ts_export_mln_map_add_geo_json_source},
   {"mln_map_add_image_source_image",
    mln_ts_export_mln_map_add_image_source_image},
@@ -6809,7 +6696,7 @@ static const mln_ts_export exports[] = {
   {"mln_map_add_style_source_json",
    mln_ts_export_mln_map_add_style_source_json},
   {"mln_map_apply_camera_delta", mln_ts_export_mln_map_apply_camera_delta},
-  {"mln_map_attach", mln_ts_export_mln_map_attach},
+  {"mln_map_attach_target", mln_ts_export_mln_map_attach_target},
   {"mln_map_begin_command_group", mln_ts_export_mln_map_begin_command_group},
   {"mln_map_camera_for_geometry", mln_ts_export_mln_map_camera_for_geometry},
   {"mln_map_camera_for_lat_lng_bounds",
@@ -6819,9 +6706,15 @@ static const mln_ts_export exports[] = {
    mln_ts_export_mln_map_cancel_camera_transitions},
   {"mln_map_cancel_camera_transitions_with_id",
    mln_ts_export_mln_map_cancel_camera_transitions_with_id},
+  {"mln_map_clear_data", mln_ts_export_mln_map_clear_data},
   {"mln_map_clear_source_tiles", mln_ts_export_mln_map_clear_source_tiles},
+  {"mln_map_demand_frame", mln_ts_export_mln_map_demand_frame},
+  {"mln_map_detach_target", mln_ts_export_mln_map_detach_target},
   {"mln_map_dispose", mln_ts_export_mln_map_dispose},
+  {"mln_map_drain_frame_results", mln_ts_export_mln_map_drain_frame_results},
   {"mln_map_dump_debug_logs", mln_ts_export_mln_map_dump_debug_logs},
+  {"mln_map_dump_render_debug_logs",
+   mln_ts_export_mln_map_dump_render_debug_logs},
   {"mln_map_end_command_group", mln_ts_export_mln_map_end_command_group},
   {"mln_map_fit_camera_to_geometry",
    mln_ts_export_mln_map_fit_camera_to_geometry},
@@ -6830,12 +6723,20 @@ static const mln_ts_export exports[] = {
   {"mln_map_fit_camera_to_lat_lngs",
    mln_ts_export_mln_map_fit_camera_to_lat_lngs},
   {"mln_map_get_camera", mln_ts_export_mln_map_get_camera},
+  {"mln_map_get_cluster_children", mln_ts_export_mln_map_get_cluster_children},
+  {"mln_map_get_cluster_expansion_zoom",
+   mln_ts_export_mln_map_get_cluster_expansion_zoom},
+  {"mln_map_get_cluster_leaves", mln_ts_export_mln_map_get_cluster_leaves},
   {"mln_map_get_feature_state", mln_ts_export_mln_map_get_feature_state},
   {"mln_map_get_global_state", mln_ts_export_mln_map_get_global_state},
   {"mln_map_get_image_source_coordinates",
    mln_ts_export_mln_map_get_image_source_coordinates},
   {"mln_map_get_loaded_style_json",
    mln_ts_export_mln_map_get_loaded_style_json},
+  {"mln_map_get_render_capabilities",
+   mln_ts_export_mln_map_get_render_capabilities},
+  {"mln_map_get_render_failure", mln_ts_export_mln_map_get_render_failure},
+  {"mln_map_get_render_snapshot", mln_ts_export_mln_map_get_render_snapshot},
   {"mln_map_get_snapshot", mln_ts_export_mln_map_get_snapshot},
   {"mln_map_get_style_image", mln_ts_export_mln_map_get_style_image},
   {"mln_map_get_style_layer", mln_ts_export_mln_map_get_style_layer},
@@ -6862,6 +6763,8 @@ static const mln_ts_export exports[] = {
   {"mln_map_projection_create", mln_ts_export_mln_map_projection_create},
   {"mln_map_projection_get_camera",
    mln_ts_export_mln_map_projection_get_camera},
+  {"mln_map_projection_get_meters_per_pixel",
+   mln_ts_export_mln_map_projection_get_meters_per_pixel},
   {"mln_map_projection_get_terrain_elevation",
    mln_ts_export_mln_map_projection_get_terrain_elevation},
   {"mln_map_projection_is_location_occluded",
@@ -6874,8 +6777,6 @@ static const mln_ts_export exports[] = {
    mln_ts_export_mln_map_projection_lat_lngs_for_pixels},
   {"mln_map_projection_lat_lngs_for_pixels_unwrapped",
    mln_ts_export_mln_map_projection_lat_lngs_for_pixels_unwrapped},
-  {"mln_map_projection_meters_per_pixel_at_latitude",
-   mln_ts_export_mln_map_projection_meters_per_pixel_at_latitude},
   {"mln_map_projection_pixel_for_lat_lng",
    mln_ts_export_mln_map_projection_pixel_for_lat_lng},
   {"mln_map_projection_pixels_for_lat_lngs",
@@ -6883,17 +6784,27 @@ static const mln_ts_export exports[] = {
   {"mln_map_projection_release", mln_ts_export_mln_map_projection_release},
   {"mln_map_projection_set_camera",
    mln_ts_export_mln_map_projection_set_camera},
+  {"mln_map_query_rendered_features",
+   mln_ts_export_mln_map_query_rendered_features},
+  {"mln_map_query_source_features",
+   mln_ts_export_mln_map_query_source_features},
+  {"mln_map_read_texture", mln_ts_export_mln_map_read_texture},
+  {"mln_map_reduce_memory_use", mln_ts_export_mln_map_reduce_memory_use},
   {"mln_map_release", mln_ts_export_mln_map_release},
+  {"mln_map_release_target", mln_ts_export_mln_map_release_target},
   {"mln_map_remove_feature_state", mln_ts_export_mln_map_remove_feature_state},
   {"mln_map_remove_style_image", mln_ts_export_mln_map_remove_style_image},
   {"mln_map_remove_style_layer", mln_ts_export_mln_map_remove_style_layer},
   {"mln_map_remove_style_source", mln_ts_export_mln_map_remove_style_source},
+  {"mln_map_render_barrier", mln_ts_export_mln_map_render_barrier},
   {"mln_map_request_repaint", mln_ts_export_mln_map_request_repaint},
   {"mln_map_request_still_image", mln_ts_export_mln_map_request_still_image},
   {"mln_map_resize", mln_ts_export_mln_map_resize},
+  {"mln_map_service_driver_work", mln_ts_export_mln_map_service_driver_work},
   {"mln_map_set_bounds", mln_ts_export_mln_map_set_bounds},
   {"mln_map_set_event_mask", mln_ts_export_mln_map_set_event_mask},
   {"mln_map_set_feature_state", mln_ts_export_mln_map_set_feature_state},
+  {"mln_map_set_frame_pacing", mln_ts_export_mln_map_set_frame_pacing},
   {"mln_map_set_free_camera_options",
    mln_ts_export_mln_map_set_free_camera_options},
   {"mln_map_set_geo_json_source_data",
@@ -6921,6 +6832,7 @@ static const mln_ts_export exports[] = {
   {"mln_map_set_style_transition_options",
    mln_ts_export_mln_map_set_style_transition_options},
   {"mln_map_set_style_url", mln_ts_export_mln_map_set_style_url},
+  {"mln_map_set_target", mln_ts_export_mln_map_set_target},
   {"mln_map_set_tile_options", mln_ts_export_mln_map_set_tile_options},
   {"mln_map_set_viewport_options", mln_ts_export_mln_map_set_viewport_options},
   {"mln_map_update_camera", mln_ts_export_mln_map_update_camera},
@@ -6941,50 +6853,6 @@ static const mln_ts_export exports[] = {
    mln_ts_export_mln_registry_builder_register_source_type},
   {"mln_registry_builder_release", mln_ts_export_mln_registry_builder_release},
   {"mln_registry_release", mln_ts_export_mln_registry_release},
-  {"mln_render_session_abandon", mln_ts_export_mln_render_session_abandon},
-  {"mln_render_session_acquire_frame",
-   mln_ts_export_mln_render_session_acquire_frame},
-  {"mln_render_session_barrier", mln_ts_export_mln_render_session_barrier},
-  {"mln_render_session_clear_data",
-   mln_ts_export_mln_render_session_clear_data},
-  {"mln_render_session_demand_frame",
-   mln_ts_export_mln_render_session_demand_frame},
-  {"mln_render_session_detach", mln_ts_export_mln_render_session_detach},
-  {"mln_render_session_dispose", mln_ts_export_mln_render_session_dispose},
-  {"mln_render_session_drain_frame_results",
-   mln_ts_export_mln_render_session_drain_frame_results},
-  {"mln_render_session_dump_debug_logs",
-   mln_ts_export_mln_render_session_dump_debug_logs},
-  {"mln_render_session_get_capabilities",
-   mln_ts_export_mln_render_session_get_capabilities},
-  {"mln_render_session_get_cluster_children",
-   mln_ts_export_mln_render_session_get_cluster_children},
-  {"mln_render_session_get_cluster_expansion_zoom",
-   mln_ts_export_mln_render_session_get_cluster_expansion_zoom},
-  {"mln_render_session_get_cluster_leaves",
-   mln_ts_export_mln_render_session_get_cluster_leaves},
-  {"mln_render_session_get_failure",
-   mln_ts_export_mln_render_session_get_failure},
-  {"mln_render_session_get_snapshot",
-   mln_ts_export_mln_render_session_get_snapshot},
-  {"mln_render_session_query_rendered_features",
-   mln_ts_export_mln_render_session_query_rendered_features},
-  {"mln_render_session_query_source_features",
-   mln_ts_export_mln_render_session_query_source_features},
-  {"mln_render_session_read_texture",
-   mln_ts_export_mln_render_session_read_texture},
-  {"mln_render_session_reduce_memory_use",
-   mln_ts_export_mln_render_session_reduce_memory_use},
-  {"mln_render_session_release", mln_ts_export_mln_render_session_release},
-  {"mln_render_session_release_target",
-   mln_ts_export_mln_render_session_release_target},
-  {"mln_render_session_resize", mln_ts_export_mln_render_session_resize},
-  {"mln_render_session_service_driver_work",
-   mln_ts_export_mln_render_session_service_driver_work},
-  {"mln_render_session_set_frame_pacing",
-   mln_ts_export_mln_render_session_set_frame_pacing},
-  {"mln_render_session_set_target",
-   mln_ts_export_mln_render_session_set_target},
   {"mln_resource_request_complete",
    mln_ts_export_mln_resource_request_complete},
   {"mln_resource_request_is_cancelled",

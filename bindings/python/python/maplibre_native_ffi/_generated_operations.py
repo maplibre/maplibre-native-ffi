@@ -73,14 +73,14 @@ from ._generated_values import (
     ProjectedMeters,
     ProjectionModeOptions,
     RenderAbandonResult,
+    RenderAttachOptions,
     RenderBackendFlag,
+    RenderCapabilities,
     RenderedFeature,
     RenderedFeatureQueryOptions,
     RenderedQueryGeometry,
     RenderFrameResult,
-    RenderSessionAttachOptions,
-    RenderSessionCapabilities,
-    RenderSessionSnapshot,
+    RenderSnapshot,
     RenderTarget,
     ResourceProvider,
     ResourceRequestCancelHandler,
@@ -116,7 +116,6 @@ if TYPE_CHECKING:
         MapProjectionHandle,
         RegistryBuilderHandle,
         RegistryHandle,
-        RenderSessionHandle,
         RuntimeHandle,
         StyleExpressionHandle,
     )
@@ -134,15 +133,14 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
         """Gives up an acquired frame without saying when your GPU stops reading
         it.
 
-        Because your GPU may still read the frame's texture, the session
-        never renders into that texture again, even when
-        `RenderSessionHandle.set_target()` gives it the texture again, until
-        `RenderSessionHandle.release_target()` releases the ring. A view that
-        is open on the frame keeps the frame's sync objects in place until it
-        ends.
+        Because your GPU may still read the frame's texture, the map never
+        renders into that texture again, even when `MapHandle.set_target()`
+        gives it the texture again, until `MapHandle.release_target()`
+        releases the ring. A view that is open on the frame keeps the frame's
+        sync objects in place until it ends.
 
         See `mln_acquired_frame_discard` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
         """
         return self._native.discard()
 
@@ -181,7 +179,7 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
 
         It gets a borrowed ring's texture, or an exported ring's on a D3D12
         device: the resource whose memory the ring shares, and the frame's
-        depth resource with `RenderSessionAttachOptions.keep_depth`. Wait for
+        depth resource with `RenderAttachOptions.keep_depth`. Wait for
         `AcquiredFrameHandle.producer_sync()` before you use them.
 
         Native resources remain valid only inside the `with` block.
@@ -311,7 +309,7 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
         It gets a borrowed ring's texture, or an exported ring's on a Metal
         device: the texture of the IOSurface that
         `AcquiredFrameHandle.io_surface()` gets, and the frame's depth
-        texture with `RenderSessionAttachOptions.keep_depth`. Wait for
+        texture with `RenderAttachOptions.keep_depth`. Wait for
         `AcquiredFrameHandle.producer_sync()` before you use them.
 
         Native resources remain valid only inside the `with` block.
@@ -321,6 +319,7 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
 
         Errors:
 
+        - `Status.UNSUPPORTED` when the frame isn't of a Metal device.
         - `Status.TARGET_LOST` when the session failed, or you detached,
           abandoned, or disposed it.
         """
@@ -366,10 +365,10 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
         It gets a borrowed ring's texture, or an exported ring's on an OpenGL
         device whose shared memory stays bound as an OpenGL texture while
         acquired (a dmabuf or Android hardware buffer), and the frame's depth
-        texture with `RenderSessionAttachOptions.keep_depth`, in the device's
-        share group. An exported ring's textures hold the frame upside down
-        from OpenGL's rows, top row first, as the exported buffer's readers
-        take it, so negate clip y to draw into them. Wait for
+        texture with `RenderAttachOptions.keep_depth`, in the device's share
+        group. An exported ring's textures hold the frame upside down from
+        OpenGL's rows, top row first, as the exported buffer's readers take
+        it, so negate clip y to draw into them. Wait for
         `AcquiredFrameHandle.producer_sync()` before you use them.
 
         Native resources remain valid only inside the `with` block.
@@ -397,12 +396,12 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
         Native resources remain valid only inside the `with` block.
 
         See `mln_acquired_frame_get_producer_sync` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 
         Errors:
 
-        - `Status.TARGET_LOST` when the session failed, or you detached,
-          abandoned, or disposed it.
+        - `Status.TARGET_LOST` when rendering failed, or you detached,
+          abandoned, or disposed the target or map.
         """
         return _view(
             self,
@@ -414,10 +413,10 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
         """Reads the frame result of an acquired frame.
 
         It succeeds until you release or discard the frame, whatever the
-        session's state.
+        map's render state.
 
         See `mln_acquired_frame_get_result` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
         """
         return RenderFrameResult._from_native(self._native.get_result())
 
@@ -426,14 +425,13 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
 
         It gets a borrowed ring's image, or an exported ring's on a Vulkan
         device: the image whose memory the ring shares, and the frame's depth
-        image with `RenderSessionAttachOptions.keep_depth`. A borrowed ring's
-        frame leaves them with the queue family that its `VulkanImageOwner`
-        names. An exported ring's frame releases them to
-        VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for
-        dmabufs on a device with VK_EXT_queue_family_foreign, and to
-        VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue
-        family. Wait for `AcquiredFrameHandle.producer_sync()` before you use
-        them.
+        image with `RenderAttachOptions.keep_depth`. A borrowed ring's frame
+        leaves them with the queue family that its `VulkanImageOwner` names.
+        An exported ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT
+        for Android hardware buffers, and for dmabufs on a device with
+        VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL
+        otherwise. Acquire them from that queue family. Wait for
+        `AcquiredFrameHandle.producer_sync()` before you use them.
 
         Native resources remain valid only inside the `with` block.
 
@@ -442,6 +440,7 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
 
         Errors:
 
+        - `Status.UNSUPPORTED` when the frame isn't of a Vulkan device.
         - `Status.TARGET_LOST` when the session failed, or you detached,
           abandoned, or disposed it.
         """
@@ -452,24 +451,21 @@ class _AcquiredFrameHandleOperations(GeneratedOperations):
         )
 
     def release(self, consumer_completion: GpuSync) -> None:
-        """Gives an acquired frame back to the session once you're done reading
-        it.
+        """Gives an acquired frame back to the map once you're done reading it.
 
         `consumer_completion` says when your GPU work on the texture, and on
         its depth texture, finishes. Pass `GpuSyncKind.CPU_COMPLETE` when
-        that work has already finished. The session waits for that point
-        before it renders into the textures again. If that wait fails, such
-        as for an OpenGL fence outside the session's share group, the session
-        fails.
+        that work has already finished. The map waits for that point before
+        it renders into the textures again. If that wait fails, such as for
+        an OpenGL fence outside the target's share group, rendering fails.
 
         See `mln_acquired_frame_release` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 
         Errors:
 
-        - `Status.UNSUPPORTED` when
-          `RenderSessionCapabilities.consumer_sync_kinds` lacks the kind of
-          `consumer_completion`.
+        - `Status.UNSUPPORTED` when `RenderCapabilities.consumer_sync_kinds`
+          lacks the kind of `consumer_completion`.
         """
         return self._native.release(consumer_completion)
 
@@ -528,16 +524,15 @@ class _GpuDeviceHandleOperations(GeneratedOperations):
 
     @classmethod
     def create(cls, options: GpuDeviceOptions | None = None) -> GpuDeviceHandle:
-        """Creates a GPU device that the library owns, for render sessions to
-        share.
+        """Creates a GPU device that the library owns, for maps to share.
 
-        The sessions on a device share its GPU and queue: one `VkDevice` and
+        Maps attached on a device share its GPU and queue: one `VkDevice` and
         queue, one `MTLDevice` and command queue, or one OpenGL share group.
-        `MapHandle.attach()` creates a device of its own when it gets none.
-        Create one to share it among the sessions of many maps, or to pick
-        the backend or the GPU. A Vulkan device enables the presentation,
-        timeline semaphore, external memory, and external semaphore
-        extensions that its GPU offers.
+        `MapHandle.attach_target()` creates a device of its own when it gets
+        none. Create one to share it among many maps, or to pick the backend
+        or the GPU. A Vulkan device enables the presentation, timeline
+        semaphore, external memory, and external semaphore extensions that
+        its GPU offers.
 
         See `mln_gpu_device_create` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -689,6 +684,56 @@ class _MapHandleOperations(GeneratedOperations):
             None,
         )
 
+    def abandon_target(self) -> RenderAbandonResult:
+        """Stops rendering right away, without running pending graphics work.
+
+        Use it when the target's graphics objects are going away and a detach
+        can't finish first. Pending work completes with `Status.TARGET_LOST`,
+        and pending frame demands finish with
+        `RenderResult.TARGET_NOT_READY`. Once the call returns, the library
+        no longer uses your graphics objects, and you can attach another
+        target to the map.
+
+        Abandon keeps OpenGL and WebGPU objects until the process exits, and
+        reports how many it kept. Detach the target instead to free them.
+
+        The map lets go of your graphics objects later when you call this on
+        the thread that runs its graphics work: from a callback that
+        rendering runs there, once the callback returns, and for a target
+        driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD`, at your next
+        `MapHandle.service_driver_work()` for it.
+
+        See `mln_map_abandon_target` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+        """
+        return RenderAbandonResult._from_native(self._native.abandon_target())
+
+    def acquire_frame(self) -> AcquiredFrameHandle | None:
+        """Takes the newest rendered frame from the map's texture ring, if one
+        is ready.
+
+        Older frames that you haven't acquired are dropped, and the map can
+        render over a frame before you acquire it. While you hold a frame in
+        every texture of the ring, new frames wait until you release one.
+        When no frame is ready, it succeeds and writes the null handle.
+
+        See `mln_map_acquire_frame` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` when the map's render capabilities lack
+          `RenderCapabilityFlag.FRAME_ACQUISITION`.
+        - `Status.TARGET_LOST` or `Status.NATIVE_ERROR`, as
+          `RenderSnapshot.failure_status` reports, when rendering has failed.
+        - `Status.INVALID_STATE` when the map has no attached target, or you
+          detached or abandoned it.
+        """
+        return _maybe(
+            lambda raw: _adopt_value(raw, "AcquiredFrameHandle", self),
+            self._native.acquire_frame(),
+        )
+
     def add_geo_json_source(
         self,
         source_id: str,
@@ -805,26 +850,32 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.apply_camera_delta(delta)
 
-    def attach(
+    def attach_target(
         self,
         target: RenderTarget,
         device: GpuDeviceHandle | None,
-        options: RenderSessionAttachOptions,
-    ) -> RenderSessionHandle:
-        """Attaches a render session that renders the map into `target`.
+        options: RenderAttachOptions,
+    ) -> Future[None]:
+        """Attaches a render target to `map` so that the map renders into
+        `target`.
 
-        The session renders on `device`. When `device` is null, the session
-        creates a device with the default options, and releases it when the
-        session ends.
+        The map renders on `device`. When `device` is null, the map creates a
+        device with the default options, and releases it when the target
+        detaches or the map is released.
 
-        See `mln_map_attach` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+        If attaching fails, the map stays in `RenderState.FAILED` so
+        `MapHandle.get_render_failure()` can read the error; call
+        `MapHandle.detach_target()` or `MapHandle.abandon_target()` before
+        attaching another target.
+
+        See `mln_map_attach_target` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 
         Errors:
 
         - `Status.INVALID_ARGUMENT` when a borrowed ring has depth textures,
           but not one for each of its textures.
-        - `Status.INVALID_STATE` when the map already has a render session,
+        - `Status.INVALID_STATE` when the map already has an attached target,
           or a window is minimized or has no client area.
         - `Status.UNSUPPORTED` when the device's
           `GpuDeviceCapabilities.target_kinds` lacks the target's kind, or,
@@ -840,10 +891,9 @@ class _MapHandleOperations(GeneratedOperations):
           create a device, or when the library can't create its graphics
           context or present to the window.
         """
-        raw = self._native.attach(
+        return self._native.attach_target(
             target, None if device is None else device._native, options
         )
-        return _adopt_value(raw["session"], "RenderSessionHandle", self, raw["ready"])
 
     def begin_command_group(self) -> Future[CommandCompletion]:
         """Holds back the map's changes from rendering until
@@ -946,6 +996,20 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.cancel_camera_transitions_with_id(transition_id)
 
+    def clear_data(self) -> Future[None]:
+        """Clears the data that the map's renderer holds, such as loaded tiles,
+        and draws the map again.
+
+        See `mln_map_clear_data` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.TARGET_LOST` when the map loses its target before the work
+          runs.
+        """
+        return self._native.clear_data()
+
     def clear_source_tiles(self, source_id: str) -> Future[CommandCompletion]:
         """Clears all live and cached tiles of a plugin source so they load
         anew.
@@ -961,6 +1025,69 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.clear_source_tiles(source_id)
 
+    def demand_frame(self, demand: FrameDemand) -> None:
+        """Asks the map to render a frame.
+
+        The frame shows the map commands that you sent before the call, and
+        the map's camera animations as they are at the time of the call.
+        Demand each frame when the display is ready for it, so that
+        animations move evenly. `MapHandle.set_frame_pacing()` does that for
+        you.
+
+        You can call it once `MapHandle.attach_target()` returns. While the
+        attach runs, the demand waits for it to complete. Every demand
+        finishes with one frame result that carries its token, and
+        `MapHandle.drain_frame_results()` takes it. A demand without
+        `FrameDemandFlag.FORCE` replaces each pending demand with the same
+        flags.
+
+        See `mln_map_demand_frame` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `demand.token` is
+          `FRAME_DEMAND_TOKEN_STILL_IMAGE` or `FRAME_DEMAND_TOKEN_PACED`.
+        - `Status.TARGET_LOST` or `Status.NATIVE_ERROR`, as
+          `RenderSnapshot.failure_status` reports, when rendering has failed.
+        - `Status.INVALID_STATE` when the map has no attached target, or you
+          detached or abandoned it, or discarded a frame from every texture
+          of its ring.
+        """
+        return self._native.demand_frame(demand)
+
+    def detach_target(self) -> Future[None]:
+        """Detaches the map's render target and frees its graphics objects.
+
+        Release every acquired frame first. Pending frame demands finish with
+        `RenderResult.TARGET_NOT_READY`. Once the detach completes, the
+        library no longer uses your graphics objects, and you can attach
+        another target to the map.
+
+        See `mln_map_detach_target` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.TARGET_LOST` when the map loses its target before the
+          detach runs.
+        """
+        return self._native.detach_target()
+
+    def drain_frame_results(self) -> tuple[RenderFrameResult, ...]:
+        """Takes the frame results that the map has queued.
+
+        When no result is queued, it succeeds and writes the null handle and
+        an empty view.
+
+        See `mln_map_drain_frame_results` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+        """
+        return tuple(
+            RenderFrameResult._from_native(item)
+            for item in self._native.drain_frame_results()
+        )
+
     def dump_debug_logs(self) -> Future[CommandCompletion]:
         """Logs debugging information about the map's style and sources.
 
@@ -968,6 +1095,19 @@ class _MapHandleOperations(GeneratedOperations):
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
         """
         return self._native.dump_debug_logs()
+
+    def dump_render_debug_logs(self) -> Future[None]:
+        """Logs debugging information about the map's renderer.
+
+        See `mln_map_dump_render_debug_logs` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.TARGET_LOST` when the map loses its target before the work
+          runs.
+        """
+        return self._native.dump_render_debug_logs()
 
     def end_command_group(self) -> Future[CommandCompletion]:
         """Ends the group that `MapHandle.begin_command_group()` began.
@@ -1054,6 +1194,88 @@ class _MapHandleOperations(GeneratedOperations):
             lambda value: CameraQueryResult._from_native(value),
         )
 
+    def get_cluster_children(self, source_id: str, cluster_id: int) -> Future[Any]:
+        """Reads the children of a cluster in a clustered GeoJSON source.
+
+        `cluster_id` is the "cluster_id" property of a cluster feature. The
+        result is a GeoJSON feature collection of the clusters and points
+        that the cluster splits into at the next zoom level.
+
+        The query reads the source's data from the map's most recent render
+        attempt, so a change to the data shows once the map tries to render
+        again.
+
+        A cluster ID belongs to one version of the source's data. After the
+        data changes, feature queries can return IDs from the earlier version
+        until the source's tiles reload, and such an ID completes with
+        `Status.NOT_FOUND` or names a different cluster. Query the features
+        again for current IDs.
+
+        See `mln_map_get_cluster_children` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+
+        Errors:
+
+        - `Status.NOT_FOUND` when the map's most recent render attempt had no
+          source named `source_id`, or the source has no cluster
+          `cluster_id`.
+        - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source
+          with clustering turned on.
+        """
+        return self._native.get_cluster_children(source_id, cluster_id)
+
+    def get_cluster_expansion_zoom(
+        self, source_id: str, cluster_id: int
+    ) -> Future[int]:
+        """Reads the zoom level at which a cluster of a clustered GeoJSON source
+        splits.
+
+        `cluster_id` is the "cluster_id" property of a cluster feature. At
+        the result's zoom level, the cluster splits into two or more clusters
+        or points.
+
+        A cluster ID can go out of date as `MapHandle.get_cluster_children()`
+        describes.
+
+        See `mln_map_get_cluster_expansion_zoom` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+
+        Errors:
+
+        - `Status.NOT_FOUND` when the map's most recent render attempt had no
+          source named `source_id`, or the source has no cluster
+          `cluster_id`.
+        - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source
+          with clustering turned on.
+        """
+        return self._native.get_cluster_expansion_zoom(source_id, cluster_id)
+
+    def get_cluster_leaves(
+        self, source_id: str, cluster_id: int, limit: int, offset: int
+    ) -> Future[Any]:
+        """Reads the points in a cluster of a clustered GeoJSON source.
+
+        `cluster_id` is the "cluster_id" property of a cluster feature. The
+        result is a GeoJSON feature collection of the original point
+        features. It skips the first `offset` points and then holds up to
+        `limit` of them, so a `limit` of 0 gives an empty collection.
+
+        A cluster ID can go out of date as `MapHandle.get_cluster_children()`
+        describes.
+
+        See `mln_map_get_cluster_leaves` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+
+        Errors:
+
+        - `Status.NOT_FOUND` when the map's most recent render attempt had no
+          source named `source_id`, or the source has no cluster
+          `cluster_id`.
+        - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source
+          with clustering turned on.
+        """
+        return self._native.get_cluster_leaves(source_id, cluster_id, limit, offset)
+
     def get_feature_state(self, selector: FeatureStateSelector) -> Future[Any]:
         """Reads the state of a feature, as a JSON object.
 
@@ -1104,6 +1326,39 @@ class _MapHandleOperations(GeneratedOperations):
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
         """
         return self._native.get_loaded_style_json()
+
+    def get_render_capabilities(self) -> RenderCapabilities:
+        """Reads what the map's attached render target supports.
+
+        See `mln_map_get_render_capabilities` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_STATE` when no render target has been attached to
+          the map.
+        """
+        return RenderCapabilities._from_native(self._native.get_render_capabilities())
+
+    def get_render_failure(self) -> str:
+        """Reads the message of the error that made rendering fail.
+
+        `RenderSnapshot.failure_status` reports the error's status. The
+        message is empty while rendering hasn't failed, and doesn't change
+        once it fails until a new target is attached.
+
+        See `mln_map_get_render_failure` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+        """
+        return self._native.get_render_failure()
+
+    def get_render_snapshot(self) -> RenderSnapshot:
+        """Reads the current state of the map's rendering.
+
+        See `mln_map_get_render_snapshot` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+        """
+        return RenderSnapshot._from_native(self._native.get_render_snapshot())
 
     def get_snapshot(self) -> MapSnapshot:
         """Copies the map's state.
@@ -1351,12 +1606,12 @@ class _MapHandleOperations(GeneratedOperations):
         view of it.
 
         `view` is the view to convert for, such as a frame result's, or null
-        for the map's current view. A view doesn't record a registered
-        projection, so a non-null `view` converts on `view->projection`
-        (Mercator or a globe); pass null to convert in the map's current
-        registered projection. Over terrain, coordinates convert on the
-        ground that the map drew. The projection doesn't follow the map, so
-        create a new one after the map's view or terrain changes.
+        for the map's current view. A view records only a built-in
+        projection, so while the map draws in a registered projection, the
+        projection converts in that one instead of in `view->projection`.
+        Over terrain, coordinates convert on the ground that the map drew.
+        The projection doesn't follow the map, so create a new one after the
+        map's view or terrain changes.
 
         See `mln_map_projection_create` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -1370,15 +1625,137 @@ class _MapHandleOperations(GeneratedOperations):
             self._native.projection_create(view), "MapProjectionHandle", None
         )
 
-    def release(self) -> Future[None]:
-        """Releases the map.
+    def query_rendered_features(
+        self,
+        geometry: RenderedQueryGeometry,
+        options: RenderedFeatureQueryOptions | None = None,
+    ) -> Future[tuple[RenderedFeature, ...]]:
+        """Finds the features that the map drew in an area of the screen.
 
-        Detach the map's render session first.
+        The query reads the last frame that the map rendered. A feature that
+        several layers draw appears once for each layer. The topmost layer's
+        features come first, and the bottom layer's last.
+
+        See `mln_map_query_rendered_features` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+        """
+        return map_future(
+            self._native.query_rendered_features(geometry, options),
+            lambda value: tuple(RenderedFeature._from_native(item) for item in value),
+        )
+
+    def query_source_features(
+        self, source_id: str, options: SourceFeatureQueryOptions | None = None
+    ) -> Future[tuple[SourceFeature, ...]]:
+        """Finds the features of the source named `source_id`.
+
+        The query covers only the tiles that the source has loaded for the
+        current view. A source loads tiles only while a visible layer uses
+        it.
+
+        See `mln_map_query_source_features` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+        """
+        return map_future(
+            self._native.query_source_features(source_id, options),
+            lambda value: tuple(SourceFeature._from_native(item) for item in value),
+        )
+
+    def read_texture(self) -> Future[TextureReadbackResult]:
+        """Reads the pixels of the last frame that the map rendered.
+
+        See `mln_map_read_texture` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` when the map's render capabilities lack
+          `RenderCapabilityFlag.READBACK`.
+        - `Status.INVALID_STATE` when the map hasn't rendered a frame since
+          its target attached, resized, or changed.
+        """
+        return map_future(
+            self._native.read_texture(),
+            lambda value: TextureReadbackResult._from_native(value),
+        )
+
+    def reduce_memory_use(self) -> Future[None]:
+        """Frees memory that the map's renderer can rebuild, such as caches.
+
+        See `mln_map_reduce_memory_use` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.TARGET_LOST` when the map loses its target before the work
+          runs.
+        """
+        return self._native.reduce_memory_use()
+
+    def release(self) -> Future[None]:
+        """Releases the map, detaching any attached render target first.
+
+        Pending frame demands finish with `RenderResult.TARGET_NOT_READY`.
+        Once the release completes, the library no longer uses your graphics
+        objects.
+
+        A target driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD` detaches
+        at your next `MapHandle.service_driver_work()`, so keep servicing it
+        until the release completes. When the target isn't attached, such as
+        while it attaches or after it fails, the release abandons it as
+        `MapHandle.abandon_target()` does.
 
         See `mln_map_release` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_STATE` while you hold one of the map's acquired
+          frames. Release or discard them first.
         """
         return self._native.release()
+
+    def release_target(self) -> Future[GpuSync | None]:
+        """Lets go of the map's surface or textures, and keeps the rest of the
+        attached renderer.
+
+        Use it when the platform takes a surface away, such as when your app
+        goes to the background. Release every acquired frame first. Frame
+        demands that are still pending, and later ones until you give the map
+        a new target, finish with `RenderResult.TARGET_NOT_READY`. Once the
+        release of a window or surface completes, you can destroy it. An
+        Android or OpenHarmony window can go away sooner, as
+        `AndroidWindowTarget` and `OhosWindowTarget` say.
+
+        For a borrowed ring, the release completes with an `GpuSync` of
+        `RenderCapabilities.producer_sync_kind`, or
+        `GpuSyncKind.CPU_COMPLETE` when the map has no textures since an
+        earlier release. Wait for it before you reuse or destroy the
+        textures, as you wait for an acquired frame's producer sync: for
+        `GpuSyncKind.QUEUE_ORDER`, destroy them once work that you submit to
+        the queue after the completion has finished. The map's GPU work on
+        the textures, and its waits for the consumer syncs that you released
+        its frames with, end there, so keep those syncs until then too. The
+        map keeps nothing of the released textures: a texture that a later
+        target gives it again is a new one, even one that you discarded a
+        frame of. For another target, the completion has no value.
+
+        See `mln_map_release_target` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` when the map renders offscreen.
+        - `Status.INVALID_STATE` when the map has no attached target.
+        - `Status.TARGET_LOST` when the map loses its target before the
+          release runs.
+        - `Status.NATIVE_ERROR` when the map can't submit its work on a
+          borrowed ring's textures. It keeps them then.
+        """
+        return map_future(
+            self._native.release_target(),
+            lambda value: _maybe(GpuSync._from_native, value),
+        )
 
     def remove_feature_state(
         self, selector: FeatureStateSelector
@@ -1432,6 +1809,23 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.remove_style_source(source_id)
 
+    def render_barrier(self) -> Future[None]:
+        """Ends the map's pending frame demands and waits for its earlier render
+        work.
+
+        Frame demands that haven't started, including those that wait for a
+        map update, finish with `RenderResult.NO_UPDATE`.
+
+        See `mln_map_render_barrier` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.TARGET_LOST` when the map loses its target before the
+          barrier runs.
+        """
+        return self._native.render_barrier()
+
     def request_repaint(self) -> Future[CommandCompletion]:
         """Renders a new frame of a continuous map, even when nothing changed.
 
@@ -1443,9 +1837,9 @@ class _MapHandleOperations(GeneratedOperations):
     def request_still_image(self) -> Future[None]:
         """Renders a still image of a static or tile map.
 
-        The map's render session draws the image once every resource that the
-        image needs has loaded. While the image waits, the session holds a
-        demand of its own for it, whose frame result carries
+        The map draws the image to its attached target once every resource
+        that the image needs has loaded. While the image waits, the map holds
+        a demand of its own for it, whose frame result carries
         `FRAME_DEMAND_TOKEN_STILL_IMAGE`:
 
         - It waits for the map to load what the image needs, and while every
@@ -1454,12 +1848,11 @@ class _MapHandleOperations(GeneratedOperations):
           that frame's result is queued. Frames of your own demands complete
           no image.
         - Your demands never replace it, nor it them.
-        - `RenderSessionHandle.barrier()` ends it with
-          `RenderResult.NO_UPDATE`, and a detach or
-          `RenderSessionHandle.release_target()` ends it with
+        - `MapHandle.render_barrier()` ends it with `RenderResult.NO_UPDATE`,
+          and a detach or `MapHandle.release_target()` ends it with
           `RenderResult.TARGET_NOT_READY`. The image gets a new demand once
-          the barrier runs, the session has a target again, or the next
-          session attaches.
+          the barrier runs, the map has a target again, or the next target
+          attaches.
         - An image that fails ends its demand with `RenderResult.NO_UPDATE`.
 
         See `mln_map_request_still_image` in the
@@ -1475,22 +1868,52 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.request_still_image()
 
     def resize(self, extent: LogicalExtent) -> Future[CommandCompletion]:
-        """Sets the map's size and scale factor.
+        """Sets the map's size and scale factor, and resizes any attached render
+        target.
 
-        The map keeps its loaded tiles. A map with a render session takes its
-        size and scale factor from the session, so resize the session with
-        `RenderSessionHandle.resize()` instead.
+        The map keeps its loaded tiles, and draws its next frame at the new
+        size and scale factor. When a target is attached, you can call this
+        once `MapHandle.attach_target()` returns; while the attach runs, the
+        resize waits for it to complete. An exported ring gets textures of
+        the new size, while already-acquired frames keep their textures until
+        you release or discard them.
 
         See `mln_map_resize` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 
         Errors:
 
-        - `Status.INVALID_STATE` when the map has a render session.
-        - `Status.INVALID_STATE` when a render session attached to the map
-          before the resize applied.
+        - `Status.UNSUPPORTED` when the attached target is a borrowed ring.
+          Give it new textures of the new size with `MapHandle.set_target()`
+          instead.
+        - `Status.INVALID_STATE` when the map's attached target is detaching
+          or failed.
+        - `Status.TARGET_LOST` when the attached target is lost before the
+          resize applies.
         """
         return self._native.resize(extent)
+
+    def service_driver_work(self) -> None:
+        """Runs the map's ready graphics work on your graphics thread.
+
+        Use it with `RenderDriverKind.CALLER_GRAPHICS_THREAD`, and call it
+        from the same thread every time. Call it each time
+        `RenderAttachOptions.driver_work_wake` is called, even while you
+        demand no frames, until a detach, release, or disposal finishes. It
+        returns once no work is ready.
+
+        It accepts a released or disposed map until its target teardown
+        finishes.
+
+        See `mln_map_service_driver_work` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.BUSY` when called while a service of the map already runs
+          on this thread, from a callback that the service runs.
+        """
+        return self._native.service_driver_work()
 
     def set_bounds(self, options: BoundOptions) -> Future[CommandCompletion]:
         """Limits the camera's center to an area, and its zoom and pitch to
@@ -1539,6 +1962,54 @@ class _MapHandleOperations(GeneratedOperations):
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
         """
         return self._native.set_feature_state(selector, state)
+
+    def set_frame_pacing(self, options: FramePacingOptions | None = None) -> None:
+        """Paces the map's frames to the display.
+
+        At the first display refresh after the map has something new to draw
+        (or immediately when an update lands just after an active follow-up
+        refresh), the library demands a frame without flags and with
+        `FRAME_DEMAND_TOKEN_PACED`, unless you demanded one first. Each call
+        replaces the map's pacing, and a null `options` stops it. You can
+        call it once `MapHandle.attach_target()` returns.
+
+        On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a
+        thread of its own. With `FramePacingOptions.view`, call it on the
+        main thread. The library asks the system for the frame rate limit's
+        refresh rate. On iPhone, a rate above 60 needs
+        `CADisableMinimumFrameDurationOnPhone` in the app's `Info.plist`.
+
+        On Android, the library uses `AChoreographer` on a thread of its own,
+        from any thread. `AChoreographer` can stop while the phone's display
+        is off, even while a Surface on another display, such as an Android
+        Auto projection, still shows the map. The library then keeps
+        demanding frames from a timer on that thread, within the frame rate
+        limit, until vsyncs arrive again.
+
+        On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
+
+        See `mln_map_set_frame_pacing` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `options` sets
+          `maximum_frames_per_second` to 0, or sets `view` to null.
+        - `Status.UNSUPPORTED` on the other platforms, such as visionOS,
+          Linux, and Windows, where the library has no source of display
+          refreshes, on macOS before 14, and when `options` sets `view` on a
+          platform other than macOS, iOS, and tvOS.
+        - `Status.TARGET_LOST` or `Status.NATIVE_ERROR`, as
+          `RenderSnapshot.failure_status` reports, when rendering has failed.
+        - `Status.INVALID_STATE` when the map has no attached target, when
+          you attached it with a redraw wake, or detached or abandoned it,
+          and when `options` sets `view` off the main thread or, on iOS and
+          tvOS, to a view in no window.
+        - `Status.NATIVE_ERROR` on iOS, macOS, and tvOS when the system has
+          no display to follow, and on Android and OpenHarmony when the
+          system can't report the display's refreshes to the process.
+        """
+        return self._native.set_frame_pacing(options)
 
     def set_free_camera_options(
         self, options: FreeCameraOptions
@@ -1863,6 +2334,58 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.set_style_url(url)
 
+    def set_target(self, target: RenderTarget) -> Future[GpuSync | None]:
+        """Replaces the window, surface, or ring that `map` renders to, and
+        resizes the map to it.
+
+        Use it to give the map a target again after
+        `MapHandle.release_target()`, to move it to another window or
+        surface, or to give a ring new textures, such as of a new size. The
+        map renders to `target` with the device that it attached with. Once
+        the replacement completes, the map no longer uses the old target. A
+        borrowed ring takes only a ring of the kind it attached with, with as
+        many textures, with depth textures only when it attached with them,
+        and with the same formats, final layouts, and owner. An exported ring
+        takes only an exported ring of the kind it attached with, with as
+        many textures, and allocates new ones of `target`'s size. Release
+        every acquired frame of a ring first. For a borrowed ring, the
+        replacement completes with an `GpuSync`: wait for it before you reuse
+        or destroy the textures that the new ring doesn't have, as
+        `MapHandle.release_target()` says. When it lets go of no textures,
+        such as after a release, the sync is `GpuSyncKind.CPU_COMPLETE`. For
+        another target, the completion has no value.
+
+        See `mln_map_set_target` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when a ring gets more or fewer textures
+          than it attached with, a borrowed ring gets depth textures but not
+          one for each texture, or an exported ring gets export kinds without
+          its own.
+        - `Status.INVALID_STATE` when the map has no attached target, or a
+          window is minimized or has no client area.
+        - `Status.UNSUPPORTED` when the map renders offscreen, when `target`
+          is offscreen, when a map that presents gets a ring, a borrowed ring
+          gets anything else, or an exported ring gets anything else, or when
+          no backend of this build renders to the target's kind.
+        - `Status.INVALID_STATE` when a window was minimized or had no client
+          area when the replacement ran.
+        - `Status.UNSUPPORTED` when the map's device can't render to
+          `target`, the new target needs a different color format or
+          pre-rotation support than the old one, or a borrowed ring's new
+          textures differ from the old ones in their formats, final layouts,
+          or owner, or in having depth textures. Detach and attach a new
+          target instead.
+        - `Status.NATIVE_ERROR` when the library can't render to the new
+          target.
+        """
+        return map_future(
+            self._native.set_target(target),
+            lambda value: _maybe(GpuSync._from_native, value),
+        )
+
     def set_tile_options(self, options: MapTileOptions) -> Future[CommandCompletion]:
         """Sets how the map chooses which tiles to load, and at what detail.
 
@@ -1914,6 +2437,20 @@ class _MapProjectionHandleOperations(GeneratedOperations):
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
         """
         return MapProjectionCameraResult._from_native(self._native.get_camera())
+
+    def get_meters_per_pixel(self, coordinate: LatLng) -> float:
+        """Reads how many meters a screen pixel covers at a coordinate, at the
+        projection's zoom.
+
+        The result ignores the camera's pitch. In a registered projection,
+        where a pixel can cover more meters in one direction than in another,
+        it is the meters that a pixel covers from left to right on the
+        screen.
+
+        See `mln_map_projection_get_meters_per_pixel` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+        """
+        return self._native.get_meters_per_pixel(coordinate)
 
     def get_terrain_elevation(
         self, coordinate: LatLng
@@ -1985,24 +2522,6 @@ class _MapProjectionHandleOperations(GeneratedOperations):
             LatLng._from_native(item)
             for item in self._native.lat_lngs_for_pixels_unwrapped(points)
         )
-
-    def meters_per_pixel_at_latitude(self, latitude: float) -> float:
-        """Computes how many meters one screen pixel covers at `latitude`, at
-        the projection's zoom.
-
-        The result ignores the camera's pitch.
-
-        When the map's style projection is a registered one, such as
-        `identity`, a pixel can cover more meters in one direction than in
-        another. The result is then the meters that a pixel covers from left
-        to right on the screen, at `latitude` on the longitude of the
-        camera's center, which a scale bar or an accuracy circle there
-        measures with.
-
-        See `mln_map_projection_meters_per_pixel_at_latitude` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-        """
-        return self._native.meters_per_pixel_at_latitude(latitude)
 
     def pixel_for_lat_lng(self, coordinate: LatLng) -> ScreenPoint:
         """Finds the screen point of a coordinate.
@@ -2176,571 +2695,6 @@ class _RegistryHandleOperations(GeneratedOperations):
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
         """
         return self._native.release()
-
-
-class _RenderSessionHandleOperations(GeneratedOperations):
-    _native: _native._RenderSessionHandle
-
-    def abandon(self) -> RenderAbandonResult:
-        """Stops the session right away, without running its pending graphics
-        work.
-
-        Use it when the target's graphics objects are going away and a detach
-        can't finish first. Pending work completes with `Status.TARGET_LOST`,
-        and pending frame demands finish with
-        `RenderResult.TARGET_NOT_READY`. Once the call returns, the library
-        no longer uses your graphics objects, and you can attach another
-        session to the map. Release the session afterward.
-
-        Abandon keeps the session's OpenGL and WebGPU objects until the
-        process exits, and reports how many it kept. Detach the session
-        instead to free them.
-
-        A session lets go of your graphics objects later when you call this
-        on the thread that runs its graphics work: from a callback that the
-        session runs there, once the callback returns, and for a session
-        driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD`, at your next
-        `RenderSessionHandle.service_driver_work()` for it.
-
-        See `mln_render_session_abandon` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-        """
-        return RenderAbandonResult._from_native(self._native.abandon())
-
-    def acquire_frame(self) -> AcquiredFrameHandle | None:
-        """Takes the newest rendered frame from the session's texture ring, if
-        one is ready.
-
-        Older frames that you haven't acquired are dropped, and the session
-        can render over a frame before you acquire it. While you hold a frame
-        in every texture of the ring, new frames wait until you release one.
-        When no frame is ready, it succeeds and writes the null handle.
-
-        See `mln_render_session_acquire_frame` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.UNSUPPORTED` when the session lacks
-          `RenderSessionCapabilityFlag.FRAME_ACQUISITION`.
-        - `Status.TARGET_LOST` or `Status.NATIVE_ERROR`, as
-          `RenderSessionSnapshot.failure_status` reports, when the session
-          has failed.
-        - `Status.INVALID_STATE` when you detached, abandoned, released, or
-          disposed the session.
-        """
-        return _maybe(
-            lambda raw: _adopt_value(raw, "AcquiredFrameHandle", self),
-            self._native.acquire_frame(),
-        )
-
-    def barrier(self) -> Future[None]:
-        """Ends the session's pending frame demands and waits for its earlier
-        work.
-
-        Frame demands that haven't started, including those that wait for a
-        map update, finish with `RenderResult.NO_UPDATE`.
-
-        See `mln_render_session_barrier` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.TARGET_LOST` when the session loses its target before the
-          barrier runs.
-        """
-        return self._native.barrier()
-
-    def clear_data(self) -> Future[None]:
-        """Clears the data that the session's renderer holds, such as loaded
-        tiles, and draws the map again.
-
-        See `mln_render_session_clear_data` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.TARGET_LOST` when the session loses its target before the
-          work runs.
-        """
-        return self._native.clear_data()
-
-    def demand_frame(self, demand: FrameDemand) -> None:
-        """Asks the session to render a frame.
-
-        The frame shows the map commands that you sent before the call,
-        except the changes that an open command group holds back, and the
-        map's camera animations as they are at the time of the call. Demand
-        each frame when the display is ready for it, so that animations move
-        evenly. `RenderSessionHandle.set_frame_pacing()` does that for you.
-
-        You can call it once the attach call returns. While the attach runs,
-        the demand waits for it to complete. Every demand finishes with one
-        frame result that carries its token, and
-        `RenderSessionHandle.drain_frame_results()` takes it. A demand
-        without `FrameDemandFlag.FORCE` replaces each pending demand with the
-        same flags.
-
-        See `mln_render_session_demand_frame` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.INVALID_ARGUMENT` when `demand.token` is
-          `FRAME_DEMAND_TOKEN_STILL_IMAGE`.
-        - `Status.TARGET_LOST` or `Status.NATIVE_ERROR`, as
-          `RenderSessionSnapshot.failure_status` reports, when the session
-          has failed.
-        - `Status.INVALID_STATE` when you detached, abandoned, released, or
-          disposed the session, or discarded a frame from every texture of
-          its ring.
-        """
-        return self._native.demand_frame(demand)
-
-    def detach(self) -> Future[None]:
-        """Detaches the session from its map and frees its graphics objects.
-
-        Release every acquired frame first. Pending frame demands finish with
-        `RenderResult.TARGET_NOT_READY`. Once the detach completes, the
-        library no longer uses your graphics objects, and you can attach
-        another session to the map. Release the session afterward.
-
-        See `mln_render_session_detach` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.TARGET_LOST` when the session loses its target before the
-          detach runs.
-        """
-        return self._native.detach()
-
-    def drain_frame_results(self) -> tuple[RenderFrameResult, ...]:
-        """Takes the frame results that the session has queued.
-
-        When no result is queued, it succeeds and writes the null handle and
-        an empty view.
-
-        See `mln_render_session_drain_frame_results` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-        """
-        return tuple(
-            RenderFrameResult._from_native(item)
-            for item in self._native.drain_frame_results()
-        )
-
-    def dump_debug_logs(self) -> Future[None]:
-        """Logs debugging information about the session's renderer.
-
-        See `mln_render_session_dump_debug_logs` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.TARGET_LOST` when the session loses its target before the
-          work runs.
-        """
-        return self._native.dump_debug_logs()
-
-    def get_capabilities(self) -> RenderSessionCapabilities:
-        """Reads what the session supports.
-
-        See `mln_render_session_get_capabilities` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-        """
-        return RenderSessionCapabilities._from_native(self._native.get_capabilities())
-
-    def get_cluster_children(self, source_id: str, cluster_id: int) -> Future[Any]:
-        """Reads the children of a cluster in a clustered GeoJSON source.
-
-        `cluster_id` is the "cluster_id" property of a cluster feature. The
-        result is a GeoJSON feature collection of the clusters and points
-        that the cluster splits into at the next zoom level.
-
-        The query reads the source's data from the session's most recent
-        render attempt, so a change to the data shows once the session tries
-        to render again.
-
-        A cluster ID belongs to one version of the source's data. After the
-        data changes, feature queries can return IDs from the earlier version
-        until the source's tiles reload, and such an ID completes with
-        `Status.NOT_FOUND` or names a different cluster. Query the features
-        again for current IDs.
-
-        See `mln_render_session_get_cluster_children` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
-
-        Errors:
-
-        - `Status.NOT_FOUND` when the session's most recent render attempt
-          had no source named `source_id`, or the source has no cluster
-          `cluster_id`.
-        - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source
-          with clustering turned on.
-        """
-        return self._native.get_cluster_children(source_id, cluster_id)
-
-    def get_cluster_expansion_zoom(
-        self, source_id: str, cluster_id: int
-    ) -> Future[int]:
-        """Reads the zoom level at which a cluster of a clustered GeoJSON source
-        splits.
-
-        `cluster_id` is the "cluster_id" property of a cluster feature. At
-        the result's zoom level, the cluster splits into two or more clusters
-        or points.
-
-        A cluster ID can go out of date as
-        `RenderSessionHandle.get_cluster_children()` describes.
-
-        See `mln_render_session_get_cluster_expansion_zoom` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
-
-        Errors:
-
-        - `Status.NOT_FOUND` when the session's most recent render attempt
-          had no source named `source_id`, or the source has no cluster
-          `cluster_id`.
-        - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source
-          with clustering turned on.
-        """
-        return self._native.get_cluster_expansion_zoom(source_id, cluster_id)
-
-    def get_cluster_leaves(
-        self, source_id: str, cluster_id: int, limit: int, offset: int
-    ) -> Future[Any]:
-        """Reads the points in a cluster of a clustered GeoJSON source.
-
-        `cluster_id` is the "cluster_id" property of a cluster feature. The
-        result is a GeoJSON feature collection of the original point
-        features. It skips the first `offset` points and then holds up to
-        `limit` of them, so a `limit` of 0 gives an empty collection.
-
-        A cluster ID can go out of date as
-        `RenderSessionHandle.get_cluster_children()` describes.
-
-        See `mln_render_session_get_cluster_leaves` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
-
-        Errors:
-
-        - `Status.NOT_FOUND` when the session's most recent render attempt
-          had no source named `source_id`, or the source has no cluster
-          `cluster_id`.
-        - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source
-          with clustering turned on.
-        """
-        return self._native.get_cluster_leaves(source_id, cluster_id, limit, offset)
-
-    def get_failure(self) -> str:
-        """Reads the message of the error that made the session fail.
-
-        `RenderSessionSnapshot.failure_status` reports the error's status.
-        The message is empty while the session hasn't failed, and doesn't
-        change once it fails.
-
-        See `mln_render_session_get_failure` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-        """
-        return self._native.get_failure()
-
-    def get_snapshot(self) -> RenderSessionSnapshot:
-        """Reads the session's current state.
-
-        See `mln_render_session_get_snapshot` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-        """
-        return RenderSessionSnapshot._from_native(self._native.get_snapshot())
-
-    def query_rendered_features(
-        self,
-        geometry: RenderedQueryGeometry,
-        options: RenderedFeatureQueryOptions | None = None,
-    ) -> Future[tuple[RenderedFeature, ...]]:
-        """Finds the features that the session drew in an area of the screen.
-
-        The query reads the last frame that the session rendered. A feature
-        that several layers draw appears once for each layer. The topmost
-        layer's features come first, and the bottom layer's last.
-
-        See `mln_render_session_query_rendered_features` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
-        """
-        return map_future(
-            self._native.query_rendered_features(geometry, options),
-            lambda value: tuple(RenderedFeature._from_native(item) for item in value),
-        )
-
-    def query_source_features(
-        self, source_id: str, options: SourceFeatureQueryOptions | None = None
-    ) -> Future[tuple[SourceFeature, ...]]:
-        """Finds the features of the source named `source_id`.
-
-        The query covers only the tiles that the source has loaded for the
-        current view. A source loads tiles only while a visible layer uses
-        it.
-
-        See `mln_render_session_query_source_features` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
-        """
-        return map_future(
-            self._native.query_source_features(source_id, options),
-            lambda value: tuple(SourceFeature._from_native(item) for item in value),
-        )
-
-    def read_texture(self) -> Future[TextureReadbackResult]:
-        """Reads the pixels of the last frame that the session rendered.
-
-        See `mln_render_session_read_texture` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-
-        Errors:
-
-        - `Status.UNSUPPORTED` when the session's capabilities lack
-          `RenderSessionCapabilityFlag.READBACK`.
-        - `Status.INVALID_STATE` when the session hasn't rendered a frame
-          since it attached, resized, or changed its target.
-        """
-        return map_future(
-            self._native.read_texture(),
-            lambda value: TextureReadbackResult._from_native(value),
-        )
-
-    def reduce_memory_use(self) -> Future[None]:
-        """Frees memory that the session's renderer can rebuild, such as caches.
-
-        See `mln_render_session_reduce_memory_use` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.TARGET_LOST` when the session loses its target before the
-          work runs.
-        """
-        return self._native.reduce_memory_use()
-
-    def release(self) -> Future[None]:
-        """Releases the session, detaching it first when it is attached.
-
-        Pending frame demands finish with `RenderResult.TARGET_NOT_READY`.
-        Once the release completes, the library no longer uses your graphics
-        objects, and you can attach another session to the map.
-
-        A session driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD`
-        detaches at your next `RenderSessionHandle.service_driver_work()`, so
-        keep servicing it until the release completes. When the session isn't
-        attached, such as while it attaches or after it fails, or when you
-        release or dispose its map before that service, the release abandons
-        it as `RenderSessionHandle.abandon()` does.
-
-        See `mln_render_session_release` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.INVALID_STATE` while you hold one of the session's acquired
-          frames. Release or discard them first.
-        """
-        return self._native.release()
-
-    def release_target(self) -> Future[GpuSync | None]:
-        """Lets go of the session's surface or textures, and keeps the rest of
-        the session.
-
-        Use it when the platform takes a surface away, such as when your app
-        goes to the background. Release every acquired frame first. Frame
-        demands that are still pending, and later ones until you give the
-        session a new target, finish with `RenderResult.TARGET_NOT_READY`.
-        Once the release of a window or surface completes, you can destroy
-        it. An Android or OpenHarmony window can go away sooner, as
-        `AndroidWindowTarget` and `OhosWindowTarget` say.
-
-        For a borrowed ring, the release completes with an `GpuSync` of
-        `RenderSessionCapabilities.producer_sync_kind`, or
-        `GpuSyncKind.CPU_COMPLETE` when the session has no textures since an
-        earlier release. Wait for it before you reuse or destroy the
-        textures, as you wait for an acquired frame's producer sync: for
-        `GpuSyncKind.QUEUE_ORDER`, destroy them once work that you submit to
-        the queue after the completion has finished. The session's GPU work
-        on the textures, and its waits for the consumer syncs that you
-        released its frames with, end there, so keep those syncs until then
-        too. The session keeps nothing of the released textures: a texture
-        that a later target gives it again is a new one, even one that you
-        discarded a frame of. For another target, the completion has no
-        value.
-
-        See `mln_render_session_release_target` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.UNSUPPORTED` when the session renders offscreen.
-        - `Status.TARGET_LOST` when the session loses its target before the
-          release runs.
-        - `Status.NATIVE_ERROR` when the session can't submit its work on a
-          borrowed ring's textures. It keeps them then.
-        """
-        return map_future(
-            self._native.release_target(),
-            lambda value: _maybe(GpuSync._from_native, value),
-        )
-
-    def resize(self, extent: LogicalExtent) -> Future[CommandCompletion]:
-        """Resizes the session's target and its map, and sets the map's scale
-        factor.
-
-        Use it when the window changes size, or moves to a display with
-        another scale factor. The map keeps its loaded tiles, and draws its
-        next frame at the new size and scale factor. You can call it once the
-        attach call returns. While the attach runs, the resize waits for it
-        to complete.
-
-        An exported ring gets textures of the new size. The frames that you
-        hold keep their textures, of the old size, until you release or
-        discard them.
-
-        See `mln_render_session_resize` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.UNSUPPORTED` when the session renders into a borrowed ring.
-          Give it new textures of the new size instead.
-        - `Status.INVALID_STATE` when the session failed, or you detached,
-          abandoned, released, or disposed it.
-        - `Status.TARGET_LOST` when the session loses its target before the
-          resize applies.
-        """
-        return self._native.resize(extent)
-
-    def service_driver_work(self) -> None:
-        """Runs the session's ready graphics work on your graphics thread.
-
-        Use it with `RenderDriverKind.CALLER_GRAPHICS_THREAD`, and call it
-        from the same thread every time. Call it each time
-        `RenderSessionAttachOptions.driver_work_wake` is called, even while
-        you demand no frames, until a detach, release, or disposal of the
-        session finishes. It returns once no work is ready.
-
-        It accepts a released or disposed session until that release or
-        disposal finishes.
-
-        See `mln_render_session_service_driver_work` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.BUSY` when called while a service of the session already
-          runs on this thread, from a callback that the service runs.
-        """
-        return self._native.service_driver_work()
-
-    def set_frame_pacing(self, options: FramePacingOptions | None = None) -> None:
-        """Paces the session's frames to the display.
-
-        At the first display refresh after the session has something new to
-        draw (or immediately when an update lands just after an active
-        follow-up refresh), the library demands a frame without flags and
-        with token 0, unless you demanded one first. Each call replaces the
-        session's pacing, and a null `options` stops it. You can call it once
-        the attach call returns.
-
-        On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a
-        thread of its own. With `FramePacingOptions.view`, call it on the
-        main thread. The library asks the system for the frame rate limit's
-        refresh rate. On iPhone, a rate above 60 needs
-        `CADisableMinimumFrameDurationOnPhone` in the app's `Info.plist`.
-
-        On Android, the library uses `AChoreographer` on a thread of its own,
-        from any thread. `AChoreographer` can stop while the phone's display
-        is off, even while a Surface on another display, such as an Android
-        Auto projection, still shows the map. The library then keeps
-        demanding frames from a timer on that thread, within the frame rate
-        limit, until vsyncs arrive again.
-
-        On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
-
-        See `mln_render_session_set_frame_pacing` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.INVALID_ARGUMENT` when `options` sets
-          `maximum_frames_per_second` to 0, or sets `view` to null.
-        - `Status.UNSUPPORTED` on the other platforms, such as visionOS,
-          Linux, and Windows, where the library has no source of display
-          refreshes, on macOS before 14, and when `options` sets `view` on a
-          platform other than macOS, iOS, and tvOS.
-        - `Status.TARGET_LOST` or `Status.NATIVE_ERROR`, as
-          `RenderSessionSnapshot.failure_status` reports, when the session
-          has failed.
-        - `Status.INVALID_STATE` when you attached the session with a redraw
-          wake, or detached, abandoned, released, or disposed it, and when
-          `options` sets `view` off the main thread or, on iOS and tvOS, to a
-          view in no window.
-        - `Status.NATIVE_ERROR` on iOS, macOS, and tvOS when the system has
-          no display to follow, and on Android and OpenHarmony when the
-          system can't report the display's refreshes to the process.
-        """
-        return self._native.set_frame_pacing(options)
-
-    def set_target(self, target: RenderTarget) -> Future[GpuSync | None]:
-        """Replaces the window, surface, or ring that the session renders to,
-        and resizes the map to it.
-
-        Use it to give the session a target again after
-        `RenderSessionHandle.release_target()`, to move it to another window
-        or surface, or to give a ring new textures, such as of a new size.
-        The session renders to `target` with the device that it attached
-        with. Once the replacement completes, the session no longer uses the
-        old target. A borrowed ring takes only a ring of the kind it attached
-        with, with as many textures, with depth textures only when it
-        attached with them, and with the same formats, final layouts, and
-        owner. An exported ring takes only an exported ring of the kind it
-        attached with, with as many textures, and allocates new ones of
-        `target`'s size. Release every acquired frame of a ring first. For a
-        borrowed ring, the replacement completes with an `GpuSync`: wait for
-        it before you reuse or destroy the textures that the new ring doesn't
-        have, as `RenderSessionHandle.release_target()` says. When it lets go
-        of no textures, such as after a release, the sync is
-        `GpuSyncKind.CPU_COMPLETE`. For another target, the completion has no
-        value.
-
-        See `mln_render_session_set_target` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.INVALID_ARGUMENT` when a ring gets more or fewer textures
-          than it attached with, a borrowed ring gets depth textures but not
-          one for each texture, or an exported ring gets export kinds without
-          its own.
-        - `Status.INVALID_STATE` when a window is minimized or has no client
-          area.
-        - `Status.UNSUPPORTED` when the session renders offscreen, when
-          `target` is offscreen, when a session that presents gets a ring, a
-          borrowed ring gets anything else, or an exported ring gets anything
-          else, or when no backend of this build renders to the target's
-          kind.
-        - `Status.INVALID_STATE` when a window was minimized or had no client
-          area when the replacement ran.
-        - `Status.UNSUPPORTED` when the session's device can't render to
-          `target`, the new target needs a different color format or
-          pre-rotation support than the old one, or a borrowed ring's new
-          textures differ from the old ones in their formats, final layouts,
-          or owner, or in having depth textures. Attach a new session
-          instead.
-        - `Status.NATIVE_ERROR` when the library can't render to the new
-          target.
-        """
-        return map_future(
-            self._native.set_target(target),
-            lambda value: _maybe(GpuSync._from_native, value),
-        )
-
-    @property
-    def discarding(self) -> RenderSessionHandleDiscarding:
-        return RenderSessionHandleDiscarding(self)
 
 
 class _ResourceRequestHandleOperations(GeneratedOperations):
@@ -2945,6 +2899,11 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         See `mln_runtime_create_offline_region` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         """
         return map_future(
             self._native.create_offline_region(definition, metadata),
@@ -2959,6 +2918,8 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         Errors:
 
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         - `Status.NOT_FOUND` when the cache file has no region `region_id`.
         """
         return self._native.delete_offline_region(region_id)
@@ -2970,6 +2931,11 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         See `mln_runtime_get_offline_region` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         """
         return map_future(
             self._native.get_offline_region(region_id),
@@ -2985,6 +2951,8 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         Errors:
 
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         - `Status.NOT_FOUND` when the cache file has no region `region_id`.
         """
         return map_future(
@@ -3005,6 +2973,8 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         Errors:
 
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         - `Status.NOT_FOUND` when the cache file has no region `region_id`.
         """
         return map_future(
@@ -3029,6 +2999,8 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         Errors:
 
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         - `Status.NOT_FOUND` when the cache file has no region `region_id`.
         """
         return self._native.invalidate_offline_region(region_id)
@@ -3038,6 +3010,11 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         See `mln_runtime_list_offline_regions` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         """
         return map_future(
             self._native.list_offline_regions(),
@@ -3061,6 +3038,8 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         - `Status.INVALID_ARGUMENT` when `side_database_path` isn't a
           readable database file.
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         """
         return map_future(
             self._native.merge_offline_regions(side_database_path),
@@ -3084,6 +3063,11 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         See `mln_runtime_run_cache_database_operation` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          database.
         """
         return self._native.run_cache_database_operation(operation)
 
@@ -3123,6 +3107,11 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         See `mln_runtime_set_maximum_ambient_cache_size` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no ambient
+          cache.
         """
         return self._native.set_maximum_ambient_cache_size(size)
 
@@ -3141,6 +3130,8 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         Errors:
 
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         - `Status.NOT_FOUND` when the cache file has no region `region_id`.
         """
         return self._native.set_offline_region_download_state(region_id, state)
@@ -3160,6 +3151,8 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         Errors:
 
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         - `Status.NOT_FOUND` when the cache file has no region `region_id`.
         """
         return self._native.set_offline_region_observed(region_id, events)
@@ -3201,6 +3194,8 @@ class _RuntimeHandleOperations(GeneratedOperations):
 
         Errors:
 
+        - `Status.UNSUPPORTED` in a browser, where the runtime has no cache
+          file.
         - `Status.NOT_FOUND` when the cache file has no region `region_id`.
         """
         return map_future(
@@ -3781,18 +3776,26 @@ class MapHandleDiscarding:
         return self._native._discard_request_repaint()
 
     def resize(self, extent: LogicalExtent) -> None:
-        """Sets the map's size and scale factor.
+        """Sets the map's size and scale factor, and resizes any attached render
+        target.
 
-        The map keeps its loaded tiles. A map with a render session takes its
-        size and scale factor from the session, so resize the session with
-        `RenderSessionHandle.resize()` instead.
+        The map keeps its loaded tiles, and draws its next frame at the new
+        size and scale factor. When a target is attached, you can call this
+        once `MapHandle.attach_target()` returns; while the attach runs, the
+        resize waits for it to complete. An exported ring gets textures of
+        the new size, while already-acquired frames keep their textures until
+        you release or discard them.
 
         See `mln_map_resize` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 
         Errors:
 
-        - `Status.INVALID_STATE` when the map has a render session.
+        - `Status.UNSUPPORTED` when the attached target is a borrowed ring.
+          Give it new textures of the new size with `MapHandle.set_target()`
+          instead.
+        - `Status.INVALID_STATE` when the map's attached target is detaching
+          or failed.
         """
         return self._native._discard_resize(extent)
 
@@ -4075,40 +4078,6 @@ class MapHandleDiscarding:
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
         """
         return self._native._discard_update_camera(update)
-
-
-class RenderSessionHandleDiscarding:
-    __slots__ = ("_native",)
-    _native: _native._RenderSessionHandle
-
-    def __init__(self, owner: _RenderSessionHandleOperations):
-        self._native = owner._native
-
-    def resize(self, extent: LogicalExtent) -> None:
-        """Resizes the session's target and its map, and sets the map's scale
-        factor.
-
-        Use it when the window changes size, or moves to a display with
-        another scale factor. The map keeps its loaded tiles, and draws its
-        next frame at the new size and scale factor. You can call it once the
-        attach call returns. While the attach runs, the resize waits for it
-        to complete.
-
-        An exported ring gets textures of the new size. The frames that you
-        hold keep their textures, of the old size, until you release or
-        discard them.
-
-        See `mln_render_session_resize` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-
-        Errors:
-
-        - `Status.UNSUPPORTED` when the session renders into a borrowed ring.
-          Give it new textures of the new size instead.
-        - `Status.INVALID_STATE` when the session failed, or you detached,
-          abandoned, released, or disposed it.
-        """
-        return self._native._discard_resize(extent)
 
 
 class RuntimeHandleDiscarding:

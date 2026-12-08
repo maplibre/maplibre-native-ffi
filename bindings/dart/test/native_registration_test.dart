@@ -44,8 +44,8 @@ final class _Recorder {
   void close() => _callable.close();
 }
 
-RenderSessionAttachOptions _options({Wake frameWake = const Wake()}) =>
-    RenderSessionAttachOptions(
+RenderAttachOptions _options({Wake frameWake = const Wake()}) =>
+    RenderAttachOptions(
       driver: RenderDriverKind.coreWorker,
       frameWake: frameWake,
     );
@@ -69,20 +69,20 @@ void main() {
         userData: const NativePointer(1),
         releaseUserData: releases.pointer,
       );
-      expect(
-        () => attachOffscreenSession(map, _options(frameWake: rejected)),
+      await expectLater(
+        attachOffscreenTarget(map, _options(frameWake: rejected)),
         _throwsStatus(Status.invalidArgument),
       );
       await releases.wait('the release of the rejected wake');
       expect(releases.contexts, [1]);
       // Native code would reject the wake again with an invalid argument, so
       // an invalid state shows that the second call never reached it.
-      expect(
-        () => attachOffscreenSession(map, _options(frameWake: rejected)),
+      await expectLater(
+        attachOffscreenTarget(map, _options(frameWake: rejected)),
         _throwsStatus(Status.invalidState),
       );
 
-      final session = attachOffscreenSession(
+      final attach = attachOffscreenTarget(
         map,
         _options(
           frameWake: Wake.native(
@@ -92,16 +92,16 @@ void main() {
           ),
         ),
       );
-      addTearDown(() => releaseSession(session));
-      await within(session.ready, 'attachment');
+      addTearDown(() => detachTarget(map));
+      await within(attach, 'attachment');
 
-      session.demandFrame(FrameDemand(flags: FrameDemandFlag.force, token: 1));
+      map.demandFrame(FrameDemand(flags: FrameDemandFlag.force, token: 1));
       await wakes.wait('the frame wake');
       expect(wakes.contexts.toSet(), {2});
 
-      // Native code releases the wake that it accepted once the session can
+      // Native code releases the wake that it accepted once the map can
       // no longer call it.
-      await within(session.release(), 'session release');
+      await within(map.detachTarget(), 'target detach');
       await releases.wait('the release of the accepted wake');
       expect(releases.contexts, [1, 2]);
       wakes.close();
@@ -111,25 +111,25 @@ void main() {
 
   test('a native queue lock reaches native with its context', () async {
     final map = await openRenderMap(emptyStyle);
-    // The session takes the lock around its queue calls, which this listener
-    // answers at once. The host shares no queue with the session.
+    // The map takes the lock around its queue calls, which this listener
+    // answers at once. The host shares no queue with the map.
     final locks = _Recorder();
     final releases = _Recorder();
     final graphics = TestGraphics.open();
     final device = graphics.wrapDevice(queueLock: _queueLock(locks, releases));
-    final session = graphics.attachBorrowedTexture(
+    final attach = graphics.attachBorrowedTexture(
       map,
       _size,
       _options(),
       device: device,
     );
-    addTearDown(() => releaseSession(session));
-    // The session keeps the device, and the device the lock, until the
-    // session ends.
+    addTearDown(() => detachTarget(map));
+    // The map keeps the device, and the device the lock, until the
+    // target detaches.
     device.release();
-    await within(session.ready, 'attachment');
+    await within(attach, 'attachment');
     expect(releases.contexts, isEmpty);
-    await within(session.release(), 'session release');
+    await within(map.detachTarget(), 'target detach');
     await releases.wait('the release of the accepted queue lock');
     expect(releases.contexts, [3]);
     locks.close();

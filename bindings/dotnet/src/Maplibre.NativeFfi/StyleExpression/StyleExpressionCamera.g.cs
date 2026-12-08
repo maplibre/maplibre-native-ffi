@@ -10,7 +10,8 @@ namespace Maplibre.NativeFfi;
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html">C API reference</see>.
 /// </remarks>
 /// <param name="Bearing">
-/// Bearing in degrees clockwise from north.
+/// Bearing in degrees clockwise from north, or from a registered projection's y
+/// axis.
 /// </param>
 /// <param name="Pitch">
 /// Pitch in degrees from nadir.

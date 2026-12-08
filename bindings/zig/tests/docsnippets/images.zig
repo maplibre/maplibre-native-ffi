@@ -37,17 +37,16 @@ fn images(allocator: std.mem.Allocator, runtime: maplibre.Runtime) !void {
     // #endregion style
 
     // #region attach
-    const attached = try map.attach(
+    const attached = try map.attachTarget(
         allocator,
         .{ .offscreen = .{ .logical_size = .{ .width = 800, .height = 600 } } },
-        // With no device, the session creates its own.
+        // With no device, the map creates its own.
         null,
         // The library renders on its own thread.
         .{ .driver = .core_worker },
         null,
     );
-    var session = attached.session;
-    try attached.ready.await(null);
+    try attached.await(null);
     // #endregion attach
 
     // #region image
@@ -63,12 +62,10 @@ fn images(allocator: std.mem.Allocator, runtime: maplibre.Runtime) !void {
     // #endregion image
 
     // #region read
-    var image = try (try session.readTexture(allocator, null)).await(null);
+    var image = try (try map.readTexture(allocator, null)).await(null);
     defer image.deinit();
     copyPixels(image.value.data, image.value.info.stride);
     // #endregion read
-
-    try session.dispose(null);
 
     try (try map.release(null)).await(null);
 }

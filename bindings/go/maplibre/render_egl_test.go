@@ -26,18 +26,18 @@ func wrapDevice(context testsupport.Context, _ QueueLock) (*GPUDeviceHandle, err
 	}})
 }
 
-// A session on the shared EGL context takes the caller driver, which runs on
+// A target on the shared EGL context takes the caller driver, which runs on
 // the thread the fixture made that context current on.
 func attachBorrowedTexture(
 	m *MapHandle, device *GPUDeviceHandle, size LogicalSize, textures []*testsupport.Texture,
-	options RenderSessionAttachOptions,
-) (*RenderSessionHandle, *Future[struct{}], error) {
+	options RenderAttachOptions,
+) (*Future[struct{}], error) {
 	ring := make([]OpenGLBorrowedTexture, len(textures))
 	for index, texture := range textures {
 		ring[index] = OpenGLBorrowedTexture{Texture: texture.Info.OpenGLTexture}
 	}
 	info := textures[0].Info
-	return m.Attach(RenderTargetOpenGLBorrowedTexturesVariant{Value: OpenGLBorrowedTexturesTarget{
+	return m.AttachTarget(RenderTargetOpenGLBorrowedTexturesVariant{Value: OpenGLBorrowedTexturesTarget{
 		LogicalSize:    size,
 		PhysicalWidth:  info.Width,
 		PhysicalHeight: info.Height,

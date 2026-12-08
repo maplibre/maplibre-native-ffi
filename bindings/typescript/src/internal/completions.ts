@@ -123,7 +123,7 @@ export function query<T>(start: Start): Promise<T> {
 
 /**
  * An operation that creates its owner at once in a pending state, such as a
- * map creation or a render-session attach, and reports it ready later.
+ * map creation, and reports it ready later.
  * `adopt` receives the readiness, which the owner exposes as its `ready`. The
  * readiness doesn't keep the owner reachable, so an owner dropped before it is
  * ready is still finalized. A rejection that nothing awaits is not reported as

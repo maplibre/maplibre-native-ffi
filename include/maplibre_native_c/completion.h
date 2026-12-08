@@ -57,6 +57,15 @@ typedef void (*mln_completion_callback)(
 /**
  * The callback that receives an asynchronous function's result.
  *
+ * Threads:
+ * Without a `queue`, the callback runs on a library thread, or on your own
+ * thread during a library call: the call that takes the completion, when the
+ * result is ready before it returns; mln_map_service_driver_work(), for a
+ * target that your thread drives; or a call that ends the work, such as
+ * mln_map_abandon_target(). In a browser, the library's tasks run on the
+ * thread that loaded its module, in place of a library thread. Don't hold a
+ * lock that the callback takes across a library call.
+ *
  * Lifetimes:
  * When the function returns MLN_STATUS_OK, the callback runs once, and it can
  * run before the function returns. When the function fails, the callback

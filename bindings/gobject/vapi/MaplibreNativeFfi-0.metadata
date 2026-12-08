@@ -49,9 +49,9 @@ ProjectionDefinition struct
 ProjectionMode struct
 Quaternion struct
 RenderAbandonResult struct
+RenderCapabilities struct
 RenderFrameResult struct
-RenderSessionCapabilities struct
-RenderSessionSnapshot struct
+RenderSnapshot struct
 RenderingStats struct
 ResourceRange struct
 RuntimeEventCameraChange struct

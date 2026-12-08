@@ -16,7 +16,7 @@ namespace Maplibre.NativeFfi;
 /// GL_TEXTURE_TILING_EXT set to GL_OPTIMAL_TILING_EXT and
 /// glTexStorageMem2DEXT() at offset 0. Each frame leaves the image in
 /// VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.</para>
-/// <para>With <c>RenderSessionAttachOptions.KeepDepth</c>, on a device whose
+/// <para>With <c>RenderAttachOptions.KeepDepth</c>, on a device whose
 /// <c>GpuDeviceCapabilities.DepthExportKinds</c> has
 /// <c>GpuExportKind.OpaqueFd</c>, the depth members share the memory of the
 /// frame's depth image in the same way. Otherwise <c>depth_fd</c> is -1 and the

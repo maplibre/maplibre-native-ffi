@@ -76,6 +76,33 @@ public sealed unsafe partial class MapProjectionHandle : IDisposable, INativeOwn
     }
 
     /// <summary>
+    /// Reads how many meters a screen pixel covers at a coordinate, at the
+    /// projection's zoom.
+    /// </summary>
+    /// <remarks>
+    /// <para>The result ignores the camera's pitch. In a registered projection,
+    /// where a pixel can cover more meters in one direction than in another, it
+    /// is the meters that a pixel covers from left to right on the
+    /// screen.</para>
+    /// <para>See <c>mln_map_projection_get_meters_per_pixel</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.</para>
+    /// </remarks>
+    public double GetMetersPerPixel(LatLng coordinate)
+    {
+        using var call = Enter(this);
+        double outMetersPerPixel = default;
+        Check(
+            NativeMethods.mln_map_projection_get_meters_per_pixel(
+                NativeHandle,
+                NativeLatLng(coordinate),
+                &outMetersPerPixel,
+                Diagnostic
+            )
+        );
+        return outMetersPerPixel;
+    }
+
+    /// <summary>
     /// Reads the height of the terrain that the map drew at a coordinate.
     /// </summary>
     /// <remarks>
@@ -232,37 +259,6 @@ public sealed unsafe partial class MapProjectionHandle : IDisposable, INativeOwn
             (nuint)(points.Length),
             static item => CopyLatLng(item)
         );
-    }
-
-    /// <summary>
-    /// Computes how many meters one screen pixel covers at <c>latitude</c>, at
-    /// the projection's zoom.
-    /// </summary>
-    /// <remarks>
-    /// <para>The result ignores the camera's pitch.</para>
-    /// <para>When the map's style projection is a registered one, such as
-    /// <c>identity</c>, a pixel can cover more meters in one direction than in
-    /// another. The result is then the meters that a pixel covers from left to
-    /// right on the screen, at <c>latitude</c> on the longitude of the camera's
-    /// center, which a scale bar or an accuracy circle there measures
-    /// with.</para>
-    /// <para>See <c>mln_map_projection_meters_per_pixel_at_latitude</c> in the
-    /// <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public double MetersPerPixelAtLatitude(double latitude)
-    {
-        using var call = Enter(this);
-        double outMetersPerPixel = default;
-        Check(
-            NativeMethods.mln_map_projection_meters_per_pixel_at_latitude(
-                NativeHandle,
-                latitude,
-                &outMetersPerPixel,
-                Diagnostic
-            )
-        );
-        return outMetersPerPixel;
     }
 
     /// <summary>

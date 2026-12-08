@@ -20,6 +20,27 @@ public extension MapProjectionHandle {
     } result: { MapProjectionCameraResult(raw: value0) }
   }
 
+  /// Reads how many meters a screen pixel covers at a coordinate, at the
+  /// projection's zoom.
+  ///
+  /// The result ignores the camera's pitch. In a registered projection, where a
+  /// pixel can cover more meters in one direction than in another, it is the
+  /// meters that a pixel covers from left to right on the screen.
+  ///
+  /// See `mln_map_projection_get_meters_per_pixel` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+  func getMetersPerPixel(coordinate bindingArg0: LatLng) throws -> Double {
+    var value0: Double = 0
+    return try nativeInvoke { raw, _, diagnostic in
+      mln_map_projection_get_meters_per_pixel(
+        raw,
+        bindingArg0.nativeValue(),
+        &value0,
+        diagnostic
+      )
+    } result: { value0 }
+  }
+
   /// Reads the height of the terrain that the map drew at a coordinate.
   ///
   /// See `mln_map_projection_get_terrain_elevation` in the
@@ -141,31 +162,6 @@ public extension MapProjectionHandle {
         diagnostic
       )
     } result: { value0.map { item in LatLng(raw: item) } }
-  }
-
-  /// Computes how many meters one screen pixel covers at `latitude`, at the
-  /// projection's zoom.
-  ///
-  /// The result ignores the camera's pitch.
-  ///
-  /// When the map's style projection is a registered one, such as `identity`, a
-  /// pixel can cover more meters in one direction than in another. The result
-  /// is then the meters that a pixel covers from left to right on the screen,
-  /// at `latitude` on the longitude of the camera's center, which a scale bar
-  /// or an accuracy circle there measures with.
-  ///
-  /// See `mln_map_projection_meters_per_pixel_at_latitude` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  func metersPerPixelAtLatitude(_ bindingArg0: Double) throws -> Double {
-    var value0: Double = 0
-    return try nativeInvoke { raw, _, diagnostic in
-      mln_map_projection_meters_per_pixel_at_latitude(
-        raw,
-        bindingArg0,
-        &value0,
-        diagnostic
-      )
-    } result: { value0 }
   }
 
   /// Finds the screen point of a coordinate.

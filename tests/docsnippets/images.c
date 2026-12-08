@@ -75,17 +75,15 @@ void mln_doc_images(mln_runtime runtime) {
     .kind = MLN_RENDER_TARGET_KIND_OFFSCREEN,
     .data.offscreen = {.logical_size = {.width = 800, .height = 600}},
   };
-  mln_render_session_attach_options attach_options = {
-    .size = sizeof(mln_render_session_attach_options),
+  mln_render_attach_options attach_options = {
+    .size = sizeof(mln_render_attach_options),
     // The library renders on its own thread.
     .driver = MLN_RENDER_DRIVER_CORE_WORKER,
   };
 
-  // With no device, the session creates its own.
-  mln_render_session session = MLN_HANDLE_NULL;
-  mln_map_attach(
-    map, &offscreen, MLN_HANDLE_NULL, &attach_options, &session,
-    &done, NULL
+  // With no device, the map creates its own.
+  mln_map_attach_target(
+    map, &offscreen, MLN_HANDLE_NULL, &attach_options, &done, NULL
   );
   // #endregion attach
   wait_for_done();
@@ -112,11 +110,10 @@ void mln_doc_images(mln_runtime runtime) {
     .size = sizeof(mln_completion), .callback = on_pixels
   };
 
-  mln_render_session_read_texture(session, &read, NULL);
+  mln_map_read_texture(map, &read, NULL);
   // #endregion read
   wait_for_done();
 
-  mln_render_session_dispose(session, NULL);
   mln_map_release(map, &done, NULL);
   wait_for_done();
 }

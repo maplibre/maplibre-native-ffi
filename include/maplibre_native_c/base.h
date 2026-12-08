@@ -137,7 +137,7 @@ typedef uint64_t mln_style_expression MLN_BINDING(
   "kind=handle;release=mln_style_expression_release;"
   "dispose=mln_style_expression_release"
 );
-/** A GPU, and the queue that render sessions on it share. */
+/** A GPU, and the queue that maps attached to it share. */
 typedef uint64_t mln_gpu_device MLN_BINDING(
   "kind=handle;release=mln_gpu_device_release;"
   "dispose=mln_gpu_device_release"
@@ -157,19 +157,14 @@ typedef uint64_t mln_resource_transform_request MLN_BINDING(
   "kind=handle;release=mln_resource_transform_request_release;"
   "dispose=mln_resource_transform_request_release"
 );
-/** A render session draws a map into a surface or a texture. */
-typedef uint64_t mln_render_session MLN_BINDING(
-  "kind=handle;release=mln_render_session_release;parent=mln_map;"
-  "abandon=mln_render_session_abandon;dispose=mln_render_session_dispose"
-);
 /** A rendered frame that the caller holds to read or show. */
 typedef uint64_t mln_acquired_frame MLN_BINDING(
-  "kind=handle;release=mln_acquired_frame_release;parent=mln_render_session;"
+  "kind=handle;release=mln_acquired_frame_release;parent=mln_map;"
   "discard=mln_acquired_frame_discard;"
   "view_begin=mln_acquired_frame_view_begin;"
   "view_end=mln_acquired_frame_view_end"
 );
-/** The frame results that mln_render_session_drain_frame_results() took. */
+/** The frame results that mln_map_drain_frame_results() took. */
 typedef uint64_t mln_render_frame_batch MLN_BINDING(
   "kind=handle;release=mln_render_frame_batch_release;"
   "dispose=mln_render_frame_batch_release"

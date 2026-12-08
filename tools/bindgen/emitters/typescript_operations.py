@@ -25,7 +25,7 @@ from typing import assert_never
 
 from ..model import Parameter
 from ..names import type_name
-from ..protocol import c_version
+from ..protocol import MAP, c_version
 from ..semantic import (
     BoundApi,
     OperationPlan,
@@ -970,7 +970,7 @@ def render_owner(bound, values, native: str, handle, methods) -> str:
         parameters.append("ready?: Promise<void>")
     parameters.append("registrations?: Registrations")
     options.append("registrations")
-    if handle.abandon:
+    if handle.abandon or native == MAP:
         options.append("session: true")
     if handle.observable_root_release:
         options.append("root: true")

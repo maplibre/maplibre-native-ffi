@@ -155,7 +155,8 @@ public struct Camera: Equatable, Hashable, Sendable {
   /// Insets from the map's edges. The camera centers within the rest.
   public var padding: EdgeInsets
   public var zoom: Double
-  /// The rotation from north, in degrees.
+  /// The rotation from north, in degrees clockwise. In a registered projection,
+  /// the rotation is from the projection's y axis, which needn't point north.
   public var bearing: Double
   /// The tilt toward the horizon, in degrees. 0 looks straight down.
   public var pitch: Double
@@ -341,7 +342,9 @@ public struct CameraFitOptions: Equatable, Hashable, Sendable {
   /// The camera's padding. Without it, the camera keeps the padding that the
   /// map's camera animations head for, or else the map's padding.
   public var padding: EdgeInsets?
-  /// The rotation from north, in degrees. Without it, the map's.
+  /// The rotation from north, in degrees clockwise. In a registered projection,
+  /// the rotation is from the projection's y axis, which needn't point north.
+  /// Without it, the map's.
   public var bearing: Double?
   /// The tilt toward the horizon, in degrees. Without it, the map's.
   public var pitch: Double?
@@ -449,7 +452,8 @@ public struct CameraOptions: Equatable, Hashable, Sendable {
   /// place. A `center` overrides it.
   public var anchor: ScreenPoint?
   public var zoom: Double?
-  /// The rotation from north, in degrees.
+  /// The rotation from north, in degrees clockwise. In a registered projection,
+  /// the rotation is from the projection's y axis, which needn't point north.
   public var bearing: Double?
   /// The tilt toward the horizon, in degrees. 0 looks straight down.
   public var pitch: Double?
@@ -1190,9 +1194,8 @@ public struct MapMode: RawRepresentable, CustomStringConvertible,
 /// See `mln_map_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 public struct MapOptions: Equatable, Hashable, Sendable {
-  /// The map's first size, and its scale factor. Render sessions of the map
-  /// render at its scale factor. `MapHandle.resize()` changes both, or
-  /// `RenderSessionHandle.resize()` while a render session is attached.
+  /// The map's first size, and its scale factor. The map renders at its scale
+  /// factor, and `MapHandle.resize()` changes both.
   public var initialExtent: LogicalExtent
   public var mapMode: MapMode
   /// The events that the map reports. Without it, the map reports them all.
@@ -1227,6 +1230,13 @@ public struct MapOptions: Equatable, Hashable, Sendable {
   /// it, the terrain farthest from the center of the view looks blurrier.
   /// Without it, there's no limit.
   public var terrainDrapeMemoryLimit: UInt64?
+  /// The language of the map's text, a BCP 47 tag such as `sr` or `zh-Hant`.
+  /// Fonts that draw some letters in forms of their own for a language, such as
+  /// Serbian Cyrillic's or Traditional Chinese's, draw the text in that
+  /// language's forms. It applies to the text that the map shapes with font
+  /// files: a style's `font-faces`, `fallback_font_faces` and the system's
+  /// fonts. Empty for each font's default forms.
+  public var textLanguage: String
   public init(
     initialExtent: LogicalExtent,
     mapMode: MapMode = .init(rawValue: 0),
@@ -1236,7 +1246,8 @@ public struct MapOptions: Equatable, Hashable, Sendable {
     systemFontsEnabled: Bool? = nil,
     localIdeographsEnabled: Bool? = nil,
     terrainSkirtLength: TerrainSkirtLength? = nil,
-    terrainDrapeMemoryLimit: UInt64? = nil
+    terrainDrapeMemoryLimit: UInt64? = nil,
+    textLanguage: String = ""
   ) {
     self.initialExtent = initialExtent
     self.mapMode = mapMode
@@ -1247,6 +1258,7 @@ public struct MapOptions: Equatable, Hashable, Sendable {
     self.localIdeographsEnabled = localIdeographsEnabled
     self.terrainSkirtLength = terrainSkirtLength
     self.terrainDrapeMemoryLimit = terrainDrapeMemoryLimit
+    self.textLanguage = textLanguage
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_map_options {
@@ -1281,6 +1293,7 @@ public struct MapOptions: Equatable, Hashable, Sendable {
       raw.fields |= MLN_MAP_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT.rawValue; raw
         .terrain_drape_memory_limit = item
     }
+    raw.text_language = arena.view(textLanguage)
     return raw
   }
 }
@@ -1299,7 +1312,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
   public var gestureInProgress: Bool
   public var transitionInProgress: Bool
   public var eventMask: RuntimeEventFlag
-  /// Counts the render updates that the map has made for its render session.
+  /// Counts the render updates that the map has published.
   public var latestRenderUpdateGeneration: UInt64
   public var tile: MapTileSettings
   public var bounds: CameraBounds
@@ -1670,7 +1683,8 @@ public struct Mat4: Equatable, Hashable, Sendable {
   }
 }
 
-/// The screen direction that north points to when the bearing is 0.
+/// The screen direction that north points to when the bearing is 0. In a
+/// registered projection, the direction that its y axis points to.
 ///
 /// See `mln_north_orientation` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).

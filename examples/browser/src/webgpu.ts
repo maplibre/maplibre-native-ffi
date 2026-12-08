@@ -1,4 +1,4 @@
-// The WebGPU demo: the map's session asks the browser for a device, and
+// The WebGPU demo: the map asks the browser for a device, and
 // configures the canvas's WebGPU context with it.
 
 import { run } from "./demo.ts";

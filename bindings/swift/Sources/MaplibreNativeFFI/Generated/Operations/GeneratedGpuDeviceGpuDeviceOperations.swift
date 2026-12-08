@@ -4,14 +4,14 @@ internal import MaplibreNativeC
 import Foundation
 
 public extension GpuDeviceHandle {
-  /// Creates a GPU device that the library owns, for render sessions to share.
+  /// Creates a GPU device that the library owns, for maps to share.
   ///
-  /// The sessions on a device share its GPU and queue: one `VkDevice` and
+  /// Maps attached on a device share its GPU and queue: one `VkDevice` and
   /// queue, one `MTLDevice` and command queue, or one OpenGL share group.
-  /// `MapHandle.attach()` creates a device of its own when it gets none. Create
-  /// one to share it among the sessions of many maps, or to pick the backend or
-  /// the GPU. A Vulkan device enables the presentation, timeline semaphore,
-  /// external memory, and external semaphore extensions that its GPU offers.
+  /// `MapHandle.attachTarget()` creates a device of its own when it gets none.
+  /// Create one to share it among many maps, or to pick the backend or the GPU.
+  /// A Vulkan device enables the presentation, timeline semaphore, external
+  /// memory, and external semaphore extensions that its GPU offers.
   ///
   /// See `mln_gpu_device_create` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).

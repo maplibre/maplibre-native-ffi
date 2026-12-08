@@ -9,9 +9,9 @@ namespace Maplibre.NativeFfi;
 /// <para>The session takes its own reference to the window, so you can release
 /// yours once the call returns. When the platform destroys the window, such as
 /// in <c>SurfaceHolder.Callback.surfaceDestroyed</c>, release the target with
-/// <c>RenderSessionHandle.ReleaseTargetAsync()</c>, or give the session another
-/// window with <c>RenderSessionHandle.SetTargetAsync()</c>, without waiting for
-/// that to complete. A frame to the destroyed window finishes with
+/// <c>MapHandle.ReleaseTargetAsync()</c>, or give the map another window with
+/// <c>MapHandle.SetTargetAsync()</c>, without waiting for that to complete. A
+/// frame to the destroyed window finishes with
 /// <c>RenderResult.TargetNotReady</c>, or with <c>RenderResult.Rendered</c> if
 /// the window went away while the frame was presenting.</para>
 /// <para>See <c>mln_android_window_target</c> in the <see

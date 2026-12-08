@@ -1,6 +1,7 @@
-// Offscreen sessions on a core worker, a plugin source's delivered tiles, a
-// borrowed texture serviced on the JavaScript thread, the scope of a frame view, a drain that finds nothing,
-// and the native registrations that attach options and GPU devices take.
+// Offscreen targets on a core worker, a plugin source's delivered tiles, a
+// borrowed texture serviced on the JavaScript thread, the scope of a frame
+// view, a drain that finds nothing, and the native registrations that attach
+// options and GPU devices take.
 
 import assert from "node:assert/strict";
 
@@ -17,18 +18,18 @@ import {
 } from "../src/index.ts";
 import { openRuntime, pluginRegistry } from "./support/fixture.ts";
 import {
-  attachCallerSession,
-  attachSession,
-  attachVulkanSession,
+  attachCallerTarget,
+  attachTarget,
+  attachVulkanTarget,
   backend,
+  demandFrame,
   NativeProbe,
   renderBackend,
   renderExtent,
   renderSize,
-  demandFrame,
-  TestSession,
+  TestTarget,
 } from "./support/graphics.ts";
-import { bounded, test, turn } from "./support/harness.ts";
+import { bounded, test } from "./support/harness.ts";
 import { backgroundStyle } from "./support/styles.ts";
 
 const red = [255, 0, 0, 255];
@@ -40,9 +41,9 @@ async function openRenderMap(style = backgroundStyle()): Promise<MapHandle> {
   return map;
 }
 
-test("an offscreen session renders a frame that reads back as pixels", async () => {
+test("an offscreen target renders a frame that reads back as pixels", async () => {
   const map = await openRenderMap();
-  const worker = await TestSession.offscreen(map);
+  const worker = await TestTarget.offscreen(map);
 
   const result = await worker.renderFrame();
   assert.ok(result.frameGeneration > 0n);
@@ -50,35 +51,39 @@ test("an offscreen session renders a frame that reads back as pixels", async () 
 });
 
 test(
-  "using disposes an attached session, which then refuses calls, and the map releases",
+  "using disposes a map with an attached target, which then refuses calls",
   async () => {
     const map = await openRenderMap();
-    const session = attachSession(map, {});
-    await bounded(session.ready, "the attachment");
-    demandFrame(session, 1n);
-    session[Symbol.dispose]();
-    session[Symbol.dispose]();
-    assert.throws(() => demandFrame(session, 2n), MaplibreError);
-    await bounded(map.release(), "the map release");
+    await bounded(attachTarget(map, {}), "the attachment");
+    demandFrame(map, 1n);
+    map[Symbol.dispose]();
+    map[Symbol.dispose]();
+    assert.throws(() => demandFrame(map, 2n), MaplibreError);
   },
   { needs: ["disposers"] },
 );
 
 test(
-  "await using waits until an attached session has retired, so the map takes another",
+  "await using releases a map with an attached target",
   async () => {
     const map = await openRenderMap();
-    const session = attachSession(map, {});
-    await bounded(session.ready, "the attachment");
-    demandFrame(session, 1n);
-    await bounded(session[Symbol.asyncDispose](), "the disposal");
-    await session[Symbol.asyncDispose]();
-    // Native code refuses an attach while the map still has a session.
-    const next = attachSession(map, {});
-    await bounded(next.ready, "the next attachment");
+    await bounded(attachTarget(map, {}), "the attachment");
+    demandFrame(map, 1n);
+    await bounded(map[Symbol.asyncDispose](), "the disposal");
+    await map[Symbol.asyncDispose]();
+    assert.throws(() => demandFrame(map, 2n), MaplibreError);
   },
   { needs: ["disposers"] },
 );
+
+test("detachTarget waits until the target has retired, so the map takes another", async () => {
+  const map = await openRenderMap();
+  await bounded(attachTarget(map, {}), "the attachment");
+  demandFrame(map, 1n);
+  await bounded(map.detachTarget(), "the detach");
+  // Native code refuses an attach while the map still has a target.
+  await bounded(attachTarget(map, {}), "the next attachment");
+});
 
 test("a plugin source draws the tiles that its requests deliver after the callback returns", async () => {
   const fetches: PluginTileFetchInfo[] = [];
@@ -109,16 +114,13 @@ test("a plugin source draws the tiles that its requests deliver after the callba
     }),
     "a command",
   );
-  const worker = await TestSession.offscreen(map);
+  const worker = await TestTarget.offscreen(map);
   // The map asks for its tiles as it renders, and draws them once they
   // arrive.
   let features: readonly SourceFeature[] = [];
   for (let frame = 0; frame < 32 && features.length === 0; frame++) {
     await worker.renderFrame();
-    features = await bounded(
-      worker.session.querySourceFeatures("dots"),
-      "a query",
-    );
+    features = await bounded(map.querySourceFeatures("dots"), "a query");
   }
   assert.deepEqual(
     features.map((feature) => (feature.feature as typeof point).properties),
@@ -130,50 +132,52 @@ test("a plugin source draws the tiles that its requests deliver after the callba
 
 test("a drain before any demand returns no results", async () => {
   const map = await openRenderMap();
-  const worker = await TestSession.offscreen(map);
+  await TestTarget.offscreen(map);
   // Native writes a null batch, which reads as no results.
-  assert.deepEqual(worker.session.drainFrameResults(), []);
+  assert.deepEqual(map.drainFrameResults(), []);
 });
 
-test("a session disposed while it attaches rejects its ready without an unhandled rejection", async () => {
+test("abandoning a target while it attaches rejects the attach", async () => {
   const map = await openRenderMap();
-  const session = attachCallerSession(map);
-  session.dispose();
-  // The disposal fails the attach before the map's release finishes, and a
-  // later turn reports a rejection that nothing handled.
-  await bounded(map.release(), "the map release");
-  await turn();
-  await assert.rejects(
-    session.ready,
+  const attaching = attachCallerTarget(map);
+  const rejected = assert.rejects(
+    attaching,
     (error: unknown) =>
       error instanceof MaplibreError && error.status === Status.targetLost,
   );
+  map.abandonTarget();
+  await bounded(rejected, "the rejected attachment");
+  try {
+    map.serviceDriverWork();
+  } catch {
+    // Servicing after an abandon reports that the target ended.
+  }
+  await bounded(map.release(), "the map release");
 });
 
-test("a caller-driven session is serviced from the event loop", async () => {
+test("a caller-driven target is serviced from the event loop", async () => {
   const map = await openRenderMap();
-  const caller = await TestSession.serviced(map);
+  const caller = await TestTarget.serviced(map);
 
   // A borrowed texture has no readback, so the frame's result shows that the
-  // session rendered it.
+  // map rendered it.
   const result = await caller.renderFrame();
   assert.ok(result.frameGeneration > 0n);
 });
 
-/** A session whose rendered frames this binding can acquire and view. */
-async function frameSession(map: MapHandle) {
-  const attached = await TestSession.borrowed(map);
+/** Attaches a target whose rendered frames this binding can acquire and view. */
+async function attachFrameTarget(map: MapHandle) {
+  const attached = await TestTarget.borrowed(map);
   await attached.renderFrame();
-  return attached.session;
 }
 
 test(
   "a frame view expires with its scope and holds off release inside it",
   async () => {
     const map = await openRenderMap();
-    const session = await frameSession(map);
-    const frame = session.acquireFrame();
-    assert.ok(frame, "the session exposed no frame");
+    await attachFrameTarget(map);
+    const frame = map.acquireFrame();
+    assert.ok(frame, "the map exposed no frame");
     assert.equal(frame.getInfo().width, renderSize);
     const done = { kind: GpuSyncKind.cpuComplete, handle: 0n, value: 0n };
 
@@ -204,13 +208,13 @@ test(
       escaped = view;
       view.texture();
       // The view borrows the frame, so native refuses to release the frame or
-      // abandon its session while the view is open.
+      // abandon its map's target while the view is open.
       assert.throws(
         () => frame.release(done),
         (error) => error instanceof MaplibreError,
       );
       assert.throws(
-        () => session.abandon(),
+        () => map.abandonTarget(),
         (error) =>
           error instanceof MaplibreError && error.status === Status.busy,
       );
@@ -257,28 +261,27 @@ test("a native registration reaches native unchanged, a call consumes it, and a 
   // Native code calls the probe's wake with the probe's context directly.
   const probe = new NativeProbe();
   const frameWake = nativeWake(probe);
-  const session = attachSession(map, { frameWake });
-  await bounded(session.ready, "the attachment");
-  demandFrame(session, 1n);
+  await bounded(attachTarget(map, { frameWake }), "the attachment");
+  demandFrame(map, 1n);
   await probe.arrival("wake");
 
-  // The attach call consumed the registration, so another call throws before
+  // The attach call consumed the registration, so another call rejects before
   // it reaches native code.
-  assert.throws(
-    () => attachSession(map, { frameWake }),
+  await assert.rejects(
+    attachTarget(map, { frameWake }),
     failsWith(Status.invalidState),
   );
 
-  // Native code releases the context that it accepted once the session ends.
-  await bounded(session.detach(), "the detach");
-  session.dispose();
+  // Native code releases the context that it accepted once the target
+  // detaches.
+  await bounded(map.detachTarget(), "the detach");
   await probe.arrival("release");
 
   // Native code refuses a disabled wake that carries a release, so the
   // binding releases the context.
   const refused = new NativeProbe();
-  assert.throws(
-    () => attachSession(map, { frameWake: nativeWake(refused, 0n) }),
+  await assert.rejects(
+    attachTarget(map, { frameWake: nativeWake(refused, 0n) }),
     failsWith(Status.invalidArgument),
   );
   await refused.arrival("release");
@@ -286,19 +289,18 @@ test("a native registration reaches native unchanged, a call consumes it, and a 
   // A conversion error after the binding took the registration releases it
   // too.
   const unconverted = new NativeProbe();
-  assert.throws(
-    () =>
-      attachSession(map, {
-        frameWake: nativeWake(unconverted),
-        driverWorkWake: 1 as unknown as Wake,
-      }),
+  await assert.rejects(
+    attachTarget(map, {
+      frameWake: nativeWake(unconverted),
+      driverWorkWake: 1 as unknown as Wake,
+    }),
     TypeError,
   );
   await unconverted.arrival("release");
   assert.deepEqual(unconverted.events, ["release"]);
 });
 
-test("a native queue lock reaches a session on a Vulkan device", async () => {
+test("a native queue lock reaches a target on a Vulkan device", async () => {
   const map = await openRenderMap();
   const probe = new NativeProbe();
   const queueLock = QueueLock.native({
@@ -318,12 +320,10 @@ test("a native queue lock reaches a session on a Vulkan device", async () => {
     assert.deepEqual(probe.events, ["release"]);
     return;
   }
-  const session = attachVulkanSession(map, queueLock);
-  await bounded(session.ready, "the attachment");
-  demandFrame(session, 1n);
+  await bounded(attachVulkanTarget(map, queueLock), "the attachment");
+  demandFrame(map, 1n);
   await probe.arrival("unlock");
-  await bounded(session.detach(), "the detach");
-  session.dispose();
+  await bounded(map.detachTarget(), "the detach");
   await probe.arrival("release");
   assert.equal(probe.events.at(-1), "release");
 });

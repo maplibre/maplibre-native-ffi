@@ -212,7 +212,7 @@ public struct IoSurfaceFrame: Equatable, Hashable, Sendable {
 ///
 /// The depth members are set when the frame has a depth texture: one of a
 /// borrowed ring's `depth_textures`, or an exported ring's with
-/// `RenderSessionAttachOptions.keepDepth`. Otherwise they are zero.
+/// `RenderAttachOptions.keepDepth`. Otherwise they are zero.
 ///
 /// See `mln_metal_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -268,7 +268,7 @@ public struct MetalTextureFrame: Equatable, Hashable, Sendable {
 /// glTexStorageMem2DEXT() at offset 0. Each frame leaves the image in
 /// VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
 ///
-/// With `RenderSessionAttachOptions.keepDepth`, on a device whose
+/// With `RenderAttachOptions.keepDepth`, on a device whose
 /// `GpuDeviceCapabilities.depthExportKinds` has `GpuExportKind.opaqueFd`, the
 /// depth members share the memory of the frame's depth image in the same way.
 /// Otherwise `depth_fd` is -1 and the others are zero. The depth image is 2D,
@@ -366,7 +366,7 @@ public struct OpenGlTextureFrame: Equatable, Hashable, Sendable {
   }
 }
 
-/// The layout of the pixels that `RenderSessionHandle.readTexture()` reads.
+/// The layout of the pixels that `MapHandle.readTexture()` reads.
 ///
 /// See `mln_texture_image_info` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -396,7 +396,7 @@ public struct TextureImageInfo: Equatable, Hashable, Sendable {
   }
 }
 
-/// The pixels that `RenderSessionHandle.readTexture()` reads.
+/// The pixels that `MapHandle.readTexture()` reads.
 ///
 /// See `mln_texture_readback_result` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).

@@ -2,24 +2,22 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// Something that a render session can do.
+/// Something that an attached render target can do.
 /// </summary>
 /// <remarks>
-/// See <c>mln_render_session_capability_flag</c> in the <see
+/// See <c>mln_render_capability_flag</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
 /// </remarks>
 [Flags]
-public enum RenderSessionCapabilityFlag : uint
+public enum RenderCapabilityFlag : uint
 {
     /// <summary>
-    /// <c>RenderSessionHandle.AcquireFrame()</c> can take the frames it
-    /// renders.
+    /// <c>MapHandle.AcquireFrame()</c> can take the frames it renders.
     /// </summary>
     FrameAcquisition = 1,
 
     /// <summary>
-    /// <c>RenderSessionHandle.ReadTextureAsync()</c> can copy its texture to
-    /// memory.
+    /// <c>MapHandle.ReadTextureAsync()</c> can copy its texture to memory.
     /// </summary>
     Readback = 2,
 

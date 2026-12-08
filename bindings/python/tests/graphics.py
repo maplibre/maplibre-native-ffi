@@ -139,7 +139,7 @@ def _failure(call: str) -> RuntimeError:
 class Graphics:
     """A device or context that stands in for the host's.
 
-    It belongs to one thread at a time. Close it after every session that
+    It belongs to one thread at a time. Close it after every map that
     borrows it has detached.
     """
 
@@ -171,7 +171,7 @@ class Texture:
     """An RGBA texture that the host owns and a borrowed ring can name.
 
     Create and close it on the thread that owns its graphics object. Close it
-    once every session that renders into it has retired, and before the
+    once every map that renders into it has detached, and before the
     graphics object.
     """
 

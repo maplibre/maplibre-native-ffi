@@ -16,23 +16,20 @@ func runAtNextRefresh(task func() error) {}
 
 func runOnGraphicsThread(task func() error) {}
 
-func replaceSession() error { return nil }
+func reattachTarget() error { return nil }
 
 func destroySurface() {}
 
-// #region attach
-var session *maplibre.RenderSessionHandle
-
-// #endregion attach
+var m *maplibre.MapHandle
 
 // #region frame-loop
 // Draws the map if it changed since the last frame.
 func demandFrame() error {
-	return session.DemandFrame(maplibre.FrameDemand{})
+	return m.DemandFrame(maplibre.FrameDemand{})
 }
 
 func drainFrameResults() error {
-	results, err := session.DrainFrameResults()
+	results, err := m.DrainFrameResults()
 	if err != nil {
 		return err
 	}
@@ -42,7 +39,7 @@ func drainFrameResults() error {
 
 	for _, result := range results {
 		if result.Disposition == maplibre.RenderResultFailed {
-			return replaceSession() // Release the session and attach a new one.
+			return reattachTarget() // Detach the target and attach a new one.
 		}
 	}
 	return nil
@@ -67,7 +64,7 @@ func onFrameWake() {
 // another scale factor.
 func onWindowResized(width, height uint32, scaleFactor float64) error {
 	// The window's new size in logical pixels, and its scale factor.
-	return session.Discarding().Resize(maplibre.LogicalExtent{
+	return m.Discarding().Resize(maplibre.LogicalExtent{
 		Width: width, Height: height, ScaleFactor: scaleFactor,
 	})
 }
@@ -77,20 +74,20 @@ func onWindowResized(width, height uint32, scaleFactor float64) error {
 // #region service
 // Your graphics context is current on this thread.
 // Its goroutine holds runtime.LockOSThread.
-func serviceSession() error {
-	return session.ServiceDriverWork()
+func serviceMap() error {
+	return m.ServiceDriverWork()
 }
 
 // Runs on a library thread.
 func onDriverWorkWake() {
-	runOnGraphicsThread(serviceSession)
+	runOnGraphicsThread(serviceMap)
 }
 
 // #endregion service
 
 func surfaceLost(ctx context.Context) error {
 	// #region lost-surface
-	released, err := session.ReleaseTarget()
+	released, err := m.ReleaseTarget()
 	if err != nil {
 		return err
 	}
@@ -110,7 +107,7 @@ func surfaceRestored(ctx context.Context, display, newSurface uintptr) error {
 			Surface:     newSurface,
 		},
 	}
-	restored, err := session.SetTarget(replacement)
+	restored, err := m.SetTarget(replacement)
 	if err != nil {
 		return err
 	}
@@ -121,7 +118,7 @@ func surfaceRestored(ctx context.Context, display, newSurface uintptr) error {
 	return nil
 }
 
-func renderToWindow(ctx context.Context, m *maplibre.MapHandle, display, windowSurface uintptr) error {
+func renderToWindow(ctx context.Context, display, windowSurface uintptr) error {
 	// #region attach
 	surface := maplibre.RenderTargetWaylandSurfaceVariant{
 		Value: maplibre.WaylandSurfaceTarget{
@@ -133,19 +130,18 @@ func renderToWindow(ctx context.Context, m *maplibre.MapHandle, display, windowS
 			Surface: windowSurface,
 		},
 	}
-	options := maplibre.RenderSessionAttachOptions{
+	options := maplibre.RenderAttachOptions{
 		Driver:     maplibre.RenderDriverKindCoreWorker,
 		RedrawWake: maplibre.Wake{Callback: onRedrawWake},
 		FrameWake:  maplibre.Wake{Callback: onFrameWake},
 	}
 
-	// With no device, the session creates one on the platform's own
+	// With no device, the map creates one on the platform's own
 	// backend.
-	attached, ready, err := m.Attach(surface, nil, options)
+	ready, err := m.AttachTarget(surface, nil, options)
 	if err != nil {
 		return err
 	}
-	session = attached
 	if _, err := ready.Await(ctx); err != nil {
 		return err
 	}
@@ -156,7 +152,7 @@ func renderToWindow(ctx context.Context, m *maplibre.MapHandle, display, windowS
 	}
 
 	// #region service
-	graphicsThreadOptions := maplibre.RenderSessionAttachOptions{
+	graphicsThreadOptions := maplibre.RenderAttachOptions{
 		Driver:         maplibre.RenderDriverKindCallerGraphicsThread,
 		RedrawWake:     maplibre.Wake{Callback: onRedrawWake},
 		FrameWake:      maplibre.Wake{Callback: onFrameWake},
@@ -165,11 +161,11 @@ func renderToWindow(ctx context.Context, m *maplibre.MapHandle, display, windowS
 	// #endregion service
 	_ = graphicsThreadOptions
 
-	released, err := session.Release()
+	detached, err := m.DetachTarget()
 	if err != nil {
 		return err
 	}
-	if _, err := released.Await(ctx); err != nil {
+	if _, err := detached.Await(ctx); err != nil {
 		return err
 	}
 
@@ -180,7 +176,7 @@ func renderToWindow(ctx context.Context, m *maplibre.MapHandle, display, windowS
 // An example without an output comment compiles but never runs.
 func Example_window() {
 	ctx := context.Background()
-	_ = renderToWindow(ctx, nil, 0, 0)
+	_ = renderToWindow(ctx, 0, 0)
 	_ = surfaceLost(ctx)
 	_ = surfaceRestored(ctx, 0, 0)
 }

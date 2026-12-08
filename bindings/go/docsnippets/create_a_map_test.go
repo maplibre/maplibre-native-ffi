@@ -11,8 +11,8 @@ import (
 func reportFailure(err error) {}
 
 // Attaches a render target, as the render target guides show.
-func attachTarget(m *maplibre.MapHandle) (*maplibre.RenderSessionHandle, error) {
-	return nil, nil
+func attachTarget(m *maplibre.MapHandle) error {
+	return nil
 }
 
 func createAMap(ctx context.Context) error {
@@ -78,15 +78,11 @@ func createAMap(ctx context.Context) error {
 	}
 	// #endregion errors
 
-	session, err := attachTarget(m)
-	if err != nil {
+	if err := attachTarget(m); err != nil {
 		return err
 	}
 
 	// #region close
-	if err := session.Dispose(); err != nil {
-		return err
-	}
 	if err := m.Dispose(); err != nil {
 		return err
 	}

@@ -59,11 +59,11 @@ import type {
   ProjectedMeters,
   ProjectionModeOptions,
   RenderAbandonResult,
+  RenderAttachOptions,
   RenderBackendFlag,
+  RenderCapabilities,
   RenderFrameResult,
-  RenderSessionAttachOptions,
-  RenderSessionCapabilities,
-  RenderSessionSnapshot,
+  RenderSnapshot,
   RenderTarget,
   RenderedFeatureQueryOptions,
   RenderedQueryGeometry,
@@ -157,6 +157,8 @@ export interface NativeOperations {
     readonly width: number;
     readonly height: number;
   };
+  mln_map_abandon_target(map: bigint): RenderAbandonResult;
+  mln_map_acquire_frame(map: bigint): bigint | undefined;
   mln_map_add_geo_json_source(
     map: bigint,
     sourceId: string,
@@ -188,13 +190,13 @@ export interface NativeOperations {
     delta: CameraDelta,
     completion: NativeCompletion | undefined,
   ): void;
-  mln_map_attach(
+  mln_map_attach_target(
     map: bigint,
     target: RenderTarget,
     device: bigint | undefined,
-    options: RenderSessionAttachOptions,
+    options: RenderAttachOptions,
     completion: NativeCompletion,
-  ): bigint;
+  ): void;
   mln_map_begin_command_group(
     map: bigint,
     completion: NativeCompletion | undefined,
@@ -226,15 +228,25 @@ export interface NativeOperations {
     transitionId: bigint,
     completion: NativeCompletion | undefined,
   ): void;
+  mln_map_clear_data(map: bigint, completion: NativeCompletion): void;
   mln_map_clear_source_tiles(
     map: bigint,
     sourceId: string,
     completion: NativeCompletion | undefined,
   ): void;
+  mln_map_demand_frame(map: bigint, demand: FrameDemand): void;
+  mln_map_detach_target(map: bigint, completion: NativeCompletion): void;
   mln_map_dispose(map: bigint, token: object | undefined): void;
+  mln_map_drain_frame_results(
+    map: bigint,
+  ): readonly RenderFrameResult[] | undefined;
   mln_map_dump_debug_logs(
     map: bigint,
     completion: NativeCompletion | undefined,
+  ): void;
+  mln_map_dump_render_debug_logs(
+    map: bigint,
+    completion: NativeCompletion,
   ): void;
   mln_map_end_command_group(
     map: bigint,
@@ -259,6 +271,26 @@ export interface NativeOperations {
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_get_camera(map: bigint, completion: NativeCompletion): void;
+  mln_map_get_cluster_children(
+    map: bigint,
+    sourceId: string,
+    clusterId: number,
+    completion: NativeCompletion,
+  ): void;
+  mln_map_get_cluster_expansion_zoom(
+    map: bigint,
+    sourceId: string,
+    clusterId: number,
+    completion: NativeCompletion,
+  ): void;
+  mln_map_get_cluster_leaves(
+    map: bigint,
+    sourceId: string,
+    clusterId: number,
+    limit: number,
+    offset: number,
+    completion: NativeCompletion,
+  ): void;
   mln_map_get_feature_state(
     map: bigint,
     selector: FeatureStateSelector,
@@ -274,6 +306,9 @@ export interface NativeOperations {
     map: bigint,
     completion: NativeCompletion,
   ): void;
+  mln_map_get_render_capabilities(map: bigint): RenderCapabilities;
+  mln_map_get_render_failure(map: bigint): string;
+  mln_map_get_render_snapshot(map: bigint): RenderSnapshot;
   mln_map_get_snapshot(map: bigint): MapSnapshot;
   mln_map_get_style_image(
     map: bigint,
@@ -343,6 +378,10 @@ export interface NativeOperations {
   ): void;
   mln_map_projection_create(map: bigint, view: MapView | undefined): bigint;
   mln_map_projection_get_camera(projection: bigint): MapProjectionCameraResult;
+  mln_map_projection_get_meters_per_pixel(
+    projection: bigint,
+    coordinate: LatLng,
+  ): number;
   mln_map_projection_get_terrain_elevation(
     projection: bigint,
     coordinate: LatLng,
@@ -367,10 +406,6 @@ export interface NativeOperations {
     projection: bigint,
     points: readonly ScreenPoint[],
   ): readonly LatLng[];
-  mln_map_projection_meters_per_pixel_at_latitude(
-    projection: bigint,
-    latitude: number,
-  ): number;
   mln_map_projection_pixel_for_lat_lng(
     projection: bigint,
     coordinate: LatLng,
@@ -387,11 +422,26 @@ export interface NativeOperations {
     projection: bigint,
     camera: CameraOptions,
   ): void;
+  mln_map_query_rendered_features(
+    map: bigint,
+    geometry: RenderedQueryGeometry,
+    options: RenderedFeatureQueryOptions | undefined,
+    completion: NativeCompletion,
+  ): void;
+  mln_map_query_source_features(
+    map: bigint,
+    sourceId: string,
+    options: SourceFeatureQueryOptions | undefined,
+    completion: NativeCompletion,
+  ): void;
+  mln_map_read_texture(map: bigint, completion: NativeCompletion): void;
+  mln_map_reduce_memory_use(map: bigint, completion: NativeCompletion): void;
   mln_map_release(
     map: bigint,
     token: object | undefined,
     completion: NativeCompletion,
   ): void;
+  mln_map_release_target(map: bigint, completion: NativeCompletion): void;
   mln_map_remove_feature_state(
     map: bigint,
     selector: FeatureStateSelector,
@@ -412,6 +462,7 @@ export interface NativeOperations {
     sourceId: string,
     completion: NativeCompletion | undefined,
   ): void;
+  mln_map_render_barrier(map: bigint, completion: NativeCompletion): void;
   mln_map_request_repaint(
     map: bigint,
     completion: NativeCompletion | undefined,
@@ -422,6 +473,7 @@ export interface NativeOperations {
     extent: LogicalExtent,
     completion: NativeCompletion | undefined,
   ): void;
+  mln_map_service_driver_work(map: bigint): void;
   mln_map_set_bounds(
     map: bigint,
     options: BoundOptions,
@@ -437,6 +489,10 @@ export interface NativeOperations {
     selector: FeatureStateSelector,
     state: unknown,
     completion: NativeCompletion | undefined,
+  ): void;
+  mln_map_set_frame_pacing(
+    map: bigint,
+    options: FramePacingOptions | undefined,
   ): void;
   mln_map_set_free_camera_options(
     map: bigint,
@@ -531,6 +587,11 @@ export interface NativeOperations {
     url: string,
     completion: NativeCompletion | undefined,
   ): void;
+  mln_map_set_target(
+    map: bigint,
+    target: RenderTarget,
+    completion: NativeCompletion,
+  ): void;
   mln_map_set_tile_options(
     map: bigint,
     options: MapTileOptions,
@@ -565,98 +626,6 @@ export interface NativeOperations {
     token: object | undefined,
   ): void;
   mln_registry_release(registry: bigint, token: object | undefined): void;
-  mln_render_session_abandon(session: bigint): RenderAbandonResult;
-  mln_render_session_acquire_frame(session: bigint): bigint | undefined;
-  mln_render_session_barrier(
-    session: bigint,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_clear_data(
-    session: bigint,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_demand_frame(session: bigint, demand: FrameDemand): void;
-  mln_render_session_detach(
-    session: bigint,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_dispose(session: bigint, token: object | undefined): void;
-  mln_render_session_drain_frame_results(
-    session: bigint,
-  ): readonly RenderFrameResult[] | undefined;
-  mln_render_session_dump_debug_logs(
-    session: bigint,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_get_capabilities(
-    session: bigint,
-  ): RenderSessionCapabilities;
-  mln_render_session_get_cluster_children(
-    session: bigint,
-    sourceId: string,
-    clusterId: number,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_get_cluster_expansion_zoom(
-    session: bigint,
-    sourceId: string,
-    clusterId: number,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_get_cluster_leaves(
-    session: bigint,
-    sourceId: string,
-    clusterId: number,
-    limit: number,
-    offset: number,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_get_failure(session: bigint): string;
-  mln_render_session_get_snapshot(session: bigint): RenderSessionSnapshot;
-  mln_render_session_query_rendered_features(
-    session: bigint,
-    geometry: RenderedQueryGeometry,
-    options: RenderedFeatureQueryOptions | undefined,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_query_source_features(
-    session: bigint,
-    sourceId: string,
-    options: SourceFeatureQueryOptions | undefined,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_read_texture(
-    session: bigint,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_reduce_memory_use(
-    session: bigint,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_release(
-    session: bigint,
-    token: object | undefined,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_release_target(
-    session: bigint,
-    completion: NativeCompletion,
-  ): void;
-  mln_render_session_resize(
-    session: bigint,
-    extent: LogicalExtent,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_render_session_service_driver_work(session: bigint): void;
-  mln_render_session_set_frame_pacing(
-    session: bigint,
-    options: FramePacingOptions | undefined,
-  ): void;
-  mln_render_session_set_target(
-    session: bigint,
-    target: RenderTarget,
-    completion: NativeCompletion,
-  ): void;
   mln_resource_request_complete(
     handle: bigint,
     token: object | undefined,

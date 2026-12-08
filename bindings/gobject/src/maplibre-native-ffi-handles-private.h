@@ -43,11 +43,6 @@ maplibre_native_ffi_registry_builder_wrap_handle(
   mln_registry_builder handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 );
-G_GNUC_INTERNAL MaplibreNativeFfiRenderSession*
-maplibre_native_ffi_render_session_wrap_handle(
-  mln_render_session handle, gpointer parent, gboolean borrowed,
-  MaplibreNativeFfiReady* ready
-);
 G_GNUC_INTERNAL MaplibreNativeFfiResourceRequest*
 maplibre_native_ffi_resource_request_wrap_handle(
   mln_resource_request handle, gpointer parent, gboolean borrowed,

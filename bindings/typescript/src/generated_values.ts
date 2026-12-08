@@ -56,10 +56,10 @@ export interface AndroidHardwareBufferFrame {
  * The session takes its own reference to the window, so you can release yours
  * once the call returns. When the platform destroys the window, such as in
  * `SurfaceHolder.Callback.surfaceDestroyed`, release the target with
- * `RenderSessionHandle.releaseTarget()`, or give the session another window
- * with `RenderSessionHandle.setTarget()`, without waiting for that to complete.
- * A frame to the destroyed window finishes with `RenderResult.targetNotReady`,
- * or with `RenderResult.rendered` if the window went away while the frame was
+ * `MapHandle.releaseTarget()`, or give the map another window with
+ * `MapHandle.setTarget()`, without waiting for that to complete. A frame to the
+ * destroyed window finishes with `RenderResult.targetNotReady`, or with
+ * `RenderResult.rendered` if the window went away while the frame was
  * presenting.
  *
  * See `mln_android_window_target` in the
@@ -190,7 +190,8 @@ export interface Camera {
   padding: EdgeInsets;
   zoom: number;
   /**
-   * The rotation from north, in degrees.
+   * The rotation from north, in degrees clockwise. In a registered projection,
+   * the rotation is from the projection's y axis, which needn't point north.
    */
   bearing: number;
   /**
@@ -371,7 +372,9 @@ export interface CameraFitOptions {
    */
   padding?: EdgeInsets;
   /**
-   * The rotation from north, in degrees. Without it, the map's.
+   * The rotation from north, in degrees clockwise. In a registered projection,
+   * the rotation is from the projection's y axis, which needn't point north.
+   * Without it, the map's.
    */
   bearing?: number;
   /**
@@ -426,7 +429,8 @@ export interface CameraOptions {
   anchor?: ScreenPoint;
   zoom?: number;
   /**
-   * The rotation from north, in degrees.
+   * The rotation from north, in degrees clockwise. In a registered projection,
+   * the rotation is from the projection's y axis, which needn't point north.
    */
   bearing?: number;
   /**
@@ -954,13 +958,13 @@ export interface EglContextDescriptor {
  * you, in one of the ways that you can import.
  *
  * Each texture has the size in pixels of `logical_size` at the map's scale
- * factor. `RenderSessionHandle.resize()` gives the ring textures of the new
- * size, and a frame that you hold keeps its texture of the old size until you
- * release or discard it.
+ * factor. `MapHandle.resize()` gives the ring textures of the new size, and a
+ * frame that you hold keeps its texture of the old size until you release or
+ * discard it.
  *
  * The ring shares its textures in the first kind of `export_kinds` that the
- * device exports, in this order, and `RenderSessionCapabilities.exportKind`
- * reports it:
+ * device exports, in this order, and `RenderCapabilities.exportKind` reports
+ * it:
  *
  * - `GpuExportKind.ioSurface`: IOSurfaces of the pixel format
  *   kCVPixelFormatType_32BGRA, which Metal names MTLPixelFormatBGRA8Unorm. Get
@@ -1001,10 +1005,10 @@ export interface EglContextDescriptor {
  * a DXGI shared texture, and `GpuSyncKind.syncFd` for the others, where the
  * device has them. For a reader that waits on none of them, such as a Wayland
  * compositor without explicit synchronization or Flutter's `copyPixelBuffer`,
- * leave them out of `RenderSessionAttachOptions.producerSyncKinds`, so that
- * each frame finishes before you acquire it, and release each frame only once
- * the reader is done with its texture. Give the ring 3 textures, so the session
- * can render while you hold two frames.
+ * leave them out of `RenderAttachOptions.producerSyncKinds`, so that each frame
+ * finishes before you acquire it, and release each frame only once the reader
+ * is done with its texture. Give the ring 3 textures, so the session can render
+ * while you hold two frames.
  *
  * See `mln_exported_ring_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -1081,12 +1085,13 @@ export interface FeatureStateSelector {
  * A demand for one frame.
  *
  * See `mln_frame_demand` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 export interface FrameDemand {
   flags?: FrameDemandFlag;
   /**
-   * A value of your choice that the demand's frame result carries.
+   * A value of your choice that the demand's frame result carries, other than
+   * `FRAME_DEMAND_TOKEN_STILL_IMAGE` and `FRAME_DEMAND_TOKEN_PACED`.
    */
   token?: bigint;
 }
@@ -1095,11 +1100,11 @@ export interface FrameDemand {
  * How a frame demand behaves.
  *
  * Without flags, a demand draws a frame when the map changed since the last
- * one, and otherwise finishes with `RenderResult.noUpdate`. A session with a
+ * one, and otherwise finishes with `RenderResult.noUpdate`. A map attached to a
  * surface target shows each frame that it draws.
  *
  * See `mln_frame_demand_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 export const FrameDemandFlag = {
   /**
@@ -1117,10 +1122,10 @@ export const FrameDemandFlag = {
 export type FrameDemandFlag = number;
 
 /**
- * Options for `RenderSessionHandle.setFramePacing()`.
+ * Options for `MapHandle.setFramePacing()`.
  *
  * See `mln_frame_pacing_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 export interface FramePacingOptions {
   /**
@@ -1131,7 +1136,7 @@ export interface FramePacingOptions {
   maximumFramesPerSecond?: number;
   /**
    * The `NSView*` on macOS, or the `UIView*` on iOS and tvOS, that shows the
-   * session's frames, to pace them to its window's display rather than the main
+   * map's frames, to pace them to its window's display rather than the main
    * one. On iOS and tvOS, set the pacing again when the scene moves to another
    * screen, as `windowScene:didUpdateEffectiveGeometry:` reports.
    */
@@ -1824,7 +1829,7 @@ export interface GestureNotchEvent {
  * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
  *   snap, when on, settles on the nearest whole level within half a level.
  * - Bearing stops at 1 degree per second and needs a release of at least 60. It
- *   snaps to north within 7 degrees, and has a notch of kind 0 at north.
+ *   snaps to a bearing of 0 within 7 degrees, and has a notch of kind 0 there.
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
  *   snap, when on, settles flat within 7 degrees.
  *
@@ -2082,8 +2087,8 @@ export interface GpuDeviceCapabilities {
   readonly depthStencilFormats: DepthStencilFormatFlag;
   /**
    * The kinds of `export_kinds` whose rings also share each frame's depth
-   * texture, with `RenderSessionAttachOptions.keepDepth`. An IOSurface or a
-   * dmabuf holds no depth format, so only `GpuExportKind.opaqueFd` can be here.
+   * texture, with `RenderAttachOptions.keepDepth`. An IOSurface or a dmabuf
+   * holds no depth format, so only `GpuExportKind.opaqueFd` can be here.
    */
   readonly depthExportKinds: GpuExportKindFlag;
 }
@@ -2433,7 +2438,6 @@ export interface LatLngBounds {
 export const LogEvent = {
   general: 0,
   setup: 1,
-  shader: 2,
   parseStyle: 3,
   parseTile: 4,
   render: 5,
@@ -2443,8 +2447,6 @@ export const LogEvent = {
   sprite: 9,
   image: 10,
   graphicsBackend: 11,
-  jni: 12,
-  android: 13,
   crash: 14,
   glyph: 15,
   timing: 16,
@@ -2588,9 +2590,8 @@ export type MapMode = (typeof MapMode)[keyof typeof MapMode] | (number & {});
  */
 export interface MapOptions {
   /**
-   * The map's first size, and its scale factor. Render sessions of the map
-   * render at its scale factor. `MapHandle.resize()` changes both, or
-   * `RenderSessionHandle.resize()` while a render session is attached.
+   * The map's first size, and its scale factor. The map renders at its scale
+   * factor, and `MapHandle.resize()` changes both.
    */
   initialExtent: LogicalExtent;
   mapMode?: MapMode;
@@ -2640,6 +2641,15 @@ export interface MapOptions {
    * Without it, there's no limit.
    */
   terrainDrapeMemoryLimit?: bigint;
+  /**
+   * The language of the map's text, a BCP 47 tag such as `sr` or `zh-Hant`.
+   * Fonts that draw some letters in forms of their own for a language, such as
+   * Serbian Cyrillic's or Traditional Chinese's, draw the text in that
+   * language's forms. It applies to the text that the map shapes with font
+   * files: a style's `font-faces`, `fallback_font_faces` and the system's
+   * fonts. Empty for each font's default forms.
+   */
+  textLanguage?: string;
 }
 
 /**
@@ -2693,7 +2703,7 @@ export interface MapSnapshot {
   readonly transitionInProgress: boolean;
   readonly eventMask: RuntimeEventFlag;
   /**
-   * Counts the render updates that the map has made for its render session.
+   * Counts the render updates that the map has published.
    */
   readonly latestRenderUpdateGeneration: bigint;
   readonly tile: MapTileSettings;
@@ -2917,7 +2927,7 @@ export interface MetalLayerTarget {
  *
  * The depth members are set when the frame has a depth texture: one of a
  * borrowed ring's `depth_textures`, or an exported ring's with
- * `RenderSessionAttachOptions.keepDepth`. Otherwise they are zero.
+ * `RenderAttachOptions.keepDepth`. Otherwise they are zero.
  *
  * See `mln_metal_texture_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -3105,7 +3115,8 @@ export type NetworkStatus =
   | (number & {});
 
 /**
- * The screen direction that north points to when the bearing is 0.
+ * The screen direction that north points to when the bearing is 0. In a
+ * registered projection, the direction that its y axis points to.
  *
  * See `mln_north_orientation` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -3282,7 +3293,7 @@ export interface OfflineTilePyramidRegionDefinition {
 
 /**
  * An image that the session allocates, renders at the map's scale factor, and
- * reads back with `RenderSessionHandle.readTexture()`.
+ * reads back with `MapHandle.readTexture()`.
  *
  * See `mln_offscreen_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -3323,7 +3334,7 @@ export interface OhosWindowTarget {
  * glTexStorageMem2DEXT() at offset 0. Each frame leaves the image in
  * VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
  *
- * With `RenderSessionAttachOptions.keepDepth`, on a device whose
+ * With `RenderAttachOptions.keepDepth`, on a device whose
  * `GpuDeviceCapabilities.depthExportKinds` has `GpuExportKind.opaqueFd`, the
  * depth members share the memory of the frame's depth image in the same way.
  * Otherwise `depth_fd` is -1 and the others are zero. The depth image is 2D, of
@@ -3490,6 +3501,27 @@ export interface OpenGlTextureFrame {
 }
 
 /**
+ * A plugin loaded directly from an in-process entry function pointer.
+ *
+ * See `mln_plugin_entry_point_module` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+export interface PluginEntryPointModule {
+  /**
+   * Plugin entry point to invoke synchronously during loading.
+   */
+  entry: bigint;
+  /**
+   * Optional opaque context pointer forwarded to `entry`.
+   */
+  userData?: bigint;
+  /**
+   * Optional opaque configuration bytes forwarded to `entry`.
+   */
+  config?: Uint8Array;
+}
+
+/**
  * Default GeoJSON tiling options for a `PluginSourceKindOptions & { kind:
  * "geometry" }` plugin source.
  *
@@ -3548,6 +3580,7 @@ export interface PluginLibraryPathModule {
  */
 export type PluginModule =
   | { readonly kind: "libraryPath"; readonly value: PluginLibraryPathModule }
+  | { readonly kind: "entryPoint"; readonly value: PluginEntryPointModule }
   | { readonly kind: "webModule"; readonly value: PluginWebModule };
 
 /**
@@ -3946,10 +3979,10 @@ export interface Quaternion {
 }
 
 /**
- * Your lock on a Vulkan queue that you and the render sessions of a GPU device
+ * Your lock on a Vulkan queue that you and the maps attached to a GPU device
  * all submit to.
  *
- * A session holds the lock only while it submits or presents to the queue, or
+ * A map holds the lock only while it submits or presents to the queue, or
  * submits the empty batch that drains its work from the queue. It never holds
  * the lock while it waits. Set both `lock` and `unlock`, or neither when you
  * don't submit to the queue yourself.
@@ -3991,10 +4024,10 @@ export interface NativeQueueLockFields {
 }
 
 /**
- * What `RenderSessionHandle.abandon()` did with a session's graphics objects.
+ * What `MapHandle.abandonTarget()` did with the target's graphics objects.
  *
  * See `mln_render_abandon_disposition` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 export const RenderAbandonDisposition = {
   clean: 0,
@@ -4010,14 +4043,86 @@ export type RenderAbandonDisposition =
   | (number & {});
 
 /**
- * The outcome of `RenderSessionHandle.abandon()`.
+ * The outcome of `MapHandle.abandonTarget()`.
  *
  * See `mln_render_abandon_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 export interface RenderAbandonResult {
   readonly disposition: RenderAbandonDisposition;
   readonly quarantinedResourceCount: number;
+}
+
+/**
+ * Options for attaching a render target to a map.
+ *
+ * See `mln_render_attach_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+export interface RenderAttachOptions {
+  /**
+   * The thread that runs the map's graphics work, which depends on the target:
+   *
+   * - `RenderDriverKind.callerGraphicsThread` for a borrowed ring of WebGPU
+   *   textures.
+   * - `RenderDriverKind.coreWorker` for an offscreen target, a window, a
+   *   DirectComposition visual, or an exported ring.
+   * - `RenderDriverKind.callerGraphicsThread` for a XAML `SwapChainPanel`, on
+   *   the panel's UI thread.
+   * - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a
+   *   browser both run on the thread that loaded the library:
+   *   `RenderDriverKind.coreWorker` in the library's own tasks, and
+   *   `RenderDriverKind.callerGraphicsThread` when you service the map.
+   * - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
+   *   borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
+   *   drive these on `RenderDriverKind.coreWorker` only, and fails an attach
+   *   with `RenderDriverKind.callerGraphicsThread` then.
+   *
+   * An attach with another driver fails with `Status.unsupported`.
+   */
+  driver: RenderDriverKind;
+  /**
+   * The kinds of `GpuSync` that you can wait on before you read an acquired
+   * frame. The map uses one of them that its target supports. Zero lets the map
+   * pick a kind that names no object to wait on.
+   */
+  producerSyncKinds?: GpuSyncKindFlag;
+  /**
+   * Called when frame results are waiting for `MapHandle.drainFrameResults()`.
+   * It isn't called again until a drain takes them. A call that the wake's
+   * queue holds is skipped when a drain takes the results before the queue runs
+   * it.
+   */
+  frameWake?: Wake;
+  /**
+   * Called when the map has something new to draw. Demand a frame at your next
+   * display refresh. It isn't called again until you demand a frame, or while
+   * the map has no target. A call that the wake's queue holds is skipped when
+   * you demand a frame before the queue runs it.
+   */
+  redrawWake?: Wake;
+  /**
+   * Called when a target driven by `RenderDriverKind.callerGraphicsThread` has
+   * work for `MapHandle.serviceDriverWork()`. It isn't called again until a
+   * service runs. It's never called on your graphics thread during a service:
+   * the service runs the work that comes while it runs, so you can call
+   * `MapHandle.serviceDriverWork()` from the wake. A call that the wake's queue
+   * holds is skipped when a service runs before the queue runs it.
+   */
+  driverWorkWake?: Wake;
+  /**
+   * Whether an exported ring keeps the depth and stencil of each frame for you,
+   * so that you can draw into the frame depth-tested against the map, as
+   * `FrameProjection` says. The getter of the device's API, such as
+   * `AcquiredFrameHandle.withVulkanTexture()`, gets a frame's depth texture on
+   * the device, and `AcquiredFrameHandle.withOpaqueFd()` shares it across APIs
+   * when `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
+   * depth costs memory bandwidth, most on tile-based GPUs. A borrowed ring
+   * keeps depth in the textures that you give it instead, a DXGI exported ring
+   * on OpenGL keeps none, and the other targets keep none, so an attach to them
+   * with `keep_depth` fails with `Status.unsupported`.
+   */
+  keepDepth?: boolean;
 }
 
 /**
@@ -4062,7 +4167,60 @@ export const RenderBackendFlag = {
 export type RenderBackendFlag = number;
 
 /**
- * The thread that runs a render session's graphics work.
+ * What an attached render target supports.
+ *
+ * See `mln_render_capabilities` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+export interface RenderCapabilities {
+  readonly driver: RenderDriverKind;
+  /**
+   * How many textures the target's texture ring has.
+   */
+  readonly textureRingDepth: number;
+  readonly flags: RenderCapabilityFlag;
+  /**
+   * The kind of `GpuSync` that `AcquiredFrameHandle.withProducerSync()`
+   * reports.
+   */
+  readonly producerSyncKind: GpuSyncKind;
+  /**
+   * The kinds of `GpuSync` that `AcquiredFrameHandle.release()` accepts. They
+   * depend on the target and on what the device supports.
+   */
+  readonly consumerSyncKinds: GpuSyncKindFlag;
+  /**
+   * How an exported ring shares its textures, which says which getter gets an
+   * acquired frame's texture, or `GpuExportKind.none` for another target.
+   */
+  readonly exportKind: GpuExportKind;
+}
+
+/**
+ * Something that an attached render target can do.
+ *
+ * See `mln_render_capability_flag` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+export const RenderCapabilityFlag = {
+  /**
+   * `MapHandle.acquireFrame()` can take the frames it renders.
+   */
+  frameAcquisition: 1,
+  /**
+   * `MapHandle.readTexture()` can copy its texture to memory.
+   */
+  readback: 2,
+  /**
+   * It shows frames on a surface.
+   */
+  presentation: 4,
+} as const;
+/** A bitwise OR of RenderCapabilityFlag flags. */
+export type RenderCapabilityFlag = number;
+
+/**
+ * The thread that runs a map's graphics work.
  *
  * See `mln_render_driver_kind` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -4073,7 +4231,7 @@ export const RenderDriverKind = {
    */
   coreWorker: 1,
   /**
-   * Your thread, when it calls `RenderSessionHandle.serviceDriverWork()`.
+   * Your thread, when it calls `MapHandle.serviceDriverWork()`.
    */
   callerGraphicsThread: 2,
 } as const;
@@ -4086,10 +4244,15 @@ export type RenderDriverKind =
  * How one frame demand finished.
  *
  * See `mln_render_frame_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 export interface RenderFrameResult {
   readonly disposition: RenderResult;
+  /**
+   * The token of your demand, `FRAME_DEMAND_TOKEN_PACED` for a demand of the
+   * map's frame pacing, or `FRAME_DEMAND_TOKEN_STILL_IMAGE` for the map's
+   * demand of a still image.
+   */
   readonly token: bigint;
   /**
    * The map update that a rendered frame shows. The frame includes a command's
@@ -4132,7 +4295,7 @@ export type RenderMode =
  * How a frame demand finished.
  *
  * See `mln_render_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 export const RenderResult = {
   rendered: 0,
@@ -4142,8 +4305,8 @@ export const RenderResult = {
   noUpdate: 1,
   /**
    * The target couldn't take a frame, such as while a window is hidden or
-   * destroyed, or after `RenderSessionHandle.releaseTarget()`. Demand a frame
-   * again later.
+   * destroyed, or after `MapHandle.releaseTarget()`. Demand a frame again
+   * later.
    */
   targetNotReady: 2,
   /**
@@ -4151,9 +4314,9 @@ export const RenderResult = {
    */
   superseded: 3,
   /**
-   * The session failed, and `RenderSessionHandle.getFailure()` reports why.
-   * Once `RenderSessionHandle.release()` completes, you can attach a new
-   * session.
+   * Rendering failed, and `MapHandle.getRenderFailure()` reports why. Once
+   * `MapHandle.detachTarget()` completes or `MapHandle.abandonTarget()`
+   * returns, you can attach a new target.
    */
   failed: 4,
 } as const;
@@ -4163,168 +4326,45 @@ export type RenderResult =
   | (number & {});
 
 /**
- * Options for attaching a render session to a map.
+ * The state of a map's rendering at one moment.
  *
- * See `mln_render_session_attach_options` in the
+ * See `mln_render_snapshot` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
-export interface RenderSessionAttachOptions {
-  /**
-   * The thread that runs the session's graphics work, which depends on the
-   * target:
-   *
-   * - `RenderDriverKind.callerGraphicsThread` for a borrowed ring of WebGPU
-   *   textures.
-   * - `RenderDriverKind.coreWorker` for an offscreen target, a window, a
-   *   DirectComposition visual, or an exported ring.
-   * - `RenderDriverKind.callerGraphicsThread` for a XAML `SwapChainPanel`, on
-   *   the panel's UI thread.
-   * - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a
-   *   browser both run on the thread that loaded the library:
-   *   `RenderDriverKind.coreWorker` in the library's own tasks, and
-   *   `RenderDriverKind.callerGraphicsThread` when you service the session.
-   * - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
-   *   borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
-   *   drive these on `RenderDriverKind.coreWorker` only, and fails an attach
-   *   with `RenderDriverKind.callerGraphicsThread` then.
-   *
-   * An attach with another driver fails with `Status.unsupported`.
-   */
-  driver: RenderDriverKind;
-  /**
-   * The kinds of `GpuSync` that you can wait on before you read an acquired
-   * frame. The session uses one of them that its target supports. Zero lets the
-   * session pick a kind that names no object to wait on.
-   */
-  producerSyncKinds?: GpuSyncKindFlag;
-  /**
-   * Called when frame results are waiting for
-   * `RenderSessionHandle.drainFrameResults()`. It isn't called again until a
-   * drain takes them. A call that the wake's queue holds is skipped when a
-   * drain takes the results before the queue runs it.
-   */
-  frameWake?: Wake;
-  /**
-   * Called when the session has something new to draw. Demand a frame at your
-   * next display refresh. It isn't called again until you demand a frame, or
-   * while the session has no target. A call that the wake's queue holds is
-   * skipped when you demand a frame before the queue runs it.
-   */
-  redrawWake?: Wake;
-  /**
-   * Called when a session driven by `RenderDriverKind.callerGraphicsThread` has
-   * work for `RenderSessionHandle.serviceDriverWork()`. It isn't called again
-   * until a service runs. It's never called on your graphics thread during a
-   * service: the service runs the work that comes while it runs, so you can
-   * call `RenderSessionHandle.serviceDriverWork()` from the wake. A call that
-   * the wake's queue holds is skipped when a service runs before the queue runs
-   * it.
-   */
-  driverWorkWake?: Wake;
-  /**
-   * Whether an exported ring keeps the depth and stencil of each frame for you,
-   * so that you can draw into the frame depth-tested against the map, as
-   * `FrameProjection` says. The getter of the device's API, such as
-   * `AcquiredFrameHandle.withVulkanTexture()`, gets a frame's depth texture on
-   * the device, and `AcquiredFrameHandle.withOpaqueFd()` shares it across APIs
-   * when `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
-   * depth costs memory bandwidth, most on tile-based GPUs. A borrowed ring
-   * keeps depth in the textures that you give it instead, a DXGI exported ring
-   * on OpenGL keeps none, and the other targets keep none, so an attach to them
-   * with `keep_depth` fails with `Status.unsupported`.
-   */
-  keepDepth?: boolean;
-}
-
-/**
- * What an attached render session supports.
- *
- * See `mln_render_session_capabilities` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-export interface RenderSessionCapabilities {
-  readonly driver: RenderDriverKind;
-  /**
-   * How many textures the session's texture ring has.
-   */
-  readonly textureRingDepth: number;
-  readonly flags: RenderSessionCapabilityFlag;
-  /**
-   * The kind of `GpuSync` that `AcquiredFrameHandle.withProducerSync()`
-   * reports.
-   */
-  readonly producerSyncKind: GpuSyncKind;
-  /**
-   * The kinds of `GpuSync` that `AcquiredFrameHandle.release()` accepts. They
-   * depend on the target and on what the device supports.
-   */
-  readonly consumerSyncKinds: GpuSyncKindFlag;
-  /**
-   * How an exported ring shares its textures, which says which getter gets an
-   * acquired frame's texture, or `GpuExportKind.none` for another target.
-   */
-  readonly exportKind: GpuExportKind;
-}
-
-/**
- * Something that a render session can do.
- *
- * See `mln_render_session_capability_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-export const RenderSessionCapabilityFlag = {
-  /**
-   * `RenderSessionHandle.acquireFrame()` can take the frames it renders.
-   */
-  frameAcquisition: 1,
-  /**
-   * `RenderSessionHandle.readTexture()` can copy its texture to memory.
-   */
-  readback: 2,
-  /**
-   * It shows frames on a surface.
-   */
-  presentation: 4,
-} as const;
-/** A bitwise OR of RenderSessionCapabilityFlag flags. */
-export type RenderSessionCapabilityFlag = number;
-
-/**
- * The state of a render session at one moment.
- *
- * See `mln_render_session_snapshot` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- */
-export interface RenderSessionSnapshot {
-  readonly state: RenderSessionState;
+export interface RenderSnapshot {
+  readonly state: RenderState;
   /**
    * The target's logical size, and the map's scale factor.
    */
   readonly extent: LogicalExtent;
+  /**
+   * Grows strictly monotonically on each attach, resize, or target replacement
+   * across the life of the map.
+   */
   readonly generation: bigint;
   readonly frameGeneration: bigint;
   readonly acquiredFrameCount: number;
   /**
-   * `Status.ok` until the session fails. Then `Status.targetLost` when it
-   * failed because it lost its target, or `Status.nativeError` when it failed
-   * for another reason.
+   * `Status.ok` until rendering fails. Then `Status.targetLost` when it failed
+   * because it lost its target, or `Status.nativeError` when it failed for
+   * another reason.
    */
   readonly failureStatus: Status;
   /**
-   * Whether the session is attached and has a target to render to. It's false
-   * from when `RenderSessionHandle.releaseTarget()` completes until you give
-   * the session a new target.
+   * Whether the map has an attached target to render to. It's false before
+   * attaching, after detaching or abandoning, and from when
+   * `MapHandle.releaseTarget()` completes until you give the map a new target.
    */
   readonly hasTarget: boolean;
 }
 
 /**
- * Where a render session is in its life.
+ * Where a map's render target is in its life.
  *
- * See `mln_render_session_state` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * See `mln_render_state` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
-export const RenderSessionState = {
+export const RenderState = {
   attaching: 1,
   attached: 2,
   detaching: 3,
@@ -4332,9 +4372,9 @@ export const RenderSessionState = {
   failed: 5,
   abandoned: 6,
 } as const;
-/** One of the RenderSessionState values, or a value this binding does not know. */
-export type RenderSessionState =
-  | (typeof RenderSessionState)[keyof typeof RenderSessionState]
+/** One of the RenderState values, or a value this binding does not know. */
+export type RenderState =
+  | (typeof RenderState)[keyof typeof RenderState]
   | (number & {});
 
 /**
@@ -4342,9 +4382,8 @@ export type RenderSessionState =
  *
  * Every target has a size in logical pixels, which sets the map's size. The
  * session renders it at the map's scale factor. A borrowed or exported ring
- * hands each frame to you: acquire it with
- * `RenderSessionHandle.acquireFrame()`, and release it with your GPU's
- * synchronization once you have read it.
+ * hands each frame to you: acquire it with `MapHandle.acquireFrame()`, and
+ * release it with your GPU's synchronization once you have read it.
  *
  * The session uses the objects that the descriptor names until a replacement or
  * release of the target completes, a detach or release of the session
@@ -5352,7 +5391,8 @@ export type Status = (typeof Status)[keyof typeof Status] | (number & {});
 export interface StyleExpressionCamera {
   zoom?: number;
   /**
-   * Bearing in degrees clockwise from north.
+   * Bearing in degrees clockwise from north, or from a registered projection's
+   * y axis.
    */
   bearing?: number;
   /**
@@ -5775,7 +5815,7 @@ export type TerrainSkirtLength =
   | (number & {});
 
 /**
- * The layout of the pixels that `RenderSessionHandle.readTexture()` reads.
+ * The layout of the pixels that `MapHandle.readTexture()` reads.
  *
  * See `mln_texture_image_info` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -5791,7 +5831,7 @@ export interface TextureImageInfo {
 }
 
 /**
- * The pixels that `RenderSessionHandle.readTexture()` reads.
+ * The pixels that `MapHandle.readTexture()` reads.
  *
  * See `mln_texture_readback_result` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -6512,12 +6552,21 @@ export interface XlibWindowTarget {
 export const DIAGNOSTIC_MESSAGE_CAPACITY: number = 4096;
 
 /**
- * The token of the frame results of the demand that a session holds for an
- * image of `MapHandle.requestStillImage()`, which says how that demand runs.
- * Your own demands can't use it.
+ * The token of the frame results of the demands of a map's frame pacing, which
+ * `MapHandle.setFramePacing()` sets. Your own demands can't use it.
+ *
+ * See `MLN_FRAME_DEMAND_TOKEN_PACED` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+export const FRAME_DEMAND_TOKEN_PACED: bigint = 18446744073709551614n;
+
+/**
+ * The token of the frame results of the demand that a map holds for an image of
+ * `MapHandle.requestStillImage()`, which says how that demand runs. Your own
+ * demands can't use it.
  *
  * See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 export const FRAME_DEMAND_TOKEN_STILL_IMAGE: bigint = 18446744073709551615n;
 
@@ -6530,7 +6579,7 @@ export const FRAME_DEMAND_TOKEN_STILL_IMAGE: bigint = 18446744073709551615n;
 export const GESTURE_RESULT_EVENT_CAPACITY: number = 4;
 
 /**
- * The most textures that a render session's texture ring can have.
+ * The most textures that a map's texture ring can have.
  *
  * See `MLN_TEXTURE_RING_MAX_DEPTH` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).

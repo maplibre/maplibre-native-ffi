@@ -10,7 +10,7 @@ import (
 
 func useFeature(geojson string) {}
 
-func query(ctx context.Context, session *maplibre.RenderSessionHandle, point maplibre.ScreenPoint) error {
+func query(ctx context.Context, m *maplibre.MapHandle, point maplibre.ScreenPoint) error {
 	// #region rendered
 	box := maplibre.RenderedQueryGeometryBoxVariant{
 		Value: maplibre.ScreenBox{
@@ -18,7 +18,7 @@ func query(ctx context.Context, session *maplibre.RenderSessionHandle, point map
 			Max: maplibre.ScreenPoint{X: point.X + 5, Y: point.Y + 5},
 		},
 	}
-	rendered, err := session.QueryRenderedFeatures(
+	rendered, err := m.QueryRenderedFeatures(
 		box,
 		&maplibre.RenderedFeatureQueryOptions{
 			LayerIDs: []string{"poi"},
@@ -38,7 +38,7 @@ func query(ctx context.Context, session *maplibre.RenderSessionHandle, point map
 	// #endregion rendered
 
 	// #region source
-	source, err := session.QuerySourceFeatures(
+	source, err := m.QuerySourceFeatures(
 		"openmaptiles",
 		&maplibre.SourceFeatureQueryOptions{
 			SourceLayerIDs: []string{"transportation"},

@@ -135,6 +135,11 @@ public extension RuntimeHandle {
   ///
   /// See `mln_runtime_run_cache_database_operation` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache
+  ///   database.
   func runCacheDatabaseOperation(
     _ bindingArg0: CacheDatabaseOperation
   ) async throws {
@@ -200,6 +205,11 @@ public extension RuntimeHandle {
   ///
   /// See `mln_runtime_set_maximum_ambient_cache_size` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.unsupported` in a browser, where the runtime has no ambient
+  ///   cache.
   func setMaximumAmbientCacheSize(_ bindingArg0: UInt64) async throws {
     try await nativeUnit { raw, _, completion, diagnostic in
       mln_runtime_set_maximum_ambient_cache_size(

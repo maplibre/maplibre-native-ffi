@@ -15,15 +15,15 @@ import (
 func TestNativeRegistrationIsReleasedWhenTheCallIsNotAccepted(t *testing.T) {
 	f := newFixture(t)
 	wake := newNativeRecorderForTest(nil)
-	options := RenderSessionAttachOptions{}
+	options := RenderAttachOptions{}
 	options.FrameWake = wake.wake()
 	// A ring of no textures, which every build rejects.
 	var empty RenderTarget = RenderTargetVulkanBorrowedTexturesVariant{}
 	var rejected *Error
-	if _, _, err := f.m.Attach(empty, nil, options); !errors.As(err, &rejected) || errors.Is(err, StatusInvalidState) {
+	if _, err := f.m.AttachTarget(empty, nil, options); !errors.As(err, &rejected) || errors.Is(err, StatusInvalidState) {
 		t.Fatalf("attach of an empty ring = %v, want a native rejection", err)
 	}
-	if _, _, err := f.m.Attach(empty, nil, options); !errors.Is(err, StatusInvalidState) {
+	if _, err := f.m.AttachTarget(empty, nil, options); !errors.Is(err, StatusInvalidState) {
 		t.Fatalf("attach with a consumed native wake = %v, want StatusInvalidState", err)
 	}
 	if releases := wake.releases.Load(); releases != 1 {
@@ -45,11 +45,11 @@ func TestNativeRegistrationIsReleasedWhenTheCallIsNotAccepted(t *testing.T) {
 	}
 
 	mixed := newNativeRecorderForTest(nil)
-	options = RenderSessionAttachOptions{}
+	options = RenderAttachOptions{}
 	options.DriverWorkWake = mixed.wake()
 	options.DriverWorkWake.Callback = func() {}
 	// The binding fails the attach before it reaches native code.
-	_, _, err := f.m.Attach(empty, nil, options)
+	_, err := f.m.AttachTarget(empty, nil, options)
 	if !errors.As(err, &rejected) || rejected.Status != StatusInvalidArgument || !strings.Contains(rejected.Diagnostic, "native registration") {
 		t.Fatalf("attach with a wake that is both native and a func = %v, want the binding's StatusInvalidArgument", err)
 	}

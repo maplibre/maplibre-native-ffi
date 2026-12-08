@@ -18,7 +18,6 @@ typedef mln_map_projection = Uint64;
 typedef mln_registry = Uint64;
 typedef mln_registry_builder = Uint64;
 typedef mln_render_frame_batch = Uint64;
-typedef mln_render_session = Uint64;
 typedef mln_resource_request = Uint64;
 typedef mln_resource_transform_request = Uint64;
 typedef mln_runtime = Uint64;
@@ -1084,6 +1083,7 @@ final class mln_map_options extends Struct {
   external int terrain_skirt_length;
   @Uint64()
   external int terrain_drape_memory_limit;
+  external mln_buffer_view text_language;
 }
 
 final class mln_map_projection_camera_result extends Struct {
@@ -1431,6 +1431,12 @@ final class mln_open_gl_texture_frame extends Struct {
   external int depth_internal_format;
 }
 
+final class mln_plugin_entry_point_module extends Struct {
+  external Pointer<Void> entry;
+  external Pointer<Void> user_data;
+  external mln_buffer_view config;
+}
+
 final class mln_plugin_geometry_source_options extends Struct {
   @Uint32()
   external int fields;
@@ -1460,6 +1466,7 @@ final class mln_plugin_module extends Struct {
 
 final class mln_plugin_module_data extends Union {
   external mln_plugin_library_path_module library_path;
+  external mln_plugin_entry_point_module entry_point;
   external mln_plugin_web_module web_module;
 }
 
@@ -1658,6 +1665,37 @@ final class mln_render_abandon_result extends Struct {
   external int reserved;
 }
 
+final class mln_render_attach_options extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int driver;
+  @Uint32()
+  external int producer_sync_kinds;
+  external mln_wake frame_wake;
+  external mln_wake redraw_wake;
+  external mln_wake driver_work_wake;
+  @Bool()
+  external bool keep_depth;
+}
+
+final class mln_render_capabilities extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int driver;
+  @Uint32()
+  external int texture_ring_depth;
+  @Uint32()
+  external int flags;
+  @Uint32()
+  external int producer_sync_kind;
+  @Uint32()
+  external int consumer_sync_kinds;
+  @Uint32()
+  external int export_kind;
+}
+
 final class mln_render_frame_batch_view extends Struct {
   @Uint32()
   external int size;
@@ -1689,38 +1727,7 @@ final class mln_render_frame_result extends Struct {
   external int mode;
 }
 
-final class mln_render_session_attach_options extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int driver;
-  @Uint32()
-  external int producer_sync_kinds;
-  external mln_wake frame_wake;
-  external mln_wake redraw_wake;
-  external mln_wake driver_work_wake;
-  @Bool()
-  external bool keep_depth;
-}
-
-final class mln_render_session_capabilities extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int driver;
-  @Uint32()
-  external int texture_ring_depth;
-  @Uint32()
-  external int flags;
-  @Uint32()
-  external int producer_sync_kind;
-  @Uint32()
-  external int consumer_sync_kinds;
-  @Uint32()
-  external int export_kind;
-}
-
-final class mln_render_session_snapshot extends Struct {
+final class mln_render_snapshot extends Struct {
   @Uint32()
   external int size;
   @Uint32()
@@ -2821,7 +2828,6 @@ const MLN_GPU_SYNC_KIND_FLAG_D3D12_FENCE = 64;
 // mln_log_event
 const MLN_LOG_EVENT_GENERAL = 0;
 const MLN_LOG_EVENT_SETUP = 1;
-const MLN_LOG_EVENT_SHADER = 2;
 const MLN_LOG_EVENT_PARSE_STYLE = 3;
 const MLN_LOG_EVENT_PARSE_TILE = 4;
 const MLN_LOG_EVENT_RENDER = 5;
@@ -2831,8 +2837,6 @@ const MLN_LOG_EVENT_HTTP_REQUEST = 8;
 const MLN_LOG_EVENT_SPRITE = 9;
 const MLN_LOG_EVENT_IMAGE = 10;
 const MLN_LOG_EVENT_GRAPHICS_BACKEND = 11;
-const MLN_LOG_EVENT_JNI = 12;
-const MLN_LOG_EVENT_ANDROID = 13;
 const MLN_LOG_EVENT_CRASH = 14;
 const MLN_LOG_EVENT_GLYPH = 15;
 const MLN_LOG_EVENT_TIMING = 16;
@@ -3023,6 +3027,11 @@ const MLN_RENDER_BACKEND_FLAG_OPEN_GL = 4;
 const MLN_RENDER_BACKEND_FLAG_WEB_GPU = 8;
 const MLN_RENDER_BACKEND_FLAG_D3D12 = 16;
 
+// mln_render_capability_flag
+const MLN_RENDER_CAPABILITY_FRAME_ACQUISITION = 1;
+const MLN_RENDER_CAPABILITY_READBACK = 2;
+const MLN_RENDER_CAPABILITY_PRESENTATION = 4;
+
 // mln_render_driver_kind
 const MLN_RENDER_DRIVER_CORE_WORKER = 1;
 const MLN_RENDER_DRIVER_CALLER_GRAPHICS_THREAD = 2;
@@ -3038,18 +3047,13 @@ const MLN_RENDER_RESULT_TARGET_NOT_READY = 2;
 const MLN_RENDER_RESULT_SUPERSEDED = 3;
 const MLN_RENDER_RESULT_FAILED = 4;
 
-// mln_render_session_capability_flag
-const MLN_RENDER_SESSION_CAPABILITY_FRAME_ACQUISITION = 1;
-const MLN_RENDER_SESSION_CAPABILITY_READBACK = 2;
-const MLN_RENDER_SESSION_CAPABILITY_PRESENTATION = 4;
-
-// mln_render_session_state
-const MLN_RENDER_SESSION_STATE_ATTACHING = 1;
-const MLN_RENDER_SESSION_STATE_ATTACHED = 2;
-const MLN_RENDER_SESSION_STATE_DETACHING = 3;
-const MLN_RENDER_SESSION_STATE_DETACHED = 4;
-const MLN_RENDER_SESSION_STATE_FAILED = 5;
-const MLN_RENDER_SESSION_STATE_ABANDONED = 6;
+// mln_render_state
+const MLN_RENDER_STATE_ATTACHING = 1;
+const MLN_RENDER_STATE_ATTACHED = 2;
+const MLN_RENDER_STATE_DETACHING = 3;
+const MLN_RENDER_STATE_DETACHED = 4;
+const MLN_RENDER_STATE_FAILED = 5;
+const MLN_RENDER_STATE_ABANDONED = 6;
 
 // mln_render_target_kind
 const MLN_RENDER_TARGET_KIND_OFFSCREEN = 1;
@@ -3576,6 +3580,19 @@ external int mln_binding_dart_wake_create(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
+@Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_render_abandon_result>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_binding_map_abandon_target_at_exit(
+  int map,
+  Pointer<mln_render_abandon_result> out_result,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
 @Native<Void Function(Pointer<Void>)>()
 external void mln_binding_owner_finalize(Pointer<Void> token);
 
@@ -3584,19 +3601,6 @@ external Pointer<Void> mln_binding_owner_token_create(int handle);
 
 @Native<Void Function(Pointer<Void>)>()
 external void mln_binding_owner_token_destroy(Pointer<Void> token);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_render_abandon_result>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_binding_render_session_abandon_at_exit(
-  int session,
-  Pointer<mln_render_abandon_result> out_result,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
 
 @Native<Uint32 Function()>()
 external int mln_c_version();
@@ -3830,6 +3834,28 @@ external int mln_logical_extent_physical_size(
 @Native<
   Int32 Function(
     mln_map,
+    Pointer<mln_render_abandon_result>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_abandon_target(
+  int map,
+  Pointer<mln_render_abandon_result> out_result,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(mln_map, Pointer<mln_acquired_frame>, Pointer<mln_diagnostic>)
+>()
+external int mln_map_acquire_frame(
+  int map,
+  Pointer<mln_acquired_frame> out_frame,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
     mln_buffer_view,
     Pointer<mln_geo_json_source_options>,
     mln_buffer_view,
@@ -3921,18 +3947,16 @@ external int mln_map_apply_camera_delta(
     mln_map,
     Pointer<mln_render_target>,
     mln_gpu_device,
-    Pointer<mln_render_session_attach_options>,
-    Pointer<mln_render_session>,
+    Pointer<mln_render_attach_options>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_attach(
+external int mln_map_attach_target(
   int map,
   Pointer<mln_render_target> target,
   int device,
-  Pointer<mln_render_session_attach_options> options,
-  Pointer<mln_render_session> out_session,
+  Pointer<mln_render_attach_options> options,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -4024,6 +4048,15 @@ external int mln_map_cancel_camera_transitions_with_id(
 );
 
 @Native<
+  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
+>()
+external int mln_map_clear_data(
+  int map,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
   Int32 Function(
     mln_map,
     mln_buffer_view,
@@ -4038,13 +4071,55 @@ external int mln_map_clear_source_tiles(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
+@Native<
+  Int32 Function(mln_map, Pointer<mln_frame_demand>, Pointer<mln_diagnostic>)
+>()
+external int mln_map_demand_frame(
+  int map,
+  Pointer<mln_frame_demand> demand,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
+>()
+external int mln_map_detach_target(
+  int map,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
 @Native<Int32 Function(mln_map, Pointer<mln_diagnostic>)>()
 external int mln_map_dispose(int map, Pointer<mln_diagnostic> out_diagnostic);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_render_frame_batch>,
+    Pointer<mln_render_frame_batch_view>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_drain_frame_results(
+  int map,
+  Pointer<mln_render_frame_batch> out_batch,
+  Pointer<mln_render_frame_batch_view> out_view,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
 
 @Native<
   Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
 >()
 external int mln_map_dump_debug_logs(
+  int map,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
+>()
+external int mln_map_dump_render_debug_logs(
   int map,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
@@ -4124,6 +4199,61 @@ external int mln_map_get_camera(
 @Native<
   Int32 Function(
     mln_map,
+    mln_buffer_view,
+    Uint32,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_get_cluster_children(
+  int map,
+  mln_buffer_view source_id,
+  int cluster_id,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    mln_buffer_view,
+    Uint32,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_get_cluster_expansion_zoom(
+  int map,
+  mln_buffer_view source_id,
+  int cluster_id,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    mln_buffer_view,
+    Uint32,
+    Uint32,
+    Uint32,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_get_cluster_leaves(
+  int map,
+  mln_buffer_view source_id,
+  int cluster_id,
+  int limit,
+  int offset,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
     Pointer<mln_feature_state_selector>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
@@ -4166,6 +4296,45 @@ external int mln_map_get_image_source_coordinates(
 external int mln_map_get_loaded_style_json(
   int map,
   Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_render_capabilities>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_get_render_capabilities(
+  int map,
+  Pointer<mln_render_capabilities> out_capabilities,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    Pointer<Char>,
+    Size,
+    Pointer<Size>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_get_render_failure(
+  int map,
+  Pointer<Char> out_message,
+  int message_capacity,
+  Pointer<Size> out_message_length,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(mln_map, Pointer<mln_render_snapshot>, Pointer<mln_diagnostic>)
+>()
+external int mln_map_get_render_snapshot(
+  int map,
+  Pointer<mln_render_snapshot> out_snapshot,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -4421,6 +4590,21 @@ external int mln_map_projection_get_camera(
   Int32 Function(
     mln_map_projection,
     mln_lat_lng,
+    Pointer<Double>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_projection_get_meters_per_pixel(
+  int projection,
+  mln_lat_lng coordinate,
+  Pointer<Double> out_meters_per_pixel,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map_projection,
+    mln_lat_lng,
     Pointer<mln_map_projection_terrain_elevation_result>,
     Pointer<mln_diagnostic>,
   )
@@ -4514,21 +4698,6 @@ external int mln_map_projection_lat_lngs_for_pixels_unwrapped(
 @Native<
   Int32 Function(
     mln_map_projection,
-    Double,
-    Pointer<Double>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_meters_per_pixel_at_latitude(
-  int projection,
-  double latitude,
-  Pointer<Double> out_meters_per_pixel,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
     mln_lat_lng,
     Pointer<mln_screen_point>,
     Pointer<mln_diagnostic>,
@@ -4575,9 +4744,70 @@ external int mln_map_projection_set_camera(
 );
 
 @Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_rendered_query_geometry>,
+    Pointer<mln_rendered_feature_query_options>,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_query_rendered_features(
+  int map,
+  Pointer<mln_rendered_query_geometry> geometry,
+  Pointer<mln_rendered_feature_query_options> options,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    mln_buffer_view,
+    Pointer<mln_source_feature_query_options>,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_query_source_features(
+  int map,
+  mln_buffer_view source_id,
+  Pointer<mln_source_feature_query_options> options,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
+>()
+external int mln_map_read_texture(
+  int map,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
+>()
+external int mln_map_reduce_memory_use(
+  int map,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
   Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
 >()
 external int mln_map_release(
+  int map,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
+>()
+external int mln_map_release_target(
   int map,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
@@ -4646,6 +4876,15 @@ external int mln_map_remove_style_source(
 @Native<
   Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
 >()
+external int mln_map_render_barrier(
+  int map,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
+>()
 external int mln_map_request_repaint(
   int map,
   Pointer<mln_completion> completion,
@@ -4673,6 +4912,12 @@ external int mln_map_resize(
   int map,
   mln_logical_extent extent,
   Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<Int32 Function(mln_map, Pointer<mln_diagnostic>)>()
+external int mln_map_service_driver_work(
+  int map,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -4720,6 +4965,19 @@ external int mln_map_set_feature_state(
   Pointer<mln_feature_state_selector> selector,
   mln_buffer_view state,
   Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_frame_pacing_options>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_set_frame_pacing(
+  int map,
+  Pointer<mln_frame_pacing_options> options,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -4994,6 +5252,21 @@ external int mln_map_set_style_url(
 @Native<
   Int32 Function(
     mln_map,
+    Pointer<mln_render_target>,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_set_target(
+  int map,
+  Pointer<mln_render_target> target,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
     Pointer<mln_map_tile_options>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
@@ -5133,351 +5406,6 @@ external void mln_registry_release(int registry);
 
 @Native<Void Function(mln_render_frame_batch)>()
 external void mln_render_frame_batch_release(int batch);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_render_abandon_result>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_abandon(
-  int session,
-  Pointer<mln_render_abandon_result> out_result,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_acquired_frame>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_acquire_frame(
-  int session,
-  Pointer<mln_acquired_frame> out_frame,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_barrier(
-  int session,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_clear_data(
-  int session,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_frame_demand>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_demand_frame(
-  int session,
-  Pointer<mln_frame_demand> demand,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_detach(
-  int session,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<Int32 Function(mln_render_session, Pointer<mln_diagnostic>)>()
-external int mln_render_session_dispose(
-  int session,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_render_frame_batch>,
-    Pointer<mln_render_frame_batch_view>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_drain_frame_results(
-  int session,
-  Pointer<mln_render_frame_batch> out_batch,
-  Pointer<mln_render_frame_batch_view> out_view,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_dump_debug_logs(
-  int session,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_render_session_capabilities>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_get_capabilities(
-  int session,
-  Pointer<mln_render_session_capabilities> out_capabilities,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    mln_buffer_view,
-    Uint32,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_get_cluster_children(
-  int session,
-  mln_buffer_view source_id,
-  int cluster_id,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    mln_buffer_view,
-    Uint32,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_get_cluster_expansion_zoom(
-  int session,
-  mln_buffer_view source_id,
-  int cluster_id,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    mln_buffer_view,
-    Uint32,
-    Uint32,
-    Uint32,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_get_cluster_leaves(
-  int session,
-  mln_buffer_view source_id,
-  int cluster_id,
-  int limit,
-  int offset,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<Char>,
-    Size,
-    Pointer<Size>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_get_failure(
-  int session,
-  Pointer<Char> out_message,
-  int message_capacity,
-  Pointer<Size> out_message_length,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_render_session_snapshot>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_get_snapshot(
-  int session,
-  Pointer<mln_render_session_snapshot> out_snapshot,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_rendered_query_geometry>,
-    Pointer<mln_rendered_feature_query_options>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_query_rendered_features(
-  int session,
-  Pointer<mln_rendered_query_geometry> geometry,
-  Pointer<mln_rendered_feature_query_options> options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    mln_buffer_view,
-    Pointer<mln_source_feature_query_options>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_query_source_features(
-  int session,
-  mln_buffer_view source_id,
-  Pointer<mln_source_feature_query_options> options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_read_texture(
-  int session,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_reduce_memory_use(
-  int session,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_release(
-  int session,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_release_target(
-  int session,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    mln_logical_extent,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_resize(
-  int session,
-  mln_logical_extent extent,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<Int32 Function(mln_render_session, Pointer<mln_diagnostic>)>()
-external int mln_render_session_service_driver_work(
-  int session,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_frame_pacing_options>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_set_frame_pacing(
-  int session,
-  Pointer<mln_frame_pacing_options> options,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_render_session,
-    Pointer<mln_render_target>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_render_session_set_target(
-  int session,
-  Pointer<mln_render_target> target,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
 
 @Native<
   Int32 Function(

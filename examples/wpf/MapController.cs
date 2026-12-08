@@ -1,6 +1,6 @@
-// A continuous map on the MapView's window. The controller attaches a session to
-// the first window, and gives the session each later one. Everything else
-// matches the Compose example in examples/compose and the browser example in
+// A continuous map on the MapView's window. The controller attaches the first
+// window to the map, and gives the map each later one. Everything else matches
+// the Compose example in examples/compose and the browser example in
 // examples/browser.
 using System.Diagnostics;
 using System.Windows.Media;
@@ -19,7 +19,7 @@ internal sealed class MapController : IAsyncDisposable
     private readonly Dispatcher dispatcher;
     private RuntimeHandle? runtime;
     private MapHandle? map;
-    private RenderSessionHandle? session;
+    private Task? attached;
     private bool failed;
 
     // The view's input moves the camera through the recognizer. Its clock
@@ -30,22 +30,22 @@ internal sealed class MapController : IAsyncDisposable
     private readonly DispatcherTimer tickTimer;
 
     // The view's latest window and its client size in pixels, and the window
-    // that the session presents to.
+    // that the map presents to.
     private nint window;
     private (int Width, int Height)? pixels;
     private nint target;
 
-    // The size that the session last got.
+    // The size that the map last got.
     private LogicalSize? targetSize;
 
     // Target changes run one at a time, in the order the view reports them.
     private Task targets = Task.CompletedTask;
 
-    // The session's release, once the controller is disposed.
+    // The map's release, once the controller is disposed.
     private Task? released;
 
     // Whether the controller waits for WPF's next frame, to demand a frame of
-    // the session or to tick the recognizer, and the last frame it handled.
+    // the map or to tick the recognizer, and the last frame it handled.
     private bool rendering;
     private bool frameRequested;
     private bool ticksEachFrame;
@@ -101,10 +101,10 @@ internal sealed class MapController : IAsyncDisposable
             Resize();
     }
 
-    // The view is destroying the window. The session must let go of it first,
-    // so this blocks until the release completes. That can't deadlock: the
-    // session's worker thread completes the release, and it never waits for the
-    // UI thread. The session keeps its tiles for the next window.
+    // The view is destroying the window. The map must let go of it first, so
+    // this blocks until the release completes. That can't deadlock: the map's
+    // render worker thread completes the release, and it never waits for the
+    // UI thread. The map keeps its tiles for the next window.
     public void WindowDestroying(nint window)
     {
         if (this.window == window)
@@ -112,21 +112,21 @@ internal sealed class MapController : IAsyncDisposable
         if (target != window)
             return;
         target = 0;
-        // Once disposed, the controller's release of the session also lets go
-        // of the window.
+        // Once disposed, the controller's release of the map also lets go of
+        // the window.
         if (released is not null)
         {
             WaitFailure(released);
             return;
         }
-        if (session is null)
+        if (map is null || attached is null)
             return;
-        // A session that is still attaching can't release its target yet. One
-        // that failed to attach has no target.
-        if (WaitFailure(session.Ready) is not null)
+        // A target that is still attaching can't be released yet. One that
+        // failed to attach has no target.
+        if (WaitFailure(attached) is not null)
             return;
-        // The session failed, and the frame results report it.
-        if (WaitFailure(session.ReleaseTargetAsync()) is { } failure)
+        // Rendering failed, and the frame results report it.
+        if (WaitFailure(map.ReleaseTargetAsync()) is { } failure)
             Trace.TraceWarning($"Couldn't release the window: {failure}");
     }
 
@@ -143,10 +143,9 @@ internal sealed class MapController : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        var session = this.session;
         var map = this.map;
         var runtime = this.runtime;
-        this.session = null;
+        this.attached = null;
         this.map = null;
         this.runtime = null;
         gestures?.Release();
@@ -159,10 +158,8 @@ internal sealed class MapController : IAsyncDisposable
         }
         try
         {
-            released = session?.ReleaseAsync() ?? Task.CompletedTask;
+            released = map?.ReleaseAsync() ?? Task.CompletedTask;
             await released;
-            if (map is not null)
-                await map.ReleaseAsync();
             if (runtime is not null)
                 await runtime.ReleaseAsync();
         }
@@ -234,8 +231,8 @@ internal sealed class MapController : IAsyncDisposable
         }
     }
 
-    // Gives the session the view's latest window, attaching the session first
-    // if there is none.
+    // Gives the map the view's latest window, attaching a target first if
+    // there is none.
     private void Retarget() => targets = RetargetAfter(targets);
 
     private async Task RetargetAfter(Task previous)
@@ -255,52 +252,58 @@ internal sealed class MapController : IAsyncDisposable
     private async Task ApplyTarget()
     {
         // The view can report its window before the map is ready to take a
-        // session.
+        // target.
         var map = this.map;
         if (map is null)
             return;
         await map.Ready;
+        if (this.map != map)
+            return;
         var window = this.window;
         if (window == 0 || LogicalSize() is not { } size || window == target)
             return;
         target = window;
         var pointer = NativePointer.FromBorrowedAddress(window);
-        var session = this.session;
-        if (session is null)
+        if (attached is null)
         {
-            session = map.Attach(
+            attached = map.AttachTargetAsync(
                 new RenderTarget.Win32Window(new Win32WindowTarget(size, pointer)),
                 device: null,
-                new RenderSessionAttachOptions
+                new RenderAttachOptions
                 {
                     Driver = RenderDriverKind.CoreWorker,
                     RedrawWake = new Wake(() => dispatcher.InvokeAsync(RequestFrame)),
                     FrameWake = new Wake(() => dispatcher.InvokeAsync(DrainFrameResults)),
                 }
             );
-            this.session = session;
-            await session.Ready;
+            await attached;
         }
         else
         {
-            await session.SetTargetAsync(
+            await map.SetTargetAsync(
                 new RenderTarget.Win32Window(new Win32WindowTarget(size, pointer))
             );
         }
         targetSize = size;
-        // The session may have asked for frames while it attached.
+        // The map may have asked for frames while the target attached.
         RequestFrame();
     }
 
-    // Gives the session the view's latest size.
+    // Gives the map the view's latest size.
     private void Resize()
     {
-        if (session is null || target == 0 || LogicalSize() is not { } size || size == targetSize)
+        if (
+            map is null
+            || attached is null
+            || target == 0
+            || LogicalSize() is not { } size
+            || size == targetSize
+        )
             return;
         targetSize = size;
         try
         {
-            session.Discarding.Resize(new LogicalExtent(size.Width, size.Height, Scale));
+            map.Discarding.Resize(new LogicalExtent(size.Width, size.Height, Scale));
         }
         catch (MaplibreException error)
         {
@@ -329,11 +332,11 @@ internal sealed class MapController : IAsyncDisposable
             ScheduleTick(gestures.Tick(clock.Elapsed.TotalMilliseconds));
     }
 
-    // Demands a frame at WPF's next frame. The session can't pace its frames
+    // Demands a frame at WPF's next frame. The map can't pace its frames
     // on Windows, but the desktop compositor paces WPF's to the display.
     private void RequestFrame()
     {
-        if (session is not { Ready.IsCompletedSuccessfully: true })
+        if (attached is not { IsCompletedSuccessfully: true })
             return;
         frameRequested = true;
         WaitForFrame();
@@ -365,7 +368,7 @@ internal sealed class MapController : IAsyncDisposable
             frameRequested = false;
             try
             {
-                session?.DemandFrame(new FrameDemand());
+                map?.DemandFrame(new FrameDemand());
             }
             catch (MaplibreException error)
             {
@@ -381,11 +384,11 @@ internal sealed class MapController : IAsyncDisposable
 
     private void DrainFrameResults()
     {
-        if (session is null)
+        if (map is null || attached is null)
             return;
-        var results = session.DrainFrameResults();
+        var results = map.DrainFrameResults();
         if (results.Any(result => result.Disposition == RenderResult.Failed))
-            Fail(new MapException($"The map failed to render a frame: {session.GetFailure()}"));
+            Fail(new MapException($"The map failed to render a frame: {map.GetRenderFailure()}"));
     }
 
     private LogicalSize? LogicalSize() =>

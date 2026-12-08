@@ -658,22 +658,17 @@ static napi_value owner_token_create(napi_env env, napi_callback_info info) {
 }
 
 /**
- * Ends the graphics calls of every live render session of a realm. Abandon
- * waits for a session's in-flight core-worker driver call, so a session that
- * is mid-frame ends before this returns.
+ * Ends the graphics calls of every live map's attached render target in a
+ * realm. Abandon waits for a target's in-flight core-worker driver call, so a
+ * target that is mid-frame ends before this returns.
  */
 static void realm_abandon_sessions(mln_ts_realm* realm) {
   mln_ts_mutex_lock(&realm->owners_lock);
   for (mln_ts_owner* owner = realm->owners; owner != NULL;
        owner = owner->next) {
     mln_render_abandon_result result = {.size = sizeof result};
-    if (
-      owner->session && owner->token != NULL &&
-      mln_binding_render_session_abandon_at_exit(
-        owner->handle, &result, NULL
-      ) == MLN_STATUS_OK
-    ) {
-      owner_end(owner, false);
+    if (owner->session && owner->token != NULL) {
+      mln_binding_map_abandon_target_at_exit(owner->handle, &result, NULL);
     }
   }
   mln_ts_mutex_unlock(&realm->owners_lock);

@@ -27,8 +27,8 @@ export async function images(runtime: RuntimeHandle): Promise<void> {
   // #endregion style
 
   // #region attach
-  // With no device, the session creates its own.
-  const session = map.attach(
+  // With no device, the map creates its own.
+  await map.attachTarget(
     {
       kind: "offscreen",
       value: { logicalSize: { width: 800, height: 600 } },
@@ -37,7 +37,6 @@ export async function images(runtime: RuntimeHandle): Promise<void> {
     // The library renders on its own thread.
     { driver: RenderDriverKind.coreWorker },
   );
-  await session.ready;
   // #endregion attach
 
   // #region image
@@ -53,11 +52,10 @@ export async function images(runtime: RuntimeHandle): Promise<void> {
   // #endregion image
 
   // #region read
-  const image = await session.readTexture();
+  const image = await map.readTexture();
   copyPixels(image.data, image.info.stride);
   // #endregion read
 
-  session.dispose();
   await map.release();
 }
 

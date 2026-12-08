@@ -12,7 +12,6 @@ public enum LogEvent : uint
 {
     General = 0,
     Setup = 1,
-    Shader = 2,
     ParseStyle = 3,
     ParseTile = 4,
     Render = 5,
@@ -22,8 +21,6 @@ public enum LogEvent : uint
     Sprite = 9,
     Image = 10,
     GraphicsBackend = 11,
-    Jni = 12,
-    Android = 13,
     Crash = 14,
     Glyph = 15,
     Timing = 16,

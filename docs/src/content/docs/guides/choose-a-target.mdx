@@ -7,8 +7,8 @@ description: Pick the render target, and the guide, for how you show the map.
 
 import { LinkCard } from "@astrojs/starlight/components";
 
-A [](api:mln_render_session) draws one map into one target: a surface that
-presents to a window, or a texture that your code reads or draws. Set
+Attach an [](api:mln_render_target) to a map to draw it: a surface that presents
+to a window, or a texture that your code reads or draws. Set
 [](api:mln_map_mode) to define how the map renders: continuously for slippy
 maps, or once for each image you request.
 
@@ -34,7 +34,7 @@ flowchart TD
 <LinkCard
   title="Render to a window"
   href="/maplibre-native-ffi/guides/window/"
-  description="For an animated map in a window or view, create it in continuous mode and attach a surface. The session presents each frame to it."
+  description="For an animated map in a window or view, create it in continuous mode and attach a surface. The map presents each frame to it."
 />
 
 <LinkCard
@@ -43,6 +43,6 @@ flowchart TD
   description="For an animated map in another renderer, such as a UI framework, a game engine, or a compositor, create it in continuous mode and attach a ring of your textures. Your renderer draws each frame from them."
 />
 
-Surfaces and textures use your graphics objects, for the backend of the
-session's GPU device. Images render on a GPU device that the library creates.
-See [Choose a backend](/maplibre-native-ffi/install/#choose-a-backend).
+Surfaces and textures use your graphics objects, for the backend of the map's
+GPU device. Images render on a GPU device that the library creates. See
+[Choose a backend](/maplibre-native-ffi/install/#choose-a-backend).

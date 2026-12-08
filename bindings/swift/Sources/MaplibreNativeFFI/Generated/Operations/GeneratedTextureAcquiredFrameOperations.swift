@@ -58,7 +58,7 @@ public extension AcquiredFrameHandle {
     ///
     /// It gets a borrowed ring's texture, or an exported ring's on a D3D12
     /// device: the resource whose memory the ring shares, and the frame's depth
-    /// resource with `RenderSessionAttachOptions.keepDepth`. Wait for
+    /// resource with `RenderAttachOptions.keepDepth`. Wait for
     /// `AcquiredFrameHandle.withProducerSync()` before you use them.
     ///
     /// See `mln_acquired_frame_get_d3d12_texture` in the
@@ -270,7 +270,7 @@ public extension AcquiredFrameHandle {
     /// device: the texture of the IOSurface that
     /// `AcquiredFrameHandle.withIoSurface()` gets, and the frame's depth
     /// texture
-    /// with `RenderSessionAttachOptions.keepDepth`. Wait for
+    /// with `RenderAttachOptions.keepDepth`. Wait for
     /// `AcquiredFrameHandle.withProducerSync()` before you use them.
     ///
     /// See `mln_acquired_frame_get_metal_texture` in the
@@ -278,6 +278,7 @@ public extension AcquiredFrameHandle {
     ///
     /// Errors:
     ///
+    /// - `Status.unsupported` when the frame isn't of a Metal device.
     /// - `Status.targetLost` when the session failed, or you detached,
     /// abandoned,
     ///   or disposed it.
@@ -359,11 +360,11 @@ public extension AcquiredFrameHandle {
   /// It gets a borrowed ring's texture, or an exported ring's on an OpenGL
   /// device whose shared memory stays bound as an OpenGL texture while acquired
   /// (a dmabuf or Android hardware buffer), and the frame's depth texture with
-  /// `RenderSessionAttachOptions.keepDepth`, in the device's share group. An
-  /// exported ring's textures hold the frame upside down from OpenGL's rows,
-  /// top row first, as the exported buffer's readers take it, so negate clip y
-  /// to draw into them. Wait for `AcquiredFrameHandle.withProducerSync()`
-  /// before you use them.
+  /// `RenderAttachOptions.keepDepth`, in the device's share group. An exported
+  /// ring's textures hold the frame upside down from OpenGL's rows, top row
+  /// first, as the exported buffer's readers take it, so negate clip y to draw
+  /// into them. Wait for `AcquiredFrameHandle.withProducerSync()` before you
+  /// use them.
   ///
   /// See `mln_acquired_frame_get_open_gl_texture` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -405,20 +406,22 @@ public extension AcquiredFrameHandle {
     /// It gets a borrowed ring's image, or an exported ring's on a Vulkan
     /// device:
     /// the image whose memory the ring shares, and the frame's depth image with
-    /// `RenderSessionAttachOptions.keepDepth`. A borrowed ring's frame leaves
-    /// them with the queue family that its `VulkanImageOwner` names. An
-    /// exported
-    /// ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android
-    /// hardware buffers, and for dmabufs on a device with
-    /// VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL otherwise.
-    /// Acquire them from that queue family. Wait for
-    /// `AcquiredFrameHandle.withProducerSync()` before you use them.
+    /// `RenderAttachOptions.keepDepth`. A borrowed ring's frame leaves them
+    /// with
+    /// the queue family that its `VulkanImageOwner` names. An exported ring's
+    /// frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware
+    /// buffers, and for dmabufs on a device with VK_EXT_queue_family_foreign,
+    /// and
+    /// to VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue
+    /// family. Wait for `AcquiredFrameHandle.withProducerSync()` before you use
+    /// them.
     ///
     /// See `mln_acquired_frame_get_vulkan_texture` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     ///
     /// Errors:
     ///
+    /// - `Status.unsupported` when the frame isn't of a Vulkan device.
     /// - `Status.targetLost` when the session failed, or you detached,
     /// abandoned,
     ///   or disposed it.

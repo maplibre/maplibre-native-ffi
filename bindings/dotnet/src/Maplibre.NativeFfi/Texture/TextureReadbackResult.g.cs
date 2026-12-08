@@ -3,7 +3,7 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// The pixels that <c>RenderSessionHandle.ReadTextureAsync()</c> reads.
+/// The pixels that <c>MapHandle.ReadTextureAsync()</c> reads.
 /// </summary>
 /// <remarks>
 /// See <c>mln_texture_readback_result</c> in the <see

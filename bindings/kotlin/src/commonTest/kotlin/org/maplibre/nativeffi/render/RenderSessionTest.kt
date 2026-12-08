@@ -19,10 +19,10 @@ import org.maplibre.nativeffi.PluginSourceTypeOptionsKindOptions
 import org.maplibre.nativeffi.PluginTileJson
 import org.maplibre.nativeffi.PluginTileResponse
 import org.maplibre.nativeffi.RegistryBuilderHandle
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderResult
-import org.maplibre.nativeffi.RenderSessionAttachOptions
-import org.maplibre.nativeffi.RenderSessionState
+import org.maplibre.nativeffi.RenderState
 import org.maplibre.nativeffi.RuntimeOptions
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.assertFailsWithStatus
@@ -47,11 +47,11 @@ class RenderSessionTest {
       val canvas = canvas
       if (canvas != null) {
         assertEquals(listOf(255, 0, 0, 255), canvas.centerPixel)
-        complete(session.detach())
-        assertEquals(RenderSessionState.DETACHED, session.getSnapshot().state)
+        complete(map.detachTarget())
+        assertEquals(RenderState.DETACHED, map.getRenderSnapshot().state)
         return@withOffscreenSession
       }
-      val readback = complete(session.readTexture())
+      val readback = complete(map.readTexture())
       assertEquals(32u, readback.info.width)
       assertEquals(16u, readback.info.height)
       assertEquals(readback.info.stride.toULong() * 16uL, readback.info.byteLength)
@@ -62,8 +62,8 @@ class RenderSessionTest {
         readback.data.copyOfRange(center, center + 4).map { it.toInt() and 0xff },
       )
 
-      complete(session.detach())
-      assertEquals(RenderSessionState.DETACHED, session.getSnapshot().state)
+      complete(map.detachTarget())
+      assertEquals(RenderState.DETACHED, map.getRenderSnapshot().state)
     }
   }
 
@@ -115,7 +115,7 @@ class RenderSessionTest {
       // One more frame, left for the test to acquire.
       assertEquals(RenderResult.RENDERED, renderFrame().disposition)
 
-      val frame = assertNotNull(session.acquireFrame())
+      val frame = assertNotNull(map.acquireFrame())
       assertEquals(32u to 16u, TestGraphics.frameTextureSize(frame))
       frame.release(GpuSync(kind = GpuSyncKind.CPU_COMPLETE))
     }
@@ -126,8 +126,8 @@ class RenderSessionTest {
     if (!TestGraphics.borrowsTextures) return@runSuspendTest
     withBorrowedTexture {
       // Native writes a null batch and a null frame, which read as no results and no frame.
-      assertEquals(emptyList(), session.drainFrameResults())
-      assertNull(session.acquireFrame())
+      assertEquals(emptyList(), map.drainFrameResults())
+      assertNull(map.acquireFrame())
     }
   }
 
@@ -139,9 +139,9 @@ class RenderSessionTest {
       setStyle(RED_BACKGROUND_STYLE)
       renderStill()
       assertEquals(RenderResult.RENDERED, renderFrame().disposition)
-      val frame = assertNotNull(session.acquireFrame())
+      val frame = assertNotNull(map.acquireFrame())
       assertEquals(RenderResult.RENDERED, renderFrame().disposition)
-      val sibling = assertNotNull(session.acquireFrame())
+      val sibling = assertNotNull(map.acquireFrame())
 
       var escaped: GpuSync? = null
       var kind: GpuSyncKind? = null
@@ -149,11 +149,11 @@ class RenderSessionTest {
         escaped = sync
         kind = sync.kind
         val handle = sync.handle
-        // The view borrows the frame, so neither the frame nor its session can go away under it.
+        // The view borrows the frame, so neither the frame nor its target can go away under it.
         assertFailsWithStatus(Status.BUSY) {
           frame.release(GpuSync(kind = GpuSyncKind.CPU_COMPLETE))
         }
-        assertFailsWithStatus(Status.BUSY) { session.abandon() }
+        assertFailsWithStatus(Status.BUSY) { map.abandonTarget() }
         // Discarding another frame leaves this view readable until its block ends.
         assertFalse(sibling.isClosed)
         sibling.discard()
@@ -170,36 +170,49 @@ class RenderSessionTest {
   }
 
   @Test
-  fun useDisposesAnAttachedSessionAndItsMapReleasesAfterIt() = runSuspendTest {
+  fun useDisposesAMapWithAnAttachedTarget() = runSuspendTest {
     withOffscreenSession {
-      session.use {
+      map.use {
         setStyle(RED_BACKGROUND_STYLE)
         renderStill()
       }
-      assertTrue(session.isClosed)
-      // The dispose reports nothing, and the map release completes once the session has retired.
-      mapFixture.map.release().awaitWithin("the map release")
+      assertTrue(map.isClosed)
+      mapFixture.runtime.dispose()
     }
   }
 
   @Test
-  fun useReleasingAwaitsTheReleaseOfAnAttachedSession() = runSuspendTest {
+  fun useReleasingAwaitsTheReleaseOfAMapWithAnAttachedTarget() = runSuspendTest {
     withOffscreenSession {
-      session.useReleasing {
+      map.useReleasing {
         setStyle(RED_BACKGROUND_STYLE)
         renderStill()
       }
-      // Native refuses an attach while the map still has a session.
+      assertTrue(map.isClosed)
+      mapFixture.runtime.release().awaitWithin("the runtime release")
+    }
+  }
+
+  @Test
+  fun aTargetCanBeReattachedAfterDetach() = runSuspendTest {
+    withOffscreenSession {
+      setStyle(RED_BACKGROUND_STYLE)
+      renderStill()
+      complete(map.detachTarget(), "the detach")
+      assertEquals(RenderState.DETACHED, map.getRenderSnapshot().state)
+      // Native refuses an attach while the map still has a target.
       val nextCanvas = createTestCanvas(32, 16)
       try {
-        val next =
-          mapFixture.map.attachOwn(
+        map
+          .attachOwn(
             ownTarget(32, 16, nextCanvas),
-            RenderSessionAttachOptions(driver = RenderDriverKind.CORE_WORKER),
+            RenderAttachOptions(driver = RenderDriverKind.CORE_WORKER),
             nextCanvas,
           )
-        next.use { next.ready.awaitWithin("the next attach") }
+          .awaitWithin("the next attach")
+        map.detachTarget().awaitWithin("the next detach")
       } finally {
+        map.abandonIfAttached()
         nextCanvas?.close()
       }
     }
@@ -222,13 +235,13 @@ private const val CENTER_POINT_GEOJSON =
   """{"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[0,0]}}"""
 
 /**
- * The RGBA bytes of the center pixel of the last frame: read back from the session's texture, or in
- * a browser, captured from the canvas.
+ * The RGBA bytes of the center pixel of the last frame: read back from the map's texture, or in a
+ * browser, captured from the canvas.
  */
 private suspend fun RenderSessionFixture.centerPixel(): List<Int>? {
   val canvas = canvas
   if (canvas != null) return canvas.centerPixel
-  val readback = complete(session.readTexture())
+  val readback = complete(map.readTexture())
   val center =
     readback.info.height.toInt() / 2 * readback.info.stride.toInt() +
       readback.info.width.toInt() / 2 * 4

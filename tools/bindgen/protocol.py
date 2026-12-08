@@ -45,8 +45,10 @@ RUNTIME_CONSTANTS = frozenset({C_VERSION, HANDLE_NULL})
 # and the prefix of its members, each `<prefix><HANDLE>` for handle `mln_<handle>`.
 RUNTIME_EVENT_SOURCE = "mln_runtime_event_source_type"
 RUNTIME_EVENT_SOURCE_PREFIX = "MLN_RUNTIME_EVENT_SOURCE_"
-# The record of a render session abandon, whose layout a runtime reads.
+# The record of a render target abandon, whose layout a runtime reads.
 RENDER_ABANDON_RESULT = "mln_render_abandon_result"
+# The map handle, whose attached render target a runtime abandons at exit.
+MAP = "mln_map"
 
 
 def c_version(api: Api) -> int | None:

@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.maplibre.nativeffi.AcquiredFrameHandle
+import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.EglContextDescriptor
 import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
@@ -17,10 +18,9 @@ import org.maplibre.nativeffi.OpenGlBorrowedTexture
 import org.maplibre.nativeffi.OpenGlBorrowedTexturesTarget
 import org.maplibre.nativeffi.OpenGlContextProviderFlag
 import org.maplibre.nativeffi.QueueLock
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderBackend
 import org.maplibre.nativeffi.RenderBackendFlag
-import org.maplibre.nativeffi.RenderSessionAttachOptions
-import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.VulkanBorrowedTexture
 import org.maplibre.nativeffi.VulkanBorrowedTexturesTarget
@@ -364,16 +364,18 @@ internal object TestGraphics {
 
   /**
    * Submits an attach of a borrowed ring of [textures], from [createTextures], on a device from
-   * [wrapDevice] with [queueLock], which the session alone keeps. Call it on [thread], where the
-   * build's OpenGL context is current.
+   * [wrapDevice] with [queueLock], which the map keeps until the target detaches. Call it on
+   * [thread], where the build's OpenGL context is current.
    */
   suspend fun attachBorrowedTexture(
     map: MapHandle,
     textures: List<TestTexture>,
-    options: RenderSessionAttachOptions,
+    options: RenderAttachOptions,
     queueLock: QueueLock = QueueLock(),
-  ): RenderSessionHandle =
-    wrapDevice(queueLock).use { device -> map.attach(borrowedTarget(textures), device, options) }
+  ): Completion<Unit> =
+    wrapDevice(queueLock).use { device ->
+      map.attachTarget(borrowedTarget(textures), device, options)
+    }
 
   /** Reads the size of the backend texture behind [frame]. */
   fun frameTextureSize(frame: AcquiredFrameHandle): Pair<UInt, UInt> =

@@ -11,21 +11,19 @@ namespace Window {
 	void run_on_graphics_thread (owned GLib.SourceFunc task) {
 	}
 
-	void replace_session () {
+	void reattach_target () {
 	}
 
 	void destroy_surface () {
 	}
 
-	// #region attach
-	RenderSession session;
-	// #endregion attach
+	Map map;
 
 	// #region frame-loop
 	// Draws the map if it changed since the last frame.
 	bool demand_frame () {
 		try {
-			session.demand_frame ({});
+			map.demand_frame ({});
 		} catch (GLib.Error error) {
 			warning ("%s", error.message);
 		}
@@ -33,10 +31,10 @@ namespace Window {
 	}
 
 	void drain_frame_results () throws GLib.Error {
-		foreach (var result in session.drain_frame_results ()) {
+		foreach (var result in map.drain_frame_results ()) {
 			if (result.disposition == RenderResult.FAILED) {
-				// Release the session and attach a new one.
-				replace_session ();
+				// Detach the target and attach a new one.
+				reattach_target ();
 				return;
 			}
 		}
@@ -45,7 +43,7 @@ namespace Window {
 
 	// #region frame-wake
 	// Both run on the main context of the thread that attached the
-	// session.
+	// target.
 	void on_redraw_wake () {
 		run_at_next_refresh (demand_frame);
 	}
@@ -66,31 +64,30 @@ namespace Window {
 		uint32 width, uint32 height, double scale_factor
 	) {
 		// The window's new size in logical pixels, and its scale factor.
-		session.resize_async.begin ({ width, height, scale_factor });
+		map.resize_async.begin ({ width, height, scale_factor });
 	}
 	// #endregion resize
 
 	// #region service
 	// Your graphics context is current on this thread.
-	bool service_session () {
+	bool service_map () {
 		try {
-			session.service_driver_work ();
+			map.service_driver_work ();
 		} catch (GLib.Error error) {
 			warning ("%s", error.message);
 		}
 		return GLib.Source.REMOVE;
 	}
 
-	// Runs on the main context of the thread that attached the
-	// session.
+	// Runs on the main context of the thread that attached the target.
 	void on_driver_work_wake () {
-		run_on_graphics_thread (service_session);
+		run_on_graphics_thread (service_map);
 	}
 	// #endregion service
 
 	public async void surface_lost () throws GLib.Error {
 		// #region lost-surface
-		yield session.release_target_async ();
+		yield map.release_target_async ();
 		// #endregion lost-surface
 	}
 
@@ -103,7 +100,7 @@ namespace Window {
 			display = display,
 			surface = new_surface,
 		};
-		yield session.set_target_async (
+		yield map.set_target_async (
 			new RenderTarget.wayland_surface (surface)
 		);
 		// #endregion lost-surface
@@ -116,7 +113,7 @@ namespace Window {
 	}
 
 	public async void render_to_window (
-		Map map, void* display, void* window_surface
+		void* display, void* window_surface
 	) throws GLib.Error {
 		// #region attach
 		var surface = new WaylandSurfaceTarget () {
@@ -128,24 +125,23 @@ namespace Window {
 			surface = window_surface,
 		};
 
-		var options = new RenderSessionAttachOptions () {
+		var options = new RenderAttachOptions () {
 			driver = RenderDriverKind.CORE_WORKER,
 			redraw_wake = wake (on_redraw_wake),
 			frame_wake = wake (on_frame_wake),
 		};
 
-		// With no device, the session creates one on the platform's own
+		// With no device, the map creates one on the platform's own
 		// backend.
-		session = map.attach (
+		yield map.attach_target_async (
 			new RenderTarget.wayland_surface (surface), null, options
 		);
-		yield session.ready_async ();
 		// #endregion attach
 
 		on_window_resized (1024, 768, 2.0);
 
 		// #region service
-		var graphics_thread_options = new RenderSessionAttachOptions () {
+		var graphics_thread_options = new RenderAttachOptions () {
 			driver = RenderDriverKind.CALLER_GRAPHICS_THREAD,
 			redraw_wake = wake (on_redraw_wake),
 			frame_wake = wake (on_frame_wake),
@@ -154,7 +150,7 @@ namespace Window {
 		// #endregion service
 		assert (graphics_thread_options != null);
 
-		yield session.release_async ();
+		yield map.detach_target_async ();
 		destroy_surface (); // For example, with wl_surface_destroy.
 	}
 }

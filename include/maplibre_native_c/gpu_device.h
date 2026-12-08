@@ -118,7 +118,7 @@ typedef struct mln_gpu_device_capabilities {
   mln_depth_stencil_format_flags depth_stencil_formats;
   /**
    * The kinds of `export_kinds` whose rings also share each frame's depth
-   * texture, with mln_render_session_attach_options.keep_depth. An IOSurface
+   * texture, with mln_render_attach_options.keep_depth. An IOSurface
    * or a dmabuf holds no depth format, so only MLN_GPU_EXPORT_KIND_OPAQUE_FD
    * can be here.
    */
@@ -322,14 +322,14 @@ typedef struct mln_gpu_device_vulkan_context_result {
 } mln_gpu_device_vulkan_context_result;
 
 /**
- * Creates a GPU device that the library owns, for render sessions to share.
+ * Creates a GPU device that the library owns, for maps to share.
  *
- * The sessions on a device share its GPU and queue: one `VkDevice` and queue,
+ * Maps attached on a device share its GPU and queue: one `VkDevice` and queue,
  * one `MTLDevice` and command queue, or one OpenGL share group.
- * mln_map_attach() creates a device of its own when it gets none. Create one
- * to share it among the sessions of many maps, or to pick the backend or the
- * GPU. A Vulkan device enables the presentation, timeline semaphore, external
- * memory, and external semaphore extensions that its GPU offers.
+ * mln_map_attach_target() creates a device of its own when it gets none. Create
+ * one to share it among many maps, or to pick the backend or the GPU. A Vulkan
+ * device enables the presentation, timeline semaphore, external memory, and
+ * external semaphore extensions that its GPU offers.
  *
  * Returns:
  * - MLN_STATUS_UNSUPPORTED when this build or platform lacks `backend`, when

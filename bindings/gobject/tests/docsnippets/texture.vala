@@ -4,8 +4,6 @@
 using MaplibreNativeFfi;
 
 namespace Texture {
-	RenderSession session;
-
 	// The frame wake from the Render to a window page.
 	void on_frame_wake () {
 	}
@@ -14,7 +12,7 @@ namespace Texture {
 	void draw_map (uint64 image_view) {
 	}
 
-	// The host's wait for the session's GPU work, as for a frame's
+	// The host's wait for the map's GPU work, as for a frame's
 	// producer sync.
 	void wait_for_sync (GpuSync sync) {
 	}
@@ -22,9 +20,9 @@ namespace Texture {
 	void destroy_textures (uint64[] images, uint64[] views) {
 	}
 
-	public void draw_frame () throws GLib.Error {
+	public void draw_frame (Map map) throws GLib.Error {
 		// #region acquire
-		var frame = session.acquire_frame ();
+		var frame = map.acquire_frame ();
 		if (frame == null) {
 			return; // No new frame yet.
 		}
@@ -48,7 +46,7 @@ namespace Texture {
 		// #region attach-options
 		var frame_wake = new Wake ();
 		frame_wake.set_callback (on_frame_wake);
-		var options = new RenderSessionAttachOptions () {
+		var options = new RenderAttachOptions () {
 			driver = RenderDriverKind.CORE_WORKER,
 			frame_wake = frame_wake,
 		};
@@ -88,12 +86,11 @@ namespace Texture {
 			{ image: images[1], image_view: views[1] },
 		});
 
-		session = map.attach (
+		// The map keeps the device until the target detaches.
+		yield map.attach_target_async (
 			new RenderTarget.vulkan_borrowed_textures (ring), device, options
 		);
-		// The session keeps the device until it detaches.
 		device.release ();
-		yield session.ready_async ();
 		// #endregion attach-borrowed
 
 		// #region resize-borrowed
@@ -110,7 +107,7 @@ namespace Texture {
 			{ image: new_images[1], image_view: new_views[1] },
 		});
 
-		var sync = yield session.set_target_async (
+		var sync = yield map.set_target_async (
 			new RenderTarget.vulkan_borrowed_textures (resized)
 		);
 		// Wait for its sync before you destroy the old textures.

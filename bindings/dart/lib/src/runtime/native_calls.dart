@@ -105,8 +105,8 @@ Future<List<T>?> _queryOptionalList<T>(
 );
 
 /// Starts a call that creates an owner in a pending state, such as a map
-/// creation or a render-session attach. The call writes its owner's handle at
-/// admission and completes once the owner is ready.
+/// creation. The call writes its owner's handle at admission and completes once
+/// the owner is ready.
 ///
 /// [adopt] receives the handle and its readiness as soon as native code admits
 /// the call. The readiness doesn't keep the owner reachable, so an owner

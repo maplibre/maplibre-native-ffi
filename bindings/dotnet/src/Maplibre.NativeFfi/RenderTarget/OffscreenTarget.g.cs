@@ -4,7 +4,7 @@ namespace Maplibre.NativeFfi;
 
 /// <summary>
 /// An image that the session allocates, renders at the map's scale factor, and
-/// reads back with <c>RenderSessionHandle.ReadTextureAsync()</c>.
+/// reads back with <c>MapHandle.ReadTextureAsync()</c>.
 /// </summary>
 /// <remarks>
 /// See <c>mln_offscreen_target</c> in the <see

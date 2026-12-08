@@ -584,13 +584,13 @@ public class DepthStencilFormatFlag(@get:JvmName("getRawValue") public val rawVa
  * How a frame demand behaves.
  *
  * Without flags, a demand draws a frame when the map changed since the last one, and otherwise
- * finishes with `RenderResult.NO_UPDATE`. A session with a surface target shows each frame that it
- * draws.
+ * finishes with `RenderResult.NO_UPDATE`. A map attached to a surface target shows each frame that
+ * it draws.
  *
  * Later versions may add flags; unknown bits keep their place in `rawValue`.
  *
  * See `mln_frame_demand_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 public class FrameDemandFlag(@get:JvmName("getRawValue") public val rawValue: UInt) {
   public infix fun or(other: FrameDemandFlag): FrameDemandFlag = of(rawValue or other.rawValue)
@@ -1311,7 +1311,6 @@ public class LogEvent(@get:JvmName("getRawValue") public val rawValue: UInt) {
     when (rawValue) {
       0u -> "GENERAL"
       1u -> "SETUP"
-      2u -> "SHADER"
       3u -> "PARSE_STYLE"
       4u -> "PARSE_TILE"
       5u -> "RENDER"
@@ -1321,8 +1320,6 @@ public class LogEvent(@get:JvmName("getRawValue") public val rawValue: UInt) {
       9u -> "SPRITE"
       10u -> "IMAGE"
       11u -> "GRAPHICS_BACKEND"
-      12u -> "JNI"
-      13u -> "ANDROID"
       14u -> "CRASH"
       15u -> "GLYPH"
       16u -> "TIMING"
@@ -1340,9 +1337,6 @@ public class LogEvent(@get:JvmName("getRawValue") public val rawValue: UInt) {
     @JvmField public val SETUP: LogEvent = LogEvent(SETUP_VALUE)
     /** The `rawValue` of [SETUP]. */
     public const val SETUP_VALUE: UInt = 1u
-    @JvmField public val SHADER: LogEvent = LogEvent(SHADER_VALUE)
-    /** The `rawValue` of [SHADER]. */
-    public const val SHADER_VALUE: UInt = 2u
     @JvmField public val PARSE_STYLE: LogEvent = LogEvent(PARSE_STYLE_VALUE)
     /** The `rawValue` of [PARSE_STYLE]. */
     public const val PARSE_STYLE_VALUE: UInt = 3u
@@ -1370,12 +1364,6 @@ public class LogEvent(@get:JvmName("getRawValue") public val rawValue: UInt) {
     @JvmField public val GRAPHICS_BACKEND: LogEvent = LogEvent(GRAPHICS_BACKEND_VALUE)
     /** The `rawValue` of [GRAPHICS_BACKEND]. */
     public const val GRAPHICS_BACKEND_VALUE: UInt = 11u
-    @JvmField public val JNI: LogEvent = LogEvent(JNI_VALUE)
-    /** The `rawValue` of [JNI]. */
-    public const val JNI_VALUE: UInt = 12u
-    @JvmField public val ANDROID: LogEvent = LogEvent(ANDROID_VALUE)
-    /** The `rawValue` of [ANDROID]. */
-    public const val ANDROID_VALUE: UInt = 13u
     @JvmField public val CRASH: LogEvent = LogEvent(CRASH_VALUE)
     /** The `rawValue` of [CRASH]. */
     public const val CRASH_VALUE: UInt = 14u
@@ -1393,7 +1381,6 @@ public class LogEvent(@get:JvmName("getRawValue") public val rawValue: UInt) {
       when (rawValue) {
         GENERAL_VALUE -> GENERAL
         SETUP_VALUE -> SETUP
-        SHADER_VALUE -> SHADER
         PARSE_STYLE_VALUE -> PARSE_STYLE
         PARSE_TILE_VALUE -> PARSE_TILE
         RENDER_VALUE -> RENDER
@@ -1403,8 +1390,6 @@ public class LogEvent(@get:JvmName("getRawValue") public val rawValue: UInt) {
         SPRITE_VALUE -> SPRITE
         IMAGE_VALUE -> IMAGE
         GRAPHICS_BACKEND_VALUE -> GRAPHICS_BACKEND
-        JNI_VALUE -> JNI
-        ANDROID_VALUE -> ANDROID
         CRASH_VALUE -> CRASH
         GLYPH_VALUE -> GLYPH
         TIMING_VALUE -> TIMING
@@ -1762,7 +1747,8 @@ public class NetworkStatus(@get:JvmName("getRawValue") public val rawValue: UInt
 }
 
 /**
- * The screen direction that north points to when the bearing is 0.
+ * The screen direction that north points to when the bearing is 0. In a registered projection, the
+ * direction that its y axis points to.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
@@ -2135,12 +2121,12 @@ public class ProjectionType(@get:JvmName("getRawValue") public val rawValue: UIn
 }
 
 /**
- * What `RenderSessionHandle.abandon()` did with a session's graphics objects.
+ * What `MapHandle.abandonTarget()` did with the target's graphics objects.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
  * See `mln_render_abandon_disposition` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 public class RenderAbandonDisposition(@get:JvmName("getRawValue") public val rawValue: UInt) {
   override fun toString(): String =
@@ -2310,7 +2296,74 @@ public class RenderBackendFlag(@get:JvmName("getRawValue") public val rawValue: 
 }
 
 /**
- * The thread that runs a render session's graphics work.
+ * Something that an attached render target can do.
+ *
+ * Later versions may add flags; unknown bits keep their place in `rawValue`.
+ *
+ * See `mln_render_capability_flag` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+public class RenderCapabilityFlag(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  public infix fun or(other: RenderCapabilityFlag): RenderCapabilityFlag =
+    of(rawValue or other.rawValue)
+
+  public infix fun and(other: RenderCapabilityFlag): RenderCapabilityFlag =
+    of(rawValue and other.rawValue)
+
+  public operator fun contains(other: RenderCapabilityFlag): Boolean =
+    (rawValue and other.rawValue) == other.rawValue
+
+  override fun toString(): String =
+    flagLabel(
+      rawValue.toULong(),
+      "NONE",
+      listOf(1uL to "FRAME_ACQUISITION", 2uL to "READBACK", 4uL to "PRESENTATION"),
+    )
+
+  override fun equals(other: Any?): Boolean =
+    other is RenderCapabilityFlag && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    /** No flags. */
+    @JvmField public val NONE: RenderCapabilityFlag = RenderCapabilityFlag(NONE_VALUE)
+    /** The `rawValue` of [NONE]. */
+    public const val NONE_VALUE: UInt = 0u
+    /** `MapHandle.acquireFrame()` can take the frames it renders. */
+    @JvmField
+    public val FRAME_ACQUISITION: RenderCapabilityFlag =
+      RenderCapabilityFlag(FRAME_ACQUISITION_VALUE)
+    /** The `rawValue` of [FRAME_ACQUISITION]. */
+    public const val FRAME_ACQUISITION_VALUE: UInt = 1u
+    /** `MapHandle.readTexture()` can copy its texture to memory. */
+    @JvmField public val READBACK: RenderCapabilityFlag = RenderCapabilityFlag(READBACK_VALUE)
+    /** The `rawValue` of [READBACK]. */
+    public const val READBACK_VALUE: UInt = 2u
+    /** It shows frames on a surface. */
+    @JvmField
+    public val PRESENTATION: RenderCapabilityFlag = RenderCapabilityFlag(PRESENTATION_VALUE)
+    /** The `rawValue` of [PRESENTATION]. */
+    public const val PRESENTATION_VALUE: UInt = 4u
+
+    /**
+     * Returns the constant whose `rawValue` is [rawValue], or a new flag set that holds its bits.
+     */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): RenderCapabilityFlag =
+      when (rawValue) {
+        NONE_VALUE -> NONE
+        FRAME_ACQUISITION_VALUE -> FRAME_ACQUISITION
+        READBACK_VALUE -> READBACK
+        PRESENTATION_VALUE -> PRESENTATION
+        else -> RenderCapabilityFlag(rawValue)
+      }
+  }
+}
+
+/**
+ * The thread that runs a map's graphics work.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
@@ -2335,7 +2388,7 @@ public class RenderDriverKind(@get:JvmName("getRawValue") public val rawValue: U
     @JvmField public val CORE_WORKER: RenderDriverKind = RenderDriverKind(CORE_WORKER_VALUE)
     /** The `rawValue` of [CORE_WORKER]. */
     public const val CORE_WORKER_VALUE: UInt = 1u
-    /** Your thread, when it calls `RenderSessionHandle.serviceDriverWork()`. */
+    /** Your thread, when it calls `MapHandle.serviceDriverWork()`. */
     @JvmField
     public val CALLER_GRAPHICS_THREAD: RenderDriverKind =
       RenderDriverKind(CALLER_GRAPHICS_THREAD_VALUE)
@@ -2400,7 +2453,7 @@ public class RenderMode(@get:JvmName("getRawValue") public val rawValue: UInt) {
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
  * See `mln_render_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 public class RenderResult(@get:JvmName("getRawValue") public val rawValue: UInt) {
   override fun toString(): String =
@@ -2427,7 +2480,7 @@ public class RenderResult(@get:JvmName("getRawValue") public val rawValue: UInt)
     public const val NO_UPDATE_VALUE: UInt = 1u
     /**
      * The target couldn't take a frame, such as while a window is hidden or destroyed, or after
-     * `RenderSessionHandle.releaseTarget()`. Demand a frame again later.
+     * `MapHandle.releaseTarget()`. Demand a frame again later.
      */
     @JvmField public val TARGET_NOT_READY: RenderResult = RenderResult(TARGET_NOT_READY_VALUE)
     /** The `rawValue` of [TARGET_NOT_READY]. */
@@ -2437,8 +2490,9 @@ public class RenderResult(@get:JvmName("getRawValue") public val rawValue: UInt)
     /** The `rawValue` of [SUPERSEDED]. */
     public const val SUPERSEDED_VALUE: UInt = 3u
     /**
-     * The session failed, and `RenderSessionHandle.getFailure()` reports why. Once
-     * `RenderSessionHandle.release()` completes, you can attach a new session.
+     * Rendering failed, and `MapHandle.getRenderFailure()` reports why. Once
+     * `MapHandle.detachTarget()` completes or `MapHandle.abandonTarget()` returns, you can attach a
+     * new target.
      */
     @JvmField public val FAILED: RenderResult = RenderResult(FAILED_VALUE)
     /** The `rawValue` of [FAILED]. */
@@ -2460,83 +2514,14 @@ public class RenderResult(@get:JvmName("getRawValue") public val rawValue: UInt)
 }
 
 /**
- * Something that a render session can do.
- *
- * Later versions may add flags; unknown bits keep their place in `rawValue`.
- *
- * See `mln_render_session_capability_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-public class RenderSessionCapabilityFlag(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  public infix fun or(other: RenderSessionCapabilityFlag): RenderSessionCapabilityFlag =
-    of(rawValue or other.rawValue)
-
-  public infix fun and(other: RenderSessionCapabilityFlag): RenderSessionCapabilityFlag =
-    of(rawValue and other.rawValue)
-
-  public operator fun contains(other: RenderSessionCapabilityFlag): Boolean =
-    (rawValue and other.rawValue) == other.rawValue
-
-  override fun toString(): String =
-    flagLabel(
-      rawValue.toULong(),
-      "NONE",
-      listOf(1uL to "FRAME_ACQUISITION", 2uL to "READBACK", 4uL to "PRESENTATION"),
-    )
-
-  override fun equals(other: Any?): Boolean =
-    other is RenderSessionCapabilityFlag && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    /** No flags. */
-    @JvmField public val NONE: RenderSessionCapabilityFlag = RenderSessionCapabilityFlag(NONE_VALUE)
-    /** The `rawValue` of [NONE]. */
-    public const val NONE_VALUE: UInt = 0u
-    /** `RenderSessionHandle.acquireFrame()` can take the frames it renders. */
-    @JvmField
-    public val FRAME_ACQUISITION: RenderSessionCapabilityFlag =
-      RenderSessionCapabilityFlag(FRAME_ACQUISITION_VALUE)
-    /** The `rawValue` of [FRAME_ACQUISITION]. */
-    public const val FRAME_ACQUISITION_VALUE: UInt = 1u
-    /** `RenderSessionHandle.readTexture()` can copy its texture to memory. */
-    @JvmField
-    public val READBACK: RenderSessionCapabilityFlag = RenderSessionCapabilityFlag(READBACK_VALUE)
-    /** The `rawValue` of [READBACK]. */
-    public const val READBACK_VALUE: UInt = 2u
-    /** It shows frames on a surface. */
-    @JvmField
-    public val PRESENTATION: RenderSessionCapabilityFlag =
-      RenderSessionCapabilityFlag(PRESENTATION_VALUE)
-    /** The `rawValue` of [PRESENTATION]. */
-    public const val PRESENTATION_VALUE: UInt = 4u
-
-    /**
-     * Returns the constant whose `rawValue` is [rawValue], or a new flag set that holds its bits.
-     */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): RenderSessionCapabilityFlag =
-      when (rawValue) {
-        NONE_VALUE -> NONE
-        FRAME_ACQUISITION_VALUE -> FRAME_ACQUISITION
-        READBACK_VALUE -> READBACK
-        PRESENTATION_VALUE -> PRESENTATION
-        else -> RenderSessionCapabilityFlag(rawValue)
-      }
-  }
-}
-
-/**
- * Where a render session is in its life.
+ * Where a map's render target is in its life.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
- * See `mln_render_session_state` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * See `mln_render_state` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
-public class RenderSessionState(@get:JvmName("getRawValue") public val rawValue: UInt) {
+public class RenderState(@get:JvmName("getRawValue") public val rawValue: UInt) {
   override fun toString(): String =
     when (rawValue) {
       1u -> "ATTACHING"
@@ -2545,38 +2530,37 @@ public class RenderSessionState(@get:JvmName("getRawValue") public val rawValue:
       4u -> "DETACHED"
       5u -> "FAILED"
       6u -> "ABANDONED"
-      else -> "RenderSessionState($rawValue)"
+      else -> "RenderState($rawValue)"
     }
 
-  override fun equals(other: Any?): Boolean =
-    other is RenderSessionState && other.rawValue == rawValue
+  override fun equals(other: Any?): Boolean = other is RenderState && other.rawValue == rawValue
 
   override fun hashCode(): Int = rawValue.hashCode()
 
   public companion object {
-    @JvmField public val ATTACHING: RenderSessionState = RenderSessionState(ATTACHING_VALUE)
+    @JvmField public val ATTACHING: RenderState = RenderState(ATTACHING_VALUE)
     /** The `rawValue` of [ATTACHING]. */
     public const val ATTACHING_VALUE: UInt = 1u
-    @JvmField public val ATTACHED: RenderSessionState = RenderSessionState(ATTACHED_VALUE)
+    @JvmField public val ATTACHED: RenderState = RenderState(ATTACHED_VALUE)
     /** The `rawValue` of [ATTACHED]. */
     public const val ATTACHED_VALUE: UInt = 2u
-    @JvmField public val DETACHING: RenderSessionState = RenderSessionState(DETACHING_VALUE)
+    @JvmField public val DETACHING: RenderState = RenderState(DETACHING_VALUE)
     /** The `rawValue` of [DETACHING]. */
     public const val DETACHING_VALUE: UInt = 3u
-    @JvmField public val DETACHED: RenderSessionState = RenderSessionState(DETACHED_VALUE)
+    @JvmField public val DETACHED: RenderState = RenderState(DETACHED_VALUE)
     /** The `rawValue` of [DETACHED]. */
     public const val DETACHED_VALUE: UInt = 4u
-    @JvmField public val FAILED: RenderSessionState = RenderSessionState(FAILED_VALUE)
+    @JvmField public val FAILED: RenderState = RenderState(FAILED_VALUE)
     /** The `rawValue` of [FAILED]. */
     public const val FAILED_VALUE: UInt = 5u
-    @JvmField public val ABANDONED: RenderSessionState = RenderSessionState(ABANDONED_VALUE)
+    @JvmField public val ABANDONED: RenderState = RenderState(ABANDONED_VALUE)
     /** The `rawValue` of [ABANDONED]. */
     public const val ABANDONED_VALUE: UInt = 6u
 
     /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
     @JvmStatic
     @JvmName("of")
-    public fun of(rawValue: UInt): RenderSessionState =
+    public fun of(rawValue: UInt): RenderState =
       when (rawValue) {
         ATTACHING_VALUE -> ATTACHING
         ATTACHED_VALUE -> ATTACHED
@@ -2584,7 +2568,7 @@ public class RenderSessionState(@get:JvmName("getRawValue") public val rawValue:
         DETACHED_VALUE -> DETACHED
         FAILED_VALUE -> FAILED
         ABANDONED_VALUE -> ABANDONED
-        else -> RenderSessionState(rawValue)
+        else -> RenderState(rawValue)
       }
   }
 }
@@ -4624,8 +4608,8 @@ public class IoSurfaceFrame(
  * The Metal texture of an acquired frame.
  *
  * The depth members are set when the frame has a depth texture: one of a borrowed ring's
- * `depth_textures`, or an exported ring's with `RenderSessionAttachOptions.keepDepth`. Otherwise
- * they are zero.
+ * `depth_textures`, or an exported ring's with `RenderAttachOptions.keepDepth`. Otherwise they are
+ * zero.
  *
  * See `mln_metal_texture_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -4695,12 +4679,12 @@ public class MetalTextureFrame(
  * GL_TEXTURE_TILING_EXT set to GL_OPTIMAL_TILING_EXT and glTexStorageMem2DEXT() at offset 0. Each
  * frame leaves the image in VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
  *
- * With `RenderSessionAttachOptions.keepDepth`, on a device whose
- * `GpuDeviceCapabilities.depthExportKinds` has `GpuExportKind.OPAQUE_FD`, the depth members share
- * the memory of the frame's depth image in the same way. Otherwise `depth_fd` is -1 and the others
- * are zero. The depth image is 2D, of `depth_format`, with one mip level, one layer, optimal
- * tiling, and the usage VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_USAGE_SAMPLED_BIT,
- * and VK_IMAGE_USAGE_TRANSFER_SRC_BIT. Each frame leaves it in VK_IMAGE_LAYOUT_GENERAL, released to
+ * With `RenderAttachOptions.keepDepth`, on a device whose `GpuDeviceCapabilities.depthExportKinds`
+ * has `GpuExportKind.OPAQUE_FD`, the depth members share the memory of the frame's depth image in
+ * the same way. Otherwise `depth_fd` is -1 and the others are zero. The depth image is 2D, of
+ * `depth_format`, with one mip level, one layer, optimal tiling, and the usage
+ * VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_USAGE_SAMPLED_BIT, and
+ * VK_IMAGE_USAGE_TRANSFER_SRC_BIT. Each frame leaves it in VK_IMAGE_LAYOUT_GENERAL, released to
  * VK_QUEUE_FAMILY_EXTERNAL. In OpenGL, make its texture with the internal format that
  * `DepthStencilFormatFlag` names for `depth_format`.
  *
@@ -4943,7 +4927,10 @@ public data class Camera(
   /** Insets from the map's edges. The camera centers within the rest. */
   public val padding: EdgeInsets = EdgeInsets(),
   public val zoom: Double = 0.0,
-  /** The rotation from north, in degrees. */
+  /**
+   * The rotation from north, in degrees clockwise. In a registered projection, the rotation is from
+   * the projection's y axis, which needn't point north.
+   */
   public val bearing: Double = 0.0,
   /** The tilt toward the horizon, in degrees. 0 looks straight down. */
   public val pitch: Double = 0.0,
@@ -5034,7 +5021,10 @@ public data class CameraOptions(
    */
   public val anchor: ScreenPoint? = null,
   public val zoom: Double? = null,
-  /** The rotation from north, in degrees. */
+  /**
+   * The rotation from north, in degrees clockwise. In a registered projection, the rotation is from
+   * the projection's y axis, which needn't point north.
+   */
   public val bearing: Double? = null,
   /** The tilt toward the horizon, in degrees. 0 looks straight down. */
   public val pitch: Double? = null,
@@ -5342,10 +5332,14 @@ public data class FrameProjection(
  * How one frame demand finished.
  *
  * See `mln_render_frame_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 public data class RenderFrameResult(
   public val disposition: RenderResult,
+  /**
+   * The token of your demand, `FRAME_DEMAND_TOKEN_PACED` for a demand of the map's frame pacing, or
+   * `FRAME_DEMAND_TOKEN_STILL_IMAGE` for the map's demand of a still image.
+   */
   @get:JvmName("getToken") public val token: ULong,
   /**
    * The map update that a rendered frame shows. The frame includes a command's change when this is
@@ -6855,8 +6849,8 @@ public data class GestureMetrics(
  *   release faster than 10000 as 10000.
  * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its snap, when on, settles
  *   on the nearest whole level within half a level.
- * - Bearing stops at 1 degree per second and needs a release of at least 60. It snaps to north
- *   within 7 degrees, and has a notch of kind 0 at north.
+ * - Bearing stops at 1 degree per second and needs a release of at least 60. It snaps to a bearing
+ *   of 0 within 7 degrees, and has a notch of kind 0 there.
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its snap, when on,
  *   settles flat within 7 degrees.
  *
@@ -6893,6 +6887,31 @@ public data class GestureOptions(
      * `withX` methods.
      */
     @JvmStatic @PublishedApi internal fun of(): GestureOptions = GestureOptions()
+  }
+}
+
+/**
+ * The outcome of `MapHandle.abandonTarget()`.
+ *
+ * See `mln_render_abandon_result` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+public data class RenderAbandonResult(
+  public val disposition: RenderAbandonDisposition,
+  @get:JvmName("getQuarantinedResourceCount") public val quarantinedResourceCount: UInt,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      disposition: RenderAbandonDisposition,
+      quarantinedResourceCount: Int,
+    ): RenderAbandonResult =
+      RenderAbandonResult(
+        disposition = disposition,
+        quarantinedResourceCount = quarantinedResourceCount.toUInt(),
+      )
   }
 }
 
@@ -7150,7 +7169,7 @@ public data class CameraDelta(
 
 /**
  * An image that the session allocates, renders at the map's scale factor, and reads back with
- * `RenderSessionHandle.readTexture()`.
+ * `MapHandle.readTexture()`.
  *
  * See `mln_offscreen_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -7238,11 +7257,10 @@ public data class WaylandSurfaceTarget(
  *
  * The session takes its own reference to the window, so you can release yours once the call
  * returns. When the platform destroys the window, such as in
- * `SurfaceHolder.Callback.surfaceDestroyed`, release the target with
- * `RenderSessionHandle.releaseTarget()`, or give the session another window with
- * `RenderSessionHandle.setTarget()`, without waiting for that to complete. A frame to the destroyed
- * window finishes with `RenderResult.TARGET_NOT_READY`, or with `RenderResult.RENDERED` if the
- * window went away while the frame was presenting.
+ * `SurfaceHolder.Callback.surfaceDestroyed`, release the target with `MapHandle.releaseTarget()`,
+ * or give the map another window with `MapHandle.setTarget()`, without waiting for that to
+ * complete. A frame to the destroyed window finishes with `RenderResult.TARGET_NOT_READY`, or with
+ * `RenderResult.RENDERED` if the window went away while the frame was presenting.
  *
  * See `mln_android_window_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -7754,11 +7772,11 @@ public data class DmaBufFormat(
  * ways that you can import.
  *
  * Each texture has the size in pixels of `logical_size` at the map's scale factor.
- * `RenderSessionHandle.resize()` gives the ring textures of the new size, and a frame that you hold
- * keeps its texture of the old size until you release or discard it.
+ * `MapHandle.resize()` gives the ring textures of the new size, and a frame that you hold keeps its
+ * texture of the old size until you release or discard it.
  *
  * The ring shares its textures in the first kind of `export_kinds` that the device exports, in this
- * order, and `RenderSessionCapabilities.exportKind` reports it:
+ * order, and `RenderCapabilities.exportKind` reports it:
  *
  * - `GpuExportKind.IO_SURFACE`: IOSurfaces of the pixel format kCVPixelFormatType_32BGRA, which
  *   Metal names MTLPixelFormatBGRA8Unorm. Get each frame's surface with
@@ -7790,8 +7808,8 @@ public data class DmaBufFormat(
  * on its platform: `GpuSyncKind.METAL_SHARED_EVENT` for an IOSurface, `GpuSyncKind.D3D12_FENCE` for
  * a DXGI shared texture, and `GpuSyncKind.SYNC_FD` for the others, where the device has them. For a
  * reader that waits on none of them, such as a Wayland compositor without explicit synchronization
- * or Flutter's `copyPixelBuffer`, leave them out of `RenderSessionAttachOptions.producerSyncKinds`,
- * so that each frame finishes before you acquire it, and release each frame only once the reader is
+ * or Flutter's `copyPixelBuffer`, leave them out of `RenderAttachOptions.producerSyncKinds`, so
+ * that each frame finishes before you acquire it, and release each frame only once the reader is
  * done with its texture. Give the ring 3 textures, so the session can render while you hold two
  * frames.
  *
@@ -8134,8 +8152,7 @@ public data class WebGlBorrowedTexturesTarget(
  *
  * Every target has a size in logical pixels, which sets the map's size. The session renders it at
  * the map's scale factor. A borrowed or exported ring hands each frame to you: acquire it with
- * `RenderSessionHandle.acquireFrame()`, and release it with your GPU's synchronization once you
- * have read it.
+ * `MapHandle.acquireFrame()`, and release it with your GPU's synchronization once you have read it.
  *
  * The session uses the objects that the descriptor names until a replacement or release of the
  * target completes, a detach or release of the session completes, or an abandon of it returns,
@@ -8190,14 +8207,14 @@ public sealed interface RenderTarget {
 }
 
 /**
- * Options for attaching a render session to a map.
+ * Options for attaching a render target to a map.
  *
- * See `mln_render_session_attach_options` in the
+ * See `mln_render_attach_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
-public data class RenderSessionAttachOptions(
+public data class RenderAttachOptions(
   /**
-   * The thread that runs the session's graphics work, which depends on the target:
+   * The thread that runs the map's graphics work, which depends on the target:
    *
    * - `RenderDriverKind.CALLER_GRAPHICS_THREAD` for a borrowed ring of WebGPU textures.
    * - `RenderDriverKind.CORE_WORKER` for an offscreen target, a window, a DirectComposition visual,
@@ -8206,7 +8223,7 @@ public data class RenderSessionAttachOptions(
    *   thread.
    * - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a browser both run on
    *   the thread that loaded the library: `RenderDriverKind.CORE_WORKER` in the library's own
-   *   tasks, and `RenderDriverKind.CALLER_GRAPHICS_THREAD` when you service the session.
+   *   tasks, and `RenderDriverKind.CALLER_GRAPHICS_THREAD` when you service the map.
    * - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a borrowed ring of
    *   Metal, Vulkan, D3D12, or OpenGL textures. A build may drive these on
    *   `RenderDriverKind.CORE_WORKER` only, and fails an attach with
@@ -8216,29 +8233,29 @@ public data class RenderSessionAttachOptions(
    */
   public val driver: RenderDriverKind,
   /**
-   * The kinds of `GpuSync` that you can wait on before you read an acquired frame. The session uses
-   * one of them that its target supports. Zero lets the session pick a kind that names no object to
-   * wait on.
+   * The kinds of `GpuSync` that you can wait on before you read an acquired frame. The map uses one
+   * of them that its target supports. Zero lets the map pick a kind that names no object to wait
+   * on.
    */
   public val producerSyncKinds: GpuSyncKindFlag = GpuSyncKindFlag.NONE,
   /**
-   * Called when frame results are waiting for `RenderSessionHandle.drainFrameResults()`. It isn't
-   * called again until a drain takes them. A call that the wake's queue holds is skipped when a
-   * drain takes the results before the queue runs it.
+   * Called when frame results are waiting for `MapHandle.drainFrameResults()`. It isn't called
+   * again until a drain takes them. A call that the wake's queue holds is skipped when a drain
+   * takes the results before the queue runs it.
    */
   public val frameWake: Wake = Wake(),
   /**
-   * Called when the session has something new to draw. Demand a frame at your next display refresh.
-   * It isn't called again until you demand a frame, or while the session has no target. A call that
-   * the wake's queue holds is skipped when you demand a frame before the queue runs it.
+   * Called when the map has something new to draw. Demand a frame at your next display refresh. It
+   * isn't called again until you demand a frame, or while the map has no target. A call that the
+   * wake's queue holds is skipped when you demand a frame before the queue runs it.
    */
   public val redrawWake: Wake = Wake(),
   /**
-   * Called when a session driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD` has work for
-   * `RenderSessionHandle.serviceDriverWork()`. It isn't called again until a service runs. It's
-   * never called on your graphics thread during a service: the service runs the work that comes
-   * while it runs, so you can call `RenderSessionHandle.serviceDriverWork()` from the wake. A call
-   * that the wake's queue holds is skipped when a service runs before the queue runs it.
+   * Called when a target driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD` has work for
+   * `MapHandle.serviceDriverWork()`. It isn't called again until a service runs. It's never called
+   * on your graphics thread during a service: the service runs the work that comes while it runs,
+   * so you can call `MapHandle.serviceDriverWork()` from the wake. A call that the wake's queue
+   * holds is skipped when a service runs before the queue runs it.
    */
   public val driverWorkWake: Wake = Wake(),
   /**
@@ -8254,25 +8271,21 @@ public data class RenderSessionAttachOptions(
   public val keepDepth: Boolean = false,
 ) {
   @PublishedApi
-  internal fun withProducerSyncKinds(
-    producerSyncKinds: GpuSyncKindFlag,
-  ): RenderSessionAttachOptions = copy(producerSyncKinds = producerSyncKinds)
+  internal fun withProducerSyncKinds(producerSyncKinds: GpuSyncKindFlag): RenderAttachOptions =
+    copy(producerSyncKinds = producerSyncKinds)
 
   @PublishedApi
-  internal fun withFrameWake(frameWake: Wake): RenderSessionAttachOptions =
-    copy(frameWake = frameWake)
+  internal fun withFrameWake(frameWake: Wake): RenderAttachOptions = copy(frameWake = frameWake)
 
   @PublishedApi
-  internal fun withRedrawWake(redrawWake: Wake): RenderSessionAttachOptions =
-    copy(redrawWake = redrawWake)
+  internal fun withRedrawWake(redrawWake: Wake): RenderAttachOptions = copy(redrawWake = redrawWake)
 
   @PublishedApi
-  internal fun withDriverWorkWake(driverWorkWake: Wake): RenderSessionAttachOptions =
+  internal fun withDriverWorkWake(driverWorkWake: Wake): RenderAttachOptions =
     copy(driverWorkWake = driverWorkWake)
 
   @PublishedApi
-  internal fun withKeepDepth(keepDepth: Boolean): RenderSessionAttachOptions =
-    copy(keepDepth = keepDepth)
+  internal fun withKeepDepth(keepDepth: Boolean): RenderAttachOptions = copy(keepDepth = keepDepth)
 
   public companion object {
     /**
@@ -8281,8 +8294,8 @@ public data class RenderSessionAttachOptions(
      */
     @JvmStatic
     @PublishedApi
-    internal fun of(driver: RenderDriverKind): RenderSessionAttachOptions =
-      RenderSessionAttachOptions(driver = driver)
+    internal fun of(driver: RenderDriverKind): RenderAttachOptions =
+      RenderAttachOptions(driver = driver)
   }
 }
 
@@ -8307,7 +8320,10 @@ public data class CameraFitOptions(
    * head for, or else the map's padding.
    */
   public val padding: EdgeInsets? = null,
-  /** The rotation from north, in degrees. Without it, the map's. */
+  /**
+   * The rotation from north, in degrees clockwise. In a registered projection, the rotation is from
+   * the projection's y axis, which needn't point north. Without it, the map's.
+   */
   public val bearing: Double? = null,
   /** The tilt toward the horizon, in degrees. Without it, the map's. */
   public val pitch: Double? = null,
@@ -8362,6 +8378,39 @@ public data class LatLngBounds(
      * `withX` methods.
      */
     @JvmStatic @PublishedApi internal fun of(): LatLngBounds = LatLngBounds()
+  }
+}
+
+/**
+ * A demand for one frame.
+ *
+ * See `mln_frame_demand` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+public data class FrameDemand(
+  public val flags: FrameDemandFlag = FrameDemandFlag.NONE,
+  /**
+   * A value of your choice that the demand's frame result carries, other than
+   * `FRAME_DEMAND_TOKEN_STILL_IMAGE` and `FRAME_DEMAND_TOKEN_PACED`.
+   */
+  @get:JvmName("getToken") public val token: ULong = 0uL,
+) {
+  @PublishedApi internal fun withFlags(flags: FrameDemandFlag): FrameDemand = copy(flags = flags)
+
+  @PublishedApi internal fun withToken(token: Long): FrameDemand = copy(token = token.toULong())
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): FrameDemand = FrameDemand()
+
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(flags: FrameDemandFlag, token: Long): FrameDemand =
+      FrameDemand(flags = flags, token = token.toULong())
   }
 }
 
@@ -8485,6 +8534,107 @@ public data class FeatureStateSelector(
     @PublishedApi
     internal fun of(sourceId: String): FeatureStateSelector =
       FeatureStateSelector(sourceId = sourceId)
+  }
+}
+
+/**
+ * What an attached render target supports.
+ *
+ * See `mln_render_capabilities` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+public data class RenderCapabilities(
+  public val driver: RenderDriverKind,
+  /** How many textures the target's texture ring has. */
+  @get:JvmName("getTextureRingDepth") public val textureRingDepth: UInt,
+  public val flags: RenderCapabilityFlag,
+  /** The kind of `GpuSync` that `AcquiredFrameHandle.withProducerSync()` reports. */
+  public val producerSyncKind: GpuSyncKind,
+  /**
+   * The kinds of `GpuSync` that `AcquiredFrameHandle.release()` accepts. They depend on the target
+   * and on what the device supports.
+   */
+  public val consumerSyncKinds: GpuSyncKindFlag,
+  /**
+   * How an exported ring shares its textures, which says which getter gets an acquired frame's
+   * texture, or `GpuExportKind.NONE` for another target.
+   */
+  public val exportKind: GpuExportKind,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      driver: RenderDriverKind,
+      textureRingDepth: Int,
+      flags: RenderCapabilityFlag,
+      producerSyncKind: GpuSyncKind,
+      consumerSyncKinds: GpuSyncKindFlag,
+      exportKind: GpuExportKind,
+    ): RenderCapabilities =
+      RenderCapabilities(
+        driver = driver,
+        textureRingDepth = textureRingDepth.toUInt(),
+        flags = flags,
+        producerSyncKind = producerSyncKind,
+        consumerSyncKinds = consumerSyncKinds,
+        exportKind = exportKind,
+      )
+  }
+}
+
+/**
+ * The state of a map's rendering at one moment.
+ *
+ * See `mln_render_snapshot` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+public data class RenderSnapshot(
+  public val state: RenderState,
+  /** The target's logical size, and the map's scale factor. */
+  public val extent: LogicalExtent,
+  /**
+   * Grows strictly monotonically on each attach, resize, or target replacement across the life of
+   * the map.
+   */
+  @get:JvmName("getGeneration") public val generation: ULong,
+  @get:JvmName("getFrameGeneration") public val frameGeneration: ULong,
+  @get:JvmName("getAcquiredFrameCount") public val acquiredFrameCount: UInt,
+  /**
+   * `Status.OK` until rendering fails. Then `Status.TARGET_LOST` when it failed because it lost its
+   * target, or `Status.NATIVE_ERROR` when it failed for another reason.
+   */
+  public val failureStatus: Status,
+  /**
+   * Whether the map has an attached target to render to. It's false before attaching, after
+   * detaching or abandoning, and from when `MapHandle.releaseTarget()` completes until you give the
+   * map a new target.
+   */
+  public val hasTarget: Boolean,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      state: RenderState,
+      extent: LogicalExtent,
+      generation: Long,
+      frameGeneration: Long,
+      acquiredFrameCount: Int,
+      failureStatus: Status,
+      hasTarget: Boolean,
+    ): RenderSnapshot =
+      RenderSnapshot(
+        state = state,
+        extent = extent,
+        generation = generation.toULong(),
+        frameGeneration = frameGeneration.toULong(),
+        acquiredFrameCount = acquiredFrameCount.toUInt(),
+        failureStatus = failureStatus,
+        hasTarget = hasTarget,
+      )
   }
 }
 
@@ -8635,7 +8785,7 @@ public data class MapSnapshot(
   public val gestureInProgress: Boolean,
   public val transitionInProgress: Boolean,
   public val eventMask: RuntimeEventFlag,
-  /** Counts the render updates that the map has made for its render session. */
+  /** Counts the render updates that the map has published. */
   @get:JvmName("getLatestRenderUpdateGeneration") public val latestRenderUpdateGeneration: ULong,
   public val tile: MapTileSettings,
   public val bounds: CameraBounds,
@@ -8941,6 +9091,211 @@ public data class StyleTransitionOptions(
 }
 
 /**
+ * A rectangle of the screen, from its `min` corner to its `max` corner.
+ *
+ * See `mln_screen_box` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+public data class ScreenBox(
+  public val min: ScreenPoint = ScreenPoint(),
+  public val max: ScreenPoint = ScreenPoint(),
+) {
+  @PublishedApi internal fun withMin(min: ScreenPoint): ScreenBox = copy(min = min)
+
+  @PublishedApi internal fun withMax(max: ScreenPoint): ScreenBox = copy(max = max)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): ScreenBox = ScreenBox()
+  }
+}
+
+/**
+ * A line through points on the screen.
+ *
+ * See `mln_screen_line_string` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+public data class ScreenLineString(
+  public val points: List<ScreenPoint> = emptyList(),
+) {
+  @PublishedApi
+  internal fun withPoints(points: List<ScreenPoint>): ScreenLineString = copy(points = points)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): ScreenLineString = ScreenLineString()
+  }
+}
+
+/**
+ * The screen area that a rendered feature query covers.
+ *
+ * See `mln_rendered_query_geometry` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+public sealed interface RenderedQueryGeometry {
+  public data class Point(public val value: ScreenPoint) : RenderedQueryGeometry
+
+  public data class Box(public val value: ScreenBox) : RenderedQueryGeometry
+
+  public data class LineString(public val value: ScreenLineString) : RenderedQueryGeometry
+}
+
+/**
+ * Options for a rendered feature query.
+ *
+ * See `mln_rendered_feature_query_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+public data class RenderedFeatureQueryOptions(
+  /** The layers to query. Without them, the query covers every layer. */
+  public val layerIds: List<String>? = null,
+  /**
+   * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/) that each feature
+   * must match. Empty matches every feature.
+   */
+  public val filter: String = "",
+) {
+  @PublishedApi
+  internal fun withLayerIds(layerIds: List<String>): RenderedFeatureQueryOptions =
+    copy(layerIds = layerIds)
+
+  @PublishedApi
+  internal fun withFilter(filter: String): RenderedFeatureQueryOptions = copy(filter = filter)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(): RenderedFeatureQueryOptions = RenderedFeatureQueryOptions()
+  }
+}
+
+/**
+ * A feature that a rendered feature query found.
+ *
+ * See `mln_rendered_feature` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+public data class RenderedFeature(
+  /** The feature, as a GeoJSON feature. */
+  public val feature: String,
+  /** The layer that drew the feature. */
+  public val layerId: String,
+  public val sourceId: String,
+  /** The feature's source layer, or empty when its source has none. */
+  public val sourceLayerId: String,
+  /** The feature's state, as a JSON object. */
+  public val state: String,
+)
+
+/**
+ * Options for a source feature query.
+ *
+ * See `mln_source_feature_query_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+public data class SourceFeatureQueryOptions(
+  /**
+   * The source layers to query. A vector source finds features only in the source layers named
+   * here.
+   */
+  public val sourceLayerIds: List<String>? = null,
+  /**
+   * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/) that each feature
+   * must match. Empty matches every feature.
+   */
+  public val filter: String = "",
+) {
+  @PublishedApi
+  internal fun withSourceLayerIds(sourceLayerIds: List<String>): SourceFeatureQueryOptions =
+    copy(sourceLayerIds = sourceLayerIds)
+
+  @PublishedApi
+  internal fun withFilter(filter: String): SourceFeatureQueryOptions = copy(filter = filter)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(): SourceFeatureQueryOptions = SourceFeatureQueryOptions()
+  }
+}
+
+/**
+ * A feature that a source feature query found.
+ *
+ * See `mln_source_feature` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+public data class SourceFeature(
+  /** The feature, as a GeoJSON feature. */
+  public val feature: String,
+  /** The feature's source layer, or empty when its source has none. */
+  public val sourceLayerId: String,
+)
+
+/**
+ * The layout of the pixels that `MapHandle.readTexture()` reads.
+ *
+ * See `mln_texture_image_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public data class TextureImageInfo(
+  @get:JvmName("getWidth") public val width: UInt,
+  @get:JvmName("getHeight") public val height: UInt,
+  /** The bytes from the start of one row to the start of the next. */
+  @get:JvmName("getStride") public val stride: UInt,
+  @get:JvmName("getByteLength") public val byteLength: ULong,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(width: Int, height: Int, stride: Int, byteLength: Long): TextureImageInfo =
+      TextureImageInfo(
+        width = width.toUInt(),
+        height = height.toUInt(),
+        stride = stride.toUInt(),
+        byteLength = byteLength.toULong(),
+      )
+  }
+}
+
+/**
+ * The pixels that `MapHandle.readTexture()` reads.
+ *
+ * See `mln_texture_readback_result` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public data class TextureReadbackResult(
+  /** Premultiplied RGBA pixels with 8 bits per channel, in rows from top to bottom. */
+  public val data: ByteArray,
+  public val info: TextureImageInfo,
+) {
+  private fun contentFields(): Array<Any?> = arrayOf(data, info)
+
+  override fun equals(other: Any?): Boolean =
+    this === other ||
+      other is TextureReadbackResult && contentFields().contentDeepEquals(other.contentFields())
+
+  override fun hashCode(): Int = contentFields().contentDeepHashCode()
+}
+
+/**
  * Limits on the camera, for `MapHandle.setBounds()`.
  *
  * See `mln_bound_options` in the
@@ -8979,6 +9334,44 @@ public data class BoundOptions(
      * `withX` methods.
      */
     @JvmStatic @PublishedApi internal fun of(): BoundOptions = BoundOptions()
+  }
+}
+
+/**
+ * Options for `MapHandle.setFramePacing()`.
+ *
+ * See `mln_frame_pacing_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+public data class FramePacingOptions(
+  /**
+   * The most frames per second that the library demands, greater than zero. It skips display
+   * refreshes to stay within it. By default, it can demand a frame at every refresh.
+   */
+  @get:JvmSynthetic public val maximumFramesPerSecond: UInt? = null,
+  /**
+   * The `NSView*` on macOS, or the `UIView*` on iOS and tvOS, that shows the map's frames, to pace
+   * them to its window's display rather than the main one. On iOS and tvOS, set the pacing again
+   * when the scene moves to another screen, as `windowScene:didUpdateEffectiveGeometry:` reports.
+   */
+  public val view: NativePointer? = null,
+) {
+  @PublishedApi
+  @JvmName("getMaximumFramesPerSecond")
+  internal fun maximumFramesPerSecondForJava(): Int? = maximumFramesPerSecond?.toInt()
+
+  @PublishedApi
+  internal fun withMaximumFramesPerSecond(maximumFramesPerSecond: Int): FramePacingOptions =
+    copy(maximumFramesPerSecond = maximumFramesPerSecond.toUInt())
+
+  @PublishedApi internal fun withView(view: NativePointer): FramePacingOptions = copy(view = view)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): FramePacingOptions = FramePacingOptions()
   }
 }
 
@@ -9557,29 +9950,6 @@ public sealed interface GestureInput {
 }
 
 /**
- * A rectangle of the screen, from its `min` corner to its `max` corner.
- *
- * See `mln_screen_box` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- */
-public data class ScreenBox(
-  public val min: ScreenPoint = ScreenPoint(),
-  public val max: ScreenPoint = ScreenPoint(),
-) {
-  @PublishedApi internal fun withMin(min: ScreenPoint): ScreenBox = copy(min = min)
-
-  @PublishedApi internal fun withMax(max: ScreenPoint): ScreenBox = copy(max = max)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): ScreenBox = ScreenBox()
-  }
-}
-
-/**
  * A tap, at `position`, by the pointer `id`.
  *
  * See `mln_gesture_tap` in the
@@ -9739,7 +10109,7 @@ public data class GpuDeviceCapabilities(
   public val depthStencilFormats: DepthStencilFormatFlag,
   /**
    * The kinds of `export_kinds` whose rings also share each frame's depth texture, with
-   * `RenderSessionAttachOptions.keepDepth`. An IOSurface or a dmabuf holds no depth format, so only
+   * `RenderAttachOptions.keepDepth`. An IOSurface or a dmabuf holds no depth format, so only
    * `GpuExportKind.OPAQUE_FD` can be here.
    */
   public val depthExportKinds: GpuExportKindFlag,
@@ -9831,6 +10201,43 @@ public data class PluginLibraryPathModule(
 }
 
 /**
+ * A plugin loaded directly from an in-process entry function pointer.
+ *
+ * See `mln_plugin_entry_point_module` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+public data class PluginEntryPointModule(
+  /** Plugin entry point to invoke synchronously during loading. */
+  public val entry: NativePointer,
+  /** Optional opaque context pointer forwarded to `entry`. */
+  public val userData: NativePointer,
+  /** Optional opaque configuration bytes forwarded to `entry`. */
+  public val config: ByteArray = byteArrayOf(),
+) {
+  private fun contentFields(): Array<Any?> = arrayOf(entry, userData, config)
+
+  override fun equals(other: Any?): Boolean =
+    this === other ||
+      other is PluginEntryPointModule && contentFields().contentDeepEquals(other.contentFields())
+
+  override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+  @PublishedApi
+  internal fun withConfig(config: ByteArray): PluginEntryPointModule = copy(config = config)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(entry: NativePointer, userData: NativePointer): PluginEntryPointModule =
+      PluginEntryPointModule(entry = entry, userData = userData)
+  }
+}
+
+/**
  * A separately compiled WebAssembly plugin module for the browser.
  *
  * See `mln_plugin_web_module` in the
@@ -9883,6 +10290,8 @@ public data class PluginWebModule(
  */
 public sealed interface PluginModule {
   public data class LibraryPath(public val value: PluginLibraryPathModule) : PluginModule
+
+  public data class EntryPoint(public val value: PluginEntryPointModule) : PluginModule
 
   public data class WebModule(public val value: PluginWebModule) : PluginModule
 }
@@ -10110,378 +10519,6 @@ public data class PluginTileCancelInfo(
 )
 
 /**
- * The outcome of `RenderSessionHandle.abandon()`.
- *
- * See `mln_render_abandon_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- */
-public data class RenderAbandonResult(
-  public val disposition: RenderAbandonDisposition,
-  @get:JvmName("getQuarantinedResourceCount") public val quarantinedResourceCount: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      disposition: RenderAbandonDisposition,
-      quarantinedResourceCount: Int,
-    ): RenderAbandonResult =
-      RenderAbandonResult(
-        disposition = disposition,
-        quarantinedResourceCount = quarantinedResourceCount.toUInt(),
-      )
-  }
-}
-
-/**
- * A demand for one frame.
- *
- * See `mln_frame_demand` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- */
-public data class FrameDemand(
-  public val flags: FrameDemandFlag = FrameDemandFlag.NONE,
-  /** A value of your choice that the demand's frame result carries. */
-  @get:JvmName("getToken") public val token: ULong = 0uL,
-) {
-  @PublishedApi internal fun withFlags(flags: FrameDemandFlag): FrameDemand = copy(flags = flags)
-
-  @PublishedApi internal fun withToken(token: Long): FrameDemand = copy(token = token.toULong())
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): FrameDemand = FrameDemand()
-
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(flags: FrameDemandFlag, token: Long): FrameDemand =
-      FrameDemand(flags = flags, token = token.toULong())
-  }
-}
-
-/**
- * What an attached render session supports.
- *
- * See `mln_render_session_capabilities` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-public data class RenderSessionCapabilities(
-  public val driver: RenderDriverKind,
-  /** How many textures the session's texture ring has. */
-  @get:JvmName("getTextureRingDepth") public val textureRingDepth: UInt,
-  public val flags: RenderSessionCapabilityFlag,
-  /** The kind of `GpuSync` that `AcquiredFrameHandle.withProducerSync()` reports. */
-  public val producerSyncKind: GpuSyncKind,
-  /**
-   * The kinds of `GpuSync` that `AcquiredFrameHandle.release()` accepts. They depend on the target
-   * and on what the device supports.
-   */
-  public val consumerSyncKinds: GpuSyncKindFlag,
-  /**
-   * How an exported ring shares its textures, which says which getter gets an acquired frame's
-   * texture, or `GpuExportKind.NONE` for another target.
-   */
-  public val exportKind: GpuExportKind,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      driver: RenderDriverKind,
-      textureRingDepth: Int,
-      flags: RenderSessionCapabilityFlag,
-      producerSyncKind: GpuSyncKind,
-      consumerSyncKinds: GpuSyncKindFlag,
-      exportKind: GpuExportKind,
-    ): RenderSessionCapabilities =
-      RenderSessionCapabilities(
-        driver = driver,
-        textureRingDepth = textureRingDepth.toUInt(),
-        flags = flags,
-        producerSyncKind = producerSyncKind,
-        consumerSyncKinds = consumerSyncKinds,
-        exportKind = exportKind,
-      )
-  }
-}
-
-/**
- * The state of a render session at one moment.
- *
- * See `mln_render_session_snapshot` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- */
-public data class RenderSessionSnapshot(
-  public val state: RenderSessionState,
-  /** The target's logical size, and the map's scale factor. */
-  public val extent: LogicalExtent,
-  @get:JvmName("getGeneration") public val generation: ULong,
-  @get:JvmName("getFrameGeneration") public val frameGeneration: ULong,
-  @get:JvmName("getAcquiredFrameCount") public val acquiredFrameCount: UInt,
-  /**
-   * `Status.OK` until the session fails. Then `Status.TARGET_LOST` when it failed because it lost
-   * its target, or `Status.NATIVE_ERROR` when it failed for another reason.
-   */
-  public val failureStatus: Status,
-  /**
-   * Whether the session is attached and has a target to render to. It's false from when
-   * `RenderSessionHandle.releaseTarget()` completes until you give the session a new target.
-   */
-  public val hasTarget: Boolean,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      state: RenderSessionState,
-      extent: LogicalExtent,
-      generation: Long,
-      frameGeneration: Long,
-      acquiredFrameCount: Int,
-      failureStatus: Status,
-      hasTarget: Boolean,
-    ): RenderSessionSnapshot =
-      RenderSessionSnapshot(
-        state = state,
-        extent = extent,
-        generation = generation.toULong(),
-        frameGeneration = frameGeneration.toULong(),
-        acquiredFrameCount = acquiredFrameCount.toUInt(),
-        failureStatus = failureStatus,
-        hasTarget = hasTarget,
-      )
-  }
-}
-
-/**
- * A line through points on the screen.
- *
- * See `mln_screen_line_string` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- */
-public data class ScreenLineString(
-  public val points: List<ScreenPoint> = emptyList(),
-) {
-  @PublishedApi
-  internal fun withPoints(points: List<ScreenPoint>): ScreenLineString = copy(points = points)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): ScreenLineString = ScreenLineString()
-  }
-}
-
-/**
- * The screen area that a rendered feature query covers.
- *
- * See `mln_rendered_query_geometry` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- */
-public sealed interface RenderedQueryGeometry {
-  public data class Point(public val value: ScreenPoint) : RenderedQueryGeometry
-
-  public data class Box(public val value: ScreenBox) : RenderedQueryGeometry
-
-  public data class LineString(public val value: ScreenLineString) : RenderedQueryGeometry
-}
-
-/**
- * Options for a rendered feature query.
- *
- * See `mln_rendered_feature_query_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- */
-public data class RenderedFeatureQueryOptions(
-  /** The layers to query. Without them, the query covers every layer. */
-  public val layerIds: List<String>? = null,
-  /**
-   * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/) that each feature
-   * must match. Empty matches every feature.
-   */
-  public val filter: String = "",
-) {
-  @PublishedApi
-  internal fun withLayerIds(layerIds: List<String>): RenderedFeatureQueryOptions =
-    copy(layerIds = layerIds)
-
-  @PublishedApi
-  internal fun withFilter(filter: String): RenderedFeatureQueryOptions = copy(filter = filter)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(): RenderedFeatureQueryOptions = RenderedFeatureQueryOptions()
-  }
-}
-
-/**
- * A feature that a rendered feature query found.
- *
- * See `mln_rendered_feature` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- */
-public data class RenderedFeature(
-  /** The feature, as a GeoJSON feature. */
-  public val feature: String,
-  /** The layer that drew the feature. */
-  public val layerId: String,
-  public val sourceId: String,
-  /** The feature's source layer, or empty when its source has none. */
-  public val sourceLayerId: String,
-  /** The feature's state, as a JSON object. */
-  public val state: String,
-)
-
-/**
- * Options for a source feature query.
- *
- * See `mln_source_feature_query_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- */
-public data class SourceFeatureQueryOptions(
-  /**
-   * The source layers to query. A vector source finds features only in the source layers named
-   * here.
-   */
-  public val sourceLayerIds: List<String>? = null,
-  /**
-   * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/) that each feature
-   * must match. Empty matches every feature.
-   */
-  public val filter: String = "",
-) {
-  @PublishedApi
-  internal fun withSourceLayerIds(sourceLayerIds: List<String>): SourceFeatureQueryOptions =
-    copy(sourceLayerIds = sourceLayerIds)
-
-  @PublishedApi
-  internal fun withFilter(filter: String): SourceFeatureQueryOptions = copy(filter = filter)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(): SourceFeatureQueryOptions = SourceFeatureQueryOptions()
-  }
-}
-
-/**
- * A feature that a source feature query found.
- *
- * See `mln_source_feature` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- */
-public data class SourceFeature(
-  /** The feature, as a GeoJSON feature. */
-  public val feature: String,
-  /** The feature's source layer, or empty when its source has none. */
-  public val sourceLayerId: String,
-)
-
-/**
- * The layout of the pixels that `RenderSessionHandle.readTexture()` reads.
- *
- * See `mln_texture_image_info` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public data class TextureImageInfo(
-  @get:JvmName("getWidth") public val width: UInt,
-  @get:JvmName("getHeight") public val height: UInt,
-  /** The bytes from the start of one row to the start of the next. */
-  @get:JvmName("getStride") public val stride: UInt,
-  @get:JvmName("getByteLength") public val byteLength: ULong,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(width: Int, height: Int, stride: Int, byteLength: Long): TextureImageInfo =
-      TextureImageInfo(
-        width = width.toUInt(),
-        height = height.toUInt(),
-        stride = stride.toUInt(),
-        byteLength = byteLength.toULong(),
-      )
-  }
-}
-
-/**
- * The pixels that `RenderSessionHandle.readTexture()` reads.
- *
- * See `mln_texture_readback_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public data class TextureReadbackResult(
-  /** Premultiplied RGBA pixels with 8 bits per channel, in rows from top to bottom. */
-  public val data: ByteArray,
-  public val info: TextureImageInfo,
-) {
-  private fun contentFields(): Array<Any?> = arrayOf(data, info)
-
-  override fun equals(other: Any?): Boolean =
-    this === other ||
-      other is TextureReadbackResult && contentFields().contentDeepEquals(other.contentFields())
-
-  override fun hashCode(): Int = contentFields().contentDeepHashCode()
-}
-
-/**
- * Options for `RenderSessionHandle.setFramePacing()`.
- *
- * See `mln_frame_pacing_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- */
-public data class FramePacingOptions(
-  /**
-   * The most frames per second that the library demands, greater than zero. It skips display
-   * refreshes to stay within it. By default, it can demand a frame at every refresh.
-   */
-  @get:JvmSynthetic public val maximumFramesPerSecond: UInt? = null,
-  /**
-   * The `NSView*` on macOS, or the `UIView*` on iOS and tvOS, that shows the session's frames, to
-   * pace them to its window's display rather than the main one. On iOS and tvOS, set the pacing
-   * again when the scene moves to another screen, as `windowScene:didUpdateEffectiveGeometry:`
-   * reports.
-   */
-  public val view: NativePointer? = null,
-) {
-  @PublishedApi
-  @JvmName("getMaximumFramesPerSecond")
-  internal fun maximumFramesPerSecondForJava(): Int? = maximumFramesPerSecond?.toInt()
-
-  @PublishedApi
-  internal fun withMaximumFramesPerSecond(maximumFramesPerSecond: Int): FramePacingOptions =
-    copy(maximumFramesPerSecond = maximumFramesPerSecond.toUInt())
-
-  @PublishedApi internal fun withView(view: NativePointer): FramePacingOptions = copy(view = view)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): FramePacingOptions = FramePacingOptions()
-  }
-}
-
-/**
  * The answer to a resource request.
  *
  * See `mln_resource_response` in the
@@ -10614,9 +10651,8 @@ public data class ResourceTransformError(
  */
 public data class MapOptions(
   /**
-   * The map's first size, and its scale factor. Render sessions of the map render at its scale
-   * factor. `MapHandle.resize()` changes both, or `RenderSessionHandle.resize()` while a render
-   * session is attached.
+   * The map's first size, and its scale factor. The map renders at its scale factor, and
+   * `MapHandle.resize()` changes both.
    */
   public val initialExtent: LogicalExtent,
   public val mapMode: MapMode = MapMode.CONTINUOUS,
@@ -10658,6 +10694,14 @@ public data class MapOptions(
    * farthest from the center of the view looks blurrier. Without it, there's no limit.
    */
   @get:JvmSynthetic public val terrainDrapeMemoryLimit: ULong? = null,
+  /**
+   * The language of the map's text, a BCP 47 tag such as `sr` or `zh-Hant`. Fonts that draw some
+   * letters in forms of their own for a language, such as Serbian Cyrillic's or Traditional
+   * Chinese's, draw the text in that language's forms. It applies to the text that the map shapes
+   * with font files: a style's `font-faces`, `fallback_font_faces` and the system's fonts. Empty
+   * for each font's default forms.
+   */
+  public val textLanguage: String = "",
 ) {
   @PublishedApi
   @JvmName("getTerrainDrapeMemoryLimit")
@@ -10691,6 +10735,10 @@ public data class MapOptions(
   @PublishedApi
   internal fun withTerrainDrapeMemoryLimit(terrainDrapeMemoryLimit: Long): MapOptions =
     copy(terrainDrapeMemoryLimit = terrainDrapeMemoryLimit.toULong())
+
+  @PublishedApi
+  internal fun withTextLanguage(textLanguage: String): MapOptions =
+    copy(textLanguage = textLanguage)
 
   public companion object {
     /**
@@ -11480,7 +11528,7 @@ public data class ResourceTransformRule(
  */
 public data class StyleExpressionCamera(
   public val zoom: Double = 0.0,
-  /** Bearing in degrees clockwise from north. */
+  /** Bearing in degrees clockwise from north, or from a registered projection's y axis. */
   public val bearing: Double = 0.0,
   /** Pitch in degrees from nadir. */
   public val pitch: Double = 0.0,
@@ -11765,11 +11813,11 @@ public data class LogicalExtentPhysicalSizeResult(
 }
 
 /**
- * Your lock on a Vulkan queue that you and the render sessions of a GPU device all submit to.
+ * Your lock on a Vulkan queue that you and the maps attached to a GPU device all submit to.
  *
- * A session holds the lock only while it submits or presents to the queue, or submits the empty
- * batch that drains its work from the queue. It never holds the lock while it waits. Set both
- * `lock` and `unlock`, or neither when you don't submit to the queue yourself.
+ * A map holds the lock only while it submits or presents to the queue, or submits the empty batch
+ * that drains its work from the queue. It never holds the lock while it waits. Set both `lock` and
+ * `unlock`, or neither when you don't submit to the queue yourself.
  *
  * Don't hold the lock while you call the library.
  *
@@ -11811,7 +11859,7 @@ private constructor(
 }
 
 /**
- * Locks or unlocks the Vulkan queue that you share with the render sessions of a GPU device.
+ * Locks or unlocks the Vulkan queue that you share with the maps attached to a GPU device.
  *
  * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads and relies
  * on its work being done when it returns. A browser page cannot run Kotlin on a native thread, so
@@ -12249,11 +12297,20 @@ public fun interface ResourceTransformCallback {
 public const val DIAGNOSTIC_MESSAGE_CAPACITY: UInt = 4096u
 
 /**
- * The token of the frame results of the demand that a session holds for an image of
+ * The token of the frame results of the demands of a map's frame pacing, which
+ * `MapHandle.setFramePacing()` sets. Your own demands can't use it.
+ *
+ * See `MLN_FRAME_DEMAND_TOKEN_PACED` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+public const val FRAME_DEMAND_TOKEN_PACED: ULong = 18446744073709551614uL
+
+/**
+ * The token of the frame results of the demand that a map holds for an image of
  * `MapHandle.requestStillImage()`, which says how that demand runs. Your own demands can't use it.
  *
  * See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 public const val FRAME_DEMAND_TOKEN_STILL_IMAGE: ULong = 18446744073709551615uL
 
@@ -12266,7 +12323,7 @@ public const val FRAME_DEMAND_TOKEN_STILL_IMAGE: ULong = 18446744073709551615uL
 public const val GESTURE_RESULT_EVENT_CAPACITY: Int = 4
 
 /**
- * The most textures that a render session's texture ring can have.
+ * The most textures that a map's texture ring can have.
  *
  * See `MLN_TEXTURE_RING_MAX_DEPTH` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).

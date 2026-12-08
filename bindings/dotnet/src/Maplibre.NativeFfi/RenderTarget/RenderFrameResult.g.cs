@@ -7,8 +7,14 @@ namespace Maplibre.NativeFfi;
 /// </summary>
 /// <remarks>
 /// See <c>mln_render_frame_result</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
 /// </remarks>
+/// <param name="Token">
+/// The token of your demand, <c>MaplibreNative.FrameDemandTokenPaced</c> for a
+/// demand of the map's frame pacing, or
+/// <c>MaplibreNative.FrameDemandTokenStillImage</c> for the map's demand of a
+/// still image.
+/// </param>
 /// <param name="MapUpdateGeneration">
 /// The map update that a rendered frame shows. The frame includes a command's
 /// change when this is at least the command's

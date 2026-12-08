@@ -28,15 +28,14 @@ private func images(runtime: RuntimeHandle) async throws {
   // #endregion style
 
   // #region attach
-  // With no device, the session creates its own.
-  let session = try map.attach(
-    target: .offscreen(OffscreenTarget(
+  // With no device, the map creates its own.
+  try await map.attachTarget(
+    .offscreen(OffscreenTarget(
       logicalSize: LogicalSize(width: 800, height: 600)
     )),
     // The library renders on its own thread.
-    options: RenderSessionAttachOptions(driver: .coreWorker)
+    options: RenderAttachOptions(driver: .coreWorker)
   )
-  try await session.ready
   // #endregion attach
 
   // #region image
@@ -52,11 +51,10 @@ private func images(runtime: RuntimeHandle) async throws {
   // #endregion image
 
   // #region read
-  let image = try await session.readTexture()
+  let image = try await map.readTexture()
   copyPixels(image.data, stride: image.info.stride)
   // #endregion read
 
-  try session.dispose()
   try await map.release()
 }
 

@@ -21,8 +21,6 @@ internal readonly record struct MlnRegistryBuilder(ulong Value) : IMlnHandle;
 
 internal readonly record struct MlnRenderFrameBatch(ulong Value) : IMlnHandle;
 
-internal readonly record struct MlnRenderSession(ulong Value) : IMlnHandle;
-
 internal readonly record struct MlnResourceRequest(ulong Value) : IMlnHandle;
 
 internal readonly record struct MlnResourceTransformRequest(ulong Value) : IMlnHandle;
@@ -894,6 +892,7 @@ internal unsafe struct mln_map_options
     public byte local_ideographs_enabled;
     public mln_terrain_skirt_length terrain_skirt_length;
     public ulong terrain_drape_memory_limit;
+    public mln_buffer_view text_language;
 }
 
 internal unsafe struct mln_map_projection_camera_result
@@ -1170,6 +1169,13 @@ internal unsafe struct mln_open_gl_texture_frame
     public uint depth_internal_format;
 }
 
+internal unsafe struct mln_plugin_entry_point_module
+{
+    public void* entry;
+    public void* user_data;
+    public mln_buffer_view config;
+}
+
 internal unsafe struct mln_plugin_geometry_source_options
 {
     public mln_plugin_geometry_source_option_field fields;
@@ -1198,6 +1204,9 @@ internal unsafe struct mln_plugin_module_data
 {
     [FieldOffset(0)]
     public mln_plugin_library_path_module library_path;
+
+    [FieldOffset(0)]
+    public mln_plugin_entry_point_module entry_point;
 
     [FieldOffset(0)]
     public mln_plugin_web_module web_module;
@@ -1391,6 +1400,28 @@ internal unsafe struct mln_render_abandon_result
     public uint reserved;
 }
 
+internal unsafe struct mln_render_attach_options
+{
+    public uint size;
+    public mln_render_driver_kind driver;
+    public uint producer_sync_kinds;
+    public mln_wake frame_wake;
+    public mln_wake redraw_wake;
+    public mln_wake driver_work_wake;
+    public byte keep_depth;
+}
+
+internal unsafe struct mln_render_capabilities
+{
+    public uint size;
+    public mln_render_driver_kind driver;
+    public uint texture_ring_depth;
+    public uint flags;
+    public mln_gpu_sync_kind producer_sync_kind;
+    public uint consumer_sync_kinds;
+    public mln_gpu_export_kind export_kind;
+}
+
 internal unsafe struct mln_render_frame_batch_view
 {
     public uint size;
@@ -1413,32 +1444,10 @@ internal unsafe struct mln_render_frame_result
     public mln_render_mode mode;
 }
 
-internal unsafe struct mln_render_session_attach_options
+internal unsafe struct mln_render_snapshot
 {
     public uint size;
-    public mln_render_driver_kind driver;
-    public uint producer_sync_kinds;
-    public mln_wake frame_wake;
-    public mln_wake redraw_wake;
-    public mln_wake driver_work_wake;
-    public byte keep_depth;
-}
-
-internal unsafe struct mln_render_session_capabilities
-{
-    public uint size;
-    public mln_render_driver_kind driver;
-    public uint texture_ring_depth;
-    public uint flags;
-    public mln_gpu_sync_kind producer_sync_kind;
-    public uint consumer_sync_kinds;
-    public mln_gpu_export_kind export_kind;
-}
-
-internal unsafe struct mln_render_session_snapshot
-{
-    public uint size;
-    public mln_render_session_state state;
+    public mln_render_state state;
     public mln_logical_extent extent;
     public ulong generation;
     public ulong frame_generation;
@@ -2552,7 +2561,6 @@ internal enum mln_log_event : uint
 {
     MLN_LOG_EVENT_GENERAL = 0,
     MLN_LOG_EVENT_SETUP = 1,
-    MLN_LOG_EVENT_SHADER = 2,
     MLN_LOG_EVENT_PARSE_STYLE = 3,
     MLN_LOG_EVENT_PARSE_TILE = 4,
     MLN_LOG_EVENT_RENDER = 5,
@@ -2562,8 +2570,6 @@ internal enum mln_log_event : uint
     MLN_LOG_EVENT_SPRITE = 9,
     MLN_LOG_EVENT_IMAGE = 10,
     MLN_LOG_EVENT_GRAPHICS_BACKEND = 11,
-    MLN_LOG_EVENT_JNI = 12,
-    MLN_LOG_EVENT_ANDROID = 13,
     MLN_LOG_EVENT_CRASH = 14,
     MLN_LOG_EVENT_GLYPH = 15,
     MLN_LOG_EVENT_TIMING = 16,
@@ -2821,6 +2827,13 @@ internal enum mln_render_backend_flag : uint
     MLN_RENDER_BACKEND_FLAG_D3D12 = 16,
 }
 
+internal enum mln_render_capability_flag : uint
+{
+    MLN_RENDER_CAPABILITY_FRAME_ACQUISITION = 1,
+    MLN_RENDER_CAPABILITY_READBACK = 2,
+    MLN_RENDER_CAPABILITY_PRESENTATION = 4,
+}
+
 internal enum mln_render_driver_kind : uint
 {
     MLN_RENDER_DRIVER_CORE_WORKER = 1,
@@ -2842,21 +2855,14 @@ internal enum mln_render_result : uint
     MLN_RENDER_RESULT_FAILED = 4,
 }
 
-internal enum mln_render_session_capability_flag : uint
+internal enum mln_render_state : uint
 {
-    MLN_RENDER_SESSION_CAPABILITY_FRAME_ACQUISITION = 1,
-    MLN_RENDER_SESSION_CAPABILITY_READBACK = 2,
-    MLN_RENDER_SESSION_CAPABILITY_PRESENTATION = 4,
-}
-
-internal enum mln_render_session_state : uint
-{
-    MLN_RENDER_SESSION_STATE_ATTACHING = 1,
-    MLN_RENDER_SESSION_STATE_ATTACHED = 2,
-    MLN_RENDER_SESSION_STATE_DETACHING = 3,
-    MLN_RENDER_SESSION_STATE_DETACHED = 4,
-    MLN_RENDER_SESSION_STATE_FAILED = 5,
-    MLN_RENDER_SESSION_STATE_ABANDONED = 6,
+    MLN_RENDER_STATE_ATTACHING = 1,
+    MLN_RENDER_STATE_ATTACHED = 2,
+    MLN_RENDER_STATE_DETACHING = 3,
+    MLN_RENDER_STATE_DETACHED = 4,
+    MLN_RENDER_STATE_FAILED = 5,
+    MLN_RENDER_STATE_ABANDONED = 6,
 }
 
 internal enum mln_render_target_kind : uint

@@ -25,8 +25,9 @@ public extension MapHandle {
   /// Releases the map in any state, and finishes in the background.
   ///
   /// Use it from destructors and finalizers. Otherwise, use
-  /// `MapHandle.release()`. A map that was released or disposed already is left
-  /// as it is.
+  /// `MapHandle.release()`. Any attached target is detached or abandoned,
+  /// ending any held acquired frames. A map that was released or disposed
+  /// already is left as it is.
   ///
   /// See `mln_map_dispose` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -151,12 +152,24 @@ public extension MapHandle {
     }
   }
 
-  /// Releases the map.
+  /// Releases the map, detaching any attached render target first.
   ///
-  /// Detach the map's render session first.
+  /// Pending frame demands finish with `RenderResult.targetNotReady`. Once the
+  /// release completes, the library no longer uses your graphics objects.
+  ///
+  /// A target driven by `RenderDriverKind.callerGraphicsThread` detaches at
+  /// your next `MapHandle.serviceDriverWork()`, so keep servicing it until the
+  /// release completes. When the target isn't attached, such as while it
+  /// attaches or after it fails, the release abandons it as
+  /// `MapHandle.abandonTarget()` does.
   ///
   /// See `mln_map_release` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidState` while you hold one of the map's acquired frames.
+  ///   Release or discard them first.
   func release() async throws {
     guard let future = try startRelease() else { return }
     try await future.value()
@@ -207,8 +220,8 @@ public extension MapHandle {
 
   /// Renders a still image of a static or tile map.
   ///
-  /// The map's render session draws the image once every resource that the
-  /// image needs has loaded. While the image waits, the session holds a demand
+  /// The map draws the image to its attached target once every resource that
+  /// the image needs has loaded. While the image waits, the map holds a demand
   /// of its own for it, whose frame result carries
   /// `frameDemandTokenStillImage`:
   ///
@@ -217,11 +230,10 @@ public extension MapHandle {
   /// - It finishes with the image's frame, and the image completes once that
   ///   frame's result is queued. Frames of your own demands complete no image.
   /// - Your demands never replace it, nor it them.
-  /// - `RenderSessionHandle.barrier()` ends it with `RenderResult.noUpdate`,
-  ///   and a detach or `RenderSessionHandle.releaseTarget()` ends it with
+  /// - `MapHandle.renderBarrier()` ends it with `RenderResult.noUpdate`, and a
+  ///   detach or `MapHandle.releaseTarget()` ends it with
   ///   `RenderResult.targetNotReady`. The image gets a new demand once the
-  ///   barrier runs, the session has a target again, or the next session
-  ///   attaches.
+  ///   barrier runs, the map has a target again, or the next target attaches.
   /// - An image that fails ends its demand with `RenderResult.noUpdate`.
   ///
   /// See `mln_map_request_still_image` in the
@@ -242,20 +254,27 @@ public extension MapHandle {
     }
   }
 
-  /// Sets the map's size and scale factor.
+  /// Sets the map's size and scale factor, and resizes any attached render
+  /// target.
   ///
-  /// The map keeps its loaded tiles. A map with a render session takes its size
-  /// and scale factor from the session, so resize the session with
-  /// `RenderSessionHandle.resize()` instead.
+  /// The map keeps its loaded tiles, and draws its next frame at the new size
+  /// and scale factor. When a target is attached, you can call this once
+  /// `MapHandle.attachTarget()` returns; while the attach runs, the resize
+  /// waits for it to complete. An exported ring gets textures of the new size,
+  /// while already-acquired frames keep their textures until you release or
+  /// discard them.
   ///
   /// See `mln_map_resize` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidState` when the map has a render session.
-  /// - `Status.invalidState` when a render session attached to the map before
-  ///   the resize applied.
+  /// - `Status.unsupported` when the attached target is a borrowed ring. Give
+  ///   it new textures of the new size with `MapHandle.setTarget()` instead.
+  /// - `Status.invalidState` when the map's attached target is detaching or
+  ///   failed.
+  /// - `Status.targetLost` when the attached target is lost before the resize
+  ///   applies.
   @discardableResult
   func resize(extent bindingArg0: LogicalExtent) async throws
     -> CommandCompletion

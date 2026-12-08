@@ -178,7 +178,7 @@ async function exitProcessWithLiveWork() {
   );
   assert.equal(result.code, 0, result.stderr);
   assert.match(result.stdout, /exiting with live native work/);
-  assert.match(result.stdout, /the session was abandoned at exit/);
+  assert.match(result.stdout, /the target was abandoned at exit/);
   // A Node-API fatal error or a core panic reports itself on standard error.
   assert.doesNotMatch(result.stderr, /FATAL ERROR|panicked/);
 }
@@ -203,7 +203,7 @@ async function terminateRealmWithLiveWork() {
 }
 
 test(
-  "process exit with a mid-frame session, a pending provider request, and live registrations exits cleanly",
+  "process exit with a mid-frame target, a pending provider request, and live registrations exits cleanly",
   startsProcesses ? exitProcessWithLiveWork : terminateRealmWithLiveWork,
   { needs: startsProcesses ? ["childProcess"] : ["realmSpawn"] },
 );

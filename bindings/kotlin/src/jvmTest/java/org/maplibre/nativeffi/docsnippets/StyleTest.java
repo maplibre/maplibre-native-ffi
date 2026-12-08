@@ -11,7 +11,6 @@ import org.junit.Test;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapMode;
 import org.maplibre.nativeffi.PremultipliedRgba8Image;
-import org.maplibre.nativeffi.RenderSessionHandle;
 import org.maplibre.nativeffi.RuntimeEvent;
 import org.maplibre.nativeffi.RuntimeEventHandler;
 import org.maplibre.nativeffi.RuntimeEventPayload;
@@ -178,13 +177,9 @@ public class StyleTest {
       // Rendering the marker without its image asks for it.
       styleEvents(fixture.runtime, map);
       map.removeStyleImage("marker").join();
-      RenderSessionHandle session = fixture.attachOffscreen();
-      try {
-        map.requestStillImage().join();
-        assertEquals("marker", SnippetFixture.within(drawn));
-      } finally {
-        session.release().join();
-      }
+      fixture.attachOffscreen();
+      map.requestStillImage().join();
+      assertEquals("marker", SnippetFixture.within(drawn));
     }
   }
 }

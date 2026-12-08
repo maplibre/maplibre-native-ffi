@@ -18,30 +18,27 @@ private func atNextRefresh(
 private func runOnGraphicsThread(_: @escaping @Sendable () throws
   -> Void) {}
 
-@MainActor private func replaceSession() {}
+@MainActor private func replaceTarget() {}
 
 private func destroySurface() {}
 
-// #region attach
-
-@MainActor private var session: RenderSessionHandle!
-// #endregion attach
+@MainActor private var map: MapHandle!
 
 // #region frame-loop
 
 /// Draws the map if it changed since the last frame.
 @MainActor private func demandFrame() throws {
-  try session.demandFrame(FrameDemand())
+  try map.demandFrame(FrameDemand())
 }
 
 @MainActor private func drainFrameResults() throws {
-  let results = try session.drainFrameResults()
+  let results = try map.drainFrameResults()
   guard !results.isEmpty else {
     return // No results yet.
   }
 
   if results.contains(where: { $0.disposition == .failed }) {
-    replaceSession() // Release the session and attach a new one.
+    replaceTarget() // Detach the target and attach a new one.
   }
 }
 
@@ -70,7 +67,7 @@ private func onFrameWake() {
   scaleFactor: Double
 ) throws {
   // The window's new size in logical pixels, and its scale factor.
-  try session.discarding.resize(extent: LogicalExtent(
+  try map.discarding.resize(extent: LogicalExtent(
     width: width,
     height: height,
     scaleFactor: scaleFactor
@@ -83,9 +80,9 @@ private func onFrameWake() {
 
 /// Runs on a library thread.
 private func onDriverWorkWake() {
-  // Read the session on the main actor, which owns it.
+  // Read the map on the main actor, which owns it.
   runOnEventLoop {
-    let current: RenderSessionHandle = session
+    let current: MapHandle = map
     runOnGraphicsThread {
       // Your graphics context is current on this thread.
       try current.serviceDriverWork()
@@ -97,7 +94,7 @@ private func onDriverWorkWake() {
 
 @MainActor private func surfaceLost() async throws {
   // #region lost-surface
-  _ = try await session.releaseTarget()
+  _ = try await map.releaseTarget()
   // #endregion lost-surface
 }
 
@@ -106,7 +103,7 @@ private func onDriverWorkWake() {
   newSurface: NativePointer
 ) async throws {
   // #region lost-surface
-  _ = try await session
+  _ = try await map
     .setTarget(.waylandSurface(WaylandSurfaceTarget(
       logicalSize: LogicalSize(width: 800, height: 600),
       display: display,
@@ -116,15 +113,14 @@ private func onDriverWorkWake() {
 }
 
 @MainActor private func renderToWindow(
-  map: MapHandle,
   display: NativePointer,
   windowSurface: NativePointer
 ) async throws {
   // #region attach
-  // With no device, the session creates one on the platform's own
+  // With no device, the map creates one on the platform's own
   // backend.
-  session = try map.attach(
-    target: .waylandSurface(WaylandSurfaceTarget(
+  try await map.attachTarget(
+    .waylandSurface(WaylandSurfaceTarget(
       // The window's size in logical pixels. The map's scale factor
       // turns it into pixels.
       logicalSize: LogicalSize(width: 800, height: 600),
@@ -132,19 +128,18 @@ private func onDriverWorkWake() {
       display: display,
       surface: windowSurface
     )),
-    options: RenderSessionAttachOptions(
+    options: RenderAttachOptions(
       driver: .coreWorker,
       frameWake: Wake(callback: onFrameWake),
       redrawWake: Wake(callback: onRedrawWake)
     )
   )
-  try await session.ready
   // #endregion attach
 
   try onWindowResized(width: 1024, height: 768, scaleFactor: 2)
 
   // #region service
-  let graphicsThreadOptions = RenderSessionAttachOptions(
+  let graphicsThreadOptions = RenderAttachOptions(
     driver: .callerGraphicsThread,
     frameWake: Wake(callback: onFrameWake),
     redrawWake: Wake(callback: onRedrawWake),
@@ -153,6 +148,6 @@ private func onDriverWorkWake() {
   // #endregion service
   _ = graphicsThreadOptions
 
-  try await session.release()
+  try await map.detachTarget()
   destroySurface() // For example, with wl_surface_destroy.
 }

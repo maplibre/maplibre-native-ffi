@@ -10,11 +10,9 @@ def use_feature(feature: Any) -> None:
     pass
 
 
-def query(
-    session: mln.RenderSessionHandle, point: mln.ScreenPoint
-) -> None:
+def query(map_handle: mln.MapHandle, point: mln.ScreenPoint) -> None:
     # #region rendered
-    hits = session.query_rendered_features(
+    hits = map_handle.query_rendered_features(
         mln.RenderedQueryGeometryBoxVariant(
             mln.ScreenBox(
                 min=mln.ScreenPoint(x=point.x - 5, y=point.y - 5),
@@ -29,7 +27,7 @@ def query(
     # #endregion rendered
 
     # #region source
-    features = session.query_source_features(
+    features = map_handle.query_source_features(
         "openmaptiles",
         mln.SourceFeatureQueryOptions(
             source_layer_ids=["transportation"],

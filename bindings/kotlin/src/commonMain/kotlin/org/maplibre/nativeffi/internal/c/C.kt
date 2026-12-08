@@ -123,6 +123,10 @@ internal expect object C {
     outDiagnostic: Long,
   ): Int
 
+  fun mln_map_abandon_target(map: Long, outResult: Long, outDiagnostic: Long): Int
+
+  fun mln_map_acquire_frame(map: Long, outFrame: Long, outDiagnostic: Long): Int
+
   fun mln_map_add_geo_json_source(
     map: Long,
     sourceId: Long,
@@ -160,12 +164,11 @@ internal expect object C {
 
   fun mln_map_apply_camera_delta(map: Long, delta: Long, completion: Long, outDiagnostic: Long): Int
 
-  fun mln_map_attach(
+  fun mln_map_attach_target(
     map: Long,
     target: Long,
     device: Long,
     options: Long,
-    outSession: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -206,6 +209,8 @@ internal expect object C {
     outDiagnostic: Long,
   ): Int
 
+  fun mln_map_clear_data(map: Long, completion: Long, outDiagnostic: Long): Int
+
   fun mln_map_clear_source_tiles(
     map: Long,
     sourceId: Long,
@@ -213,9 +218,22 @@ internal expect object C {
     outDiagnostic: Long,
   ): Int
 
+  fun mln_map_demand_frame(map: Long, demand: Long, outDiagnostic: Long): Int
+
+  fun mln_map_detach_target(map: Long, completion: Long, outDiagnostic: Long): Int
+
   fun mln_map_dispose(map: Long, outDiagnostic: Long): Int
 
+  fun mln_map_drain_frame_results(
+    map: Long,
+    outBatch: Long,
+    outView: Long,
+    outDiagnostic: Long,
+  ): Int
+
   fun mln_map_dump_debug_logs(map: Long, completion: Long, outDiagnostic: Long): Int
+
+  fun mln_map_dump_render_debug_logs(map: Long, completion: Long, outDiagnostic: Long): Int
 
   fun mln_map_end_command_group(map: Long, completion: Long, outDiagnostic: Long): Int
 
@@ -246,6 +264,32 @@ internal expect object C {
 
   fun mln_map_get_camera(map: Long, completion: Long, outDiagnostic: Long): Int
 
+  fun mln_map_get_cluster_children(
+    map: Long,
+    sourceId: Long,
+    clusterId: Int,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_map_get_cluster_expansion_zoom(
+    map: Long,
+    sourceId: Long,
+    clusterId: Int,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_map_get_cluster_leaves(
+    map: Long,
+    sourceId: Long,
+    clusterId: Int,
+    limit: Int,
+    offset: Int,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
   fun mln_map_get_feature_state(
     map: Long,
     selector: Long,
@@ -263,6 +307,18 @@ internal expect object C {
   ): Int
 
   fun mln_map_get_loaded_style_json(map: Long, completion: Long, outDiagnostic: Long): Int
+
+  fun mln_map_get_render_capabilities(map: Long, outCapabilities: Long, outDiagnostic: Long): Int
+
+  fun mln_map_get_render_failure(
+    map: Long,
+    outMessage: Long,
+    messageCapacity: Long,
+    outMessageLength: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_map_get_render_snapshot(map: Long, outSnapshot: Long, outDiagnostic: Long): Int
 
   fun mln_map_get_snapshot(map: Long, outSnapshot: Long, outDiagnostic: Long): Int
 
@@ -355,6 +411,13 @@ internal expect object C {
 
   fun mln_map_projection_get_camera(projection: Long, outResult: Long, outDiagnostic: Long): Int
 
+  fun mln_map_projection_get_meters_per_pixel(
+    projection: Long,
+    coordinate: Long,
+    outMetersPerPixel: Long,
+    outDiagnostic: Long,
+  ): Int
+
   fun mln_map_projection_get_terrain_elevation(
     projection: Long,
     coordinate: Long,
@@ -399,13 +462,6 @@ internal expect object C {
     outDiagnostic: Long,
   ): Int
 
-  fun mln_map_projection_meters_per_pixel_at_latitude(
-    projection: Long,
-    latitude: Double,
-    outMetersPerPixel: Long,
-    outDiagnostic: Long,
-  ): Int
-
   fun mln_map_projection_pixel_for_lat_lng(
     projection: Long,
     coordinate: Long,
@@ -425,7 +481,29 @@ internal expect object C {
 
   fun mln_map_projection_set_camera(projection: Long, camera: Long, outDiagnostic: Long): Int
 
+  fun mln_map_query_rendered_features(
+    map: Long,
+    geometry: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_map_query_source_features(
+    map: Long,
+    sourceId: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_map_read_texture(map: Long, completion: Long, outDiagnostic: Long): Int
+
+  fun mln_map_reduce_memory_use(map: Long, completion: Long, outDiagnostic: Long): Int
+
   fun mln_map_release(map: Long, completion: Long, outDiagnostic: Long): Int
+
+  fun mln_map_release_target(map: Long, completion: Long, outDiagnostic: Long): Int
 
   fun mln_map_remove_feature_state(
     map: Long,
@@ -455,11 +533,15 @@ internal expect object C {
     outDiagnostic: Long,
   ): Int
 
+  fun mln_map_render_barrier(map: Long, completion: Long, outDiagnostic: Long): Int
+
   fun mln_map_request_repaint(map: Long, completion: Long, outDiagnostic: Long): Int
 
   fun mln_map_request_still_image(map: Long, completion: Long, outDiagnostic: Long): Int
 
   fun mln_map_resize(map: Long, extent: Long, completion: Long, outDiagnostic: Long): Int
+
+  fun mln_map_service_driver_work(map: Long, outDiagnostic: Long): Int
 
   fun mln_map_set_bounds(map: Long, options: Long, completion: Long, outDiagnostic: Long): Int
 
@@ -472,6 +554,8 @@ internal expect object C {
     completion: Long,
     outDiagnostic: Long,
   ): Int
+
+  fun mln_map_set_frame_pacing(map: Long, options: Long, outDiagnostic: Long): Int
 
   fun mln_map_set_free_camera_options(
     map: Long,
@@ -589,6 +673,8 @@ internal expect object C {
 
   fun mln_map_set_style_url(map: Long, url: Long, completion: Long, outDiagnostic: Long): Int
 
+  fun mln_map_set_target(map: Long, target: Long, completion: Long, outDiagnostic: Long): Int
+
   fun mln_map_set_tile_options(map: Long, options: Long, completion: Long, outDiagnostic: Long): Int
 
   fun mln_map_set_viewport_options(
@@ -630,117 +716,6 @@ internal expect object C {
   fun mln_registry_release(registry: Long): Unit
 
   fun mln_render_frame_batch_release(batch: Long): Unit
-
-  fun mln_render_session_abandon(session: Long, outResult: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_acquire_frame(session: Long, outFrame: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_barrier(session: Long, completion: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_clear_data(session: Long, completion: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_demand_frame(session: Long, demand: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_detach(session: Long, completion: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_dispose(session: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_drain_frame_results(
-    session: Long,
-    outBatch: Long,
-    outView: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_render_session_dump_debug_logs(session: Long, completion: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_get_capabilities(
-    session: Long,
-    outCapabilities: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_render_session_get_cluster_children(
-    session: Long,
-    sourceId: Long,
-    clusterId: Int,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_render_session_get_cluster_expansion_zoom(
-    session: Long,
-    sourceId: Long,
-    clusterId: Int,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_render_session_get_cluster_leaves(
-    session: Long,
-    sourceId: Long,
-    clusterId: Int,
-    limit: Int,
-    offset: Int,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_render_session_get_failure(
-    session: Long,
-    outMessage: Long,
-    messageCapacity: Long,
-    outMessageLength: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_render_session_get_snapshot(session: Long, outSnapshot: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_query_rendered_features(
-    session: Long,
-    geometry: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_render_session_query_source_features(
-    session: Long,
-    sourceId: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_render_session_read_texture(session: Long, completion: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_reduce_memory_use(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_render_session_release(session: Long, completion: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_release_target(session: Long, completion: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_resize(
-    session: Long,
-    extent: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_render_session_service_driver_work(session: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_set_frame_pacing(session: Long, options: Long, outDiagnostic: Long): Int
-
-  fun mln_render_session_set_target(
-    session: Long,
-    target: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
 
   fun mln_resource_request_complete(handle: Long, response: Long, outDiagnostic: Long): Int
 

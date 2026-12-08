@@ -47,7 +47,7 @@ Future<void> abandonHandles() async {
   print('ABANDONED_HANDLES');
 }
 
-/// Leaves an offscreen session attached on its core worker after it rendered,
+/// Leaves an offscreen target attached on its core worker after it rendered,
 /// with its runtime and map, for the isolate's shutdown to finalize while the
 /// process exits.
 Future<void> abandonSession() async {
@@ -71,11 +71,11 @@ Future<void> abandonSession() async {
   });
   var frames = Completer<void>();
   final device = createDeviceUnderTest();
-  final session = map.attach(
+  final attach = map.attachTarget(
     RenderTarget.offscreen(
       OffscreenTarget(logicalSize: LogicalSize(width: 32, height: 32)),
     ),
-    RenderSessionAttachOptions(
+    RenderAttachOptions(
       driver: RenderDriverKind.coreWorker,
       frameWake: Wake(
         callback: () {
@@ -85,19 +85,19 @@ Future<void> abandonSession() async {
     ),
     device: device,
   );
-  // The session keeps the device until the session ends.
+  // The map keeps the device until the target detaches.
   device.release();
-  await session.ready;
+  await attach;
   // A frame wake leaves the isolate free to finish, so a port keeps it alive
   // until a frame result arrives.
   final waiting = ReceivePort();
-  session.demandFrame(FrameDemand(token: 1));
+  map.demandFrame(FrameDemand(token: 1));
   var drained = 0;
   while (drained == 0) {
     await frames.future;
     frames = Completer<void>();
     // A wake that came before the result could be drained finds no results.
-    drained = session.drainFrameResults().length;
+    drained = map.drainFrameResults().length;
   }
   waiting.close();
   print('ABANDONED_SESSION');

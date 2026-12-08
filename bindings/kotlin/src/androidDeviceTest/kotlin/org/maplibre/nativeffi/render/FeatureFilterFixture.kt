@@ -42,7 +42,7 @@ internal suspend fun assertFilterSelects(
     val ids = expected.map { "case-$it" }.toSet()
     val source =
       complete(
-        session.querySourceFeatures(
+        map.querySourceFeatures(
           "point",
           SourceFeatureQueryOptions(filter = filter.trimIndent()),
         ),
@@ -50,7 +50,7 @@ internal suspend fun assertFilterSelects(
     assertEquals(ids, source.map { it.feature.stringId() }.toSet(), "source query: $filter")
     val rendered =
       complete(
-        session.queryRenderedFeatures(
+        map.queryRenderedFeatures(
           RenderedQueryGeometry.Box(
             ScreenBox(
               ScreenPoint(0.0, 0.0),

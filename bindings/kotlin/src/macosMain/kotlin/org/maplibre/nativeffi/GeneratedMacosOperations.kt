@@ -10,18 +10,19 @@ import org.maplibre.nativeffi.internal.memory.*
  * Gets the Vulkan image of an acquired frame.
  *
  * It gets a borrowed ring's image, or an exported ring's on a Vulkan device: the image whose memory
- * the ring shares, and the frame's depth image with `RenderSessionAttachOptions.keepDepth`. A
- * borrowed ring's frame leaves them with the queue family that its `VulkanImageOwner` names. An
- * exported ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers,
- * and for dmabufs on a device with VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL
- * otherwise. Acquire them from that queue family. Wait for `AcquiredFrameHandle.withProducerSync()`
- * before you use them.
+ * the ring shares, and the frame's depth image with `RenderAttachOptions.keepDepth`. A borrowed
+ * ring's frame leaves them with the queue family that its `VulkanImageOwner` names. An exported
+ * ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for
+ * dmabufs on a device with VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL otherwise.
+ * Acquire them from that queue family. Wait for `AcquiredFrameHandle.withProducerSync()` before you
+ * use them.
  *
  * See `mln_acquired_frame_get_vulkan_texture` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  *
  * Errors:
  *
+ * - `Status.UNSUPPORTED` when the frame isn't of a Vulkan device.
  * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
  */
 public fun <T> AcquiredFrameHandle.withVulkanTexture(block: (VulkanTextureFrame) -> T): T =

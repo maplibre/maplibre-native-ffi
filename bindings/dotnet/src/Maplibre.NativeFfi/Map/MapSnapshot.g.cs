@@ -20,7 +20,7 @@ namespace Maplibre.NativeFfi;
 /// moves the camera.
 /// </param>
 /// <param name="LatestRenderUpdateGeneration">
-/// Counts the render updates that the map has made for its render session.
+/// Counts the render updates that the map has published.
 /// </param>
 /// <param name="GlobeRendering">
 /// Whether the map draws as a globe, alone or blending into Mercator.

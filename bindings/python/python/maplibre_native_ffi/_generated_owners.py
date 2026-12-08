@@ -11,7 +11,6 @@ from ._generated_operations import (
     _MapProjectionHandleOperations,
     _RegistryBuilderHandleOperations,
     _RegistryHandleOperations,
-    _RenderSessionHandleOperations,
     _ResourceRequestHandleOperations,
     _ResourceTransformRequestHandleOperations,
     _RuntimeHandleOperations,
@@ -74,7 +73,7 @@ class GestureRecognizerHandle(_GestureRecognizerHandleOperations, ScopedHandleMi
 
 
 class GpuDeviceHandle(_GpuDeviceHandleOperations, ScopedHandleMixin):
-    """A GPU, and the queue that render sessions on it share.
+    """A GPU, and the queue that maps attached to it share.
 
     See `mln_gpu_device` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -141,8 +140,9 @@ class MapHandle(_MapHandleOperations, ScopedHandleMixin):
         """Releases the map in any state, and finishes in the background.
 
         Use it from destructors and finalizers. Otherwise, use
-        `MapHandle.release()`. A map that was released or disposed already is
-        left as it is.
+        `MapHandle.release()`. Any attached target is detached or abandoned,
+        ending any held acquired frames. A map that was released or disposed
+        already is left as it is.
 
         See `mln_map_dispose` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -227,57 +227,6 @@ class RegistryBuilderHandle(_RegistryBuilderHandleOperations, ScopedHandleMixin)
     def id(self) -> int:
         """The native handle value. It stays readable after release."""
         return int(self._native.id)
-
-
-class RenderSessionHandle(_RenderSessionHandleOperations, ScopedHandleMixin):
-    """A render session draws a map into a surface or a texture.
-
-    See `mln_render_session` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-    """
-
-    __module__ = "maplibre_native_ffi"
-    _handle_name = "RenderSessionHandle"
-    _ready: Future[None]
-
-    def __init__(self):
-        raise TypeError("native handles are returned by their owning operations")
-
-    @classmethod
-    def _from_native(cls, native, parent=None, ready=None):
-        owner = cls.__new__(cls)
-        owner._native = native
-        owner._parent = parent
-        owner._ready = completed_future() if ready is None else ready
-        return owner
-
-    @property
-    def ready(self) -> Future[None]:
-        """Completes once the session is ready, and fails with `MaplibreError` when it
-        fails to become ready. Asynchronous calls on the session before then wait
-        for it."""
-        return self._ready
-
-    @property
-    def id(self) -> int:
-        """The native handle value. It stays readable after release."""
-        return int(self._native.id)
-
-    def dispose(self) -> None:
-        """Releases the session in any state, and finishes in the background.
-
-        Use it from destructors and finalizers, and
-        `RenderSessionHandle.release()` elsewhere. It ends the session as a
-        release does, except that it abandons a session whose frames you
-        hold, which ends those frames. Keep servicing a session driven by
-        `RenderDriverKind.CALLER_GRAPHICS_THREAD` until
-        `RenderSessionHandle.service_driver_work()` no longer accepts it. A
-        session that was released or disposed already is left as it is.
-
-        See `mln_render_session_dispose` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-        """
-        self._native._dispose()
 
 
 class ResourceRequestHandle(_ResourceRequestHandleOperations, ScopedHandleMixin):

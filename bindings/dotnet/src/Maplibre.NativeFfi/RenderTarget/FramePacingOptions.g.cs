@@ -3,11 +3,11 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// Options for <c>RenderSessionHandle.SetFramePacing()</c>.
+/// Options for <c>MapHandle.SetFramePacing()</c>.
 /// </summary>
 /// <remarks>
 /// See <c>mln_frame_pacing_options</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
 /// </remarks>
 public sealed record FramePacingOptions
 {
@@ -20,10 +20,10 @@ public sealed record FramePacingOptions
 
     /// <summary>
     /// The <c>NSView*</c> on macOS, or the <c>UIView*</c> on iOS and tvOS, that
-    /// shows the session's frames, to pace them to its window's display rather
-    /// than the main one. On iOS and tvOS, set the pacing again when the scene
-    /// moves to another screen, as
-    /// <c>windowScene:didUpdateEffectiveGeometry:</c> reports.
+    /// shows the map's frames, to pace them to its window's display rather than
+    /// the main one. On iOS and tvOS, set the pacing again when the scene moves
+    /// to another screen, as <c>windowScene:didUpdateEffectiveGeometry:</c>
+    /// reports.
     /// </summary>
     public NativePointer? View { get; init; }
 }

@@ -99,10 +99,10 @@ void mln_binding_owner_token_destroy(void* token) { free(token); }
 
 void mln_binding_owner_finalize(void* token) { free(token); }
 
-mln_status mln_binding_render_session_abandon_at_exit(
-  mln_render_session session, mln_render_abandon_result* out_result,
+mln_status mln_binding_map_abandon_target_at_exit(
+  mln_map map, mln_render_abandon_result* out_result,
   mln_diagnostic* out_diagnostic
 ) {
-  (void)session, (void)out_result, (void)out_diagnostic;
+  (void)map, (void)out_result, (void)out_diagnostic;
   return MLN_STATUS_OK;
 }

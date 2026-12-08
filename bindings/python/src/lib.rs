@@ -128,40 +128,38 @@ impl<T: maplibre_core::handle::NativeHandle> Drop for NativeHandleState<T> {
     }
 }
 
-/// The render sessions that interpreter shutdown abandons. Python owns these
-/// sessions, which core cannot tell from those that other code in the process
-/// owns.
-static GENERATED_SESSIONS: Mutex<
-    Vec<std::sync::Weak<Mutex<NativeHandleState<sys::mln_render_session>>>>,
-> = Mutex::new(Vec::new());
+/// The maps whose attached render targets interpreter shutdown abandons.
+/// Python owns these maps, which core cannot tell from those that other code
+/// in the process owns.
+static GENERATED_SESSIONS: Mutex<Vec<std::sync::Weak<Mutex<NativeHandleState<sys::mln_map>>>>> =
+    Mutex::new(Vec::new());
 
-/// Shares a new owner's state, and enrolls a render session for abandonment
-/// at interpreter shutdown.
+/// Shares a new owner's state, and enrolls a map for target abandonment at
+/// interpreter shutdown.
 fn generated_owner_state<T: maplibre_core::handle::NativeHandle>(
     state: NativeHandleState<T>,
 ) -> Arc<Mutex<NativeHandleState<T>>> {
     let state = Arc::new(Mutex::new(state));
     let shared: Arc<dyn std::any::Any + Send + Sync> = state.clone();
-    if let Ok(session) = shared.downcast::<Mutex<NativeHandleState<sys::mln_render_session>>>() {
+    if let Ok(map) = shared.downcast::<Mutex<NativeHandleState<sys::mln_map>>>() {
         let mut sessions = generated_lock(&GENERATED_SESSIONS);
         sessions.retain(|session| session.strong_count() != 0);
-        sessions.push(Arc::downgrade(&session));
+        sessions.push(Arc::downgrade(&map));
     }
     state
 }
 
-/// Ends the graphics calls of every render session that Python still owns,
-/// then disposes it.
+/// Ends the graphics calls of every map that Python still owns, then disposes
+/// it.
 ///
-/// Disposal alone would detach an attached session on its worker while the
+/// Disposal alone would detach an attached target on its worker while the
 /// process exits, and graphics drivers tear down their own state in exit
 /// handlers that can run first. The host's own shutdown may also have
-/// destroyed the graphics objects behind the session already. This
-/// abandonment returns once the in-flight driver call has ended, makes no
-/// graphics call, and keeps the session's graphics objects until the process
-/// exits, so the disposal that follows makes no graphics call either. A
-/// session that refuses abandonment, such as one inside a caller-driven call,
-/// is disposed as it is.
+/// destroyed the graphics objects behind the target already. This abandonment
+/// returns once the in-flight driver call has ended, makes no graphics call,
+/// and keeps the target's graphics objects until the process exits, so the
+/// disposal that follows makes no graphics call either. A map that refuses
+/// abandonment, such as one inside a caller-driven call, is disposed as it is.
 fn generated_abandon_sessions_at_exit() {
     let sessions = std::mem::take(&mut *generated_lock(&GENERATED_SESSIONS));
     for session in sessions.iter().filter_map(std::sync::Weak::upgrade) {
@@ -185,11 +183,11 @@ fn generated_abandon_sessions_at_exit() {
             reserved: 0,
         };
         // SAFETY: the committed reservation took sole ownership of the live
-        // session, and result is a writable, correctly sized output.
+        // map, and result is a writable, correctly sized output.
         let _ = unsafe {
-            sys::mln_binding_render_session_abandon_at_exit(raw, &mut result, ptr::null_mut())
+            sys::mln_binding_map_abandon_target_at_exit(raw, &mut result, ptr::null_mut())
         };
-        // SAFETY: the reservation transferred the session to this disposal.
+        // SAFETY: the reservation transferred the map to this disposal.
         if unsafe { dispose(raw) } != sys::MLN_STATUS_OK {
             maplibre_core::handle::report_leak(maplibre_core::handle::NativeHandleLeak {
                 type_name,

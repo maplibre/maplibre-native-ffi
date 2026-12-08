@@ -39,19 +39,19 @@ it to the library as an [](api:mln_render_target) of the kind that names it:
   window instead. The other steps are the same.
 </Aside>
 
-Attach with [](api:mln_map_attach). The session renders on the
+Attach with [](api:mln_map_attach_target). The map renders on the
 [](api:mln_gpu_device) that you pass, or on a device of the platform's own
 backend that it creates when you pass none. Create a device with
-[](api:mln_gpu_device_create) to share it among sessions, or to pick the backend
-or the GPU.
+[](api:mln_gpu_device_create) to share it among maps, or to pick the backend or
+the GPU.
 
-Attach the window at its size in logical pixels. The session renders at the
-map's scale factor. You also pass a redraw wake and a frame wake here, covered
-in the next section.
+Attach the window at its size in logical pixels. The map renders at its scale
+factor. You also pass a redraw wake and a frame wake here, covered in the next
+section.
 
-The [](api:mln_render_session_attach_options.driver) picks which thread runs the
-session's graphics work. For a window, that's the library's own thread. A WebGPU
-surface uses your device, so it runs on your graphics thread instead. See
+The [](api:mln_render_attach_options.driver) picks which thread runs the map's
+graphics work. For a window, that's the library's own thread. A WebGPU surface
+uses your device, so it runs on your graphics thread instead. See
 [Service driver work](#service-driver-work).
 
 <Snippet page="window" region="attach" />
@@ -62,11 +62,11 @@ The map updates on the runtime's thread whenever something changes, like the
 camera moving or a tile loading. Your app decides when to show those updates, at
 most once per display refresh.
 
-The [](api:mln_render_session_attach_options.redraw_wake) tells you that the
-session has something new to draw. At your next display refresh, call
-[](api:mln_render_session_demand_frame) without flags. The session draws the
-change and presents it. The redraw wake isn't called again until you demand a
-frame, so a map that doesn't change costs nothing.
+The [](api:mln_render_attach_options.redraw_wake) tells you that the map has
+something new to draw. At your next display refresh, call
+[](api:mln_map_demand_frame) without flags. The map draws the change and
+presents it. The redraw wake isn't called again until you demand a frame, so a
+map that doesn't change costs nothing.
 
 A frame shows every command that you sent before you demanded it.
 
@@ -74,64 +74,63 @@ A frame shows every command that you sent before you demanded it.
 sequenceDiagram
   accTitle: The frame loop
   participant App as Your event loop
-  participant Session as Render session
+  participant Map as Map
   loop Whenever the map changes
-    Session-->>App: Redraw wake
+    Map-->>App: Redraw wake
     Note over App: Wait for the next display refresh
-    App->>Session: Demand a frame
-    Session->>Session: Draw and present the change
-    Session-->>App: Frame wake
-    App->>Session: Drain the frame results
+    App->>Map: Demand a frame
+    Map->>Map: Draw and present the change
+    Map-->>App: Frame wake
+    App->>Map: Drain the frame results
   end
 ```
 
-The [](api:mln_render_session_attach_options.frame_wake) tells you that results
-are ready. Both wakes can run on a library thread, so have them schedule work on
+The [](api:mln_render_attach_options.frame_wake) tells you that results are
+ready. Both wakes can run on a library thread, so have them schedule work on
 your event loop: the demand at the next refresh, and a drain of the results with
-[](api:mln_render_session_drain_frame_results).
+[](api:mln_map_drain_frame_results).
 
 <Snippet page="window" region="frame-wake" />
 
-If a result is [](api:MLN_RENDER_RESULT_FAILED), release the session and attach
-a new one.
+If a result is [](api:MLN_RENDER_RESULT_FAILED), detach the target and attach a
+new one.
 
 <Snippet page="window" region="frame-loop" />
 
 ## Resize the window
 
 When the window's size changes, or it moves to a display with another scale
-factor, resize the session with [](api:mln_render_session_resize). The session
-resizes the map for you, and keeps the tiles that it loaded.
+factor, resize the map with [](api:mln_map_resize). The map keeps the tiles that
+it loaded.
 
 <Snippet page="window" region="resize" />
 
 ## Handle a lost surface
 
 Platforms can take the surface away, for example when your app goes to the
-background. Rather than releasing the session, release its target, so the map
-keeps its tiles and renderer state for when the surface comes back.
+background. Rather than detaching the target, release it, so the map keeps its
+tiles and renderer state for when the surface comes back.
 
-Release the target with [](api:mln_render_session_release_target) before you
-destroy the surface. On Android and OpenHarmony, the platform destroys the
-window, so release the target when it does. You don't need to wait for the
-release to complete, because the session keeps its own reference to the window.
-The session doesn't call the redraw wake while it has no target. When the
-platform gives you a surface again, set it and its size as the session's target,
-and the redraw wake asks for a frame again.
+Release the target with [](api:mln_map_release_target) before you destroy the
+surface. On Android and OpenHarmony, the platform destroys the window, so
+release the target when it does. You don't need to wait for the release to
+complete, because the map keeps its own reference to the window. The map doesn't
+call the redraw wake while it has no target. When the platform gives you a
+surface again, set it and its size as the map's target, and the redraw wake asks
+for a frame again.
 
 <Snippet page="window" region="lost-surface" />
 
 ## Service driver work
 
 With the graphics-thread driver, such as for a WebGPU surface on your device,
-the session does its graphics work only when you service it with
-[](api:mln_render_session_service_driver_work) on your graphics thread.
+the map does its graphics work only when you service it with
+[](api:mln_map_service_driver_work) on your graphics thread.
 
-The [](api:mln_render_session_attach_options.driver_work_wake) tells you when
-there's work to do. Each time it fires, schedule a service on your graphics
-thread, even while the frame loop is stopped. After you release the session,
-keep servicing it until the release completes, so it can free its graphics
-objects on your context. If you release the map first, the session keeps those
-objects until the process exits.
+The [](api:mln_render_attach_options.driver_work_wake) tells you when there's
+work to do. Each time it fires, schedule a service on your graphics thread, even
+while the frame loop is stopped. After you detach the target or release the map,
+keep servicing it until the detach or release completes, so it can free its
+graphics objects on your context.
 
 <Snippet page="window" region="service" />

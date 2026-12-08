@@ -6,7 +6,7 @@ using static Maplibre.NativeFfi.Internal.Struct.GeneratedValues;
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// A GPU, and the queue that render sessions on it share.
+/// A GPU, and the queue that maps attached to it share.
 /// </summary>
 /// <remarks>
 /// See <c>mln_gpu_device</c> in the <see
@@ -54,16 +54,15 @@ public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<M
     }
 
     /// <summary>
-    /// Creates a GPU device that the library owns, for render sessions to
-    /// share.
+    /// Creates a GPU device that the library owns, for maps to share.
     /// </summary>
     /// <remarks>
-    /// <para>The sessions on a device share its GPU and queue: one
+    /// <para>Maps attached on a device share its GPU and queue: one
     /// <c>VkDevice</c> and queue, one <c>MTLDevice</c> and command queue, or
-    /// one OpenGL share group. <c>MapHandle.Attach()</c> creates a device of
-    /// its own when it gets none. Create one to share it among the sessions of
-    /// many maps, or to pick the backend or the GPU. A Vulkan device enables
-    /// the presentation, timeline semaphore, external memory, and external
+    /// one OpenGL share group. <c>MapHandle.AttachTargetAsync()</c> creates a
+    /// device of its own when it gets none. Create one to share it among many
+    /// maps, or to pick the backend or the GPU. A Vulkan device enables the
+    /// presentation, timeline semaphore, external memory, and external
     /// semaphore extensions that its GPU offers.</para>
     /// <para>See <c>mln_gpu_device_create</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>

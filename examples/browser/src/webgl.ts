@@ -1,4 +1,4 @@
-// The WebGL demo: the map's session makes a WebGL 2 context on the canvas.
+// The WebGL demo: the map makes a WebGL 2 context on the canvas.
 
 import { run } from "./demo.ts";
 

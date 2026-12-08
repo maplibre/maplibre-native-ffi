@@ -40,11 +40,11 @@ typedef struct mln_crs_bounds {
  * of it.
  *
  * `view` is the view to convert for, such as a frame result's, or null for the
- * map's current view. A view doesn't record a registered projection, so a
- * non-null `view` converts on `view->projection` (Mercator or a globe); pass
- * null to convert in the map's current registered projection. Over terrain,
- * coordinates convert on the ground that the map drew. The projection doesn't
- * follow the map, so create a new one after the map's view or terrain changes.
+ * map's current view. A view records only a built-in projection, so while the
+ * map draws in a registered projection, the projection converts in that one
+ * instead of in `view->projection`. Over terrain, coordinates convert on the
+ * ground that the map drew. The projection doesn't follow the map, so create a
+ * new one after the map's view or terrain changes.
  *
  * Returns:
  * - MLN_STATUS_INVALID_STATE until mln_runtime_create_map() completes with
@@ -201,19 +201,15 @@ MLN_API mln_status mln_map_projection_get_terrain_elevation(
 ) MLN_NOEXCEPT;
 
 /**
- * Computes how many meters one screen pixel covers at `latitude`, at the
+ * Reads how many meters a screen pixel covers at a coordinate, at the
  * projection's zoom.
  *
- * The result ignores the camera's pitch.
- *
- * When the map's style projection is a registered one, such as `identity`, a
- * pixel can cover more meters in one direction than in another. The result is
- * then the meters that a pixel covers from left to right on the screen, at
- * `latitude` on the longitude of the camera's center, which a scale bar or an
- * accuracy circle there measures with.
+ * The result ignores the camera's pitch. In a registered projection, where a
+ * pixel can cover more meters in one direction than in another, it is the
+ * meters that a pixel covers from left to right on the screen.
  */
-MLN_API mln_status mln_map_projection_meters_per_pixel_at_latitude(
-  mln_map_projection projection, double latitude,
+MLN_API mln_status mln_map_projection_get_meters_per_pixel(
+  mln_map_projection projection, mln_lat_lng coordinate,
   double* out_meters_per_pixel MLN_BINDING("direction=out"),
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;

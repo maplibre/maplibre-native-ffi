@@ -42,11 +42,6 @@ internal object GeneratedOwnerDisposal {
   }
 
   @JvmSynthetic
-  fun renderSession(handle: Long) {
-    NativeDiagnostics.check { diagnostic -> C.mln_render_session_dispose(handle, diagnostic) }
-  }
-
-  @JvmSynthetic
   fun resourceRequest(handle: Long) {
     C.mln_resource_request_release(handle)
   }

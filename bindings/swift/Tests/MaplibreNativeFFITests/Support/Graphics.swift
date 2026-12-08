@@ -228,21 +228,20 @@ final class TestGraphics: @unchecked Sendable {
     }
   }
 
-  /// Attaches a session that renders into `textures`, a borrowed ring, on a
-  /// device that wraps the fixture's. The session keeps the device, and with
-  /// it `queueLock`, until it ends. An OpenGL session shares the fixture's
-  /// context, so it needs a caller-driven session on a thread with that
-  /// context current.
+  /// Attaches a borrowed ring of `textures` to `map`, on a device that wraps
+  /// the fixture's. The map keeps the device, and with it `queueLock`, until
+  /// the target detaches. An OpenGL target shares the fixture's context, so it
+  /// needs a caller-driven target on a thread with that context current.
   func attachBorrowedTexture(
     map: MapHandle,
     textures: [TestTexture],
-    options: RenderSessionAttachOptions,
+    options: RenderAttachOptions,
     queueLock: QueueLock = QueueLock()
-  ) throws -> RenderSessionHandle {
+  ) async throws {
     let target = try borrowedRing(textures)
     let device = try makeDevice(queueLock: queueLock)
     defer { device.release() }
-    return try map.attach(target: target, device: device, options: options)
+    try await map.attachTarget(target, device: device, options: options)
   }
 
   func withTextureView<Result>(
@@ -283,19 +282,18 @@ final class TestGraphics: @unchecked Sendable {
 }
 
 extension MapHandle {
-  /// Attaches a session to `target` on a device of its own of the backend
-  /// under test, which a library of several backends would not pick by
-  /// default.
+  /// Attaches `target` on a device of its own of the backend under test, which
+  /// a library of several backends would not pick by default.
   func attachOwnDevice(
     target: RenderTarget,
-    options: RenderSessionAttachOptions
-  ) throws -> RenderSessionHandle {
+    options: RenderAttachOptions
+  ) async throws {
     let device = try GpuDeviceHandle.create(options: GpuDeviceOptions(
       backend: TestBackend.underTest.get().renderBackend
     ))
-    // The session keeps the device until it ends.
+    // The map keeps the device until the target detaches.
     defer { device.release() }
-    return try attach(target: target, device: device, options: options)
+    try await attachTarget(target, device: device, options: options)
   }
 }
 
@@ -377,7 +375,7 @@ struct FixtureError: Error, CustomStringConvertible {
 /// drainable.
 let pulsingFrameWake = Wake(callback: { Pulse.shared.signal() })
 
-extension RenderSessionHandle {
+extension MapHandle {
   /// Demands frames until one renders, and returns its result. Each demand
   /// forces a frame, and a demand whose frame does not render, such as one
   /// before the style loads, is followed at once by another, whose result
@@ -408,13 +406,13 @@ extension RenderSessionHandle {
   }
 }
 
-/// A host render thread for a caller-driven session: a thread the test owns
-/// that services the session's driver work whenever its driver-work wake
-/// fires, and runs the host graphics calls the test hands it.
+/// A host render thread for a caller-driven target: a thread the test owns
+/// that services the map's driver work whenever its driver-work wake fires,
+/// and runs the host graphics calls the test hands it.
 final class RenderThread: @unchecked Sendable {
   private let condition = NSCondition()
   private var tasks: [() -> Void] = []
-  private var session: RenderSessionHandle?
+  private var map: MapHandle?
   private var workPending = false
   private var stopping = false
   private let finished = DispatchSemaphore(value: 0)
@@ -426,14 +424,14 @@ final class RenderThread: @unchecked Sendable {
   }
 
   /// The wake to attach with. It may fire before ``service(_:)`` names the
-  /// session, and the thread services the session once it has one.
+  /// map, and the thread services the map once it has one.
   var driverWorkWake: Wake {
     Wake(callback: { [weak self] in self?.notifyWork() })
   }
 
-  func service(_ session: RenderSessionHandle) {
+  func service(_ map: MapHandle) {
     condition.withLock {
-      self.session = session
+      self.map = map
       workPending = true
       condition.signal()
     }
@@ -481,12 +479,12 @@ final class RenderThread: @unchecked Sendable {
   private func run() {
     while true {
       let (work, target, stop) = condition.withLock {
-        while !stopping, tasks.isEmpty, !(workPending && session != nil) {
+        while !stopping, tasks.isEmpty, !(workPending && map != nil) {
           condition.wait()
         }
         let work = tasks
         tasks.removeAll()
-        let target = workPending ? session : nil
+        let target = workPending ? map : nil
         if target != nil {
           workPending = false
         }

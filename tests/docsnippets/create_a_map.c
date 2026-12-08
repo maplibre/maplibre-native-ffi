@@ -39,10 +39,7 @@ static void on_camera_result(
 // #endregion errors
 
 // Attaches a render target, as the render target guides show.
-static mln_render_session attach_target(mln_map map) {
-  (void)map;
-  return MLN_HANDLE_NULL;
-}
+static void attach_target(mln_map map) { (void)map; }
 
 void mln_doc_create_a_map(void);
 
@@ -111,10 +108,9 @@ void mln_doc_create_a_map(void) {
   }
   // #endregion errors
 
-  mln_render_session session = attach_target(map);
+  attach_target(map);
 
   // #region close
-  mln_render_session_dispose(session, NULL);
   mln_map_dispose(map, NULL);
   mln_runtime_release(runtime, &done, NULL);
   // #endregion close

@@ -16,15 +16,12 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
 {
     private readonly NativeHandleState<MlnAcquiredFrame> state;
 
-    internal AcquiredFrameHandle(RenderSessionHandle parent, MlnAcquiredFrame handle)
+    internal AcquiredFrameHandle(MapHandle parent, MlnAcquiredFrame handle)
     {
         state = new(handle, Abandon, nameof(AcquiredFrameHandle), Abandon, retainedParent: parent);
     }
 
-    internal static AcquiredFrameHandle Adopt(
-        RenderSessionHandle parent,
-        MlnAcquiredFrame handle
-    ) =>
+    internal static AcquiredFrameHandle Adopt(MapHandle parent, MlnAcquiredFrame handle) =>
         NativeHandleState<MlnAcquiredFrame>.Adopt(
             handle,
             () => new AcquiredFrameHandle(parent, handle),
@@ -57,14 +54,14 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// it.
     /// </summary>
     /// <remarks>
-    /// <para>Because your GPU may still read the frame's texture, the session
-    /// never renders into that texture again, even when
-    /// <c>RenderSessionHandle.SetTargetAsync()</c> gives it the texture again,
-    /// until <c>RenderSessionHandle.ReleaseTargetAsync()</c> releases the ring.
-    /// A view that is open on the frame keeps the frame's sync objects in place
-    /// until it ends.</para>
+    /// <para>Because your GPU may still read the frame's texture, the map never
+    /// renders into that texture again, even when
+    /// <c>MapHandle.SetTargetAsync()</c> gives it the texture again, until
+    /// <c>MapHandle.ReleaseTargetAsync()</c> releases the ring. A view that is
+    /// open on the frame keeps the frame's sync objects in place until it
+    /// ends.</para>
     /// <para>See <c>mln_acquired_frame_discard</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.</para>
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
     /// </remarks>
     public void Discard()
     {
@@ -132,8 +129,8 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// <remarks>
     /// <para>It gets a borrowed ring's texture, or an exported ring's on a
     /// D3D12 device: the resource whose memory the ring shares, and the frame's
-    /// depth resource with <c>RenderSessionAttachOptions.KeepDepth</c>. Wait
-    /// for <c>AcquiredFrameHandle.WithProducerSync()</c> before you use
+    /// depth resource with <c>RenderAttachOptions.KeepDepth</c>. Wait for
+    /// <c>AcquiredFrameHandle.WithProducerSync()</c> before you use
     /// them.</para>
     /// <para>See <c>mln_acquired_frame_get_d3d12_texture</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
@@ -345,13 +342,15 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// <para>It gets a borrowed ring's texture, or an exported ring's on a
     /// Metal device: the texture of the IOSurface that
     /// <c>AcquiredFrameHandle.WithIoSurface()</c> gets, and the frame's depth
-    /// texture with <c>RenderSessionAttachOptions.KeepDepth</c>. Wait for
+    /// texture with <c>RenderAttachOptions.KeepDepth</c>. Wait for
     /// <c>AcquiredFrameHandle.WithProducerSync()</c> before you use
     /// them.</para>
     /// <para>See <c>mln_acquired_frame_get_metal_texture</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> when the frame isn't of a
+    /// Metal device.</description></item>
     /// <item><description><c>Status.TargetLost</c> when the session failed, or
     /// you detached, abandoned, or disposed it.</description></item>
     /// </list>
@@ -438,10 +437,10 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// <para>It gets a borrowed ring's texture, or an exported ring's on an
     /// OpenGL device whose shared memory stays bound as an OpenGL texture while
     /// acquired (a dmabuf or Android hardware buffer), and the frame's depth
-    /// texture with <c>RenderSessionAttachOptions.KeepDepth</c>, in the
-    /// device's share group. An exported ring's textures hold the frame upside
-    /// down from OpenGL's rows, top row first, as the exported buffer's readers
-    /// take it, so negate clip y to draw into them. Wait for
+    /// texture with <c>RenderAttachOptions.KeepDepth</c>, in the device's share
+    /// group. An exported ring's textures hold the frame upside down from
+    /// OpenGL's rows, top row first, as the exported buffer's readers take it,
+    /// so negate clip y to draw into them. Wait for
     /// <c>AcquiredFrameHandle.WithProducerSync()</c> before you use
     /// them.</para>
     /// <para>See <c>mln_acquired_frame_get_open_gl_texture</c> in the <see
@@ -490,11 +489,12 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// </summary>
     /// <remarks>
     /// <para>See <c>mln_acquired_frame_get_producer_sync</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.</para>
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.TargetLost</c> when the session failed, or
-    /// you detached, abandoned, or disposed it.</description></item>
+    /// <item><description><c>Status.TargetLost</c> when rendering failed, or
+    /// you detached, abandoned, or disposed the target or
+    /// map.</description></item>
     /// </list>
     /// </remarks>
     public void WithProducerSync(Action<GpuSyncView> callback)
@@ -528,9 +528,9 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// </summary>
     /// <remarks>
     /// <para>It succeeds until you release or discard the frame, whatever the
-    /// session's state.</para>
+    /// map's render state.</para>
     /// <para>See <c>mln_acquired_frame_get_result</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.</para>
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
     /// </remarks>
     public RenderFrameResult GetResult()
     {
@@ -549,9 +549,9 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// <remarks>
     /// <para>It gets a borrowed ring's image, or an exported ring's on a Vulkan
     /// device: the image whose memory the ring shares, and the frame's depth
-    /// image with <c>RenderSessionAttachOptions.KeepDepth</c>. A borrowed
-    /// ring's frame leaves them with the queue family that its
-    /// <c>VulkanImageOwner</c> names. An exported ring's frame releases them to
+    /// image with <c>RenderAttachOptions.KeepDepth</c>. A borrowed ring's frame
+    /// leaves them with the queue family that its <c>VulkanImageOwner</c>
+    /// names. An exported ring's frame releases them to
     /// VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for
     /// dmabufs on a device with VK_EXT_queue_family_foreign, and to
     /// VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue family.
@@ -561,6 +561,8 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> when the frame isn't of a
+    /// Vulkan device.</description></item>
     /// <item><description><c>Status.TargetLost</c> when the session failed, or
     /// you detached, abandoned, or disposed it.</description></item>
     /// </list>
@@ -599,21 +601,20 @@ public sealed unsafe partial class AcquiredFrameHandle : INativeOwner<MlnAcquire
     }
 
     /// <summary>
-    /// Gives an acquired frame back to the session once you're done reading it.
+    /// Gives an acquired frame back to the map once you're done reading it.
     /// </summary>
     /// <remarks>
     /// <para><c>consumerCompletion</c> says when your GPU work on the texture,
     /// and on its depth texture, finishes. Pass <c>GpuSyncKind.CpuComplete</c>
-    /// when that work has already finished. The session waits for that point
-    /// before it renders into the textures again. If that wait fails, such as
-    /// for an OpenGL fence outside the session's share group, the session
-    /// fails.</para>
+    /// when that work has already finished. The map waits for that point before
+    /// it renders into the textures again. If that wait fails, such as for an
+    /// OpenGL fence outside the target's share group, rendering fails.</para>
     /// <para>See <c>mln_acquired_frame_release</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.</para>
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.Unsupported</c> when
-    /// <c>RenderSessionCapabilities.ConsumerSyncKinds</c> lacks the kind of
+    /// <c>RenderCapabilities.ConsumerSyncKinds</c> lacks the kind of
     /// <c>consumerCompletion</c>.</description></item>
     /// </list>
     /// </remarks>

@@ -20,7 +20,7 @@ public final class AcquiredFrameHandle: @unchecked Sendable, NativeReceiver,
   Identifiable, Hashable, CustomStringConvertible
 {
   let handle: NativeHandleState<NativeAcquiredFrameHandle>
-  init(adopting raw: mln_acquired_frame, parent: RenderSessionHandle) throws {
+  init(adopting raw: mln_acquired_frame, parent: MapHandle) throws {
     handle = try NativeHandleState(
       typeName: "AcquiredFrameHandle",
       handle: NativeAcquiredFrameHandle(raw: raw),
@@ -114,7 +114,7 @@ struct NativeGpuDeviceHandle: NativeHandle {
   }
 }
 
-/// A GPU, and the queue that render sessions on it share.
+/// A GPU, and the queue that maps attached to it share.
 ///
 /// See `mln_gpu_device` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -364,71 +364,6 @@ public final class RegistryBuilderHandle: @unchecked Sendable, NativeReceiver,
 
   public static func == (lhs: RegistryBuilderHandle,
                          rhs: RegistryBuilderHandle) -> Bool
-  {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
-}
-
-struct NativeRenderSessionHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_render_session_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
-}
-
-/// A render session draws a map into a surface or a texture.
-///
-/// See `mln_render_session` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-public final class RenderSessionHandle: @unchecked Sendable, NativeReceiver,
-  Identifiable, Hashable, CustomStringConvertible
-{
-  let handle: NativeHandleState<NativeRenderSessionHandle>
-  private let readiness: Task<Void, Error>?
-  init(
-    adopting raw: mln_render_session,
-    parent: MapHandle,
-    ready: Task<Void, Error>
-  ) throws {
-    handle = try NativeHandleState(
-      typeName: "RenderSessionHandle",
-      handle: NativeRenderSessionHandle(raw: raw),
-      parent: parent
-    )
-    readiness = ready
-  }
-
-  /// Returns once the session is ready, and throws a ``MaplibreError`` when it
-  /// fails to become ready. Asynchronous calls on the session before then wait
-  /// for it.
-  public var ready: Void {
-    get async throws { try await readiness?.value }
-  }
-
-  /// The native handle, which no later handle in the process reuses.
-  /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
-  /// Whether the binding has accepted a release, dispose, or discard of this
-  /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
-  public static func == (lhs: RenderSessionHandle,
-                         rhs: RenderSessionHandle) -> Bool
   {
     lhs.id == rhs.id
   }
@@ -695,13 +630,6 @@ public struct MapHandleDiscarding { let owner: MapHandle }
 public extension MapHandle {
   var discarding: MapHandleDiscarding {
     MapHandleDiscarding(owner: self)
-  }
-}
-
-public struct RenderSessionHandleDiscarding { let owner: RenderSessionHandle }
-public extension RenderSessionHandle {
-  var discarding: RenderSessionHandleDiscarding {
-    RenderSessionHandleDiscarding(owner: self)
   }
 }
 

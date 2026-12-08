@@ -2,13 +2,13 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// Where a render session is in its life.
+/// Where a map's render target is in its life.
 /// </summary>
 /// <remarks>
-/// See <c>mln_render_session_state</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.
+/// See <c>mln_render_state</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
 /// </remarks>
-public enum RenderSessionState : uint
+public enum RenderState : uint
 {
     Attaching = 1,
     Attached = 2,

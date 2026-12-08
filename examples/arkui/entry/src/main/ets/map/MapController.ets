@@ -1,8 +1,8 @@
 // A continuous map on an XComponent's surface. The component reports its
-// surface when the platform creates one, and the controller attaches a session
-// to the surface's window, or gives an attached session the new window. The
-// session paces its frames to the display. Everything else matches the React
-// Native example in examples/react-native.
+// surface when the platform creates one, and the controller attaches the
+// surface's window to the map, or gives the map the new window. The map paces
+// its frames to the display. Everything else matches the React Native example
+// in examples/react-native.
 
 import {
   CameraUpdateMode,
@@ -12,7 +12,6 @@ import {
   MapMode,
   RenderDriverKind,
   RenderResult,
-  RenderSessionHandle,
   RenderTarget,
   RuntimeEvent,
   RuntimeEventFlag,
@@ -37,10 +36,10 @@ export class MapController {
   private runtime: RuntimeHandle | undefined = undefined;
   private map: MapHandle | undefined = undefined;
   private recognizer: GestureRecognizerHandle | undefined = undefined;
-  private session: RenderSessionHandle | undefined = undefined;
+  private attached = false;
 
   // The component's latest size, its latest surface, and the surface that the
-  // session renders to. A surface ID is the one the component reports.
+  // map renders to. A surface ID is the one the component reports.
   private size: LogicalSize | undefined = undefined;
   private surface: bigint | undefined = undefined;
   private target: bigint | undefined = undefined;
@@ -62,29 +61,27 @@ export class MapController {
 
   dispose(): void {
     this.disposed = true;
-    const session = this.session;
     const recognizer = this.recognizer;
     const map = this.map;
     const runtime = this.runtime;
-    this.session = undefined;
+    this.attached = false;
     this.recognizer = undefined;
     this.map = undefined;
     this.runtime = undefined;
     this.target = undefined;
-    // After any target change in flight, release the session, and only then
-    // the objects it used.
+    // After any target change in flight, release the map (which detaches its
+    // target first), and only then the runtime it used.
     this.targets = this.targets.then(async () => {
-      await session?.release();
       recognizer?.release();
-      map?.dispose();
+      await map?.release();
       runtime?.dispose();
     }).catch((error: Error) => console.error(`MapLibre: ${error.message}`));
   }
 
   setSize(size: LogicalSize): void {
     this.size = size;
-    if (this.session !== undefined && this.target !== undefined) {
-      this.session.discarding.resize({ width: size.width, height: size.height, scaleFactor: this.scaleFactor });
+    if (this.attached && this.map !== undefined && this.target !== undefined) {
+      this.map.discarding.resize({ width: size.width, height: size.height, scaleFactor: this.scaleFactor });
     } else {
       this.retarget();
     }
@@ -95,8 +92,8 @@ export class MapController {
     this.retarget();
   }
 
-  // The platform is destroying the surface. Release it from the session, and
-  // keep the session and its tiles for the next surface.
+  // The platform is destroying the surface. Release it from the map, and keep
+  // the renderer and its tiles for the next surface.
   surfaceLost(surface: bigint): void {
     if (this.surface === surface) {
       this.surface = undefined;
@@ -104,7 +101,9 @@ export class MapController {
     this.enqueue(async () => {
       if (this.target === surface) {
         this.target = undefined;
-        await this.session?.releaseTarget();
+        if (this.attached) {
+          await this.map?.releaseTarget();
+        }
       }
     });
   }
@@ -164,12 +163,12 @@ export class MapController {
     this.retarget();
   }
 
-  // Gives the session the component's latest surface, attaching the session
-  // first if there is none.
+  // Gives the map the component's latest surface, attaching it first if none
+  // is attached yet.
   private retarget(): void {
     this.enqueue(async () => {
       // The component can report its surface before the map is ready to take
-      // a session.
+      // a target.
       await this.map?.ready;
       const map = this.map;
       const size = this.size;
@@ -179,32 +178,34 @@ export class MapController {
         return;
       }
       this.target = surface;
-      // The session takes its own reference to the window before the call
-      // returns, so the controller releases its reference right after.
+      // The map takes its own reference to the window before the call returns,
+      // so the controller releases its reference right after.
       const window = windowFromSurfaceId(surface);
       const target: RenderTarget = { kind: 'ohosWindow', value: { logicalSize: size, window: window } };
       let done: Promise<void>;
+      const attaching = !this.attached;
       try {
-        if (this.session === undefined) {
-          // The session renders on a library thread, in a graphics context
-          // that the library makes for the window.
-          const session = map.attach(target, undefined, {
+        if (attaching) {
+          // The map renders on a library thread, in a graphics context that
+          // the library makes for the window.
+          done = map.attachTarget(target, undefined, {
             driver: RenderDriverKind.coreWorker,
             frameWake: { callback: () => this.drainFrameResults() },
           });
-          this.session = session;
-          // The session demands each frame at the display's next refresh after
-          // the map changes.
-          session.setFramePacing({});
-          done = session.ready;
         } else {
           // A window's replacement completes without a value.
-          done = this.session.setTarget(target).then((): void => {});
+          done = map.setTarget(target).then((): void => {});
         }
       } finally {
         releaseWindow(window);
       }
       await done;
+      if (attaching) {
+        this.attached = true;
+        // The map demands each frame at the display's next refresh after the
+        // map changes.
+        map.setFramePacing({});
+      }
     });
   }
 
@@ -214,15 +215,15 @@ export class MapController {
       .catch((error: Error) => this.fail(error));
   }
 
-  // The session demands the frames, and the frame wake reports how they went.
+  // The map demands the frames, and the frame wake reports how they went.
   private drainFrameResults(): void {
-    const session = this.session;
-    if (session === undefined) {
+    const map = this.map;
+    if (map === undefined) {
       return;
     }
-    const results = session.drainFrameResults();
+    const results = map.drainFrameResults();
     if (results.some((result) => result.disposition === RenderResult.failed)) {
-      this.fail(new Error(`The map failed to render a frame: ${session.getFailure()}`));
+      this.fail(new Error(`The map failed to render a frame: ${map.getRenderFailure()}`));
     }
   }
 

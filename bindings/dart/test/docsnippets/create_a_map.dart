@@ -6,7 +6,7 @@ import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 void reportFailure(MaplibreException error) {}
 
 // Attaches a render target, as the render target guides show.
-Future<RenderSessionHandle> attachTarget(MapHandle map) =>
+Future<void> attachTarget(MapHandle map) =>
     throw UnimplementedError();
 
 Future<void> createAMap() async {
@@ -55,10 +55,9 @@ Future<void> createAMap() async {
   }
   // #endregion errors
 
-  final session = await attachTarget(map);
+  await attachTarget(map);
 
   // #region close
-  session.dispose();
   map.dispose();
   await runtime.release();
   // #endregion close

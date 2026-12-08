@@ -36,16 +36,16 @@ func images(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	// #endregion style
 
 	// #region attach
-	session, attached, err := m.Attach(
+	attached, err := m.AttachTarget(
 		maplibre.RenderTargetOffscreenVariant{
 			Value: maplibre.OffscreenTarget{
 				LogicalSize: maplibre.LogicalSize{Width: 800, Height: 600},
 			},
 		},
-		// With no device, the session creates its own.
+		// With no device, the map creates its own.
 		nil,
 		// The library renders on its own thread.
-		maplibre.RenderSessionAttachOptions{
+		maplibre.RenderAttachOptions{
 			Driver: maplibre.RenderDriverKindCoreWorker,
 		},
 	)
@@ -79,7 +79,7 @@ func images(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	// #endregion image
 
 	// #region read
-	read, err := session.ReadTexture()
+	read, err := m.ReadTexture()
 	if err != nil {
 		return err
 	}
@@ -89,10 +89,6 @@ func images(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	}
 	copyPixels(image.Data, image.Info.Stride)
 	// #endregion read
-
-	if err := session.Dispose(); err != nil {
-		return err
-	}
 
 	released, err := m.Release()
 	if err != nil {

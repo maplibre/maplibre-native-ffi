@@ -13,7 +13,6 @@
 #include "maplibre_native_c/projection.h"
 #include "maplibre_native_c/query.h"
 #include "maplibre_native_c/registry.h"
-#include "maplibre_native_c/render_session.h"
 #include "maplibre_native_c/render_target.h"
 #include "maplibre_native_c/runtime.h"
 #include "maplibre_native_c/style.h"
@@ -327,6 +326,9 @@ napi_value mln_ts_read_quaternion(
 napi_value mln_ts_read_render_abandon_result(
   napi_env env, const mln_render_abandon_result* source, size_t size
 );
+napi_value mln_ts_read_render_capabilities(
+  napi_env env, const mln_render_capabilities* source, size_t size
+);
 napi_value mln_ts_read_render_frame_batch_view(
   napi_env env, const mln_render_frame_batch_view* source, size_t size
 );
@@ -336,11 +338,8 @@ napi_value mln_ts_read_render_frame_batch_view_results(
 napi_value mln_ts_read_render_frame_result(
   napi_env env, const mln_render_frame_result* source, size_t size
 );
-napi_value mln_ts_read_render_session_capabilities(
-  napi_env env, const mln_render_session_capabilities* source, size_t size
-);
-napi_value mln_ts_read_render_session_snapshot(
-  napi_env env, const mln_render_session_snapshot* source, size_t size
+napi_value mln_ts_read_render_snapshot(
+  napi_env env, const mln_render_snapshot* source, size_t size
 );
 napi_value mln_ts_read_rendered_feature(
   napi_env env, const mln_rendered_feature* source, size_t size
@@ -809,6 +808,10 @@ bool mln_ts_write_open_gl_surface_target(
   mln_ts_call* call, napi_value value, mln_open_gl_surface_target* out,
   const char* path
 );
+bool mln_ts_write_plugin_entry_point_module(
+  mln_ts_call* call, napi_value value, mln_plugin_entry_point_module* out,
+  const char* path
+);
 bool mln_ts_write_plugin_geometry_source_options(
   mln_ts_call* call, napi_value value, mln_plugin_geometry_source_options* out,
   const char* path
@@ -879,8 +882,8 @@ bool mln_ts_write_projection_mode_options(
 bool mln_ts_write_quaternion(
   mln_ts_call* call, napi_value value, mln_quaternion* out, const char* path
 );
-bool mln_ts_write_render_session_attach_options(
-  mln_ts_call* call, napi_value value, mln_render_session_attach_options* out,
+bool mln_ts_write_render_attach_options(
+  mln_ts_call* call, napi_value value, mln_render_attach_options* out,
   const char* path
 );
 bool mln_ts_write_render_target(

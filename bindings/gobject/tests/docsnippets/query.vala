@@ -8,7 +8,7 @@ namespace Query {
 	}
 
 	public async void query (
-		RenderSession session, ScreenPoint point
+		Map map, ScreenPoint point
 	) throws GLib.Error {
 		// #region rendered
 		ScreenBox box = {
@@ -17,7 +17,7 @@ namespace Query {
 		var options = new RenderedFeatureQueryOptions () {
 			layer_ids = { "poi" },
 		};
-		var hits = yield session.query_rendered_features_async (
+		var hits = yield map.query_rendered_features_async (
 			new RenderedQueryGeometry.box (box), options
 		);
 		foreach (var hit in hits) {
@@ -32,7 +32,7 @@ namespace Query {
 			// A filter from the MapLibre style spec.
 			filter = "[\"==\", [\"get\", \"class\"], \"motorway\"]",
 		};
-		var features = yield session.query_source_features_async (
+		var features = yield map.query_source_features_async (
 			"openmaptiles", filter
 		);
 		foreach (var feature in features) {

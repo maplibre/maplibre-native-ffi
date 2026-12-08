@@ -80,6 +80,60 @@ private constructor(
     }
 
   /**
+   * Stops rendering right away, without running pending graphics work.
+   *
+   * Use it when the target's graphics objects are going away and a detach can't finish first.
+   * Pending work completes with `Status.TARGET_LOST`, and pending frame demands finish with
+   * `RenderResult.TARGET_NOT_READY`. Once the call returns, the library no longer uses your
+   * graphics objects, and you can attach another target to the map.
+   *
+   * Abandon keeps OpenGL and WebGPU objects until the process exits, and reports how many it kept.
+   * Detach the target instead to free them.
+   *
+   * The map lets go of your graphics objects later when you call this on the thread that runs its
+   * graphics work: from a callback that rendering runs there, once the callback returns, and for a
+   * target driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD`, at your next
+   * `MapHandle.serviceDriverWork()` for it.
+   *
+   * See `mln_map_abandon_target` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   */
+  public fun abandonTarget(): RenderAbandonResult =
+    nativeCall(this, binding) {
+      val out = sized(16, 4)
+      check(C.mln_map_abandon_target(handle, out, diagnostic))
+      readRenderAbandonResult(out)
+    }
+
+  /**
+   * Takes the newest rendered frame from the map's texture ring, if one is ready.
+   *
+   * Older frames that you haven't acquired are dropped, and the map can render over a frame before
+   * you acquire it. While you hold a frame in every texture of the ring, new frames wait until you
+   * release one. When no frame is ready, it succeeds and writes the null handle.
+   *
+   * See `mln_map_acquire_frame` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` when the map's render capabilities lack
+   *   `RenderCapabilityFlag.FRAME_ACQUISITION`.
+   * - `Status.TARGET_LOST` or `Status.NATIVE_ERROR`, as `RenderSnapshot.failureStatus` reports,
+   *   when rendering has failed.
+   * - `Status.INVALID_STATE` when the map has no attached target, or you detached or abandoned it.
+   */
+  public fun acquireFrame(): AcquiredFrameHandle? =
+    nativeCall(this, binding) {
+      val out = allocate(8, w(8, 8, 4))
+      if (published(C.mln_map_acquire_frame(handle, out, diagnostic), out))
+        adopt(out, GeneratedOwnerDisposal::acquiredFrame) {
+          AcquiredFrameHandle.wrap(it, this@MapHandle)
+        }
+      else null
+    }
+
+  /**
    * Adds a GeoJSON source with no data.
    *
    * Give it data with `MapHandle.setGeoJsonSourceData()` or `MapHandle.setGeoJsonSourceUrl()`. Its
@@ -232,20 +286,24 @@ private constructor(
     }
 
   /**
-   * Attaches a render session that renders the map into `target`.
+   * Attaches a render target to `map` so that the map renders into `target`.
    *
-   * The session renders on `device`. When `device` is null, the session creates a device with the
-   * default options, and releases it when the session ends.
+   * The map renders on `device`. When `device` is null, the map creates a device with the default
+   * options, and releases it when the target detaches or the map is released.
    *
-   * See `mln_map_attach` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+   * If attaching fails, the map stays in `RenderState.FAILED` so `MapHandle.getRenderFailure()` can
+   * read the error; call `MapHandle.detachTarget()` or `MapHandle.abandonTarget()` before attaching
+   * another target.
+   *
+   * See `mln_map_attach_target` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
    *
    * Errors:
    *
    * - `Status.INVALID_ARGUMENT` when a borrowed ring has depth textures, but not one for each of
    *   its textures.
-   * - `Status.INVALID_STATE` when the map already has a render session, or a window is minimized or
-   *   has no client area.
+   * - `Status.INVALID_STATE` when the map already has an attached target, or a window is minimized
+   *   or has no client area.
    * - `Status.UNSUPPORTED` when the device's `GpuDeviceCapabilities.targetKinds` lacks the target's
    *   kind, or, for a null `device`, when no backend of this build renders to it, when `options`
    *   sets `keep_depth` for a target other than an exported ring, or when a borrowed ring's depth
@@ -255,28 +313,21 @@ private constructor(
    * - `Status.NATIVE_ERROR` when `device` is null and the platform can't create a device, or when
    *   the library can't create its graphics context or present to the window.
    */
-  public fun attach(
+  public fun attachTarget(
     target: RenderTarget,
     device: GpuDeviceHandle? = null,
-    options: RenderSessionAttachOptions,
-  ): RenderSessionHandle =
-    nativeCall(this, binding) {
-      attach(
-        { out, completion ->
-          C.mln_map_attach(
-            handle,
-            writeRenderTarget(target),
-            device?.let { argument(it, it.binding) } ?: 0L,
-            writeRenderSessionAttachOptions(options),
-            out,
-            completion,
-            diagnostic,
-          )
-        },
-        GeneratedOwnerDisposal::renderSession,
-        { created, ready -> RenderSessionHandle.wrap(created, this@MapHandle, ready) },
-        { it.bindingCallbacks },
-        { it.dispose() },
+    options: RenderAttachOptions,
+  ): Completion<Unit> =
+    nativeUnit(this, binding, bindingCallbacks) {
+      check(
+        C.mln_map_attach_target(
+          handle,
+          writeRenderTarget(target),
+          device?.let { argument(it, it.binding) } ?: 0L,
+          writeRenderAttachOptions(options),
+          completion,
+          diagnostic,
+        ),
       )
     }
 
@@ -418,6 +469,19 @@ private constructor(
     }
 
   /**
+   * Clears the data that the map's renderer holds, such as loaded tiles, and draws the map again.
+   *
+   * See `mln_map_clear_data` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.TARGET_LOST` when the map loses its target before the work runs.
+   */
+  public fun clearData(): Completion<Unit> =
+    nativeUnit(this, binding) { check(C.mln_map_clear_data(handle, completion, diagnostic)) }
+
+  /**
    * Clears all live and cached tiles of a plugin source so they load anew.
    *
    * See `mln_map_clear_source_tiles` in the
@@ -434,16 +498,80 @@ private constructor(
     }
 
   /**
+   * Asks the map to render a frame.
+   *
+   * The frame shows the map commands that you sent before the call, and the map's camera animations
+   * as they are at the time of the call. Demand each frame when the display is ready for it, so
+   * that animations move evenly. `MapHandle.setFramePacing()` does that for you.
+   *
+   * You can call it once `MapHandle.attachTarget()` returns. While the attach runs, the demand
+   * waits for it to complete. Every demand finishes with one frame result that carries its token,
+   * and `MapHandle.drainFrameResults()` takes it. A demand without `FrameDemandFlag.FORCE` replaces
+   * each pending demand with the same flags.
+   *
+   * See `mln_map_demand_frame` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `demand.token` is `FRAME_DEMAND_TOKEN_STILL_IMAGE` or
+   *   `FRAME_DEMAND_TOKEN_PACED`.
+   * - `Status.TARGET_LOST` or `Status.NATIVE_ERROR`, as `RenderSnapshot.failureStatus` reports,
+   *   when rendering has failed.
+   * - `Status.INVALID_STATE` when the map has no attached target, or you detached or abandoned it,
+   *   or discarded a frame from every texture of its ring.
+   */
+  public fun demandFrame(demand: FrameDemand): Unit =
+    nativeCall(this, binding) {
+      check(C.mln_map_demand_frame(handle, writeFrameDemand(demand), diagnostic))
+    }
+
+  /**
+   * Detaches the map's render target and frees its graphics objects.
+   *
+   * Release every acquired frame first. Pending frame demands finish with
+   * `RenderResult.TARGET_NOT_READY`. Once the detach completes, the library no longer uses your
+   * graphics objects, and you can attach another target to the map.
+   *
+   * See `mln_map_detach_target` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.TARGET_LOST` when the map loses its target before the detach runs.
+   */
+  public fun detachTarget(): Completion<Unit> =
+    nativeUnit(this, binding) { check(C.mln_map_detach_target(handle, completion, diagnostic)) }
+
+  /**
    * Releases the map in any state, and finishes in the background.
    *
-   * Use it from destructors and finalizers. Otherwise, use `MapHandle.release()`. A map that was
-   * released or disposed already is left as it is.
+   * Use it from destructors and finalizers. Otherwise, use `MapHandle.release()`. Any attached
+   * target is detached or abandoned, ending any held acquired frames. A map that was released or
+   * disposed already is left as it is.
    *
    * See `mln_map_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    */
   public fun dispose(): Unit =
     nativeClose(this, binding) { check(C.mln_map_dispose(handle, diagnostic)) }
+
+  /**
+   * Takes the frame results that the map has queued.
+   *
+   * When no result is queued, it succeeds and writes the null handle and an empty view.
+   *
+   * See `mln_map_drain_frame_results` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   */
+  public fun drainFrameResults(): List<RenderFrameResult> =
+    nativeCall(this, binding) {
+      val batch = allocate(8, w(8, 8, 4))
+      val out = sized(w(16, 24), w(4, 8))
+      if (published(C.mln_map_drain_frame_results(handle, batch, out, diagnostic), batch))
+        drain(batch, { C.mln_render_frame_batch_release(it) }) { readRenderFrameBatchView(out) }
+      else emptyList()
+    }
 
   /**
    * Logs debugging information about the map's style and sources.
@@ -454,6 +582,21 @@ private constructor(
   public fun dumpDebugLogs(): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(C.mln_map_dump_debug_logs(handle, completion, diagnostic))
+    }
+
+  /**
+   * Logs debugging information about the map's renderer.
+   *
+   * See `mln_map_dump_render_debug_logs` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.TARGET_LOST` when the map loses its target before the work runs.
+   */
+  public fun dumpRenderDebugLogs(): Completion<Unit> =
+    nativeUnit(this, binding) {
+      check(C.mln_map_dump_render_debug_logs(handle, completion, diagnostic))
     }
 
   /**
@@ -579,6 +722,128 @@ private constructor(
     }
 
   /**
+   * Reads the children of a cluster in a clustered GeoJSON source.
+   *
+   * `clusterId` is the "cluster_id" property of a cluster feature. The result is a GeoJSON feature
+   * collection of the clusters and points that the cluster splits into at the next zoom level.
+   *
+   * The query reads the source's data from the map's most recent render attempt, so a change to the
+   * data shows once the map tries to render again.
+   *
+   * A cluster ID belongs to one version of the source's data. After the data changes, feature
+   * queries can return IDs from the earlier version until the source's tiles reload, and such an ID
+   * completes with `Status.NOT_FOUND` or names a different cluster. Query the features again for
+   * current IDs.
+   *
+   * See `mln_map_get_cluster_children` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.NOT_FOUND` when the map's most recent render attempt had no source named `sourceId`,
+   *   or the source has no cluster `clusterId`.
+   * - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source with clustering turned on.
+   */
+  @JvmName("getClusterChildren")
+  public fun getClusterChildren(sourceId: String, clusterId: UInt): Completion<String> =
+    nativeSubmit(this, binding, { result -> readViewString(CompletionBridge.value(result)) }) {
+      check(
+        C.mln_map_get_cluster_children(
+          handle,
+          view(sourceId),
+          clusterId.toInt(),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
+   * Reads the zoom level at which a cluster of a clustered GeoJSON source splits.
+   *
+   * `clusterId` is the "cluster_id" property of a cluster feature. At the result's zoom level, the
+   * cluster splits into two or more clusters or points.
+   *
+   * A cluster ID can go out of date as `MapHandle.getClusterChildren()` describes.
+   *
+   * See `mln_map_get_cluster_expansion_zoom` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.NOT_FOUND` when the map's most recent render attempt had no source named `sourceId`,
+   *   or the source has no cluster `clusterId`.
+   * - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source with clustering turned on.
+   */
+  @JvmSynthetic
+  public fun getClusterExpansionZoom(sourceId: String, clusterId: UInt): Completion<UInt> =
+    nativeSubmit(this, binding, { result -> readU32(CompletionBridge.value(result)) }) {
+      check(
+        C.mln_map_get_cluster_expansion_zoom(
+          handle,
+          view(sourceId),
+          clusterId.toInt(),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  @PublishedApi
+  @JvmName("getClusterExpansionZoom")
+  internal fun getClusterExpansionZoomForJava(sourceId: String, clusterId: Int): Completion<Int> =
+    nativeSubmit(this, binding, { result -> readU32(CompletionBridge.value(result)).toInt() }) {
+      check(
+        C.mln_map_get_cluster_expansion_zoom(
+          handle,
+          view(sourceId),
+          clusterId.toInt(),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
+   * Reads the points in a cluster of a clustered GeoJSON source.
+   *
+   * `clusterId` is the "cluster_id" property of a cluster feature. The result is a GeoJSON feature
+   * collection of the original point features. It skips the first `offset` points and then holds up
+   * to `limit` of them, so a `limit` of 0 gives an empty collection.
+   *
+   * A cluster ID can go out of date as `MapHandle.getClusterChildren()` describes.
+   *
+   * See `mln_map_get_cluster_leaves` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.NOT_FOUND` when the map's most recent render attempt had no source named `sourceId`,
+   *   or the source has no cluster `clusterId`.
+   * - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source with clustering turned on.
+   */
+  @JvmName("getClusterLeaves")
+  public fun getClusterLeaves(
+    sourceId: String,
+    clusterId: UInt,
+    limit: UInt,
+    offset: UInt,
+  ): Completion<String> =
+    nativeSubmit(this, binding, { result -> readViewString(CompletionBridge.value(result)) }) {
+      check(
+        C.mln_map_get_cluster_leaves(
+          handle,
+          view(sourceId),
+          clusterId.toInt(),
+          limit.toInt(),
+          offset.toInt(),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
    * Reads the state of a feature, as a JSON object.
    *
    * The object is empty when the feature has no state, including after its source leaves the style
@@ -650,6 +915,62 @@ private constructor(
   public fun getLoadedStyleJson(): Completion<String> =
     nativeSubmit(this, binding, { result -> readViewString(CompletionBridge.value(result)) }) {
       check(C.mln_map_get_loaded_style_json(handle, completion, diagnostic))
+    }
+
+  /**
+   * Reads what the map's attached render target supports.
+   *
+   * See `mln_map_get_render_capabilities` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_STATE` when no render target has been attached to the map.
+   */
+  public fun getRenderCapabilities(): RenderCapabilities =
+    nativeCall(this, binding) {
+      val out = sized(28, 4)
+      check(C.mln_map_get_render_capabilities(handle, out, diagnostic))
+      readRenderCapabilities(out)
+    }
+
+  /**
+   * Reads the message of the error that made rendering fail.
+   *
+   * `RenderSnapshot.failureStatus` reports the error's status. The message is empty while rendering
+   * hasn't failed, and doesn't change once it fails until a new target is attached.
+   *
+   * See `mln_map_get_render_failure` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   */
+  public fun getRenderFailure(): String =
+    nativeCall(this, binding) {
+      val textLength = allocate(w(4, 8), w(4, 8))
+      var textCapacity = 256L
+      var textStorage = allocate(textCapacity, 1)
+      while (true) {
+        check(
+          C.mln_map_get_render_failure(handle, textStorage, textCapacity, textLength, diagnostic),
+        )
+        val written = readSize(textLength).toLong()
+        if (written < textCapacity) break
+        textCapacity = written + 1
+        textStorage = allocate(textCapacity, 1)
+      }
+      readBytes(textStorage, readSize(textLength)).decodeToString()
+    }
+
+  /**
+   * Reads the current state of the map's rendering.
+   *
+   * See `mln_map_get_render_snapshot` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   */
+  public fun getRenderSnapshot(): RenderSnapshot =
+    nativeCall(this, binding) {
+      val out = sized(w(56, 56, 52), w(8, 8, 4))
+      check(C.mln_map_get_render_snapshot(handle, out, diagnostic))
+      readRenderSnapshot(out)
     }
 
   /**
@@ -1036,10 +1357,10 @@ private constructor(
    * Creates a projection that converts coordinates as a map does, for one view of it.
    *
    * `view` is the view to convert for, such as a frame result's, or null for the map's current
-   * view. A view doesn't record a registered projection, so a non-null `view` converts on
-   * `view->projection` (Mercator or a globe); pass null to convert in the map's current registered
-   * projection. Over terrain, coordinates convert on the ground that the map drew. The projection
-   * doesn't follow the map, so create a new one after the map's view or terrain changes.
+   * view. A view records only a built-in projection, so while the map draws in a registered
+   * projection, the projection converts in that one instead of in `view->projection`. Over terrain,
+   * coordinates convert on the ground that the map drew. The projection doesn't follow the map, so
+   * create a new one after the map's view or terrain changes.
    *
    * See `mln_map_projection_create` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -1058,15 +1379,179 @@ private constructor(
     }
 
   /**
-   * Releases the map.
+   * Finds the features that the map drew in an area of the screen.
    *
-   * Detach the map's render session first.
+   * The query reads the last frame that the map rendered. A feature that several layers draw
+   * appears once for each layer. The topmost layer's features come first, and the bottom layer's
+   * last.
+   *
+   * See `mln_map_query_rendered_features` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+   */
+  public fun queryRenderedFeatures(
+    geometry: RenderedQueryGeometry,
+    options: RenderedFeatureQueryOptions? = null,
+  ): Completion<List<RenderedFeature>> =
+    nativeSubmit(
+      this,
+      binding,
+      { result ->
+        readStrided(
+          CompletionBridge.valuePointer(result),
+          CompletionBridge.valueCount(result),
+          CompletionBridge.valueSize(result),
+          w(40, 80),
+        ) {
+          readRenderedFeature(it)
+        }
+      },
+    ) {
+      check(
+        C.mln_map_query_rendered_features(
+          handle,
+          writeRenderedQueryGeometry(geometry),
+          options?.let { writeRenderedFeatureQueryOptions(it) } ?: 0L,
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
+   * Finds the features of the source named `sourceId`.
+   *
+   * The query covers only the tiles that the source has loaded for the current view. A source loads
+   * tiles only while a visible layer uses it.
+   *
+   * See `mln_map_query_source_features` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+   */
+  public fun querySourceFeatures(
+    sourceId: String,
+    options: SourceFeatureQueryOptions? = null,
+  ): Completion<List<SourceFeature>> =
+    nativeSubmit(
+      this,
+      binding,
+      { result ->
+        readStrided(
+          CompletionBridge.valuePointer(result),
+          CompletionBridge.valueCount(result),
+          CompletionBridge.valueSize(result),
+          w(16, 32),
+        ) {
+          readSourceFeature(it)
+        }
+      },
+    ) {
+      check(
+        C.mln_map_query_source_features(
+          handle,
+          view(sourceId),
+          options?.let { writeSourceFeatureQueryOptions(it) } ?: 0L,
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
+   * Reads the pixels of the last frame that the map rendered.
+   *
+   * See `mln_map_read_texture` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` when the map's render capabilities lack `RenderCapabilityFlag.READBACK`.
+   * - `Status.INVALID_STATE` when the map hasn't rendered a frame since its target attached,
+   *   resized, or changed.
+   */
+  public fun readTexture(): Completion<TextureReadbackResult> =
+    nativeSubmit(
+      this,
+      binding,
+      { result -> readTextureReadbackResult(CompletionBridge.value(result)) },
+    ) {
+      check(C.mln_map_read_texture(handle, completion, diagnostic))
+    }
+
+  /**
+   * Frees memory that the map's renderer can rebuild, such as caches.
+   *
+   * See `mln_map_reduce_memory_use` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.TARGET_LOST` when the map loses its target before the work runs.
+   */
+  public fun reduceMemoryUse(): Completion<Unit> =
+    nativeUnit(this, binding) { check(C.mln_map_reduce_memory_use(handle, completion, diagnostic)) }
+
+  /**
+   * Releases the map, detaching any attached render target first.
+   *
+   * Pending frame demands finish with `RenderResult.TARGET_NOT_READY`. Once the release completes,
+   * the library no longer uses your graphics objects.
+   *
+   * A target driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD` detaches at your next
+   * `MapHandle.serviceDriverWork()`, so keep servicing it until the release completes. When the
+   * target isn't attached, such as while it attaches or after it fails, the release abandons it as
+   * `MapHandle.abandonTarget()` does.
    *
    * See `mln_map_release` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_STATE` while you hold one of the map's acquired frames. Release or discard
+   *   them first.
    */
   public override fun release(): Completion<Unit> =
     nativeRetire(this, binding) { check(C.mln_map_release(handle, completion, diagnostic)) }
+
+  /**
+   * Lets go of the map's surface or textures, and keeps the rest of the attached renderer.
+   *
+   * Use it when the platform takes a surface away, such as when your app goes to the background.
+   * Release every acquired frame first. Frame demands that are still pending, and later ones until
+   * you give the map a new target, finish with `RenderResult.TARGET_NOT_READY`. Once the release of
+   * a window or surface completes, you can destroy it. An Android or OpenHarmony window can go away
+   * sooner, as `AndroidWindowTarget` and `OhosWindowTarget` say.
+   *
+   * For a borrowed ring, the release completes with an `GpuSync` of
+   * `RenderCapabilities.producerSyncKind`, or `GpuSyncKind.CPU_COMPLETE` when the map has no
+   * textures since an earlier release. Wait for it before you reuse or destroy the textures, as you
+   * wait for an acquired frame's producer sync: for `GpuSyncKind.QUEUE_ORDER`, destroy them once
+   * work that you submit to the queue after the completion has finished. The map's GPU work on the
+   * textures, and its waits for the consumer syncs that you released its frames with, end there, so
+   * keep those syncs until then too. The map keeps nothing of the released textures: a texture that
+   * a later target gives it again is a new one, even one that you discarded a frame of. For another
+   * target, the completion has no value.
+   *
+   * See `mln_map_release_target` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` when the map renders offscreen.
+   * - `Status.INVALID_STATE` when the map has no attached target.
+   * - `Status.TARGET_LOST` when the map loses its target before the release runs.
+   * - `Status.NATIVE_ERROR` when the map can't submit its work on a borrowed ring's textures. It
+   *   keeps them then.
+   */
+  public fun releaseTarget(): Completion<GpuSync?> =
+    nativeSubmit(
+      this,
+      binding,
+      { result ->
+        if (CompletionBridge.valueCount(result) == 0uL) null
+        else readGpuSync(CompletionBridge.value(result))
+      },
+    ) {
+      check(C.mln_map_release_target(handle, completion, diagnostic))
+    }
 
   /**
    * Removes the feature state that `selector` selects.
@@ -1136,6 +1621,22 @@ private constructor(
     }
 
   /**
+   * Ends the map's pending frame demands and waits for its earlier render work.
+   *
+   * Frame demands that haven't started, including those that wait for a map update, finish with
+   * `RenderResult.NO_UPDATE`.
+   *
+   * See `mln_map_render_barrier` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.TARGET_LOST` when the map loses its target before the barrier runs.
+   */
+  public fun renderBarrier(): Completion<Unit> =
+    nativeUnit(this, binding) { check(C.mln_map_render_barrier(handle, completion, diagnostic)) }
+
+  /**
    * Renders a new frame of a continuous map, even when nothing changed.
    *
    * See `mln_map_request_repaint` in the
@@ -1149,19 +1650,18 @@ private constructor(
   /**
    * Renders a still image of a static or tile map.
    *
-   * The map's render session draws the image once every resource that the image needs has loaded.
-   * While the image waits, the session holds a demand of its own for it, whose frame result carries
-   * `FRAME_DEMAND_TOKEN_STILL_IMAGE`:
+   * The map draws the image to its attached target once every resource that the image needs has
+   * loaded. While the image waits, the map holds a demand of its own for it, whose frame result
+   * carries `FRAME_DEMAND_TOKEN_STILL_IMAGE`:
    *
    * - It waits for the map to load what the image needs, and while every texture of a borrowed ring
    *   holds a frame.
    * - It finishes with the image's frame, and the image completes once that frame's result is
    *   queued. Frames of your own demands complete no image.
    * - Your demands never replace it, nor it them.
-   * - `RenderSessionHandle.barrier()` ends it with `RenderResult.NO_UPDATE`, and a detach or
-   *   `RenderSessionHandle.releaseTarget()` ends it with `RenderResult.TARGET_NOT_READY`. The image
-   *   gets a new demand once the barrier runs, the session has a target again, or the next session
-   *   attaches.
+   * - `MapHandle.renderBarrier()` ends it with `RenderResult.NO_UPDATE`, and a detach or
+   *   `MapHandle.releaseTarget()` ends it with `RenderResult.TARGET_NOT_READY`. The image gets a
+   *   new demand once the barrier runs, the map has a target again, or the next target attaches.
    * - An image that fails ends its demand with `RenderResult.NO_UPDATE`.
    *
    * See `mln_map_request_still_image` in the
@@ -1179,23 +1679,47 @@ private constructor(
     }
 
   /**
-   * Sets the map's size and scale factor.
+   * Sets the map's size and scale factor, and resizes any attached render target.
    *
-   * The map keeps its loaded tiles. A map with a render session takes its size and scale factor
-   * from the session, so resize the session with `RenderSessionHandle.resize()` instead.
+   * The map keeps its loaded tiles, and draws its next frame at the new size and scale factor. When
+   * a target is attached, you can call this once `MapHandle.attachTarget()` returns; while the
+   * attach runs, the resize waits for it to complete. An exported ring gets textures of the new
+   * size, while already-acquired frames keep their textures until you release or discard them.
    *
    * See `mln_map_resize` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.INVALID_STATE` when the map has a render session.
-   * - `Status.INVALID_STATE` when a render session attached to the map before the resize applied.
+   * - `Status.UNSUPPORTED` when the attached target is a borrowed ring. Give it new textures of the
+   *   new size with `MapHandle.setTarget()` instead.
+   * - `Status.INVALID_STATE` when the map's attached target is detaching or failed.
+   * - `Status.TARGET_LOST` when the attached target is lost before the resize applies.
    */
   public fun resize(extent: LogicalExtent): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(C.mln_map_resize(handle, writeLogicalExtent(extent), completion, diagnostic))
     }
+
+  /**
+   * Runs the map's ready graphics work on your graphics thread.
+   *
+   * Use it with `RenderDriverKind.CALLER_GRAPHICS_THREAD`, and call it from the same thread every
+   * time. Call it each time `RenderAttachOptions.driverWorkWake` is called, even while you demand
+   * no frames, until a detach, release, or disposal finishes. It returns once no work is ready.
+   *
+   * It accepts a released or disposed map until its target teardown finishes.
+   *
+   * See `mln_map_service_driver_work` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.BUSY` when called while a service of the map already runs on this thread, from a
+   *   callback that the service runs.
+   */
+  public fun serviceDriverWork(): Unit =
+    nativeCall(this, binding) { check(C.mln_map_service_driver_work(handle, diagnostic)) }
 
   /**
    * Limits the camera's center to an area, and its zoom and pitch to ranges.
@@ -1254,6 +1778,58 @@ private constructor(
           writeFeatureStateSelector(selector),
           view(state),
           completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
+   * Paces the map's frames to the display.
+   *
+   * At the first display refresh after the map has something new to draw (or immediately when an
+   * update lands just after an active follow-up refresh), the library demands a frame without flags
+   * and with `FRAME_DEMAND_TOKEN_PACED`, unless you demanded one first. Each call replaces the
+   * map's pacing, and a null `options` stops it. You can call it once `MapHandle.attachTarget()`
+   * returns.
+   *
+   * On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a thread of its own. With
+   * `FramePacingOptions.view`, call it on the main thread. The library asks the system for the
+   * frame rate limit's refresh rate. On iPhone, a rate above 60 needs
+   * `CADisableMinimumFrameDurationOnPhone` in the app's `Info.plist`.
+   *
+   * On Android, the library uses `AChoreographer` on a thread of its own, from any thread.
+   * `AChoreographer` can stop while the phone's display is off, even while a Surface on another
+   * display, such as an Android Auto projection, still shows the map. The library then keeps
+   * demanding frames from a timer on that thread, within the frame rate limit, until vsyncs arrive
+   * again.
+   *
+   * On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
+   *
+   * See `mln_map_set_frame_pacing` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `options` sets `maximum_frames_per_second` to 0, or sets
+   *   `view` to null.
+   * - `Status.UNSUPPORTED` on the other platforms, such as visionOS, Linux, and Windows, where the
+   *   library has no source of display refreshes, on macOS before 14, and when `options` sets
+   *   `view` on a platform other than macOS, iOS, and tvOS.
+   * - `Status.TARGET_LOST` or `Status.NATIVE_ERROR`, as `RenderSnapshot.failureStatus` reports,
+   *   when rendering has failed.
+   * - `Status.INVALID_STATE` when the map has no attached target, when you attached it with a
+   *   redraw wake, or detached or abandoned it, and when `options` sets `view` off the main thread
+   *   or, on iOS and tvOS, to a view in no window.
+   * - `Status.NATIVE_ERROR` on iOS, macOS, and tvOS when the system has no display to follow, and
+   *   on Android and OpenHarmony when the system can't report the display's refreshes to the
+   *   process.
+   */
+  public fun setFramePacing(options: FramePacingOptions? = null): Unit =
+    nativeCall(this, binding) {
+      check(
+        C.mln_map_set_frame_pacing(
+          handle,
+          options?.let { writeFramePacingOptions(it) } ?: 0L,
           diagnostic,
         ),
       )
@@ -1693,6 +2269,54 @@ private constructor(
   public fun setStyleUrl(url: String): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(C.mln_map_set_style_url(handle, view(url), completion, diagnostic))
+    }
+
+  /**
+   * Replaces the window, surface, or ring that `map` renders to, and resizes the map to it.
+   *
+   * Use it to give the map a target again after `MapHandle.releaseTarget()`, to move it to another
+   * window or surface, or to give a ring new textures, such as of a new size. The map renders to
+   * `target` with the device that it attached with. Once the replacement completes, the map no
+   * longer uses the old target. A borrowed ring takes only a ring of the kind it attached with,
+   * with as many textures, with depth textures only when it attached with them, and with the same
+   * formats, final layouts, and owner. An exported ring takes only an exported ring of the kind it
+   * attached with, with as many textures, and allocates new ones of `target`'s size. Release every
+   * acquired frame of a ring first. For a borrowed ring, the replacement completes with an
+   * `GpuSync`: wait for it before you reuse or destroy the textures that the new ring doesn't have,
+   * as `MapHandle.releaseTarget()` says. When it lets go of no textures, such as after a release,
+   * the sync is `GpuSyncKind.CPU_COMPLETE`. For another target, the completion has no value.
+   *
+   * See `mln_map_set_target` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when a ring gets more or fewer textures than it attached with, a
+   *   borrowed ring gets depth textures but not one for each texture, or an exported ring gets
+   *   export kinds without its own.
+   * - `Status.INVALID_STATE` when the map has no attached target, or a window is minimized or has
+   *   no client area.
+   * - `Status.UNSUPPORTED` when the map renders offscreen, when `target` is offscreen, when a map
+   *   that presents gets a ring, a borrowed ring gets anything else, or an exported ring gets
+   *   anything else, or when no backend of this build renders to the target's kind.
+   * - `Status.INVALID_STATE` when a window was minimized or had no client area when the replacement
+   *   ran.
+   * - `Status.UNSUPPORTED` when the map's device can't render to `target`, the new target needs a
+   *   different color format or pre-rotation support than the old one, or a borrowed ring's new
+   *   textures differ from the old ones in their formats, final layouts, or owner, or in having
+   *   depth textures. Detach and attach a new target instead.
+   * - `Status.NATIVE_ERROR` when the library can't render to the new target.
+   */
+  public fun setTarget(target: RenderTarget): Completion<GpuSync?> =
+    nativeSubmit(
+      this,
+      binding,
+      { result ->
+        if (CompletionBridge.valueCount(result) == 0uL) null
+        else readGpuSync(CompletionBridge.value(result))
+      },
+    ) {
+      check(C.mln_map_set_target(handle, writeRenderTarget(target), completion, diagnostic))
     }
 
   /**

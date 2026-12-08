@@ -6,6 +6,7 @@ package org.maplibre.nativeffi.docsnippets;
 import java.util.List;
 import java.util.concurrent.locks.Lock;
 import org.maplibre.nativeffi.AcquiredFrameHandle;
+import org.maplibre.nativeffi.Completion;
 import org.maplibre.nativeffi.GpuDeviceDescriptor;
 import org.maplibre.nativeffi.GpuDeviceHandle;
 import org.maplibre.nativeffi.GpuSync;
@@ -14,9 +15,8 @@ import org.maplibre.nativeffi.LogicalSize;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MaplibreNative;
 import org.maplibre.nativeffi.QueueLock;
+import org.maplibre.nativeffi.RenderAttachOptions;
 import org.maplibre.nativeffi.RenderDriverKind;
-import org.maplibre.nativeffi.RenderSessionAttachOptions;
-import org.maplibre.nativeffi.RenderSessionHandle;
 import org.maplibre.nativeffi.RenderTarget;
 import org.maplibre.nativeffi.VulkanBorrowedTexture;
 import org.maplibre.nativeffi.VulkanBorrowedTexturesTarget;
@@ -25,7 +25,7 @@ import org.maplibre.nativeffi.VulkanDeviceDescriptor;
 import org.maplibre.nativeffi.Wake;
 
 public class TextureTest {
-  private RenderSessionHandle session;
+  private MapHandle map;
 
   // The frame wake from the Render to a window page.
   private void onFrameWake() {}
@@ -41,7 +41,7 @@ public class TextureTest {
 
   private void drawFrame() {
     // #region acquire
-    AcquiredFrameHandle frame = session.acquireFrame();
+    AcquiredFrameHandle frame = map.acquireFrame();
     if (frame == null) return; // No new frame yet.
 
     // Sample the texture, and wait for those reads to finish.
@@ -59,7 +59,6 @@ public class TextureTest {
   // queueMutex is the lock your renderer takes around its own calls
   // on the graphics queue.
   private void renderToTexture(
-      MapHandle map,
       VulkanContextDescriptor vulkan,
       Lock queueMutex,
       List<Long> images,
@@ -67,8 +66,8 @@ public class TextureTest {
       List<Long> newImages,
       List<Long> newViews) {
     // #region attach-options
-    RenderSessionAttachOptions options =
-        RenderSessionAttachOptions.of(RenderDriverKind.CORE_WORKER)
+    RenderAttachOptions options =
+        RenderAttachOptions.of(RenderDriverKind.CORE_WORKER)
             .withFrameWake(new Wake(this::onFrameWake));
     // #endregion attach-options
 
@@ -107,14 +106,14 @@ public class TextureTest {
             37, // VK_FORMAT_R8G8B8A8_UNORM
             5); // VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
 
-    session =
-        map.attach(
+    Completion<?> attach =
+        map.attachTarget(
             new RenderTarget.VulkanBorrowedTextures(ring),
             device,
             options);
-    // The session keeps the device until it detaches.
+    // The map keeps the device until the target detaches.
     device.release();
-    session.getReady().join();
+    attach.join();
     // #endregion attach-borrowed
 
     drawFrame();
@@ -135,8 +134,7 @@ public class TextureTest {
             5);
 
     GpuSync sync =
-        session
-            .setTarget(
+        map.setTarget(
                 new RenderTarget.VulkanBorrowedTextures(resized))
             .join();
     // Wait for its sync before you destroy the old textures.

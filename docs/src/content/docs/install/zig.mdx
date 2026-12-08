@@ -42,9 +42,9 @@ b.installDirectory(.{
 
 The C library carries every
 [backend](/maplibre-native-ffi/install/#choose-a-backend) of your platform. A
-render session draws with the backend of its GPU device: create one with
+map draws with the backend of its GPU device: create one with
 `GpuDevice.create(.{ .backend = .open_gl }, null)` to choose a backend, or
-attach without a device to take the platform's default.
+attach a target without a device to take the platform's default.
 
 ## Windows
 

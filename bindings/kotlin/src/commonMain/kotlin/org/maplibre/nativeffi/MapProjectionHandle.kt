@@ -50,6 +50,25 @@ private constructor(
     }
 
   /**
+   * Reads how many meters a screen pixel covers at a coordinate, at the projection's zoom.
+   *
+   * The result ignores the camera's pitch. In a registered projection, where a pixel can cover more
+   * meters in one direction than in another, it is the meters that a pixel covers from left to
+   * right on the screen.
+   *
+   * See `mln_map_projection_get_meters_per_pixel` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+   */
+  public fun getMetersPerPixel(coordinate: LatLng): Double =
+    nativeCall(this, binding) {
+      val out = allocate(8, w(8, 8, 4))
+      check(
+        C.mln_map_projection_get_meters_per_pixel(handle, writeLatLng(coordinate), out, diagnostic),
+      )
+      readF64(out)
+    }
+
+  /**
    * Reads the height of the terrain that the map drew at a coordinate.
    *
    * See `mln_map_projection_get_terrain_elevation` in the
@@ -166,26 +185,6 @@ private constructor(
         ),
       )
       readArray(out, points.size.toULong(), 16.toLong()) { item -> readLatLng(item) }
-    }
-
-  /**
-   * Computes how many meters one screen pixel covers at `latitude`, at the projection's zoom.
-   *
-   * The result ignores the camera's pitch.
-   *
-   * When the map's style projection is a registered one, such as `identity`, a pixel can cover more
-   * meters in one direction than in another. The result is then the meters that a pixel covers from
-   * left to right on the screen, at `latitude` on the longitude of the camera's center, which a
-   * scale bar or an accuracy circle there measures with.
-   *
-   * See `mln_map_projection_meters_per_pixel_at_latitude` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  public fun metersPerPixelAtLatitude(latitude: Double): Double =
-    nativeCall(this, binding) {
-      val out = allocate(8, w(8, 8, 4))
-      check(C.mln_map_projection_meters_per_pixel_at_latitude(handle, latitude, out, diagnostic))
-      readF64(out)
     }
 
   /**

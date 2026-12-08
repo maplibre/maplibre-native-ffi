@@ -19,14 +19,27 @@ G_BEGIN_DECLS
 #define MAPLIBRE_NATIVE_FFI_DIAGNOSTIC_MESSAGE_CAPACITY 4096
 
 /**
+ * MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_PACED:
+ *
+ * The token of the frame results of the demands of a map's frame pacing, which
+ * `maplibre_native_ffi_map_set_frame_pacing()` sets. Your own demands can't use
+ * it.
+ *
+ * See `MLN_FRAME_DEMAND_TOKEN_PACED` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+#define MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_PACED \
+  G_GUINT64_CONSTANT(18446744073709551614)
+
+/**
  * MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_STILL_IMAGE:
  *
- * The token of the frame results of the demand that a session holds for an
- * image of `maplibre_native_ffi_map_request_still_image_async()`, which says
- * how that demand runs. Your own demands can't use it.
+ * The token of the frame results of the demand that a map holds for an image of
+ * `maplibre_native_ffi_map_request_still_image_async()`, which says how that
+ * demand runs. Your own demands can't use it.
  *
  * See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 #define MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_STILL_IMAGE \
   G_GUINT64_CONSTANT(18446744073709551615)
@@ -44,7 +57,7 @@ G_BEGIN_DECLS
 /**
  * MAPLIBRE_NATIVE_FFI_TEXTURE_RING_MAX_DEPTH:
  *
- * The most textures that a render session's texture ring can have.
+ * The most textures that a map's texture ring can have.
  *
  * See `MLN_TEXTURE_RING_MAX_DEPTH` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -70,7 +83,6 @@ typedef struct _MaplibreNativeFfiMapProjection MaplibreNativeFfiMapProjection;
 typedef struct _MaplibreNativeFfiRegistry MaplibreNativeFfiRegistry;
 typedef struct _MaplibreNativeFfiRegistryBuilder
   MaplibreNativeFfiRegistryBuilder;
-typedef struct _MaplibreNativeFfiRenderSession MaplibreNativeFfiRenderSession;
 typedef struct _MaplibreNativeFfiResourceRequest
   MaplibreNativeFfiResourceRequest;
 typedef struct _MaplibreNativeFfiResourceTransformRequest
@@ -432,6 +444,13 @@ G_DECLARE_FINAL_TYPE(
   maplibre_native_ffi_open_gl_surface_target, MAPLIBRE_NATIVE_FFI,
   OPEN_GL_SURFACE_TARGET, GObject
 )
+#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_ENTRY_POINT_MODULE \
+  (maplibre_native_ffi_plugin_entry_point_module_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiPluginEntryPointModule,
+  maplibre_native_ffi_plugin_entry_point_module, MAPLIBRE_NATIVE_FFI,
+  PLUGIN_ENTRY_POINT_MODULE, GObject
+)
 #define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_GEOMETRY_SOURCE_OPTIONS \
   (maplibre_native_ffi_plugin_geometry_source_options_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -516,12 +535,12 @@ G_DECLARE_FINAL_TYPE(
   PROJECTION_MODE_OPTIONS, GObject
 )
 typedef struct _MaplibreNativeFfiWake MaplibreNativeFfiWake;
-#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_SESSION_ATTACH_OPTIONS \
-  (maplibre_native_ffi_render_session_attach_options_get_type())
+#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_ATTACH_OPTIONS \
+  (maplibre_native_ffi_render_attach_options_get_type())
 G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiRenderSessionAttachOptions,
-  maplibre_native_ffi_render_session_attach_options, MAPLIBRE_NATIVE_FFI,
-  RENDER_SESSION_ATTACH_OPTIONS, GObject
+  MaplibreNativeFfiRenderAttachOptions,
+  maplibre_native_ffi_render_attach_options, MAPLIBRE_NATIVE_FFI,
+  RENDER_ATTACH_OPTIONS, GObject
 )
 #define MAPLIBRE_NATIVE_FFI_TYPE_WIN32_WINDOW_TARGET \
   (maplibre_native_ffi_win32_window_target_get_type())
@@ -806,7 +825,9 @@ typedef struct {
  * @center_altitude: The altitude of the center, in meters above sea level.
  * @padding: Insets from the map's edges. The camera centers within the rest.
  * @zoom: zoom
- * @bearing: The rotation from north, in degrees.
+ * @bearing: The rotation from north, in degrees clockwise. In a registered
+ *   projection, the rotation is from the projection's y axis, which needn't
+ *   point north.
  * @pitch: The tilt toward the horizon, in degrees. 0 looks straight down.
  * @roll: The roll, in degrees.
  * @field_of_view: The vertical field of view, in degrees.
@@ -983,12 +1004,14 @@ typedef struct {
 /**
  * MaplibreNativeFfiFrameDemand:
  * @flags: flags
- * @token: A value of your choice that the demand's frame result carries.
+ * @token: A value of your choice that the demand's frame result carries, other
+ *   than `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_STILL_IMAGE` and
+ *   `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_PACED`.
  *
  * A demand for one frame.
  *
  * See `mln_frame_demand` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 typedef struct {
   MaplibreNativeFfiFrameDemandFlag flags;
@@ -1417,8 +1440,8 @@ typedef struct {
  *   ring takes.
  * @depth_export_kinds: The kinds of `export_kinds` whose rings also share each
  *   frame's depth texture, with
- *   `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`. An IOSurface or a
- *   dmabuf holds no depth format, so only
+ *   `MaplibreNativeFfiRenderAttachOptions:keep-depth`. An IOSurface or a dmabuf
+ *   holds no depth format, so only
  *   `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_OPAQUE_FD` can be here.
  *
  * What a GPU device can do.
@@ -1679,7 +1702,7 @@ typedef struct {
  * @transition_in_progress: transition_in_progress
  * @event_mask: event_mask
  * @latest_render_update_generation: Counts the render updates that the map has
- *   made for its render session.
+ *   published.
  * @tile: tile
  * @bounds: bounds
  * @free_camera: free_camera
@@ -1743,7 +1766,7 @@ typedef struct {
  * @logical_size: logical_size
  *
  * An image that the session allocates, renders at the map's scale factor, and
- * reads back with `maplibre_native_ffi_render_session_read_texture_async()`.
+ * reads back with `maplibre_native_ffi_map_read_texture_async()`.
  *
  * See `mln_offscreen_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -1776,8 +1799,8 @@ typedef struct {
  * glTexStorageMem2DEXT() at offset 0. Each frame leaves the image in
  * VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
  *
- * With `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`, on a device
- * whose `MaplibreNativeFfiGpuDeviceCapabilities.depth_export_kinds` has
+ * With `MaplibreNativeFfiRenderAttachOptions:keep-depth`, on a device whose
+ * `MaplibreNativeFfiGpuDeviceCapabilities.depth_export_kinds` has
  * `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_OPAQUE_FD`, the depth members share the
  * memory of the frame's depth image in the same way. Otherwise `depth_fd` is -1
  * and the others are zero. The depth image is 2D, of `depth_format`, with one
@@ -1859,10 +1882,10 @@ typedef struct {
  * @disposition: disposition
  * @quarantined_resource_count: quarantined_resource_count
  *
- * The outcome of `maplibre_native_ffi_render_session_abandon()`.
+ * The outcome of `maplibre_native_ffi_map_abandon_target()`.
  *
  * See `mln_render_abandon_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 typedef struct {
   MaplibreNativeFfiRenderAbandonDisposition disposition;
@@ -1870,9 +1893,40 @@ typedef struct {
 } MaplibreNativeFfiRenderAbandonResult;
 
 /**
+ * MaplibreNativeFfiRenderCapabilities:
+ * @driver: driver
+ * @texture_ring_depth: How many textures the target's texture ring has.
+ * @flags: flags
+ * @producer_sync_kind: The kind of `MaplibreNativeFfiGpuSync` that
+ *   `maplibre_native_ffi_acquired_frame_get_producer_sync()` reports.
+ * @consumer_sync_kinds: The kinds of `MaplibreNativeFfiGpuSync` that
+ *   `maplibre_native_ffi_acquired_frame_release()` accepts. They depend on the
+ *   target and on what the device supports.
+ * @export_kind: How an exported ring shares its textures, which says which
+ *   getter gets an acquired frame's texture, or
+ *   `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_NONE` for another target.
+ *
+ * What an attached render target supports.
+ *
+ * See `mln_render_capabilities` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+typedef struct {
+  MaplibreNativeFfiRenderDriverKind driver;
+  guint32 texture_ring_depth;
+  MaplibreNativeFfiRenderCapabilityFlag flags;
+  MaplibreNativeFfiGpuSyncKind producer_sync_kind;
+  MaplibreNativeFfiGpuSyncKindFlag consumer_sync_kinds;
+  MaplibreNativeFfiGpuExportKind export_kind;
+} MaplibreNativeFfiRenderCapabilities;
+
+/**
  * MaplibreNativeFfiRenderFrameResult:
  * @disposition: disposition
- * @token: token
+ * @token: The token of your demand,
+ *   `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_PACED` for a demand of the map's
+ *   frame pacing, or `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_STILL_IMAGE` for
+ *   the map's demand of a still image.
  * @map_update_generation: The map update that a rendered frame shows. The frame
  *   includes a command's change when this is at least the command's
  *   `MaplibreNativeFfiCommandCompletion.render_update_generation`.
@@ -1887,7 +1941,7 @@ typedef struct {
  * How one frame demand finished.
  *
  * See `mln_render_frame_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 typedef struct {
   MaplibreNativeFfiRenderResult disposition;
@@ -1902,63 +1956,36 @@ typedef struct {
 } MaplibreNativeFfiRenderFrameResult;
 
 /**
- * MaplibreNativeFfiRenderSessionCapabilities:
- * @driver: driver
- * @texture_ring_depth: How many textures the session's texture ring has.
- * @flags: flags
- * @producer_sync_kind: The kind of `MaplibreNativeFfiGpuSync` that
- *   `maplibre_native_ffi_acquired_frame_get_producer_sync()` reports.
- * @consumer_sync_kinds: The kinds of `MaplibreNativeFfiGpuSync` that
- *   `maplibre_native_ffi_acquired_frame_release()` accepts. They depend on the
- *   target and on what the device supports.
- * @export_kind: How an exported ring shares its textures, which says which
- *   getter gets an acquired frame's texture, or
- *   `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_NONE` for another target.
- *
- * What an attached render session supports.
- *
- * See `mln_render_session_capabilities` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-typedef struct {
-  MaplibreNativeFfiRenderDriverKind driver;
-  guint32 texture_ring_depth;
-  MaplibreNativeFfiRenderSessionCapabilityFlag flags;
-  MaplibreNativeFfiGpuSyncKind producer_sync_kind;
-  MaplibreNativeFfiGpuSyncKindFlag consumer_sync_kinds;
-  MaplibreNativeFfiGpuExportKind export_kind;
-} MaplibreNativeFfiRenderSessionCapabilities;
-
-/**
- * MaplibreNativeFfiRenderSessionSnapshot:
+ * MaplibreNativeFfiRenderSnapshot:
  * @state: state
  * @extent: The target's logical size, and the map's scale factor.
- * @generation: generation
+ * @generation: Grows strictly monotonically on each attach, resize, or target
+ *   replacement across the life of the map.
  * @frame_generation: frame_generation
  * @acquired_frame_count: acquired_frame_count
- * @failure_status: `0` until the session fails. Then
+ * @failure_status: `0` until rendering fails. Then
  *   `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when it failed because it lost its
  *   target, or `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when it failed for
  *   another reason.
- * @has_target: Whether the session is attached and has a target to render to.
- *   It's false from when
- *   `maplibre_native_ffi_render_session_release_target_async()` completes until
- *   you give the session a new target.
+ * @has_target: Whether the map has an attached target to render to. It's false
+ *   before attaching, after detaching or abandoning, and from when
+ *   `maplibre_native_ffi_map_release_target_async()` completes until you give
+ *   the map a new target.
  *
- * The state of a render session at one moment.
+ * The state of a map's rendering at one moment.
  *
- * See `mln_render_session_snapshot` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * See `mln_render_snapshot` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 typedef struct {
-  MaplibreNativeFfiRenderSessionState state;
+  MaplibreNativeFfiRenderState state;
   MaplibreNativeFfiLogicalExtent extent;
   guint64 generation;
   guint64 frame_generation;
   guint32 acquired_frame_count;
   MaplibreNativeFfiError failure_status;
   gboolean has_target;
-} MaplibreNativeFfiRenderSessionSnapshot;
+} MaplibreNativeFfiRenderSnapshot;
 
 /**
  * MaplibreNativeFfiVulkanSurfaceTarget:
@@ -2169,7 +2196,8 @@ typedef struct {
 /**
  * MaplibreNativeFfiStyleExpressionCamera:
  * @zoom: zoom
- * @bearing: Bearing in degrees clockwise from north.
+ * @bearing: Bearing in degrees clockwise from north, or from a registered
+ *   projection's y axis.
  * @pitch: Pitch in degrees from nadir.
  * @roll: Roll in degrees.
  * @field_of_view: Vertical field of view in degrees.
@@ -2242,8 +2270,8 @@ typedef struct {
  * @stride: The bytes from the start of one row to the start of the next.
  * @byte_length: byte_length
  *
- * The layout of the pixels that
- * `maplibre_native_ffi_render_session_read_texture_async()` reads.
+ * The layout of the pixels that `maplibre_native_ffi_map_read_texture_async()`
+ * reads.
  *
  * See `mln_texture_image_info` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -2327,8 +2355,8 @@ typedef void (*MaplibreNativeFfiPluginSourceFetchTileCallback)(
  * MaplibreNativeFfiQueueLockCallback:
  * @user_data: (closure): the data that the callback's setter received
  *
- * Locks or unlocks the Vulkan queue that you share with the render sessions of
- * a GPU device.
+ * Locks or unlocks the Vulkan queue that you share with the maps attached to a
+ * GPU device.
  *
  * It can run on a library thread, and it can't call the library.
  *
@@ -2493,9 +2521,8 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  * The session takes its own reference to the window, so you can release yours
  * once the call returns. When the platform destroys the window, such as in
  * `SurfaceHolder.Callback.surfaceDestroyed`, release the target with
- * `maplibre_native_ffi_render_session_release_target_async()`, or give the
- * session another window with
- * `maplibre_native_ffi_render_session_set_target_async()`, without waiting for
+ * `maplibre_native_ffi_map_release_target_async()`, or give the map another
+ * window with `maplibre_native_ffi_map_set_target_async()`, without waiting for
  * that to complete. A frame to the destroyed window finishes with
  * `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY`, or with
  * `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_RENDERED` if the window went away while
@@ -3655,7 +3682,9 @@ void maplibre_native_ffi_camera_fit_options_set_padding(
 /**
  * MaplibreNativeFfiCameraFitOptions:bearing: (setter set_bearing) (getter get_bearing)
  *
- * The rotation from north, in degrees. Without it, the map's.
+ * The rotation from north, in degrees clockwise. In a registered projection,
+ * the rotation is from the projection's y axis, which needn't point north.
+ * Without it, the map's.
  */
 /**
  * maplibre_native_ffi_camera_fit_options_get_bearing: (get-property bearing)
@@ -4079,7 +4108,8 @@ void maplibre_native_ffi_camera_options_set_zoom(
 /**
  * MaplibreNativeFfiCameraOptions:bearing: (setter set_bearing) (getter get_bearing)
  *
- * The rotation from north, in degrees.
+ * The rotation from north, in degrees clockwise. In a registered projection,
+ * the rotation is from the projection's y axis, which needn't point north.
  */
 /**
  * maplibre_native_ffi_camera_options_get_bearing: (get-property bearing)
@@ -5164,13 +5194,13 @@ void maplibre_native_ffi_egl_context_descriptor_set_get_proc_address(
  * you, in one of the ways that you can import.
  *
  * Each texture has the size in pixels of `logical_size` at the map's scale
- * factor. `maplibre_native_ffi_render_session_resize_async()` gives the ring
- * textures of the new size, and a frame that you hold keeps its texture of the
- * old size until you release or discard it.
+ * factor. `maplibre_native_ffi_map_resize_async()` gives the ring textures of
+ * the new size, and a frame that you hold keeps its texture of the old size
+ * until you release or discard it.
  *
  * The ring shares its textures in the first kind of `export_kinds` that the
  * device exports, in this order, and
- * `MaplibreNativeFfiRenderSessionCapabilities.export_kind` reports it:
+ * `MaplibreNativeFfiRenderCapabilities.export_kind` reports it:
  *
  * - `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_IO_SURFACE`: IOSurfaces of the pixel
  *   format kCVPixelFormatType_32BGRA, which Metal names
@@ -5213,11 +5243,10 @@ void maplibre_native_ffi_egl_context_descriptor_set_get_proc_address(
  * texture, and `MAPLIBRE_NATIVE_FFI_GPU_SYNC_SYNC_FD` for the others, where the
  * device has them. For a reader that waits on none of them, such as a Wayland
  * compositor without explicit synchronization or Flutter's `copyPixelBuffer`,
- * leave them out of
- * `MaplibreNativeFfiRenderSessionAttachOptions:producer-sync-kinds`, so that
- * each frame finishes before you acquire it, and release each frame only once
- * the reader is done with its texture. Give the ring 3 textures, so the session
- * can render while you hold two frames.
+ * leave them out of `MaplibreNativeFfiRenderAttachOptions:producer-sync-kinds`,
+ * so that each frame finishes before you acquire it, and release each frame
+ * only once the reader is done with its texture. Give the ring 3 textures, so
+ * the session can render while you hold two frames.
  *
  * See `mln_exported_ring_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -5711,13 +5740,13 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
 /**
  * MaplibreNativeFfiFramePacingOptions:
  *
- * Options for `maplibre_native_ffi_render_session_set_frame_pacing()`.
+ * Options for `maplibre_native_ffi_map_set_frame_pacing()`.
  *
  * A member that a `has_` method reports on is unset until its property or
  * setter sets it.
  *
  * See `mln_frame_pacing_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 /**
  * maplibre_native_ffi_frame_pacing_options_new: (constructor)
@@ -5771,9 +5800,9 @@ void maplibre_native_ffi_frame_pacing_options_set_maximum_frames_per_second(
  * MaplibreNativeFfiFramePacingOptions:view: (setter set_view) (getter get_view)
  *
  * The `NSView*` on macOS, or the `UIView*` on iOS and tvOS, that shows the
- * session's frames, to pace them to its window's display rather than the main
- * one. On iOS and tvOS, set the pacing again when the scene moves to another
- * screen, as `windowScene:didUpdateEffectiveGeometry:` reports.
+ * map's frames, to pace them to its window's display rather than the main one.
+ * On iOS and tvOS, set the pacing again when the scene moves to another screen,
+ * as `windowScene:didUpdateEffectiveGeometry:` reports.
  */
 /**
  * maplibre_native_ffi_frame_pacing_options_get_view: (get-property view)
@@ -9929,7 +9958,7 @@ void maplibre_native_ffi_gesture_metrics_set_pinch_pitch_slop(
  * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
  *   snap, when on, settles on the nearest whole level within half a level.
  * - Bearing stops at 1 degree per second and needs a release of at least 60. It
- *   snaps to north within 7 degrees, and has a notch of kind 0 at north.
+ *   snaps to a bearing of 0 within 7 degrees, and has a notch of kind 0 there.
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
  *   snap, when on, settles flat within 7 degrees.
  *
@@ -10428,10 +10457,10 @@ void maplibre_native_ffi_vulkan_context_descriptor_set_get_device_proc_addr(
 /**
  * MaplibreNativeFfiQueueLock:
  *
- * Your lock on a Vulkan queue that you and the render sessions of a GPU device
+ * Your lock on a Vulkan queue that you and the maps attached to a GPU device
  * all submit to.
  *
- * A session holds the lock only while it submits or presents to the queue, or
+ * A map holds the lock only while it submits or presents to the queue, or
  * submits the empty batch that drains its work from the queue. It never holds
  * the lock while it waits. Set both `lock` and `unlock`, or neither when you
  * don't submit to the queue yourself.
@@ -10481,8 +10510,8 @@ void maplibre_native_ffi_queue_lock_free(MaplibreNativeFfiQueueLock* self);
  * @user_data: the data to pass to `callback`
  * @notify: the function that frees `user_data` after the last call
  *
- * Locks or unlocks the Vulkan queue that you share with the render sessions of
- * a GPU device.
+ * Locks or unlocks the Vulkan queue that you share with the maps attached to a
+ * GPU device.
  *
  * It can run on a library thread, and it can't call the library.
  *
@@ -10500,8 +10529,8 @@ void maplibre_native_ffi_queue_lock_set_lock(
  * @user_data: the data to pass to `callback`
  * @notify: the function that frees `user_data` after the last call
  *
- * Locks or unlocks the Vulkan queue that you share with the render sessions of
- * a GPU device.
+ * Locks or unlocks the Vulkan queue that you share with the maps attached to a
+ * GPU device.
  *
  * It can run on a library thread, and it can't call the library.
  *
@@ -12019,10 +12048,8 @@ MaplibreNativeFfiMapOptions* maplibre_native_ffi_map_options_new(void);
 /**
  * MaplibreNativeFfiMapOptions:initial-extent: (setter set_initial_extent) (getter get_initial_extent)
  *
- * The map's first size, and its scale factor. Render sessions of the map render
- * at its scale factor. `maplibre_native_ffi_map_resize_async()` changes both,
- * or `maplibre_native_ffi_render_session_resize_async()` while a render session
- * is attached.
+ * The map's first size, and its scale factor. The map renders at its scale
+ * factor, and `maplibre_native_ffi_map_resize_async()` changes both.
  */
 /**
  * maplibre_native_ffi_map_options_get_initial_extent: (get-property initial-extent)
@@ -12332,6 +12359,37 @@ gboolean maplibre_native_ffi_map_options_has_terrain_drape_memory_limit(
  */
 void maplibre_native_ffi_map_options_set_terrain_drape_memory_limit(
   MaplibreNativeFfiMapOptions* self, guint64 value
+);
+
+/**
+ * MaplibreNativeFfiMapOptions:text-language: (setter set_text_language) (getter get_text_language)
+ *
+ * The language of the map's text, a BCP 47 tag such as `sr` or `zh-Hant`. Fonts
+ * that draw some letters in forms of their own for a language, such as Serbian
+ * Cyrillic's or Traditional Chinese's, draw the text in that language's forms.
+ * It applies to the text that the map shapes with font files: a style's
+ * `font-faces`, `fallback_font_faces` and the system's fonts. Empty for each
+ * font's default forms.
+ */
+/**
+ * maplibre_native_ffi_map_options_get_text_language: (get-property text-language)
+ *
+ * Gets `MaplibreNativeFfiMapOptions:text-language`.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_map_options_get_text_language(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_set_text_language: (set-property text-language)
+ * @value: the UTF-8 text
+ *
+ * Sets `MaplibreNativeFfiMapOptions:text-language`.
+ */
+void maplibre_native_ffi_map_options_set_text_language(
+  MaplibreNativeFfiMapOptions* self, const char* value
 );
 
 GType maplibre_native_ffi_map_projection_camera_result_get_type(
@@ -13301,8 +13359,7 @@ void maplibre_native_ffi_metal_layer_target_set_layer(
  *
  * The depth members are set when the frame has a depth texture: one of a
  * borrowed ring's `depth_textures`, or an exported ring's with
- * `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`. Otherwise they are
- * zero.
+ * `MaplibreNativeFfiRenderAttachOptions:keep-depth`. Otherwise they are zero.
  *
  * See `mln_metal_texture_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -14560,6 +14617,100 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
 )
 
 /**
+ * MaplibreNativeFfiPluginEntryPointModule:
+ *
+ * A plugin loaded directly from an in-process entry function pointer.
+ *
+ * See `mln_plugin_entry_point_module` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ */
+/**
+ * maplibre_native_ffi_plugin_entry_point_module_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiPluginEntryPointModule` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginEntryPointModule*
+maplibre_native_ffi_plugin_entry_point_module_new(void);
+
+/**
+ * MaplibreNativeFfiPluginEntryPointModule:entry: (setter set_entry) (getter get_entry)
+ *
+ * Plugin entry point to invoke synchronously during loading.
+ */
+/**
+ * maplibre_native_ffi_plugin_entry_point_module_get_entry: (get-property entry)
+ *
+ * Gets `MaplibreNativeFfiPluginEntryPointModule:entry`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_plugin_entry_point_module_get_entry(
+  MaplibreNativeFfiPluginEntryPointModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_entry_point_module_set_entry: (set-property entry)
+ *
+ * Sets `MaplibreNativeFfiPluginEntryPointModule:entry`.
+ */
+void maplibre_native_ffi_plugin_entry_point_module_set_entry(
+  MaplibreNativeFfiPluginEntryPointModule* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiPluginEntryPointModule:user-data: (setter set_user_data) (getter get_user_data)
+ *
+ * Optional opaque context pointer forwarded to `entry`.
+ */
+/**
+ * maplibre_native_ffi_plugin_entry_point_module_get_user_data: (get-property user-data)
+ *
+ * Gets `MaplibreNativeFfiPluginEntryPointModule:user-data`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_plugin_entry_point_module_get_user_data(
+  MaplibreNativeFfiPluginEntryPointModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_entry_point_module_set_user_data: (set-property user-data)
+ *
+ * Sets `MaplibreNativeFfiPluginEntryPointModule:user-data`.
+ */
+void maplibre_native_ffi_plugin_entry_point_module_set_user_data(
+  MaplibreNativeFfiPluginEntryPointModule* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiPluginEntryPointModule:config: (setter set_config) (getter get_config)
+ *
+ * Optional opaque configuration bytes forwarded to `entry`.
+ */
+/**
+ * maplibre_native_ffi_plugin_entry_point_module_get_config: (get-property config)
+ *
+ * Gets `MaplibreNativeFfiPluginEntryPointModule:config`.
+ *
+ * Returns: (transfer none) (nullable): the bytes
+ */
+GBytes* maplibre_native_ffi_plugin_entry_point_module_get_config(
+  MaplibreNativeFfiPluginEntryPointModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_entry_point_module_set_config: (set-property config)
+ * @value: (nullable): the bytes
+ *
+ * Sets `MaplibreNativeFfiPluginEntryPointModule:config`.
+ */
+void maplibre_native_ffi_plugin_entry_point_module_set_config(
+  MaplibreNativeFfiPluginEntryPointModule* self, GBytes* value
+);
+
+/**
  * MaplibreNativeFfiPluginGeometrySourceOptions:
  *
  * Default GeoJSON tiling options for a
@@ -14965,6 +15116,42 @@ gboolean maplibre_native_ffi_plugin_module_is_library_path(
  */
 MaplibreNativeFfiPluginLibraryPathModule*
 maplibre_native_ffi_plugin_module_get_library_path(
+  const MaplibreNativeFfiPluginModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_module_new_entry_point: (constructor)
+ * @value: the value
+ *
+ * The `entry_point` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPluginModule*
+maplibre_native_ffi_plugin_module_new_entry_point(
+  MaplibreNativeFfiPluginEntryPointModule* value
+);
+
+/**
+ * maplibre_native_ffi_plugin_module_is_entry_point:
+ *
+ * Whether the value holds `maplibre_native_ffi_plugin_module_get_entry_point`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_plugin_module_is_entry_point(
+  const MaplibreNativeFfiPluginModule* self
+);
+
+/**
+ * maplibre_native_ffi_plugin_module_get_entry_point:
+ *
+ * The `entry_point` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPluginEntryPointModule*
+maplibre_native_ffi_plugin_module_get_entry_point(
   const MaplibreNativeFfiPluginModule* self
 );
 
@@ -16728,37 +16915,6 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   maplibre_native_ffi_render_abandon_result_free
 )
 
-GType maplibre_native_ffi_render_frame_result_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_FRAME_RESULT \
-  (maplibre_native_ffi_render_frame_result_get_type())
-
-/**
- * maplibre_native_ffi_render_frame_result_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiRenderFrameResult*
-maplibre_native_ffi_render_frame_result_copy(
-  const MaplibreNativeFfiRenderFrameResult* self
-);
-
-/**
- * maplibre_native_ffi_render_frame_result_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_render_frame_result_free(
-  MaplibreNativeFfiRenderFrameResult* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiRenderFrameResult,
-  maplibre_native_ffi_render_frame_result_free
-)
-
 /**
  * MaplibreNativeFfiWake:
  *
@@ -16818,28 +16974,27 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
 )
 
 /**
- * MaplibreNativeFfiRenderSessionAttachOptions:
+ * MaplibreNativeFfiRenderAttachOptions:
  *
- * Options for attaching a render session to a map.
+ * Options for attaching a render target to a map.
  *
- * See `mln_render_session_attach_options` in the
+ * See `mln_render_attach_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 /**
- * maplibre_native_ffi_render_session_attach_options_new: (constructor)
+ * maplibre_native_ffi_render_attach_options_new: (constructor)
  *
- * Creates a `MaplibreNativeFfiRenderSessionAttachOptions` whose members are zero or empty.
+ * Creates a `MaplibreNativeFfiRenderAttachOptions` whose members are zero or empty.
  *
  * Returns: (transfer full): the new value
  */
-MaplibreNativeFfiRenderSessionAttachOptions*
-maplibre_native_ffi_render_session_attach_options_new(void);
+MaplibreNativeFfiRenderAttachOptions*
+maplibre_native_ffi_render_attach_options_new(void);
 
 /**
- * MaplibreNativeFfiRenderSessionAttachOptions:driver: (setter set_driver) (getter get_driver)
+ * MaplibreNativeFfiRenderAttachOptions:driver: (setter set_driver) (getter get_driver)
  *
- * The thread that runs the session's graphics work, which depends on the
- * target:
+ * The thread that runs the map's graphics work, which depends on the target:
  *
  * - `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD` for a borrowed
  *   ring of WebGPU textures.
@@ -16851,7 +17006,7 @@ maplibre_native_ffi_render_session_attach_options_new(void);
  *   browser both run on the thread that loaded the library:
  *   `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CORE_WORKER` in the library's own tasks,
  *   and `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD` when you
- *   service the session.
+ *   service the map.
  * - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
  *   borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
  *   drive these on `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CORE_WORKER` only, and
@@ -16865,155 +17020,151 @@ maplibre_native_ffi_render_session_attach_options_new(void);
  * rejects, whatever the property's default says.
  */
 /**
- * maplibre_native_ffi_render_session_attach_options_get_driver: (get-property driver)
+ * maplibre_native_ffi_render_attach_options_get_driver: (get-property driver)
  *
- * Gets `MaplibreNativeFfiRenderSessionAttachOptions:driver`.
+ * Gets `MaplibreNativeFfiRenderAttachOptions:driver`.
  *
  * Returns: the value
  */
 MaplibreNativeFfiRenderDriverKind
-maplibre_native_ffi_render_session_attach_options_get_driver(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+maplibre_native_ffi_render_attach_options_get_driver(
+  MaplibreNativeFfiRenderAttachOptions* self
 );
 
 /**
- * maplibre_native_ffi_render_session_attach_options_set_driver: (set-property driver)
+ * maplibre_native_ffi_render_attach_options_set_driver: (set-property driver)
  *
- * Sets `MaplibreNativeFfiRenderSessionAttachOptions:driver`.
+ * Sets `MaplibreNativeFfiRenderAttachOptions:driver`.
  */
-void maplibre_native_ffi_render_session_attach_options_set_driver(
-  MaplibreNativeFfiRenderSessionAttachOptions* self,
+void maplibre_native_ffi_render_attach_options_set_driver(
+  MaplibreNativeFfiRenderAttachOptions* self,
   MaplibreNativeFfiRenderDriverKind value
 );
 
 /**
- * MaplibreNativeFfiRenderSessionAttachOptions:producer-sync-kinds: (setter set_producer_sync_kinds) (getter get_producer_sync_kinds)
+ * MaplibreNativeFfiRenderAttachOptions:producer-sync-kinds: (setter set_producer_sync_kinds) (getter get_producer_sync_kinds)
  *
  * The kinds of `MaplibreNativeFfiGpuSync` that you can wait on before you read
- * an acquired frame. The session uses one of them that its target supports.
- * Zero lets the session pick a kind that names no object to wait on.
+ * an acquired frame. The map uses one of them that its target supports. Zero
+ * lets the map pick a kind that names no object to wait on.
  */
 /**
- * maplibre_native_ffi_render_session_attach_options_get_producer_sync_kinds: (get-property producer-sync-kinds)
+ * maplibre_native_ffi_render_attach_options_get_producer_sync_kinds: (get-property producer-sync-kinds)
  *
- * Gets `MaplibreNativeFfiRenderSessionAttachOptions:producer-sync-kinds`.
+ * Gets `MaplibreNativeFfiRenderAttachOptions:producer-sync-kinds`.
  *
  * Returns: the value
  */
 MaplibreNativeFfiGpuSyncKindFlag
-maplibre_native_ffi_render_session_attach_options_get_producer_sync_kinds(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+maplibre_native_ffi_render_attach_options_get_producer_sync_kinds(
+  MaplibreNativeFfiRenderAttachOptions* self
 );
 
 /**
- * maplibre_native_ffi_render_session_attach_options_set_producer_sync_kinds: (set-property producer-sync-kinds)
+ * maplibre_native_ffi_render_attach_options_set_producer_sync_kinds: (set-property producer-sync-kinds)
  *
- * Sets `MaplibreNativeFfiRenderSessionAttachOptions:producer-sync-kinds`.
+ * Sets `MaplibreNativeFfiRenderAttachOptions:producer-sync-kinds`.
  */
-void maplibre_native_ffi_render_session_attach_options_set_producer_sync_kinds(
-  MaplibreNativeFfiRenderSessionAttachOptions* self,
+void maplibre_native_ffi_render_attach_options_set_producer_sync_kinds(
+  MaplibreNativeFfiRenderAttachOptions* self,
   MaplibreNativeFfiGpuSyncKindFlag value
 );
 
 /**
- * MaplibreNativeFfiRenderSessionAttachOptions:frame-wake: (setter set_frame_wake) (getter get_frame_wake)
+ * MaplibreNativeFfiRenderAttachOptions:frame-wake: (setter set_frame_wake) (getter get_frame_wake)
  *
  * Called when frame results are waiting for
- * `maplibre_native_ffi_render_session_drain_frame_results()`. It isn't called
- * again until a drain takes them. A call that the wake's queue holds is skipped
- * when a drain takes the results before the queue runs it.
+ * `maplibre_native_ffi_map_drain_frame_results()`. It isn't called again until
+ * a drain takes them. A call that the wake's queue holds is skipped when a
+ * drain takes the results before the queue runs it.
  */
 /**
- * maplibre_native_ffi_render_session_attach_options_get_frame_wake: (get-property frame-wake)
+ * maplibre_native_ffi_render_attach_options_get_frame_wake: (get-property frame-wake)
  *
- * Gets `MaplibreNativeFfiRenderSessionAttachOptions:frame-wake`.
+ * Gets `MaplibreNativeFfiRenderAttachOptions:frame-wake`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiWake* maplibre_native_ffi_render_attach_options_get_frame_wake(
+  MaplibreNativeFfiRenderAttachOptions* self
+);
+
+/**
+ * maplibre_native_ffi_render_attach_options_set_frame_wake: (set-property frame-wake)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiRenderAttachOptions:frame-wake`.
+ */
+void maplibre_native_ffi_render_attach_options_set_frame_wake(
+  MaplibreNativeFfiRenderAttachOptions* self, const MaplibreNativeFfiWake* value
+);
+
+/**
+ * MaplibreNativeFfiRenderAttachOptions:redraw-wake: (setter set_redraw_wake) (getter get_redraw_wake)
+ *
+ * Called when the map has something new to draw. Demand a frame at your next
+ * display refresh. It isn't called again until you demand a frame, or while the
+ * map has no target. A call that the wake's queue holds is skipped when you
+ * demand a frame before the queue runs it.
+ */
+/**
+ * maplibre_native_ffi_render_attach_options_get_redraw_wake: (get-property redraw-wake)
+ *
+ * Gets `MaplibreNativeFfiRenderAttachOptions:redraw-wake`.
  *
  * Returns: (transfer none): the value
  */
 MaplibreNativeFfiWake*
-maplibre_native_ffi_render_session_attach_options_get_frame_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+maplibre_native_ffi_render_attach_options_get_redraw_wake(
+  MaplibreNativeFfiRenderAttachOptions* self
 );
 
 /**
- * maplibre_native_ffi_render_session_attach_options_set_frame_wake: (set-property frame-wake)
+ * maplibre_native_ffi_render_attach_options_set_redraw_wake: (set-property redraw-wake)
  * @value: the value
  *
- * Sets `MaplibreNativeFfiRenderSessionAttachOptions:frame-wake`.
+ * Sets `MaplibreNativeFfiRenderAttachOptions:redraw-wake`.
  */
-void maplibre_native_ffi_render_session_attach_options_set_frame_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self,
-  const MaplibreNativeFfiWake* value
+void maplibre_native_ffi_render_attach_options_set_redraw_wake(
+  MaplibreNativeFfiRenderAttachOptions* self, const MaplibreNativeFfiWake* value
 );
 
 /**
- * MaplibreNativeFfiRenderSessionAttachOptions:redraw-wake: (setter set_redraw_wake) (getter get_redraw_wake)
+ * MaplibreNativeFfiRenderAttachOptions:driver-work-wake: (setter set_driver_work_wake) (getter get_driver_work_wake)
  *
- * Called when the session has something new to draw. Demand a frame at your
- * next display refresh. It isn't called again until you demand a frame, or
- * while the session has no target. A call that the wake's queue holds is
- * skipped when you demand a frame before the queue runs it.
- */
-/**
- * maplibre_native_ffi_render_session_attach_options_get_redraw_wake: (get-property redraw-wake)
- *
- * Gets `MaplibreNativeFfiRenderSessionAttachOptions:redraw-wake`.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiWake*
-maplibre_native_ffi_render_session_attach_options_get_redraw_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
-);
-
-/**
- * maplibre_native_ffi_render_session_attach_options_set_redraw_wake: (set-property redraw-wake)
- * @value: the value
- *
- * Sets `MaplibreNativeFfiRenderSessionAttachOptions:redraw-wake`.
- */
-void maplibre_native_ffi_render_session_attach_options_set_redraw_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self,
-  const MaplibreNativeFfiWake* value
-);
-
-/**
- * MaplibreNativeFfiRenderSessionAttachOptions:driver-work-wake: (setter set_driver_work_wake) (getter get_driver_work_wake)
- *
- * Called when a session driven by
+ * Called when a target driven by
  * `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD` has work for
- * `maplibre_native_ffi_render_session_service_driver_work()`. It isn't called
- * again until a service runs. It's never called on your graphics thread during
- * a service: the service runs the work that comes while it runs, so you can
- * call `maplibre_native_ffi_render_session_service_driver_work()` from the
- * wake. A call that the wake's queue holds is skipped when a service runs
- * before the queue runs it.
+ * `maplibre_native_ffi_map_service_driver_work()`. It isn't called again until
+ * a service runs. It's never called on your graphics thread during a service:
+ * the service runs the work that comes while it runs, so you can call
+ * `maplibre_native_ffi_map_service_driver_work()` from the wake. A call that
+ * the wake's queue holds is skipped when a service runs before the queue runs
+ * it.
  */
 /**
- * maplibre_native_ffi_render_session_attach_options_get_driver_work_wake: (get-property driver-work-wake)
+ * maplibre_native_ffi_render_attach_options_get_driver_work_wake: (get-property driver-work-wake)
  *
- * Gets `MaplibreNativeFfiRenderSessionAttachOptions:driver-work-wake`.
+ * Gets `MaplibreNativeFfiRenderAttachOptions:driver-work-wake`.
  *
  * Returns: (transfer none): the value
  */
 MaplibreNativeFfiWake*
-maplibre_native_ffi_render_session_attach_options_get_driver_work_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+maplibre_native_ffi_render_attach_options_get_driver_work_wake(
+  MaplibreNativeFfiRenderAttachOptions* self
 );
 
 /**
- * maplibre_native_ffi_render_session_attach_options_set_driver_work_wake: (set-property driver-work-wake)
+ * maplibre_native_ffi_render_attach_options_set_driver_work_wake: (set-property driver-work-wake)
  * @value: the value
  *
- * Sets `MaplibreNativeFfiRenderSessionAttachOptions:driver-work-wake`.
+ * Sets `MaplibreNativeFfiRenderAttachOptions:driver-work-wake`.
  */
-void maplibre_native_ffi_render_session_attach_options_set_driver_work_wake(
-  MaplibreNativeFfiRenderSessionAttachOptions* self,
-  const MaplibreNativeFfiWake* value
+void maplibre_native_ffi_render_attach_options_set_driver_work_wake(
+  MaplibreNativeFfiRenderAttachOptions* self, const MaplibreNativeFfiWake* value
 );
 
 /**
- * MaplibreNativeFfiRenderSessionAttachOptions:keep-depth: (setter set_keep_depth) (getter get_keep_depth)
+ * MaplibreNativeFfiRenderAttachOptions:keep-depth: (setter set_keep_depth) (getter get_keep_depth)
  *
  * Whether an exported ring keeps the depth and stencil of each frame for you,
  * so that you can draw into the frame depth-tested against the map, as
@@ -17029,87 +17180,114 @@ void maplibre_native_ffi_render_session_attach_options_set_driver_work_wake(
  * `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED`.
  */
 /**
- * maplibre_native_ffi_render_session_attach_options_get_keep_depth: (get-property keep-depth)
+ * maplibre_native_ffi_render_attach_options_get_keep_depth: (get-property keep-depth)
  *
- * Gets `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`.
+ * Gets `MaplibreNativeFfiRenderAttachOptions:keep-depth`.
  *
  * Returns: the value
  */
-gboolean maplibre_native_ffi_render_session_attach_options_get_keep_depth(
-  MaplibreNativeFfiRenderSessionAttachOptions* self
+gboolean maplibre_native_ffi_render_attach_options_get_keep_depth(
+  MaplibreNativeFfiRenderAttachOptions* self
 );
 
 /**
- * maplibre_native_ffi_render_session_attach_options_set_keep_depth: (set-property keep-depth)
+ * maplibre_native_ffi_render_attach_options_set_keep_depth: (set-property keep-depth)
  *
- * Sets `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`.
+ * Sets `MaplibreNativeFfiRenderAttachOptions:keep-depth`.
  */
-void maplibre_native_ffi_render_session_attach_options_set_keep_depth(
-  MaplibreNativeFfiRenderSessionAttachOptions* self, gboolean value
+void maplibre_native_ffi_render_attach_options_set_keep_depth(
+  MaplibreNativeFfiRenderAttachOptions* self, gboolean value
 );
 
-GType maplibre_native_ffi_render_session_capabilities_get_type(
-  void
-) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_SESSION_CAPABILITIES \
-  (maplibre_native_ffi_render_session_capabilities_get_type())
+GType maplibre_native_ffi_render_capabilities_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_CAPABILITIES \
+  (maplibre_native_ffi_render_capabilities_get_type())
 
 /**
- * maplibre_native_ffi_render_session_capabilities_copy:
+ * maplibre_native_ffi_render_capabilities_copy:
  *
  * Copies the value.
  *
  * Returns: (transfer full): the copy
  */
-MaplibreNativeFfiRenderSessionCapabilities*
-maplibre_native_ffi_render_session_capabilities_copy(
-  const MaplibreNativeFfiRenderSessionCapabilities* self
+MaplibreNativeFfiRenderCapabilities*
+maplibre_native_ffi_render_capabilities_copy(
+  const MaplibreNativeFfiRenderCapabilities* self
 );
 
 /**
- * maplibre_native_ffi_render_session_capabilities_free:
+ * maplibre_native_ffi_render_capabilities_free:
  * @self: (transfer full) (nullable): the value
  *
  * Frees the value.
  */
-void maplibre_native_ffi_render_session_capabilities_free(
-  MaplibreNativeFfiRenderSessionCapabilities* self
+void maplibre_native_ffi_render_capabilities_free(
+  MaplibreNativeFfiRenderCapabilities* self
 );
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiRenderSessionCapabilities,
-  maplibre_native_ffi_render_session_capabilities_free
+  MaplibreNativeFfiRenderCapabilities,
+  maplibre_native_ffi_render_capabilities_free
 )
 
-GType maplibre_native_ffi_render_session_snapshot_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_SESSION_SNAPSHOT \
-  (maplibre_native_ffi_render_session_snapshot_get_type())
+GType maplibre_native_ffi_render_frame_result_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_FRAME_RESULT \
+  (maplibre_native_ffi_render_frame_result_get_type())
 
 /**
- * maplibre_native_ffi_render_session_snapshot_copy:
+ * maplibre_native_ffi_render_frame_result_copy:
  *
  * Copies the value.
  *
  * Returns: (transfer full): the copy
  */
-MaplibreNativeFfiRenderSessionSnapshot*
-maplibre_native_ffi_render_session_snapshot_copy(
-  const MaplibreNativeFfiRenderSessionSnapshot* self
+MaplibreNativeFfiRenderFrameResult*
+maplibre_native_ffi_render_frame_result_copy(
+  const MaplibreNativeFfiRenderFrameResult* self
 );
 
 /**
- * maplibre_native_ffi_render_session_snapshot_free:
+ * maplibre_native_ffi_render_frame_result_free:
  * @self: (transfer full) (nullable): the value
  *
  * Frees the value.
  */
-void maplibre_native_ffi_render_session_snapshot_free(
-  MaplibreNativeFfiRenderSessionSnapshot* self
+void maplibre_native_ffi_render_frame_result_free(
+  MaplibreNativeFfiRenderFrameResult* self
 );
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiRenderSessionSnapshot,
-  maplibre_native_ffi_render_session_snapshot_free
+  MaplibreNativeFfiRenderFrameResult,
+  maplibre_native_ffi_render_frame_result_free
+)
+
+GType maplibre_native_ffi_render_snapshot_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_SNAPSHOT \
+  (maplibre_native_ffi_render_snapshot_get_type())
+
+/**
+ * maplibre_native_ffi_render_snapshot_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiRenderSnapshot* maplibre_native_ffi_render_snapshot_copy(
+  const MaplibreNativeFfiRenderSnapshot* self
+);
+
+/**
+ * maplibre_native_ffi_render_snapshot_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_render_snapshot_free(
+  MaplibreNativeFfiRenderSnapshot* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiRenderSnapshot, maplibre_native_ffi_render_snapshot_free
 )
 
 /**
@@ -18291,8 +18469,8 @@ void maplibre_native_ffi_web_gl_borrowed_textures_target_set_depth_textures(
  * Every target has a size in logical pixels, which sets the map's size. The
  * session renders it at the map's scale factor. A borrowed or exported ring
  * hands each frame to you: acquire it with
- * `maplibre_native_ffi_render_session_acquire_frame()`, and release it with
- * your GPU's synchronization once you have read it.
+ * `maplibre_native_ffi_map_acquire_frame()`, and release it with your GPU's
+ * synchronization once you have read it.
  *
  * The session uses the objects that the descriptor names until a replacement or
  * release of the target completes, a detach or release of the session
@@ -23587,8 +23765,7 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
 /**
  * MaplibreNativeFfiTextureReadbackResult:
  *
- * The pixels that `maplibre_native_ffi_render_session_read_texture_async()`
- * reads.
+ * The pixels that `maplibre_native_ffi_map_read_texture_async()` reads.
  *
  * See `mln_texture_readback_result` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).

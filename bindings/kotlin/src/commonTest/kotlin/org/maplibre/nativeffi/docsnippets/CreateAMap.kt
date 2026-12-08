@@ -10,16 +10,13 @@ import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.MaplibreException
-import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.useReleasing
 
 private fun reportFailure(error: MaplibreException) {}
 
 // Attaches a render target, as the render target guides show.
-private suspend fun attachTarget(
-  map: MapHandle,
-): RenderSessionHandle = TODO()
+private suspend fun attachTarget(map: MapHandle): Unit = TODO()
 
 private suspend fun createAMap() {
   // #region runtime
@@ -70,15 +67,13 @@ private suspend fun createAMap() {
   }
   // #endregion errors
 
-  val session = attachTarget(map)
+  attachTarget(map)
 
   // #region close
   // Each block releases its handle when it ends, and waits for it.
   runtime.useReleasing {
     map.useReleasing {
-      session.useReleasing {
-        // Render frames and change the map.
-      }
+      // Render frames and change the map.
     }
   }
   // #endregion close

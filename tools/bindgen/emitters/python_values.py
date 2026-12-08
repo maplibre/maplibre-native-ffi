@@ -292,14 +292,26 @@ class Values:
         for flag in plan.mask_flags:
             yield flag.member, None, flag
 
+    def _is_rust_fn_pointer(self, plan: ValuePlan) -> bool:
+        # `python_sys` lowers a `native_only` typedef field with
+        # `kind=native_pointer` to `*mut c_void`, not `Option<extern "C" fn>`.
+        if (
+            plan.ctype.kind == "typedef"
+            and plan.ctype.declaration not in self.api.source.typedefs_by_name
+        ):
+            return False
+        return bool(
+            "(*)" in plan.ctype.canonical
+            or plan.ctype.result
+            or (plan.ctype.pointee and plan.ctype.pointee.result)
+        )
+
     def copy(self, plan: ValuePlan, expr: str, *, scope: str = "value") -> str:
         expr = f"({expr})" if expr.startswith(("*", "unsafe ")) else expr
         if plan.kind == "native_pointer":
             pointer = (
                 f"{expr}.map_or(0, |function| function as usize)"
-                if "(*)" in plan.ctype.canonical
-                or plan.ctype.result
-                or (plan.ctype.pointee and plan.ctype.pointee.result)
+                if self._is_rust_fn_pointer(plan)
                 else f"{expr} as usize"
             )
             return f"generated_value(py, {pointer})?"
@@ -436,11 +448,7 @@ class Values:
         is absent and converts to an empty view."""
         if plan.kind == "native_pointer":
             pointer = f"{expr}.extract::<usize>()?"
-            if (
-                "(*)" in plan.ctype.canonical
-                or plan.ctype.result
-                or (plan.ctype.pointee and plan.ctype.pointee.result)
-            ):
+            if self._is_rust_fn_pointer(plan):
                 return f"{{ let address = {pointer}; if address == 0 {{ None }} else {{ Some(unsafe {{ std::mem::transmute::<usize, _>(address) }}) }} }}"
             return f"{pointer} as _"
         if plan.kind == "scalar":

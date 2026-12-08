@@ -338,11 +338,11 @@ GType maplibre_native_ffi_depth_stencil_format_flag_get_type(void) G_GNUC_CONST;
  *
  * Without flags, a demand draws a frame when the map changed since the last
  * one, and otherwise finishes with
- * `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_NO_UPDATE`. A session with a surface
+ * `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_NO_UPDATE`. A map attached to a surface
  * target shows each frame that it draws.
  *
  * See `mln_frame_demand_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 typedef enum {
   MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_FORCE = 1,
@@ -645,7 +645,6 @@ GType maplibre_native_ffi_gpu_sync_kind_flag_get_type(void) G_GNUC_CONST;
  * MaplibreNativeFfiLogEvent:
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_GENERAL:
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_SETUP:
- * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_SHADER:
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_PARSE_STYLE:
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_PARSE_TILE:
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_RENDER:
@@ -655,8 +654,6 @@ GType maplibre_native_ffi_gpu_sync_kind_flag_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_SPRITE:
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_IMAGE:
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_GRAPHICS_BACKEND:
- * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_JNI:
- * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_ANDROID:
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_CRASH:
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_GLYPH:
  * @MAPLIBRE_NATIVE_FFI_LOG_EVENT_TIMING:
@@ -669,7 +666,6 @@ GType maplibre_native_ffi_gpu_sync_kind_flag_get_type(void) G_GNUC_CONST;
 typedef enum {
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_GENERAL = 0,
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_SETUP = 1,
-  MAPLIBRE_NATIVE_FFI_LOG_EVENT_SHADER = 2,
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_PARSE_STYLE = 3,
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_PARSE_TILE = 4,
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_RENDER = 5,
@@ -679,8 +675,6 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_SPRITE = 9,
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_IMAGE = 10,
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_GRAPHICS_BACKEND = 11,
-  MAPLIBRE_NATIVE_FFI_LOG_EVENT_JNI = 12,
-  MAPLIBRE_NATIVE_FFI_LOG_EVENT_ANDROID = 13,
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_CRASH = 14,
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_GLYPH = 15,
   MAPLIBRE_NATIVE_FFI_LOG_EVENT_TIMING = 16,
@@ -862,7 +856,8 @@ GType maplibre_native_ffi_network_status_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_NORTH_ORIENTATION_DOWN:
  * @MAPLIBRE_NATIVE_FFI_NORTH_ORIENTATION_LEFT:
  *
- * The screen direction that north points to when the bearing is 0.
+ * The screen direction that north points to when the bearing is 0. In a
+ * registered projection, the direction that its y axis points to.
  *
  * See `mln_north_orientation` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -1035,11 +1030,11 @@ GType maplibre_native_ffi_projection_type_get_type(void) G_GNUC_CONST;
  *   objects that it couldn't destroy safely. They stay allocated until the
  *   process exits.
  *
- * What `maplibre_native_ffi_render_session_abandon()` did with a session's
+ * What `maplibre_native_ffi_map_abandon_target()` did with the target's
  * graphics objects.
  *
  * See `mln_render_abandon_disposition` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 typedef enum {
   MAPLIBRE_NATIVE_FFI_RENDER_ABANDON_DISPOSITION_CLEAN = 0,
@@ -1107,12 +1102,37 @@ GType maplibre_native_ffi_render_backend_flag_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_render_backend_flag_get_type())
 
 /**
+ * MaplibreNativeFfiRenderCapabilityFlag:
+ * @MAPLIBRE_NATIVE_FFI_RENDER_CAPABILITY_FRAME_ACQUISITION:
+ *   `maplibre_native_ffi_map_acquire_frame()` can take the frames it renders.
+ * @MAPLIBRE_NATIVE_FFI_RENDER_CAPABILITY_READBACK:
+ *   `maplibre_native_ffi_map_read_texture_async()` can copy its texture to
+ *   memory.
+ * @MAPLIBRE_NATIVE_FFI_RENDER_CAPABILITY_PRESENTATION: It shows frames on a
+ *   surface.
+ *
+ * Something that an attached render target can do.
+ *
+ * See `mln_render_capability_flag` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_RENDER_CAPABILITY_FRAME_ACQUISITION = 1,
+  MAPLIBRE_NATIVE_FFI_RENDER_CAPABILITY_READBACK = 2,
+  MAPLIBRE_NATIVE_FFI_RENDER_CAPABILITY_PRESENTATION = 4,
+} MaplibreNativeFfiRenderCapabilityFlag;
+
+GType maplibre_native_ffi_render_capability_flag_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_CAPABILITY_FLAG \
+  (maplibre_native_ffi_render_capability_flag_get_type())
+
+/**
  * MaplibreNativeFfiRenderDriverKind:
  * @MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CORE_WORKER: A library thread.
  * @MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD: Your thread, when
- *   it calls `maplibre_native_ffi_render_session_service_driver_work()`.
+ *   it calls `maplibre_native_ffi_map_service_driver_work()`.
  *
- * The thread that runs a render session's graphics work.
+ * The thread that runs a map's graphics work.
  *
  * See `mln_render_driver_kind` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -1153,19 +1173,20 @@ GType maplibre_native_ffi_render_mode_get_type(void) G_GNUC_CONST;
  *   draw.
  * @MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY: The target couldn't take
  *   a frame, such as while a window is hidden or destroyed, or after
- *   `maplibre_native_ffi_render_session_release_target_async()`. Demand a frame
- *   again later.
+ *   `maplibre_native_ffi_map_release_target_async()`. Demand a frame again
+ *   later.
  * @MAPLIBRE_NATIVE_FFI_RENDER_RESULT_SUPERSEDED: A later demand with the same
  *   flags replaced this one.
- * @MAPLIBRE_NATIVE_FFI_RENDER_RESULT_FAILED: The session failed, and
- *   `maplibre_native_ffi_render_session_get_failure()` reports why. Once
- *   `maplibre_native_ffi_render_session_release_async()` completes, you can
- *   attach a new session.
+ * @MAPLIBRE_NATIVE_FFI_RENDER_RESULT_FAILED: Rendering failed, and
+ *   `maplibre_native_ffi_map_get_render_failure()` reports why. Once
+ *   `maplibre_native_ffi_map_detach_target_async()` completes or
+ *   `maplibre_native_ffi_map_abandon_target()` returns, you can attach a new
+ *   target.
  *
  * How a frame demand finished.
  *
  * See `mln_render_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 typedef enum {
   MAPLIBRE_NATIVE_FFI_RENDER_RESULT_RENDERED = 0,
@@ -1180,59 +1201,31 @@ GType maplibre_native_ffi_render_result_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_render_result_get_type())
 
 /**
- * MaplibreNativeFfiRenderSessionCapabilityFlag:
- * @MAPLIBRE_NATIVE_FFI_RENDER_SESSION_CAPABILITY_FRAME_ACQUISITION:
- *   `maplibre_native_ffi_render_session_acquire_frame()` can take the frames it
- *   renders.
- * @MAPLIBRE_NATIVE_FFI_RENDER_SESSION_CAPABILITY_READBACK:
- *   `maplibre_native_ffi_render_session_read_texture_async()` can copy its
- *   texture to memory.
- * @MAPLIBRE_NATIVE_FFI_RENDER_SESSION_CAPABILITY_PRESENTATION: It shows frames
- *   on a surface.
+ * MaplibreNativeFfiRenderState:
+ * @MAPLIBRE_NATIVE_FFI_RENDER_STATE_ATTACHING:
+ * @MAPLIBRE_NATIVE_FFI_RENDER_STATE_ATTACHED:
+ * @MAPLIBRE_NATIVE_FFI_RENDER_STATE_DETACHING:
+ * @MAPLIBRE_NATIVE_FFI_RENDER_STATE_DETACHED:
+ * @MAPLIBRE_NATIVE_FFI_RENDER_STATE_FAILED:
+ * @MAPLIBRE_NATIVE_FFI_RENDER_STATE_ABANDONED:
  *
- * Something that a render session can do.
+ * Where a map's render target is in its life.
  *
- * See `mln_render_session_capability_flag` in the
+ * See `mln_render_state` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 typedef enum {
-  MAPLIBRE_NATIVE_FFI_RENDER_SESSION_CAPABILITY_FRAME_ACQUISITION = 1,
-  MAPLIBRE_NATIVE_FFI_RENDER_SESSION_CAPABILITY_READBACK = 2,
-  MAPLIBRE_NATIVE_FFI_RENDER_SESSION_CAPABILITY_PRESENTATION = 4,
-} MaplibreNativeFfiRenderSessionCapabilityFlag;
+  MAPLIBRE_NATIVE_FFI_RENDER_STATE_ATTACHING = 1,
+  MAPLIBRE_NATIVE_FFI_RENDER_STATE_ATTACHED = 2,
+  MAPLIBRE_NATIVE_FFI_RENDER_STATE_DETACHING = 3,
+  MAPLIBRE_NATIVE_FFI_RENDER_STATE_DETACHED = 4,
+  MAPLIBRE_NATIVE_FFI_RENDER_STATE_FAILED = 5,
+  MAPLIBRE_NATIVE_FFI_RENDER_STATE_ABANDONED = 6,
+} MaplibreNativeFfiRenderState;
 
-GType maplibre_native_ffi_render_session_capability_flag_get_type(
-  void
-) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_SESSION_CAPABILITY_FLAG \
-  (maplibre_native_ffi_render_session_capability_flag_get_type())
-
-/**
- * MaplibreNativeFfiRenderSessionState:
- * @MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_ATTACHING:
- * @MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_ATTACHED:
- * @MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_DETACHING:
- * @MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_DETACHED:
- * @MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_FAILED:
- * @MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_ABANDONED:
- *
- * Where a render session is in its life.
- *
- * See `mln_render_session_state` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_ATTACHING = 1,
-  MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_ATTACHED = 2,
-  MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_DETACHING = 3,
-  MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_DETACHED = 4,
-  MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_FAILED = 5,
-  MAPLIBRE_NATIVE_FFI_RENDER_SESSION_STATE_ABANDONED = 6,
-} MaplibreNativeFfiRenderSessionState;
-
-GType maplibre_native_ffi_render_session_state_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_SESSION_STATE \
-  (maplibre_native_ffi_render_session_state_get_type())
+GType maplibre_native_ffi_render_state_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_STATE \
+  (maplibre_native_ffi_render_state_get_type())
 
 /**
  * MaplibreNativeFfiRenderTargetKindFlag:

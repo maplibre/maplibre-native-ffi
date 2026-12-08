@@ -14,7 +14,7 @@ public sealed unsafe class NativeRegistrationTests
     public static TheoryData<TestGraphicsBackend> Backends => RenderFixture.Backends;
 
     // The attach consumes both wakes. Native code calls them as C functions, and releases each
-    // context once after the session retires. A rejected attach releases its context in the
+    // context once after the target detaches. A rejected attach releases its context in the
     // binding, and a copy of a consumed wake fails before it reaches native code.
     [Theory]
     [MemberData(nameof(Backends))]
@@ -22,7 +22,7 @@ public sealed unsafe class NativeRegistrationTests
     {
         var frame = new Host();
         var driverWork = new Host();
-        var attached = default(RenderSessionAttachOptions);
+        var attached = default(RenderAttachOptions);
         RenderFixture.Run(
             backend,
             (wake, options) =>
@@ -42,7 +42,7 @@ public sealed unsafe class NativeRegistrationTests
             },
             fixture =>
             {
-                fixture.Await(fixture.Session.Ready, "the session to be ready");
+                fixture.Await(fixture.Ready, "the target to attach");
                 fixture.RenderFrame();
                 var elapsed = Stopwatch.StartNew();
                 TestWaits.Wait(frame.Called, elapsed, "the frame wake");
@@ -51,24 +51,30 @@ public sealed unsafe class NativeRegistrationTests
                 // A wake without a callback must not carry a release, so native code rejects
                 // the attach, and the binding releases the context of the rejected call.
                 var rejected = new Host();
-                var rejection = Assert.Throws<MaplibreException>(() =>
-                    fixture.Attach(
-                        attached with
-                        {
-                            FrameWake = Wake.Native(
-                                NativePointer.Null,
-                                rejected.Context,
-                                Function(&OnRelease)
-                            ),
-                            DriverWorkWake = default,
-                        }
+                var rejection = Assert
+                    .ThrowsAsync<MaplibreException>(() =>
+                        fixture.Attach(
+                            attached with
+                            {
+                                FrameWake = Wake.Native(
+                                    NativePointer.Null,
+                                    rejected.Context,
+                                    Function(&OnRelease)
+                                ),
+                                DriverWorkWake = default,
+                            }
+                        )
                     )
-                );
+                    .GetAwaiter()
+                    .GetResult();
                 Assert.Equal(Status.InvalidArgument, rejection.Status);
                 Assert.Equal(1, rejected.Releases);
                 rejected.Free();
 
-                var reuse = Assert.Throws<MaplibreException>(() => fixture.Attach(attached));
+                var reuse = Assert
+                    .ThrowsAsync<MaplibreException>(() => fixture.Attach(attached))
+                    .GetAwaiter()
+                    .GetResult();
                 Assert.Equal(Status.InvalidState, reuse.Status);
                 Assert.Equal(0, frame.Releases);
                 Assert.Equal(0, driverWork.Releases);
@@ -80,7 +86,7 @@ public sealed unsafe class NativeRegistrationTests
 
     // Only a Vulkan device takes a queue lock, and another device fails its creation with native
     // code's unsupported status. Either way, the context is released once: by native code after
-    // the session retires, or by the binding for the rejected call.
+    // the target detaches, or by the binding for the rejected call.
     [Theory]
     [MemberData(nameof(Backends))]
     public void ANativeQueueLockReachesNativeCodeAndItsContextIsReleasedOnce(
@@ -116,7 +122,7 @@ public sealed unsafe class NativeRegistrationTests
         }
         RenderFixture.RunWithQueueLock(queueLock, fixture =>
         {
-            fixture.Await(fixture.Session.Ready, "the session to be ready");
+            fixture.Await(fixture.Ready, "the target to attach");
             fixture.RenderFrame();
             Assert.True(host.Locks > 0);
             Assert.Equal(0, host.Releases);

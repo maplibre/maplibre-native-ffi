@@ -3,11 +3,11 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// The outcome of <c>RenderSessionHandle.Abandon()</c>.
+/// The outcome of <c>MapHandle.AbandonTarget()</c>.
 /// </summary>
 /// <remarks>
 /// See <c>mln_render_abandon_result</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html">C API reference</see>.
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.
 /// </remarks>
 public readonly partial record struct RenderAbandonResult(
     RenderAbandonDisposition Disposition,
