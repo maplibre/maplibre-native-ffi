@@ -1006,7 +1006,7 @@ static void a_borrowed_texture_target_lends_its_frames(void) {
   release_target(&target);
 }
 
-static void a_disposed_map_takes_driver_work_until_it_ends(void) {
+static void a_releasing_map_takes_driver_work_until_it_ends(void) {
   if (test_backend != MAPLIBRE_NATIVE_FFI_RENDER_BACKEND_OPEN_GL) {
     g_test_skip("only an OpenGL target is driven by the caller");
     return;
@@ -1016,8 +1016,9 @@ static void a_disposed_map_takes_driver_work_until_it_ends(void) {
   target.map = create_map(target.runtime, 0, 32, 16);
   attach_borrowed(&target, MLN_TEST_GRAPHICS_BACKEND_EGL);
   MaplibreNativeFfiMap* map = g_steal_pointer(&target.map);
-  maplibre_native_ffi_map_dispose(map);
-  // The disposal finishes in driver work on this thread.
+  Pending pending = {0};
+  maplibre_native_ffi_map_release_async(map, store_result, &pending);
+  // The release finishes in driver work on this thread.
   g_autoptr(GError) error = NULL;
   g_assert_true(maplibre_native_ffi_map_service_driver_work(map, &error));
   g_assert_no_error(error);
@@ -1027,6 +1028,10 @@ static void a_disposed_map_takes_driver_work_until_it_ends(void) {
   g_assert_error(
     error, MAPLIBRE_NATIVE_FFI_ERROR, MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE
   );
+  g_clear_error(&error);
+  g_autoptr(GAsyncResult) result = take(&pending, "a map release");
+  g_assert_true(maplibre_native_ffi_map_release_finish(map, result, &error));
+  g_assert_no_error(error);
   g_object_unref(map);
   g_object_unref(target.device);
   release_runtime(target.runtime);
@@ -1135,8 +1140,8 @@ int main(int argc, char** argv) {
     a_borrowed_texture_target_lends_its_frames
   );
   g_test_add_func(
-    "/render/a-disposed-map-takes-driver-work-until-it-ends",
-    a_disposed_map_takes_driver_work_until_it_ends
+    "/render/a-releasing-map-takes-driver-work-until-it-ends",
+    a_releasing_map_takes_driver_work_until_it_ends
   );
   return g_test_run();
 }

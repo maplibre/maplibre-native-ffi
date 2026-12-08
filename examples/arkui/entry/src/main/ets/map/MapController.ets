@@ -202,6 +202,14 @@ export class MapController {
       await done;
       if (attaching) {
         this.attached = true;
+        // Reconcile any resize that arrived while attachTarget was in flight.
+        if (this.size !== undefined && this.size !== size) {
+          map.discarding.resize({
+            width: this.size.width,
+            height: this.size.height,
+            scaleFactor: this.scaleFactor,
+          });
+        }
         // The map demands each frame at the display's next refresh after the
         // map changes.
         map.setFramePacing({});
