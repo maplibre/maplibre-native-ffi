@@ -200,7 +200,7 @@ export class MapController {
         releaseWindow(window);
       }
       await done;
-      if (attaching) {
+      if (attaching && this.map === map) {
         this.attached = true;
         // Reconcile any resize that arrived while attachTarget was in flight.
         if (this.size !== undefined && this.size !== size) {

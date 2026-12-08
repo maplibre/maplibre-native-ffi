@@ -203,18 +203,20 @@ export class MapController {
           driver: RenderDriverKind.coreWorker,
           frameWake: { callback: () => this.#drainFrameResults() },
         });
-        this.#attached = true;
-        // Reconcile any resize that arrived while attachTarget was in flight.
-        if (this.#size !== undefined && this.#size !== size) {
-          map.discarding.resize({
-            width: this.#size.width ?? 0,
-            height: this.#size.height ?? 0,
-            scaleFactor: PixelRatio.get(),
-          });
+        if (this.#map === map) {
+          this.#attached = true;
+          // Reconcile any resize that arrived while attachTarget was in flight.
+          if (this.#size !== undefined && this.#size !== size) {
+            map.discarding.resize({
+              width: this.#size.width ?? 0,
+              height: this.#size.height ?? 0,
+              scaleFactor: PixelRatio.get(),
+            });
+          }
+          // The map demands each frame at the display's next refresh after the
+          // map changes.
+          map.setFramePacing({});
         }
-        // The map demands each frame at the display's next refresh after the
-        // map changes.
-        map.setFramePacing({});
       } else {
         await map.setTarget(target(size, handles));
       }
