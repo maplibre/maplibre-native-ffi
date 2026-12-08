@@ -27,7 +27,7 @@ extern "C" {
  *
  * Completes with:
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_global_state_property(
@@ -41,32 +41,6 @@ MLN_API mln_status mln_map_get_global_state(
   mln_map map, const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
-/** The type of a style source. */
-typedef enum mln_style_source_type : uint32_t {
-  MLN_STYLE_SOURCE_TYPE_UNKNOWN = 0,
-  MLN_STYLE_SOURCE_TYPE_VECTOR = 1,
-  MLN_STYLE_SOURCE_TYPE_RASTER = 2,
-  MLN_STYLE_SOURCE_TYPE_RASTER_DEM = 3,
-  MLN_STYLE_SOURCE_TYPE_GEO_JSON = 4,
-  MLN_STYLE_SOURCE_TYPE_IMAGE = 5,
-  MLN_STYLE_SOURCE_TYPE_VIDEO = 6,
-} mln_style_source_type;
-
-/** The fields that mln_style_source_info sets. */
-typedef enum MLN_BINDING(
-  "kind=bitmask"
-) mln_style_source_info_field : uint32_t {
-  MLN_STYLE_SOURCE_INFO_TILE_JSON = 1U << 0U,
-  MLN_STYLE_SOURCE_INFO_BOUNDS = 1U << 1U,
-  MLN_STYLE_SOURCE_INFO_TILE_SIZE = 1U << 2U,
-  MLN_STYLE_SOURCE_INFO_VECTOR_ENCODING = 1U << 3U,
-  MLN_STYLE_SOURCE_INFO_RASTER_ENCODING = 1U << 4U,
-  MLN_STYLE_SOURCE_INFO_GEO_JSON = 1U << 5U,
-} mln_style_source_info_field;
-
-/** A set of mln_style_source_info_field bits. */
-typedef uint32_t mln_style_source_info_fields;
-
 /**
  * Whether a tileset counts tile rows from the north (XYZ) or the south (TMS).
  */
@@ -74,12 +48,6 @@ typedef enum mln_style_tile_scheme : uint32_t {
   MLN_STYLE_TILE_SCHEME_XYZ = 0,
   MLN_STYLE_TILE_SCHEME_TMS = 1,
 } mln_style_tile_scheme;
-
-/** The format of vector tiles. */
-typedef enum mln_style_vector_tile_encoding : uint32_t {
-  MLN_STYLE_VECTOR_TILE_ENCODING_MVT = 0,
-  MLN_STYLE_VECTOR_TILE_ENCODING_MLT = 1,
-} mln_style_vector_tile_encoding;
 
 /** How a raster DEM tile encodes elevation in its colors. */
 typedef enum mln_style_raster_dem_encoding : uint32_t {
@@ -114,23 +82,28 @@ typedef enum mln_style_layer_visibility : uint32_t {
   MLN_STYLE_LAYER_VISIBILITY_NONE = 1,
 } mln_style_layer_visibility;
 
-/** The fields that mln_geo_json_source_options sets. */
+/** The fields that mln_style_source_options sets. */
 typedef enum MLN_BINDING(
   "kind=bitmask"
-) mln_geo_json_source_option_field : uint32_t {
-  MLN_GEO_JSON_SOURCE_OPTION_MIN_ZOOM = 1U << 0U,
-  MLN_GEO_JSON_SOURCE_OPTION_MAX_ZOOM = 1U << 1U,
-  MLN_GEO_JSON_SOURCE_OPTION_TOLERANCE = 1U << 2U,
-  MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MAX_ZOOM = 1U << 3U,
-  MLN_GEO_JSON_SOURCE_OPTION_BUFFER = 1U << 4U,
-  MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_RADIUS = 1U << 5U,
-  MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MIN_POINTS = 1U << 6U,
-  MLN_GEO_JSON_SOURCE_OPTION_LINE_METRICS = 1U << 7U,
-  MLN_GEO_JSON_SOURCE_OPTION_CLUSTER = 1U << 8U,
-} mln_geo_json_source_option_field;
+) mln_style_source_option_field : uint32_t {
+  MLN_STYLE_SOURCE_OPTION_VOLATILE = 1U << 0U,
+  MLN_STYLE_SOURCE_OPTION_SYNCHRONOUS_TILING = 1U << 1U,
+} mln_style_source_option_field;
 
-/** A set of mln_geo_json_source_option_field bits. */
-typedef uint32_t mln_geo_json_source_option_fields;
+/** A set of mln_style_source_option_field bits. */
+typedef uint32_t mln_style_source_option_fields;
+
+/** The fields that mln_image_source_options sets. */
+typedef enum MLN_BINDING(
+  "kind=bitmask"
+) mln_image_source_option_field : uint32_t {
+  MLN_IMAGE_SOURCE_OPTION_COORDINATES = 1U << 0U,
+  MLN_IMAGE_SOURCE_OPTION_URL = 1U << 1U,
+  MLN_IMAGE_SOURCE_OPTION_IMAGE = 1U << 2U,
+} mln_image_source_option_field;
+
+/** A set of mln_image_source_option_field bits. */
+typedef uint32_t mln_image_source_option_fields;
 
 /** The fields that mln_style_image_options sets. */
 typedef enum MLN_BINDING(
@@ -159,87 +132,27 @@ typedef enum MLN_BINDING("kind=bitmask") mln_style_image_info_field : uint32_t {
 /** A set of mln_style_image_info_field bits. */
 typedef uint32_t mln_style_image_info_fields;
 
-/** The fields that mln_style_transition_options sets. */
-typedef enum MLN_BINDING(
-  "kind=bitmask"
-) mln_style_transition_option_field : uint32_t {
-  MLN_STYLE_TRANSITION_OPTION_DURATION = 1U << 0U,
-  MLN_STYLE_TRANSITION_OPTION_DELAY = 1U << 1U,
-  MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 1U << 2U,
-  MLN_STYLE_TRANSITION_OPTION_EASING = 1U << 3U,
-} mln_style_transition_option_field;
-
-/** A set of mln_style_transition_option_field bits. */
-typedef uint32_t mln_style_transition_option_fields;
-
-/** The tiles of a source, as the style lists them. */
-typedef struct mln_style_source_tile_info {
-  const mln_buffer_view* tile_urls MLN_BINDING("length=tile_url_count");
-  size_t tile_url_count;
-  double min_zoom;
-  double max_zoom;
-  mln_style_tile_scheme scheme;
-} mln_style_source_tile_info;
-
 /**
- * Options for a GeoJSON
- * [source](https://maplibre.org/maplibre-style-spec/sources/#geojson).
- *
- * Zoom levels are whole numbers.
+ * Settings of a source that change while the style holds it, for
+ * mln_map_set_style_source_options().
  */
-typedef struct mln_geo_json_source_options {
+typedef struct mln_style_source_options {
   uint32_t size;
-  mln_geo_json_source_option_fields fields;
-  double min_zoom
-    MLN_BINDING("mask=fields;bit=MLN_GEO_JSON_SOURCE_OPTION_MIN_ZOOM");
-  double max_zoom
-    MLN_BINDING("mask=fields;bit=MLN_GEO_JSON_SOURCE_OPTION_MAX_ZOOM");
-  double tolerance
-    MLN_BINDING("mask=fields;bit=MLN_GEO_JSON_SOURCE_OPTION_TOLERANCE");
-  /** The last zoom level that has clusters, at most 30. */
-  double cluster_max_zoom
-    MLN_BINDING("mask=fields;bit=MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MAX_ZOOM");
-  /** The `clusterProperties` object, or empty for none. */
-  mln_buffer_view cluster_properties MLN_BINDING("encoding=json");
-  uint32_t buffer
-    MLN_BINDING("mask=fields;bit=MLN_GEO_JSON_SOURCE_OPTION_BUFFER");
-  uint32_t cluster_radius
-    MLN_BINDING("mask=fields;bit=MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_RADIUS");
-  /** At most 4294967295 on a 32-bit target. */
-  uint64_t cluster_min_points MLN_BINDING(
-    "mask=fields;bit=MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MIN_POINTS"
-  );
-  bool line_metrics
-    MLN_BINDING("mask=fields;bit=MLN_GEO_JSON_SOURCE_OPTION_LINE_METRICS");
-  bool cluster
-    MLN_BINDING("mask=fields;bit=MLN_GEO_JSON_SOURCE_OPTION_CLUSTER");
-} mln_geo_json_source_options;
-
-/** A source in the map's style. */
-typedef struct mln_style_source_info {
-  mln_buffer_view id;
-  mln_style_source_type type;
-  mln_style_source_info_fields fields;
-  bool is_volatile;
-  mln_buffer_view attribution;
-  mln_buffer_view url;
+  mln_style_source_option_fields fields;
   /**
-   * The tiles that the style lists in the source itself, instead of at a URL.
+   * Keeps the source's tiles out of the persistent cache. The setting replaces
+   * the `volatile` member of the source's JSON.
    */
-  mln_style_source_tile_info tile_json
-    MLN_BINDING("mask=fields;bit=MLN_STYLE_SOURCE_INFO_TILE_JSON");
-  mln_lat_lng_bounds bounds
-    MLN_BINDING("mask=fields;bit=MLN_STYLE_SOURCE_INFO_BOUNDS");
-  uint32_t tile_size
-    MLN_BINDING("mask=fields;bit=MLN_STYLE_SOURCE_INFO_TILE_SIZE");
-  mln_style_vector_tile_encoding vector_encoding
-    MLN_BINDING("mask=fields;bit=MLN_STYLE_SOURCE_INFO_VECTOR_ENCODING");
-  mln_style_raster_dem_encoding raster_encoding
-    MLN_BINDING("mask=fields;bit=MLN_STYLE_SOURCE_INFO_RASTER_ENCODING");
-  /** A GeoJSON source's options, with every field set. */
-  mln_geo_json_source_options geo_json
-    MLN_BINDING("mask=fields;bit=MLN_STYLE_SOURCE_INFO_GEO_JSON");
-} mln_style_source_info;
+  bool is_volatile
+    MLN_BINDING("mask=fields;bit=MLN_STYLE_SOURCE_OPTION_VOLATILE");
+  /**
+   * Makes a GeoJSON source build its tiles while the map renders, instead of
+   * in the background, so new data shows in the next frame. The setting
+   * replaces the `synchronousUpdate` member of the source's JSON.
+   */
+  bool synchronous_tiling
+    MLN_BINDING("mask=fields;bit=MLN_STYLE_SOURCE_OPTION_SYNCHRONOUS_TILING");
+} mln_style_source_options;
 
 /** A layer in the map's style. */
 typedef struct mln_style_layer_info {
@@ -288,6 +201,27 @@ typedef struct mln_premultiplied_rgba8_image {
     MLN_BINDING("length=byte_length;encoding=bytes;required=true");
   size_t byte_length;
 } mln_premultiplied_rgba8_image;
+
+/**
+ * Changes to an image source, for mln_map_update_image_source(): its corners,
+ * and its image, from a URL or from pixels.
+ */
+typedef struct mln_image_source_options {
+  uint32_t size;
+  mln_image_source_option_fields fields;
+  /** The image's four corners, clockwise from the top left. */
+  const mln_lat_lng* coordinates MLN_BINDING(
+    "length=coordinate_count;mask=fields;"
+    "bit=MLN_IMAGE_SOURCE_OPTION_COORDINATES"
+  );
+  size_t coordinate_count;
+  /** A URL that the source loads its image from. */
+  mln_buffer_view url
+    MLN_BINDING("mask=fields;bit=MLN_IMAGE_SOURCE_OPTION_URL");
+  /** The source's image, which the source shows instead of a URL's. */
+  mln_premultiplied_rgba8_image image
+    MLN_BINDING("mask=fields;bit=MLN_IMAGE_SOURCE_OPTION_IMAGE");
+} mln_image_source_options;
 
 /**
  * Options for a style image, as the
@@ -355,41 +289,18 @@ typedef struct mln_style_image_info {
 } mln_style_image_info;
 
 /**
- * The default
- * [transition](https://maplibre.org/maplibre-style-spec/transition/) for
- * changes to a style's paint properties.
- */
-typedef struct mln_style_transition_options {
-  uint32_t size;
-  mln_style_transition_option_fields fields;
-  double duration_ms
-    MLN_BINDING("mask=fields;bit=MLN_STYLE_TRANSITION_OPTION_DURATION");
-  double delay_ms
-    MLN_BINDING("mask=fields;bit=MLN_STYLE_TRANSITION_OPTION_DELAY");
-  /** Whether symbols fade in and out as the map places them. */
-  bool enable_placement_transitions MLN_BINDING(
-    "mask=fields;bit=MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS"
-  );
-  /**
-   * The share of the change that a transition shows over the share of its
-   * duration. Without it, transitions ease in and out with
-   * (0.65, 0, 0.35, 1). A style can't set it, so loading a style clears it.
-   */
-  mln_unit_bezier easing
-    MLN_BINDING("mask=fields;bit=MLN_STYLE_TRANSITION_OPTION_EASING");
-} mln_style_transition_options;
-
-/**
  * Adds a source to the map's style.
  *
  * `source_json` is a
- * [source](https://maplibre.org/maplibre-style-spec/sources/) object.
+ * [source](https://maplibre.org/maplibre-style-spec/sources/) object. An image
+ * source without a `url` shows nothing until mln_map_update_image_source()
+ * gives it an image or a URL.
  *
  * Completes with:
  * - MLN_STATUS_ALREADY_EXISTS when the style already has a source named
  *   `source_id`.
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_add_style_source_json(
@@ -404,7 +315,7 @@ MLN_API mln_status mln_map_add_style_source_json(
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
  * - MLN_STATUS_INVALID_STATE when a layer still uses the source, or while the
- *   style isn't loaded, as mln_map_set_style_url() describes.
+ *   style isn't loaded, as mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_remove_style_source(
@@ -413,135 +324,94 @@ MLN_API mln_status mln_map_remove_style_source(
 ) MLN_NOEXCEPT;
 
 /**
- * Reads a source of the map's style.
+ * Reads a source of the map's style as a
+ * [source](https://maplibre.org/maplibre-style-spec/sources/) object.
  *
- * A tile source with a `url` has an empty attribution until its TileJSON loads,
- * which raises MLN_RUNTIME_EVENT_MAP_SOURCE_CHANGED.
+ * Adding the object back with mln_map_add_style_source_json() adds the same
+ * source, except for data given through the API: the object's `data` is a
+ * GeoJSON source's URL or the GeoJSON that its JSON gave, and an empty
+ * feature collection once mln_map_set_geo_json_source_data() replaces them
+ * with JSON text. An image source's object has no `url` once
+ * mln_map_update_image_source() gives it an image.
+ *
+ * The object holds the settings that mln_map_set_style_source_options()
+ * changed. A tile source's `attribution` is its TileJSON's once that loads,
+ * which raises MLN_RUNTIME_EVENT_MAP_SOURCE_CHANGED, unless the source's JSON
+ * gives one.
  *
  * Completes with no value when the style has no source named `source_id`.
  */
-MLN_BINDING("execution=query;result=mln_style_source_info;nullable=true")
-MLN_API mln_status mln_map_get_style_source(
+MLN_BINDING(
+  "execution=query;result=mln_buffer_view;nullable=true;"
+  "encoding=json"
+)
+MLN_API mln_status mln_map_get_style_source_json(
   mln_map map, mln_buffer_view source_id, const mln_completion* completion,
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**
- * Sets whether a source is volatile.
- *
- * The map doesn't store the tiles of a volatile source in the persistent cache.
- *
- * Completes with:
- * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
- * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ * Lists the sources of the map's style as a JSON object, whose members are the
+ * sources' IDs and their source objects, as mln_map_get_style_source_json()
+ * reports them, in the style's order.
  */
-MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_style_source_volatile(
-  mln_map map, mln_buffer_view source_id, bool is_volatile,
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/** Lists the sources of the map's style. */
-MLN_BINDING("execution=query;result=mln_style_source_info;shape=array")
+MLN_BINDING("execution=query;result=mln_buffer_view;encoding=json")
 MLN_API mln_status mln_map_list_style_sources(
   mln_map map, const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**
- * Adds a GeoJSON source with no data.
- *
- * Give it data with mln_map_set_geo_json_source_data() or
- * mln_map_set_geo_json_source_url(). Its options stay fixed for as long as the
- * style holds it.
- *
- * `attribution` is the source's
- * [attribution](https://maplibre.org/maplibre-style-spec/sources/#attribution),
- * or empty for none.
- *
- * Returns:
- * - MLN_STATUS_INVALID_ARGUMENT when an option in `options` is out of range.
- *
- * Completes with:
- * - MLN_STATUS_ALREADY_EXISTS when the style already has a source named
- *   `source_id`.
- * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
- */
-MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_add_geo_json_source(
-  mln_map map, mln_buffer_view source_id,
-  const mln_geo_json_source_options* options MLN_BINDING("nullable=true"),
-  mln_buffer_view attribution MLN_BINDING("nullable=true"),
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Makes a GeoJSON source load its data from `url`.
+ * Changes the settings of a source that `options` sets, and keeps the others.
  *
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
- * - MLN_STATUS_INVALID_ARGUMENT when the source named `source_id` isn't a
- *   GeoJSON source.
+ * - MLN_STATUS_INVALID_ARGUMENT when `options` sets synchronous tiling and the
+ *   source isn't a GeoJSON source. The source keeps its settings.
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_geo_json_source_url(
-  mln_map map, mln_buffer_view source_id, mln_buffer_view url,
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
+MLN_API mln_status mln_map_set_style_source_options(
+  mln_map map, mln_buffer_view source_id,
+  const mln_style_source_options* options, const mln_completion* completion,
+  mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**
- * Replaces the data of a GeoJSON source.
+ * Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL
+ * that the source loads its data from.
  *
- * `data` is a GeoJSON feature collection, feature, or geometry. The library
+ * GeoJSON text is a feature collection, feature, or geometry. The library
  * prepares it for the source with the source's options, off the threads that
  * the caller and the runtime use, and the command completes once the source
  * holds it. Later commands don't wait for it. While the source is still
  * preparing earlier data, only the newest data waits to follow it.
  *
- * With synchronous tiling on, as
- * mln_map_set_geo_json_source_synchronous_tiling() describes, the command
- * prepares `data` before later commands run, so the data shows in the next
- * frame.
+ * With synchronous tiling on, as mln_style_source_options describes, the
+ * command prepares the text before later commands run, so the data shows in
+ * the next frame.
+ *
+ * A URL cancels the text that waits to follow the data being prepared.
+ *
+ * Returns:
+ * - MLN_STATUS_INVALID_ARGUMENT when `data` has an unknown kind, or an empty
+ *   URL or text.
  *
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
  * - MLN_STATUS_INVALID_ARGUMENT when the source named `source_id` isn't a
- *   GeoJSON source, when `data` isn't valid GeoJSON, or when the source
- *   clusters and `data` isn't a feature collection of points. The source
+ *   GeoJSON source, when the text isn't valid GeoJSON, or when the source
+ *   clusters and the text isn't a feature collection of points. The source
  *   keeps its data.
- * - MLN_STATUS_CANCELLED when newer data for the source replaces `data` while
- *   it waits, or when the source's URL, its removal, a style load, or the
- *   map's release replaces the source's data before `data` is ready.
+ * - MLN_STATUS_CANCELLED when newer data for the source replaces the text
+ *   while it waits, or when a URL, the source's removal, a style load, or the
+ *   map's release replaces the source's data before the text is ready.
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_geo_json_source_data(
-  mln_map map, mln_buffer_view source_id,
-  mln_buffer_view data MLN_BINDING("encoding=json"),
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Sets whether a GeoJSON source builds its tiles while the map renders.
- *
- * Building tiles while the map renders, instead of in the background, makes
- * new data show in the next frame. The setting replaces the
- * `synchronousUpdate` member of the source's JSON, which defaults to false.
- *
- * Completes with:
- * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
- * - MLN_STATUS_INVALID_ARGUMENT when the source named `source_id` isn't a
- *   GeoJSON source.
- * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
- */
-MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_geo_json_source_synchronous_tiling(
-  mln_map map, mln_buffer_view source_id, bool enabled,
+  mln_map map, mln_buffer_view source_id, const mln_json_document* data,
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
@@ -550,7 +420,7 @@ MLN_API mln_status mln_map_set_geo_json_source_synchronous_tiling(
  *
  * Completes with:
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_style_image(
@@ -566,7 +436,7 @@ MLN_API mln_status mln_map_set_style_image(
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the style has no image named `image_id`.
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_remove_style_image(
@@ -586,88 +456,24 @@ MLN_API mln_status mln_map_get_style_image(
 ) MLN_NOEXCEPT;
 
 /**
- * Adds an image source that shows `image`.
+ * Changes what `options` sets of an image source: its corners, and its image,
+ * from a URL or from pixels. The source keeps what `options` doesn't set.
  *
- * `coordinates` are the image's four corners, clockwise from the top left.
+ * Returns:
+ * - MLN_STATUS_INVALID_ARGUMENT when `options` sets both a URL and an image,
+ *   an empty URL, a number of corners other than four, or an invalid image.
  *
  * Completes with:
- * - MLN_STATUS_ALREADY_EXISTS when the style already has a source named
- *   `source_id`.
+ * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
+ * - MLN_STATUS_INVALID_ARGUMENT when the source named `source_id` isn't an
+ *   image source. The source keeps its corners and image.
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_add_image_source_image(
+MLN_API mln_status mln_map_update_image_source(
   mln_map map, mln_buffer_view source_id,
-  const mln_lat_lng* coordinates MLN_BINDING("length=coordinate_count"),
-  size_t coordinate_count, const mln_premultiplied_rgba8_image* image,
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Makes an image source load its image from `url`.
- *
- * Completes with:
- * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
- * - MLN_STATUS_INVALID_ARGUMENT when the source named `source_id` isn't an
- *   image source.
- * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
- */
-MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_image_source_url(
-  mln_map map, mln_buffer_view source_id, mln_buffer_view url,
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Replaces the image of an image source.
- *
- * Completes with:
- * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
- * - MLN_STATUS_INVALID_ARGUMENT when the source named `source_id` isn't an
- *   image source.
- * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
- */
-MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_image_source_image(
-  mln_map map, mln_buffer_view source_id,
-  const mln_premultiplied_rgba8_image* image, const mln_completion* completion,
-  mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Moves the image of an image source.
- *
- * `coordinates` are the image's four corners, clockwise from the top left.
- *
- * Completes with:
- * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
- * - MLN_STATUS_INVALID_ARGUMENT when the source named `source_id` isn't an
- *   image source.
- * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
- */
-MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_image_source_coordinates(
-  mln_map map, mln_buffer_view source_id,
-  const mln_lat_lng* coordinates MLN_BINDING("length=coordinate_count"),
-  size_t coordinate_count, const mln_completion* completion,
-  mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Reads the corners of an image source's image, clockwise from the top left.
- *
- * Completes with:
- * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
- * - MLN_STATUS_INVALID_ARGUMENT when the source named `source_id` isn't an
- *   image source.
- */
-MLN_BINDING("execution=query;result=mln_lat_lng;shape=array")
-MLN_API mln_status mln_map_get_image_source_coordinates(
-  mln_map map, mln_buffer_view source_id, const mln_completion* completion,
+  const mln_image_source_options* options, const mln_completion* completion,
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
@@ -684,7 +490,7 @@ MLN_API mln_status mln_map_get_image_source_coordinates(
  * - MLN_STATUS_ALREADY_EXISTS when the style already has a layer with the new
  *   layer's ID.
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_add_style_layer_json(
@@ -699,21 +505,10 @@ MLN_API mln_status mln_map_add_style_layer_json(
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the style has no layer named `layer_id`.
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_remove_style_layer(
-  mln_map map, mln_buffer_view layer_id, const mln_completion* completion,
-  mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Reads a layer of the map's style.
- *
- * Completes with no value when the style has no layer named `layer_id`.
- */
-MLN_BINDING("execution=query;result=mln_style_layer_info;nullable=true")
-MLN_API mln_status mln_map_get_style_layer(
   mln_map map, mln_buffer_view layer_id, const mln_completion* completion,
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
@@ -732,7 +527,7 @@ MLN_API mln_status mln_map_list_style_layers(
  * - MLN_STATUS_NOT_FOUND when the style has no layer named `layer_id` or
  *   `before_layer_id`.
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_move_style_layer(
@@ -772,7 +567,7 @@ MLN_API mln_status mln_map_get_style_layer_json(
  * - MLN_STATUS_UNSUPPORTED when the library can't change the property while the
  *   style is loaded. Load a style that sets it instead.
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_style_root_property(
@@ -806,25 +601,6 @@ MLN_API mln_status mln_map_get_style_root_property(
 ) MLN_NOEXCEPT;
 
 /**
- * Sets the default transition of the map's style.
- *
- * Completes with:
- * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
- */
-MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_style_transition_options(
-  mln_map map, const mln_style_transition_options* options,
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/** Reads the default transition of the map's style. */
-MLN_BINDING("execution=query;result=mln_style_transition_options")
-MLN_API mln_status mln_map_get_style_transition_options(
-  mln_map map, const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
  * Sets a property of a layer in the map's style.
  *
  * `property_name` is one of the layer's layout or paint
@@ -836,7 +612,7 @@ MLN_API mln_status mln_map_get_style_transition_options(
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the style has no layer named `layer_id`.
  * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
- *   mln_map_set_style_url() describes.
+ *   mln_map_set_style() describes.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_style_layer_property(

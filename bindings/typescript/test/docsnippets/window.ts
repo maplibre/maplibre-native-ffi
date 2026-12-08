@@ -3,31 +3,28 @@
 
 import {
   type MapHandle,
+  type RenderAttachOptions,
   RenderDriverKind,
   RenderResult,
-  type RenderSessionAttachOptions,
-  type RenderSessionHandle,
 } from "../../src/index.ts";
 
-// Stand-ins for the host's display timer and session replacement.
+// Stand-ins for the host's display timer and target replacement.
 function atNextRefresh(_task: () => void): void {}
 
-function replaceSession(): void {}
+function replaceTarget(): void {}
 
 function destroySurface(): void {}
 
-// #region attach
-let session: RenderSessionHandle;
-// #endregion attach
+declare const map: MapHandle;
 
 // #region frame-loop
 // Draws the map if it changed since the last frame.
 function demandFrame(): void {
-  session.demandFrame({});
+  map.demandFrame({});
 }
 
 function drainFrameResults(): void {
-  const results = session.drainFrameResults();
+  const results = map.drainFrameResults();
   if (results.length === 0) {
     return;
   }
@@ -36,7 +33,7 @@ function drainFrameResults(): void {
       ({ disposition }) => disposition === RenderResult.failed,
     )
   ) {
-    replaceSession(); // Release the session and attach a new one.
+    replaceTarget(); // Detach the target and attach a new one.
   }
 }
 // #endregion frame-loop
@@ -62,7 +59,7 @@ function onWindowResized(
   scaleFactor: number,
 ): void {
   // The window's new size in logical pixels, and its scale factor.
-  session.discarding.resize({ width, height, scaleFactor });
+  map.discarding.resize({ width, height, scaleFactor });
 }
 // #endregion resize
 
@@ -70,13 +67,13 @@ function onWindowResized(
 // The binding calls the wake on the JS thread. Your graphics context
 // is current there.
 function onDriverWorkWake(): void {
-  session.serviceDriverWork();
+  map.serviceDriverWork();
 }
 // #endregion service
 
 export async function surfaceLost(): Promise<void> {
   // #region lost-surface
-  await session.releaseTarget();
+  await map.releaseTarget();
   // #endregion lost-surface
 }
 
@@ -85,7 +82,7 @@ export async function surfaceRestored(
   newSurface: bigint,
 ): Promise<void> {
   // #region lost-surface
-  await session.setTarget({
+  await map.setTarget({
     kind: "waylandSurface",
     value: {
       logicalSize: { width: 800, height: 600 },
@@ -97,14 +94,12 @@ export async function surfaceRestored(
 }
 
 export async function renderToWindow(
-  map: MapHandle,
   display: bigint,
   windowSurface: bigint,
-): Promise<RenderSessionAttachOptions> {
+): Promise<RenderAttachOptions> {
   // #region attach
-  // With no device, the session creates one on the platform's own
-  // backend.
-  session = map.attach(
+  // With no device, the map creates one on the platform's own backend.
+  await map.attachTarget(
     {
       kind: "waylandSurface",
       value: {
@@ -123,13 +118,12 @@ export async function renderToWindow(
       frameWake: { callback: onFrameWake },
     },
   );
-  await session.ready;
   // #endregion attach
 
   onWindowResized(1024, 768, 2);
 
   // #region service
-  const graphicsThreadOptions: RenderSessionAttachOptions = {
+  const graphicsThreadOptions: RenderAttachOptions = {
     driver: RenderDriverKind.callerGraphicsThread,
     redrawWake: { callback: onRedrawWake },
     frameWake: { callback: onFrameWake },
@@ -137,7 +131,7 @@ export async function renderToWindow(
   };
   // #endregion service
 
-  await session.release();
+  await map.detachTarget();
   destroySurface();
   return graphicsThreadOptions;
 }

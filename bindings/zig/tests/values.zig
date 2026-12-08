@@ -13,10 +13,10 @@ test "native-lent text decodes, and host text with an embedded NUL is rejected" 
     const RawRequest = @typeInfo(@TypeOf(maplibre.ResourceRequestInfo.fromNative)).@"fn".param_types[0].?;
     var raw_request = std.mem.zeroes(RawRequest);
     const lent_url = "custom://native-lent/é";
-    raw_request.resolved_url = .{ .data = lent_url, .size = lent_url.len };
+    raw_request.requested_url = .{ .data = lent_url, .size = lent_url.len };
     // A callback argument borrows native's text rather than copying it.
     const request = try maplibre.ResourceRequestInfo.fromNative(raw_request);
-    try testing.expectEqual(@as([*]const u8, lent_url), request.resolved_url.ptr);
+    try testing.expectEqual(@as([*]const u8, lent_url), request.requested_url.ptr);
 
     // Text crosses as a view with an explicit length, and native rejects an
     // embedded NUL rather than reading the text up to it.
@@ -43,7 +43,7 @@ test "optional fields and masks round-trip through presence bits" {
     var mask = maplibre.RuntimeEventFlag.all;
     mask.map_tile_action = false;
     mask.offline_region_status_changed = false;
-    try support.expectCommitted(try fixture.map.setEventMask(mask, null));
+    try support.expectCommitted(try fixture.map.setOptions(.{ .event_mask = mask }, null));
     try testing.expectEqual(mask, (try fixture.map.getSnapshot(null)).event_mask);
 }
 
@@ -119,7 +119,7 @@ test "a tag-and-union record converts as the union itself" {
     var raw_definition = std.mem.zeroes(RawDefinition);
     raw_definition.type = 77;
     const definition = try maplibre.OfflineRegionDefinition.fromNative(arena.allocator(), raw_definition);
-    try testing.expectEqual(@as(u32, 77), definition.unknown);
+    try testing.expectEqual(@as(u32, 77), definition.shape.unknown);
     try testing.expectError(error.InvalidArgument, definition.toNative());
 }
 
@@ -143,9 +143,9 @@ test "open enums keep unknown values and 64-bit carriers round-trip" {
         .animation = .{ .duration_ms = 60_000, .transition_id = transition_id, .end_handler = ended.handler() },
     };
     try support.expectCommitted(try fixture.map.updateCamera(update, null));
-    try support.expectCommitted(try fixture.map.cancelCameraTransitionsWithId(transition_id & 0x7fff_ffff_ffff_ffff, null));
+    try support.expectCommitted(try fixture.map.cancelCameraTransitions(transition_id & 0x7fff_ffff_ffff_ffff, null));
     try testing.expectEqual(@as(u32, 0), ended.ends.load(.acquire));
-    try support.expectCommitted(try fixture.map.cancelCameraTransitionsWithId(transition_id, null));
+    try support.expectCommitted(try fixture.map.cancelCameraTransitions(transition_id, null));
     try testing.expectEqual(@as(u32, 1), ended.ends.load(.acquire));
     try testing.expectEqual(maplibre.CameraTransitionOutcome.cancelled, ended.outcome);
 }
@@ -177,34 +177,40 @@ test "synchronous calls fill caller-sized outputs in input order" {
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
     var projection = try fixture.map.projectionCreate(null, null);
-    defer projection.release();
+    defer projection.deinit();
     const coordinates = [_]maplibre.LatLng{ .{ .latitude = 0, .longitude = 0 }, .{ .latitude = 10, .longitude = 20 }, .{ .latitude = -12, .longitude = -30 } };
     var points = try projection.pixelsForLatLngs(testing.allocator, &coordinates, null);
     defer points.deinit();
     try testing.expectEqual(coordinates.len, points.value.len);
-    var wrapped = try projection.latLngsForPixels(testing.allocator, points.value, null);
+    var wrapped = try projection.latLngsForPixels(testing.allocator, points.value, true, null);
     defer wrapped.deinit();
-    var unwrapped = try projection.latLngsForPixelsUnwrapped(testing.allocator, points.value, null);
+    var unwrapped = try projection.latLngsForPixels(testing.allocator, points.value, false, null);
     defer unwrapped.deinit();
     for (coordinates, points.value, wrapped.value, unwrapped.value) |coordinate, point, single_wrapped, single_unwrapped| {
-        try testing.expectEqualDeep(try projection.pixelForLatLng(coordinate, null), point);
-        try testing.expectEqualDeep(try projection.latLngForPixel(point, null), single_wrapped);
-        try testing.expectEqualDeep(try projection.latLngForPixelUnwrapped(point, null), single_unwrapped);
+        var one_point = try projection.pixelsForLatLngs(testing.allocator, &.{coordinate}, null);
+        defer one_point.deinit();
+        try testing.expectEqualDeep(one_point.value[0], point);
+        var one_wrapped = try projection.latLngsForPixels(testing.allocator, &.{point}, true, null);
+        defer one_wrapped.deinit();
+        try testing.expectEqualDeep(one_wrapped.value[0], single_wrapped);
+        var one_unwrapped = try projection.latLngsForPixels(testing.allocator, &.{point}, false, null);
+        defer one_unwrapped.deinit();
+        try testing.expectEqualDeep(one_unwrapped.value[0], single_unwrapped);
     }
     var empty_points = try projection.pixelsForLatLngs(testing.allocator, &.{}, null);
     defer empty_points.deinit();
     try testing.expectEqual(@as(usize, 0), empty_points.value.len);
-    var empty_wrapped = try projection.latLngsForPixels(testing.allocator, &.{}, null);
+    var empty_wrapped = try projection.latLngsForPixels(testing.allocator, &.{}, true, null);
     defer empty_wrapped.deinit();
     try testing.expectEqual(@as(usize, 0), empty_wrapped.value.len);
-    var empty_unwrapped = try projection.latLngsForPixelsUnwrapped(testing.allocator, &.{}, null);
+    var empty_unwrapped = try projection.latLngsForPixels(testing.allocator, &.{}, false, null);
     defer empty_unwrapped.deinit();
     try testing.expectEqual(@as(usize, 0), empty_unwrapped.value.len);
 }
 
 test "caller-sized text returns results longer than its first storage" {
     var zoom = try maplibre.StyleExpression.create("[\"interpolate\", [\"linear\"], [\"zoom\"], 0, 0, 10, 100]", null, null);
-    defer zoom.release();
+    defer zoom.deinit();
     var level = try zoom.evaluate(testing.allocator, .{ .zoom = 5, .available_images = &.{} }, null);
     defer level.deinit();
     try testing.expectEqualStrings("50.0", level.value);
@@ -215,7 +221,7 @@ test "caller-sized text returns results longer than its first storage" {
     text[0] = '"';
     text[text.len - 1] = '"';
     var long = try maplibre.StyleExpression.create(&text, null, null);
-    defer long.release();
+    defer long.deinit();
     var result = try long.evaluate(testing.allocator, null, null);
     defer result.deinit();
     try testing.expectEqualStrings(&text, result.value);

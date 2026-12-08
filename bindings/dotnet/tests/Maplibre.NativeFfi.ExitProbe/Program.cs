@@ -21,11 +21,11 @@ await runtime.SetResourceProviderAsync(
         },
     }
 );
-var map = runtime.CreateMap(new MapOptions { InitialExtent = new LogicalExtent(64, 64, 1) });
+var map = runtime.CreateMap(new MapCreateOptions { InitialExtent = new LogicalExtent(64, 64, 1) });
 await map.Ready;
 
 // The load waits for the held request, so its result is discarded.
-map.Discarding.SetStyleUrl("exit-probe://style.json");
+map.Discarding.SetStyle(new JsonDocument.Url("exit-probe://style.json"));
 var request = await held.Task.WaitAsync(TimeSpan.FromSeconds(30));
 
 Console.WriteLine($"Exiting with live handles {runtime.Id:x}, {map.Id:x}, and {request.Id:x}.");

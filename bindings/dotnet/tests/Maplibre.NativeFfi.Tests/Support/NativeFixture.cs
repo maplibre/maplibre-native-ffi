@@ -14,7 +14,8 @@ internal sealed class NativeFixture : IAsyncDisposable
 {
     internal const string EmptyStyle = """{"version":8,"sources":{},"layers":[]}""";
 
-    internal static MapOptions SmallMap => new() { InitialExtent = new LogicalExtent(64, 64, 1) };
+    internal static MapCreateOptions SmallMap =>
+        new() { InitialExtent = new LogicalExtent(64, 64, 1) };
 
     internal static ResourceProvider DenyingProvider =>
         new()
@@ -52,7 +53,7 @@ internal sealed class NativeFixture : IAsyncDisposable
     internal MapHandle Map { get; }
 
     internal static async Task<NativeFixture> CreateAsync(
-        MapOptions? options = null,
+        MapCreateOptions? options = null,
         ResourceProvider? provider = null
     )
     {
@@ -92,12 +93,12 @@ internal sealed class NativeFixture : IAsyncDisposable
         }
     }
 
-    internal static async Task<NativeFixture> WithEmptyStyleAsync(MapOptions? options = null)
+    internal static async Task<NativeFixture> WithEmptyStyleAsync(MapCreateOptions? options = null)
     {
         var fixture = await CreateAsync(options);
         try
         {
-            await fixture.Map.SetStyleJsonAsync(EmptyStyle);
+            await fixture.Map.SetStyleAsync(new JsonDocument.Text(EmptyStyle));
             return fixture;
         }
         catch
@@ -134,7 +135,7 @@ internal sealed class NativeFixture : IAsyncDisposable
         }
         finally
         {
-            if (Runtime is not null && IsLive(() => Runtime.Discarding.ClearResourceTransform()))
+            if (Runtime is not null && IsLive(() => Runtime.Discarding.SetResourceTransform()))
                 await Runtime.ReleaseAsync();
             // Runtime teardown retires the event handler before the semaphore is disposed.
             events.Dispose();

@@ -6,9 +6,6 @@ import Foundation
 public extension ResourceRequestHandle {
   /// Answers a resource request.
   ///
-  /// A failed answer fails the request with `ResourceErrorReason.other`, as
-  /// `ResourceRequestHandle.release()` does.
-  ///
   /// See `mln_resource_request_complete` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
   ///
@@ -45,17 +42,6 @@ public extension ResourceRequestHandle {
     } result: { value0 }
   }
 
-  /// Releases a resource request.
-  ///
-  /// Releasing a request without an answer fails it with
-  /// `ResourceErrorReason.other`.
-  ///
-  /// See `mln_resource_request_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  func release() {
-    nativeClose { raw in mln_resource_request_release(raw) }
-  }
-
   /// Calls a callback when the library cancels a resource request.
   ///
   /// The callback never runs after the request is answered. A request takes one
@@ -78,30 +64,5 @@ public extension ResourceRequestHandle {
         diagnostic
       ); arena.decline(if: status == MLN_STATUS_OK && value0); return status
     } result: { value0 }
-  }
-}
-
-public extension ResourceRequestHandle {
-  /// Hands a resource request back to the library to load as usual.
-  ///
-  /// A failed call fails the request with `ResourceErrorReason.other`, as
-  /// `ResourceRequestHandle.release()` does.
-  ///
-  /// See `mln_resource_request_pass_through` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidState` when the library cancelled the request.
-  func passThrough() throws {
-    let arena = NativeInputArena()
-    defer { withExtendedLifetime(arena) {} }
-    try handle.answer { live in
-      let raw = live.raw
-      try checkStatus { diagnostic in mln_resource_request_pass_through(
-        raw,
-        diagnostic
-      ) }
-    }
   }
 }

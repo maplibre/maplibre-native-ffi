@@ -7,11 +7,11 @@ import MaplibreNativeFFI
 private func useFeature(_: String) {}
 
 private func query(
-  session: RenderSessionHandle,
+  map: MapHandle,
   point: ScreenPoint
 ) async throws {
   // #region rendered
-  let hits = try await session.queryRenderedFeatures(
+  let hits = try await map.queryRenderedFeatures(
     geometry: .box(ScreenBox(
       min: ScreenPoint(x: point.x - 5, y: point.y - 5),
       max: ScreenPoint(x: point.x + 5, y: point.y + 5)
@@ -25,7 +25,7 @@ private func query(
   // #endregion rendered
 
   // #region source
-  let features = try await session.querySourceFeatures(
+  let features = try await map.querySourceFeatures(
     "openmaptiles",
     options: SourceFeatureQueryOptions(
       sourceLayerIds: ["transportation"],

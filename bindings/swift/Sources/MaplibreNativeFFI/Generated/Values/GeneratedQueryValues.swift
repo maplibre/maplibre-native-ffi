@@ -3,6 +3,55 @@
 internal import MaplibreNativeC
 import Foundation
 
+/// The features of a cluster to read, for `MapHandle.getClusterFeatures()`.
+///
+/// See `mln_cluster_feature_selection` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+public enum ClusterFeatureSelection: Equatable, Hashable, Sendable {
+  case leaves(ClusterLeafPage)
+  /// The clusters and points that the cluster splits into at the next zoom
+  /// level.
+  case children
+  func nativeValue(arena _: NativeInputArena) throws
+    -> mln_cluster_feature_selection
+  {
+    var raw = mln_cluster_feature_selection()
+    raw.size = UInt32(MemoryLayout<mln_cluster_feature_selection>.size)
+    switch self {
+    case let .leaves(item): raw.kind = MLN_CLUSTER_FEATURE_KIND_LEAVES; raw.data
+      .leaves = item.nativeValue()
+    case .children: raw.kind = MLN_CLUSTER_FEATURE_KIND_CHILDREN
+    }
+    return raw
+  }
+}
+
+/// A page of a cluster's points: it skips the first `offset` points and then
+/// holds up to `limit` of them, so a `limit` of 0 gives an empty page.
+///
+/// See `mln_cluster_leaf_page` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+public struct ClusterLeafPage: Equatable, Hashable, Sendable {
+  public var limit: UInt32
+  public var offset: UInt32
+  public init(limit: UInt32 = 0, offset: UInt32 = 0) {
+    self.limit = limit
+    self.offset = offset
+  }
+
+  init(raw: mln_cluster_leaf_page) {
+    limit = raw.limit
+    offset = raw.offset
+  }
+
+  func nativeValue() -> mln_cluster_leaf_page {
+    var raw = mln_cluster_leaf_page()
+    raw.limit = limit
+    raw.offset = offset
+    return raw
+  }
+}
+
 /// A feature that a rendered feature query found.
 ///
 /// See `mln_rendered_feature` in the

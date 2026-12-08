@@ -23,4 +23,10 @@ public enum ResourceResponseStatus : uint
     /// current.
     /// </summary>
     NotModified = 3,
+
+    /// <summary>
+    /// Hands the request back to the library to load as usual. The response's
+    /// other members don't matter.
+    /// </summary>
+    PassThrough = 4,
 }

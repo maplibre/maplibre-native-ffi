@@ -12,7 +12,7 @@ fn reportFailure(message: []const u8) void {
 }
 
 /// Attaches a render target, as the render target guides show.
-fn attachTarget(map: maplibre.Map) !maplibre.RenderSession {
+fn attachTarget(map: maplibre.Map) !void {
     _ = map;
     return error.Unimplemented;
 }
@@ -23,7 +23,7 @@ fn createAMap() !void {
     // #endregion runtime
 
     // #region map
-    const map_options = maplibre.MapOptions{
+    const map_options = maplibre.MapCreateOptions{
         .initial_extent = .{
             .width = 800,
             .height = 600,
@@ -38,8 +38,8 @@ fn createAMap() !void {
     // #endregion map
 
     // #region style
-    try map.discarding().setStyleUrl(
-        "https://demotiles.maplibre.org/style.json",
+    try map.discarding().setStyle(
+        .{ .url = "https://demotiles.maplibre.org/style.json" },
         null,
     );
     // #endregion style
@@ -70,10 +70,9 @@ fn createAMap() !void {
     };
     // #endregion errors
 
-    var session = try attachTarget(map);
+    try attachTarget(map);
 
     // #region close
-    try session.dispose(null);
     try map.dispose(null);
     try (try runtime.release(null)).await(null);
     // #endregion close

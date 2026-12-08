@@ -270,11 +270,13 @@ public struct GestureConfirmTap: Equatable, Hashable, Sendable {
 ///
 /// A continuous delta, such as a trackpad scroll or a platform pinch, applies
 /// at once. A discrete one, such as a wheel detent or a key press, eases, and a
-/// quick run of them merges into one ease that speeds up. During a pointer
-/// gesture they join it, and a pointer that goes down takes over from them. The
-/// recommended amounts are a third of a level per wheel detent, 1/300 of a
-/// level per pixel of trackpad scrolling, and, for keys, 100 logical pixels of
-/// pan, a level of zoom, 15 degrees of bearing, and 10 of pitch.
+/// quick run of them merges into one ease that speeds up. Deltas are one
+/// gesture until they idle, or until `GestureInput.deltaEnd` or
+/// `GestureInput.deltaCancel` ends them. During a pointer gesture they join it,
+/// and a pointer that goes down takes over from them. The recommended amounts
+/// are a third of a level per wheel detent, 1/300 of a level per pixel of
+/// trackpad scrolling, and, for keys, 100 logical pixels of pan, a level of
+/// zoom, 15 degrees of bearing, and 10 of pitch.
 ///
 /// See `mln_gesture_delta` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -702,7 +704,15 @@ public enum GestureInput: Equatable, Hashable, Sendable {
   case deltaEnd(GestureDeltaEnd)
   case dragDecision(GestureDragDecision)
   case confirmTap(GestureConfirmTap)
+  /// The platform took the deltas under way away: nothing continues, and the
+  /// camera's animations stop. During a pointer gesture it does nothing.
   case deltaCancel
+  /// Time passing, with no other input: times long presses and single-tap
+  /// confirmations, steps the eases of discrete deltas, ends deltas once they
+  /// idle, and samples the camera for notches. Send it when the last result's
+  /// `next_tick` says: on the next display frame, or at its time with a frame
+  /// or a timer. A tick at any other time does no harm.
+  case tick
   func nativeValue(arena _: NativeInputArena) throws -> mln_gesture_input {
     var raw = mln_gesture_input()
     raw.size = UInt32(MemoryLayout<mln_gesture_input>.size)
@@ -728,6 +738,7 @@ public enum GestureInput: Equatable, Hashable, Sendable {
     case let .confirmTap(item): raw.type = MLN_GESTURE_INPUT_CONFIRM_TAP; raw
       .data.confirm_tap = item.nativeValue()
     case .deltaCancel: raw.type = MLN_GESTURE_INPUT_DELTA_CANCEL
+    case .tick: raw.type = MLN_GESTURE_INPUT_TICK
     }
     return raw
   }
@@ -863,7 +874,7 @@ public struct GestureMode: OptionSet, NativeOpenValue, Equatable, Hashable,
   public static let zoomOut: GestureMode = .init(rawValue: 4)
 }
 
-/// When a gesture recognizer next needs `GestureRecognizerHandle.tick()`.
+/// When a gesture recognizer next needs an `GestureInput.tick`.
 ///
 /// See `mln_gesture_next_tick` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -967,7 +978,8 @@ public struct GestureNotchEvent: Equatable, Hashable, Sendable {
 /// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
 ///   snap, when on, settles on the nearest whole level within half a level.
 /// - Bearing stops at 1 degree per second and needs a release of at least 60.
-///   It snaps to north within 7 degrees, and has a notch of kind 0 at north.
+///   It snaps to a bearing of 0 within 7 degrees, and has a notch of kind 0
+///   there.
 /// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
 ///   snap, when on, settles flat within 7 degrees.
 ///
@@ -1242,7 +1254,7 @@ public struct GesturePointerFlag: OptionSet, NativeOpenValue, Equatable,
   public static let zoomOut: GesturePointerFlag = .init(rawValue: 4)
 }
 
-/// What an input or a tick did.
+/// What an input did.
 ///
 /// See `mln_gesture_result` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1673,7 +1685,7 @@ public struct PointerKind: RawRepresentable, CustomStringConvertible,
   }
 }
 
-/// The most events that one input or tick reports.
+/// The most events that one input reports.
 ///
 /// See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).

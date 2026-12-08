@@ -122,8 +122,6 @@ public struct CameraChangeSource: RawRepresentable, CustomStringConvertible,
 
 /// An HTTP header.
 ///
-/// `name` follows the rules of `HttpHeaderTransformResponse.setHeader()`.
-///
 /// See `mln_http_header` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
 public struct HttpHeader: Equatable, Hashable, Sendable {
@@ -139,140 +137,6 @@ public struct HttpHeader: Equatable, Hashable, Sendable {
     raw.name = arena.view(name)
     raw.value = arena.view(value)
     return raw
-  }
-}
-
-/// Headers to add to the HTTP requests whose URL matches a pattern.
-///
-/// See `mln_http_header_rule` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-public struct HttpHeaderRule: Equatable, Hashable, Sendable {
-  /// The kinds of resource that the rule covers. Zero covers every kind.
-  public var kinds: ResourceKindFlag
-  public var flags: UrlMatchFlag
-  public var url: String
-  public var headers: [HttpHeader]
-  public init(
-    kinds: ResourceKindFlag = .init(rawValue: 0),
-    flags: UrlMatchFlag = .init(rawValue: 0),
-    url: String = "",
-    headers: [HttpHeader] = []
-  ) {
-    self.kinds = kinds
-    self.flags = flags
-    self.url = url
-    self.headers = headers
-  }
-
-  func nativeValue(arena: NativeInputArena) throws -> mln_http_header_rule {
-    var raw = mln_http_header_rule()
-    raw.size = UInt32(MemoryLayout<mln_http_header_rule>.size)
-    raw.kinds = kinds.rawValue
-    raw.flags = flags.rawValue
-    raw.url = arena.view(url)
-    raw.headers = try arena
-      .array(headers.map { try $0.nativeValue(arena: arena) })
-    raw.header_count = try NativeInputArena.count(headers.count)
-    return raw
-  }
-}
-
-/// Headers to add to HTTP requests, for
-/// `RuntimeHandle.setHttpHeaderTransform()`.
-///
-/// Set either `callback` or `rules`, not both.
-///
-/// Runs on a library thread.
-///
-/// See `mln_http_header_transform` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-public struct HttpHeaderTransform: Sendable {
-  public var callback: HttpHeaderTransformCallback?
-  /// The first rule that matches a request adds its headers, and no other.
-  public var rules: [HttpHeaderRule]
-  public init(
-    callback: HttpHeaderTransformCallback? = nil,
-    rules: [HttpHeaderRule] = []
-  ) {
-    self.callback = callback
-    self.rules = rules
-  }
-
-  func nativeValue(arena: NativeInputArena) throws
-    -> mln_http_header_transform
-  {
-    var raw = mln_http_header_transform()
-    raw.size = UInt32(MemoryLayout<mln_http_header_transform>.size)
-    raw.callback = callback == nil ? nil : invokeHttpHeaderTransformCallback
-    raw.rules = try arena.array(rules.map { try $0.nativeValue(arena: arena) })
-    raw.rule_count = try NativeInputArena.count(rules.count)
-    if callback != nil {
-      raw.user_data = arena.callback(self)
-      raw.release_user_data = releaseGeneratedCallback
-    }
-    return raw
-  }
-}
-
-private func invokeHttpHeaderTransformCallback(
-  user_data: UnsafeMutableRawPointer?,
-  kind: mln_resource_kind,
-  url: mln_buffer_view,
-  out_response: UnsafeMutablePointer<mln_http_header_transform_response>?
-) -> mln_status {
-  guard let user_data else { return MLN_STATUS_NATIVE_ERROR }
-  let box = Unmanaged<GeneratedCallbackBox<HttpHeaderTransform>>
-    .fromOpaque(user_data).takeUnretainedValue()
-  guard let out_response else { return MLN_STATUS_NATIVE_ERROR }
-  let responseOutResponse = HttpHeaderTransformResponse(pointer: out_response)
-  defer { responseOutResponse.expire() }
-  do { try box.value.callback?(
-    ResourceKind(rawValue: kind.rawValue),
-    NativeString.copyUTF8(data: url.data, size: url.size),
-    responseOutResponse
-  ); return MLN_STATUS_OK } catch let error as MaplibreError
-    where error
-    .status !=
-    .ok { return mln_status(rawValue: error.status.rawValue) } catch
-  {
-    reportToStandardError(
-      "mln_http_header_transform_callback failed: \(error)\n"
-    ); return MLN_STATUS_NATIVE_ERROR
-  }
-}
-
-/// Sets the headers of an HTTP request before the library sends it.
-///
-/// `url` is the request's URL after any resource transform. The request waits
-/// for the callback, so return quickly.
-///
-/// Runs on a library thread.
-///
-/// Returning succeeds. Throwing a `MaplibreError` whose status is not
-/// `Status.ok` fails the call with that status. Any other thrown error fails it
-/// with `Status.nativeError` and is reported to standard error.
-///
-/// See `mln_http_header_transform_callback` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-public typealias HttpHeaderTransformCallback = @Sendable (
-  _ kind: ResourceKind,
-  _ url: String,
-  _ outResponse: HttpHeaderTransformResponse
-) throws -> Void
-
-public final class HttpHeaderTransformResponse: @unchecked Sendable {
-  private let pointer: UnsafeMutablePointer<mln_http_header_transform_response>
-  private let scope = NativeViewScope()
-  init(pointer: UnsafeMutablePointer<mln_http_header_transform_response>) {
-    self.pointer = pointer
-  }
-
-  var nativePointer: UnsafeMutablePointer<mln_http_header_transform_response> {
-    get throws { try scope.check(); return pointer }
-  }
-
-  func expire() {
-    scope.expire()
   }
 }
 
@@ -329,6 +193,30 @@ public struct NetworkMode: RawRepresentable, CustomStringConvertible,
     case 3: return "offline"
     default: return "NetworkMode(\(rawValue))"
     }
+  }
+}
+
+/// Whether the library may use the network, and how it decides.
+///
+/// See `mln_network_state` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+public struct NetworkState: Equatable, Hashable, Sendable {
+  public var mode: NetworkMode
+  /// Whether the library may use the network now. In `NetworkMode.automatic`
+  /// this follows the latest operating-system reachability observation while a
+  /// runtime is alive, and is `NetworkStatus.online` otherwise.
+  public var status: NetworkStatus
+  public init(
+    mode: NetworkMode = .init(rawValue: 0),
+    status: NetworkStatus = .init(rawValue: 0)
+  ) {
+    self.mode = mode
+    self.status = status
+  }
+
+  init(raw: mln_network_state) {
+    mode = NetworkMode(rawValue: raw.mode.rawValue)
+    status = NetworkStatus(rawValue: raw.status.rawValue)
   }
 }
 
@@ -678,7 +566,10 @@ private func invokeResourceProviderCallback(
   let box = Unmanaged<GeneratedCallbackBox<ResourceProvider>>
     .fromOpaque(user_data).takeUnretainedValue()
   guard let ownedHandle = try? ResourceRequestHandle(adopting: handle)
-  else { mln_resource_request_release(handle); return }
+  else { _ = mln_handle_dispose(
+    handle,
+    nil
+  ); return }
   do { try box.value.callback(
     NativeInputArena.copyArray(request, count: 1)
       .map { try ResourceRequestInfo(raw: $0) }[0],
@@ -686,16 +577,16 @@ private func invokeResourceProviderCallback(
   ) } catch {
     reportToStandardError(
       "mln_resource_provider_callback failed: \(error)\n"
-    ); ownedHandle
-      .release()
+    ); try? ownedHandle
+      .dispose()
   }
 }
 
 /// Serves a network request in place of the library.
 ///
-/// Answer with `ResourceRequestHandle.complete()`, or hand the request back to
-/// the library with `ResourceRequestHandle.passThrough()`. Either can come now
-/// or later, from any thread. A request released without an answer fails.
+/// Answer with `ResourceRequestHandle.complete()`, now or later, from any
+/// thread. `ResourceResponseStatus.passThrough` hands the request back to the
+/// library. A request disposed of without an answer fails.
 ///
 /// See `mln_resource_provider_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -724,8 +615,8 @@ public struct ResourceRange: Equatable, Hashable, Sendable {
 
 /// Reports that the library no longer needs a resource request.
 ///
-/// The request no longer accepts an answer, so stop working on it and release
-/// it.
+/// The request no longer accepts an answer, so stop working on it and dispose
+/// of it.
 ///
 /// See `mln_resource_request_cancel_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -771,11 +662,8 @@ private func invokeResourceRequestCancelHandlerCallback(
 /// See `mln_resource_request_info` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
 public struct ResourceRequestInfo: Equatable, Hashable, Sendable {
-  /// The URL as the style names it.
+  /// The URL to load, before any resource transform. Routes match this URL.
   public var requestedUrl: String
-  /// The URL to load, after the library expands any shorthand in
-  /// `requested_url` and before any resource transform. Routes match this URL.
-  public var resolvedUrl: String
   public var kind: ResourceKind
   public var loadingMethod: ResourceLoadingMethod
   public var priority: ResourcePriority
@@ -790,7 +678,6 @@ public struct ResourceRequestInfo: Equatable, Hashable, Sendable {
   public var priorData: Data
   public init(
     requestedUrl: String = "",
-    resolvedUrl: String = "",
     kind: ResourceKind = .init(rawValue: 0),
     loadingMethod: ResourceLoadingMethod = .init(rawValue: 0),
     priority: ResourcePriority = .init(rawValue: 0),
@@ -803,7 +690,6 @@ public struct ResourceRequestInfo: Equatable, Hashable, Sendable {
     priorData: Data = Data()
   ) {
     self.requestedUrl = requestedUrl
-    self.resolvedUrl = resolvedUrl
     self.kind = kind
     self.loadingMethod = loadingMethod
     self.priority = priority
@@ -823,10 +709,6 @@ public struct ResourceRequestInfo: Equatable, Hashable, Sendable {
     requestedUrl = try NativeString.copyUTF8(
       data: raw.requested_url.data,
       size: raw.requested_url.size
-    )
-    resolvedUrl = try NativeString.copyUTF8(
-      data: raw.resolved_url.data,
-      size: raw.resolved_url.size
     )
     kind = ResourceKind(rawValue: raw.kind.rawValue)
     loadingMethod = ResourceLoadingMethod(rawValue: raw.loading_method.rawValue)
@@ -946,12 +828,16 @@ public struct ResourceResponseStatus: RawRepresentable, CustomStringConvertible,
   public static let noContent: ResourceResponseStatus = .init(rawValue: 2)
   /// The earlier copy that the request's `prior_` fields describe is current.
   public static let notModified: ResourceResponseStatus = .init(rawValue: 3)
+  /// Hands the request back to the library to load as usual. The response's
+  /// other members don't matter.
+  public static let passThrough: ResourceResponseStatus = .init(rawValue: 4)
   public var description: String {
     switch rawValue {
     case 0: return "ok"
     case 1: return "error"
     case 2: return "noContent"
     case 3: return "notModified"
+    case 4: return "passThrough"
     default: return "ResourceResponseStatus(\(rawValue))"
     }
   }
@@ -964,24 +850,22 @@ public struct ResourceResponseStatus: RawRepresentable, CustomStringConvertible,
 public struct ResourceRoute: Equatable, Hashable, Sendable {
   /// The kinds of resource that the route covers. Zero covers every kind.
   public var kinds: ResourceKindFlag
-  public var flags: UrlMatchFlag
-  public var url: String
+  /// The start of the URLs that the route covers, such as `app://`. The route
+  /// covers a URL that begins with these exact bytes. Empty covers every URL.
+  public var urlPrefix: String
   public init(
     kinds: ResourceKindFlag = .init(rawValue: 0),
-    flags: UrlMatchFlag = .init(rawValue: 0),
-    url: String = ""
+    urlPrefix: String = ""
   ) {
     self.kinds = kinds
-    self.flags = flags
-    self.url = url
+    self.urlPrefix = urlPrefix
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_resource_route {
     var raw = mln_resource_route()
     raw.size = UInt32(MemoryLayout<mln_resource_route>.size)
     raw.kinds = kinds.rawValue
-    raw.flags = flags.rawValue
-    raw.url = arena.view(url)
+    raw.url_prefix = arena.view(urlPrefix)
     return raw
   }
 }
@@ -1009,35 +893,22 @@ public struct ResourceStoragePolicy: RawRepresentable, CustomStringConvertible,
   }
 }
 
-/// How to rewrite request URLs, for `RuntimeHandle.setResourceTransform()`.
-///
-/// Set either `callback` or `rules`, not both.
+/// A resource transform, for `RuntimeHandle.setResourceTransform()`.
 ///
 /// See `mln_resource_transform` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
 public struct ResourceTransform: Sendable {
-  public var callback: ResourceTransformCallback?
-  /// The first rule that matches a request adds its parameters, and no other. A
-  /// request that no rule matches keeps its URL.
-  public var rules: [ResourceTransformRule]
-  public init(
-    callback: ResourceTransformCallback? = nil,
-    rules: [ResourceTransformRule] = []
-  ) {
+  public var callback: ResourceTransformCallback
+  public init(callback: @escaping ResourceTransformCallback) {
     self.callback = callback
-    self.rules = rules
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_resource_transform {
     var raw = mln_resource_transform()
     raw.size = UInt32(MemoryLayout<mln_resource_transform>.size)
-    raw.callback = callback == nil ? nil : invokeResourceTransformCallback
-    raw.rules = try arena.array(rules.map { try $0.nativeValue(arena: arena) })
-    raw.rule_count = try NativeInputArena.count(rules.count)
-    if callback != nil {
-      raw.user_data = arena.callback(self)
-      raw.release_user_data = releaseGeneratedCallback
-    }
+    raw.callback = invokeResourceTransformCallback
+    raw.user_data = arena.callback(self)
+    raw.release_user_data = releaseGeneratedCallback
     return raw
   }
 }
@@ -1053,26 +924,32 @@ private func invokeResourceTransformCallback(
     .fromOpaque(user_data).takeUnretainedValue()
   guard let ownedRequest =
     try? ResourceTransformRequestHandle(adopting: request)
-  else { mln_resource_transform_request_release(request); return }
-  do { try box.value.callback?(
+  else { _ = mln_handle_dispose(
+    request,
+    nil
+  ); return }
+  do { try box.value.callback(
     ResourceKind(rawValue: kind.rawValue),
     NativeString.copyUTF8(data: url.data, size: url.size),
     ownedRequest
   ) } catch {
     reportToStandardError(
       "mln_resource_transform_callback failed: \(error)\n"
-    ); ownedRequest
-      .release()
+    ); try? ownedRequest
+      .dispose()
   }
 }
 
-/// Rewrites the URL of a network request before the library sends it.
+/// Changes a network request before the library sends it.
 ///
 /// The request waits until you answer with
 /// `ResourceTransformRequestHandle.complete()` or
-/// `ResourceTransformRequestHandle.fail()`. To keep `url`, complete with it.
-/// Releasing `request` without an answer fails the request. You can answer now
-/// or later, from any thread.
+/// `ResourceTransformRequestHandle.fail()`. Disposing of `request` without an
+/// answer fails the request. You can answer now or later, from any thread.
+///
+/// The library calls the transform before every attempt to send a request: the
+/// first, each retry, and each check of a cached copy with its server. `url` is
+/// the request's URL before any transform, every time.
 ///
 /// See `mln_resource_transform_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -1117,43 +994,42 @@ public struct ResourceTransformError: Equatable, Hashable, Sendable {
   }
 }
 
-/// Query parameters to add to the URLs of requests that match a pattern.
+/// The changes that a resource transform makes to a request, for
+/// `ResourceTransformRequestHandle.complete()`.
 ///
-/// The library adds the parameters, in order, at the end of the URL's query and
-/// before any fragment. It keeps the parameters that the URL already has, even
-/// one with the same name.
-///
-/// See `mln_resource_transform_rule` in the
+/// See `mln_resource_transform_response` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-public struct ResourceTransformRule: Equatable, Hashable, Sendable {
-  /// The kinds of resource that the rule covers. Zero covers every kind.
-  public var kinds: ResourceKindFlag
-  public var flags: UrlMatchFlag
+public struct ResourceTransformResponse: Equatable, Hashable, Sendable {
+  /// The URL to load instead. Empty keeps the request's URL.
   public var url: String
-  public var parameters: [UrlQueryParameter]
-  public init(
-    kinds: ResourceKindFlag = .init(rawValue: 0),
-    flags: UrlMatchFlag = .init(rawValue: 0),
-    url: String = "",
-    parameters: [UrlQueryParameter] = []
-  ) {
-    self.kinds = kinds
-    self.flags = flags
+  /// Headers to add to the request when it goes out over HTTP.
+  ///
+  /// Header names ignore letter case, and a header named again replaces the one
+  /// before. `Accept` and `User-Agent` replace the defaults the library sends
+  /// for the request. A name can't be a header that the library or the platform
+  /// manages: `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
+  /// `If-Modified-Since`, `If-None-Match`, `Keep-Alive`, `Proxy-Authorization`,
+  /// `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`, or
+  /// `Upgrade`.
+  ///
+  /// A redirect to another origin drops these headers. In a browser, a request
+  /// with added headers fails if the server redirects it, and a cross-origin
+  /// one needs the server's CORS preflight to allow the headers.
+  public var headers: [HttpHeader]
+  public init(url: String = "", headers: [HttpHeader] = []) {
     self.url = url
-    self.parameters = parameters
+    self.headers = headers
   }
 
   func nativeValue(arena: NativeInputArena) throws
-    -> mln_resource_transform_rule
+    -> mln_resource_transform_response
   {
-    var raw = mln_resource_transform_rule()
-    raw.size = UInt32(MemoryLayout<mln_resource_transform_rule>.size)
-    raw.kinds = kinds.rawValue
-    raw.flags = flags.rawValue
+    var raw = mln_resource_transform_response()
+    raw.size = UInt32(MemoryLayout<mln_resource_transform_response>.size)
     raw.url = arena.view(url)
-    raw.parameters = try arena
-      .array(parameters.map { try $0.nativeValue(arena: arena) })
-    raw.parameter_count = try NativeInputArena.count(parameters.count)
+    raw.headers = try arena
+      .array(headers.map { try $0.nativeValue(arena: arena) })
+    raw.header_count = try NativeInputArena.count(headers.count)
     return raw
   }
 }
@@ -1688,7 +1564,7 @@ public struct RuntimeEventTileAction: Equatable, Hashable, Sendable {
 /// Only maps in `MapMode.continuous` raise
 /// `RuntimeEventType.mapLoadingFinished`, `RuntimeEventType.mapIdle`, and the
 /// render frame and render map events. Offline region events come only for the
-/// regions and types that `RuntimeHandle.setOfflineRegionObserved()` selects.
+/// regions and types that an `OfflineRegionUpdate` selects.
 ///
 /// See `mln_runtime_event_type` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -1790,7 +1666,7 @@ public struct RuntimeOptions: Equatable, Hashable, Sendable {
   /// MapLibre Style Spec built-ins).
   public var registry: RegistryHandle?
   /// The `User-Agent` header of the runtime's HTTP requests outside the
-  /// browser, when a header transform doesn't set its own. Empty uses the
+  /// browser, when the resource transform doesn't set its own. Empty uses the
   /// library's default.
   public var userAgent: String
   public init(
@@ -1889,52 +1765,5 @@ public struct TileOperation: RawRepresentable, CustomStringConvertible,
     case 8: return "null"
     default: return "TileOperation(\(rawValue))"
     }
-  }
-}
-
-/// How a URL pattern matches a request's URL.
-///
-/// A pattern matches the whole URL, query included. Without flags, it matches
-/// only the URL that equals it exactly.
-///
-/// See `mln_url_match_flag` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-public struct UrlMatchFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
-  Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  /// The URL matches the pattern as a glob. `*` matches any characters except
-  /// `/`, `**` matches any characters, and `?` matches one character except
-  /// `/`. `\` makes the next character match only itself. For example,
-  /// `https://*.example.com/tiles/**` matches every URL under `/tiles/` on each
-  /// subdomain of `example.com`.
-  public static let glob: UrlMatchFlag = .init(rawValue: 1)
-}
-
-/// A query parameter that a resource transform rule adds to a URL.
-///
-/// Pass `name` and `value` unencoded. The library percent-encodes every byte of
-/// them except the letters, digits, `-`, `.`, `_`, and `~`, and adds them as
-/// `name=value`.
-///
-/// See `mln_url_query_parameter` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-public struct UrlQueryParameter: Equatable, Hashable, Sendable {
-  public var name: String
-  public var value: String
-  public init(name: String, value: String = "") {
-    self.name = name
-    self.value = value
-  }
-
-  func nativeValue(arena: NativeInputArena) throws -> mln_url_query_parameter {
-    var raw = mln_url_query_parameter()
-    raw.name = arena.view(name)
-    raw.value = arena.view(value)
-    return raw
   }
 }

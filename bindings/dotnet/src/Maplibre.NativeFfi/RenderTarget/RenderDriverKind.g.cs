@@ -2,7 +2,7 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// The thread that runs a render session's graphics work.
+/// The thread that runs a map's graphics work.
 /// </summary>
 /// <remarks>
 /// See <c>mln_render_driver_kind</c> in the <see
@@ -16,8 +16,7 @@ public enum RenderDriverKind : uint
     CoreWorker = 1,
 
     /// <summary>
-    /// Your thread, when it calls
-    /// <c>RenderSessionHandle.ServiceDriverWork()</c>.
+    /// Your thread, when it calls <c>MapHandle.ServiceDriverWork()</c>.
     /// </summary>
     CallerGraphicsThread = 2,
 }

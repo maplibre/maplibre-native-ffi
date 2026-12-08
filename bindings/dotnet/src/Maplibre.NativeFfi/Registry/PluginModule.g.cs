@@ -16,5 +16,7 @@ public abstract record PluginModule
 
     public sealed record LibraryPath(PluginLibraryPathModule Value) : PluginModule;
 
+    public sealed record EntryPoint(PluginEntryPointModule Value) : PluginModule;
+
     public sealed record WebModule(PluginWebModule Value) : PluginModule;
 }

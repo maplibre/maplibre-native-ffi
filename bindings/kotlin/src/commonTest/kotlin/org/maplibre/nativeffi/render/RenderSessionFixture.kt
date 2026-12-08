@@ -16,17 +16,17 @@ import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.GpuDeviceOptions
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LogicalSize
 import org.maplibre.nativeffi.MapFixture
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.OffscreenTarget
+import org.maplibre.nativeffi.RenderAttachOptions
+import org.maplibre.nativeffi.RenderCapabilityFlag
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderFrameResult
-import org.maplibre.nativeffi.RenderSessionAttachOptions
-import org.maplibre.nativeffi.RenderSessionCapabilityFlag
-import org.maplibre.nativeffi.RenderSessionHandle
-import org.maplibre.nativeffi.RenderSessionState
+import org.maplibre.nativeffi.RenderState
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.ResourceProvider
 import org.maplibre.nativeffi.RuntimeOptions
@@ -38,22 +38,25 @@ import org.maplibre.nativeffi.smallMapOptions
 import org.maplibre.nativeffi.withMap
 
 /**
- * A render session on a [MapFixture]'s map, woken by the session's frame and driver-work wakes. A
- * caller-driven session is serviced on [TestGraphics.thread]; a core worker drives its own.
+ * A [MapFixture]'s map with an attached render target, woken by the target's frame and driver-work
+ * wakes. A caller-driven target is serviced on [TestGraphics.thread]; a core worker drives its own.
  */
 internal class RenderSessionFixture(
   val mapFixture: MapFixture,
-  val session: RenderSessionHandle,
   private val wakes: Channel<Unit>,
   driver: RenderDriverKind,
-  /** The canvas that the session presents to, in a browser, or null for any other target. */
+  /** The canvas that the map presents to, in a browser, or null for any other target. */
   val canvas: TestCanvas? = null,
 ) {
+  val map: MapHandle
+    get() = mapFixture.map
+
   private var nextToken = 1uL
   private val callerDriven = driver == RenderDriverKind.CALLER_GRAPHICS_THREAD
   // A private texture and a surface hand out no frames, so their rendered frames need no release.
-  private val acquiresFrames =
-    RenderSessionCapabilityFlag.FRAME_ACQUISITION in session.getCapabilities().flags
+  private val acquiresFrames: Boolean by lazy {
+    RenderCapabilityFlag.FRAME_ACQUISITION in map.getRenderCapabilities().flags
+  }
 
   /** Services the session's driver work on the graphics thread until [completion] completes. */
   suspend fun <T> complete(
@@ -105,7 +108,7 @@ internal class RenderSessionFixture(
 
   /** Loads [json] as the map's style, servicing the session while the command runs. */
   suspend fun setStyle(json: String) {
-    complete(mapFixture.map.setStyleJson(json), "the style")
+    complete(mapFixture.map.setStyle(JsonDocument.Text(json)), "the style")
   }
 
   /**
@@ -127,22 +130,22 @@ internal class RenderSessionFixture(
 
   private fun releaseFrames() {
     while (true) {
-      val frame = session.acquireFrame() ?: return
+      val frame = map.acquireFrame() ?: return
       frame.release(GpuSync(kind = GpuSyncKind.CPU_COMPLETE))
     }
   }
 
   private fun demandForcedFrame(): ULong {
     val token = nextToken++
-    session.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE, token = token))
+    map.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE, token = token))
     return token
   }
 
-  private fun drainResults(): List<RenderFrameResult> = session.drainFrameResults()
+  private fun drainResults(): List<RenderFrameResult> = map.drainFrameResults()
 
   /**
-   * Services driver work on the graphics thread, when the caller drives the session, and checks
-   * [ready] after each round, blocking on the session's wakes, or on [completion] when it completes
+   * Services driver work on the graphics thread, when the caller drives the target, and checks
+   * [ready] after each round, blocking on the target's wakes, or on [completion] when it completes
    * off the driver, in between. A wake fires when a queue becomes nonempty, so work that arrives
    * after a round leaves a wake behind for the next receive.
    */
@@ -155,7 +158,7 @@ internal class RenderSessionFixture(
       try {
         withTimeout(WAIT_TIMEOUT) {
           while (true) {
-            if (callerDriven) session.serviceDriverWork()
+            if (callerDriven) map.serviceDriverWork()
             if (ready()) break
             select {
               wakes.onReceive {}
@@ -168,7 +171,7 @@ internal class RenderSessionFixture(
         }
       } catch (timeout: TimeoutCancellationException) {
         throw AssertionError(
-          "timed out waiting for $what; session state ${session.getSnapshot().state}",
+          "timed out waiting for $what; render state ${map.getRenderSnapshot().state}",
           timeout,
         )
       }
@@ -276,42 +279,43 @@ internal fun ownTarget(width: Int, height: Int, canvas: TestCanvas?): RenderTarg
 /**
  * Submits an attach of [target] on a device of its own: one of the backend under test, which a
  * library of several backends would not pick by default, or in a browser, where [canvas] is the
- * target and the module carries one backend, the device that the session creates.
+ * target and the module carries one backend, the device that the map creates.
  */
 internal fun MapHandle.attachOwn(
   target: RenderTarget,
-  options: RenderSessionAttachOptions,
+  options: RenderAttachOptions,
   canvas: TestCanvas?,
-): RenderSessionHandle {
-  if (canvas != null) return attach(target, options = options)
-  // The session keeps the device until it ends.
+): Completion<Unit> {
+  if (canvas != null) return attachTarget(target, options = options)
+  // The map keeps the device until the target detaches.
   return GpuDeviceHandle.create(GpuDeviceOptions(backend = TestGraphics.backend.renderBackend))
-    .use { device -> attach(target, device, options) }
+    .use { device -> attachTarget(target, device, options) }
 }
 
-/** Submits an attach of a [width] x [height] offscreen session on a device of its own. */
+/** Submits an attach of a [width] x [height] offscreen target on a device of its own. */
 internal fun attachOffscreenSession(
   map: MapHandle,
   width: Int,
   height: Int,
-  options: RenderSessionAttachOptions,
-): RenderSessionHandle = map.attachOwn(ownTarget(width, height, canvas = null), options, null)
+  options: RenderAttachOptions,
+): Completion<Unit> = map.attachOwn(ownTarget(width, height, canvas = null), options, null)
 
 /**
- * Runs [block] against a session of this map that [attach] submits on [TestGraphics.thread] with
- * options for [driver], once the attach completes, and abandons and disposes the session
- * afterwards. [canvas] is the canvas that the session presents to, if any.
+ * Runs [block] against this map with the render target that [attach] submits on
+ * [TestGraphics.thread] with options for [driver], once the attach completes, and abandons the
+ * target afterwards if it is still attached. [canvas] is the canvas that the map presents to, if
+ * any.
  */
 internal suspend fun <T> MapFixture.withRenderSession(
   driver: RenderDriverKind,
-  attach: suspend (RenderSessionAttachOptions) -> RenderSessionHandle,
+  attach: suspend (RenderAttachOptions) -> Completion<Unit>,
   onFrameWake: () -> Unit = {},
   canvas: TestCanvas? = null,
   block: suspend RenderSessionFixture.() -> T,
 ): T {
   val wakes = Channel<Unit>(Channel.CONFLATED)
   val options =
-    RenderSessionAttachOptions(
+    RenderAttachOptions(
       driver = driver,
       frameWake =
         Wake {
@@ -320,23 +324,24 @@ internal suspend fun <T> MapFixture.withRenderSession(
         },
       driverWorkWake = Wake { wakes.trySend(Unit) },
     )
-  val session = withContext(TestGraphics.thread) { attach(options) }
+  val attached = withContext(TestGraphics.thread) { attach(options) }
   try {
-    val fixture = RenderSessionFixture(this, session, wakes, driver, canvas)
-    fixture.complete(session.ready, "the attach")
+    val fixture = RenderSessionFixture(this, wakes, driver, canvas)
+    fixture.complete(attached, "the attach")
     return fixture.block()
   } finally {
-    withContext(NonCancellable + TestGraphics.thread) { session.abandonAndDispose() }
+    withContext(NonCancellable + TestGraphics.thread) { map.abandonIfAttached() }
   }
 }
 
 /**
- * Leaves a session disposed. An attached session is abandoned first, so its graphics objects are
- * gone before the fixture's device is, where a dispose alone would only schedule their destruction.
+ * Abandons any attached render target on this map, so its graphics objects are gone before the
+ * fixture's device or textures are destroyed.
  */
-internal fun RenderSessionHandle.abandonAndDispose() {
+internal fun MapHandle.abandonIfAttached() {
   if (isClosed) return
-  val state = getSnapshot().state
-  if (state != RenderSessionState.DETACHED && state != RenderSessionState.ABANDONED) abandon()
-  dispose()
+  val state = getRenderSnapshot().state
+  if (state != RenderState.DETACHED && state != RenderState.ABANDONED) {
+    abandonTarget(keepGraphics = false)
+  }
 }

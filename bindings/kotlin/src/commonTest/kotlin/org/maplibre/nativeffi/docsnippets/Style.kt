@@ -2,6 +2,7 @@
 // tests, which never run them.
 package org.maplibre.nativeffi.docsnippets
 
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.PremultipliedRgba8Image
 import org.maplibre.nativeffi.RuntimeEventHandler
@@ -19,7 +20,11 @@ private fun drawImage(imageId: String): PremultipliedRgba8Image =
 // pixels holds 16 x 16 premultiplied RGBA pixels.
 private suspend fun style(map: MapHandle, pixels: ByteArray) {
   // #region load
-  map.setStyleUrl("https://demotiles.maplibre.org/style.json").await()
+  map
+    .setStyle(
+      JsonDocument.Url("https://demotiles.maplibre.org/style.json"),
+    )
+    .await()
   // #endregion load
 
   // #region add
@@ -44,10 +49,15 @@ private suspend fun style(map: MapHandle, pixels: ByteArray) {
   // #endregion add
 
   // #region geojson
-  map.discarding.addGeoJsonSource("points")
+  map.discarding.addStyleSourceJson(
+    "points",
+    """{"type": "geojson", "data": {"type": "FeatureCollection", "features": []}}""",
+  )
   map.discarding.setGeoJsonSourceData(
     "points",
-    """{"type": "Point", "coordinates": [-122.4, 37.8]}""",
+    JsonDocument.Text(
+      """{"type": "Point", "coordinates": [-122.4, 37.8]}""",
+    ),
   )
   // #endregion geojson
 

@@ -6,7 +6,7 @@ namespace Maplibre.NativeFfi;
 /// All the limits on a map's camera.
 /// </summary>
 /// <remarks>
-/// <para>Its members mean the same as those of <c>BoundOptions</c>.</para>
+/// <para>Its members mean the same as those of <c>MapOptions</c>.</para>
 /// <para>See <c>mln_camera_bounds</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
 /// </remarks>

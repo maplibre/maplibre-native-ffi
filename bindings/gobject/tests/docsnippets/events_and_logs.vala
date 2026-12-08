@@ -41,7 +41,7 @@ namespace EventsAndLogs {
 		// #endregion handler
 
 		// #region mask
-		var options = new MapOptions () {
+		var options = new MapCreateOptions () {
 			initial_extent = { width: 512, height: 512, scale_factor: 1.0 },
 			event_mask = RuntimeEventFlag.MAP_STYLE_LOADED
 				| RuntimeEventFlag.MAP_LOADING_FAILED,

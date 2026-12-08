@@ -21,10 +21,10 @@ To read a map's pixels on the CPU instead, render offscreen, as in
 
 ## Attach a texture ring
 
-The session renders into a ring of textures that you create on your GPU device,
-so your renderer can draw one frame while the session renders the next. Create
-two textures at the map's size in device pixels, which is its logical size times
-its scale factor.
+The map renders into a ring of textures that you create on your GPU device, so
+your renderer can draw one frame while the map renders the next. Create two
+textures at the map's size in device pixels, which is its logical size times its
+scale factor.
 
 <Aside type="note">
   The snippets below use Vulkan. For another backend, use that backend's device,
@@ -32,22 +32,22 @@ its scale factor.
   same.
 </Aside>
 
-The session renders on a GPU device that shares your textures: wrap your own
-with [](api:mln_gpu_device_wrap). On Vulkan, you can instead have the library
-create the device with [](api:mln_gpu_device_create), and create your textures
-on the context from [](api:mln_gpu_device_get_vulkan_context). To share the
-textures with another graphics API on the same GPU, name that GPU by its UUID or
-LUID in the options. If your renderer submits to the same queue as the session,
-give the device your queue lock, and hold it around your own submissions.
+The map renders on a GPU device that shares your textures: wrap your own with
+[](api:mln_gpu_device_wrap). On Vulkan, you can instead have the library create
+the device with [](api:mln_gpu_device_create), and create your textures on the
+context from [](api:mln_gpu_device_get_native_context). To share the textures
+with another graphics API on the same GPU, name that GPU by its UUID or LUID in
+the options. If your renderer submits to the same queue as the map, give the
+device your queue lock, and hold it around your own submissions.
 
-As with a window, use your graphics thread as the driver for OpenGL and WebGPU
+As with a window, use your graphics thread as the driver for OpenGL and WebGL
 textures, and the library thread otherwise. See
 [Service driver work](/maplibre-native-ffi/guides/window/#service-driver-work).
 
 <Snippet page="texture" region="attach-options" />
 
 Then attach your textures on the device, with the textures' size in device
-pixels. Keep the textures alive until you replace them, or until the session
+pixels. Keep the textures alive until you replace them, or until the target
 detaches.
 
 <Snippet page="texture" region="attach-borrowed" />
@@ -57,63 +57,66 @@ detaches.
 The library can allocate the ring itself and share its textures with your
 renderer, compositor, or UI. Attach an [](api:mln_exported_ring_target) with the
 library's thread as the driver, and list the ways of sharing a texture that you
-can import. The session uses the first of these that its device exports:
+can import. The map uses the first of these that its device exports:
 
 - On Apple platforms with Metal, IOSurfaces that your UI draws, such as through
   a `CVPixelBuffer` from `CVPixelBufferCreateWithIOSurface`. Get each frame's
-  surface with [](api:mln_acquired_frame_get_io_surface).
+  surface with [](api:mln_acquired_frame_get_texture) and
+  [](api:MLN_ACQUIRED_FRAME_TEXTURE_KIND_IO_SURFACE).
 - On Android 8.0 and later, hardware buffers that your UI draws, such as through
   `Bitmap.wrapHardwareBuffer`. Get each frame's buffer with
-  [](api:mln_acquired_frame_get_android_hardware_buffer).
+  [](api:mln_acquired_frame_get_texture) and
+  [](api:MLN_ACQUIRED_FRAME_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER).
 - On Windows, D3D11 textures that your D3D11 or D3D12 renderer opens through
   their shared handles. Create the device with your adapter's LUID, and get each
-  frame's texture with [](api:mln_acquired_frame_get_dxgi_shared_texture).
+  frame's texture with [](api:mln_acquired_frame_get_texture) and
+  [](api:MLN_ACQUIRED_FRAME_TEXTURE_KIND_DXGI_SHARED_TEXTURE).
 - On Linux and FreeBSD, dmabufs that your compositor or renderer imports, such
   as through `EGL_EXT_image_dma_buf_import` or `zwp_linux_dmabuf_v1`. List the
   formats and modifiers that your importer takes, get each frame's buffer with
-  [](api:mln_acquired_frame_get_dma_buf), and import all of its planes. A
-  modifier with compression, such as AMD's DCC, adds a plane to the buffer, and
-  the planes often share one file descriptor.
+  [](api:mln_acquired_frame_get_texture) and
+  [](api:MLN_ACQUIRED_FRAME_TEXTURE_KIND_DMA_BUF), and import all of its planes.
+  A modifier with compression, such as AMD's DCC, adds a plane to the buffer,
+  and the planes often share one file descriptor.
 - On Linux, the memory of Vulkan images, for an OpenGL context that imports
   memory through `GL_EXT_memory_object_fd` but not dmabufs, such as one of GLX.
   Create the device with your context's GPU UUID, and get each frame's memory
-  with [](api:mln_acquired_frame_get_opaque_fd).
+  with [](api:mln_acquired_frame_get_texture) and
+  [](api:MLN_ACQUIRED_FRAME_TEXTURE_KIND_OPAQUE_FD).
 
-[](api:mln_render_session_capabilities.export_kind) says which one the session
-uses. To learn before you attach whether a device exports a kind, read
+[](api:mln_render_capabilities.export_kind) says which one the map uses. To
+learn before you attach whether a device exports a kind, read
 [](api:mln_gpu_device_capabilities.export_kinds). To resize the ring, use
-[](api:mln_render_session_resize) instead of replacing it: the frames that you
-hold keep their textures until you release them. Attach with three textures, and
-keep each frame acquired until your reader is done with it.
+[](api:mln_map_resize) instead of replacing it: the frames that you hold keep
+their textures until you release them. Attach with three textures, and keep each
+frame acquired until your reader is done with it.
 
 ## Draw each frame
 
-Run the window's frame loop. Your renderer shows the frames instead of the
-session.
+Run the window's frame loop. Your renderer shows the frames instead of the map.
 
-When a frame renders, acquire it with [](api:mln_render_session_acquire_frame)
-and get its texture for your backend. It takes the newest frame, and drops older
-ones that you haven't acquired. The frame's slot is the index of its texture in
-your ring.
+When a frame renders, acquire it with [](api:mln_map_acquire_frame) and get its
+texture for your backend. It takes the newest frame, and drops older ones that
+you haven't acquired. The frame's slot is the index of its texture in your ring.
 
 When you're done with the frame, release it with
-[](api:mln_acquired_frame_release), so the session can render into that texture
+[](api:mln_acquired_frame_release), so the map can render into that texture
 again. Pass [](api:MLN_GPU_SYNC_CPU_COMPLETE) if your reads have finished, or,
 if they may still run on the GPU, a sync point of a kind that
-[](api:mln_render_session_capabilities.consumer_sync_kinds) lists.
+[](api:mln_render_capabilities.consumer_sync_kinds) lists.
 
 Keep at most one frame acquired, or the next frame waits for a free texture.
-Release every acquired frame before you release the session.
+Release every acquired frame before you detach the target or release the map.
 
 <Snippet page="texture" region="acquire" />
 
 ## Resize the textures
 
-The session renders at the size of your textures, so to resize, give it new
-ones. First, release every acquired frame. Then create as many textures as
-before at the new size, on the same device and in the same format, and set them
-as the session's target. The replacement completes with a [](api:mln_gpu_sync)
-that the session's last use of the old textures signals. Wait for it, then
-destroy the old textures.
+The map renders at the size of your textures, so to resize, give it new ones.
+First, release every acquired frame. Then create as many textures as before at
+the new size, on the same device and in the same format, and set them as the
+map's target. The replacement completes with a [](api:mln_gpu_sync) that the
+map's last use of the old textures signals. Wait for it, then destroy the old
+textures.
 
 <Snippet page="texture" region="resize-borrowed" />

@@ -3,21 +3,23 @@
 // them.
 package org.maplibre.nativeffi.docsnippets
 
+import kotlin.math.PI
+import kotlin.math.atan
+import kotlin.math.sinh
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.CameraUpdateMode
-import org.maplibre.nativeffi.CanonicalTileId
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.LogicalSize
+import org.maplibre.nativeffi.MapCreateOptions
 import org.maplibre.nativeffi.MapMode
-import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.OffscreenTarget
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
-import org.maplibre.nativeffi.RenderSessionAttachOptions
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.RuntimeHandle
-import org.maplibre.nativeffi.cameraForTile
 
 private fun copyPixels(data: ByteArray, stride: UInt) {}
 
@@ -25,7 +27,7 @@ private suspend fun images(runtime: RuntimeHandle) {
   // #region map
   val map =
     runtime.createMap(
-      MapOptions(
+      MapCreateOptions(
         initialExtent =
           LogicalExtent(
             width = 800u,
@@ -39,24 +41,24 @@ private suspend fun images(runtime: RuntimeHandle) {
   // #endregion map
 
   // #region style
-  map.discarding.setStyleUrl(
-    "https://demotiles.maplibre.org/style.json",
+  map.discarding.setStyle(
+    JsonDocument.Url("https://demotiles.maplibre.org/style.json"),
   )
   // #endregion style
 
   // #region attach
-  val session =
-    map.attach(
+  map
+    .attachTarget(
       RenderTarget.Offscreen(
         OffscreenTarget(LogicalSize(width = 800u, height = 600u)),
       ),
       // The library renders on its own thread.
       options =
-        RenderSessionAttachOptions(
+        RenderAttachOptions(
           driver = RenderDriverKind.CORE_WORKER,
         ),
     )
-  session.ready.await()
+    .await()
   // #endregion attach
 
   // #region image
@@ -75,11 +77,10 @@ private suspend fun images(runtime: RuntimeHandle) {
   // #endregion image
 
   // #region read
-  val image = session.readTexture().await()
+  val image = map.readTexture().await()
   copyPixels(image.data, image.info.stride)
   // #endregion read
 
-  session.dispose()
   map.release().await()
 }
 
@@ -92,7 +93,7 @@ private suspend fun imagesTile(
   // #region tile
   val map =
     runtime.createMap(
-      MapOptions(
+      MapCreateOptions(
         initialExtent =
           LogicalExtent(
             width = 512u,
@@ -104,14 +105,18 @@ private suspend fun imagesTile(
     )
   map.ready.await()
 
+  val tiles = (1uL shl z.toInt()).toDouble()
+  val center =
+    LatLng(
+      latitude =
+        atan(sinh(PI * (1.0 - 2.0 * (y.toDouble() + 0.5) / tiles))) *
+          180.0 / PI,
+      longitude = (x.toDouble() + 0.5) / tiles * 360.0 - 180.0,
+    )
   map.discarding.updateCamera(
     CameraUpdate(
       mode = CameraUpdateMode.JUMP,
-      camera =
-        cameraForTile(
-          CanonicalTileId(z = z, x = x, y = y),
-          LogicalSize(width = 512u, height = 512u),
-        ),
+      camera = CameraOptions(center = center, zoom = z.toDouble()),
     ),
   )
   // #endregion tile

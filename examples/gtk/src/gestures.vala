@@ -44,7 +44,7 @@ namespace Example {
 		public void set_map (Map? map) throws GLib.Error {
 			cancel ();
 			if (recognizer != null) {
-				recognizer.release ();
+				recognizer.dispose ();
 				recognizer = null;
 			}
 			if (map != null) {
@@ -296,7 +296,7 @@ namespace Example {
 				return;
 			}
 			try {
-				schedule_tick (recognizer.tick (now ()));
+				schedule_tick (recognizer.handle (new GestureInput.tick (), now ()));
 			} catch (GLib.Error error) {
 				warning ("%s", error.message);
 			}

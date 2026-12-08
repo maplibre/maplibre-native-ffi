@@ -22,6 +22,46 @@ fn geojsonForTile(_: maplibre.CanonicalTileId) []const u8 {
     return "{\"type\":\"FeatureCollection\",\"features\":[]}";
 }
 
+// #region headers
+fn addAuthHeader(
+    _: ?*anyopaque,
+    _: maplibre.ResourceKind,
+    url: []const u8,
+    request: maplibre.ResourceTransformRequest,
+) anyerror!void {
+    var owned = request;
+    if (std.mem.startsWith(u8, url, "https://tiles.example.com/")) {
+        try owned.complete(std.heap.smp_allocator, .{
+            .headers = &.{.{
+                .name = "Authorization",
+                .value = "Bearer my-token",
+            }},
+        }, null);
+    } else {
+        try owned.complete(std.heap.smp_allocator, .{}, null);
+    }
+}
+// #endregion headers
+
+// #region query-rules
+fn addApiKeyForHost(
+    _: ?*anyopaque,
+    _: maplibre.ResourceKind,
+    url: []const u8,
+    request: maplibre.ResourceTransformRequest,
+) anyerror!void {
+    var owned = request;
+    if (std.mem.startsWith(u8, url, "https://tiles.example.com/")) {
+        var buffer: [4096]u8 = undefined;
+        try owned.complete(std.heap.smp_allocator, .{
+            .url = try withApiKey(url, &buffer),
+        }, null);
+    } else {
+        try owned.complete(std.heap.smp_allocator, .{}, null);
+    }
+}
+// #endregion query-rules
+
 // #region rewrite
 fn addApiKey(
     _: ?*anyopaque,
@@ -31,9 +71,11 @@ fn addApiKey(
 ) anyerror!void {
     var owned = request;
     var buffer: [4096]u8 = undefined;
-    // Returning an error releases the
+    // Returning an error disposes of the
     // request, which fails it.
-    try owned.complete(try withApiKey(url, &buffer), null);
+    try owned.complete(std.heap.smp_allocator, .{
+        .url = try withApiKey(url, &buffer),
+    }, null);
 }
 // #endregion rewrite
 
@@ -68,9 +110,8 @@ fn fetchTile(
 
 fn networkPluginSource() !maplibre.Runtime {
     // #region plugin-source
-    var builder = try maplibre.RegistryBuilder.create(null);
-    defer builder.release();
-    try builder.registerBuiltins(null);
+    var builder = try maplibre.RegistryBuilder.create(true, null);
+    defer builder.deinit();
     try builder.registerSourceType(
         .{
             .name = "app-data",
@@ -82,41 +123,28 @@ fn networkPluginSource() !maplibre.Runtime {
 
     var registry = try builder.build(null);
     // The runtime keeps its own reference to the registry.
-    defer registry.release();
+    defer registry.deinit();
     return maplibre.Runtime.create(.{ .registry = registry }, null);
     // #endregion plugin-source
 }
 
 fn network(allocator: std.mem.Allocator, runtime: maplibre.Runtime) !void {
     // #region headers
-    try runtime.discarding().setHttpHeaderTransform(allocator, .{
-        .rules = &.{.{
-            .flags = .{ .glob = true },
-            .url = "https://tiles.example.com/**",
-            .headers = &.{.{
-                .name = "Authorization",
-                .value = "Bearer my-token",
-            }},
-        }},
-    }, null);
+    try runtime.discarding().setResourceTransform(
+        .{ .callback = addAuthHeader },
+        null,
+    );
     // #endregion headers
 
     // #region query-rules
-    try runtime.discarding().setResourceTransform(allocator, .{
-        .rules = &.{.{
-            .flags = .{ .glob = true },
-            .url = "https://tiles.example.com/**",
-            .parameters = &.{.{
-                .name = "key",
-                .value = "my-api-key",
-            }},
-        }},
-    }, null);
+    try runtime.discarding().setResourceTransform(
+        .{ .callback = addApiKeyForHost },
+        null,
+    );
     // #endregion query-rules
 
     // #region rewrite
     try runtime.discarding().setResourceTransform(
-        allocator,
         .{ .callback = addApiKey },
         null,
     );
@@ -127,8 +155,7 @@ fn network(allocator: std.mem.Allocator, runtime: maplibre.Runtime) !void {
         .callback = serveTile,
         .routes = &.{.{
             .kinds = .{ .tile = true },
-            .flags = .{ .glob = true },
-            .url = "app://tiles/**",
+            .url_prefix = "app://tiles/",
         }},
     }, null);
     // #endregion provider

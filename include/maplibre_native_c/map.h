@@ -64,23 +64,6 @@ typedef enum MLN_BINDING(
 /** A set of mln_camera_fit_option_field bits. */
 typedef uint32_t mln_camera_fit_option_fields;
 
-/** The fields that mln_bound_options sets. */
-typedef enum MLN_BINDING("kind=bitmask") mln_bound_option_field : uint32_t {
-  MLN_BOUND_OPTION_BOUNDS = 1U << 0U,
-  MLN_BOUND_OPTION_MIN_ZOOM = 1U << 1U,
-  MLN_BOUND_OPTION_MAX_ZOOM = 1U << 2U,
-  MLN_BOUND_OPTION_MIN_PITCH = 1U << 3U,
-  MLN_BOUND_OPTION_MAX_PITCH = 1U << 4U,
-  /**
-   * Removes the area that limits the camera's center. It can't be combined
-   * with MLN_BOUND_OPTION_BOUNDS.
-   */
-  MLN_BOUND_OPTION_UNBOUNDED = 1U << 5U,
-} mln_bound_option_field;
-
-/** A set of mln_bound_option_field bits. */
-typedef uint32_t mln_bound_option_fields;
-
 /** The fields that mln_free_camera_options sets. */
 typedef enum MLN_BINDING(
   "kind=bitmask"
@@ -92,19 +75,10 @@ typedef enum MLN_BINDING(
 /** A set of mln_free_camera_option_field bits. */
 typedef uint32_t mln_free_camera_option_fields;
 
-/** The fields that mln_projection_mode_options sets. */
-typedef enum MLN_BINDING(
-  "kind=bitmask"
-) mln_projection_mode_option_field : uint32_t {
-  MLN_PROJECTION_MODE_OPTION_AXONOMETRIC = 1U << 0U,
-  MLN_PROJECTION_MODE_OPTION_X_SKEW = 1U << 1U,
-  MLN_PROJECTION_MODE_OPTION_Y_SKEW = 1U << 2U,
-} mln_projection_mode_option_field;
-
-/** A set of mln_projection_mode_option_field bits. */
-typedef uint32_t mln_projection_mode_option_fields;
-
-/** The screen direction that north points to when the bearing is 0. */
+/**
+ * The screen direction that north points to when the bearing is 0. In a
+ * registered projection, the direction that its y axis points to.
+ */
 typedef enum mln_north_orientation : uint32_t {
   MLN_NORTH_ORIENTATION_UP = 0,
   MLN_NORTH_ORIENTATION_RIGHT = 1,
@@ -119,23 +93,9 @@ typedef enum mln_constrain_mode : uint32_t {
   MLN_CONSTRAIN_MODE_HEIGHT_ONLY = 1,
   /** Keeps the world filling the view in both directions. */
   MLN_CONSTRAIN_MODE_WIDTH_AND_HEIGHT = 2,
-  /** Keeps the whole view inside the bounds from mln_map_set_bounds(). */
+  /** Keeps the whole view inside the bounds from mln_map_set_options(). */
   MLN_CONSTRAIN_MODE_SCREEN = 3,
 } mln_constrain_mode;
-
-/** The fields that mln_map_viewport_options sets. */
-typedef enum MLN_BINDING(
-  "kind=bitmask"
-) mln_map_viewport_option_field : uint32_t {
-  MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION = 1U << 0U,
-  MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE = 1U << 1U,
-  MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET = 1U << 2U,
-  MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND = 1U << 3U,
-  MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING = 1U << 4U,
-} mln_map_viewport_option_field;
-
-/** A set of mln_map_viewport_option_field bits. */
-typedef uint32_t mln_map_viewport_option_fields;
 
 /** How the map picks the level of detail of its tiles. */
 typedef enum mln_tile_lod_mode : uint32_t {
@@ -144,19 +104,6 @@ typedef enum mln_tile_lod_mode : uint32_t {
   /** Uses the most detail closest to the camera. */
   MLN_TILE_LOD_MODE_DISTANCE = 1,
 } mln_tile_lod_mode;
-
-/** The fields that mln_map_tile_options sets. */
-typedef enum MLN_BINDING("kind=bitmask") mln_map_tile_option_field : uint32_t {
-  MLN_MAP_TILE_OPTION_PREFETCH_ZOOM_DELTA = 1U << 0U,
-  MLN_MAP_TILE_OPTION_LOD_MIN_RADIUS = 1U << 1U,
-  MLN_MAP_TILE_OPTION_LOD_SCALE = 1U << 2U,
-  MLN_MAP_TILE_OPTION_LOD_PITCH_THRESHOLD = 1U << 3U,
-  MLN_MAP_TILE_OPTION_LOD_ZOOM_SHIFT = 1U << 4U,
-  MLN_MAP_TILE_OPTION_LOD_MODE = 1U << 5U,
-} mln_map_tile_option_field;
-
-/** A set of mln_map_tile_option_field bits. */
-typedef uint32_t mln_map_tile_option_fields;
 
 /** When a map renders. */
 typedef enum mln_map_mode : uint32_t {
@@ -194,39 +141,40 @@ typedef struct mln_logical_size {
   uint32_t height;
 } mln_logical_size;
 
-/** The fields that mln_map_options sets. */
-typedef enum MLN_BINDING("kind=bitmask") mln_map_option_field : uint32_t {
-  MLN_MAP_OPTION_EVENT_MASK = 1U << 0U,
-  MLN_MAP_OPTION_TILE_CACHE_ENABLED = 1U << 1U,
-  MLN_MAP_OPTION_SYSTEM_FONTS_ENABLED = 1U << 2U,
-  MLN_MAP_OPTION_LOCAL_IDEOGRAPHS_ENABLED = 1U << 3U,
-  MLN_MAP_OPTION_TERRAIN_SKIRT_LENGTH = 1U << 4U,
-  MLN_MAP_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT = 1U << 5U,
-} mln_map_option_field;
+/** The fields that mln_map_create_options sets. */
+typedef enum MLN_BINDING(
+  "kind=bitmask"
+) mln_map_create_option_field : uint32_t {
+  MLN_MAP_CREATE_OPTION_EVENT_MASK = 1U << 0U,
+  MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED = 1U << 1U,
+  MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED = 1U << 2U,
+  MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED = 1U << 3U,
+  MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH = 1U << 4U,
+  MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT = 1U << 5U,
+} mln_map_create_option_field;
 
-/** A set of mln_map_option_field bits. */
-typedef uint32_t mln_map_option_fields;
+/** A set of mln_map_create_option_field bits. */
+typedef uint32_t mln_map_create_option_fields;
 
 /** Options for mln_runtime_create_map(). */
-typedef struct mln_map_options {
+typedef struct mln_map_create_options {
   uint32_t size;
-  mln_map_option_fields fields;
+  mln_map_create_option_fields fields;
   /**
-   * The map's first size, and its scale factor. Render sessions of the map
-   * render at its scale factor. mln_map_resize() changes both, or
-   * mln_render_session_resize() while a render session is attached.
+   * The map's first size, and its scale factor. The map renders at its scale
+   * factor, and mln_map_resize() changes both.
    */
   mln_logical_extent initial_extent MLN_BINDING("required=true");
   mln_map_mode map_mode;
   /** The events that the map reports. Without it, the map reports them all. */
   mln_runtime_event_flags event_mask
-    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_EVENT_MASK");
+    MLN_BINDING("mask=fields;bit=MLN_MAP_CREATE_OPTION_EVENT_MASK");
   /**
    * Whether the map keeps tiles in memory after they leave the view, so they
    * show again without loading. Without it, the map keeps them.
    */
   bool tile_cache_enabled
-    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_TILE_CACHE_ENABLED");
+    MLN_BINDING("mask=fields;bit=MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED");
   /**
    * Fonts for the text that a style's own fonts don't draw. A JSON array of
    * font files, each an object with a `url` and an optional `unicode-range`,
@@ -248,26 +196,37 @@ typedef struct mln_map_options {
    * sans-serif font, one at a time.
    */
   bool system_fonts_enabled
-    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_SYSTEM_FONTS_ENABLED");
+    MLN_BINDING("mask=fields;bit=MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED");
   /**
    * Whether CJK ideographs, kana and hangul come from local fonts
    * (`fallback_font_faces`, then the system's) before glyph PBFs, rather than
    * from a glyph PBF downloaded for every few characters. Without it, they
    * do.
    */
-  bool local_ideographs_enabled
-    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_LOCAL_IDEOGRAPHS_ENABLED");
+  bool local_ideographs_enabled MLN_BINDING(
+    "mask=fields;bit=MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED"
+  );
   /** The terrain's skirts. Without it, MLN_TERRAIN_SKIRT_LENGTH_AUTO. */
   mln_terrain_skirt_length terrain_skirt_length
-    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_TERRAIN_SKIRT_LENGTH");
+    MLN_BINDING("mask=fields;bit=MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH");
   /**
    * The most GPU memory, in bytes, for the layers drawn over the terrain. Past
    * it, the terrain farthest from the center of the view looks blurrier.
    * Without it, there's no limit.
    */
-  uint64_t terrain_drape_memory_limit
-    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT");
-} mln_map_options;
+  uint64_t terrain_drape_memory_limit MLN_BINDING(
+    "mask=fields;bit=MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT"
+  );
+  /**
+   * The language of the map's text, a BCP 47 tag such as `sr` or `zh-Hant`.
+   * Fonts that draw some letters in forms of their own for a language, such
+   * as Serbian Cyrillic's or Traditional Chinese's, draw the text in that
+   * language's forms. It applies to the text that the map shapes with font
+   * files: a style's `font-faces`, `fallback_font_faces` and the system's
+   * fonts. Empty for each font's default forms.
+   */
+  mln_buffer_view text_language;
+} mln_map_create_options;
 
 /** A point on the screen, in logical pixels from the map's top-left corner. */
 typedef struct mln_screen_point {
@@ -307,7 +266,11 @@ typedef struct mln_camera_options {
   mln_screen_point anchor
     MLN_BINDING("mask=fields;bit=MLN_CAMERA_OPTION_ANCHOR");
   double zoom MLN_BINDING("mask=fields;bit=MLN_CAMERA_OPTION_ZOOM");
-  /** The rotation from north, in degrees. */
+  /**
+   * The rotation from north, in degrees clockwise. In a registered
+   * projection, the rotation is from the projection's y axis, which needn't
+   * point north.
+   */
   double bearing MLN_BINDING("mask=fields;bit=MLN_CAMERA_OPTION_BEARING");
   /** The tilt toward the horizon, in degrees. 0 looks straight down. */
   double pitch MLN_BINDING("mask=fields;bit=MLN_CAMERA_OPTION_PITCH");
@@ -325,7 +288,11 @@ typedef struct mln_camera {
   /** Insets from the map's edges. The camera centers within the rest. */
   mln_edge_insets padding;
   double zoom;
-  /** The rotation from north, in degrees. */
+  /**
+   * The rotation from north, in degrees clockwise. In a registered
+   * projection, the rotation is from the projection's y axis, which needn't
+   * point north.
+   */
   double bearing;
   /** The tilt toward the horizon, in degrees. 0 looks straight down. */
   double pitch;
@@ -391,11 +358,10 @@ typedef enum mln_camera_transition_outcome : uint32_t {
   /** The camera finished the change. */
   MLN_CAMERA_TRANSITION_OUTCOME_COMPLETED = 0,
   /**
-   * mln_map_cancel_camera_transitions(),
-   * mln_map_cancel_camera_transitions_with_id(), a gesture that a gesture
-   * recognizer begins or cancels, mln_map_set_free_camera_options(), or a
-   * resize that moved the camera back inside its bounds stopped the change. A
-   * command that fails before it moves the camera also reports this.
+   * mln_map_cancel_camera_transitions(), a gesture that a gesture recognizer
+   * begins or cancels, mln_map_set_free_camera_options(), or a resize that
+   * moved the camera back inside its bounds stopped the change. A command that
+   * fails before it moves the camera also reports this.
    */
   MLN_CAMERA_TRANSITION_OUTCOME_CANCELLED = 1,
   /** The map closed before the change ended. */
@@ -471,8 +437,8 @@ typedef struct mln_animation_options {
   mln_unit_bezier easing
     MLN_BINDING("mask=fields;bit=MLN_ANIMATION_OPTION_EASING");
   /**
-   * An ID that mln_map_cancel_camera_transitions_with_id() cancels the change
-   * by. Several changes can share one.
+   * An ID that mln_map_cancel_camera_transitions() cancels the change by.
+   * Several changes can share one.
    */
   uint64_t transition_id
     MLN_BINDING("mask=fields;bit=MLN_ANIMATION_OPTION_TRANSITION_ID");
@@ -559,7 +525,11 @@ typedef struct mln_camera_fit_options {
    */
   mln_edge_insets padding
     MLN_BINDING("mask=fields;bit=MLN_CAMERA_FIT_OPTION_PADDING");
-  /** The rotation from north, in degrees. Without it, the map's. */
+  /**
+   * The rotation from north, in degrees clockwise. In a registered
+   * projection, the rotation is from the projection's y axis, which needn't
+   * point north. Without it, the map's.
+   */
   double bearing MLN_BINDING("mask=fields;bit=MLN_CAMERA_FIT_OPTION_BEARING");
   /** The tilt toward the horizon, in degrees. Without it, the map's. */
   double pitch MLN_BINDING("mask=fields;bit=MLN_CAMERA_FIT_OPTION_PITCH");
@@ -571,8 +541,7 @@ typedef struct mln_camera_fit_options {
 } mln_camera_fit_options;
 
 /**
- * A camera change that fits an area, for mln_map_fit_camera_to_lat_lng_bounds()
- * and the other fit commands.
+ * A camera change that fits an area, for mln_map_fit_camera().
  *
  * Animations of the padding, bearing, and pitch that `fit` doesn't set keep
  * running, unless the change's center stops them, as
@@ -703,25 +672,47 @@ typedef struct mln_lat_lng_bounds {
   mln_lat_lng northeast;
 } mln_lat_lng_bounds;
 
-/** Limits on the camera, for mln_map_set_bounds(). */
-typedef struct mln_bound_options {
-  uint32_t size;
-  mln_bound_option_fields fields;
-  /** The area that the camera's center stays within. */
+/** The kind of an mln_camera_fit_area. */
+typedef enum mln_camera_fit_area_kind : uint32_t {
+  MLN_CAMERA_FIT_AREA_KIND_BOUNDS = 1,
+  MLN_CAMERA_FIT_AREA_KIND_COORDINATES = 2,
+  MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON = 3,
+} mln_camera_fit_area_kind;
+
+/** Coordinates that a camera fits around. */
+typedef struct mln_camera_fit_coordinates {
+  /** At least one coordinate. */
+  const mln_lat_lng* coordinates MLN_BINDING("length=coordinate_count");
+  size_t coordinate_count;
+} mln_camera_fit_coordinates;
+
+/** The bounds, coordinates, or geometry of each kind of area to fit. */
+typedef union mln_camera_fit_area_data {
   mln_lat_lng_bounds bounds
-    MLN_BINDING("mask=fields;bit=MLN_BOUND_OPTION_BOUNDS");
-  double min_zoom MLN_BINDING("mask=fields;bit=MLN_BOUND_OPTION_MIN_ZOOM");
-  double max_zoom MLN_BINDING("mask=fields;bit=MLN_BOUND_OPTION_MAX_ZOOM");
-  /** The lowest pitch, in degrees. */
-  double min_pitch MLN_BINDING("mask=fields;bit=MLN_BOUND_OPTION_MIN_PITCH");
-  /** The highest pitch, in degrees. */
-  double max_pitch MLN_BINDING("mask=fields;bit=MLN_BOUND_OPTION_MAX_PITCH");
-} mln_bound_options;
+    MLN_BINDING("variant=MLN_CAMERA_FIT_AREA_KIND_BOUNDS");
+  mln_camera_fit_coordinates coordinates
+    MLN_BINDING("variant=MLN_CAMERA_FIT_AREA_KIND_COORDINATES");
+  /**
+   * A GeoJSON geometry object with at least one coordinate, not a feature.
+   */
+  mln_buffer_view geometry_json
+    MLN_BINDING("variant=MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON;encoding=json");
+} mln_camera_fit_area_data;
+
+/**
+ * An area for a camera to fit, for mln_map_camera_for_area() and
+ * mln_map_fit_camera().
+ */
+typedef struct mln_camera_fit_area {
+  uint32_t size;
+  mln_camera_fit_area_kind kind MLN_BINDING("required=true");
+  mln_camera_fit_area_data data MLN_BINDING("tag=kind");
+} mln_camera_fit_area;
 
 /**
  * All the limits on a map's camera.
  *
- * Its members mean the same as those of mln_bound_options.
+ * Its members mean the same as those of mln_map_options.
  */
 typedef struct mln_camera_bounds {
   /**
@@ -739,14 +730,23 @@ typedef struct mln_camera_bounds {
   double max_pitch;
 } mln_camera_bounds;
 
-/** An offline region that covers a rectangle of the map. */
-typedef struct mln_offline_tile_pyramid_region_definition {
+/** The area that an offline region covers. */
+typedef union mln_offline_region_shape {
+  mln_lat_lng_bounds bounds
+    MLN_BINDING("variant=MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID");
+  /** A GeoJSON geometry object with at least one coordinate. */
+  mln_buffer_view geometry
+    MLN_BINDING("variant=MLN_OFFLINE_REGION_DEFINITION_GEOMETRY;encoding=json");
+} mln_offline_region_shape;
+
+/** The area, zoom range, and style that an offline region covers. */
+typedef struct mln_offline_region_definition {
+  uint32_t size;
   /**
    * The style whose resources the region holds. Maps use the region when they
    * load the same style URL.
    */
   mln_buffer_view style_url;
-  mln_lat_lng_bounds bounds;
   double min_zoom;
   /** INFINITY covers every zoom level that the style's sources have. */
   double max_zoom;
@@ -754,36 +754,8 @@ typedef struct mln_offline_tile_pyramid_region_definition {
   float pixel_ratio;
   /** Whether the region holds the glyphs of CJK ideographs. */
   bool include_ideographs;
-} mln_offline_tile_pyramid_region_definition;
-
-/**
- * An offline region that covers a GeoJSON geometry.
- *
- * The members other than `geometry` mean the same as those of
- * mln_offline_tile_pyramid_region_definition.
- */
-typedef struct mln_offline_geometry_region_definition {
-  mln_buffer_view style_url;
-  mln_buffer_view geometry MLN_BINDING("encoding=json;required=true");
-  double min_zoom;
-  double max_zoom;
-  float pixel_ratio;
-  bool include_ideographs;
-} mln_offline_geometry_region_definition;
-
-/** The rectangle or geometry of an offline region definition. */
-typedef union mln_offline_region_definition_data {
-  mln_offline_tile_pyramid_region_definition tile_pyramid
-    MLN_BINDING("variant=MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID");
-  mln_offline_geometry_region_definition geometry
-    MLN_BINDING("variant=MLN_OFFLINE_REGION_DEFINITION_GEOMETRY");
-} mln_offline_region_definition_data;
-
-/** The area, zoom range, and style that an offline region covers. */
-typedef struct mln_offline_region_definition {
-  uint32_t size;
   mln_offline_region_definition_type type;
-  mln_offline_region_definition_data data MLN_BINDING("tag=type");
+  mln_offline_region_shape shape MLN_BINDING("tag=type");
 } mln_offline_region_definition;
 
 /** An offline region in the runtime's cache file. */
@@ -835,8 +807,11 @@ typedef struct mln_offline_region_expiry {
  * Creates an offline region in the runtime's cache file.
  *
  * `metadata` holds any bytes to store with the region, such as its name. The
- * region doesn't download until mln_runtime_set_offline_region_download_state()
- * makes its download active.
+ * region doesn't download until mln_runtime_update_offline_region() makes its
+ * download active.
+ *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED in a browser, where the runtime has no cache file.
  */
 MLN_BINDING("execution=operation;result=mln_offline_region_info")
 MLN_API mln_status mln_runtime_create_offline_region(
@@ -847,17 +822,11 @@ MLN_API mln_status mln_runtime_create_offline_region(
 ) MLN_NOEXCEPT;
 
 /**
- * Reads the offline region `region_id`.
+ * Lists the offline regions in the runtime's cache file.
  *
- * The result is null when the cache file has no region with that ID.
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED in a browser, where the runtime has no cache file.
  */
-MLN_BINDING("execution=query;result=mln_offline_region_info;nullable=true")
-MLN_API mln_status mln_runtime_get_offline_region(
-  mln_runtime runtime, mln_offline_region_id region_id,
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/** Lists the offline regions in the runtime's cache file. */
 MLN_BINDING("execution=query;result=mln_offline_region_info;shape=array")
 MLN_API mln_status mln_runtime_list_offline_regions(
   mln_runtime runtime, const mln_completion* completion,
@@ -875,6 +844,7 @@ MLN_API mln_status mln_runtime_list_offline_regions(
  * Returns:
  * - MLN_STATUS_INVALID_ARGUMENT when `side_database_path` isn't a readable
  *   database file.
+ * - MLN_STATUS_UNSUPPORTED in a browser, where the runtime has no cache file.
  */
 MLN_BINDING("execution=operation;result=mln_offline_region_info;shape=array")
 MLN_API mln_status mln_runtime_merge_offline_regions(
@@ -882,17 +852,63 @@ MLN_API mln_status mln_runtime_merge_offline_regions(
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
+/** The fields that mln_offline_region_update sets. */
+typedef enum MLN_BINDING(
+  "kind=bitmask"
+) mln_offline_region_update_field : uint32_t {
+  MLN_OFFLINE_REGION_UPDATE_METADATA = 1U << 0U,
+  MLN_OFFLINE_REGION_UPDATE_DOWNLOAD_STATE = 1U << 1U,
+  MLN_OFFLINE_REGION_UPDATE_OBSERVED_EVENTS = 1U << 2U,
+} mln_offline_region_update_field;
+
+/** A set of mln_offline_region_update_field bits. */
+typedef uint32_t mln_offline_region_update_fields;
+
+/** Changes to an offline region, for mln_runtime_update_offline_region(). */
+typedef struct mln_offline_region_update {
+  uint32_t size;
+  mln_offline_region_update_fields fields;
+  /** Bytes that replace the region's metadata. */
+  const uint8_t* metadata MLN_BINDING(
+    "length=metadata_size;encoding=bytes;mask=fields;"
+    "bit=MLN_OFFLINE_REGION_UPDATE_METADATA"
+  );
+  size_t metadata_size;
+  /**
+   * Starts or pauses the region's download. A download fetches the resources
+   * that the region lacks, and checks those that are stale with the server,
+   * keeping each stored copy until its refresh arrives. Setting the state that
+   * the download already has does nothing. A download stops when the runtime
+   * closes.
+   */
+  mln_offline_region_download_state download_state
+    MLN_BINDING("mask=fields;bit=MLN_OFFLINE_REGION_UPDATE_DOWNLOAD_STATE");
+  /**
+   * The events that the runtime reports about the region's download, bits of
+   * MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS. They replace the region's
+   * previous selection, and MLN_RUNTIME_EVENT_FLAG_NONE stops the region's
+   * events.
+   */
+  mln_runtime_event_flags observed_events
+    MLN_BINDING("mask=fields;bit=MLN_OFFLINE_REGION_UPDATE_OBSERVED_EVENTS");
+} mln_offline_region_update;
+
 /**
- * Replaces the metadata of the offline region `region_id`.
+ * Changes the offline region `region_id`, and reads it back.
+ *
+ * Settings that `update` doesn't set keep their current values.
+ *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED in a browser, where the runtime has no cache file.
  *
  * Completes with:
- * - MLN_STATUS_NOT_FOUND when the cache file has no region `region_id`.
+ * - MLN_STATUS_NOT_FOUND, changing nothing, when the cache file has no region
+ *   `region_id`.
  */
 MLN_BINDING("execution=operation;result=mln_offline_region_info")
-MLN_API mln_status mln_runtime_update_offline_region_metadata(
+MLN_API mln_status mln_runtime_update_offline_region(
   mln_runtime runtime, mln_offline_region_id region_id,
-  const uint8_t* metadata MLN_BINDING("length=metadata_size;encoding=bytes"),
-  size_t metadata_size, const mln_completion* completion,
+  const mln_offline_region_update* update, const mln_completion* completion,
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
@@ -903,6 +919,9 @@ MLN_API mln_status mln_runtime_update_offline_region_metadata(
  * inactive, they cover every resource the region holds, including those that
  * only earlier versions of its style listed, so the completed counts can exceed
  * the required counts.
+ *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED in a browser, where the runtime has no cache file.
  *
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the cache file has no region `region_id`.
@@ -916,6 +935,9 @@ MLN_API mln_status mln_runtime_get_offline_region_status(
 /**
  * Reads how long the resources of the offline region `region_id` stay usable.
  *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED in a browser, where the runtime has no cache file.
+ *
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the cache file has no region `region_id`.
  */
@@ -923,42 +945,6 @@ MLN_BINDING("execution=query;result=mln_offline_region_expiry")
 MLN_API mln_status mln_runtime_get_offline_region_expiry(
   mln_runtime runtime, mln_offline_region_id region_id,
   const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Selects the events that the runtime reports about the download of the
- * offline region `region_id`.
- *
- * `events` holds bits of MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS and replaces
- * the region's previous selection. MLN_RUNTIME_EVENT_FLAG_NONE stops the
- * region's events.
- *
- * Completes with:
- * - MLN_STATUS_NOT_FOUND when the cache file has no region `region_id`.
- */
-MLN_BINDING("execution=operation")
-MLN_API mln_status mln_runtime_set_offline_region_observed(
-  mln_runtime runtime, mln_offline_region_id region_id,
-  mln_runtime_event_flags events, const mln_completion* completion,
-  mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Starts or pauses the download of the offline region `region_id`.
- *
- * A download fetches the resources that the region lacks, and checks those
- * that are stale with the server, keeping each stored copy until its refresh
- * arrives. Setting the state that the download already has does nothing. A
- * download stops when the runtime closes.
- *
- * Completes with:
- * - MLN_STATUS_NOT_FOUND when the cache file has no region `region_id`.
- */
-MLN_BINDING("execution=operation")
-MLN_API mln_status mln_runtime_set_offline_region_download_state(
-  mln_runtime runtime, mln_offline_region_id region_id,
-  mln_offline_region_download_state state, const mln_completion* completion,
-  mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**
@@ -973,6 +959,9 @@ MLN_API mln_status mln_runtime_set_offline_region_download_state(
  * that the current style no longer lists stay in the region until it's
  * deleted.
  *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED in a browser, where the runtime has no cache file.
+ *
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the cache file has no region `region_id`.
  */
@@ -985,6 +974,9 @@ MLN_API mln_status mln_runtime_invalidate_offline_region(
 /**
  * Deletes the offline region `region_id` from the runtime's cache file.
  *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED in a browser, where the runtime has no cache file.
+ *
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the cache file has no region `region_id`.
  */
@@ -994,29 +986,10 @@ MLN_API mln_status mln_runtime_delete_offline_region(
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
-/** A point in the Web Mercator projection, in meters. */
-typedef struct mln_projected_meters {
-  double northing;
-  double easting;
-} mln_projected_meters;
-
-/** Settings that skew the map or draw it without perspective. */
-typedef struct mln_projection_mode_options {
-  uint32_t size;
-  mln_projection_mode_option_fields fields;
-  /** Whether the map draws without perspective. */
-  bool axonometric
-    MLN_BINDING("mask=fields;bit=MLN_PROJECTION_MODE_OPTION_AXONOMETRIC");
-  double x_skew
-    MLN_BINDING("mask=fields;bit=MLN_PROJECTION_MODE_OPTION_X_SKEW");
-  double y_skew
-    MLN_BINDING("mask=fields;bit=MLN_PROJECTION_MODE_OPTION_Y_SKEW");
-} mln_projection_mode_options;
-
 /**
  * A map's whole projection mode.
  *
- * Its members mean the same as those of mln_projection_mode_options.
+ * Its members mean the same as those of mln_map_options.
  */
 typedef struct mln_projection_mode {
   bool axonometric;
@@ -1024,36 +997,10 @@ typedef struct mln_projection_mode {
   double y_skew;
 } mln_projection_mode;
 
-/** How the map orients and constrains its view. */
-typedef struct mln_map_viewport_options {
-  uint32_t size;
-  mln_map_viewport_option_fields fields;
-  mln_north_orientation north_orientation
-    MLN_BINDING("mask=fields;bit=MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION");
-  mln_constrain_mode constrain_mode
-    MLN_BINDING("mask=fields;bit=MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE");
-  mln_edge_insets frustum_offset
-    MLN_BINDING("mask=fields;bit=MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET");
-  /**
-   * Whether the camera's center stands on the terrain, in place of the center
-   * altitude it's given, the style's included. On by default.
-   */
-  bool center_clamped_to_ground MLN_BINDING(
-    "mask=fields;bit=MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND"
-  );
-  /**
-   * Whether drags and zooms on a globe turn the bearing to keep the planet's
-   * orientation, which lets a drag carry the camera over a pole. Off by
-   * default.
-   */
-  bool globe_free_bearing
-    MLN_BINDING("mask=fields;bit=MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING");
-} mln_map_viewport_options;
-
 /**
  * A map's whole viewport.
  *
- * Its members mean the same as those of mln_map_viewport_options.
+ * Its members mean the same as those of mln_map_options.
  */
 typedef struct mln_map_viewport {
   mln_north_orientation north_orientation;
@@ -1202,40 +1149,9 @@ typedef struct mln_frame_projection {
 } mln_frame_projection;
 
 /**
- * How the map picks the tiles to load.
- *
- * The `lod_` members lower the level of detail away from the camera, so the
- * map loads fewer tiles when the pitch is high.
- */
-typedef struct mln_map_tile_options {
-  uint32_t size;
-  mln_map_tile_option_fields fields;
-  /**
-   * How many zoom levels lower the map also loads tiles for, so it can show a
-   * coarse map while the current tiles load. 0 loads only the current tiles.
-   */
-  uint32_t prefetch_zoom_delta
-    MLN_BINDING("mask=fields;bit=MLN_MAP_TILE_OPTION_PREFETCH_ZOOM_DELTA");
-  /** The radius around the view point, in tiles, that keeps full detail. */
-  double lod_min_radius
-    MLN_BINDING("mask=fields;bit=MLN_MAP_TILE_OPTION_LOD_MIN_RADIUS");
-  /** Scales the distance to the view point. Above 1 lowers the detail. */
-  double lod_scale MLN_BINDING("mask=fields;bit=MLN_MAP_TILE_OPTION_LOD_SCALE");
-  /** The pitch, in degrees, above which the map lowers the detail. */
-  double lod_pitch_threshold
-    MLN_BINDING("mask=fields;bit=MLN_MAP_TILE_OPTION_LOD_PITCH_THRESHOLD");
-  /** Zoom levels to add for picking the detail. Below 0 loads fewer tiles. */
-  double lod_zoom_shift
-    MLN_BINDING("mask=fields;bit=MLN_MAP_TILE_OPTION_LOD_ZOOM_SHIFT");
-  /** MLN_TILE_LOD_MODE_DISTANCE ignores `lod_min_radius`. */
-  mln_tile_lod_mode lod_mode
-    MLN_BINDING("mask=fields;bit=MLN_MAP_TILE_OPTION_LOD_MODE");
-} mln_map_tile_options;
-
-/**
  * All the settings for how a map picks the tiles to load.
  *
- * Its members mean the same as those of mln_map_tile_options.
+ * Its members mean the same as those of mln_map_options.
  */
 typedef struct mln_map_tile_settings {
   uint32_t prefetch_zoom_delta;
@@ -1246,6 +1162,129 @@ typedef struct mln_map_tile_settings {
   double lod_zoom_shift;
   mln_tile_lod_mode lod_mode;
 } mln_map_tile_settings;
+
+/** The fields that mln_map_options sets. */
+typedef enum MLN_BINDING("kind=bitmask") mln_map_option_field : uint32_t {
+  MLN_MAP_OPTION_NORTH_ORIENTATION = 1U << 0U,
+  MLN_MAP_OPTION_CONSTRAIN_MODE = 1U << 1U,
+  MLN_MAP_OPTION_FRUSTUM_OFFSET = 1U << 2U,
+  MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND = 1U << 3U,
+  MLN_MAP_OPTION_GLOBE_FREE_BEARING = 1U << 4U,
+  MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA = 1U << 5U,
+  MLN_MAP_OPTION_LOD_MIN_RADIUS = 1U << 6U,
+  MLN_MAP_OPTION_LOD_SCALE = 1U << 7U,
+  MLN_MAP_OPTION_LOD_PITCH_THRESHOLD = 1U << 8U,
+  MLN_MAP_OPTION_LOD_ZOOM_SHIFT = 1U << 9U,
+  MLN_MAP_OPTION_LOD_MODE = 1U << 10U,
+  MLN_MAP_OPTION_BOUNDS = 1U << 11U,
+  /**
+   * Removes the area that limits the camera's center. It can't be combined
+   * with MLN_MAP_OPTION_BOUNDS.
+   */
+  MLN_MAP_OPTION_UNBOUNDED = 1U << 12U,
+  MLN_MAP_OPTION_MIN_ZOOM = 1U << 13U,
+  MLN_MAP_OPTION_MAX_ZOOM = 1U << 14U,
+  MLN_MAP_OPTION_MIN_PITCH = 1U << 15U,
+  MLN_MAP_OPTION_MAX_PITCH = 1U << 16U,
+  MLN_MAP_OPTION_AXONOMETRIC = 1U << 17U,
+  MLN_MAP_OPTION_X_SKEW = 1U << 18U,
+  MLN_MAP_OPTION_Y_SKEW = 1U << 19U,
+  MLN_MAP_OPTION_EVENT_MASK = 1U << 20U,
+  MLN_MAP_OPTION_TRANSITION_EASING = 1U << 21U,
+  MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 1U << 22U,
+} mln_map_option_field;
+
+/** A set of mln_map_option_field bits. */
+typedef uint32_t mln_map_option_fields;
+
+/**
+ * Settings of a map, for mln_map_set_options(): how it orients, limits, and
+ * projects its view, which tiles it loads, which events it reports, and how
+ * its style's transitions run.
+ *
+ * The `lod_` members lower the level of detail away from the camera, so the
+ * map loads fewer tiles when the pitch is high.
+ */
+typedef struct mln_map_options {
+  uint32_t size;
+  mln_map_option_fields fields;
+  mln_north_orientation north_orientation
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_NORTH_ORIENTATION");
+  mln_constrain_mode constrain_mode
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_CONSTRAIN_MODE");
+  mln_edge_insets frustum_offset
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_FRUSTUM_OFFSET");
+  /**
+   * Whether the camera's center stands on the terrain, in place of the center
+   * altitude it's given, the style's included. On by default.
+   */
+  bool center_clamped_to_ground
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND");
+  /**
+   * Whether drags and zooms on a globe turn the bearing to keep the planet's
+   * orientation, which lets a drag carry the camera over a pole. Off by
+   * default.
+   */
+  bool globe_free_bearing
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_GLOBE_FREE_BEARING");
+  /**
+   * How many zoom levels lower the map also loads tiles for, so it can show a
+   * coarse map while the current tiles load. 0 loads only the current tiles.
+   */
+  uint32_t prefetch_zoom_delta
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA");
+  /** The radius around the view point, in tiles, that keeps full detail. */
+  double lod_min_radius
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_LOD_MIN_RADIUS");
+  /** Scales the distance to the view point. Above 1 lowers the detail. */
+  double lod_scale MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_LOD_SCALE");
+  /** The pitch, in degrees, above which the map lowers the detail. */
+  double lod_pitch_threshold
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_LOD_PITCH_THRESHOLD");
+  /** Zoom levels to add for picking the detail. Below 0 loads fewer tiles. */
+  double lod_zoom_shift
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_LOD_ZOOM_SHIFT");
+  /** MLN_TILE_LOD_MODE_DISTANCE ignores `lod_min_radius`. */
+  mln_tile_lod_mode lod_mode
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_LOD_MODE");
+  /** The area that the camera's center stays within. */
+  mln_lat_lng_bounds bounds
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_BOUNDS");
+  double min_zoom MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_MIN_ZOOM");
+  double max_zoom MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_MAX_ZOOM");
+  /** The lowest pitch, in degrees. */
+  double min_pitch MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_MIN_PITCH");
+  /** The highest pitch, in degrees. */
+  double max_pitch MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_MAX_PITCH");
+  /** Whether the map draws without perspective. */
+  bool axonometric MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_AXONOMETRIC");
+  double x_skew MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_X_SKEW");
+  double y_skew MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_Y_SKEW");
+  /** The events that the map reports. */
+  mln_runtime_event_flags event_mask
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_EVENT_MASK");
+  /**
+   * The share of a style transition's change that shows over the share of its
+   * duration. It starts as (0.65, 0, 0.35, 1), which eases in and out. A
+   * style's [transition](https://maplibre.org/maplibre-style-spec/transition/)
+   * sets the duration and delay.
+   */
+  mln_unit_bezier transition_easing
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_TRANSITION_EASING");
+  /** Whether symbols fade in and out as the map places them. On by default. */
+  bool enable_placement_transitions
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS");
+} mln_map_options;
+
+/**
+ * How a map runs its style's transitions.
+ *
+ * Its members mean the same as those of mln_map_options.
+ */
+typedef struct mln_map_transition_settings {
+  mln_unit_bezier easing;
+  bool enable_placement_transitions;
+} mln_map_transition_settings;
 
 /** A map's state, as mln_map_get_snapshot() reads it. */
 typedef struct mln_map_snapshot {
@@ -1261,7 +1300,7 @@ typedef struct mln_map_snapshot {
   bool gesture_in_progress;
   bool transition_in_progress;
   mln_runtime_event_flags event_mask;
-  /** Counts the render updates that the map has made for its render session. */
+  /** Counts the render updates that the map has published. */
   uint64_t latest_render_update_generation;
   mln_map_tile_settings tile;
   mln_camera_bounds bounds;
@@ -1269,6 +1308,7 @@ typedef struct mln_map_snapshot {
   mln_map_view view;
   /** Whether the map draws as a globe, alone or blending into Mercator. */
   bool globe_rendering;
+  mln_map_transition_settings transitions;
 } mln_map_snapshot;
 
 /** A map's camera, with the snapshot generation that it matches. */
@@ -1293,7 +1333,7 @@ typedef struct mln_camera_query_result {
  */
 MLN_BINDING("execution=lifecycle")
 MLN_API mln_status mln_runtime_create_map(
-  mln_runtime runtime, const mln_map_options* options,
+  mln_runtime runtime, const mln_map_create_options* options,
   mln_map* out_map MLN_BINDING("direction=out"),
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
@@ -1315,18 +1355,44 @@ MLN_API mln_status mln_map_get_snapshot(
 ) MLN_NOEXCEPT;
 
 /**
- * Sets the map's size and scale factor.
+ * Changes the map's settings.
  *
- * The map keeps its loaded tiles. A map with a render session takes its size
- * and scale factor from the session, so resize the session with
- * mln_render_session_resize() instead.
- *
- * Returns:
- * - MLN_STATUS_INVALID_STATE when the map has a render session.
+ * Settings that `options` doesn't set keep their current values. They're the
+ * map's, so they stay when a style loads. When the camera is outside new
+ * limits, it moves inside them. mln_map_get_snapshot() reads the settings back.
  *
  * Completes with:
- * - MLN_STATUS_INVALID_STATE when a render session attached to the map before
- *   the resize applied.
+ * - MLN_STATUS_INVALID_ARGUMENT, changing nothing, when the minimum zoom would
+ *   be above the maximum zoom, the minimum pitch above the maximum pitch, or
+ *   the maximum zoom below the lowest zoom the map can show at its size with
+ *   the new settings.
+ */
+MLN_BINDING("execution=command")
+MLN_API mln_status mln_map_set_options(
+  mln_map map, const mln_map_options* options, const mln_completion* completion,
+  mln_diagnostic* out_diagnostic
+) MLN_NOEXCEPT;
+
+/**
+ * Sets the map's size and scale factor, and resizes any attached render
+ * target.
+ *
+ * The map keeps its loaded tiles, and draws its next frame at the new size
+ * and scale factor. When a target is attached, you can call this once
+ * mln_map_attach_target() returns; while the attach runs, the resize waits for
+ * it to complete. An exported ring gets textures of the new size, while
+ * already-acquired frames keep their textures until you release or dispose of
+ * them.
+ *
+ * Returns:
+ * - MLN_STATUS_UNSUPPORTED when the attached target is a borrowed ring. Give
+ *   it new textures of the new size with mln_map_set_target() instead.
+ * - MLN_STATUS_INVALID_STATE when the map's attached target is detaching or
+ *   failed.
+ *
+ * Completes with:
+ * - MLN_STATUS_TARGET_LOST when the attached target is lost before the resize
+ *   applies.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_resize(
@@ -1367,9 +1433,8 @@ MLN_API mln_status mln_map_end_command_group(
  * a style loads. mln_map_remove_style_source() removes the state of the
  * source's features, and a style that loads removes the state of every source,
  * so a later source with the same ID starts with no state. To set state for a
- * new style's sources, wait until mln_map_set_style_url() or
- * mln_map_set_style_json() completes. The style load removes state set before
- * then.
+ * new style's sources, wait until mln_map_set_style() completes. The style
+ * load removes state set before then.
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_feature_state(
@@ -1401,8 +1466,8 @@ MLN_API mln_status mln_map_remove_feature_state(
 /**
  * Renders a still image of a static or tile map.
  *
- * The map's render session draws the image once every resource that the image
- * needs has loaded. While the image waits, the session holds a demand of its
+ * The map draws the image to its attached target once every resource that the
+ * image needs has loaded. While the image waits, the map holds a demand of its
  * own for it, whose frame result carries MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE:
  *
  * - It waits for the map to load what the image needs, and while every
@@ -1410,11 +1475,10 @@ MLN_API mln_status mln_map_remove_feature_state(
  * - It finishes with the image's frame, and the image completes once that
  *   frame's result is queued. Frames of your own demands complete no image.
  * - Your demands never replace it, nor it them.
- * - mln_render_session_barrier() ends it with MLN_RENDER_RESULT_NO_UPDATE, and
- *   a detach or mln_render_session_release_target() ends it with
+ * - mln_map_render_barrier() ends it with MLN_RENDER_RESULT_NO_UPDATE, and a
+ *   detach or mln_map_release_target() ends it with
  *   MLN_RENDER_RESULT_TARGET_NOT_READY. The image gets a new demand once the
- *   barrier runs, the session has a target again, or the next session
- *   attaches.
+ *   barrier runs, the map has a target again, or the next target attaches.
  * - An image that fails ends its demand with MLN_RENDER_RESULT_NO_UPDATE.
  *
  * Completes with:
@@ -1428,26 +1492,52 @@ MLN_API mln_status mln_map_request_still_image(
 ) MLN_NOEXCEPT;
 
 /**
- * Releases the map.
+ * Releases the map, detaching any attached render target first.
  *
- * Detach the map's render session first.
+ * Pending frame demands finish with MLN_RENDER_RESULT_TARGET_NOT_READY. Once
+ * the release completes, the library no longer uses your graphics objects.
+ *
+ * A target driven by MLN_RENDER_DRIVER_CALLER_GRAPHICS_THREAD detaches at your
+ * next mln_map_service_driver_work(), so keep servicing it until the release
+ * completes. When the target isn't attached, such as while it attaches or after
+ * it fails, the release abandons it as mln_map_abandon_target() does.
+ *
+ * Returns:
+ * - MLN_STATUS_INVALID_STATE while you hold one of the map's acquired frames.
+ *   Release or dispose of them first.
  */
 MLN_BINDING("execution=lifecycle")
 MLN_API mln_status mln_map_release(
   mln_map map, const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
-/**
- * Releases the map in any state, and finishes in the background.
- *
- * Use it from destructors and finalizers. Otherwise, use mln_map_release().
- * A map that was released or disposed already is left as it is.
- */
-MLN_API mln_status
-mln_map_dispose(mln_map map, mln_diagnostic* out_diagnostic) MLN_NOEXCEPT;
+/** Where an mln_json_document comes from. */
+typedef enum mln_json_document_kind : uint32_t {
+  /** A URL that the library loads the document from. */
+  MLN_JSON_DOCUMENT_KIND_URL = 1,
+  /** The document's JSON text itself. */
+  MLN_JSON_DOCUMENT_KIND_TEXT = 2,
+} mln_json_document_kind;
+
+/** The location or text of each kind of JSON document. */
+typedef union mln_json_document_data {
+  mln_buffer_view url MLN_BINDING("variant=MLN_JSON_DOCUMENT_KIND_URL");
+  mln_buffer_view text
+    MLN_BINDING("variant=MLN_JSON_DOCUMENT_KIND_TEXT;encoding=json");
+} mln_json_document_data;
 
 /**
- * Loads the map's style from `url`.
+ * A JSON document, such as a style or GeoJSON data: a URL to load it from, or
+ * its text.
+ */
+typedef struct mln_json_document {
+  uint32_t size;
+  mln_json_document_kind kind MLN_BINDING("required=true");
+  mln_json_document_data data MLN_BINDING("tag=kind");
+} mln_json_document;
+
+/**
+ * Loads the map's style from `style`, a style document's URL or its JSON.
  *
  * The command completes once the style document has loaded and parsed. The
  * style's sources, sprites, and glyphs then load in the background.
@@ -1458,34 +1548,22 @@ mln_map_dispose(mln_map map, mln_diagnostic* out_diagnostic) MLN_NOEXCEPT;
  * style without a style document, first load an empty style, such as
  * `{"version":8,"sources":{},"layers":[]}`.
  *
+ * Returns:
+ * - MLN_STATUS_INVALID_ARGUMENT when `style` has an unknown kind, or an empty
+ *   URL or text.
+ *
  * Completes with:
- * - MLN_STATUS_NATIVE_ERROR when the style document fails to load or isn't a
- *   valid style.
- * - MLN_STATUS_CANCELLED when the map is released, or this function or
- *   mln_map_set_style_json() loads another style, before the style document
- *   parses.
+ * - MLN_STATUS_NATIVE_ERROR when the style document at a URL fails to load or
+ *   isn't a valid style.
+ * - MLN_STATUS_INVALID_ARGUMENT when style JSON text isn't a valid style. The
+ *   map keeps its current style.
+ * - MLN_STATUS_CANCELLED when the map is released, or another call to this
+ *   function loads another style, before the style document parses.
  */
 MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_style_url(
-  mln_map map, mln_buffer_view url, const mln_completion* completion,
+MLN_API mln_status mln_map_set_style(
+  mln_map map, const mln_json_document* style, const mln_completion* completion,
   mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Loads the map's style from `json`.
- *
- * The command completes once the style has parsed, and the map's style is then
- * loaded, as mln_map_set_style_url() describes. The style's sources, sprites,
- * and glyphs load in the background.
- *
- * Completes with:
- * - MLN_STATUS_INVALID_ARGUMENT when `json` isn't a valid style. The map keeps
- *   its current style.
- */
-MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_style_json(
-  mln_map map, mln_buffer_view json MLN_BINDING("encoding=json"),
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**
@@ -1501,18 +1579,11 @@ MLN_API mln_status mln_map_get_loaded_style_json(
 /**
  * Reads the URL of the map's style.
  *
- * The URL is empty when the style came from mln_map_set_style_json().
+ * The URL is empty when the style came from JSON text.
  */
 MLN_BINDING("execution=query;result=mln_buffer_view")
 MLN_API mln_status mln_map_get_style_url(
   mln_map map, const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/** Selects the events that the map reports. */
-MLN_BINDING("execution=command")
-MLN_API mln_status mln_map_set_event_mask(
-  mln_map map, mln_runtime_event_flags mask, const mln_completion* completion,
-  mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**

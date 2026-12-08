@@ -14,7 +14,7 @@ from ..semantic import (
     ValuePlan,
     conversion_doc,
     empty_variant_absent,
-    empty_variant_name,
+    empty_variant_names,
     enum_member_prefix,
     required_member,
 )
@@ -226,13 +226,13 @@ class Values:
             result = owner_name(plan.handle)
         elif plan.kind == "union":
             # Only a copy from native can hold a tag this binding predates.
-            empty = self.empty_variant_class(plan)
+            empties = [cls for cls, _, _ in self.empty_variant_classes(plan)]
             result = " | ".join(
                 [self.variant_name(plan, field) for field in plan.fields]
-                + ([empty] if empty else [])
+                + empties
                 + (["UnknownVariant"] if plan.native in self.api.returned else [])
             )
-            if plan.empty_variant and empty is None:
+            if plan.empty_variants and empty_variant_absent(plan):
                 result += " | None"
         elif plan.kind == "buffer" and plan.encoding == "json":
             # Any value admits None, so a JSON value is never also optional.
@@ -254,15 +254,24 @@ class Values:
             self.fail(plan, "missing public value type")
         return result + (" | None" if optional(plan) else "")
 
-    def empty_variant_class(self, plan):
-        """The class of a union's empty variant, or None when Python presents
-        it as None because it means that the union holds no value."""
-        if plan.empty_variant is None or empty_variant_absent(plan):
-            return None
-        return self.variant_name(plan, None)
+    def empty_variant_classes(
+        self, plan: ValuePlan
+    ) -> tuple[tuple[str, str, int], ...]:
+        """The `(class_name, c_constant, tag)` of each empty variant of `plan`,
+        or empty when Python presents a single `none` empty variant as `None`."""
+        if not plan.empty_variants or empty_variant_absent(plan):
+            return ()
+        parent = self._union_parent(plan)
+        return tuple(
+            (
+                public_name(parent.native) + public_name(stem) + "Variant",
+                constant,
+                number,
+            )
+            for stem, constant, number in empty_variant_names(plan)
+        )
 
-    def variant_name(self, plan, field):
-        """The class of a union member, or of its empty variant without one."""
+    def _union_parent(self, plan: ValuePlan) -> ValuePlan:
         parent = next(
             (
                 p
@@ -273,11 +282,11 @@ class Values:
         )
         if parent is None:
             self.fail(plan, "union has no containing record")
-        if field is None:
-            empty = empty_variant_name(plan)
-            assert empty is not None
-            return public_name(parent.native) + public_name(empty) + "Variant"
-        return variant_name(parent, field)
+        return parent
+
+    def variant_name(self, plan, field):
+        """The class of a union member."""
+        return variant_name(self._union_parent(plan), field)
 
     def members(self, plan: ValuePlan):
         for field in plan.fields:
@@ -292,14 +301,26 @@ class Values:
         for flag in plan.mask_flags:
             yield flag.member, None, flag
 
+    def _is_rust_fn_pointer(self, plan: ValuePlan) -> bool:
+        # `python_sys` lowers a `native_only` typedef field with
+        # `kind=native_pointer` to `*mut c_void`, not `Option<extern "C" fn>`.
+        if (
+            plan.ctype.kind == "typedef"
+            and plan.ctype.declaration not in self.api.source.typedefs_by_name
+        ):
+            return False
+        return bool(
+            "(*)" in plan.ctype.canonical
+            or plan.ctype.result
+            or (plan.ctype.pointee and plan.ctype.pointee.result)
+        )
+
     def copy(self, plan: ValuePlan, expr: str, *, scope: str = "value") -> str:
         expr = f"({expr})" if expr.startswith(("*", "unsafe ")) else expr
         if plan.kind == "native_pointer":
             pointer = (
                 f"{expr}.map_or(0, |function| function as usize)"
-                if "(*)" in plan.ctype.canonical
-                or plan.ctype.result
-                or (plan.ctype.pointee and plan.ctype.pointee.result)
+                if self._is_rust_fn_pointer(plan)
                 else f"{expr} as usize"
             )
             return f"generated_value(py, {pointer})?"
@@ -412,8 +433,15 @@ class Values:
                 f"{field.name!r}: {self.variant_name(plan, field)}"
                 for field in plan.fields
             )
-            empty = self.empty_variant_class(plan)
-            return f"_copy_variant({expr}, {{{variants}}}, {plan.empty_variant[1] if plan.empty_variant else None!r}{', ' + empty if empty else ''})"
+            empties = self.empty_variant_classes(plan)
+            if empties:
+                empty_map = ", ".join(
+                    f"{number!r}: {cls}" for cls, _, number in empties
+                )
+                return f"_copy_variant({expr}, {{{variants}}}, {{{empty_map}}})"
+            if plan.empty_variants and empty_variant_absent(plan):
+                return f"_copy_variant({expr}, {{{variants}}}, {{{plan.empty_variants[0][1]!r}: None}})"
+            return f"_copy_variant({expr}, {{{variants}}})"
         if plan.native in self.api.slices:
             return self.facade_copy(self.api.slices[plan.native].value, expr)
         if plan.union_member:
@@ -436,11 +464,7 @@ class Values:
         is absent and converts to an empty view."""
         if plan.kind == "native_pointer":
             pointer = f"{expr}.extract::<usize>()?"
-            if (
-                "(*)" in plan.ctype.canonical
-                or plan.ctype.result
-                or (plan.ctype.pointee and plan.ctype.pointee.result)
-            ):
+            if self._is_rust_fn_pointer(plan):
                 return f"{{ let address = {pointer}; if address == 0 {{ None }} else {{ Some(unsafe {{ std::mem::transmute::<usize, _>(address) }}) }} }}"
             return f"{pointer} as _"
         if plan.kind == "scalar":
@@ -569,7 +593,7 @@ class Values:
     def sources(self) -> tuple[str, str]:
         rust, python = [], []
         python.append(
-            '@dataclass(frozen=True, slots=True)\nclass UnknownVariant:\n    tag: int\n\n    @property\n    def _tag(self):\n        return self.tag\n\ndef _copy_variant(raw, variants, empty=None, unit=None):\n    if raw["kind"] is None:\n        if raw["tag"] == empty:\n            return None if unit is None else unit()\n        return UnknownVariant(raw["tag"])\n    return variants[raw["kind"]]._from_native(raw["value"])\n\ndef _maybe(convert, raw):\n    return None if raw is None else convert(raw)\n\ndef _sequence(value):\n    if value is None or type(value) is tuple:\n        return value\n    if isinstance(value, str):\n        raise TypeError("expected a sequence, not str")\n    return tuple(value)\n\ndef _bytes(value):\n    return value if value is None or type(value) is bytes else memoryview(value).tobytes()\n'
+            '@dataclass(frozen=True, slots=True)\nclass UnknownVariant:\n    tag: int\n\n    @property\n    def _tag(self):\n        return self.tag\n\ndef _copy_variant(raw, variants, empty=None):\n    if raw["kind"] is None:\n        if empty is not None and raw["tag"] in empty:\n            unit = empty[raw["tag"]]\n            return None if unit is None else unit()\n        return UnknownVariant(raw["tag"])\n    return variants[raw["kind"]]._from_native(raw["value"])\n\ndef _maybe(convert, raw):\n    return None if raw is None else convert(raw)\n\ndef _sequence(value):\n    if value is None or type(value) is tuple:\n        return value\n    if isinstance(value, str):\n        raise TypeError("expected a sequence, not str")\n    return tuple(value)\n\ndef _bytes(value):\n    return value if value is None or type(value) is bytes else memoryview(value).tobytes()\n'
         )
         for parent in self.records.values():
             for union in (
@@ -587,13 +611,11 @@ class Values:
                         )
                         + f"    value: {self.type(field.value)}\n    _tag = {tag}\n\n    @classmethod\n    def _from_native(cls, raw):\n        return cls({self.facade_copy(field.value, 'raw')})\n"
                     )
-                if union.empty_variant and (empty := self.empty_variant_class(union)):
+                for empty, constant, number in self.empty_variant_classes(union):
                     python.append(
                         f"@dataclass(frozen=True, slots=True)\nclass {empty}:\n"
-                        + docs.docstring(
-                            self.api.doc(union.empty_variant[0]), self.symbol, "    "
-                        )
-                        + f"    _tag = {union.empty_variant[1]}\n"
+                        + docs.docstring(self.api.doc(constant), self.symbol, "    ")
+                        + f"    _tag = {number}\n"
                     )
         for name, plan in sorted(self.enums.items()):
             body = "\n".join(
@@ -661,9 +683,12 @@ class Values:
             return ' = b""' if plan.encoding == "bytes" else ' = ""'
         if plan.kind == "array":
             return " = ()"
-        if plan.kind == "union" and plan.empty_variant:
-            empty = self.empty_variant_class(plan)
-            return f" = field(default_factory={empty})" if empty else " = None"
+        if plan.kind == "union" and plan.empty_variants:
+            if empty_variant_absent(plan):
+                return " = None"
+            empties = self.empty_variant_classes(plan)
+            if len(empties) == 1:
+                return f" = field(default_factory={empties[0][0]})"
         if plan.kind == "record":
             # The lambda defers the name, whose class may come later in the
             # module.

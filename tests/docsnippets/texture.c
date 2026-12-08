@@ -25,8 +25,6 @@ static const mln_completion done = {
   .size = sizeof(mln_completion), .callback = on_done
 };
 
-static mln_render_session session = MLN_HANDLE_NULL;
-
 // The frame wake from the Render to a window page.
 static void on_frame_wake(void* user_data) { (void)user_data; }
 
@@ -48,7 +46,7 @@ static void destroy_textures(
   (void)views;
 }
 
-// The host's wait for the session's GPU work, as for a frame's
+// The host's wait for the map's GPU work, as for a frame's
 // producer sync.
 static void wait_for_sync(const mln_gpu_sync* sync) { (void)sync; }
 
@@ -72,24 +70,25 @@ static void on_replaced(
 }
 // #endregion resize-borrowed
 
-static void draw_frame(void) {
+static void draw_frame(mln_map map) {
   // #region acquire
   mln_acquired_frame frame = MLN_HANDLE_NULL;
   if (
-    mln_render_session_acquire_frame(session, &frame, NULL) !=
-      MLN_STATUS_OK ||
+    mln_map_acquire_frame(map, &frame, NULL) != MLN_STATUS_OK ||
     frame == MLN_HANDLE_NULL
   ) {
-    return;  // The session failed, or no new frame is ready yet.
+    return;  // Rendering failed, or no new frame is ready yet.
   }
 
-  mln_vulkan_texture_frame texture = {
-    .size = sizeof(mln_vulkan_texture_frame)
+  mln_acquired_frame_texture texture = {
+    .size = sizeof(mln_acquired_frame_texture)
   };
-  mln_acquired_frame_get_vulkan_texture(frame, &texture, NULL);
+  mln_acquired_frame_get_texture(
+    frame, MLN_ACQUIRED_FRAME_TEXTURE_KIND_VULKAN, &texture, NULL
+  );
 
   // Sample the texture, and wait for those reads to finish.
-  draw_map(texture.image_view);
+  draw_map(texture.data.vulkan.image_view);
 
   const mln_gpu_sync done = {
     .size = sizeof(mln_gpu_sync), .kind = MLN_GPU_SYNC_CPU_COMPLETE
@@ -114,8 +113,8 @@ void mln_doc_texture(
   const mln_vulkan_non_dispatchable_handle new_views[2]
 ) {
   // #region attach-options
-  const mln_render_session_attach_options options = {
-    .size = sizeof(mln_render_session_attach_options),
+  const mln_render_attach_options options = {
+    .size = sizeof(mln_render_attach_options),
     .driver = MLN_RENDER_DRIVER_CORE_WORKER,
     .frame_wake = {.callback = on_frame_wake},
   };
@@ -164,13 +163,13 @@ void mln_doc_texture(
     },
   };
 
-  mln_map_attach(map, &ring, device, &options, &session, &done, NULL);
-  // The session keeps the device until it detaches.
-  mln_gpu_device_release(device);
+  mln_map_attach_target(map, &ring, device, &options, &done, NULL);
+  // The map keeps the device until the target detaches.
+  mln_handle_dispose(device, NULL);
   // #endregion attach-borrowed
   wait_for_done();
 
-  draw_frame();
+  draw_frame(map);
 
   // #region resize-borrowed
   // Your new textures, at the new size.
@@ -196,15 +195,14 @@ void mln_doc_texture(
     .size = sizeof(mln_completion), .callback = on_replaced
   };
   if (
-    mln_render_session_set_target(
-      session, &resized, &replaced, NULL
-    ) != MLN_STATUS_OK
+    mln_map_set_target(map, &resized, &replaced, NULL) !=
+    MLN_STATUS_OK
   ) {
-    return;  // The session keeps the old textures.
+    return;  // The map keeps the old textures.
   }
   wait_for_done();  // Until on_replaced runs.
   if (replaced_status != MLN_STATUS_OK) {
-    return;  // The session keeps the old textures.
+    return;  // The map keeps the old textures.
   }
   // Wait for its sync before you destroy the old textures.
   if (replaced_has_sync) {

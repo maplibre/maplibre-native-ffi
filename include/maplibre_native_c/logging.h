@@ -43,7 +43,6 @@ typedef uint32_t mln_log_severity_flags;
 typedef enum mln_log_event : uint32_t {
   MLN_LOG_EVENT_GENERAL = 0,
   MLN_LOG_EVENT_SETUP = 1,
-  MLN_LOG_EVENT_SHADER = 2,
   MLN_LOG_EVENT_PARSE_STYLE = 3,
   MLN_LOG_EVENT_PARSE_TILE = 4,
   MLN_LOG_EVENT_RENDER = 5,
@@ -53,8 +52,6 @@ typedef enum mln_log_event : uint32_t {
   MLN_LOG_EVENT_SPRITE = 9,
   MLN_LOG_EVENT_IMAGE = 10,
   MLN_LOG_EVENT_GRAPHICS_BACKEND = 11,
-  MLN_LOG_EVENT_JNI = 12,
-  MLN_LOG_EVENT_ANDROID = 13,
   MLN_LOG_EVENT_CRASH = 14,
   MLN_LOG_EVENT_GLYPH = 15,
   MLN_LOG_EVENT_TIMING = 16,
@@ -96,15 +93,13 @@ typedef struct mln_log_handler {
 /**
  * Sends the log messages of every runtime in the process to a callback.
  *
- * The callback replaces the one set before.
+ * The callback replaces the one set before. A null `handler` removes the
+ * callback, and log messages go to the platform's log again.
  */
 MLN_API mln_status mln_log_set_callback(
-  const mln_log_handler* handler, mln_diagnostic* out_diagnostic
+  const mln_log_handler* handler MLN_BINDING("nullable=true"),
+  mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
-
-/** Sends log messages to the platform's log again, instead of a callback. */
-MLN_API mln_status
-mln_log_clear_callback(mln_diagnostic* out_diagnostic) MLN_NOEXCEPT;
 
 /**
  * Selects the severities that the library logs on a background thread.

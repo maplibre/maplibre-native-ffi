@@ -34,19 +34,17 @@ static void run_at_next_refresh(void (*task)(void)) { (void)task; }
 
 static void run_on_graphics_thread(void (*task)(void)) { (void)task; }
 
-static void replace_session(void) {}
+static void reattach_target(void) {}
 
 static void destroy_surface(void) {}
 
-// #region attach
-static mln_render_session session = MLN_HANDLE_NULL;
-// #endregion attach
+static mln_map map = MLN_HANDLE_NULL;
 
 // #region frame-loop
 // Draws the map if it changed since the last frame.
 static void demand_frame(void) {
   const mln_frame_demand demand = {.size = sizeof(mln_frame_demand)};
-  mln_render_session_demand_frame(session, &demand, NULL);
+  mln_map_demand_frame(map, &demand, NULL);
 }
 
 static void drain_frame_results(void) {
@@ -55,9 +53,8 @@ static void drain_frame_results(void) {
     .size = sizeof(mln_render_frame_batch_view)
   };
   if (
-    mln_render_session_drain_frame_results(
-      session, &batch, &view, NULL
-    ) != MLN_STATUS_OK ||
+    mln_map_drain_frame_results(map, &batch, &view, NULL) !=
+      MLN_STATUS_OK ||
     batch == MLN_HANDLE_NULL
   ) {
     return;  // No results yet.
@@ -71,10 +68,10 @@ static void drain_frame_results(void) {
     if (result->disposition == MLN_RENDER_RESULT_FAILED)
       failed = true;
   }
-  mln_render_frame_batch_release(batch);
+  mln_handle_dispose(batch, NULL);
 
   if (failed) {
-    replace_session();  // Dispose the session and attach a new one.
+    reattach_target();  // Detach the target and attach a new one.
   }
 }
 // #endregion frame-loop
@@ -102,20 +99,20 @@ static void on_window_resized(
   const mln_logical_extent extent = {
     .width = width, .height = height, .scale_factor = scale_factor
   };
-  mln_render_session_resize(session, extent, NULL, NULL);
+  mln_map_resize(map, extent, NULL, NULL);
 }
 // #endregion resize
 
 // #region service
 // Your graphics context is current on this thread.
-static void service_session(void) {
-  mln_render_session_service_driver_work(session, NULL);
+static void service_map(void) {
+  mln_map_service_driver_work(map, NULL);
 }
 
 // Runs on a library thread.
 static void on_driver_work_wake(void* user_data) {
   (void)user_data;
-  run_on_graphics_thread(service_session);
+  run_on_graphics_thread(service_map);
 }
 // #endregion service
 
@@ -123,7 +120,7 @@ void mln_doc_window_surface_lost(void);
 
 void mln_doc_window_surface_lost(void) {
   // #region lost-surface
-  mln_render_session_release_target(session, &done, NULL);
+  mln_map_release_target(map, &done, NULL);
   // #endregion lost-surface
   wait_for_done();
 }
@@ -145,16 +142,14 @@ void mln_doc_window_surface_restored(
       .surface = new_surface,
     },
   };
-  mln_render_session_set_target(session, &target, &done, NULL);
+  mln_map_set_target(map, &target, &done, NULL);
   // #endregion lost-surface
   wait_for_done();
 }
 
-void mln_doc_window(mln_map map, void* display, void* window_surface);
+void mln_doc_window(void* display, void* window_surface);
 
-void mln_doc_window(
-  mln_map map, void* display, void* window_surface
-) {
+void mln_doc_window(void* display, void* window_surface) {
   // #region attach
   const mln_render_target target = {
     .size = sizeof(mln_render_target),
@@ -168,17 +163,17 @@ void mln_doc_window(
       .surface = window_surface,
     },
   };
-  const mln_render_session_attach_options options = {
-    .size = sizeof(mln_render_session_attach_options),
+  const mln_render_attach_options options = {
+    .size = sizeof(mln_render_attach_options),
     .driver = MLN_RENDER_DRIVER_CORE_WORKER,
     .redraw_wake = {.callback = on_redraw_wake},
     .frame_wake = {.callback = on_frame_wake},
   };
 
-  // With no device, the session creates one on the platform's
-  // own backend.
-  mln_map_attach(
-    map, &target, MLN_HANDLE_NULL, &options, &session, &done, NULL
+  // With no device, the map creates one on the platform's own
+  // backend.
+  mln_map_attach_target(
+    map, &target, MLN_HANDLE_NULL, &options, &done, NULL
   );
   // #endregion attach
   wait_for_done();
@@ -186,8 +181,8 @@ void mln_doc_window(
   on_window_resized(1024, 768, 2.0);
 
   // #region service
-  const mln_render_session_attach_options graphics_thread_options = {
-    .size = sizeof(mln_render_session_attach_options),
+  const mln_render_attach_options graphics_thread_options = {
+    .size = sizeof(mln_render_attach_options),
     .driver = MLN_RENDER_DRIVER_CALLER_GRAPHICS_THREAD,
     .redraw_wake = {.callback = on_redraw_wake},
     .frame_wake = {.callback = on_frame_wake},
@@ -196,7 +191,7 @@ void mln_doc_window(
   // #endregion service
   (void)graphics_thread_options;
 
-  mln_render_session_release(session, &done, NULL);
+  mln_map_detach_target(map, &done, NULL);
   wait_for_done();
 
   destroy_surface();  // For example, with wl_surface_destroy.

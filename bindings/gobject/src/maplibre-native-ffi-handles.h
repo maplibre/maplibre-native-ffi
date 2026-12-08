@@ -14,6 +14,14 @@ G_BEGIN_DECLS
  *
  * A rendered frame that the caller holds to read or show.
  *
+ * Give it back with `maplibre_native_ffi_acquired_frame_release()` once your
+ * GPU's reads are done. Disposing of it instead gives it up without saying when
+ * your GPU stops reading it, so the map never renders into its texture again,
+ * even when `maplibre_native_ffi_map_set_target_async()` gives it the texture
+ * again, until `maplibre_native_ffi_map_release_target_async()` releases the
+ * ring. A view that is open on the frame keeps the frame's sync objects in
+ * place until it ends.
+ *
  * See `mln_acquired_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
@@ -36,68 +44,11 @@ guint64 maplibre_native_ffi_acquired_frame_get_id(
 );
 
 /**
- * maplibre_native_ffi_acquired_frame_discard:
- *
- * Gives up an acquired frame without saying when your GPU stops reading it.
- *
- * Because your GPU may still read the frame's texture, the session never
- * renders into that texture again, even when
- * `maplibre_native_ffi_render_session_set_target_async()` gives it the texture
- * again, until `maplibre_native_ffi_render_session_release_target_async()`
- * releases the ring. A view that is open on the frame keeps the frame's sync
- * objects in place until it ends.
- *
- * The object calls this when it is disposed, unless it was released or
- * discarded. Later calls fail as on any released handle.
- *
- * See `mln_acquired_frame_discard` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_acquired_frame_discard(
-  MaplibreNativeFfiAcquiredFrame* self, GError** error
-);
-
-#if defined(__linux__)
-/**
- * maplibre_native_ffi_acquired_frame_get_dma_buf:
- *
- * Gets the dmabuf of an exported ring's acquired frame.
- *
- * Wait for `maplibre_native_ffi_acquired_frame_get_producer_sync()` before you
- * read the buffer. Once you release or discard the frame, the session may
- * render into the buffer again. You can map a buffer with
- * DRM_FORMAT_MOD_LINEAR, which has one plane, with `mmap`, and bracket your
- * reads with DMA_BUF_IOCTL_SYNC.
- *
- * The session owns the planes' file descriptors, so don't close them. To keep
- * the buffer after you release the frame, duplicate each file descriptor with
- * `dup`. A duplicate keeps the buffer's memory, but not its contents.
- *
- * See `mln_acquired_frame_get_dma_buf` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session's ring shares its
- *   textures in another way.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session failed, or you
- *   detached, abandoned, or disposed it.
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiDmaBufFrame* maplibre_native_ffi_acquired_frame_get_dma_buf(
-  MaplibreNativeFfiAcquiredFrame* self, GError** error
-);
-#endif
-
-/**
  * maplibre_native_ffi_acquired_frame_get_info:
  *
  * Reads the size, scale factor, and ring slot of an acquired frame's texture.
  *
- * It succeeds until you release or discard the frame, whatever the session's
+ * It succeeds until you release or dispose of the frame, whatever the session's
  * state.
  *
  * See `mln_acquired_frame_get_info` in the
@@ -109,140 +60,18 @@ MaplibreNativeFfiAcquiredFrameInfo* maplibre_native_ffi_acquired_frame_get_info(
   MaplibreNativeFfiAcquiredFrame* self, GError** error
 );
 
-#if defined(__APPLE__)
-/**
- * maplibre_native_ffi_acquired_frame_get_io_surface:
- *
- * Gets the IOSurface of an exported ring's acquired frame.
- *
- * Wait for `maplibre_native_ffi_acquired_frame_get_producer_sync()` before you
- * read the surface. Once you release or discard the frame, the session may
- * render into the surface again. For an API that takes a `CVPixelBuffer`, wrap
- * the surface with `CVPixelBufferCreateWithIOSurface`. A reference that you
- * take with `CFRetain`, or a pixel buffer that wraps the surface, keeps the
- * surface's memory, but not its contents.
- *
- * See `mln_acquired_frame_get_io_surface` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session's ring shares its
- *   textures in another way.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session failed, or you
- *   detached, abandoned, or disposed it.
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiIoSurfaceFrame*
-maplibre_native_ffi_acquired_frame_get_io_surface(
-  MaplibreNativeFfiAcquiredFrame* self, GError** error
-);
-#endif
-
-#if defined(__APPLE__)
-/**
- * maplibre_native_ffi_acquired_frame_get_metal_texture:
- *
- * Gets the Metal texture of an acquired frame.
- *
- * It gets a borrowed ring's texture, or an exported ring's on a Metal device:
- * the texture of the IOSurface that
- * `maplibre_native_ffi_acquired_frame_get_io_surface()` gets, and the frame's
- * depth texture with `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`.
- * Wait for `maplibre_native_ffi_acquired_frame_get_producer_sync()` before you
- * use them.
- *
- * See `mln_acquired_frame_get_metal_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session failed, or you
- *   detached, abandoned, or disposed it.
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiMetalTextureFrame*
-maplibre_native_ffi_acquired_frame_get_metal_texture(
-  MaplibreNativeFfiAcquiredFrame* self, GError** error
-);
-#endif
-
-#if defined(__linux__)
-/**
- * maplibre_native_ffi_acquired_frame_get_opaque_fd:
- *
- * Gets the memory of an exported ring's acquired frame, as an opaque file
- * descriptor.
- *
- * Wait for `maplibre_native_ffi_acquired_frame_get_producer_sync()` before you
- * read the image. Once you release or discard the frame, the session may render
- * into the image again.
- *
- * The session owns the file descriptor, so don't close it. An import takes the
- * descriptor, so import a duplicate from `dup`. Memory that you import keeps
- * the image's memory, but not its contents.
- *
- * See `mln_acquired_frame_get_opaque_fd` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session's ring shares its
- *   textures in another way.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session failed, or you
- *   detached, abandoned, or disposed it.
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiOpaqueFdFrame*
-maplibre_native_ffi_acquired_frame_get_opaque_fd(
-  MaplibreNativeFfiAcquiredFrame* self, GError** error
-);
-#endif
-
-/**
- * maplibre_native_ffi_acquired_frame_get_open_gl_texture:
- *
- * Gets the OpenGL texture of an acquired frame.
- *
- * It gets a borrowed ring's texture, or an exported ring's on an OpenGL device
- * whose shared memory stays bound as an OpenGL texture while acquired (a dmabuf
- * or Android hardware buffer), and the frame's depth texture with
- * `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`, in the device's
- * share group. An exported ring's textures hold the frame upside down from
- * OpenGL's rows, top row first, as the exported buffer's readers take it, so
- * negate clip y to draw into them. Wait for
- * `maplibre_native_ffi_acquired_frame_get_producer_sync()` before you use them.
- *
- * See `mln_acquired_frame_get_open_gl_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session failed, or you
- *   detached, abandoned, or disposed it.
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiOpenGlTextureFrame*
-maplibre_native_ffi_acquired_frame_get_open_gl_texture(
-  MaplibreNativeFfiAcquiredFrame* self, GError** error
-);
-
 /**
  * maplibre_native_ffi_acquired_frame_get_producer_sync:
  *
  * Reads what to wait for before you read an acquired frame's texture.
  *
  * See `mln_acquired_frame_get_producer_sync` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session failed, or you
- *   detached, abandoned, or disposed it.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when rendering failed, or you
+ *   detached, abandoned, or disposed the target or map.
  *
  * Returns: (transfer full): the value
  */
@@ -255,11 +84,11 @@ MaplibreNativeFfiGpuSync* maplibre_native_ffi_acquired_frame_get_producer_sync(
  *
  * Reads the frame result of an acquired frame.
  *
- * It succeeds until you release or discard the frame, whatever the session's
- * state.
+ * It succeeds until you release or dispose of the frame, whatever the map's
+ * render state.
  *
  * See `mln_acquired_frame_get_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  *
  * Returns: (transfer full): the value
  */
@@ -269,58 +98,55 @@ maplibre_native_ffi_acquired_frame_get_result(
 );
 
 /**
- * maplibre_native_ffi_acquired_frame_get_vulkan_texture:
+ * maplibre_native_ffi_acquired_frame_get_texture:
  *
- * Gets the Vulkan image of an acquired frame.
+ * Gets a texture of an acquired frame, of the kind `kind`.
  *
- * It gets a borrowed ring's image, or an exported ring's on a Vulkan device:
- * the image whose memory the ring shares, and the frame's depth image with
- * `MaplibreNativeFfiRenderSessionAttachOptions:keep-depth`. A borrowed ring's
- * frame leaves them with the queue family that its
- * `MaplibreNativeFfiVulkanImageOwner` names. An exported ring's frame releases
- * them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for
- * dmabufs on a device with VK_EXT_queue_family_foreign, and to
- * VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue family. Wait
- * for `maplibre_native_ffi_acquired_frame_get_producer_sync()` before you use
- * them.
+ * Wait for `maplibre_native_ffi_acquired_frame_get_producer_sync()` before you
+ * use the texture. Once you release the frame with
+ * `maplibre_native_ffi_acquired_frame_release()`, the session may render into
+ * the texture again.
  *
- * See `mln_acquired_frame_get_vulkan_texture` in the
+ * See `mln_acquired_frame_get_texture` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  *
  * It fails with these errors:
  *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the frame has no texture of
+ *   `kind`.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session failed, or you
  *   detached, abandoned, or disposed it.
  *
  * Returns: (transfer full): the value
  */
-MaplibreNativeFfiVulkanTextureFrame*
-maplibre_native_ffi_acquired_frame_get_vulkan_texture(
-  MaplibreNativeFfiAcquiredFrame* self, GError** error
+MaplibreNativeFfiAcquiredFrameTexture*
+maplibre_native_ffi_acquired_frame_get_texture(
+  MaplibreNativeFfiAcquiredFrame* self,
+  MaplibreNativeFfiAcquiredFrameTextureKind kind, GError** error
 );
 
 /**
  * maplibre_native_ffi_acquired_frame_release:
  *
- * Gives an acquired frame back to the session once you're done reading it.
+ * Gives an acquired frame back to the map once you're done reading it.
  *
  * `consumer_completion` says when your GPU work on the texture, and on its
  * depth texture, finishes. Pass `MAPLIBRE_NATIVE_FFI_GPU_SYNC_CPU_COMPLETE`
- * when that work has already finished. The session waits for that point before
- * it renders into the textures again. If that wait fails, such as for an OpenGL
- * fence outside the session's share group, the session fails.
+ * when that work has already finished. The map waits for that point before it
+ * renders into the textures again. If that wait fails, such as for an OpenGL
+ * fence outside the target's share group, rendering fails.
  *
  * The object calls this when it is disposed, unless it was released. Later
  * calls fail as on any released handle.
  *
  * See `mln_acquired_frame_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  *
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when
- *   `MaplibreNativeFfiRenderSessionCapabilities.consumer_sync_kinds` lacks the
- *   kind of `consumer_completion`.
+ *   `MaplibreNativeFfiRenderCapabilities.consumer_sync_kinds` lacks the kind of
+ *   `consumer_completion`.
  *
  * Returns: %TRUE on success, or %FALSE with `error` set
  */
@@ -330,9 +156,42 @@ gboolean maplibre_native_ffi_acquired_frame_release(
 );
 
 /**
+ * maplibre_native_ffi_acquired_frame_discard:
+ *
+ * Frees the object behind a handle of any kind.
+ *
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
+ *
+ * The object calls this when it is disposed, unless it was released or
+ * discarded. Later calls fail as on any released handle.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
+ *
+ * Returns: %TRUE on success, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_acquired_frame_discard(
+  MaplibreNativeFfiAcquiredFrame* self, GError** error
+);
+
+/**
  * MaplibreNativeFfiGestureRecognizer:
  *
  * A gesture recognizer that moves a map's camera.
+ *
+ * A glide that it started keeps going after you dispose of it.
  *
  * See `mln_gesture_recognizer` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -377,21 +236,6 @@ MaplibreNativeFfiGestureResult* maplibre_native_ffi_gesture_recognizer_handle(
 );
 
 /**
- * maplibre_native_ffi_gesture_recognizer_release:
- *
- * Releases a gesture recognizer. A glide it started keeps going.
- *
- * The object calls this when it is disposed, unless it was released. Later
- * calls fail as on any released handle.
- *
- * See `mln_gesture_recognizer_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-void maplibre_native_ffi_gesture_recognizer_release(
-  MaplibreNativeFfiGestureRecognizer* self
-);
-
-/**
  * maplibre_native_ffi_gesture_recognizer_set_options:
  *
  * Changes the settings whose bits are set, from the next input on.
@@ -412,27 +256,41 @@ gboolean maplibre_native_ffi_gesture_recognizer_set_options(
 );
 
 /**
- * maplibre_native_ffi_gesture_recognizer_tick:
+ * maplibre_native_ffi_gesture_recognizer_dispose:
  *
- * Times long presses and single-tap confirmations, steps the eases of discrete
- * deltas, ends deltas once they idle, and samples the camera for notches, at
- * `time_ms` on the inputs' clock. Call it when the last result's `next_tick`
- * says: on the next display frame, or at its time with a frame or a timer. A
- * tick at any other time does no harm.
+ * Frees the object behind a handle of any kind.
  *
- * See `mln_gesture_recognizer_tick` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
  *
- * Returns: (transfer full): the value
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
  */
-MaplibreNativeFfiGestureResult* maplibre_native_ffi_gesture_recognizer_tick(
-  MaplibreNativeFfiGestureRecognizer* self, gdouble time_ms, GError** error
+void maplibre_native_ffi_gesture_recognizer_dispose(
+  MaplibreNativeFfiGestureRecognizer* self
 );
 
 /**
  * MaplibreNativeFfiGpuDevice:
  *
- * A GPU, and the queue that render sessions on it share.
+ * A GPU, and the queue that maps attached to it share.
+ *
+ * Render sessions on the device keep using it after you dispose of it, until
+ * they detach or their release finishes.
  *
  * See `mln_gpu_device` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -457,12 +315,12 @@ guint64 maplibre_native_ffi_gpu_device_get_id(MaplibreNativeFfiGpuDevice* self);
  * maplibre_native_ffi_gpu_device_create: (constructor)
  * @options: (nullable): the value, or %NULL
  *
- * Creates a GPU device that the library owns, for render sessions to share.
+ * Creates a GPU device that the library owns, for maps to share.
  *
- * The sessions on a device share its GPU and queue: one `VkDevice` and queue,
+ * Maps attached on a device share its GPU and queue: one `VkDevice` and queue,
  * one `MTLDevice` and command queue, or one OpenGL share group.
- * `maplibre_native_ffi_map_attach()` creates a device of its own when it gets
- * none. Create one to share it among the sessions of many maps, or to pick the
+ * `maplibre_native_ffi_map_attach_target_async()` creates a device of its own
+ * when it gets none. Create one to share it among many maps, or to pick the
  * backend or the GPU. A Vulkan device enables the presentation, timeline
  * semaphore, external memory, and external semaphore extensions that its GPU
  * offers.
@@ -511,45 +369,27 @@ maplibre_native_ffi_gpu_device_get_capabilities(
 );
 
 /**
- * maplibre_native_ffi_gpu_device_get_vulkan_context:
+ * maplibre_native_ffi_gpu_device_get_native_context:
  *
- * Gets the Vulkan instance, device, and graphics queue of a Vulkan device.
+ * Gets the native objects of a Vulkan or D3D12 device.
  *
- * Use them to make the images of a borrowed ring, or a surface, that sessions
- * on the device render to. The sessions on the device share its graphics queue.
- * To submit to the queue yourself, create the device with
- * `MaplibreNativeFfiGpuDeviceOptions:queue-lock`.
+ * Use them to make the textures of a borrowed ring, or a surface, that sessions
+ * on the device render to.
  *
- * See `mln_gpu_device_get_vulkan_context` in the
+ * See `mln_gpu_device_get_native_context` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the device doesn't render with
- *   Vulkan.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the device renders with
+ *   neither Vulkan nor D3D12.
  *
  * Returns: (transfer full): the value
  */
-MaplibreNativeFfiGpuDeviceVulkanContextResult*
-maplibre_native_ffi_gpu_device_get_vulkan_context(
+MaplibreNativeFfiGpuDeviceNativeContext*
+maplibre_native_ffi_gpu_device_get_native_context(
   MaplibreNativeFfiGpuDevice* self, GError** error
 );
-
-/**
- * maplibre_native_ffi_gpu_device_release:
- *
- * Releases a GPU device.
- *
- * Render sessions on the device keep using it until they detach, or their
- * release finishes.
- *
- * The object calls this when it is disposed, unless it was released. Later
- * calls fail as on any released handle.
- *
- * See `mln_gpu_device_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- */
-void maplibre_native_ffi_gpu_device_release(MaplibreNativeFfiGpuDevice* self);
 
 /**
  * maplibre_native_ffi_gpu_device_wrap: (constructor)
@@ -576,11 +416,8 @@ void maplibre_native_ffi_gpu_device_release(MaplibreNativeFfiGpuDevice* self);
  * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when this build or platform lacks
  *   the descriptor's backend or OpenGL context provider, when a D3D12 device
  *   runs no shader model 6.0, when its `command_queue` isn't a direct queue of
- *   `device`, when the library can't load DXC (`dxcompiler.dll`) to compile
- *   D3D12 shaders, or for
- *   `maplibre_native_ffi_gpu_device_descriptor_get_web_gpu` in every build (the
- *   library's WebGPU can't wrap a `GPUDevice` yet:
- *   https://github.com/maplibre/mln-rs/issues/263).
+ *   `device`, or when the library can't load DXC (`dxcompiler.dll`) to compile
+ *   D3D12 shaders.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when a D3D12 `device` or
  *   `command_queue` isn't of its interface.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the library can't load a
@@ -591,6 +428,33 @@ void maplibre_native_ffi_gpu_device_release(MaplibreNativeFfiGpuDevice* self);
 MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap(
   const MaplibreNativeFfiGpuDeviceDescriptor* descriptor, GError** error
 );
+
+/**
+ * maplibre_native_ffi_gpu_device_dispose:
+ *
+ * Frees the object behind a handle of any kind.
+ *
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
+ *
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
+ */
+void maplibre_native_ffi_gpu_device_dispose(MaplibreNativeFfiGpuDevice* self);
 
 /**
  * MaplibreNativeFfiMap:
@@ -642,97 +506,93 @@ maplibre_native_ffi_map_gesture_recognizer_create(
 );
 
 /**
- * maplibre_native_ffi_map_add_geo_json_source_async:
- * @source_id: the UTF-8 text
- * @options: (nullable): the value, or %NULL
- * @attribution: (nullable): the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
+ * maplibre_native_ffi_map_dispose:
  *
- * Adds a GeoJSON source with no data.
+ * Frees the object behind a handle of any kind.
  *
- * Give it data with `maplibre_native_ffi_map_set_geo_json_source_data_async()`
- * or `maplibre_native_ffi_map_set_geo_json_source_url_async()`. Its options
- * stay fixed for as long as the style holds it.
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
  *
- * `attribution` is the source's
- * \[attribution\](https://maplibre.org/maplibre-style-spec/sources/#attribution),
- * or empty for none.
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
  *
- * See `mln_map_add_geo_json_source` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when an option in `options` is
- *   out of range.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` when the style already has a
- *   source named `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_add_geo_json_source_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  MaplibreNativeFfiGeoJsonSourceOptions* options, const char* attribution,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_add_geo_json_source_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_add_geo_json_source_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_add_geo_json_source_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_add_image_source_image_async:
- * @source_id: the UTF-8 text
- * @coordinates: (array length=coordinate_count): the items
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Adds an image source that shows `image`.
- *
- * `coordinates` are the image's four corners, clockwise from the top left.
- *
- * See `mln_map_add_image_source_image` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` when the style already has a
- *   source named `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
- *
- * Without `callback`, nothing reports whether the call succeeds.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
  */
-void maplibre_native_ffi_map_add_image_source_image_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
-  MaplibreNativeFfiPremultipliedRgba8Image* image, GAsyncReadyCallback callback,
-  gpointer user_data
+void maplibre_native_ffi_map_dispose(MaplibreNativeFfiMap* self);
+
+/**
+ * maplibre_native_ffi_map_abandon_target:
+ *
+ * Stops rendering right away, without running pending graphics work.
+ *
+ * Use it when the target's graphics objects are going away and a detach can't
+ * finish first. Pending work completes with
+ * `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST`, and pending frame demands finish
+ * with `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY`. Once the call
+ * returns, the library no longer uses your graphics objects, and you can attach
+ * another target to the map.
+ *
+ * Abandon keeps OpenGL and WebGPU objects until the process exits, and reports
+ * how many it kept. Detach the target instead to free them. With
+ * `keep_graphics`, abandon makes no graphics call and keeps every graphics
+ * object until the process exits, so you can call it after the graphics objects
+ * behind the target are gone, such as during your runtime's shutdown.
+ *
+ * A call from another thread waits for a render call that a library thread is
+ * running for the map. A target driven by
+ * `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD` that you abandon
+ * from another thread keeps its graphics objects, as with `keep_graphics`,
+ * because only its graphics thread may free them.
+ *
+ * See `mln_map_abandon_target` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * Returns: (transfer full): the value
+ */
+MaplibreNativeFfiRenderAbandonResult* maplibre_native_ffi_map_abandon_target(
+  MaplibreNativeFfiMap* self, gboolean keep_graphics, GError** error
 );
 
 /**
- * maplibre_native_ffi_map_add_image_source_image_finish:
- * @result: the result that the callback received
+ * maplibre_native_ffi_map_acquire_frame:
  *
- * Finishes a call that `maplibre_native_ffi_map_add_image_source_image_async` started.
+ * Takes the newest rendered frame from the map's texture ring, if one is ready.
  *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
+ * Older frames that you haven't acquired are dropped, and the map can render
+ * over a frame before you acquire it. While you hold a frame in every texture
+ * of the ring, new frames wait until you release one. When no frame is ready,
+ * it succeeds and writes the null handle.
+ *
+ * See `mln_map_acquire_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the map's render capabilities
+ *   lack `MAPLIBRE_NATIVE_FFI_RENDER_CAPABILITY_FRAME_ACQUISITION`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` or
+ *   `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR`, as
+ *   `MaplibreNativeFfiRenderSnapshot.failure_status` reports, when rendering
+ *   has failed.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the map has no attached
+ *   target, or you detached or abandoned it.
+ *
+ * Returns: (transfer full) (nullable): the object
  */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_add_image_source_image_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+MaplibreNativeFfiAcquiredFrame* maplibre_native_ffi_map_acquire_frame(
+  MaplibreNativeFfiMap* self, GError** error
 );
 
 /**
@@ -758,7 +618,7 @@ maplibre_native_ffi_map_add_image_source_image_finish(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` when the style already has a
  *   layer with the new layer's ID.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -790,7 +650,10 @@ maplibre_native_ffi_map_add_style_layer_json_finish(
  * Adds a source to the map's style.
  *
  * `source_json` is a
- * \[source\](https://maplibre.org/maplibre-style-spec/sources/) object.
+ * \[source\](https://maplibre.org/maplibre-style-spec/sources/) object. An
+ * image source without a `url` shows nothing until
+ * `maplibre_native_ffi_map_update_image_source_async()` gives it an image or a
+ * URL.
  *
  * See `mln_map_add_style_source_json` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -800,7 +663,7 @@ maplibre_native_ffi_map_add_style_layer_json_finish(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` when the style already has a
  *   source named `source_id`.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -864,26 +727,32 @@ maplibre_native_ffi_map_apply_camera_delta_finish(
 );
 
 /**
- * maplibre_native_ffi_map_attach:
+ * maplibre_native_ffi_map_attach_target_async:
  * @device: (nullable): the handle, or %NULL
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
  *
- * Attaches a render session that renders the map into `target`.
+ * Attaches a render target to `map` so that the map renders into `target`.
  *
- * The session renders on `device`. When `device` is null, the session creates a
- * device with the default options, and releases it when the session ends.
+ * The map renders on `device`. When `device` is null, the map creates a device
+ * with the default options, and releases it when the target detaches or the map
+ * is released.
  *
- * The object is ready once `maplibre_native_ffi_render_session_ready_async`
- * finishes, which fails with the errors that the completion reports.
+ * If attaching fails, the map stays in
+ * `MAPLIBRE_NATIVE_FFI_RENDER_STATE_FAILED` so
+ * `maplibre_native_ffi_map_get_render_failure()` can read the error; call
+ * `maplibre_native_ffi_map_detach_target_async()` or
+ * `maplibre_native_ffi_map_abandon_target()` before attaching another target.
  *
- * See `mln_map_attach` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+ * See `mln_map_attach_target` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  *
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when a borrowed ring has depth
  *   textures, but not one for each of its textures.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the map already has a render
- *   session, or a window is minimized or has no client area.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the map already has an
+ *   attached target, or a window is minimized or has no client area.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the device's
  *   `MaplibreNativeFfiGpuDeviceCapabilities.target_kinds` lacks the target's
  *   kind, or, for a null `device`, when no backend of this build renders to it,
@@ -897,13 +766,24 @@ maplibre_native_ffi_map_apply_camera_delta_finish(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when `device` is null and the
  *   platform can't create a device, or when the library can't create its
  *   graphics context or present to the window.
- *
- * Returns: (transfer full): the new object, or %NULL with `error` set
  */
-MaplibreNativeFfiRenderSession* maplibre_native_ffi_map_attach(
+void maplibre_native_ffi_map_attach_target_async(
   MaplibreNativeFfiMap* self, const MaplibreNativeFfiRenderTarget* target,
   MaplibreNativeFfiGpuDevice* device,
-  MaplibreNativeFfiRenderSessionAttachOptions* options, GError** error
+  MaplibreNativeFfiRenderAttachOptions* options, GAsyncReadyCallback callback,
+  gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_attach_target_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_attach_target_async` started.
+ *
+ * Returns: %TRUE when the call finished, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_map_attach_target_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
 /**
@@ -940,57 +820,17 @@ maplibre_native_ffi_map_begin_command_group_finish(
 );
 
 /**
- * maplibre_native_ffi_map_camera_for_geometry_async:
- * @geometry: the UTF-8 text
+ * maplibre_native_ffi_map_camera_for_area_async:
  * @fit_options: (nullable): the value, or %NULL
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Computes a camera that fits a GeoJSON geometry in the map's view.
- *
- * `geometry` is a GeoJSON geometry object with at least one coordinate, not a
- * feature. The camera is as
- * `maplibre_native_ffi_map_camera_for_lat_lng_bounds_async()` describes.
- *
- * See `mln_map_camera_for_geometry` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the padding and margin
- *   leave no room for the area.
- */
-void maplibre_native_ffi_map_camera_for_geometry_async(
-  MaplibreNativeFfiMap* self, const char* geometry,
-  MaplibreNativeFfiCameraFitOptions* fit_options, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_camera_for_geometry_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_camera_for_geometry_async` started.
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiCameraOptions*
-maplibre_native_ffi_map_camera_for_geometry_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_camera_for_lat_lng_bounds_async:
- * @fit_options: (nullable): the value, or %NULL
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Computes a camera that fits `bounds` in the map's view.
+ * Computes a camera that fits `area` in the map's view.
  *
  * The camera sets the center, zoom, padding, bearing, and pitch, so moving to
  * it shows the view that it fits. Its zoom stays within the map's zoom limits.
  *
- * See `mln_map_camera_for_lat_lng_bounds` in the
+ * See `mln_map_camera_for_area` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
  *
  * It fails with these errors:
@@ -998,72 +838,35 @@ maplibre_native_ffi_map_camera_for_geometry_finish(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the padding and margin
  *   leave no room for the area.
  */
-void maplibre_native_ffi_map_camera_for_lat_lng_bounds_async(
-  MaplibreNativeFfiMap* self, const MaplibreNativeFfiLatLngBounds* bounds,
+void maplibre_native_ffi_map_camera_for_area_async(
+  MaplibreNativeFfiMap* self, const MaplibreNativeFfiCameraFitArea* area,
   MaplibreNativeFfiCameraFitOptions* fit_options, GAsyncReadyCallback callback,
   gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_camera_for_lat_lng_bounds_finish:
+ * maplibre_native_ffi_map_camera_for_area_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_camera_for_lat_lng_bounds_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_camera_for_area_async` started.
  *
  * Returns: (transfer full): the value
  */
-MaplibreNativeFfiCameraOptions*
-maplibre_native_ffi_map_camera_for_lat_lng_bounds_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_camera_for_lat_lngs_async:
- * @coordinates: (array length=coordinate_count): the items
- * @fit_options: (nullable): the value, or %NULL
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Computes a camera that fits `coordinates` in the map's view.
- *
- * `coordinates` must not be empty. The camera is as
- * `maplibre_native_ffi_map_camera_for_lat_lng_bounds_async()` describes.
- *
- * See `mln_map_camera_for_lat_lngs` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the padding and margin
- *   leave no room for the area.
- */
-void maplibre_native_ffi_map_camera_for_lat_lngs_async(
-  MaplibreNativeFfiMap* self, const MaplibreNativeFfiLatLng* coordinates,
-  gsize coordinate_count, MaplibreNativeFfiCameraFitOptions* fit_options,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_camera_for_lat_lngs_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_camera_for_lat_lngs_async` started.
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiCameraOptions*
-maplibre_native_ffi_map_camera_for_lat_lngs_finish(
+MaplibreNativeFfiCameraOptions* maplibre_native_ffi_map_camera_for_area_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
 /**
  * maplibre_native_ffi_map_cancel_camera_transitions_async:
+ * @transition_id: (nullable): the value, or %NULL
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Stops every running camera animation where it is.
+ * Stops running camera animations where they are.
  *
- * The end handler of each stopped animation reports
+ * With a null `transition_id`, it stops every animation. Otherwise it stops the
+ * animations whose animation options set that transition ID, and the others
+ * keep running. The end handler of each stopped animation reports
  * `MAPLIBRE_NATIVE_FFI_CAMERA_TRANSITION_OUTCOME_CANCELLED`.
  *
  * See `mln_map_cancel_camera_transitions` in the
@@ -1072,7 +875,8 @@ maplibre_native_ffi_map_camera_for_lat_lngs_finish(
  * Without `callback`, nothing reports whether the call succeeds.
  */
 void maplibre_native_ffi_map_cancel_camera_transitions_async(
-  MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
+  MaplibreNativeFfiMap* self, const guint64* transition_id,
+  GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
@@ -1089,121 +893,128 @@ maplibre_native_ffi_map_cancel_camera_transitions_finish(
 );
 
 /**
- * maplibre_native_ffi_map_cancel_camera_transitions_with_id_async:
+ * maplibre_native_ffi_map_clear_data_async:
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Stops the running camera animations whose animation options set
- * `transition_id`.
+ * Clears the data that the map's renderer holds, such as loaded tiles, and
+ * draws the map again.
  *
- * Other animations keep running. The end handler of each stopped animation
- * reports `MAPLIBRE_NATIVE_FFI_CAMERA_TRANSITION_OUTCOME_CANCELLED`.
- *
- * See `mln_map_cancel_camera_transitions_with_id` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_cancel_camera_transitions_with_id_async(
-  MaplibreNativeFfiMap* self, guint64 transition_id,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_cancel_camera_transitions_with_id_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_cancel_camera_transitions_with_id_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_cancel_camera_transitions_with_id_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_clear_source_tiles_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Clears all live and cached tiles of a plugin source so they load anew.
- *
- * See `mln_map_clear_source_tiles` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ * See `mln_map_clear_data` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` is not a plugin source.
- *
- * Without `callback`, nothing reports whether the call succeeds.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the map loses its target
+ *   before the work runs.
  */
-void maplibre_native_ffi_map_clear_source_tiles_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_clear_source_tiles_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_clear_source_tiles_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_clear_source_tiles_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_dispose:
- *
- * Releases the map in any state, and finishes in the background.
- *
- * Use it from destructors and finalizers. Otherwise, use
- * `maplibre_native_ffi_map_release_async()`. A map that was released or
- * disposed already is left as it is.
- *
- * The object calls this when it is disposed, unless its handle was released.
- * Later calls do nothing.
- *
- * See `mln_map_dispose` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-void maplibre_native_ffi_map_dispose(MaplibreNativeFfiMap* self);
-
-/**
- * maplibre_native_ffi_map_dump_debug_logs_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Logs debugging information about the map's style and sources.
- *
- * See `mln_map_dump_debug_logs` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_dump_debug_logs_async(
+void maplibre_native_ffi_map_clear_data_async(
   MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_dump_debug_logs_finish:
+ * maplibre_native_ffi_map_clear_data_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_dump_debug_logs_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_clear_data_async` started.
  *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
+ * Returns: %TRUE when the call finished, or %FALSE with `error` set
  */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_dump_debug_logs_finish(
+gboolean maplibre_native_ffi_map_clear_data_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_demand_frame:
+ *
+ * Asks the map to render a frame.
+ *
+ * The frame shows the map commands that you sent before the call, and the map's
+ * camera animations as they are at the time of the call. Demand each frame when
+ * the display is ready for it, so that animations move evenly.
+ * `maplibre_native_ffi_map_set_frame_pacing()` does that for you.
+ *
+ * You can call it once `maplibre_native_ffi_map_attach_target_async()` returns.
+ * While the attach runs, the demand waits for it to complete. Every demand
+ * finishes with one frame result that carries its token, and
+ * `maplibre_native_ffi_map_drain_frame_results()` takes it. A demand without
+ * `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_FORCE` replaces each pending demand with
+ * the same flags.
+ *
+ * See `mln_map_demand_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `demand.token` is
+ *   `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_STILL_IMAGE` or
+ *   `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_PACED`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` or
+ *   `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR`, as
+ *   `MaplibreNativeFfiRenderSnapshot.failure_status` reports, when rendering
+ *   has failed.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the map has no attached
+ *   target, or you detached or abandoned it, or disposed of a frame from every
+ *   texture of its ring.
+ *
+ * Returns: %TRUE on success, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_map_demand_frame(
+  MaplibreNativeFfiMap* self, const MaplibreNativeFfiFrameDemand* demand,
+  GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_detach_target_async:
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Detaches the map's render target and frees its graphics objects.
+ *
+ * Release every acquired frame first. Pending frame demands finish with
+ * `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY`. Once the detach
+ * completes, the library no longer uses your graphics objects, and you can
+ * attach another target to the map.
+ *
+ * See `mln_map_detach_target` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the map loses its target
+ *   before the detach runs.
+ */
+void maplibre_native_ffi_map_detach_target_async(
+  MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_detach_target_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_detach_target_async` started.
+ *
+ * Returns: %TRUE when the call finished, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_map_detach_target_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_drain_frame_results:
+ *
+ * Takes the frame results that the map has queued.
+ *
+ * When no result is queued, it succeeds and writes the null handle and an empty
+ * view.
+ *
+ * See `mln_map_drain_frame_results` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * Returns: (transfer container) (element-type MaplibreNativeFfiRenderFrameResult): the items, or %NULL with `error` set
+ */
+GPtrArray* maplibre_native_ffi_map_drain_frame_results(
+  MaplibreNativeFfiMap* self, GError** error
 );
 
 /**
@@ -1237,21 +1048,18 @@ maplibre_native_ffi_map_end_command_group_finish(
 );
 
 /**
- * maplibre_native_ffi_map_fit_camera_to_geometry_async:
- * @geometry: the UTF-8 text
+ * maplibre_native_ffi_map_fit_camera_async:
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Moves the camera to fit a GeoJSON geometry in the map's view, at once or with
- * an animation.
+ * Moves the camera to fit `area` in the map's view, at once or with an
+ * animation.
  *
- * `geometry` is a GeoJSON geometry object with at least one coordinate, not a
- * feature. The camera is the one that
- * `maplibre_native_ffi_map_camera_for_geometry_async()` computes after the
- * commands sent before this one apply. The function finishes when the map
- * applies the change, before an animation ends.
+ * The camera is the one that `maplibre_native_ffi_map_camera_for_area_async()`
+ * computes after the commands sent before this one apply. The function finishes
+ * when the map applies the change, before an animation ends.
  *
- * See `mln_map_fit_camera_to_geometry` in the
+ * See `mln_map_fit_camera` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
  *
  * It fails with these errors:
@@ -1261,107 +1069,21 @@ maplibre_native_ffi_map_end_command_group_finish(
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
-void maplibre_native_ffi_map_fit_camera_to_geometry_async(
-  MaplibreNativeFfiMap* self, const char* geometry,
+void maplibre_native_ffi_map_fit_camera_async(
+  MaplibreNativeFfiMap* self, const MaplibreNativeFfiCameraFitArea* area,
   MaplibreNativeFfiCameraFitUpdate* update, GAsyncReadyCallback callback,
   gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_fit_camera_to_geometry_finish:
+ * maplibre_native_ffi_map_fit_camera_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_fit_camera_to_geometry_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_fit_camera_async` started.
  *
  * Returns: (transfer full): the command's completion, or %NULL with `error` set
  */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_fit_camera_to_geometry_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_fit_camera_to_lat_lng_bounds_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Moves the camera to fit `bounds` in the map's view, at once or with an
- * animation.
- *
- * The camera is the one that
- * `maplibre_native_ffi_map_camera_for_lat_lng_bounds_async()` computes after
- * the commands sent before this one apply. The function finishes when the map
- * applies the change, before an animation ends.
- *
- * See `mln_map_fit_camera_to_lat_lng_bounds` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the padding and margin
- *   leave no room for the area. The camera doesn't move.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_fit_camera_to_lat_lng_bounds_async(
-  MaplibreNativeFfiMap* self, const MaplibreNativeFfiLatLngBounds* bounds,
-  MaplibreNativeFfiCameraFitUpdate* update, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_fit_camera_to_lat_lng_bounds_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_fit_camera_to_lat_lng_bounds_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_fit_camera_to_lat_lng_bounds_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_fit_camera_to_lat_lngs_async:
- * @coordinates: (array length=coordinate_count): the items
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Moves the camera to fit `coordinates` in the map's view, at once or with an
- * animation.
- *
- * `coordinates` must not be empty. The camera is the one that
- * `maplibre_native_ffi_map_camera_for_lat_lngs_async()` computes after the
- * commands sent before this one apply. The function finishes when the map
- * applies the change, before an animation ends.
- *
- * See `mln_map_fit_camera_to_lat_lngs` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the padding and margin
- *   leave no room for the area. The camera doesn't move.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_fit_camera_to_lat_lngs_async(
-  MaplibreNativeFfiMap* self, const MaplibreNativeFfiLatLng* coordinates,
-  gsize coordinate_count, MaplibreNativeFfiCameraFitUpdate* update,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_fit_camera_to_lat_lngs_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_fit_camera_to_lat_lngs_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_fit_camera_to_lat_lngs_finish(
+MaplibreNativeFfiCommandCompletion* maplibre_native_ffi_map_fit_camera_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -1390,6 +1112,98 @@ void maplibre_native_ffi_map_get_camera_async(
  * Returns: (transfer full): the value
  */
 MaplibreNativeFfiCameraQueryResult* maplibre_native_ffi_map_get_camera_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_get_cluster_expansion_zoom_async:
+ * @source_id: the UTF-8 text
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Reads the zoom level at which a cluster of a clustered GeoJSON source splits.
+ *
+ * `cluster_id` is the "cluster_id" property of a cluster feature. At the
+ * result's zoom level, the cluster splits into two or more clusters or points.
+ *
+ * A cluster ID can go out of date as
+ * `maplibre_native_ffi_map_get_cluster_features_async()` describes.
+ *
+ * See `mln_map_get_cluster_expansion_zoom` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the map's most recent render
+ *   attempt had no source named `source_id`, or the source has no cluster
+ *   `cluster_id`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source isn't a
+ *   GeoJSON source with clustering turned on.
+ */
+void maplibre_native_ffi_map_get_cluster_expansion_zoom_async(
+  MaplibreNativeFfiMap* self, const char* source_id, guint32 cluster_id,
+  GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_get_cluster_expansion_zoom_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_get_cluster_expansion_zoom_async` started.
+ *
+ * Returns: the result, or 0 with `error` set
+ */
+guint32 maplibre_native_ffi_map_get_cluster_expansion_zoom_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_get_cluster_features_async:
+ * @source_id: the UTF-8 text
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Reads features of a cluster in a clustered GeoJSON source, as a GeoJSON
+ * feature collection.
+ *
+ * `cluster_id` is the "cluster_id" property of a cluster feature. `selection`
+ * picks the cluster's children or a page of its points.
+ *
+ * The query reads the source's data from the map's most recent render attempt,
+ * so a change to the data shows once the map tries to render again.
+ *
+ * A cluster ID belongs to one version of the source's data. After the data
+ * changes, feature queries can return IDs from the earlier version until the
+ * source's tiles reload, and such an ID completes with
+ * `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` or names a different cluster. Query the
+ * features again for current IDs.
+ *
+ * See `mln_map_get_cluster_features` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the map's most recent render
+ *   attempt had no source named `source_id`, or the source has no cluster
+ *   `cluster_id`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source isn't a
+ *   GeoJSON source with clustering turned on.
+ */
+void maplibre_native_ffi_map_get_cluster_features_async(
+  MaplibreNativeFfiMap* self, const char* source_id, guint32 cluster_id,
+  const MaplibreNativeFfiClusterFeatureSelection* selection,
+  GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_get_cluster_features_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_get_cluster_features_async` started.
+ *
+ * Returns: (transfer full): the text
+ */
+char* maplibre_native_ffi_map_get_cluster_features_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -1451,41 +1265,6 @@ char* maplibre_native_ffi_map_get_global_state_finish(
 );
 
 /**
- * maplibre_native_ffi_map_get_image_source_coordinates_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reads the corners of an image source's image, clockwise from the top left.
- *
- * See `mln_map_get_image_source_coordinates` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't an image source.
- */
-void maplibre_native_ffi_map_get_image_source_coordinates_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_get_image_source_coordinates_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_get_image_source_coordinates_async` started.
- *
- * Returns: (transfer container) (element-type MaplibreNativeFfiLatLng): the items
- */
-GPtrArray* maplibre_native_ffi_map_get_image_source_coordinates_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
  * maplibre_native_ffi_map_get_loaded_style_json_async:
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
@@ -1511,6 +1290,58 @@ void maplibre_native_ffi_map_get_loaded_style_json_async(
  */
 char* maplibre_native_ffi_map_get_loaded_style_json_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_get_render_capabilities:
+ *
+ * Reads what the map's attached render target supports.
+ *
+ * See `mln_map_get_render_capabilities` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when no render target has been
+ *   attached to the map.
+ *
+ * Returns: (transfer full): the value
+ */
+MaplibreNativeFfiRenderCapabilities*
+maplibre_native_ffi_map_get_render_capabilities(
+  MaplibreNativeFfiMap* self, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_get_render_failure:
+ *
+ * Reads the message of the error that made rendering fail.
+ *
+ * `MaplibreNativeFfiRenderSnapshot.failure_status` reports the error's status.
+ * The message is empty while rendering hasn't failed, and doesn't change once
+ * it fails until a new target is attached.
+ *
+ * See `mln_map_get_render_failure` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * Returns: (transfer full): the text
+ */
+char* maplibre_native_ffi_map_get_render_failure(
+  MaplibreNativeFfiMap* self, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_get_render_snapshot:
+ *
+ * Reads the current state of the map's rendering.
+ *
+ * See `mln_map_get_render_snapshot` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * Returns: (transfer full): the value
+ */
+MaplibreNativeFfiRenderSnapshot* maplibre_native_ffi_map_get_render_snapshot(
+  MaplibreNativeFfiMap* self, GError** error
 );
 
 /**
@@ -1562,36 +1393,6 @@ void maplibre_native_ffi_map_get_style_image_async(
  * Returns: (transfer full) (nullable): the value
  */
 MaplibreNativeFfiStyleImageInfo* maplibre_native_ffi_map_get_style_image_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_get_style_layer_async:
- * @layer_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reads a layer of the map's style.
- *
- * Completes with no value when the style has no layer named `layer_id`.
- *
- * See `mln_map_get_style_layer` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_map_get_style_layer_async(
-  MaplibreNativeFfiMap* self, const char* layer_id,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_get_style_layer_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_get_style_layer_async` started.
- *
- * Returns: (transfer full) (nullable): the value
- */
-MaplibreNativeFfiStyleLayerInfo* maplibre_native_ffi_map_get_style_layer_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -1707,63 +1508,47 @@ char* maplibre_native_ffi_map_get_style_root_property_finish(
 );
 
 /**
- * maplibre_native_ffi_map_get_style_source_async:
+ * maplibre_native_ffi_map_get_style_source_json_async:
  * @source_id: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Reads a source of the map's style.
+ * Reads a source of the map's style as a
+ * \[source\](https://maplibre.org/maplibre-style-spec/sources/) object.
  *
- * A tile source with a `url` has an empty attribution until its TileJSON loads,
- * which raises `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_SOURCE_CHANGED`.
+ * Adding the object back with
+ * `maplibre_native_ffi_map_add_style_source_json_async()` adds the same source,
+ * except for data given through the API: the object's `data` is a GeoJSON
+ * source's URL or the GeoJSON that its JSON gave, and an empty feature
+ * collection once `maplibre_native_ffi_map_set_geo_json_source_data_async()`
+ * replaces them with JSON text. An image source's object has no `url` once
+ * `maplibre_native_ffi_map_update_image_source_async()` gives it an image.
+ *
+ * The object holds the settings that
+ * `maplibre_native_ffi_map_set_style_source_options_async()` changed. A tile
+ * source's `attribution` is its TileJSON's once that loads, which raises
+ * `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_SOURCE_CHANGED`, unless the source's
+ * JSON gives one.
  *
  * Completes with no value when the style has no source named `source_id`.
  *
- * See `mln_map_get_style_source` in the
+ * See `mln_map_get_style_source_json` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
  */
-void maplibre_native_ffi_map_get_style_source_async(
+void maplibre_native_ffi_map_get_style_source_json_async(
   MaplibreNativeFfiMap* self, const char* source_id,
   GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_get_style_source_finish:
+ * maplibre_native_ffi_map_get_style_source_json_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_get_style_source_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_get_style_source_json_async` started.
  *
- * Returns: (transfer full) (nullable): the value
+ * Returns: (transfer full) (nullable): the text
  */
-MaplibreNativeFfiStyleSourceInfo*
-maplibre_native_ffi_map_get_style_source_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_get_style_transition_options_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reads the default transition of the map's style.
- *
- * See `mln_map_get_style_transition_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-void maplibre_native_ffi_map_get_style_transition_options_async(
-  MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_get_style_transition_options_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_get_style_transition_options_async` started.
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiStyleTransitionOptions*
-maplibre_native_ffi_map_get_style_transition_options_finish(
+char* maplibre_native_ffi_map_get_style_source_json_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -1774,8 +1559,7 @@ maplibre_native_ffi_map_get_style_transition_options_finish(
  *
  * Reads the URL of the map's style.
  *
- * The URL is empty when the style came from
- * `maplibre_native_ffi_map_set_style_json_async()`.
+ * The URL is empty when the style came from JSON text.
  *
  * See `mln_map_get_style_url` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -1834,83 +1618,46 @@ maplibre_native_ffi_map_invalidate_expression_functions_finish(
 );
 
 /**
- * maplibre_native_ffi_map_invalidate_source_region_async:
+ * maplibre_native_ffi_map_invalidate_source_tiles_async:
  * @source_id: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Makes a plugin source ask again for the tiles intersecting `bounds` that the
- * map still needs.
+ * Makes a plugin source load tiles anew.
  *
- * See `mln_map_invalidate_source_region` in the
+ * `maplibre_native_ffi_source_tile_selection_new_all` clears every live and
+ * cached tile of the source, so they load anew. A tile or region makes the
+ * source ask again for the tiles it selects that the map still needs.
+ *
+ * See `mln_map_invalidate_source_tiles` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  *
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
  *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `bounds` is invalid or
- *   the source named `source_id` is not a plugin source.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the tile is out of range,
+ *   the region is invalid, or the source named `source_id` is not a plugin
+ *   source.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
-void maplibre_native_ffi_map_invalidate_source_region_async(
+void maplibre_native_ffi_map_invalidate_source_tiles_async(
   MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiLatLngBounds* bounds, GAsyncReadyCallback callback,
-  gpointer user_data
+  const MaplibreNativeFfiSourceTileSelection* tiles,
+  GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_invalidate_source_region_finish:
+ * maplibre_native_ffi_map_invalidate_source_tiles_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_invalidate_source_region_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_invalidate_source_tiles_async` started.
  *
  * Returns: (transfer full): the command's completion, or %NULL with `error` set
  */
 MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_invalidate_source_region_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_invalidate_source_tile_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Makes a plugin source ask for a tile again when the map needs it.
- *
- * `tile_id` uses the source's configured `scheme`.
- *
- * See `mln_map_invalidate_source_tile` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `tile_id` is out of range
- *   or the source named `source_id` is not a plugin source.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_invalidate_source_tile_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiCanonicalTileId* tile_id, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_invalidate_source_tile_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_invalidate_source_tile_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_invalidate_source_tile_finish(
+maplibre_native_ffi_map_invalidate_source_tiles_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -1977,7 +1724,10 @@ GPtrArray* maplibre_native_ffi_map_list_style_layers_finish(
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Lists the sources of the map's style.
+ * Lists the sources of the map's style as a JSON object, whose members are the
+ * sources' IDs and their source objects, as
+ * `maplibre_native_ffi_map_get_style_source_json_async()` reports them, in the
+ * style's order.
  *
  * See `mln_map_list_style_sources` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1992,9 +1742,9 @@ void maplibre_native_ffi_map_list_style_sources_async(
  *
  * Finishes a call that `maplibre_native_ffi_map_list_style_sources_async` started.
  *
- * Returns: (transfer container) (element-type MaplibreNativeFfiStyleSourceInfo): the items
+ * Returns: (transfer full): the text
  */
-GPtrArray* maplibre_native_ffi_map_list_style_sources_finish(
+char* maplibre_native_ffi_map_list_style_sources_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -2016,7 +1766,7 @@ GPtrArray* maplibre_native_ffi_map_list_style_sources_finish(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no layer named
  *   `layer_id` or `before_layer_id`.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -2046,11 +1796,11 @@ maplibre_native_ffi_map_move_style_layer_finish(
  * it.
  *
  * `view` is the view to convert for, such as a frame result's, or null for the
- * map's current view. A view doesn't record a registered projection, so a
- * non-null `view` converts on `view->projection` (Mercator or a globe); pass
- * null to convert in the map's current registered projection. Over terrain,
- * coordinates convert on the ground that the map drew. The projection doesn't
- * follow the map, so create a new one after the map's view or terrain changes.
+ * map's current view. A view records only a built-in projection, so while the
+ * map draws in a registered projection, the projection converts in that one
+ * instead of in `view->projection`. Over terrain, coordinates convert on the
+ * ground that the map drew. The projection doesn't follow the map, so create a
+ * new one after the map's view or terrain changes.
  *
  * See `mln_map_projection_create` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -2068,16 +1818,161 @@ MaplibreNativeFfiMapProjection* maplibre_native_ffi_map_projection_create(
 );
 
 /**
+ * maplibre_native_ffi_map_query_rendered_features_async:
+ * @options: (nullable): the value, or %NULL
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Finds the features that the map drew in an area of the screen.
+ *
+ * The query reads the last frame that the map rendered. A feature that several
+ * layers draw appears once for each layer. The topmost layer's features come
+ * first, and the bottom layer's last.
+ *
+ * See `mln_map_query_rendered_features` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+void maplibre_native_ffi_map_query_rendered_features_async(
+  MaplibreNativeFfiMap* self,
+  const MaplibreNativeFfiRenderedQueryGeometry* geometry,
+  MaplibreNativeFfiRenderedFeatureQueryOptions* options,
+  GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_query_rendered_features_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_query_rendered_features_async` started.
+ *
+ * Returns: (transfer container) (element-type MaplibreNativeFfiRenderedFeature): the items
+ */
+GPtrArray* maplibre_native_ffi_map_query_rendered_features_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_query_source_features_async:
+ * @source_id: the UTF-8 text
+ * @options: (nullable): the value, or %NULL
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Finds the features of the source named `source_id`.
+ *
+ * The query covers only the tiles that the source has loaded for the current
+ * view. A source loads tiles only while a visible layer uses it.
+ *
+ * See `mln_map_query_source_features` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+void maplibre_native_ffi_map_query_source_features_async(
+  MaplibreNativeFfiMap* self, const char* source_id,
+  MaplibreNativeFfiSourceFeatureQueryOptions* options,
+  GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_query_source_features_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_query_source_features_async` started.
+ *
+ * Returns: (transfer container) (element-type MaplibreNativeFfiSourceFeature): the items
+ */
+GPtrArray* maplibre_native_ffi_map_query_source_features_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_read_texture_async:
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Reads the pixels of the last frame that the map rendered.
+ *
+ * See `mln_map_read_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the map's render capabilities
+ *   lack `MAPLIBRE_NATIVE_FFI_RENDER_CAPABILITY_READBACK`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the map hasn't rendered a
+ *   frame since its target attached, resized, or changed.
+ */
+void maplibre_native_ffi_map_read_texture_async(
+  MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_read_texture_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_read_texture_async` started.
+ *
+ * Returns: (transfer full): the value
+ */
+MaplibreNativeFfiTextureReadbackResult*
+maplibre_native_ffi_map_read_texture_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_reduce_memory_use_async:
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Frees memory that the map's renderer can rebuild, such as caches.
+ *
+ * See `mln_map_reduce_memory_use` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the map loses its target
+ *   before the work runs.
+ */
+void maplibre_native_ffi_map_reduce_memory_use_async(
+  MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_reduce_memory_use_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_reduce_memory_use_async` started.
+ *
+ * Returns: %TRUE when the call finished, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_map_reduce_memory_use_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
  * maplibre_native_ffi_map_release_async:
  * @callback: (scope async) (nullable): the callback to call when the release finishes
  * @user_data: the data to pass to `callback`
  *
- * Releases the map.
+ * Releases the map, detaching any attached render target first.
  *
- * Detach the map's render session first.
+ * Pending frame demands finish with
+ * `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY`. Once the release
+ * completes, the library no longer uses your graphics objects.
+ *
+ * A target driven by `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD`
+ * detaches at your next `maplibre_native_ffi_map_service_driver_work()`, so
+ * keep servicing it until the release completes. When the target isn't
+ * attached, such as while it attaches or after it fails, the release abandons
+ * it as `maplibre_native_ffi_map_abandon_target()` does.
  *
  * See `mln_map_release` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while you hold one of the map's
+ *   acquired frames. Release or dispose of them first.
  */
 void maplibre_native_ffi_map_release_async(
   MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
@@ -2092,6 +1987,65 @@ void maplibre_native_ffi_map_release_async(
  * Returns: %TRUE when the handle retired, or %FALSE with `error` set
  */
 gboolean maplibre_native_ffi_map_release_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_release_target_async:
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Lets go of the map's surface or textures, and keeps the rest of the attached
+ * renderer.
+ *
+ * Use it when the platform takes a surface away, such as when your app goes to
+ * the background. Release every acquired frame first. Frame demands that are
+ * still pending, and later ones until you give the map a new target, finish
+ * with `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY`. Once the release
+ * of a window or surface completes, you can destroy it. An Android or
+ * OpenHarmony window can go away sooner, as
+ * `MaplibreNativeFfiAndroidWindowTarget` and
+ * `MaplibreNativeFfiOhosWindowTarget` say.
+ *
+ * For a borrowed ring, the release completes with an `MaplibreNativeFfiGpuSync`
+ * of `MaplibreNativeFfiRenderCapabilities.producer_sync_kind`, or
+ * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_CPU_COMPLETE` when the map has no textures
+ * since an earlier release. Wait for it before you reuse or destroy the
+ * textures, as you wait for an acquired frame's producer sync: for
+ * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_QUEUE_ORDER`, destroy them once work that you
+ * submit to the queue after the completion has finished. The map's GPU work on
+ * the textures, and its waits for the consumer syncs that you released its
+ * frames with, end there, so keep those syncs until then too. The map keeps
+ * nothing of the released textures: a texture that a later target gives it
+ * again is a new one, even one that you disposed of a frame of. For another
+ * target, the completion has no value.
+ *
+ * See `mln_map_release_target` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the map renders offscreen.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the map has no attached
+ *   target.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the map loses its target
+ *   before the release runs.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the map can't submit its work
+ *   on a borrowed ring's textures. It keeps them then.
+ */
+void maplibre_native_ffi_map_release_target_async(
+  MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_release_target_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_release_target_async` started.
+ *
+ * Returns: (transfer full) (nullable): the value
+ */
+MaplibreNativeFfiGpuSync* maplibre_native_ffi_map_release_target_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -2141,7 +2095,7 @@ maplibre_native_ffi_map_remove_feature_state_finish(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no image named
  *   `image_id`.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -2179,7 +2133,7 @@ maplibre_native_ffi_map_remove_style_image_finish(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no layer named
  *   `layer_id`.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -2218,7 +2172,7 @@ maplibre_native_ffi_map_remove_style_layer_finish(
  *   `source_id`.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when a layer still uses the
  *   source, or while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -2237,6 +2191,40 @@ void maplibre_native_ffi_map_remove_style_source_async(
  */
 MaplibreNativeFfiCommandCompletion*
 maplibre_native_ffi_map_remove_style_source_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_render_barrier_async:
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Ends the map's pending frame demands and waits for its earlier render work.
+ *
+ * Frame demands that haven't started, including those that wait for a map
+ * update, finish with `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_NO_UPDATE`.
+ *
+ * See `mln_map_render_barrier` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the map loses its target
+ *   before the barrier runs.
+ */
+void maplibre_native_ffi_map_render_barrier_async(
+  MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_render_barrier_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_render_barrier_async` started.
+ *
+ * Returns: %TRUE when the call finished, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_map_render_barrier_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -2276,8 +2264,8 @@ maplibre_native_ffi_map_request_repaint_finish(
  *
  * Renders a still image of a static or tile map.
  *
- * The map's render session draws the image once every resource that the image
- * needs has loaded. While the image waits, the session holds a demand of its
+ * The map draws the image to its attached target once every resource that the
+ * image needs has loaded. While the image waits, the map holds a demand of its
  * own for it, whose frame result carries
  * `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_STILL_IMAGE`:
  *
@@ -2286,12 +2274,12 @@ maplibre_native_ffi_map_request_repaint_finish(
  * - It finishes with the image's frame, and the image completes once that
  *   frame's result is queued. Frames of your own demands complete no image.
  * - Your demands never replace it, nor it them.
- * - `maplibre_native_ffi_render_session_barrier_async()` ends it with
+ * - `maplibre_native_ffi_map_render_barrier_async()` ends it with
  *   `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_NO_UPDATE`, and a detach or
- *   `maplibre_native_ffi_render_session_release_target_async()` ends it with
+ *   `maplibre_native_ffi_map_release_target_async()` ends it with
  *   `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY`. The image gets a new
- *   demand once the barrier runs, the session has a target again, or the next
- *   session attaches.
+ *   demand once the barrier runs, the map has a target again, or the next
+ *   target attaches.
  * - An image that fails ends its demand with
  *   `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_NO_UPDATE`.
  *
@@ -2326,21 +2314,27 @@ gboolean maplibre_native_ffi_map_request_still_image_finish(
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Sets the map's size and scale factor.
+ * Sets the map's size and scale factor, and resizes any attached render target.
  *
- * The map keeps its loaded tiles. A map with a render session takes its size
- * and scale factor from the session, so resize the session with
- * `maplibre_native_ffi_render_session_resize_async()` instead.
+ * The map keeps its loaded tiles, and draws its next frame at the new size and
+ * scale factor. When a target is attached, you can call this once
+ * `maplibre_native_ffi_map_attach_target_async()` returns; while the attach
+ * runs, the resize waits for it to complete. An exported ring gets textures of
+ * the new size, while already-acquired frames keep their textures until you
+ * release or dispose of them.
  *
  * See `mln_map_resize` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the map has a render
- *   session.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when a render session attached to
- *   the map before the resize applied.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the attached target is a
+ *   borrowed ring. Give it new textures of the new size with
+ *   `maplibre_native_ffi_map_set_target_async()` instead.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the map's attached target is
+ *   detaching or failed.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the attached target is lost
+ *   before the resize applies.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -2362,72 +2356,30 @@ MaplibreNativeFfiCommandCompletion* maplibre_native_ffi_map_resize_finish(
 );
 
 /**
- * maplibre_native_ffi_map_set_bounds_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
+ * maplibre_native_ffi_map_service_driver_work:
  *
- * Limits the camera's center to an area, and its zoom and pitch to ranges.
+ * Runs the map's ready graphics work on your graphics thread.
  *
- * Limits that `options` doesn't set keep their current values. When the camera
- * is outside the new limits, it moves inside them.
+ * Use it with `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD`, and
+ * call it from the same thread every time. Call it each time
+ * `MaplibreNativeFfiRenderAttachOptions:driver-work-wake` is called, even while
+ * you demand no frames, until a detach, release, or disposal finishes. It
+ * returns once no work is ready.
  *
- * See `mln_map_set_bounds` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
+ * It accepts a released or disposed map until its target teardown finishes.
+ *
+ * See `mln_map_service_driver_work` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT`, changing nothing, when the
- *   minimum zoom would be above the maximum zoom, the minimum pitch above the
- *   maximum pitch, or the maximum zoom below the lowest zoom the map can show
- *   at its size.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_BUSY` when called while a service of the map
+ *   already runs on this thread, from a callback that the service runs.
  *
- * Without `callback`, nothing reports whether the call succeeds.
+ * Returns: %TRUE on success, or %FALSE with `error` set
  */
-void maplibre_native_ffi_map_set_bounds_async(
-  MaplibreNativeFfiMap* self, MaplibreNativeFfiBoundOptions* options,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_bounds_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_bounds_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion* maplibre_native_ffi_map_set_bounds_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_event_mask_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Selects the events that the map reports.
- *
- * See `mln_map_set_event_mask` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_event_mask_async(
-  MaplibreNativeFfiMap* self, MaplibreNativeFfiRuntimeEventFlag mask,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_event_mask_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_event_mask_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_event_mask_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+gboolean maplibre_native_ffi_map_service_driver_work(
+  MaplibreNativeFfiMap* self, GError** error
 );
 
 /**
@@ -2446,9 +2398,8 @@ maplibre_native_ffi_map_set_event_mask_finish(
  * the state of the source's features, and a style that loads removes the state
  * of every source, so a later source with the same ID starts with no state. To
  * set state for a new style's sources, wait until
- * `maplibre_native_ffi_map_set_style_url_async()` or
- * `maplibre_native_ffi_map_set_style_json_async()` completes. The style load
- * removes state set before then.
+ * `maplibre_native_ffi_map_set_style_async()` completes. The style load removes
+ * state set before then.
  *
  * See `mln_map_set_feature_state` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2471,6 +2422,63 @@ void maplibre_native_ffi_map_set_feature_state_async(
 MaplibreNativeFfiCommandCompletion*
 maplibre_native_ffi_map_set_feature_state_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_set_frame_pacing:
+ * @options: (nullable): the value, or %NULL
+ *
+ * Paces the map's frames to the display.
+ *
+ * At the first display refresh after the map has something new to draw (or
+ * immediately when an update lands just after an active follow-up refresh), the
+ * library demands a frame without flags and with
+ * `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_PACED`, unless you demanded one
+ * first. Each call replaces the map's pacing, and a null `options` stops it.
+ * You can call it once `maplibre_native_ffi_map_attach_target_async()` returns.
+ *
+ * On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a thread of
+ * its own. With `MaplibreNativeFfiFramePacingOptions:view`, call it on the main
+ * thread. The library asks the system for the frame rate limit's refresh rate.
+ * On iPhone, a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in
+ * the app's `Info.plist`.
+ *
+ * On Android, the library uses `AChoreographer` on a thread of its own, from
+ * any thread. `AChoreographer` can stop while the phone's display is off, even
+ * while a Surface on another display, such as an Android Auto projection, still
+ * shows the map. The library then keeps demanding frames from a timer on that
+ * thread, within the frame rate limit, until vsyncs arrive again.
+ *
+ * On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
+ *
+ * See `mln_map_set_frame_pacing` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `options` sets
+ *   `maximum_frames_per_second` to 0, or sets `view` to null.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` on the other platforms, such as
+ *   visionOS, Linux, and Windows, where the library has no source of display
+ *   refreshes, on macOS before 14, and when `options` sets `view` on a platform
+ *   other than macOS, iOS, and tvOS.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` or
+ *   `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR`, as
+ *   `MaplibreNativeFfiRenderSnapshot.failure_status` reports, when rendering
+ *   has failed.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the map has no attached
+ *   target, when you attached it with a redraw wake, or detached or abandoned
+ *   it, and when `options` sets `view` off the main thread or, on iOS and tvOS,
+ *   to a view in no window.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` on iOS, macOS, and tvOS when the
+ *   system has no display to follow, and on Android and OpenHarmony when the
+ *   system can't report the display's refreshes to the process.
+ *
+ * Returns: %TRUE on success, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_map_set_frame_pacing(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiFramePacingOptions* options,
+  GError** error
 );
 
 /**
@@ -2510,46 +2518,50 @@ maplibre_native_ffi_map_set_free_camera_options_finish(
 /**
  * maplibre_native_ffi_map_set_geo_json_source_data_async:
  * @source_id: the UTF-8 text
- * @data: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Replaces the data of a GeoJSON source.
+ * Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL
+ * that the source loads its data from.
  *
- * `data` is a GeoJSON feature collection, feature, or geometry. The library
+ * GeoJSON text is a feature collection, feature, or geometry. The library
  * prepares it for the source with the source's options, off the threads that
  * the caller and the runtime use, and the command completes once the source
  * holds it. Later commands don't wait for it. While the source is still
  * preparing earlier data, only the newest data waits to follow it.
  *
- * With synchronous tiling on, as
- * `maplibre_native_ffi_map_set_geo_json_source_synchronous_tiling_async()`
- * describes, the command prepares `data` before later commands run, so the data
- * shows in the next frame.
+ * With synchronous tiling on, as `MaplibreNativeFfiStyleSourceOptions`
+ * describes, the command prepares the text before later commands run, so the
+ * data shows in the next frame.
+ *
+ * A URL cancels the text that waits to follow the data being prepared.
  *
  * See `mln_map_set_geo_json_source_data` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
  *
  * It fails with these errors:
  *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `data` has an unknown
+ *   kind, or an empty URL or text.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
  *   `source_id`.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a GeoJSON source, when `data` isn't valid GeoJSON, or
- *   when the source clusters and `data` isn't a feature collection of points.
+ *   `source_id` isn't a GeoJSON source, when the text isn't valid GeoJSON, or
+ *   when the source clusters and the text isn't a feature collection of points.
  *   The source keeps its data.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_CANCELLED` when newer data for the source
- *   replaces `data` while it waits, or when the source's URL, its removal, a
- *   style load, or the map's release replaces the source's data before `data`
+ *   replaces the text while it waits, or when a URL, the source's removal, a
+ *   style load, or the map's release replaces the source's data before the text
  *   is ready.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
 void maplibre_native_ffi_map_set_geo_json_source_data_async(
-  MaplibreNativeFfiMap* self, const char* source_id, const char* data,
-  GAsyncReadyCallback callback, gpointer user_data
+  MaplibreNativeFfiMap* self, const char* source_id,
+  const MaplibreNativeFfiJsonDocument* data, GAsyncReadyCallback callback,
+  gpointer user_data
 );
 
 /**
@@ -2562,91 +2574,6 @@ void maplibre_native_ffi_map_set_geo_json_source_data_async(
  */
 MaplibreNativeFfiCommandCompletion*
 maplibre_native_ffi_map_set_geo_json_source_data_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_geo_json_source_synchronous_tiling_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Sets whether a GeoJSON source builds its tiles while the map renders.
- *
- * Building tiles while the map renders, instead of in the background, makes new
- * data show in the next frame. The setting replaces the `synchronousUpdate`
- * member of the source's JSON, which defaults to false.
- *
- * See `mln_map_set_geo_json_source_synchronous_tiling` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a GeoJSON source.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_geo_json_source_synchronous_tiling_async(
-  MaplibreNativeFfiMap* self, const char* source_id, gboolean enabled,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_geo_json_source_synchronous_tiling_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_geo_json_source_synchronous_tiling_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_geo_json_source_synchronous_tiling_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_geo_json_source_url_async:
- * @source_id: the UTF-8 text
- * @url: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Makes a GeoJSON source load its data from `url`.
- *
- * See `mln_map_set_geo_json_source_url` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't a GeoJSON source.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_geo_json_source_url_async(
-  MaplibreNativeFfiMap* self, const char* source_id, const char* url,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_geo_json_source_url_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_geo_json_source_url_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_geo_json_source_url_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -2666,7 +2593,7 @@ maplibre_native_ffi_map_set_geo_json_source_url_finish(
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -2689,161 +2616,93 @@ maplibre_native_ffi_map_set_global_state_property_finish(
 );
 
 /**
- * maplibre_native_ffi_map_set_image_source_coordinates_async:
- * @source_id: the UTF-8 text
- * @coordinates: (array length=coordinate_count): the items
+ * maplibre_native_ffi_map_set_options_async:
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Moves the image of an image source.
+ * Changes the map's settings.
  *
- * `coordinates` are the image's four corners, clockwise from the top left.
+ * Settings that `options` doesn't set keep their current values. They're the
+ * map's, so they stay when a style loads. When the camera is outside new
+ * limits, it moves inside them. `maplibre_native_ffi_map_get_snapshot()` reads
+ * the settings back.
  *
- * See `mln_map_set_image_source_coordinates` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * See `mln_map_set_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't an image source.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT`, changing nothing, when the
+ *   minimum zoom would be above the maximum zoom, the minimum pitch above the
+ *   maximum pitch, or the maximum zoom below the lowest zoom the map can show
+ *   at its size with the new settings.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
-void maplibre_native_ffi_map_set_image_source_coordinates_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
+void maplibre_native_ffi_map_set_options_async(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapOptions* options,
   GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_set_image_source_coordinates_finish:
+ * maplibre_native_ffi_map_set_options_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_set_image_source_coordinates_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_set_options_async` started.
  *
  * Returns: (transfer full): the command's completion, or %NULL with `error` set
  */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_image_source_coordinates_finish(
+MaplibreNativeFfiCommandCompletion* maplibre_native_ffi_map_set_options_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
 /**
- * maplibre_native_ffi_map_set_image_source_image_async:
- * @source_id: the UTF-8 text
+ * maplibre_native_ffi_map_set_style_async:
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Replaces the image of an image source.
+ * Loads the map's style from `style`, a style document's URL or its JSON.
  *
- * See `mln_map_set_image_source_image` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * The command completes once the style document has loaded and parsed. The
+ * style's sources, sprites, and glyphs then load in the background.
  *
- * It fails with these errors:
+ * The map's style is loaded from the time a style document parses until the
+ * next call to this function. While the style isn't loaded, the commands that
+ * change it complete with `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE`. To change
+ * a new map's style without a style document, first load an empty style, such
+ * as `{"version":8,"sources":{},"layers":[]}`.
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't an image source.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_image_source_image_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  MaplibreNativeFfiPremultipliedRgba8Image* image, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_image_source_image_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_image_source_image_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_image_source_image_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_image_source_url_async:
- * @source_id: the UTF-8 text
- * @url: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Makes an image source load its image from `url`.
- *
- * See `mln_map_set_image_source_url` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * See `mln_map_set_style` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
- *   `source_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
- *   `source_id` isn't an image source.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `style` has an unknown
+ *   kind, or an empty URL or text.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the style document at a URL
+ *   fails to load or isn't a valid style.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when style JSON text isn't a
+ *   valid style. The map keeps its current style.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_CANCELLED` when the map is released, or another
+ *   call to this function loads another style, before the style document
+ *   parses.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
-void maplibre_native_ffi_map_set_image_source_url_async(
-  MaplibreNativeFfiMap* self, const char* source_id, const char* url,
+void maplibre_native_ffi_map_set_style_async(
+  MaplibreNativeFfiMap* self, const MaplibreNativeFfiJsonDocument* style,
   GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_set_image_source_url_finish:
+ * maplibre_native_ffi_map_set_style_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_set_image_source_url_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_set_style_async` started.
  *
  * Returns: (transfer full): the command's completion, or %NULL with `error` set
  */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_image_source_url_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_projection_mode_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Sets whether the map draws in perspective or axonometric projection, and how
- * much it skews the view.
- *
- * Settings that `options` doesn't set keep their current values.
- *
- * See `mln_map_set_projection_mode` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_projection_mode_async(
-  MaplibreNativeFfiMap* self, MaplibreNativeFfiProjectionModeOptions* options,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_projection_mode_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_projection_mode_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_projection_mode_finish(
+MaplibreNativeFfiCommandCompletion* maplibre_native_ffi_map_set_style_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -2862,7 +2721,7 @@ maplibre_native_ffi_map_set_projection_mode_finish(
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -2883,46 +2742,6 @@ void maplibre_native_ffi_map_set_style_image_async(
  */
 MaplibreNativeFfiCommandCompletion*
 maplibre_native_ffi_map_set_style_image_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_style_json_async:
- * @json: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Loads the map's style from `json`.
- *
- * The command completes once the style has parsed, and the map's style is then
- * loaded, as `maplibre_native_ffi_map_set_style_url_async()` describes. The
- * style's sources, sprites, and glyphs load in the background.
- *
- * See `mln_map_set_style_json` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `json` isn't a valid
- *   style. The map keeps its current style.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_style_json_async(
-  MaplibreNativeFfiMap* self, const char* json, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_style_json_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_style_json_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_style_json_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -2950,7 +2769,7 @@ maplibre_native_ffi_map_set_style_json_finish(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no layer named
  *   `layer_id`.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -2999,7 +2818,7 @@ maplibre_native_ffi_map_set_style_layer_property_finish(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the library can't change the
  *   property while the style is loaded. Load a style that sets it instead.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
@@ -3022,189 +2841,111 @@ maplibre_native_ffi_map_set_style_root_property_finish(
 );
 
 /**
- * maplibre_native_ffi_map_set_style_source_volatile_async:
+ * maplibre_native_ffi_map_set_style_source_options_async:
  * @source_id: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Sets whether a source is volatile.
+ * Changes the settings of a source that `options` sets, and keeps the others.
  *
- * The map doesn't store the tiles of a volatile source in the persistent cache.
- *
- * See `mln_map_set_style_source_volatile` in the
+ * See `mln_map_set_style_source_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
  *
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
  *   `source_id`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `options` sets
+ *   synchronous tiling and the source isn't a GeoJSON source. The source keeps
+ *   its settings.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */
-void maplibre_native_ffi_map_set_style_source_volatile_async(
-  MaplibreNativeFfiMap* self, const char* source_id, gboolean is_volatile,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_style_source_volatile_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_style_source_volatile_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_style_source_volatile_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_style_transition_options_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Sets the default transition of the map's style.
- *
- * See `mln_map_set_style_transition_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
- *   `maplibre_native_ffi_map_set_style_url_async()` describes.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_style_transition_options_async(
-  MaplibreNativeFfiMap* self, MaplibreNativeFfiStyleTransitionOptions* options,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_style_transition_options_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_style_transition_options_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_style_transition_options_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_style_url_async:
- * @url: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Loads the map's style from `url`.
- *
- * The command completes once the style document has loaded and parsed. The
- * style's sources, sprites, and glyphs then load in the background.
- *
- * The map's style is loaded from the time a style document parses until the
- * next call to this function. While the style isn't loaded, the commands that
- * change it complete with `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE`. To change
- * a new map's style without a style document, first load an empty style, such
- * as `{"version":8,"sources":{},"layers":[]}`.
- *
- * See `mln_map_set_style_url` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the style document fails to
- *   load or isn't a valid style.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_CANCELLED` when the map is released, or this
- *   function or `maplibre_native_ffi_map_set_style_json_async()` loads another
- *   style, before the style document parses.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_style_url_async(
-  MaplibreNativeFfiMap* self, const char* url, GAsyncReadyCallback callback,
+void maplibre_native_ffi_map_set_style_source_options_async(
+  MaplibreNativeFfiMap* self, const char* source_id,
+  MaplibreNativeFfiStyleSourceOptions* options, GAsyncReadyCallback callback,
   gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_set_style_url_finish:
+ * maplibre_native_ffi_map_set_style_source_options_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_set_style_url_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_set_style_source_options_async` started.
  *
  * Returns: (transfer full): the command's completion, or %NULL with `error` set
  */
 MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_style_url_finish(
+maplibre_native_ffi_map_set_style_source_options_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
 /**
- * maplibre_native_ffi_map_set_tile_options_async:
+ * maplibre_native_ffi_map_set_target_async:
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Sets how the map chooses which tiles to load, and at what detail.
+ * Replaces the window, surface, or ring that `map` renders to, and resizes the
+ * map to it.
  *
- * Settings that `options` doesn't set keep their current values.
+ * Use it to give the map a target again after
+ * `maplibre_native_ffi_map_release_target_async()`, to move it to another
+ * window or surface, or to give a ring new textures, such as of a new size. The
+ * map renders to `target` with the device that it attached with. Once the
+ * replacement completes, the map no longer uses the old target. A borrowed ring
+ * takes only a ring of the kind it attached with, with as many textures, with
+ * depth textures only when it attached with them, and with the same formats,
+ * final layouts, and owner. An exported ring takes only an exported ring of the
+ * kind it attached with, with as many textures, and allocates new ones of
+ * `target`'s size. Release every acquired frame of a ring first. For a borrowed
+ * ring, the replacement completes with an `MaplibreNativeFfiGpuSync`: wait for
+ * it before you reuse or destroy the textures that the new ring doesn't have,
+ * as `maplibre_native_ffi_map_release_target_async()` says. When it lets go of
+ * no textures, such as after a release, the sync is
+ * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_CPU_COMPLETE`. For another target, the
+ * completion has no value.
  *
- * See `mln_map_set_tile_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
+ * See `mln_map_set_target` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  *
- * Without `callback`, nothing reports whether the call succeeds.
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when a ring gets more or fewer
+ *   textures than it attached with, a borrowed ring gets depth textures but not
+ *   one for each texture, or an exported ring gets export kinds without its
+ *   own.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the map has no attached
+ *   target, or a window is minimized or has no client area.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the map renders offscreen,
+ *   when `target` is offscreen, when a map that presents gets a ring, a
+ *   borrowed ring gets anything else, or an exported ring gets anything else,
+ *   or when no backend of this build renders to the target's kind.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when a window was minimized or
+ *   had no client area when the replacement ran.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the map's device can't render
+ *   to `target`, the new target needs a different color format or pre-rotation
+ *   support than the old one, or a borrowed ring's new textures differ from the
+ *   old ones in their formats, final layouts, or owner, or in having depth
+ *   textures. Detach and attach a new target instead.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the library can't render to
+ *   the new target.
  */
-void maplibre_native_ffi_map_set_tile_options_async(
-  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapTileOptions* options,
+void maplibre_native_ffi_map_set_target_async(
+  MaplibreNativeFfiMap* self, const MaplibreNativeFfiRenderTarget* target,
   GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_map_set_tile_options_finish:
+ * maplibre_native_ffi_map_set_target_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_map_set_tile_options_async` started.
+ * Finishes a call that `maplibre_native_ffi_map_set_target_async` started.
  *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
+ * Returns: (transfer full) (nullable): the value
  */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_tile_options_finish(
-  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_set_viewport_options_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Sets how the map orients and constrains its view.
- *
- * Settings that `options` doesn't set keep their current values.
- *
- * See `mln_map_set_viewport_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_map_set_viewport_options_async(
-  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapViewportOptions* options,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_map_set_viewport_options_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_map_set_viewport_options_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_map_set_viewport_options_finish(
+MaplibreNativeFfiGpuSync* maplibre_native_ffi_map_set_target_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -3241,6 +2982,51 @@ void maplibre_native_ffi_map_update_camera_async(
  */
 MaplibreNativeFfiCommandCompletion*
 maplibre_native_ffi_map_update_camera_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_update_image_source_async:
+ * @source_id: the UTF-8 text
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Changes what `options` sets of an image source: its corners, and its image,
+ * from a URL or from pixels. The source keeps what `options` doesn't set.
+ *
+ * See `mln_map_update_image_source` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `options` sets both a URL
+ *   and an image, an empty URL, a number of corners other than four, or an
+ *   invalid image.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
+ *   `source_id`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
+ *   `source_id` isn't an image source. The source keeps its corners and image.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
+ *
+ * Without `callback`, nothing reports whether the call succeeds.
+ */
+void maplibre_native_ffi_map_update_image_source_async(
+  MaplibreNativeFfiMap* self, const char* source_id,
+  MaplibreNativeFfiImageSourceOptions* options, GAsyncReadyCallback callback,
+  gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_update_image_source_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_update_image_source_async` started.
+ *
+ * Returns: (transfer full): the command's completion, or %NULL with `error` set
+ */
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_update_image_source_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
@@ -3312,6 +3098,35 @@ guint64 maplibre_native_ffi_map_projection_get_id(
 );
 
 /**
+ * maplibre_native_ffi_map_projection_dispose:
+ *
+ * Frees the object behind a handle of any kind.
+ *
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
+ *
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
+ */
+void maplibre_native_ffi_map_projection_dispose(
+  MaplibreNativeFfiMapProjection* self
+);
+
+/**
  * maplibre_native_ffi_map_projection_get_camera:
  *
  * Reads the projection's camera.
@@ -3324,6 +3139,26 @@ guint64 maplibre_native_ffi_map_projection_get_id(
 MaplibreNativeFfiMapProjectionCameraResult*
 maplibre_native_ffi_map_projection_get_camera(
   MaplibreNativeFfiMapProjection* self, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_projection_get_meters_per_pixel:
+ *
+ * Reads how many meters a screen pixel covers at a coordinate, at the
+ * projection's zoom.
+ *
+ * The result ignores the camera's pitch. In a registered projection, where a
+ * pixel can cover more meters in one direction than in another, it is the
+ * meters that a pixel covers from left to right on the screen.
+ *
+ * See `mln_map_projection_get_meters_per_pixel` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_map_projection_get_meters_per_pixel(
+  MaplibreNativeFfiMapProjection* self,
+  const MaplibreNativeFfiLatLng* coordinate, GError** error
 );
 
 /**
@@ -3361,47 +3196,14 @@ gboolean maplibre_native_ffi_map_projection_is_location_occluded(
 );
 
 /**
- * maplibre_native_ffi_map_projection_lat_lng_for_pixel:
- *
- * Finds the coordinate at a screen point.
- *
- * The longitude stays between -180 and 180.
- *
- * See `mln_map_projection_lat_lng_for_pixel` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiLatLng* maplibre_native_ffi_map_projection_lat_lng_for_pixel(
-  MaplibreNativeFfiMapProjection* self,
-  const MaplibreNativeFfiScreenPoint* point, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_lat_lng_for_pixel_unwrapped:
- *
- * Finds the coordinate at a screen point, without wrapping its longitude.
- *
- * The longitude can fall outside -180 to 180, to show which copy of the world
- * the point is in.
- *
- * See `mln_map_projection_lat_lng_for_pixel_unwrapped` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiLatLng*
-maplibre_native_ffi_map_projection_lat_lng_for_pixel_unwrapped(
-  MaplibreNativeFfiMapProjection* self,
-  const MaplibreNativeFfiScreenPoint* point, GError** error
-);
-
-/**
  * maplibre_native_ffi_map_projection_lat_lngs_for_pixels:
  * @points: (array length=point_count): the items
  *
- * Finds the coordinates at several screen points, as
- * `maplibre_native_ffi_map_projection_lat_lng_for_pixel()` does.
+ * Finds the coordinates at screen points.
+ *
+ * When `wrapped` is true, each longitude stays between -180 and 180. When it's
+ * false, a longitude can fall outside that range, to show which copy of the
+ * world the point is in.
  *
  * See `mln_map_projection_lat_lngs_for_pixels` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -3410,76 +3212,20 @@ maplibre_native_ffi_map_projection_lat_lng_for_pixel_unwrapped(
  */
 GPtrArray* maplibre_native_ffi_map_projection_lat_lngs_for_pixels(
   MaplibreNativeFfiMapProjection* self,
-  const MaplibreNativeFfiScreenPoint* points, gsize point_count, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_lat_lngs_for_pixels_unwrapped:
- * @points: (array length=point_count): the items
- *
- * Finds the coordinates at several screen points, as
- * `maplibre_native_ffi_map_projection_lat_lng_for_pixel_unwrapped()` does.
- *
- * See `mln_map_projection_lat_lngs_for_pixels_unwrapped` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: (transfer container) (element-type MaplibreNativeFfiLatLng): the items
- */
-GPtrArray* maplibre_native_ffi_map_projection_lat_lngs_for_pixels_unwrapped(
-  MaplibreNativeFfiMapProjection* self,
-  const MaplibreNativeFfiScreenPoint* points, gsize point_count, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_meters_per_pixel_at_latitude:
- *
- * Computes how many meters one screen pixel covers at `latitude`, at the
- * projection's zoom.
- *
- * The result ignores the camera's pitch.
- *
- * When the map's style projection is a registered one, such as `identity`, a
- * pixel can cover more meters in one direction than in another. The result is
- * then the meters that a pixel covers from left to right on the screen, at
- * `latitude` on the longitude of the camera's center, which a scale bar or an
- * accuracy circle there measures with.
- *
- * See `mln_map_projection_meters_per_pixel_at_latitude` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_map_projection_meters_per_pixel_at_latitude(
-  MaplibreNativeFfiMapProjection* self, gdouble latitude, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_pixel_for_lat_lng:
- *
- * Finds the screen point of a coordinate.
- *
- * The point is in the copy of the world nearest the camera's center. On a
- * globe, a coordinate on the far side also gets a point;
- * `maplibre_native_ffi_map_projection_is_location_occluded()` says whether the
- * globe hides it.
- *
- * See `mln_map_projection_pixel_for_lat_lng` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiScreenPoint*
-maplibre_native_ffi_map_projection_pixel_for_lat_lng(
-  MaplibreNativeFfiMapProjection* self,
-  const MaplibreNativeFfiLatLng* coordinate, GError** error
+  const MaplibreNativeFfiScreenPoint* points, gsize point_count,
+  gboolean wrapped, GError** error
 );
 
 /**
  * maplibre_native_ffi_map_projection_pixels_for_lat_lngs:
  * @coordinates: (array length=coordinate_count): the items
  *
- * Finds the screen points of several coordinates, as
- * `maplibre_native_ffi_map_projection_pixel_for_lat_lng()` does.
+ * Finds the screen points of coordinates.
+ *
+ * Each point is in the copy of the world nearest the camera's center. On a
+ * globe, a coordinate on the far side also gets a point;
+ * `maplibre_native_ffi_map_projection_is_location_occluded()` says whether the
+ * globe hides it.
  *
  * See `mln_map_projection_pixels_for_lat_lngs` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -3490,21 +3236,6 @@ GPtrArray* maplibre_native_ffi_map_projection_pixels_for_lat_lngs(
   MaplibreNativeFfiMapProjection* self,
   const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
   GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_release:
- *
- * Releases a projection.
- *
- * The object calls this when it is disposed, unless it was released. Later
- * calls fail as on any released handle.
- *
- * See `mln_map_projection_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- */
-void maplibre_native_ffi_map_projection_release(
-  MaplibreNativeFfiMapProjection* self
 );
 
 /**
@@ -3531,6 +3262,9 @@ gboolean maplibre_native_ffi_map_projection_set_camera(
  * An immutable registry of layer types, source types, expression functions, and
  * projections.
  *
+ * Runtimes created with the registry keep their own reference to it, and keep
+ * running after you dispose of it.
+ *
  * See `mln_registry` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
@@ -3551,25 +3285,39 @@ G_DECLARE_FINAL_TYPE(
 guint64 maplibre_native_ffi_registry_get_id(MaplibreNativeFfiRegistry* self);
 
 /**
- * maplibre_native_ffi_registry_release:
+ * maplibre_native_ffi_registry_dispose:
  *
- * Releases a registry handle.
+ * Frees the object behind a handle of any kind.
  *
- * Runtimes created with the registry keep their own reference to it and keep
- * running after this call.
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
  *
- * The object calls this when it is disposed, unless it was released. Later
- * calls fail as on any released handle.
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
  *
- * See `mln_registry_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
  */
-void maplibre_native_ffi_registry_release(MaplibreNativeFfiRegistry* self);
+void maplibre_native_ffi_registry_dispose(MaplibreNativeFfiRegistry* self);
 
 /**
  * MaplibreNativeFfiRegistryBuilder:
  *
  * A builder that collects style and rendering registrations for a registry.
+ *
+ * Dispose of it even after `maplibre_native_ffi_registry_builder_build()`
+ * succeeds.
  *
  * See `mln_registry_builder` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -3593,14 +3341,40 @@ guint64 maplibre_native_ffi_registry_builder_get_id(
 );
 
 /**
+ * maplibre_native_ffi_registry_builder_dispose:
+ *
+ * Frees the object behind a handle of any kind.
+ *
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
+ *
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
+ */
+void maplibre_native_ffi_registry_builder_dispose(
+  MaplibreNativeFfiRegistryBuilder* self
+);
+
+/**
  * maplibre_native_ffi_registry_builder_build:
  *
  * Builds an immutable registry from `builder`.
  *
- * On `0`, the builder's registrations move into the new registry. The `builder`
- * handle remains valid until `maplibre_native_ffi_registry_builder_release()`,
- * and further mutations or build calls on it fail with
- * `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE`.
+ * On `0`, the builder's registrations move into the new registry.
  *
  * See `mln_registry_builder_build` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
@@ -3619,11 +3393,12 @@ MaplibreNativeFfiRegistry* maplibre_native_ffi_registry_builder_build(
 /**
  * maplibre_native_ffi_registry_builder_create: (constructor)
  *
- * Creates an empty registry builder.
+ * Creates a registry builder.
  *
- * Call `maplibre_native_ffi_registry_builder_register_builtins()` to add the
- * MapLibre Style Spec built-ins, load any plugins or register custom source
- * types, and then call `maplibre_native_ffi_registry_builder_build()`.
+ * With `include_builtins`, the builder starts with the MapLibre Style Spec's
+ * built-in layer types, source types, expression functions, and projections;
+ * otherwise it starts empty. Load any plugins or register custom source types,
+ * and then call `maplibre_native_ffi_registry_builder_build()`.
  *
  * See `mln_registry_builder_create` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
@@ -3631,7 +3406,7 @@ MaplibreNativeFfiRegistry* maplibre_native_ffi_registry_builder_build(
  * Returns: (transfer full): the object
  */
 MaplibreNativeFfiRegistryBuilder* maplibre_native_ffi_registry_builder_create(
-  GError** error
+  gboolean include_builtins, GError** error
 );
 
 /**
@@ -3669,28 +3444,6 @@ gboolean maplibre_native_ffi_registry_builder_load_plugin(
 );
 
 /**
- * maplibre_native_ffi_registry_builder_register_builtins:
- *
- * Registers the MapLibre Style Spec built-in layer types, source types,
- * expression functions, and projections.
- *
- * See `mln_registry_builder_register_builtins` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` if the builder has already been
- *   built, or a plugin's entry function is still running on it.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_ALREADY_EXISTS` if built-ins were already
- *   registered or collide with a type already added to the builder.
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_registry_builder_register_builtins(
-  MaplibreNativeFfiRegistryBuilder* self, GError** error
-);
-
-/**
  * maplibre_native_ffi_registry_builder_register_source_type:
  *
  * Registers an asynchronous plugin source type on `builder`.
@@ -3719,983 +3472,12 @@ gboolean maplibre_native_ffi_registry_builder_register_source_type(
 );
 
 /**
- * maplibre_native_ffi_registry_builder_release:
- *
- * Releases a registry builder.
- *
- * Call this even after `maplibre_native_ffi_registry_builder_build()` succeeds.
- *
- * The object calls this when it is disposed, unless it was released. Later
- * calls fail as on any released handle.
- *
- * See `mln_registry_builder_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
- */
-void maplibre_native_ffi_registry_builder_release(
-  MaplibreNativeFfiRegistryBuilder* self
-);
-
-/**
- * MaplibreNativeFfiRenderSession:
- *
- * A render session draws a map into a surface or a texture.
- *
- * See `mln_render_session` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
- */
-#define MAPLIBRE_NATIVE_FFI_TYPE_RENDER_SESSION \
-  (maplibre_native_ffi_render_session_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiRenderSession, maplibre_native_ffi_render_session,
-  MAPLIBRE_NATIVE_FFI, RENDER_SESSION, GObject
-)
-
-/**
- * maplibre_native_ffi_render_session_get_id:
- *
- * The handle's ID, which runtime events name as their source.
- *
- * Returns: the ID
- */
-guint64 maplibre_native_ffi_render_session_get_id(
-  MaplibreNativeFfiRenderSession* self
-);
-
-/**
- * maplibre_native_ffi_render_session_abandon:
- *
- * Stops the session right away, without running its pending graphics work.
- *
- * Use it when the target's graphics objects are going away and a detach can't
- * finish first. Pending work completes with
- * `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST`, and pending frame demands finish
- * with `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY`. Once the call
- * returns, the library no longer uses your graphics objects, and you can attach
- * another session to the map. Release the session afterward.
- *
- * Abandon keeps the session's OpenGL and WebGPU objects until the process
- * exits, and reports how many it kept. Detach the session instead to free them.
- *
- * A session lets go of your graphics objects later when you call this on the
- * thread that runs its graphics work: from a callback that the session runs
- * there, once the callback returns, and for a session driven by
- * `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD`, at your next
- * `maplibre_native_ffi_render_session_service_driver_work()` for it.
- *
- * See `mln_render_session_abandon` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiRenderAbandonResult*
-maplibre_native_ffi_render_session_abandon(
-  MaplibreNativeFfiRenderSession* self, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_acquire_frame:
- *
- * Takes the newest rendered frame from the session's texture ring, if one is
- * ready.
- *
- * Older frames that you haven't acquired are dropped, and the session can
- * render over a frame before you acquire it. While you hold a frame in every
- * texture of the ring, new frames wait until you release one. When no frame is
- * ready, it succeeds and writes the null handle.
- *
- * See `mln_render_session_acquire_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session lacks
- *   `MAPLIBRE_NATIVE_FFI_RENDER_SESSION_CAPABILITY_FRAME_ACQUISITION`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` or
- *   `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR`, as
- *   `MaplibreNativeFfiRenderSessionSnapshot.failure_status` reports, when the
- *   session has failed.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when you detached, abandoned,
- *   released, or disposed the session.
- *
- * Returns: (transfer full) (nullable): the object
- */
-MaplibreNativeFfiAcquiredFrame*
-maplibre_native_ffi_render_session_acquire_frame(
-  MaplibreNativeFfiRenderSession* self, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_barrier_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Ends the session's pending frame demands and waits for its earlier work.
- *
- * Frame demands that haven't started, including those that wait for a map
- * update, finish with `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_NO_UPDATE`.
- *
- * See `mln_render_session_barrier` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session loses its target
- *   before the barrier runs.
- */
-void maplibre_native_ffi_render_session_barrier_async(
-  MaplibreNativeFfiRenderSession* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_barrier_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_barrier_async` started.
- *
- * Returns: %TRUE when the call finished, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_render_session_barrier_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_clear_data_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Clears the data that the session's renderer holds, such as loaded tiles, and
- * draws the map again.
- *
- * See `mln_render_session_clear_data` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session loses its target
- *   before the work runs.
- */
-void maplibre_native_ffi_render_session_clear_data_async(
-  MaplibreNativeFfiRenderSession* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_clear_data_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_clear_data_async` started.
- *
- * Returns: %TRUE when the call finished, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_render_session_clear_data_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_demand_frame:
- *
- * Asks the session to render a frame.
- *
- * The frame shows the map commands that you sent before the call, except the
- * changes that an open command group holds back, and the map's camera
- * animations as they are at the time of the call. Demand each frame when the
- * display is ready for it, so that animations move evenly.
- * `maplibre_native_ffi_render_session_set_frame_pacing()` does that for you.
- *
- * You can call it once the attach call returns. While the attach runs, the
- * demand waits for it to complete. Every demand finishes with one frame result
- * that carries its token, and
- * `maplibre_native_ffi_render_session_drain_frame_results()` takes it. A demand
- * without `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_FORCE` replaces each pending demand
- * with the same flags.
- *
- * See `mln_render_session_demand_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `demand.token` is
- *   `MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_STILL_IMAGE`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` or
- *   `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR`, as
- *   `MaplibreNativeFfiRenderSessionSnapshot.failure_status` reports, when the
- *   session has failed.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when you detached, abandoned,
- *   released, or disposed the session, or discarded a frame from every texture
- *   of its ring.
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_render_session_demand_frame(
-  MaplibreNativeFfiRenderSession* self,
-  const MaplibreNativeFfiFrameDemand* demand, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_detach_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Detaches the session from its map and frees its graphics objects.
- *
- * Release every acquired frame first. Pending frame demands finish with
- * `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY`. Once the detach
- * completes, the library no longer uses your graphics objects, and you can
- * attach another session to the map. Release the session afterward.
- *
- * See `mln_render_session_detach` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session loses its target
- *   before the detach runs.
- */
-void maplibre_native_ffi_render_session_detach_async(
-  MaplibreNativeFfiRenderSession* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_detach_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_detach_async` started.
- *
- * Returns: %TRUE when the call finished, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_render_session_detach_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_dispose:
- *
- * Releases the session in any state, and finishes in the background.
- *
- * Use it from destructors and finalizers, and
- * `maplibre_native_ffi_render_session_release_async()` elsewhere. It ends the
- * session as a release does, except that it abandons a session whose frames you
- * hold, which ends those frames. Keep servicing a session driven by
- * `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD` until
- * `maplibre_native_ffi_render_session_service_driver_work()` no longer accepts
- * it. A session that was released or disposed already is left as it is.
- *
- * The object calls this when it is disposed, unless its handle was released.
- * Later calls do nothing.
- *
- * See `mln_render_session_dispose` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- */
-void maplibre_native_ffi_render_session_dispose(
-  MaplibreNativeFfiRenderSession* self
-);
-
-/**
- * maplibre_native_ffi_render_session_drain_frame_results:
- *
- * Takes the frame results that the session has queued.
- *
- * When no result is queued, it succeeds and writes the null handle and an empty
- * view.
- *
- * See `mln_render_session_drain_frame_results` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * Returns: (transfer container) (element-type MaplibreNativeFfiRenderFrameResult): the items, or %NULL with `error` set
- */
-GPtrArray* maplibre_native_ffi_render_session_drain_frame_results(
-  MaplibreNativeFfiRenderSession* self, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_dump_debug_logs_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Logs debugging information about the session's renderer.
- *
- * See `mln_render_session_dump_debug_logs` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session loses its target
- *   before the work runs.
- */
-void maplibre_native_ffi_render_session_dump_debug_logs_async(
-  MaplibreNativeFfiRenderSession* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_dump_debug_logs_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_dump_debug_logs_async` started.
- *
- * Returns: %TRUE when the call finished, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_render_session_dump_debug_logs_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_get_capabilities:
- *
- * Reads what the session supports.
- *
- * See `mln_render_session_get_capabilities` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiRenderSessionCapabilities*
-maplibre_native_ffi_render_session_get_capabilities(
-  MaplibreNativeFfiRenderSession* self, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_get_cluster_children_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reads the children of a cluster in a clustered GeoJSON source.
- *
- * `cluster_id` is the "cluster_id" property of a cluster feature. The result is
- * a GeoJSON feature collection of the clusters and points that the cluster
- * splits into at the next zoom level.
- *
- * The query reads the source's data from the session's most recent render
- * attempt, so a change to the data shows once the session tries to render
- * again.
- *
- * A cluster ID belongs to one version of the source's data. After the data
- * changes, feature queries can return IDs from the earlier version until the
- * source's tiles reload, and such an ID completes with
- * `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` or names a different cluster. Query the
- * features again for current IDs.
- *
- * See `mln_render_session_get_cluster_children` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the session's most recent render
- *   attempt had no source named `source_id`, or the source has no cluster
- *   `cluster_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source isn't a
- *   GeoJSON source with clustering turned on.
- */
-void maplibre_native_ffi_render_session_get_cluster_children_async(
-  MaplibreNativeFfiRenderSession* self, const char* source_id,
-  guint32 cluster_id, GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_get_cluster_children_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_get_cluster_children_async` started.
- *
- * Returns: (transfer full): the text
- */
-char* maplibre_native_ffi_render_session_get_cluster_children_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_get_cluster_expansion_zoom_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reads the zoom level at which a cluster of a clustered GeoJSON source splits.
- *
- * `cluster_id` is the "cluster_id" property of a cluster feature. At the
- * result's zoom level, the cluster splits into two or more clusters or points.
- *
- * A cluster ID can go out of date as
- * `maplibre_native_ffi_render_session_get_cluster_children_async()` describes.
- *
- * See `mln_render_session_get_cluster_expansion_zoom` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the session's most recent render
- *   attempt had no source named `source_id`, or the source has no cluster
- *   `cluster_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source isn't a
- *   GeoJSON source with clustering turned on.
- */
-void maplibre_native_ffi_render_session_get_cluster_expansion_zoom_async(
-  MaplibreNativeFfiRenderSession* self, const char* source_id,
-  guint32 cluster_id, GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_get_cluster_expansion_zoom_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_get_cluster_expansion_zoom_async` started.
- *
- * Returns: the result, or 0 with `error` set
- */
-guint32 maplibre_native_ffi_render_session_get_cluster_expansion_zoom_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_get_cluster_leaves_async:
- * @source_id: the UTF-8 text
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reads the points in a cluster of a clustered GeoJSON source.
- *
- * `cluster_id` is the "cluster_id" property of a cluster feature. The result is
- * a GeoJSON feature collection of the original point features. It skips the
- * first `offset` points and then holds up to `limit` of them, so a `limit` of 0
- * gives an empty collection.
- *
- * A cluster ID can go out of date as
- * `maplibre_native_ffi_render_session_get_cluster_children_async()` describes.
- *
- * See `mln_render_session_get_cluster_leaves` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the session's most recent render
- *   attempt had no source named `source_id`, or the source has no cluster
- *   `cluster_id`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source isn't a
- *   GeoJSON source with clustering turned on.
- */
-void maplibre_native_ffi_render_session_get_cluster_leaves_async(
-  MaplibreNativeFfiRenderSession* self, const char* source_id,
-  guint32 cluster_id, guint32 limit, guint32 offset,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_get_cluster_leaves_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_get_cluster_leaves_async` started.
- *
- * Returns: (transfer full): the text
- */
-char* maplibre_native_ffi_render_session_get_cluster_leaves_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_get_failure:
- *
- * Reads the message of the error that made the session fail.
- *
- * `MaplibreNativeFfiRenderSessionSnapshot.failure_status` reports the error's
- * status. The message is empty while the session hasn't failed, and doesn't
- * change once it fails.
- *
- * See `mln_render_session_get_failure` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * Returns: (transfer full): the text
- */
-char* maplibre_native_ffi_render_session_get_failure(
-  MaplibreNativeFfiRenderSession* self, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_get_snapshot:
- *
- * Reads the session's current state.
- *
- * See `mln_render_session_get_snapshot` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiRenderSessionSnapshot*
-maplibre_native_ffi_render_session_get_snapshot(
-  MaplibreNativeFfiRenderSession* self, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_query_rendered_features_async:
- * @options: (nullable): the value, or %NULL
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Finds the features that the session drew in an area of the screen.
- *
- * The query reads the last frame that the session rendered. A feature that
- * several layers draw appears once for each layer. The topmost layer's features
- * come first, and the bottom layer's last.
- *
- * See `mln_render_session_query_rendered_features` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- */
-void maplibre_native_ffi_render_session_query_rendered_features_async(
-  MaplibreNativeFfiRenderSession* self,
-  const MaplibreNativeFfiRenderedQueryGeometry* geometry,
-  MaplibreNativeFfiRenderedFeatureQueryOptions* options,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_query_rendered_features_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_query_rendered_features_async` started.
- *
- * Returns: (transfer container) (element-type MaplibreNativeFfiRenderedFeature): the items
- */
-GPtrArray* maplibre_native_ffi_render_session_query_rendered_features_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_query_source_features_async:
- * @source_id: the UTF-8 text
- * @options: (nullable): the value, or %NULL
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Finds the features of the source named `source_id`.
- *
- * The query covers only the tiles that the source has loaded for the current
- * view. A source loads tiles only while a visible layer uses it.
- *
- * See `mln_render_session_query_source_features` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
- */
-void maplibre_native_ffi_render_session_query_source_features_async(
-  MaplibreNativeFfiRenderSession* self, const char* source_id,
-  MaplibreNativeFfiSourceFeatureQueryOptions* options,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_query_source_features_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_query_source_features_async` started.
- *
- * Returns: (transfer container) (element-type MaplibreNativeFfiSourceFeature): the items
- */
-GPtrArray* maplibre_native_ffi_render_session_query_source_features_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_read_texture_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reads the pixels of the last frame that the session rendered.
- *
- * See `mln_render_session_read_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session's capabilities
- *   lack `MAPLIBRE_NATIVE_FFI_RENDER_SESSION_CAPABILITY_READBACK`.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the session hasn't rendered
- *   a frame since it attached, resized, or changed its target.
- */
-void maplibre_native_ffi_render_session_read_texture_async(
-  MaplibreNativeFfiRenderSession* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_read_texture_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_read_texture_async` started.
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiTextureReadbackResult*
-maplibre_native_ffi_render_session_read_texture_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_reduce_memory_use_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Frees memory that the session's renderer can rebuild, such as caches.
- *
- * See `mln_render_session_reduce_memory_use` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session loses its target
- *   before the work runs.
- */
-void maplibre_native_ffi_render_session_reduce_memory_use_async(
-  MaplibreNativeFfiRenderSession* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_reduce_memory_use_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_reduce_memory_use_async` started.
- *
- * Returns: %TRUE when the call finished, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_render_session_reduce_memory_use_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_release_async:
- * @callback: (scope async) (nullable): the callback to call when the release finishes
- * @user_data: the data to pass to `callback`
- *
- * Releases the session, detaching it first when it is attached.
- *
- * Pending frame demands finish with
- * `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY`. Once the release
- * completes, the library no longer uses your graphics objects, and you can
- * attach another session to the map.
- *
- * A session driven by
- * `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD` detaches at your
- * next `maplibre_native_ffi_render_session_service_driver_work()`, so keep
- * servicing it until the release completes. When the session isn't attached,
- * such as while it attaches or after it fails, or when you release or dispose
- * its map before that service, the release abandons it as
- * `maplibre_native_ffi_render_session_abandon()` does.
- *
- * See `mln_render_session_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while you hold one of the
- *   session's acquired frames. Release or discard them first.
- */
-void maplibre_native_ffi_render_session_release_async(
-  MaplibreNativeFfiRenderSession* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_release_finish:
- * @result: the result that the callback received
- *
- * Finishes a release that `maplibre_native_ffi_render_session_release_async` started.
- *
- * Returns: %TRUE when the handle retired, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_render_session_release_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_release_target_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Lets go of the session's surface or textures, and keeps the rest of the
- * session.
- *
- * Use it when the platform takes a surface away, such as when your app goes to
- * the background. Release every acquired frame first. Frame demands that are
- * still pending, and later ones until you give the session a new target, finish
- * with `MAPLIBRE_NATIVE_FFI_RENDER_RESULT_TARGET_NOT_READY`. Once the release
- * of a window or surface completes, you can destroy it. An Android or
- * OpenHarmony window can go away sooner, as
- * `MaplibreNativeFfiAndroidWindowTarget` and
- * `MaplibreNativeFfiOhosWindowTarget` say.
- *
- * For a borrowed ring, the release completes with an `MaplibreNativeFfiGpuSync`
- * of `MaplibreNativeFfiRenderSessionCapabilities.producer_sync_kind`, or
- * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_CPU_COMPLETE` when the session has no textures
- * since an earlier release. Wait for it before you reuse or destroy the
- * textures, as you wait for an acquired frame's producer sync: for
- * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_QUEUE_ORDER`, destroy them once work that you
- * submit to the queue after the completion has finished. The session's GPU work
- * on the textures, and its waits for the consumer syncs that you released its
- * frames with, end there, so keep those syncs until then too. The session keeps
- * nothing of the released textures: a texture that a later target gives it
- * again is a new one, even one that you discarded a frame of. For another
- * target, the completion has no value.
- *
- * See `mln_render_session_release_target` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session renders offscreen.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session loses its target
- *   before the release runs.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the session can't submit its
- *   work on a borrowed ring's textures. It keeps them then.
- */
-void maplibre_native_ffi_render_session_release_target_async(
-  MaplibreNativeFfiRenderSession* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_release_target_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_release_target_async` started.
- *
- * Returns: (transfer full) (nullable): the value
- */
-MaplibreNativeFfiGpuSync*
-maplibre_native_ffi_render_session_release_target_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_resize_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Resizes the session's target and its map, and sets the map's scale factor.
- *
- * Use it when the window changes size, or moves to a display with another scale
- * factor. The map keeps its loaded tiles, and draws its next frame at the new
- * size and scale factor. You can call it once the attach call returns. While
- * the attach runs, the resize waits for it to complete.
- *
- * An exported ring gets textures of the new size. The frames that you hold keep
- * their textures, of the old size, until you release or discard them.
- *
- * See `mln_render_session_resize` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session renders into a
- *   borrowed ring. Give it new textures of the new size instead.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the session failed, or you
- *   detached, abandoned, released, or disposed it.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` when the session loses its target
- *   before the resize applies.
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_render_session_resize_async(
-  MaplibreNativeFfiRenderSession* self,
-  const MaplibreNativeFfiLogicalExtent* extent, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_resize_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_resize_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_render_session_resize_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_service_driver_work:
- *
- * Runs the session's ready graphics work on your graphics thread.
- *
- * Use it with `MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD`, and
- * call it from the same thread every time. Call it each time
- * `MaplibreNativeFfiRenderSessionAttachOptions:driver-work-wake` is called,
- * even while you demand no frames, until a detach, release, or disposal of the
- * session finishes. It returns once no work is ready.
- *
- * It accepts a released or disposed session until that release or disposal
- * finishes.
- *
- * See `mln_render_session_service_driver_work` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_BUSY` when called while a service of the session
- *   already runs on this thread, from a callback that the service runs.
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_render_session_service_driver_work(
-  MaplibreNativeFfiRenderSession* self, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_set_frame_pacing:
- * @options: (nullable): the value, or %NULL
- *
- * Paces the session's frames to the display.
- *
- * At the first display refresh after the session has something new to draw (or
- * immediately when an update lands just after an active follow-up refresh), the
- * library demands a frame without flags and with token 0, unless you demanded
- * one first. Each call replaces the session's pacing, and a null `options`
- * stops it. You can call it once the attach call returns.
- *
- * On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a thread of
- * its own. With `MaplibreNativeFfiFramePacingOptions:view`, call it on the main
- * thread. The library asks the system for the frame rate limit's refresh rate.
- * On iPhone, a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in
- * the app's `Info.plist`.
- *
- * On Android, the library uses `AChoreographer` on a thread of its own, from
- * any thread. `AChoreographer` can stop while the phone's display is off, even
- * while a Surface on another display, such as an Android Auto projection, still
- * shows the map. The library then keeps demanding frames from a timer on that
- * thread, within the frame rate limit, until vsyncs arrive again.
- *
- * On OpenHarmony, the library uses `OH_NativeVSync`, from any thread.
- *
- * See `mln_render_session_set_frame_pacing` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `options` sets
- *   `maximum_frames_per_second` to 0, or sets `view` to null.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` on the other platforms, such as
- *   visionOS, Linux, and Windows, where the library has no source of display
- *   refreshes, on macOS before 14, and when `options` sets `view` on a platform
- *   other than macOS, iOS, and tvOS.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_TARGET_LOST` or
- *   `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR`, as
- *   `MaplibreNativeFfiRenderSessionSnapshot.failure_status` reports, when the
- *   session has failed.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when you attached the session
- *   with a redraw wake, or detached, abandoned, released, or disposed it, and
- *   when `options` sets `view` off the main thread or, on iOS and tvOS, to a
- *   view in no window.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` on iOS, macOS, and tvOS when the
- *   system has no display to follow, and on Android and OpenHarmony when the
- *   system can't report the display's refreshes to the process.
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_render_session_set_frame_pacing(
-  MaplibreNativeFfiRenderSession* self,
-  MaplibreNativeFfiFramePacingOptions* options, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_set_target_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Replaces the window, surface, or ring that the session renders to, and
- * resizes the map to it.
- *
- * Use it to give the session a target again after
- * `maplibre_native_ffi_render_session_release_target_async()`, to move it to
- * another window or surface, or to give a ring new textures, such as of a new
- * size. The session renders to `target` with the device that it attached with.
- * Once the replacement completes, the session no longer uses the old target. A
- * borrowed ring takes only a ring of the kind it attached with, with as many
- * textures, with depth textures only when it attached with them, and with the
- * same formats, final layouts, and owner. An exported ring takes only an
- * exported ring of the kind it attached with, with as many textures, and
- * allocates new ones of `target`'s size. Release every acquired frame of a ring
- * first. For a borrowed ring, the replacement completes with an
- * `MaplibreNativeFfiGpuSync`: wait for it before you reuse or destroy the
- * textures that the new ring doesn't have, as
- * `maplibre_native_ffi_render_session_release_target_async()` says. When it
- * lets go of no textures, such as after a release, the sync is
- * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_CPU_COMPLETE`. For another target, the
- * completion has no value.
- *
- * See `mln_render_session_set_target` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when a ring gets more or fewer
- *   textures than it attached with, a borrowed ring gets depth textures but not
- *   one for each texture, or an exported ring gets export kinds without its
- *   own.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when a window is minimized or has
- *   no client area.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session renders offscreen,
- *   when `target` is offscreen, when a session that presents gets a ring, a
- *   borrowed ring gets anything else, or an exported ring gets anything else,
- *   or when no backend of this build renders to the target's kind.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when a window was minimized or
- *   had no client area when the replacement ran.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when the session's device can't
- *   render to `target`, the new target needs a different color format or
- *   pre-rotation support than the old one, or a borrowed ring's new textures
- *   differ from the old ones in their formats, final layouts, or owner, or in
- *   having depth textures. Attach a new session instead.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the library can't render to
- *   the new target.
- */
-void maplibre_native_ffi_render_session_set_target_async(
-  MaplibreNativeFfiRenderSession* self,
-  const MaplibreNativeFfiRenderTarget* target, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_set_target_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_render_session_set_target_async` started.
- *
- * Returns: (transfer full) (nullable): the value
- */
-MaplibreNativeFfiGpuSync* maplibre_native_ffi_render_session_set_target_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_render_session_ready_async:
- * @callback: (scope async) (nullable): the callback to call when the handle is ready
- * @user_data: the data to pass to `callback`
- *
- * Waits until the handle is ready, as the call that created it reports. A
- * handle that a callback lends is ready at once.
- *
- * Runs on the thread-default main context of the thread that started the call.
- */
-void maplibre_native_ffi_render_session_ready_async(
-  MaplibreNativeFfiRenderSession* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_render_session_ready_finish:
- * @result: the result that the callback received
- *
- * Finishes a wait that `maplibre_native_ffi_render_session_ready_async` started.
- *
- * Returns: %TRUE when the handle is ready, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_render_session_ready_finish(
-  MaplibreNativeFfiRenderSession* self, GAsyncResult* result, GError** error
-);
-
-/**
  * MaplibreNativeFfiResourceRequest:
  *
  * A resource load that a resource provider answers.
+ *
+ * Disposing of a request without an answer fails it with
+ * `MAPLIBRE_NATIVE_FFI_RESOURCE_ERROR_REASON_OTHER`.
  *
  * See `mln_resource_request` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -4719,13 +3501,38 @@ guint64 maplibre_native_ffi_resource_request_get_id(
 );
 
 /**
+ * maplibre_native_ffi_resource_request_dispose:
+ *
+ * Frees the object behind a handle of any kind.
+ *
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
+ *
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
+ */
+void maplibre_native_ffi_resource_request_dispose(
+  MaplibreNativeFfiResourceRequest* self
+);
+
+/**
  * maplibre_native_ffi_resource_request_complete:
  *
  * Answers a resource request.
- *
- * A failed answer fails the request with
- * `MAPLIBRE_NATIVE_FFI_RESOURCE_ERROR_REASON_OTHER`, as
- * `maplibre_native_ffi_resource_request_release()` does.
  *
  * See `mln_resource_request_complete` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -4757,47 +3564,6 @@ gboolean maplibre_native_ffi_resource_request_is_cancelled(
 );
 
 /**
- * maplibre_native_ffi_resource_request_pass_through:
- *
- * Hands a resource request back to the library to load as usual.
- *
- * A failed call fails the request with
- * `MAPLIBRE_NATIVE_FFI_RESOURCE_ERROR_REASON_OTHER`, as
- * `maplibre_native_ffi_resource_request_release()` does.
- *
- * See `mln_resource_request_pass_through` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the library cancelled the
- *   request.
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_resource_request_pass_through(
-  MaplibreNativeFfiResourceRequest* self, GError** error
-);
-
-/**
- * maplibre_native_ffi_resource_request_release:
- *
- * Releases a resource request.
- *
- * Releasing a request without an answer fails it with
- * `MAPLIBRE_NATIVE_FFI_RESOURCE_ERROR_REASON_OTHER`.
- *
- * The object calls this when it is disposed, unless it was released. Later
- * calls fail as on any released handle.
- *
- * See `mln_resource_request_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-void maplibre_native_ffi_resource_request_release(
-  MaplibreNativeFfiResourceRequest* self
-);
-
-/**
  * maplibre_native_ffi_resource_request_set_cancel_callback:
  *
  * Calls a callback when the library cancels a resource request.
@@ -4819,7 +3585,10 @@ gboolean maplibre_native_ffi_resource_request_set_cancel_callback(
 /**
  * MaplibreNativeFfiResourceTransformRequest:
  *
- * A URL rewrite that a resource transform answers with the URL to load.
+ * A network request that a resource transform answers with its changes.
+ *
+ * Disposing of a request without an answer fails it with
+ * `MAPLIBRE_NATIVE_FFI_RESOURCE_ERROR_REASON_OTHER`.
  *
  * See `mln_resource_transform_request` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -4844,14 +3613,41 @@ guint64 maplibre_native_ffi_resource_transform_request_get_id(
 );
 
 /**
+ * maplibre_native_ffi_resource_transform_request_dispose:
+ *
+ * Frees the object behind a handle of any kind.
+ *
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
+ *
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
+ */
+void maplibre_native_ffi_resource_transform_request_dispose(
+  MaplibreNativeFfiResourceTransformRequest* self
+);
+
+/**
  * maplibre_native_ffi_resource_transform_request_complete:
- * @url: the UTF-8 text
+ * @response: (nullable): the value, or %NULL
  *
- * Answers a resource transform request with the URL to load instead.
+ * Answers a resource transform request with the changes to make to it.
  *
- * `url` must not be empty. A failed answer fails the request with
- * `MAPLIBRE_NATIVE_FFI_RESOURCE_ERROR_REASON_OTHER`, as
- * `maplibre_native_ffi_resource_transform_request_release()` does.
+ * A null `response` sends the request as it is.
  *
  * See `mln_resource_transform_request_complete` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -4859,8 +3655,8 @@ guint64 maplibre_native_ffi_resource_transform_request_get_id(
  * Returns: %TRUE on success, or %FALSE with `error` set
  */
 gboolean maplibre_native_ffi_resource_transform_request_complete(
-  MaplibreNativeFfiResourceTransformRequest* self, const char* url,
-  GError** error
+  MaplibreNativeFfiResourceTransformRequest* self,
+  MaplibreNativeFfiResourceTransformResponse* response, GError** error
 );
 
 /**
@@ -4870,9 +3666,7 @@ gboolean maplibre_native_ffi_resource_transform_request_complete(
  *
  * The library retries a request that failed for a reason it retries, such as
  * `MAPLIBRE_NATIVE_FFI_RESOURCE_ERROR_REASON_CONNECTION`, and the retry calls
- * the transform again. When this call fails, the request fails with
- * `MAPLIBRE_NATIVE_FFI_RESOURCE_ERROR_REASON_OTHER`, as
- * `maplibre_native_ffi_resource_transform_request_release()` does.
+ * the transform again.
  *
  * See `mln_resource_transform_request_fail` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -4882,24 +3676,6 @@ gboolean maplibre_native_ffi_resource_transform_request_complete(
 gboolean maplibre_native_ffi_resource_transform_request_fail(
   MaplibreNativeFfiResourceTransformRequest* self,
   MaplibreNativeFfiResourceTransformError* error_value, GError** error
-);
-
-/**
- * maplibre_native_ffi_resource_transform_request_release:
- *
- * Releases a resource transform request.
- *
- * Releasing a request without an answer fails it with
- * `MAPLIBRE_NATIVE_FFI_RESOURCE_ERROR_REASON_OTHER`.
- *
- * The object calls this when it is disposed, unless it was released. Later
- * calls fail as on any released handle.
- *
- * See `mln_resource_transform_request_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-void maplibre_native_ffi_resource_transform_request_release(
-  MaplibreNativeFfiResourceTransformRequest* self
 );
 
 /**
@@ -4927,125 +3703,31 @@ G_DECLARE_FINAL_TYPE(
 guint64 maplibre_native_ffi_runtime_get_id(MaplibreNativeFfiRuntime* self);
 
 /**
- * maplibre_native_ffi_runtime_clear_event_handler_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
+ * maplibre_native_ffi_runtime_dispose:
  *
- * Stops sending the events of the runtime and its maps to a callback.
+ * Frees the object behind a handle of any kind.
  *
- * See `mln_runtime_clear_event_handler` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
  *
- * Without `callback`, nothing reports whether the call succeeds.
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
  */
-void maplibre_native_ffi_runtime_clear_event_handler_async(
-  MaplibreNativeFfiRuntime* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_runtime_clear_event_handler_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_runtime_clear_event_handler_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_runtime_clear_event_handler_finish(
-  MaplibreNativeFfiRuntime* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_runtime_clear_http_header_transform_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Stops adding headers to the runtime's HTTP requests.
- *
- * See `mln_runtime_clear_http_header_transform` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_runtime_clear_http_header_transform_async(
-  MaplibreNativeFfiRuntime* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_runtime_clear_http_header_transform_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_runtime_clear_http_header_transform_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_runtime_clear_http_header_transform_finish(
-  MaplibreNativeFfiRuntime* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_runtime_clear_resource_provider_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Removes the runtime's resource provider, so the library loads every request
- * itself.
- *
- * See `mln_runtime_clear_resource_provider` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_runtime_clear_resource_provider_async(
-  MaplibreNativeFfiRuntime* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_runtime_clear_resource_provider_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_runtime_clear_resource_provider_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_runtime_clear_resource_provider_finish(
-  MaplibreNativeFfiRuntime* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_runtime_clear_resource_transform_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Stops rewriting the URLs of the runtime's network requests.
- *
- * See `mln_runtime_clear_resource_transform` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_runtime_clear_resource_transform_async(
-  MaplibreNativeFfiRuntime* self, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_runtime_clear_resource_transform_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_runtime_clear_resource_transform_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_runtime_clear_resource_transform_finish(
-  MaplibreNativeFfiRuntime* self, GAsyncResult* result, GError** error
-);
+void maplibre_native_ffi_runtime_dispose(MaplibreNativeFfiRuntime* self);
 
 /**
  * maplibre_native_ffi_runtime_create: (constructor)
@@ -5103,7 +3785,7 @@ MaplibreNativeFfiRuntime* maplibre_native_ffi_runtime_create(
  * Returns: (transfer full): the new object, or %NULL with `error` set
  */
 MaplibreNativeFfiMap* maplibre_native_ffi_runtime_create_map(
-  MaplibreNativeFfiRuntime* self, MaplibreNativeFfiMapOptions* options,
+  MaplibreNativeFfiRuntime* self, MaplibreNativeFfiMapCreateOptions* options,
   GError** error
 );
 
@@ -5117,15 +3799,20 @@ MaplibreNativeFfiMap* maplibre_native_ffi_runtime_create_map(
  *
  * `metadata` holds any bytes to store with the region, such as its name. The
  * region doesn't download until
- * `maplibre_native_ffi_runtime_set_offline_region_download_state_async()` makes
- * its download active.
+ * `maplibre_native_ffi_runtime_update_offline_region_async()` makes its
+ * download active.
  *
  * See `mln_runtime_create_offline_region` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` in a browser, where the runtime has
+ *   no cache file.
  */
 void maplibre_native_ffi_runtime_create_offline_region_async(
   MaplibreNativeFfiRuntime* self,
-  const MaplibreNativeFfiOfflineRegionDefinition* definition, GBytes* metadata,
+  MaplibreNativeFfiOfflineRegionDefinition* definition, GBytes* metadata,
   GAsyncReadyCallback callback, gpointer user_data
 );
 
@@ -5154,6 +3841,8 @@ maplibre_native_ffi_runtime_create_offline_region_finish(
  *
  * It fails with these errors:
  *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` in a browser, where the runtime has
+ *   no cache file.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the cache file has no region
  *   `region_id`.
  */
@@ -5175,52 +3864,6 @@ gboolean maplibre_native_ffi_runtime_delete_offline_region_finish(
 );
 
 /**
- * maplibre_native_ffi_runtime_dispose:
- *
- * Releases a runtime in any state, without waiting.
- *
- * The runtime finishes its teardown after its maps are released. A runtime that
- * was released or disposed already is left as it is.
- *
- * The object calls this when it is disposed, unless its handle was released.
- * Later calls do nothing.
- *
- * See `mln_runtime_dispose` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-void maplibre_native_ffi_runtime_dispose(MaplibreNativeFfiRuntime* self);
-
-/**
- * maplibre_native_ffi_runtime_get_offline_region_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Reads the offline region `region_id`.
- *
- * The result is null when the cache file has no region with that ID.
- *
- * See `mln_runtime_get_offline_region` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-void maplibre_native_ffi_runtime_get_offline_region_async(
-  MaplibreNativeFfiRuntime* self, gint64 region_id,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_runtime_get_offline_region_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_runtime_get_offline_region_async` started.
- *
- * Returns: (transfer full) (nullable): the value
- */
-MaplibreNativeFfiOfflineRegionInfo*
-maplibre_native_ffi_runtime_get_offline_region_finish(
-  MaplibreNativeFfiRuntime* self, GAsyncResult* result, GError** error
-);
-
-/**
  * maplibre_native_ffi_runtime_get_offline_region_expiry_async:
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
@@ -5232,6 +3875,8 @@ maplibre_native_ffi_runtime_get_offline_region_finish(
  *
  * It fails with these errors:
  *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` in a browser, where the runtime has
+ *   no cache file.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the cache file has no region
  *   `region_id`.
  */
@@ -5270,6 +3915,8 @@ maplibre_native_ffi_runtime_get_offline_region_expiry_finish(
  *
  * It fails with these errors:
  *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` in a browser, where the runtime has
+ *   no cache file.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the cache file has no region
  *   `region_id`.
  */
@@ -5311,6 +3958,8 @@ maplibre_native_ffi_runtime_get_offline_region_status_finish(
  *
  * It fails with these errors:
  *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` in a browser, where the runtime has
+ *   no cache file.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the cache file has no region
  *   `region_id`.
  */
@@ -5340,6 +3989,11 @@ gboolean maplibre_native_ffi_runtime_invalidate_offline_region_finish(
  *
  * See `mln_runtime_list_offline_regions` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` in a browser, where the runtime has
+ *   no cache file.
  */
 void maplibre_native_ffi_runtime_list_offline_regions_async(
   MaplibreNativeFfiRuntime* self, GAsyncReadyCallback callback,
@@ -5378,6 +4032,8 @@ GPtrArray* maplibre_native_ffi_runtime_list_offline_regions_finish(
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `side_database_path`
  *   isn't a readable database file.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` in a browser, where the runtime has
+ *   no cache file.
  */
 void maplibre_native_ffi_runtime_merge_offline_regions_async(
   MaplibreNativeFfiRuntime* self, const char* side_database_path,
@@ -5434,6 +4090,11 @@ gboolean maplibre_native_ffi_runtime_release_finish(
  *
  * See `mln_runtime_run_cache_database_operation` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` in a browser, where the runtime has
+ *   no cache database.
  */
 void maplibre_native_ffi_runtime_run_cache_database_operation_async(
   MaplibreNativeFfiRuntime* self,
@@ -5455,12 +4116,14 @@ gboolean maplibre_native_ffi_runtime_run_cache_database_operation_finish(
 
 /**
  * maplibre_native_ffi_runtime_set_event_handler_async:
+ * @handler: (nullable): the value, or %NULL
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
  * Sends the events of the runtime and its maps to a callback.
  *
- * The callback replaces the one set before.
+ * The callback replaces the one set before. A null `handler` stops sending
+ * events to a callback.
  *
  * See `mln_runtime_set_event_handler` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -5487,42 +4150,6 @@ maplibre_native_ffi_runtime_set_event_handler_finish(
 );
 
 /**
- * maplibre_native_ffi_runtime_set_http_header_transform_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Adds headers to the runtime's HTTP requests.
- *
- * The transform replaces the one set before. A redirect to another origin drops
- * its headers. In a browser, a request with added headers fails if the server
- * redirects it, and a cross-origin one needs the server's CORS preflight to
- * allow the headers.
- *
- * See `mln_runtime_set_http_header_transform` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- *
- * Without `callback`, nothing reports whether the call succeeds.
- */
-void maplibre_native_ffi_runtime_set_http_header_transform_async(
-  MaplibreNativeFfiRuntime* self,
-  const MaplibreNativeFfiHttpHeaderTransform* transform,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_runtime_set_http_header_transform_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_runtime_set_http_header_transform_async` started.
- *
- * Returns: (transfer full): the command's completion, or %NULL with `error` set
- */
-MaplibreNativeFfiCommandCompletion*
-maplibre_native_ffi_runtime_set_http_header_transform_finish(
-  MaplibreNativeFfiRuntime* self, GAsyncResult* result, GError** error
-);
-
-/**
  * maplibre_native_ffi_runtime_set_maximum_ambient_cache_size_async:
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
@@ -5534,6 +4161,11 @@ maplibre_native_ffi_runtime_set_http_header_transform_finish(
  *
  * See `mln_runtime_set_maximum_ambient_cache_size` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` in a browser, where the runtime has
+ *   no ambient cache.
  */
 void maplibre_native_ffi_runtime_set_maximum_ambient_cache_size_async(
   MaplibreNativeFfiRuntime* self, guint64 size, GAsyncReadyCallback callback,
@@ -5553,84 +4185,8 @@ gboolean maplibre_native_ffi_runtime_set_maximum_ambient_cache_size_finish(
 );
 
 /**
- * maplibre_native_ffi_runtime_set_offline_region_download_state_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Starts or pauses the download of the offline region `region_id`.
- *
- * A download fetches the resources that the region lacks, and checks those that
- * are stale with the server, keeping each stored copy until its refresh
- * arrives. Setting the state that the download already has does nothing. A
- * download stops when the runtime closes.
- *
- * See `mln_runtime_set_offline_region_download_state` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the cache file has no region
- *   `region_id`.
- */
-void maplibre_native_ffi_runtime_set_offline_region_download_state_async(
-  MaplibreNativeFfiRuntime* self, gint64 region_id,
-  MaplibreNativeFfiOfflineRegionDownloadState state,
-  GAsyncReadyCallback callback, gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_runtime_set_offline_region_download_state_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_runtime_set_offline_region_download_state_async` started.
- *
- * Returns: %TRUE when the call finished, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_runtime_set_offline_region_download_state_finish(
-  MaplibreNativeFfiRuntime* self, GAsyncResult* result, GError** error
-);
-
-/**
- * maplibre_native_ffi_runtime_set_offline_region_observed_async:
- * @callback: (scope async) (nullable): the callback to call when the call finishes
- * @user_data: the data to pass to `callback`
- *
- * Selects the events that the runtime reports about the download of the offline
- * region `region_id`.
- *
- * `events` holds bits of
- * `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS` and replaces the
- * region's previous selection. `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_NONE`
- * stops the region's events.
- *
- * See `mln_runtime_set_offline_region_observed` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the cache file has no region
- *   `region_id`.
- */
-void maplibre_native_ffi_runtime_set_offline_region_observed_async(
-  MaplibreNativeFfiRuntime* self, gint64 region_id,
-  MaplibreNativeFfiRuntimeEventFlag events, GAsyncReadyCallback callback,
-  gpointer user_data
-);
-
-/**
- * maplibre_native_ffi_runtime_set_offline_region_observed_finish:
- * @result: the result that the callback received
- *
- * Finishes a call that `maplibre_native_ffi_runtime_set_offline_region_observed_async` started.
- *
- * Returns: %TRUE when the call finished, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_runtime_set_offline_region_observed_finish(
-  MaplibreNativeFfiRuntime* self, GAsyncResult* result, GError** error
-);
-
-/**
  * maplibre_native_ffi_runtime_set_resource_provider_async:
+ * @provider: (nullable): the value, or %NULL
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -5638,7 +4194,8 @@ gboolean maplibre_native_ffi_runtime_set_offline_region_observed_finish(
  *
  * The provider receives the network requests that its routes match, and the
  * library loads the rest as usual. A provider can serve URL schemes that the
- * library can't load itself. The provider replaces the one set before.
+ * library can't load itself. The provider replaces the one set before. A null
+ * `provider` removes the provider, so the library loads every request itself.
  *
  * See `mln_runtime_set_resource_provider` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -5666,12 +4223,16 @@ maplibre_native_ffi_runtime_set_resource_provider_finish(
 
 /**
  * maplibre_native_ffi_runtime_set_resource_transform_async:
+ * @transform: (nullable): the value, or %NULL
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Rewrites the URLs of the runtime's network requests.
+ * Changes the runtime's network requests before the library sends them.
  *
- * The transform replaces the one set before.
+ * The transform can rewrite a request's URL, add HTTP headers to it, or fail
+ * it. It replaces the one set before, whose unanswered requests still wait for
+ * their answers. A null `transform` stops changing the runtime's network
+ * requests.
  *
  * See `mln_runtime_set_resource_transform` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -5698,36 +4259,40 @@ maplibre_native_ffi_runtime_set_resource_transform_finish(
 );
 
 /**
- * maplibre_native_ffi_runtime_update_offline_region_metadata_async:
- * @metadata: the bytes
+ * maplibre_native_ffi_runtime_update_offline_region_async:
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Replaces the metadata of the offline region `region_id`.
+ * Changes the offline region `region_id`, and reads it back.
  *
- * See `mln_runtime_update_offline_region_metadata` in the
+ * Settings that `update` doesn't set keep their current values.
+ *
+ * See `mln_runtime_update_offline_region` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the cache file has no region
- *   `region_id`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` in a browser, where the runtime has
+ *   no cache file.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND`, changing nothing, when the cache
+ *   file has no region `region_id`.
  */
-void maplibre_native_ffi_runtime_update_offline_region_metadata_async(
-  MaplibreNativeFfiRuntime* self, gint64 region_id, GBytes* metadata,
-  GAsyncReadyCallback callback, gpointer user_data
+void maplibre_native_ffi_runtime_update_offline_region_async(
+  MaplibreNativeFfiRuntime* self, gint64 region_id,
+  MaplibreNativeFfiOfflineRegionUpdate* update, GAsyncReadyCallback callback,
+  gpointer user_data
 );
 
 /**
- * maplibre_native_ffi_runtime_update_offline_region_metadata_finish:
+ * maplibre_native_ffi_runtime_update_offline_region_finish:
  * @result: the result that the callback received
  *
- * Finishes a call that `maplibre_native_ffi_runtime_update_offline_region_metadata_async` started.
+ * Finishes a call that `maplibre_native_ffi_runtime_update_offline_region_async` started.
  *
  * Returns: (transfer full): the value
  */
 MaplibreNativeFfiOfflineRegionInfo*
-maplibre_native_ffi_runtime_update_offline_region_metadata_finish(
+maplibre_native_ffi_runtime_update_offline_region_finish(
   MaplibreNativeFfiRuntime* self, GAsyncResult* result, GError** error
 );
 
@@ -5769,6 +4334,35 @@ G_DECLARE_FINAL_TYPE(
  * Returns: the ID
  */
 guint64 maplibre_native_ffi_style_expression_get_id(
+  MaplibreNativeFfiStyleExpression* self
+);
+
+/**
+ * maplibre_native_ffi_style_expression_dispose:
+ *
+ * Frees the object behind a handle of any kind.
+ *
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
+ *
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
+ */
+void maplibre_native_ffi_style_expression_dispose(
   MaplibreNativeFfiStyleExpression* self
 );
 
@@ -5840,24 +4434,11 @@ maplibre_native_ffi_style_expression_get_info(
 );
 
 /**
- * maplibre_native_ffi_style_expression_release:
- *
- * Releases a parsed style expression.
- *
- * The object calls this when it is disposed, unless it was released. Later
- * calls fail as on any released handle.
- *
- * See `mln_style_expression_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
- */
-void maplibre_native_ffi_style_expression_release(
-  MaplibreNativeFfiStyleExpression* self
-);
-
-/**
  * MaplibreNativeFfiTileRequest:
  *
  * A tile fetch request that a plugin source answers.
+ *
+ * Disposing of a request without an answer fails the tile load.
  *
  * See `mln_tile_request` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -5877,6 +4458,35 @@ G_DECLARE_FINAL_TYPE(
  * Returns: the ID
  */
 guint64 maplibre_native_ffi_tile_request_get_id(
+  MaplibreNativeFfiTileRequest* self
+);
+
+/**
+ * maplibre_native_ffi_tile_request_dispose:
+ *
+ * Frees the object behind a handle of any kind.
+ *
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
+ *
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
+ */
+void maplibre_native_ffi_tile_request_dispose(
   MaplibreNativeFfiTileRequest* self
 );
 
@@ -5904,21 +4514,6 @@ gboolean maplibre_native_ffi_tile_request_deliver(
 );
 
 /**
- * maplibre_native_ffi_tile_request_release:
- *
- * Releases a tile request without answering it, failing the tile load.
- *
- * The object calls this when it is disposed, unless it was released. Later
- * calls fail as on any released handle.
- *
- * See `mln_tile_request_release` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
- */
-void maplibre_native_ffi_tile_request_release(
-  MaplibreNativeFfiTileRequest* self
-);
-
-/**
  * maplibre_native_ffi_c_version:
  *
  * Returns the API epoch of the library.
@@ -5933,61 +4528,17 @@ void maplibre_native_ffi_tile_request_release(
 guint32 maplibre_native_ffi_c_version(void);
 
 /**
- * maplibre_native_ffi_camera_for_tile:
+ * maplibre_native_ffi_get_library_capabilities:
  *
- * Computes the camera that shows exactly one tile on a square map.
+ * Reads what this build of the library renders with.
  *
- * Jump a map in `MAPLIBRE_NATIVE_FFI_MAP_MODE_TILE` to the camera to render
- * `tile`, where `logical_size` is the map's size. The camera centers the tile,
- * zooms until the tile fills the map, and looks straight down with north up and
- * no padding. The map keeps its camera within its zoom limits, so for a deep
- * tile, raise the maximum zoom past the camera's with
- * `maplibre_native_ffi_map_set_bounds_async()`.
- *
- * See `mln_camera_for_tile` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `logical_size` isn't
- *   square, or is wider than 512 pixels. For denser tiles, raise the map's
- *   scale factor instead.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `tile.x` or `tile.y`
- *   isn't less than 2 to the power `tile.z`, or when the tile can't fill the
- *   map at a zoom from 0 to 25.5, as for tile 0/0/0 on a 256-pixel map.
+ * See `mln_library_get_capabilities` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  *
  * Returns: (transfer full): the value
  */
-MaplibreNativeFfiCameraOptions* maplibre_native_ffi_camera_for_tile(
-  const MaplibreNativeFfiCanonicalTileId* tile,
-  const MaplibreNativeFfiLogicalSize* logical_size, GError** error
-);
-
-/**
- * maplibre_native_ffi_lat_lng_for_projected_meters:
- *
- * Converts meters in the Web Mercator projection to a coordinate.
- *
- * See `mln_lat_lng_for_projected_meters` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiLatLng* maplibre_native_ffi_lat_lng_for_projected_meters(
-  const MaplibreNativeFfiProjectedMeters* meters, GError** error
-);
-
-/**
- * maplibre_native_ffi_clear_log_callback:
- *
- * Sends log messages to the platform's log again, instead of a callback.
- *
- * See `mln_log_clear_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_clear_log_callback(GError** error);
+MaplibreNativeFfiLibraryCapabilities*
+maplibre_native_ffi_get_library_capabilities(GError** error);
 
 /**
  * maplibre_native_ffi_set_log_async_severity_mask:
@@ -6008,10 +4559,12 @@ gboolean maplibre_native_ffi_set_log_async_severity_mask(
 
 /**
  * maplibre_native_ffi_set_log_callback:
+ * @handler: (nullable): the value, or %NULL
  *
  * Sends the log messages of every runtime in the process to a callback.
  *
- * The callback replaces the one set before.
+ * The callback replaces the one set before. A null `handler` removes the
+ * callback, and log messages go to the platform's log again.
  *
  * Runs on the thread-default main context of the thread that started the call.
  *
@@ -6025,60 +4578,16 @@ gboolean maplibre_native_ffi_set_log_callback(
 );
 
 /**
- * maplibre_native_ffi_logical_extent_physical_size:
- * @out_width: (out): the value
- * @out_height: (out): the value
+ * maplibre_native_ffi_get_network_state:
  *
- * Computes the size in pixels of a target with a logical size and scale factor.
+ * Reads whether the library may use the network, and how it decides.
  *
- * This is the size at which the library draws a surface or exported target of
- * `extent`. A dimension is zero for a target too small to cover a pixel, which
- * the library draws no frames into.
- *
- * See `mln_logical_extent_physical_size` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the scaled size doesn't
- *   fit in `uint32_t`.
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_logical_extent_physical_size(
-  const MaplibreNativeFfiLogicalExtent* extent, guint32* out_width,
-  guint32* out_height, GError** error
-);
-
-/**
- * maplibre_native_ffi_get_network_mode:
- *
- * Reads how the library decides whether it may use the network.
- *
- * See `mln_network_get_mode` in the
+ * See `mln_network_get_state` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  *
- * Returns: the value
+ * Returns: (transfer full): the value
  */
-MaplibreNativeFfiNetworkMode maplibre_native_ffi_get_network_mode(
-  GError** error
-);
-
-/**
- * maplibre_native_ffi_get_network_status:
- *
- * Reads whether the library may currently use the network.
- *
- * In `MAPLIBRE_NATIVE_FFI_NETWORK_MODE_AUTOMATIC` this reflects the latest
- * operating-system reachability observation while a runtime is alive, or
- * `MAPLIBRE_NATIVE_FFI_NETWORK_STATUS_ONLINE` otherwise.
- *
- * See `mln_network_get_status` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- *
- * Returns: the value
- */
-MaplibreNativeFfiNetworkStatus maplibre_native_ffi_get_network_status(
+MaplibreNativeFfiNetworkState* maplibre_native_ffi_get_network_state(
   GError** error
 );
 
@@ -6102,47 +4611,6 @@ MaplibreNativeFfiNetworkStatus maplibre_native_ffi_get_network_status(
 gboolean maplibre_native_ffi_set_network_mode(
   MaplibreNativeFfiNetworkMode mode, GError** error
 );
-
-/**
- * maplibre_native_ffi_open_gl_supported_context_provider_mask:
- *
- * Reports the OpenGL context platforms that this build of the library has.
- *
- * See `mln_open_gl_supported_context_provider_mask` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- *
- * Returns: the result
- */
-MaplibreNativeFfiOpenGlContextProviderFlag
-maplibre_native_ffi_open_gl_supported_context_provider_mask(void);
-
-/**
- * maplibre_native_ffi_projected_meters_for_lat_lng:
- *
- * Converts a coordinate to meters in the Web Mercator projection.
- *
- * See `mln_projected_meters_for_lat_lng` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiProjectedMeters*
-maplibre_native_ffi_projected_meters_for_lat_lng(
-  const MaplibreNativeFfiLatLng* coordinate, GError** error
-);
-
-/**
- * maplibre_native_ffi_supported_render_backend_mask:
- *
- * Returns the render backends that this build of the library draws with.
- *
- * See `mln_supported_render_backend_mask` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
- *
- * Returns: the result
- */
-MaplibreNativeFfiRenderBackendFlag
-maplibre_native_ffi_supported_render_backend_mask(void);
 
 G_END_DECLS
 

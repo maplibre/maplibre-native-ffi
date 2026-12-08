@@ -325,7 +325,11 @@ class Conventions:
             return defaults
         if pointee.kind in TEXT_POINTEE_KINDS:
             defaults.update(length="nul", encoding="utf8")
-        elif self.is_record(pointee):
+        elif self.is_record(pointee) or (
+            explicit.get("nullable") == "true"
+            and "length" not in explicit
+            and pointee.kind not in {"void", "pointer", "function"}
+        ):
             defaults["length"] = "1"
             assert resolved.pointee is not None
             if is_buffer_view(resolved.pointee) or is_buffer_view(pointee):
@@ -634,9 +638,35 @@ def caller_sized_text_errors(function, parameter, parameters, context) -> list[s
     return errors
 
 
+def record_has_owner_lifetime(
+    api: Api, record_name: str, seen: set[str] | None = None
+) -> bool:
+    """Whether `record_name` or any record nested inside it has a `lifetime=owner` field."""
+    seen = set() if seen is None else seen
+    if record_name in seen:
+        return False
+    seen.add(record_name)
+    record = api.records_by_name.get(record_name)
+    if record is None:
+        return False
+    for field in record.fields:
+        if (
+            field.metadata.get("lifetime") == "owner"
+            and field.metadata.get("kind") != "context"
+        ):
+            return True
+        target = field.type.pointee or field.type.element or field.type
+        if target.declaration and record_has_owner_lifetime(
+            api, target.declaration, seen
+        ):
+            return True
+    return False
+
+
 def view_records(api: Api) -> set[str]:
-    """The records that `view_owner` functions output."""
-    return {
+    """The records that `view_owner` functions output, and any records nested in them."""
+    lent: set[str] = set()
+    queue = [
         parameter.type.pointee.declaration
         for function in api.functions
         if "view_owner" in function.metadata
@@ -644,7 +674,20 @@ def view_records(api: Api) -> set[str]:
         if parameter.metadata.get("direction") == "out"
         and parameter.type.pointee
         and parameter.type.pointee.declaration
-    }
+    ]
+    while queue:
+        name = queue.pop()
+        if name in lent:
+            continue
+        lent.add(name)
+        record = api.records_by_name.get(name)
+        if record is None:
+            continue
+        for field in record.fields:
+            target = field.type.pointee or field.type.element or field.type
+            if target.declaration and target.declaration in api.records_by_name:
+                queue.append(target.declaration)
+    return lent
 
 
 def validate(api: Api) -> None:
@@ -751,11 +794,8 @@ def validate(api: Api) -> None:
                 errors.append(
                     f"{context}: view_owner requires one borrowed output record"
                 )
-            elif not any(
-                field.metadata.get("lifetime") == "owner"
-                for field in api.records_by_name[
-                    views[0].type.pointee.declaration or ""
-                ].fields
+            elif not record_has_owner_lifetime(
+                api, views[0].type.pointee.declaration or ""
             ):
                 errors.append(
                     f"{context}: view_owner requires an output record with a "
@@ -1027,7 +1067,15 @@ def validate(api: Api) -> None:
                 errors.append(f"{fcontext}: variant requires a declared enum value")
             if "bit" in field.metadata and field.metadata["bit"] not in enum_constants:
                 errors.append(f"{fcontext}: bit names an absent constant")
-            if "native_object" in field.metadata and not integer_type(field.type):
+            if "native_object" in field.metadata and not (
+                integer_type(field.type)
+                or (
+                    field.type.kind == "pointer"
+                    and "length" in field.metadata
+                    and field.type.pointee is not None
+                    and integer_type(field.type.pointee)
+                )
+            ):
                 errors.append(f"{fcontext}: native_object requires an integer")
             if "variant" in field.metadata and record.kind != "union":
                 errors.append(f"{fcontext}: variant requires a union member")
@@ -1069,11 +1117,29 @@ def validate(api: Api) -> None:
                     else []
                 )
                 if "empty_variant" in field.metadata:
-                    empty = enum_constants.get(field.metadata["empty_variant"])
-                    if empty is None or empty[0] != domain or empty in variants:
+                    empties = [
+                        item.strip()
+                        for item in field.metadata["empty_variant"].split(",")
+                        if item.strip()
+                    ]
+                    seen_empties: set[tuple[str, int]] = set()
+                    if not empties:
                         errors.append(
                             f"{fcontext}: empty_variant requires an unused value from the tag enum"
                         )
+                    for empty_name in empties:
+                        empty = enum_constants.get(empty_name)
+                        if (
+                            empty is None
+                            or empty[0] != domain
+                            or empty in variants
+                            or empty in seen_empties
+                        ):
+                            errors.append(
+                                f"{fcontext}: empty_variant requires an unused value from the tag enum"
+                            )
+                        else:
+                            seen_empties.add(empty)
                 if not variants or any(
                     variant is None or variant[0] != domain for variant in variants
                 ):
@@ -1133,8 +1199,10 @@ def validate(api: Api) -> None:
                 )
             errors.extend(delivery_queue_errors(api, typedef, record, context))
         if typedef.metadata.get("kind") == "handle":
-            if "release" not in typedef.metadata:
-                errors.append(f"{context}: handle requires release metadata")
+            if "release" not in typedef.metadata and "dispose" not in typedef.metadata:
+                errors.append(f"{context}: handle requires release or dispose metadata")
+            if "discard" in typedef.metadata and "release" not in typedef.metadata:
+                errors.append(f"{context}: discard requires a handle release function")
             parent = typedef.metadata.get("parent", "none")
             if parent != "none" and (
                 parent not in api.typedefs_by_name
@@ -1150,6 +1218,9 @@ def validate(api: Api) -> None:
             dispose = api.functions_by_name.get(typedef.metadata.get("dispose", ""))
             if dispose is not None and len(dispose.parameters) != 1:
                 errors.append(f"{context}: a dispose takes only its handle")
+            discard = api.functions_by_name.get(typedef.metadata.get("discard", ""))
+            if discard is not None and len(discard.parameters) != 1:
+                errors.append(f"{context}: a discard takes only its handle")
             if "view_begin" in typedef.metadata or "view_end" in typedef.metadata:
                 begin = api.functions_by_name.get(
                     typedef.metadata.get("view_begin", "")

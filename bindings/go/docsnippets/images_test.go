@@ -4,6 +4,7 @@ package docsnippets
 
 import (
 	"context"
+	"math"
 
 	"maplibre.org/maplibre-native-ffi/bindings/go/maplibre"
 )
@@ -12,7 +13,7 @@ func copyPixels(data []byte, stride uint32) {}
 
 func images(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	// #region map
-	m, created, err := runtime.CreateMap(maplibre.MapOptions{
+	m, created, err := runtime.CreateMap(maplibre.MapCreateOptions{
 		InitialExtent: maplibre.LogicalExtent{
 			Width: 800, Height: 600, ScaleFactor: 2,
 		},
@@ -27,25 +28,25 @@ func images(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	// #endregion map
 
 	// #region style
-	err = m.Discarding().SetStyleURL(
-		"https://demotiles.maplibre.org/style.json",
-	)
+	err = m.Discarding().SetStyle(maplibre.JSONDocumentURLVariant{
+		Value: "https://demotiles.maplibre.org/style.json",
+	})
 	if err != nil {
 		return err
 	}
 	// #endregion style
 
 	// #region attach
-	session, attached, err := m.Attach(
+	attached, err := m.AttachTarget(
 		maplibre.RenderTargetOffscreenVariant{
 			Value: maplibre.OffscreenTarget{
 				LogicalSize: maplibre.LogicalSize{Width: 800, Height: 600},
 			},
 		},
-		// With no device, the session creates its own.
+		// With no device, the map creates its own.
 		nil,
 		// The library renders on its own thread.
-		maplibre.RenderSessionAttachOptions{
+		maplibre.RenderAttachOptions{
 			Driver: maplibre.RenderDriverKindCoreWorker,
 		},
 	)
@@ -79,7 +80,7 @@ func images(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	// #endregion image
 
 	// #region read
-	read, err := session.ReadTexture()
+	read, err := m.ReadTexture()
 	if err != nil {
 		return err
 	}
@@ -89,10 +90,6 @@ func images(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	}
 	copyPixels(image.Data, image.Info.Stride)
 	// #endregion read
-
-	if err := session.Dispose(); err != nil {
-		return err
-	}
 
 	released, err := m.Release()
 	if err != nil {
@@ -106,7 +103,7 @@ func images(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 
 func imagesTile(ctx context.Context, runtime *maplibre.RuntimeHandle, z, x, y uint32) error {
 	// #region tile
-	m, created, err := runtime.CreateMap(maplibre.MapOptions{
+	m, created, err := runtime.CreateMap(maplibre.MapCreateOptions{
 		InitialExtent: maplibre.LogicalExtent{
 			Width: 512, Height: 512, ScaleFactor: 1,
 		},
@@ -119,16 +116,15 @@ func imagesTile(ctx context.Context, runtime *maplibre.RuntimeHandle, z, x, y ui
 		return err
 	}
 
-	camera, err := maplibre.CameraForTile(
-		maplibre.CanonicalTileID{Z: z, X: x, Y: y},
-		maplibre.LogicalSize{Width: 512, Height: 512},
-	)
-	if err != nil {
-		return err
-	}
+	n := math.Exp2(float64(z))
+	lon := (float64(x)+0.5)/n*360.0 - 180.0
+	lat := math.Atan(math.Sinh(math.Pi*(1.0-2.0*(float64(y)+0.5)/n))) * 180.0 / math.Pi
 	err = m.Discarding().UpdateCamera(maplibre.CameraUpdate{
-		Mode:   maplibre.CameraUpdateModeJump,
-		Camera: camera,
+		Mode: maplibre.CameraUpdateModeJump,
+		Camera: maplibre.CameraOptions{
+			Center: &maplibre.LatLng{Latitude: lat, Longitude: lon},
+			Zoom:   new(float64(z)),
+		},
 	})
 	if err != nil {
 		return err

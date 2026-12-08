@@ -16,6 +16,62 @@ maplibre_native_ffi_acquired_frame_info_from_native(
 G_GNUC_INTERNAL void maplibre_native_ffi_acquired_frame_info_read(
   MaplibreNativeFfiAcquiredFrameInfo* out, const mln_acquired_frame_info* in
 );
+G_GNUC_INTERNAL MaplibreNativeFfiMetalTextureFrame*
+maplibre_native_ffi_metal_texture_frame_from_native(
+  const mln_metal_texture_frame* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiVulkanTextureFrame*
+maplibre_native_ffi_vulkan_texture_frame_from_native(
+  const mln_vulkan_texture_frame* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiOpenGlTextureFrame*
+maplibre_native_ffi_open_gl_texture_frame_from_native(
+  const mln_open_gl_texture_frame* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_open_gl_texture_frame_read(
+  MaplibreNativeFfiOpenGlTextureFrame* out, const mln_open_gl_texture_frame* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiWebGlTextureFrame*
+maplibre_native_ffi_web_gl_texture_frame_from_native(
+  const mln_web_gl_texture_frame* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_web_gl_texture_frame_read(
+  MaplibreNativeFfiWebGlTextureFrame* out, const mln_web_gl_texture_frame* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiD3d12TextureFrame*
+maplibre_native_ffi_d3d12_texture_frame_from_native(
+  const mln_d3d12_texture_frame* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiIoSurfaceFrame*
+maplibre_native_ffi_io_surface_frame_from_native(
+  const mln_io_surface_frame* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiDmaBufPlane*
+maplibre_native_ffi_dma_buf_plane_from_native(const mln_dma_buf_plane* in);
+G_GNUC_INTERNAL void maplibre_native_ffi_dma_buf_plane_read(
+  MaplibreNativeFfiDmaBufPlane* out, const mln_dma_buf_plane* in
+);
+G_GNUC_INTERNAL gpointer
+maplibre_native_ffi_dma_buf_plane_copy_func(gconstpointer self, gpointer data);
+G_GNUC_INTERNAL MaplibreNativeFfiDmaBufFrame*
+maplibre_native_ffi_dma_buf_frame_from_native(const mln_dma_buf_frame* in);
+G_GNUC_INTERNAL MaplibreNativeFfiAndroidHardwareBufferFrame*
+maplibre_native_ffi_android_hardware_buffer_frame_from_native(
+  const mln_android_hardware_buffer_frame* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiDxgiSharedTextureFrame*
+maplibre_native_ffi_dxgi_shared_texture_frame_from_native(
+  const mln_dxgi_shared_texture_frame* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiOpaqueFdFrame*
+maplibre_native_ffi_opaque_fd_frame_from_native(const mln_opaque_fd_frame* in);
+G_GNUC_INTERNAL void maplibre_native_ffi_opaque_fd_frame_read(
+  MaplibreNativeFfiOpaqueFdFrame* out, const mln_opaque_fd_frame* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiAcquiredFrameTexture*
+maplibre_native_ffi_acquired_frame_texture_from_native(
+  const mln_acquired_frame_texture* in
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_logical_size_to_native(
   const MaplibreNativeFfiLogicalSize* self, mln_logical_size* out,
   MaplibreNativeFfiCall* call
@@ -58,19 +114,8 @@ maplibre_native_ffi_lat_lng_from_native(const mln_lat_lng* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_lat_lng_read(
   MaplibreNativeFfiLatLng* out, const mln_lat_lng* in
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_lat_lng_bounds_to_native(
-  const MaplibreNativeFfiLatLngBounds* self, mln_lat_lng_bounds* out,
-  MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL MaplibreNativeFfiLatLngBounds*
-maplibre_native_ffi_lat_lng_bounds_from_native(const mln_lat_lng_bounds* in);
-G_GNUC_INTERNAL void maplibre_native_ffi_lat_lng_bounds_read(
-  MaplibreNativeFfiLatLngBounds* out, const mln_lat_lng_bounds* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_bound_options_to_native(
-  const MaplibreNativeFfiBoundOptions* self, mln_bound_options* out,
-  MaplibreNativeFfiCall* call
-);
+G_GNUC_INTERNAL gpointer
+maplibre_native_ffi_lat_lng_copy_func(gconstpointer self, gpointer data);
 G_GNUC_INTERNAL void maplibre_native_ffi_edge_insets_to_native(
   const MaplibreNativeFfiEdgeInsets* self, mln_edge_insets* out,
   MaplibreNativeFfiCall* call
@@ -90,6 +135,15 @@ G_GNUC_INTERNAL MaplibreNativeFfiCamera* maplibre_native_ffi_camera_from_native(
 G_GNUC_INTERNAL void maplibre_native_ffi_camera_read(
   MaplibreNativeFfiCamera* out, const mln_camera* in
 );
+G_GNUC_INTERNAL void maplibre_native_ffi_lat_lng_bounds_to_native(
+  const MaplibreNativeFfiLatLngBounds* self, mln_lat_lng_bounds* out,
+  MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiLatLngBounds*
+maplibre_native_ffi_lat_lng_bounds_from_native(const mln_lat_lng_bounds* in);
+G_GNUC_INTERNAL void maplibre_native_ffi_lat_lng_bounds_read(
+  MaplibreNativeFfiLatLngBounds* out, const mln_lat_lng_bounds* in
+);
 G_GNUC_INTERNAL MaplibreNativeFfiCameraBounds*
 maplibre_native_ffi_camera_bounds_from_native(const mln_camera_bounds* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_camera_bounds_read(
@@ -108,6 +162,18 @@ G_GNUC_INTERNAL gpointer
 maplibre_native_ffi_screen_point_copy_func(gconstpointer self, gpointer data);
 G_GNUC_INTERNAL void maplibre_native_ffi_camera_delta_to_native(
   const MaplibreNativeFfiCameraDelta* self, mln_camera_delta* out,
+  MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_camera_fit_coordinates_to_native(
+  const MaplibreNativeFfiCameraFitCoordinates* self,
+  mln_camera_fit_coordinates* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiCameraFitCoordinates*
+maplibre_native_ffi_camera_fit_coordinates_copy(
+  const MaplibreNativeFfiCameraFitCoordinates* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_camera_fit_area_to_native(
+  const MaplibreNativeFfiCameraFitArea* self, mln_camera_fit_area* out,
   MaplibreNativeFfiCall* call
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_camera_fit_options_to_native(
@@ -161,6 +227,14 @@ maplibre_native_ffi_canonical_tile_id_from_native(
 G_GNUC_INTERNAL void maplibre_native_ffi_canonical_tile_id_read(
   MaplibreNativeFfiCanonicalTileId* out, const mln_canonical_tile_id* in
 );
+G_GNUC_INTERNAL void maplibre_native_ffi_cluster_leaf_page_to_native(
+  const MaplibreNativeFfiClusterLeafPage* self, mln_cluster_leaf_page* out,
+  MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_cluster_feature_selection_to_native(
+  const MaplibreNativeFfiClusterFeatureSelection* self,
+  mln_cluster_feature_selection* out, MaplibreNativeFfiCall* call
+);
 G_GNUC_INTERNAL MaplibreNativeFfiCrsPoint*
 maplibre_native_ffi_crs_point_from_native(const mln_crs_point* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_crs_point_read(
@@ -170,17 +244,6 @@ G_GNUC_INTERNAL MaplibreNativeFfiCrsBounds*
 maplibre_native_ffi_crs_bounds_from_native(const mln_crs_bounds* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_crs_bounds_read(
   MaplibreNativeFfiCrsBounds* out, const mln_crs_bounds* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_d3d12_borrowed_texture_to_native(
-  const MaplibreNativeFfiD3d12BorrowedTexture* self,
-  mln_d3d12_borrowed_texture* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL gpointer maplibre_native_ffi_d3d12_borrowed_texture_copy_func(
-  gconstpointer self, gpointer data
-);
-G_GNUC_INTERNAL MaplibreNativeFfiD3d12BorrowedTexture*
-maplibre_native_ffi_d3d12_borrowed_texture_copy(
-  const MaplibreNativeFfiD3d12BorrowedTexture* self
 );
 G_GNUC_INTERNAL void
 maplibre_native_ffi_d3d12_borrowed_textures_target_to_native(
@@ -204,6 +267,10 @@ G_GNUC_INTERNAL void maplibre_native_ffi_d3d12_device_descriptor_to_native(
   mln_d3d12_device_descriptor* out, MaplibreNativeFfiCall* call
 );
 G_GNUC_INTERNAL MaplibreNativeFfiD3d12DeviceDescriptor*
+maplibre_native_ffi_d3d12_device_descriptor_from_native(
+  const mln_d3d12_device_descriptor* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiD3d12DeviceDescriptor*
 maplibre_native_ffi_d3d12_device_descriptor_copy(
   const MaplibreNativeFfiD3d12DeviceDescriptor* self
 );
@@ -213,15 +280,6 @@ G_GNUC_INTERNAL void maplibre_native_ffi_dma_buf_format_to_native(
 );
 G_GNUC_INTERNAL gpointer
 maplibre_native_ffi_dma_buf_format_copy_func(gconstpointer self, gpointer data);
-G_GNUC_INTERNAL MaplibreNativeFfiDmaBufPlane*
-maplibre_native_ffi_dma_buf_plane_from_native(const mln_dma_buf_plane* in);
-G_GNUC_INTERNAL void maplibre_native_ffi_dma_buf_plane_read(
-  MaplibreNativeFfiDmaBufPlane* out, const mln_dma_buf_plane* in
-);
-G_GNUC_INTERNAL gpointer
-maplibre_native_ffi_dma_buf_plane_copy_func(gconstpointer self, gpointer data);
-G_GNUC_INTERNAL MaplibreNativeFfiDmaBufFrame*
-maplibre_native_ffi_dma_buf_frame_from_native(const mln_dma_buf_frame* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_egl_context_descriptor_to_native(
   const MaplibreNativeFfiEglContextDescriptor* self,
   mln_egl_context_descriptor* out, MaplibreNativeFfiCall* call
@@ -299,18 +357,6 @@ G_GNUC_INTERNAL void maplibre_native_ffi_free_camera_read(
 G_GNUC_INTERNAL void maplibre_native_ffi_free_camera_options_to_native(
   const MaplibreNativeFfiFreeCameraOptions* self, mln_free_camera_options* out,
   MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_geo_json_source_options_to_native(
-  const MaplibreNativeFfiGeoJsonSourceOptions* self,
-  mln_geo_json_source_options* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL MaplibreNativeFfiGeoJsonSourceOptions*
-maplibre_native_ffi_geo_json_source_options_from_native(
-  const mln_geo_json_source_options* in
-);
-G_GNUC_INTERNAL MaplibreNativeFfiGeoJsonSourceOptions*
-maplibre_native_ffi_geo_json_source_options_copy(
-  const MaplibreNativeFfiGeoJsonSourceOptions* self
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_momentum_decay_to_native(
   const MaplibreNativeFfiMomentumDecay* self, mln_momentum_decay* out,
@@ -542,21 +588,17 @@ G_GNUC_INTERNAL void maplibre_native_ffi_web_gl_context_descriptor_to_native(
   const MaplibreNativeFfiWebGlContextDescriptor* self,
   mln_web_gl_context_descriptor* out, MaplibreNativeFfiCall* call
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_web_gpu_context_descriptor_to_native(
-  const MaplibreNativeFfiWebGpuContextDescriptor* self,
-  mln_web_gpu_context_descriptor* out, MaplibreNativeFfiCall* call
-);
 G_GNUC_INTERNAL void maplibre_native_ffi_gpu_device_descriptor_to_native(
   const MaplibreNativeFfiGpuDeviceDescriptor* self,
   mln_gpu_device_descriptor* out, MaplibreNativeFfiCall* call
 );
+G_GNUC_INTERNAL MaplibreNativeFfiGpuDeviceNativeContext*
+maplibre_native_ffi_gpu_device_native_context_from_native(
+  const mln_gpu_device_native_context* in
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_gpu_device_options_to_native(
   const MaplibreNativeFfiGpuDeviceOptions* self, mln_gpu_device_options* out,
   MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL MaplibreNativeFfiGpuDeviceVulkanContextResult*
-maplibre_native_ffi_gpu_device_vulkan_context_result_from_native(
-  const mln_gpu_device_vulkan_context_result* in
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_gpu_sync_to_native(
   const MaplibreNativeFfiGpuSync* self, mln_gpu_sync* out,
@@ -575,21 +617,6 @@ G_GNUC_INTERNAL gpointer
 maplibre_native_ffi_http_header_copy_func(gconstpointer self, gpointer data);
 G_GNUC_INTERNAL MaplibreNativeFfiHttpHeader*
 maplibre_native_ffi_http_header_copy(const MaplibreNativeFfiHttpHeader* self);
-G_GNUC_INTERNAL void maplibre_native_ffi_http_header_rule_to_native(
-  const MaplibreNativeFfiHttpHeaderRule* self, mln_http_header_rule* out,
-  MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL gpointer maplibre_native_ffi_http_header_rule_copy_func(
-  gconstpointer self, gpointer data
-);
-G_GNUC_INTERNAL MaplibreNativeFfiHttpHeaderRule*
-maplibre_native_ffi_http_header_rule_copy(
-  const MaplibreNativeFfiHttpHeaderRule* self
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_http_header_transform_to_native(
-  const MaplibreNativeFfiHttpHeaderTransform* self,
-  mln_http_header_transform* out, MaplibreNativeFfiCall* call
-);
 G_GNUC_INTERNAL void maplibre_native_ffi_image_content_to_native(
   const MaplibreNativeFfiImageContent* self, mln_image_content* out,
   MaplibreNativeFfiCall* call
@@ -598,6 +625,18 @@ G_GNUC_INTERNAL MaplibreNativeFfiImageContent*
 maplibre_native_ffi_image_content_from_native(const mln_image_content* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_image_content_read(
   MaplibreNativeFfiImageContent* out, const mln_image_content* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_premultiplied_rgba8_image_to_native(
+  const MaplibreNativeFfiPremultipliedRgba8Image* self,
+  mln_premultiplied_rgba8_image* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiPremultipliedRgba8Image*
+maplibre_native_ffi_premultiplied_rgba8_image_copy(
+  const MaplibreNativeFfiPremultipliedRgba8Image* self
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_image_source_options_to_native(
+  const MaplibreNativeFfiImageSourceOptions* self,
+  mln_image_source_options* out, MaplibreNativeFfiCall* call
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_image_stretch_to_native(
   const MaplibreNativeFfiImageStretch* self, mln_image_stretch* out,
@@ -610,9 +649,16 @@ G_GNUC_INTERNAL void maplibre_native_ffi_image_stretch_read(
 );
 G_GNUC_INTERNAL gpointer
 maplibre_native_ffi_image_stretch_copy_func(gconstpointer self, gpointer data);
-G_GNUC_INTERNAL MaplibreNativeFfiIoSurfaceFrame*
-maplibre_native_ffi_io_surface_frame_from_native(
-  const mln_io_surface_frame* in
+G_GNUC_INTERNAL void maplibre_native_ffi_json_document_to_native(
+  const MaplibreNativeFfiJsonDocument* self, mln_json_document* out,
+  MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiLibraryCapabilities*
+maplibre_native_ffi_library_capabilities_from_native(
+  const mln_library_capabilities* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_library_capabilities_read(
+  MaplibreNativeFfiLibraryCapabilities* out, const mln_library_capabilities* in
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_log_handler_to_native(
   const MaplibreNativeFfiLogHandler* self, mln_log_handler* out,
@@ -626,6 +672,10 @@ G_GNUC_INTERNAL MaplibreNativeFfiLogicalExtent*
 maplibre_native_ffi_logical_extent_from_native(const mln_logical_extent* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_logical_extent_read(
   MaplibreNativeFfiLogicalExtent* out, const mln_logical_extent* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_map_create_options_to_native(
+  const MaplibreNativeFfiMapCreateOptions* self, mln_map_create_options* out,
+  MaplibreNativeFfiCall* call
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_map_options_to_native(
   const MaplibreNativeFfiMapOptions* self, mln_map_options* out,
@@ -694,29 +744,18 @@ maplibre_native_ffi_map_view_from_native(const mln_map_view* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_map_view_read(
   MaplibreNativeFfiMapView* out, const mln_map_view* in
 );
+G_GNUC_INTERNAL MaplibreNativeFfiMapTransitionSettings*
+maplibre_native_ffi_map_transition_settings_from_native(
+  const mln_map_transition_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_map_transition_settings_read(
+  MaplibreNativeFfiMapTransitionSettings* out,
+  const mln_map_transition_settings* in
+);
 G_GNUC_INTERNAL MaplibreNativeFfiMapSnapshot*
 maplibre_native_ffi_map_snapshot_from_native(const mln_map_snapshot* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_map_snapshot_read(
   MaplibreNativeFfiMapSnapshot* out, const mln_map_snapshot* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_map_tile_options_to_native(
-  const MaplibreNativeFfiMapTileOptions* self, mln_map_tile_options* out,
-  MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_map_viewport_options_to_native(
-  const MaplibreNativeFfiMapViewportOptions* self,
-  mln_map_viewport_options* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_metal_borrowed_texture_to_native(
-  const MaplibreNativeFfiMetalBorrowedTexture* self,
-  mln_metal_borrowed_texture* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL gpointer maplibre_native_ffi_metal_borrowed_texture_copy_func(
-  gconstpointer self, gpointer data
-);
-G_GNUC_INTERNAL MaplibreNativeFfiMetalBorrowedTexture*
-maplibre_native_ffi_metal_borrowed_texture_copy(
-  const MaplibreNativeFfiMetalBorrowedTexture* self
 );
 G_GNUC_INTERNAL void
 maplibre_native_ffi_metal_borrowed_textures_target_to_native(
@@ -735,35 +774,19 @@ G_GNUC_INTERNAL MaplibreNativeFfiMetalLayerTarget*
 maplibre_native_ffi_metal_layer_target_copy(
   const MaplibreNativeFfiMetalLayerTarget* self
 );
-G_GNUC_INTERNAL MaplibreNativeFfiMetalTextureFrame*
-maplibre_native_ffi_metal_texture_frame_from_native(
-  const mln_metal_texture_frame* in
+G_GNUC_INTERNAL MaplibreNativeFfiNetworkState*
+maplibre_native_ffi_network_state_from_native(const mln_network_state* in);
+G_GNUC_INTERNAL void maplibre_native_ffi_network_state_read(
+  MaplibreNativeFfiNetworkState* out, const mln_network_state* in
 );
-G_GNUC_INTERNAL void
-maplibre_native_ffi_offline_geometry_region_definition_to_native(
-  const MaplibreNativeFfiOfflineGeometryRegionDefinition* self,
-  mln_offline_geometry_region_definition* out, MaplibreNativeFfiCall* call
+G_GNUC_INTERNAL void maplibre_native_ffi_offline_region_shape_to_native(
+  const MaplibreNativeFfiOfflineRegionShape* self,
+  mln_offline_region_definition_type* out_tag, mln_offline_region_shape* out,
+  MaplibreNativeFfiCall* call
 );
-G_GNUC_INTERNAL MaplibreNativeFfiOfflineGeometryRegionDefinition*
-maplibre_native_ffi_offline_geometry_region_definition_from_native(
-  const mln_offline_geometry_region_definition* in
-);
-G_GNUC_INTERNAL MaplibreNativeFfiOfflineGeometryRegionDefinition*
-maplibre_native_ffi_offline_geometry_region_definition_copy(
-  const MaplibreNativeFfiOfflineGeometryRegionDefinition* self
-);
-G_GNUC_INTERNAL void
-maplibre_native_ffi_offline_tile_pyramid_region_definition_to_native(
-  const MaplibreNativeFfiOfflineTilePyramidRegionDefinition* self,
-  mln_offline_tile_pyramid_region_definition* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL MaplibreNativeFfiOfflineTilePyramidRegionDefinition*
-maplibre_native_ffi_offline_tile_pyramid_region_definition_from_native(
-  const mln_offline_tile_pyramid_region_definition* in
-);
-G_GNUC_INTERNAL MaplibreNativeFfiOfflineTilePyramidRegionDefinition*
-maplibre_native_ffi_offline_tile_pyramid_region_definition_copy(
-  const MaplibreNativeFfiOfflineTilePyramidRegionDefinition* self
+G_GNUC_INTERNAL MaplibreNativeFfiOfflineRegionShape*
+maplibre_native_ffi_offline_region_shape_from_native(
+  gint64 tag, const mln_offline_region_shape* in
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_offline_region_definition_to_native(
   const MaplibreNativeFfiOfflineRegionDefinition* self,
@@ -772,6 +795,10 @@ G_GNUC_INTERNAL void maplibre_native_ffi_offline_region_definition_to_native(
 G_GNUC_INTERNAL MaplibreNativeFfiOfflineRegionDefinition*
 maplibre_native_ffi_offline_region_definition_from_native(
   const mln_offline_region_definition* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiOfflineRegionDefinition*
+maplibre_native_ffi_offline_region_definition_copy(
+  const MaplibreNativeFfiOfflineRegionDefinition* self
 );
 G_GNUC_INTERNAL MaplibreNativeFfiOfflineRegionExpiry*
 maplibre_native_ffi_offline_region_expiry_from_native(
@@ -788,6 +815,10 @@ maplibre_native_ffi_offline_region_status_from_native(
 G_GNUC_INTERNAL void maplibre_native_ffi_offline_region_status_read(
   MaplibreNativeFfiOfflineRegionStatus* out, const mln_offline_region_status* in
 );
+G_GNUC_INTERNAL void maplibre_native_ffi_offline_region_update_to_native(
+  const MaplibreNativeFfiOfflineRegionUpdate* self,
+  mln_offline_region_update* out, MaplibreNativeFfiCall* call
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_offscreen_target_to_native(
   const MaplibreNativeFfiOffscreenTarget* self, mln_offscreen_target* out,
   MaplibreNativeFfiCall* call
@@ -799,18 +830,6 @@ G_GNUC_INTERNAL void maplibre_native_ffi_ohos_window_target_to_native(
 G_GNUC_INTERNAL MaplibreNativeFfiOhosWindowTarget*
 maplibre_native_ffi_ohos_window_target_copy(
   const MaplibreNativeFfiOhosWindowTarget* self
-);
-G_GNUC_INTERNAL MaplibreNativeFfiOpaqueFdFrame*
-maplibre_native_ffi_opaque_fd_frame_from_native(const mln_opaque_fd_frame* in);
-G_GNUC_INTERNAL void maplibre_native_ffi_opaque_fd_frame_read(
-  MaplibreNativeFfiOpaqueFdFrame* out, const mln_opaque_fd_frame* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_open_gl_borrowed_texture_to_native(
-  const MaplibreNativeFfiOpenGlBorrowedTexture* self,
-  mln_open_gl_borrowed_texture* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL gpointer maplibre_native_ffi_open_gl_borrowed_texture_copy_func(
-  gconstpointer self, gpointer data
 );
 G_GNUC_INTERNAL void
 maplibre_native_ffi_open_gl_borrowed_textures_target_to_native(
@@ -829,12 +848,13 @@ G_GNUC_INTERNAL MaplibreNativeFfiOpenGlSurfaceTarget*
 maplibre_native_ffi_open_gl_surface_target_copy(
   const MaplibreNativeFfiOpenGlSurfaceTarget* self
 );
-G_GNUC_INTERNAL MaplibreNativeFfiOpenGlTextureFrame*
-maplibre_native_ffi_open_gl_texture_frame_from_native(
-  const mln_open_gl_texture_frame* in
+G_GNUC_INTERNAL void maplibre_native_ffi_plugin_entry_point_module_to_native(
+  const MaplibreNativeFfiPluginEntryPointModule* self,
+  mln_plugin_entry_point_module* out, MaplibreNativeFfiCall* call
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_open_gl_texture_frame_read(
-  MaplibreNativeFfiOpenGlTextureFrame* out, const mln_open_gl_texture_frame* in
+G_GNUC_INTERNAL MaplibreNativeFfiPluginEntryPointModule*
+maplibre_native_ffi_plugin_entry_point_module_copy(
+  const MaplibreNativeFfiPluginEntryPointModule* self
 );
 G_GNUC_INTERNAL void
 maplibre_native_ffi_plugin_geometry_source_options_to_native(
@@ -931,31 +951,26 @@ G_GNUC_INTERNAL void maplibre_native_ffi_plugin_tile_response_to_native(
   const MaplibreNativeFfiPluginTileResponse* self,
   mln_plugin_tile_response* out, MaplibreNativeFfiCall* call
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_premultiplied_rgba8_image_to_native(
-  const MaplibreNativeFfiPremultipliedRgba8Image* self,
-  mln_premultiplied_rgba8_image* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_projected_meters_to_native(
-  const MaplibreNativeFfiProjectedMeters* self, mln_projected_meters* out,
-  MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL MaplibreNativeFfiProjectedMeters*
-maplibre_native_ffi_projected_meters_from_native(
-  const mln_projected_meters* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_projected_meters_read(
-  MaplibreNativeFfiProjectedMeters* out, const mln_projected_meters* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_projection_mode_options_to_native(
-  const MaplibreNativeFfiProjectionModeOptions* self,
-  mln_projection_mode_options* out, MaplibreNativeFfiCall* call
-);
 G_GNUC_INTERNAL MaplibreNativeFfiRenderAbandonResult*
 maplibre_native_ffi_render_abandon_result_from_native(
   const mln_render_abandon_result* in
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_render_abandon_result_read(
   MaplibreNativeFfiRenderAbandonResult* out, const mln_render_abandon_result* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_wake_to_native(
+  const MaplibreNativeFfiWake* self, mln_wake* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_render_attach_options_to_native(
+  const MaplibreNativeFfiRenderAttachOptions* self,
+  mln_render_attach_options* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL MaplibreNativeFfiRenderCapabilities*
+maplibre_native_ffi_render_capabilities_from_native(
+  const mln_render_capabilities* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_render_capabilities_read(
+  MaplibreNativeFfiRenderCapabilities* out, const mln_render_capabilities* in
 );
 G_GNUC_INTERNAL MaplibreNativeFfiRenderFrameResult*
 maplibre_native_ffi_render_frame_result_from_native(
@@ -964,29 +979,10 @@ maplibre_native_ffi_render_frame_result_from_native(
 G_GNUC_INTERNAL void maplibre_native_ffi_render_frame_result_read(
   MaplibreNativeFfiRenderFrameResult* out, const mln_render_frame_result* in
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_wake_to_native(
-  const MaplibreNativeFfiWake* self, mln_wake* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL void
-maplibre_native_ffi_render_session_attach_options_to_native(
-  const MaplibreNativeFfiRenderSessionAttachOptions* self,
-  mln_render_session_attach_options* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL MaplibreNativeFfiRenderSessionCapabilities*
-maplibre_native_ffi_render_session_capabilities_from_native(
-  const mln_render_session_capabilities* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_render_session_capabilities_read(
-  MaplibreNativeFfiRenderSessionCapabilities* out,
-  const mln_render_session_capabilities* in
-);
-G_GNUC_INTERNAL MaplibreNativeFfiRenderSessionSnapshot*
-maplibre_native_ffi_render_session_snapshot_from_native(
-  const mln_render_session_snapshot* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_render_session_snapshot_read(
-  MaplibreNativeFfiRenderSessionSnapshot* out,
-  const mln_render_session_snapshot* in
+G_GNUC_INTERNAL MaplibreNativeFfiRenderSnapshot*
+maplibre_native_ffi_render_snapshot_from_native(const mln_render_snapshot* in);
+G_GNUC_INTERNAL void maplibre_native_ffi_render_snapshot_read(
+  MaplibreNativeFfiRenderSnapshot* out, const mln_render_snapshot* in
 );
 G_GNUC_INTERNAL void maplibre_native_ffi_win32_window_target_to_native(
   const MaplibreNativeFfiWin32WindowTarget* self, mln_win32_window_target* out,
@@ -1032,22 +1028,6 @@ G_GNUC_INTERNAL MaplibreNativeFfiVulkanBorrowedTexturesTarget*
 maplibre_native_ffi_vulkan_borrowed_textures_target_copy(
   const MaplibreNativeFfiVulkanBorrowedTexturesTarget* self
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_web_gpu_borrowed_texture_to_native(
-  const MaplibreNativeFfiWebGpuBorrowedTexture* self,
-  mln_web_gpu_borrowed_texture* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL gpointer maplibre_native_ffi_web_gpu_borrowed_texture_copy_func(
-  gconstpointer self, gpointer data
-);
-G_GNUC_INTERNAL void
-maplibre_native_ffi_web_gpu_borrowed_textures_target_to_native(
-  const MaplibreNativeFfiWebGpuBorrowedTexturesTarget* self,
-  mln_web_gpu_borrowed_textures_target* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL MaplibreNativeFfiWebGpuBorrowedTexturesTarget*
-maplibre_native_ffi_web_gpu_borrowed_textures_target_copy(
-  const MaplibreNativeFfiWebGpuBorrowedTexturesTarget* self
-);
 G_GNUC_INTERNAL void maplibre_native_ffi_web_canvas_target_to_native(
   const MaplibreNativeFfiWebCanvasTarget* self, mln_web_canvas_target* out,
   MaplibreNativeFfiCall* call
@@ -1055,13 +1035,6 @@ G_GNUC_INTERNAL void maplibre_native_ffi_web_canvas_target_to_native(
 G_GNUC_INTERNAL MaplibreNativeFfiWebCanvasTarget*
 maplibre_native_ffi_web_canvas_target_copy(
   const MaplibreNativeFfiWebCanvasTarget* self
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_web_gl_borrowed_texture_to_native(
-  const MaplibreNativeFfiWebGlBorrowedTexture* self,
-  mln_web_gl_borrowed_texture* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL gpointer maplibre_native_ffi_web_gl_borrowed_texture_copy_func(
-  gconstpointer self, gpointer data
 );
 G_GNUC_INTERNAL void
 maplibre_native_ffi_web_gl_borrowed_textures_target_to_native(
@@ -1134,28 +1107,6 @@ G_GNUC_INTERNAL void maplibre_native_ffi_resource_response_to_native(
   const MaplibreNativeFfiResourceResponse* self, mln_resource_response* out,
   MaplibreNativeFfiCall* call
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_url_query_parameter_to_native(
-  const MaplibreNativeFfiUrlQueryParameter* self, mln_url_query_parameter* out,
-  MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL gpointer maplibre_native_ffi_url_query_parameter_copy_func(
-  gconstpointer self, gpointer data
-);
-G_GNUC_INTERNAL MaplibreNativeFfiUrlQueryParameter*
-maplibre_native_ffi_url_query_parameter_copy(
-  const MaplibreNativeFfiUrlQueryParameter* self
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_resource_transform_rule_to_native(
-  const MaplibreNativeFfiResourceTransformRule* self,
-  mln_resource_transform_rule* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL gpointer maplibre_native_ffi_resource_transform_rule_copy_func(
-  gconstpointer self, gpointer data
-);
-G_GNUC_INTERNAL MaplibreNativeFfiResourceTransformRule*
-maplibre_native_ffi_resource_transform_rule_copy(
-  const MaplibreNativeFfiResourceTransformRule* self
-);
 G_GNUC_INTERNAL void maplibre_native_ffi_resource_transform_to_native(
   const MaplibreNativeFfiResourceTransform* self, mln_resource_transform* out,
   MaplibreNativeFfiCall* call
@@ -1163,6 +1114,10 @@ G_GNUC_INTERNAL void maplibre_native_ffi_resource_transform_to_native(
 G_GNUC_INTERNAL void maplibre_native_ffi_resource_transform_error_to_native(
   const MaplibreNativeFfiResourceTransformError* self,
   mln_resource_transform_error* out, MaplibreNativeFfiCall* call
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_resource_transform_response_to_native(
+  const MaplibreNativeFfiResourceTransformResponse* self,
+  mln_resource_transform_response* out, MaplibreNativeFfiCall* call
 );
 G_GNUC_INTERNAL MaplibreNativeFfiRuntimeEventCameraChange*
 maplibre_native_ffi_runtime_event_camera_change_from_native(
@@ -1251,6 +1206,10 @@ G_GNUC_INTERNAL void maplibre_native_ffi_source_feature_query_options_to_native(
   const MaplibreNativeFfiSourceFeatureQueryOptions* self,
   mln_source_feature_query_options* out, MaplibreNativeFfiCall* call
 );
+G_GNUC_INTERNAL void maplibre_native_ffi_source_tile_selection_to_native(
+  const MaplibreNativeFfiSourceTileSelection* self,
+  mln_source_tile_selection* out, MaplibreNativeFfiCall* call
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_style_expression_camera_to_native(
   const MaplibreNativeFfiStyleExpressionCamera* self,
   mln_style_expression_camera* out, MaplibreNativeFfiCall* call
@@ -1286,21 +1245,9 @@ G_GNUC_INTERNAL MaplibreNativeFfiStyleLayerInfo*
 maplibre_native_ffi_style_layer_info_from_native(
   const mln_style_layer_info* in
 );
-G_GNUC_INTERNAL MaplibreNativeFfiStyleSourceTileInfo*
-maplibre_native_ffi_style_source_tile_info_from_native(
-  const mln_style_source_tile_info* in
-);
-G_GNUC_INTERNAL MaplibreNativeFfiStyleSourceInfo*
-maplibre_native_ffi_style_source_info_from_native(
-  const mln_style_source_info* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_style_transition_options_to_native(
-  const MaplibreNativeFfiStyleTransitionOptions* self,
-  mln_style_transition_options* out, MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL MaplibreNativeFfiStyleTransitionOptions*
-maplibre_native_ffi_style_transition_options_from_native(
-  const mln_style_transition_options* in
+G_GNUC_INTERNAL void maplibre_native_ffi_style_source_options_to_native(
+  const MaplibreNativeFfiStyleSourceOptions* self,
+  mln_style_source_options* out, MaplibreNativeFfiCall* call
 );
 G_GNUC_INTERNAL MaplibreNativeFfiTextureImageInfo*
 maplibre_native_ffi_texture_image_info_from_native(
@@ -1312,10 +1259,6 @@ G_GNUC_INTERNAL void maplibre_native_ffi_texture_image_info_read(
 G_GNUC_INTERNAL MaplibreNativeFfiTextureReadbackResult*
 maplibre_native_ffi_texture_readback_result_from_native(
   const mln_texture_readback_result* in
-);
-G_GNUC_INTERNAL MaplibreNativeFfiVulkanTextureFrame*
-maplibre_native_ffi_vulkan_texture_frame_from_native(
-  const mln_vulkan_texture_frame* in
 );
 
 G_END_DECLS

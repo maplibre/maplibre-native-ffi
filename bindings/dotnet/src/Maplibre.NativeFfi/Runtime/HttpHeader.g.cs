@@ -6,10 +6,8 @@ namespace Maplibre.NativeFfi;
 /// An HTTP header.
 /// </summary>
 /// <remarks>
-/// <para><c>name</c> follows the rules of
-/// <c>HttpHeaderTransformResponse.SetHeader()</c>.</para>
-/// <para>See <c>mln_http_header</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
+/// See <c>mln_http_header</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.
 /// </remarks>
 public readonly partial record struct HttpHeader
 {

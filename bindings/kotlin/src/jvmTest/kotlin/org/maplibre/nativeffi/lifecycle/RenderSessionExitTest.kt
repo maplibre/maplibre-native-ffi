@@ -11,7 +11,7 @@ import org.maplibre.nativeffi.EMPTY_STYLE_JSON
 import org.maplibre.nativeffi.FrameDemand
 import org.maplibre.nativeffi.FrameDemandFlag
 import org.maplibre.nativeffi.RenderResult
-import org.maplibre.nativeffi.RenderSessionState
+import org.maplibre.nativeffi.RenderState
 import org.maplibre.nativeffi.libraryProperties
 import org.maplibre.nativeffi.loadNativeLibrary
 import org.maplibre.nativeffi.render.withOffscreenSession
@@ -69,15 +69,15 @@ object RenderSessionExitProbe {
       renderStill()
       val rendered = renderFrame().disposition
       check(rendered == RenderResult.RENDERED) { "the last forced frame resolved as $rendered" }
-      session.demandFrame(
+      map.demandFrame(
         FrameDemand(flags = FrameDemandFlag.WAIT_FOR_UPDATE, token = PARKED_TOKEN),
       )
-      // The fence completes after the driver evaluates every earlier demand, and dumping debug
-      // logs publishes no map update, so a demand without a result by then is waiting.
-      complete(session.dumpDebugLogs(), "the fence")
-      check(session.drainFrameResults().isEmpty()) { "the parked demand resolved before exit" }
+      // The fence completes after the driver evaluates every earlier demand, and reducing memory
+      // use publishes no map update, so a demand without a result by then is waiting.
+      complete(map.reduceMemoryUse(), "the fence")
+      check(map.drainFrameResults().isEmpty()) { "the parked demand resolved before exit" }
       // Shutdown hooks run concurrently, and abandon retires frame wakes instead of firing them, so
-      // this hook waits for the binding's hook to abandon the session and resolve the parked
+      // this hook waits for the binding's hook to abandon the target and resolve the parked
       // demand.
       Runtime.getRuntime()
         .addShutdownHook(
@@ -87,13 +87,13 @@ object RenderSessionExitProbe {
             var resolved = false
             while (System.nanoTime() < deadline) {
               if (
-                session.drainFrameResults().any {
+                map.drainFrameResults().any {
                   it.token == PARKED_TOKEN && it.disposition == RenderResult.TARGET_NOT_READY
                 }
               ) {
                 resolved = true
               }
-              if (resolved && session.getSnapshot().state == RenderSessionState.ABANDONED) {
+              if (resolved && map.getRenderSnapshot().state == RenderState.ABANDONED) {
                 println(ABANDONED_AT_EXIT)
                 return@Thread
               }
@@ -105,9 +105,9 @@ object RenderSessionExitProbe {
     }
   }
 
-  /** Exits from a session completion, on the core worker thread that delivers it. */
+  /** Exits from a render completion, on the core worker thread that delivers it. */
   private fun exitFromCompletion(): Unit = runSuspendTest {
-    withOffscreenSession { exitInsideCompletion(session::reduceMemoryUse) }
+    withOffscreenSession { exitInsideCompletion(map::reduceMemoryUse) }
   }
 
   /**

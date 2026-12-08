@@ -3,7 +3,9 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// The D3D12 texture of an acquired frame.
+/// The D3D12 texture of an acquired frame: a borrowed ring's, or an exported
+/// ring's on a D3D12 device, which is the resource whose memory the ring
+/// shares.
 /// </summary>
 /// <remarks>
 /// <para>The depth members are set when the frame has a depth texture, as for

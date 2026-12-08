@@ -18,6 +18,7 @@ from tools.bindgen.semantic import (
     HandlePlan,
     OperationPlan,
     ParameterPlan,
+    empty_variant_absent,
     output_member,
 )
 
@@ -299,6 +300,14 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
     def flag(value, mask_flag) -> str | None:
         return f"{public_name(value.native)}.{mask_flag.member}"
 
+    def empty_variant(value, stem: str) -> str | None:
+        parent = parents.get(value.native)
+        if parent is None:
+            return None
+        if empty_variant_absent(value):
+            return "None"
+        return public_name(parent.native) + public_name(stem) + "Variant"
+
     return docs.resolver(
         bound,
         type=type_,
@@ -307,6 +316,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         field=field,
         flag=flag,
         define=constant_name,
+        empty_variant=empty_variant,
         null="None",
         extra={
             f"{COMPLETION_RESULT}.{name}": f"CommandCompletion.{name}"
@@ -526,7 +536,15 @@ def operation(
             "        let handle = self.input();",
         ]
     if receiver:
-        arguments[receiver.name] = "&mut handle" if receiver_pointer else "handle"
+        if receiver_pointer:
+            arguments[receiver.name] = "&mut handle"
+        elif (
+            receiver.value.kind == "handle"
+            and function.parameters[0].type.declaration != receiver.value.native
+        ):
+            arguments[receiver.name] = "handle.0"
+        else:
+            arguments[receiver.name] = "handle"
     outputs = []
     product = None
     # Whether the call returns the owner it creates with its readiness.
@@ -882,9 +900,9 @@ def operation(
     )
     # A form that passes no completion reports none of its errors.
     documentation = docs.docstring(
-        docs.discarding(values.api.doc(function.name))
+        docs.discarding(values.api.doc(plan.name))
         if discard
-        else values.api.doc(function.name),
+        else values.api.doc(plan.name),
         symbols(values.api),
         "        ",
         ("Native resources remain valid only inside the `with` block.",)
@@ -935,7 +953,12 @@ def disposal(bound: BoundApi, name: str, receiver: str) -> str:
     function = bound.source.functions_by_name[name]
     if len(function.parameters) != 1:
         raise Unsupported(f"{name} disposes with more than its handle")
-    return native_call(function, [receiver], diagnostic="std::ptr::null_mut()")
+    argument = (
+        f"{receiver}.0"
+        if function.parameters[0].type.declaration not in bound.handles
+        else receiver
+    )
+    return native_call(function, [argument], diagnostic="std::ptr::null_mut()")
 
 
 def compact(body: list[str]) -> list[str]:
@@ -1010,7 +1033,6 @@ def lower(api: Api | BoundApi) -> Lowered:
         bound, [value for value in bound.values.values() if value.registration]
     )
     for plan in bound.operations:
-        function = plan.function
         if plan.name in rule_answered:
             continue
         if plan.name in exits:
@@ -1034,7 +1056,7 @@ def lower(api: Api | BoundApi) -> Lowered:
                 values.outputs,
                 values.disposed,
             ) = saved_values
-            errors[function.name] = str(error)
+            errors[plan.name] = str(error)
             continue
         rust[owner].append(native)
         facade[owner].append(public)
@@ -1046,13 +1068,18 @@ def lower(api: Api | BoundApi) -> Lowered:
             rust[owner].append(discarded_native)
             stubs[owner].append(discarded_stub)
             discards[owner].append(discarded_public)
-        generated.append(function.name)
+        generated.append(plan.name)
         if record:
             records.add(record)
     files = error_sources()
     rust_values, public_values = values.sources()
     for handle in bound.handles.values():
-        if not handle.cleanup or handle.cleanup in bound.source.runtime_exports:
+        cleanup_fn = handle.cleanup_function
+        if (
+            not handle.cleanup
+            or not cleanup_fn
+            or handle.cleanup in bound.source.runtime_exports
+        ):
             continue
         state_owned = handle.native in OWNERS
         if not state_owned and handle.native not in values.disposed:
@@ -1060,8 +1087,8 @@ def lower(api: Api | BoundApi) -> Lowered:
         support = bound.operations_by_name.get(handle.cleanup)
         if support and isinstance(support.support, DisposeSupport):
             errors.pop(handle.cleanup, None)
-        disposer = bound.source.functions_by_name[handle.cleanup]
-        call = f"unsafe {{ {disposal(bound, handle.cleanup, 'handle')} }}"
+        disposer = bound.source.functions_by_name[cleanup_fn]
+        call = f"unsafe {{ {disposal(bound, cleanup_fn, 'handle')} }}"
         if ctype(disposer.return_type) == "void":
             call += "; sys::MLN_STATUS_OK"
         rust_values += f'\nunsafe extern "C" fn generated_dispose_{handle.native}(handle: sys::{handle.native}) -> sys::mln_status {{ {call} }}\n'
@@ -1144,7 +1171,7 @@ def lower(api: Api | BoundApi) -> Lowered:
         empty
         for value in values.records.values()
         if value.union_member
-        and (empty := values.empty_variant_class(value.union_member.value))
+        for empty, _, _ in values.empty_variant_classes(value.union_member.value)
     )
     # A parameter that takes a registration also takes its native form.
     imported.update(
@@ -1159,9 +1186,8 @@ def lower(api: Api | BoundApi) -> Lowered:
         f'"""{notice}"""\n\nfrom __future__ import annotations\n\nfrom collections.abc import Buffer, Sequence\nfrom concurrent.futures import Future\nfrom contextlib import AbstractContextManager\nfrom dataclasses import dataclass\nfrom typing import TYPE_CHECKING, Any, Callable, NamedTuple\nfrom . import _native\nfrom ._completion import CommandCompletion\nfrom ._future import map_future\nfrom ._operation import GeneratedOperations, _adopt_value, _answer, _view\nfrom ._generated_values import _copy_variant, _maybe\n{imports}\nif TYPE_CHECKING:\n    from ._generated_owners import {", ".join(OWNERS.values()) or "__name__"}\n\n'
         + "\n".join(sorted(records))
         + "\n".join(
-            f"class _{owner}Operations(GeneratedOperations):\n    _native: _native._{owner}\n\n{chr(10).join(methods)}"
-            for owner, methods in sorted(facade.items())
-            if owner
+            f"class _{owner}Operations(GeneratedOperations):\n    _native: _native._{owner}\n\n{chr(10).join(facade.get(owner, ()))}"
+            for owner in sorted(OWNERS.values())
         )
     )
     files["python/maplibre_native_ffi/_generated_operations.py"] += "\n".join(

@@ -29,14 +29,6 @@ public extension GestureRecognizerHandle {
     } result: { try GestureResult(raw: value0) }
   }
 
-  /// Releases a gesture recognizer. A glide it started keeps going.
-  ///
-  /// See `mln_gesture_recognizer_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-  func release() {
-    nativeClose { raw in mln_gesture_recognizer_release(raw) }
-  }
-
   /// Changes the settings whose bits are set, from the next input on.
   ///
   /// See `mln_gesture_recognizer_set_options` in the
@@ -53,24 +45,5 @@ public extension GestureRecognizerHandle {
         diagnostic
       )
     }
-  }
-
-  /// Times long presses and single-tap confirmations, steps the eases of
-  /// discrete deltas, ends deltas once they idle, and samples the camera for
-  /// notches, at `timeMs` on the inputs' clock. Call it when the last result's
-  /// `next_tick` says: on the next display frame, or at its time with a frame
-  /// or a timer. A tick at any other time does no harm.
-  ///
-  /// See `mln_gesture_recognizer_tick` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-  func tick(timeMs bindingArg0: Double) throws -> GestureResult {
-    var value0 = mln_gesture_result()
-    value0.size = UInt32(MemoryLayout<mln_gesture_result>.size)
-    return try nativeInvoke { raw, _, diagnostic in mln_gesture_recognizer_tick(
-      raw,
-      bindingArg0,
-      &value0,
-      diagnostic
-    ) } result: { try GestureResult(raw: value0) }
   }
 }

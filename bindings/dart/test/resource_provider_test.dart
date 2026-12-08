@@ -18,7 +18,7 @@ void main() {
     );
     final map = await fixture.openMap();
 
-    final loaded = map.setStyleUrl(styleUrl);
+    final loaded = map.setStyle(const JsonDocument.url(styleUrl));
     final (request, handle) = await within(handed.future, 'the provider');
     expect(request.requestedUrl, styleUrl);
     expect(request.kind, ResourceKind.style);
@@ -27,10 +27,10 @@ void main() {
     handle.complete(emptyStyleResponse);
     await expectCommitted(loaded);
 
-    // The accepted answer consumed the handle, so releasing it does nothing and
+    // The accepted answer consumed the handle, so disposing it does nothing and
     // native refuses a second answer or any other call on it.
     expect(handle.isClosed, isTrue);
-    handle.release();
+    handle.dispose();
     final isInvalidState = throwsA(
       isA<MaplibreException>().having(
         (error) => error.status,
@@ -44,7 +44,12 @@ void main() {
       ),
       isInvalidState,
     );
-    expect(handle.passThrough, isInvalidState);
+    expect(
+      () => handle.complete(
+        ResourceResponse(status: ResourceResponseStatus.passThrough),
+      ),
+      isInvalidState,
+    );
     expect(handle.isCancelled, isInvalidState);
   });
 
@@ -58,7 +63,7 @@ void main() {
     );
     final map = await fixture.openMap();
 
-    final loading = map.setStyleUrl(styleUrl);
+    final loading = map.setStyle(const JsonDocument.url(styleUrl));
     final handle = await within(handed.future, 'the provider');
     // A response the C API cannot represent is refused, and the refused
     // answer still ends the request.
@@ -108,7 +113,7 @@ void main() {
       // The binding releases the handle the throwing callback abandoned, which
       // fails the request instead of leaving the style load waiting.
       await expectLater(
-        within(map.setStyleUrl(styleUrl), 'a command'),
+        within(map.setStyle(const JsonDocument.url(styleUrl)), 'a command'),
         throwsA(
           isA<MaplibreException>().having(
             (error) => error.diagnostic,
@@ -144,13 +149,13 @@ void main() {
       (error, _) => zoneErrors.add(error),
     )!;
     final map = await fixture.openMap();
-    map.discarding.setStyleUrl(styleUrl);
+    map.discarding.setStyle(const JsonDocument.url(styleUrl));
     final handle = await within(handed.future, 'the provider');
 
     await within(map.release(), 'map release');
     await within(fixture.runtime.release(), 'runtime release');
     expect(await within(cancelled.future, 'the cancel callback'), isTrue);
     expect(zoneErrors, [isA<StateError>()]);
-    handle.release();
+    handle.dispose();
   });
 }

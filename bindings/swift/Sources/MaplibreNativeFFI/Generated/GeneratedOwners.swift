@@ -5,7 +5,7 @@ import Foundation
 
 struct NativeAcquiredFrameHandle: NativeHandle {
   let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_acquired_frame_discard(
+    mln_handle_dispose(
       raw,
       nil
     ) == MLN_STATUS_OK
@@ -14,13 +14,20 @@ struct NativeAcquiredFrameHandle: NativeHandle {
 
 /// A rendered frame that the caller holds to read or show.
 ///
+/// Give it back with `AcquiredFrameHandle.release()` once your GPU's reads are
+/// done. Disposing of it instead gives it up without saying when your GPU stops
+/// reading it, so the map never renders into its texture again, even when
+/// `MapHandle.setTarget()` gives it the texture again, until
+/// `MapHandle.releaseTarget()` releases the ring. A view that is open on the
+/// frame keeps the frame's sync objects in place until it ends.
+///
 /// See `mln_acquired_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
 public final class AcquiredFrameHandle: @unchecked Sendable, NativeReceiver,
   Identifiable, Hashable, CustomStringConvertible
 {
   let handle: NativeHandleState<NativeAcquiredFrameHandle>
-  init(adopting raw: mln_acquired_frame, parent: RenderSessionHandle) throws {
+  init(adopting raw: mln_acquired_frame, parent: MapHandle) throws {
     handle = try NativeHandleState(
       typeName: "AcquiredFrameHandle",
       handle: NativeAcquiredFrameHandle(raw: raw),
@@ -56,14 +63,17 @@ public final class AcquiredFrameHandle: @unchecked Sendable, NativeReceiver,
 }
 
 struct NativeGestureRecognizerHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned()
-    -> Bool
-  {
-    mln_gesture_recognizer_release(raw); return true
+  let raw: UInt64; func disposeAbandoned() -> Bool {
+    mln_handle_dispose(
+      raw,
+      nil
+    ) == MLN_STATUS_OK
   }
 }
 
 /// A gesture recognizer that moves a map's camera.
+///
+/// A glide that it started keeps going after you dispose of it.
 ///
 /// See `mln_gesture_recognizer` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -107,14 +117,18 @@ public final class GestureRecognizerHandle: @unchecked Sendable, NativeReceiver,
 }
 
 struct NativeGpuDeviceHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned()
-    -> Bool
-  {
-    mln_gpu_device_release(raw); return true
+  let raw: UInt64; func disposeAbandoned() -> Bool {
+    mln_handle_dispose(
+      raw,
+      nil
+    ) == MLN_STATUS_OK
   }
 }
 
-/// A GPU, and the queue that render sessions on it share.
+/// A GPU, and the queue that maps attached to it share.
+///
+/// Render sessions on the device keep using it after you dispose of it, until
+/// they detach or their release finishes.
 ///
 /// See `mln_gpu_device` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -158,7 +172,7 @@ public final class GpuDeviceHandle: @unchecked Sendable, NativeReceiver,
 
 struct NativeMapHandle: NativeHandle {
   let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_map_dispose(
+    mln_handle_dispose(
       raw,
       nil
     ) == MLN_STATUS_OK
@@ -223,10 +237,11 @@ public final class MapHandle: @unchecked Sendable, NativeReceiver, Identifiable,
 }
 
 struct NativeMapProjectionHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned()
-    -> Bool
-  {
-    mln_map_projection_release(raw); return true
+  let raw: UInt64; func disposeAbandoned() -> Bool {
+    mln_handle_dispose(
+      raw,
+      nil
+    ) == MLN_STATUS_OK
   }
 }
 
@@ -273,15 +288,19 @@ public final class MapProjectionHandle: @unchecked Sendable, NativeReceiver,
 }
 
 struct NativeRegistryHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned()
-    -> Bool
-  {
-    mln_registry_release(raw); return true
+  let raw: UInt64; func disposeAbandoned() -> Bool {
+    mln_handle_dispose(
+      raw,
+      nil
+    ) == MLN_STATUS_OK
   }
 }
 
 /// An immutable registry of layer types, source types, expression functions,
 /// and projections.
+///
+/// Runtimes created with the registry keep their own reference to it, and keep
+/// running after you dispose of it.
 ///
 /// See `mln_registry` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -324,14 +343,17 @@ public final class RegistryHandle: @unchecked Sendable, NativeReceiver,
 }
 
 struct NativeRegistryBuilderHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned()
-    -> Bool
-  {
-    mln_registry_builder_release(raw); return true
+  let raw: UInt64; func disposeAbandoned() -> Bool {
+    mln_handle_dispose(
+      raw,
+      nil
+    ) == MLN_STATUS_OK
   }
 }
 
 /// A builder that collects style and rendering registrations for a registry.
+///
+/// Dispose of it even after `RegistryBuilderHandle.build()` succeeds.
 ///
 /// See `mln_registry_builder` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -373,80 +395,19 @@ public final class RegistryBuilderHandle: @unchecked Sendable, NativeReceiver,
   }
 }
 
-struct NativeRenderSessionHandle: NativeHandle {
+struct NativeResourceRequestHandle: NativeHandle {
   let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_render_session_dispose(
+    mln_handle_dispose(
       raw,
       nil
     ) == MLN_STATUS_OK
   }
 }
 
-/// A render session draws a map into a surface or a texture.
-///
-/// See `mln_render_session` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-public final class RenderSessionHandle: @unchecked Sendable, NativeReceiver,
-  Identifiable, Hashable, CustomStringConvertible
-{
-  let handle: NativeHandleState<NativeRenderSessionHandle>
-  private let readiness: Task<Void, Error>?
-  init(
-    adopting raw: mln_render_session,
-    parent: MapHandle,
-    ready: Task<Void, Error>
-  ) throws {
-    handle = try NativeHandleState(
-      typeName: "RenderSessionHandle",
-      handle: NativeRenderSessionHandle(raw: raw),
-      parent: parent
-    )
-    readiness = ready
-  }
-
-  /// Returns once the session is ready, and throws a ``MaplibreError`` when it
-  /// fails to become ready. Asynchronous calls on the session before then wait
-  /// for it.
-  public var ready: Void {
-    get async throws { try await readiness?.value }
-  }
-
-  /// The native handle, which no later handle in the process reuses.
-  /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
-  /// Whether the binding has accepted a release, dispose, or discard of this
-  /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
-  public static func == (lhs: RenderSessionHandle,
-                         rhs: RenderSessionHandle) -> Bool
-  {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
-}
-
-struct NativeResourceRequestHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned()
-    -> Bool
-  {
-    mln_resource_request_release(raw); return true
-  }
-}
-
 /// A resource load that a resource provider answers.
+///
+/// Disposing of a request without an answer fails it with
+/// `ResourceErrorReason.other`.
 ///
 /// See `mln_resource_request` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -489,14 +450,18 @@ public final class ResourceRequestHandle: @unchecked Sendable, NativeReceiver,
 }
 
 struct NativeResourceTransformRequestHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned()
-    -> Bool
-  {
-    mln_resource_transform_request_release(raw); return true
+  let raw: UInt64; func disposeAbandoned() -> Bool {
+    mln_handle_dispose(
+      raw,
+      nil
+    ) == MLN_STATUS_OK
   }
 }
 
-/// A URL rewrite that a resource transform answers with the URL to load.
+/// A network request that a resource transform answers with its changes.
+///
+/// Disposing of a request without an answer fails it with
+/// `ResourceErrorReason.other`.
 ///
 /// See `mln_resource_transform_request` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -541,7 +506,7 @@ public final class ResourceTransformRequestHandle: @unchecked Sendable,
 
 struct NativeRuntimeHandle: NativeHandle {
   let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_runtime_dispose(
+    mln_handle_dispose(
       raw,
       nil
     ) == MLN_STATUS_OK
@@ -592,10 +557,11 @@ public final class RuntimeHandle: @unchecked Sendable, NativeReceiver,
 }
 
 struct NativeStyleExpressionHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned()
-    -> Bool
-  {
-    mln_style_expression_release(raw); return true
+  let raw: UInt64; func disposeAbandoned() -> Bool {
+    mln_handle_dispose(
+      raw,
+      nil
+    ) == MLN_STATUS_OK
   }
 }
 
@@ -642,14 +608,17 @@ public final class StyleExpressionHandle: @unchecked Sendable, NativeReceiver,
 }
 
 struct NativeTileRequestHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned()
-    -> Bool
-  {
-    mln_tile_request_release(raw); return true
+  let raw: UInt64; func disposeAbandoned() -> Bool {
+    mln_handle_dispose(
+      raw,
+      nil
+    ) == MLN_STATUS_OK
   }
 }
 
 /// A tile fetch request that a plugin source answers.
+///
+/// Disposing of a request without an answer fails the tile load.
 ///
 /// See `mln_tile_request` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -695,13 +664,6 @@ public struct MapHandleDiscarding { let owner: MapHandle }
 public extension MapHandle {
   var discarding: MapHandleDiscarding {
     MapHandleDiscarding(owner: self)
-  }
-}
-
-public struct RenderSessionHandleDiscarding { let owner: RenderSessionHandle }
-public extension RenderSessionHandle {
-  var discarding: RenderSessionHandleDiscarding {
-    RenderSessionHandleDiscarding(owner: self)
   }
 }
 

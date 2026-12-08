@@ -6,9 +6,7 @@ import org.maplibre.nativeffi.*
 import org.maplibre.nativeffi.internal.async.CompletionBridge
 import org.maplibre.nativeffi.internal.callback.CallbackRoots
 import org.maplibre.nativeffi.internal.callback.contain
-import org.maplibre.nativeffi.internal.callback.statusUpcall
 import org.maplibre.nativeffi.internal.callback.upcall
-import org.maplibre.nativeffi.internal.callback.withCallbackScope
 import org.maplibre.nativeffi.internal.memory.*
 
 /** The Kotlin side of each C function pointer the binding hands to native. */
@@ -57,7 +55,7 @@ internal object Upcalls {
         true
       }
     ) {
-      requestOwner.release()
+      requestOwner.dispose()
     }
   }
 
@@ -95,20 +93,6 @@ internal object Upcalls {
   }
 
   @JvmStatic
-  fun httpHeaderTransformCallback(userData: Long, kind: Int, url: Long, outResponse: Long): Int =
-    statusUpcall<HttpHeaderTransform>("mln_http_header_transform_callback", userData, -5) { value ->
-      val invoke = value.callback ?: return@statusUpcall -5
-      withCallbackScope { scope ->
-        invoke(
-          ResourceKind.of(kind.toUInt()),
-          readViewString(url),
-          HttpHeaderTransformResponse.wrap(outResponse, scope),
-        )
-      }
-      0
-    }
-
-  @JvmStatic
   fun resourceProviderCallback(userData: Long, request: Long, handle: Long): Unit = run {
     val handleOwner = ResourceRequestHandle.wrap(handle)
     if (
@@ -118,7 +102,7 @@ internal object Upcalls {
         true
       }
     ) {
-      handleOwner.release()
+      handleOwner.dispose()
     }
   }
 
@@ -128,12 +112,11 @@ internal object Upcalls {
     if (
       !upcall<ResourceTransform, Boolean>("mln_resource_transform_callback", userData, false) {
         value ->
-        val invoke = value.callback ?: return@upcall false
-        invoke(ResourceKind.of(kind.toUInt()), readViewString(url), requestOwner)
+        value.callback(ResourceKind.of(kind.toUInt()), readViewString(url), requestOwner)
         true
       }
     ) {
-      requestOwner.release()
+      requestOwner.dispose()
     }
   }
 
@@ -182,7 +165,6 @@ internal expect object UpcallStubs {
   val pluginSourceHandlerCancelTile: Long
   val resourceRequestCancelHandlerCallback: Long
   val runtimeEventHandlerCallback: Long
-  val httpHeaderTransformCallback: Long
   val resourceProviderCallback: Long
   val resourceTransformCallback: Long
   val queueLockLock: Long

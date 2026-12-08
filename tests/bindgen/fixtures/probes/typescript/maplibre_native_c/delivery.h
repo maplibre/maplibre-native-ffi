@@ -29,7 +29,7 @@ mln_status mln_delivery_queue_create(
 mln_status mln_delivery_queue_dispatch(
   mln_delivery_queue queue, mln_diagnostic* out_diagnostic
 );
-void mln_delivery_queue_release(mln_delivery_queue queue);
+mln_status mln_handle_dispose(uint64_t handle, mln_diagnostic* out_diagnostic);
 
 /**
  * Queues a completion's call with its result, as native code does for a

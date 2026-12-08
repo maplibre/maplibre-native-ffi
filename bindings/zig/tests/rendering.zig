@@ -1,5 +1,5 @@
-//! Render sessions on the build's backend: offscreen, or borrowed textures
-//! from tests/graphics.
+//! Render targets on the build's backend: offscreen, or borrowed textures from
+//! tests/graphics.
 
 const std = @import("std");
 const testing = std.testing;
@@ -16,15 +16,15 @@ fn createFixture() !*support.Fixture {
     return fixture;
 }
 
-test "an offscreen session renders a frame that reads back as pixels" {
+test "an offscreen target renders a frame that reads back as pixels" {
     const fixture = try createFixture();
     defer fixture.destroy();
-    const offscreen = try support.TextureSession.attachOffscreen(fixture.map, extent);
+    const offscreen = try support.TextureTarget.attachOffscreen(&fixture.map, extent);
     defer offscreen.destroy();
-    const capabilities = try offscreen.session.getCapabilities(null);
+    const capabilities = try fixture.map.getRenderCapabilities(null);
     try testing.expect(capabilities.flags.readback);
     _ = try offscreen.renderUntilRendered();
-    var image = try offscreen.resolve(try offscreen.session.readTexture(testing.allocator, null));
+    var image = try offscreen.resolve(try fixture.map.readTexture(testing.allocator, null));
     defer image.deinit();
     try testing.expectEqual(extent.width, image.value.info.width);
     try testing.expectEqual(extent.height, image.value.info.height);
@@ -60,22 +60,21 @@ test "a plugin source answers the tile requests that its type receives" {
         }
     };
     var probe = Probe{};
-    var builder = try maplibre.RegistryBuilder.create(null);
-    defer builder.release();
-    try builder.registerBuiltins(null);
+    var builder = try maplibre.RegistryBuilder.create(true, null);
+    defer builder.deinit();
     try builder.registerSourceType(.{
         .name = "test-geometry",
         .kind_options = .{ .geometry = .{} },
     }, .init(&probe, Probe.fetchTile, null, null), null);
     var registry = try builder.build(null);
-    defer registry.release();
+    defer registry.deinit();
 
     const fixture = try support.Fixture.create(.{ .extent = extent, .registry = registry });
     defer fixture.destroy();
     try fixture.loadStyle();
     try support.expectCommitted(try fixture.map.addStyleSourceJson("plugin", "{\"type\":\"test-geometry\"}", null));
     try support.expectCommitted(try fixture.map.addStyleLayerJson("{\"id\":\"dots\",\"type\":\"circle\",\"source\":\"plugin\"}", null, null));
-    const offscreen = try support.TextureSession.attachOffscreen(fixture.map, extent);
+    const offscreen = try support.TextureTarget.attachOffscreen(&fixture.map, extent);
     defer offscreen.destroy();
     // The map asks for its tiles as it renders.
     var frame: usize = 0;
@@ -90,39 +89,40 @@ test "a plugin source answers the tile requests that its type receives" {
 test "a drain before any demand returns no batch" {
     const fixture = try createFixture();
     defer fixture.destroy();
-    const borrowed = try support.TextureSession.attachBorrowed(fixture.map, extent, support.TextureSession.borrowed_driver);
+    const borrowed = try support.TextureTarget.attachBorrowed(&fixture.map, extent, support.TextureTarget.borrowed_driver);
     defer borrowed.destroy();
-    var results = try borrowed.session.drainFrameResults(testing.allocator, null);
+    var results = try fixture.map.drainFrameResults(testing.allocator, null);
     defer results.deinit();
     try testing.expectEqual(@as(usize, 0), results.value.len);
-    try testing.expect(try borrowed.session.acquireFrame(null) == null);
+    try testing.expect(try fixture.map.acquireFrame(null) == null);
 }
 
 // A scoped view leases its frame for the callback. Inside the scope, releasing
-// that frame or abandoning its session reports busy, and a host error passes
-// through. Discarding a sibling frame, which has no consumer fence, leaves the
-// view readable. Once the scope returns, the frame releases normally.
+// that frame or abandoning its map's target reports busy, and a host error
+// passes through. Discarding a sibling frame, which has no consumer fence,
+// leaves the view readable. Once the scope returns, the frame releases
+// normally.
 test "a scoped frame view holds its frame until the scope returns" {
     const fixture = try createFixture();
     defer fixture.destroy();
-    const borrowed = try support.TextureSession.attachBorrowed(fixture.map, extent, support.TextureSession.borrowed_driver);
+    const borrowed = try support.TextureTarget.attachBorrowed(&fixture.map, extent, support.TextureTarget.borrowed_driver);
     defer borrowed.destroy();
     _ = try borrowed.renderUntilRendered();
-    var frame = (try borrowed.session.acquireFrame(null)).?;
+    var frame = (try fixture.map.acquireFrame(null)).?;
     try support.expectCommitted(try fixture.map.requestRepaint(null));
     _ = try borrowed.renderUntilRendered();
-    var sibling = (try borrowed.session.acquireFrame(null)).?;
+    var sibling = (try fixture.map.acquireFrame(null)).?;
 
     const info = try frame.getInfo(null);
     try testing.expectEqual(extent.width, info.width);
     try testing.expectEqual(extent.height, info.height);
     const has_texture = try support.getFrameTexture(frame, {}, struct {
-        fn use(_: void, view: support.FrameTexture) bool {
-            return switch (support.FrameTexture) {
-                maplibre.MetalTextureFrame => view.texture != null,
-                maplibre.VulkanTextureFrame => view.image != 0,
-                maplibre.OpenGlTextureFrame => view.texture != 0,
-                else => unreachable,
+        fn use(_: void, view: maplibre.AcquiredFrameTexture) bool {
+            return switch (view) {
+                .metal => |metal| metal.texture != null,
+                .vulkan => |vulkan| vulkan.image != 0,
+                .open_gl => |open_gl| open_gl.texture != 0,
+                else => false,
             };
         }
     }.use);
@@ -131,13 +131,13 @@ test "a scoped frame view holds its frame until the scope returns" {
     const Probe = struct {
         frame: *maplibre.AcquiredFrame,
         sibling: *maplibre.AcquiredFrame,
-        session: maplibre.RenderSession,
+        map: maplibre.Map,
         fn inspect(self: @This(), _: maplibre.GpuSync) anyerror!void {
-            // The native scope keeps the frame and its session busy.
+            // The native scope keeps the frame and its map's target busy.
             var diagnostic: maplibre.Diagnostic = .{};
             try testing.expectError(error.Busy, self.frame.release(.{ .kind = .cpu_complete }, &diagnostic));
             try testing.expectEqual(.busy, diagnostic.status);
-            try testing.expectError(error.Busy, self.session.abandon(null));
+            try testing.expectError(error.Busy, self.map.abandonTarget(false, null));
             try self.sibling.discard(null);
             try self.frame.getProducerSync({}, struct {
                 fn use(_: void, _: maplibre.GpuSync) anyerror!void {}
@@ -145,7 +145,7 @@ test "a scoped frame view holds its frame until the scope returns" {
             return error.HostConsumerFailed;
         }
     };
-    try testing.expectError(error.HostConsumerFailed, frame.getProducerSync(Probe{ .frame = &frame, .sibling = &sibling, .session = borrowed.session }, Probe.inspect, null));
+    try testing.expectError(error.HostConsumerFailed, frame.getProducerSync(Probe{ .frame = &frame, .sibling = &sibling, .map = fixture.map }, Probe.inspect, null));
     try testing.expect(sibling.isClosed() and !frame.isClosed());
     try frame.release(.{ .kind = .cpu_complete }, null);
     try testing.expect(frame.isClosed());
@@ -154,26 +154,27 @@ test "a scoped frame view holds its frame until the scope returns" {
     try frame.discard(null);
 }
 
-// A frame anchors its session and a session its map. Disposing the map first
-// leaves its children to retire with it, and each cleanup is safe in any order.
-test "disposing a parent graph retires its acquired frame and session" {
+// A frame anchors its map. Disposing the map first leaves its acquired frame
+// to retire with it, and each cleanup is safe in any order.
+test "disposing a map retires its attached target and acquired frame" {
     const fixture = try createFixture();
     defer fixture.destroy();
-    const borrowed = try support.TextureSession.attachBorrowed(fixture.map, extent, support.TextureSession.borrowed_driver);
+    const borrowed = try support.TextureTarget.attachBorrowed(&fixture.map, extent, support.TextureTarget.borrowed_driver);
     defer borrowed.destroy();
     _ = try borrowed.renderUntilRendered();
-    var frame = (try borrowed.session.acquireFrame(null)).?;
+    var frame = (try fixture.map.acquireFrame(null)).?;
 
+    const map_copy = fixture.map;
     fixture.map.deinit();
     try frame.discard(null);
-    borrowed.session.deinit();
-    // The textures and graphics context outlive the session, so the test waits
+    if (borrowed.caller_driven) map_copy.serviceDriverWork(null) catch {};
+    // The textures and graphics context outlive the map, so the test waits
     // for the runtime to retire everything before the deferred teardown
     // destroys them, also when a check fails.
     {
         errdefer fixture.releaseRuntimeWhenChildless() catch {};
         try testing.expectError(error.InvalidState, frame.getResult(null));
-        try testing.expectError(error.InvalidState, borrowed.session.getSnapshot(null));
+        try testing.expectError(error.InvalidState, map_copy.getRenderSnapshot(null));
     }
     try fixture.releaseRuntimeWhenChildless();
 }

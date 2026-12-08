@@ -6,8 +6,9 @@ import org.maplibre.nativeffi.CacheDatabaseOperation
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.LatLngBounds
 import org.maplibre.nativeffi.OfflineRegionDefinition
+import org.maplibre.nativeffi.OfflineRegionDefinitionShape
 import org.maplibre.nativeffi.OfflineRegionDownloadState
-import org.maplibre.nativeffi.OfflineTilePyramidRegionDefinition
+import org.maplibre.nativeffi.OfflineRegionUpdate
 import org.maplibre.nativeffi.RuntimeEventFlag
 import org.maplibre.nativeffi.RuntimeEventHandler
 import org.maplibre.nativeffi.RuntimeEventPayload
@@ -68,38 +69,42 @@ private suspend fun offline() {
   val region =
     runtime
       .createOfflineRegion(
-        OfflineRegionDefinition.TilePyramid(
-          OfflineTilePyramidRegionDefinition(
-            styleUrl = "https://demotiles.maplibre.org/style.json",
-            bounds =
+        OfflineRegionDefinition(
+          styleUrl = "https://demotiles.maplibre.org/style.json",
+          minZoom = 0.0,
+          maxZoom = 6.0,
+          pixelRatio = 1f,
+          shape =
+            OfflineRegionDefinitionShape.Bounds(
               LatLngBounds(
                 southwest =
                   LatLng(latitude = 47.5, longitude = -122.5),
                 northeast =
                   LatLng(latitude = 47.8, longitude = -122.2),
               ),
-            minZoom = 0.0,
-            maxZoom = 6.0,
-            pixelRatio = 1f,
-          ),
+            ),
         ),
         "Seattle".encodeToByteArray(),
       )
       .await()
 
   runtime
-    .setOfflineRegionDownloadState(
+    .updateOfflineRegion(
       region.id,
-      OfflineRegionDownloadState.ACTIVE,
+      OfflineRegionUpdate(
+        downloadState = OfflineRegionDownloadState.ACTIVE,
+      ),
     )
     .await()
   // #endregion download
 
   // #region progress
   runtime
-    .setOfflineRegionObserved(
+    .updateOfflineRegion(
       region.id,
-      RuntimeEventFlag.ALL_RUNTIME_EVENTS,
+      OfflineRegionUpdate(
+        observedEvents = RuntimeEventFlag.ALL_RUNTIME_EVENTS,
+      ),
     )
     .await()
   // #endregion progress
@@ -111,9 +116,11 @@ private suspend fun offline() {
 
   // Resume a download that stopped when the runtime was released.
   runtime
-    .setOfflineRegionDownloadState(
+    .updateOfflineRegion(
       region.id,
-      OfflineRegionDownloadState.ACTIVE,
+      OfflineRegionUpdate(
+        downloadState = OfflineRegionDownloadState.ACTIVE,
+      ),
     )
     .await()
 

@@ -10,7 +10,7 @@ fn ignoreLog(_: ?*anyopaque, _: maplibre.LogSeverity, _: maplibre.LogEvent, _: i
 
 fn passThrough(_: ?*anyopaque, _: maplibre.ResourceRequestInfo, request: maplibre.ResourceRequest) maplibre.Error!void {
     var owned = request;
-    try owned.passThrough(null);
+    try owned.complete(.{ .status = .pass_through }, null);
 }
 
 pub fn main() !void {
@@ -22,6 +22,6 @@ pub fn main() !void {
     const created = try runtime.createMap(.{ .initial_extent = .{ .width = 256, .height = 256, .scale_factor = 1.0 } }, null);
     const map = created.map;
     try created.ready.await(null);
-    _ = try (try map.setStyleJson("{\"version\":8,\"sources\":{},\"layers\":[]}", null)).await(null);
-    _ = try (try runtime.clearResourceTransform(null)).await(null);
+    _ = try (try map.setStyle(.{ .text = "{\"version\":8,\"sources\":{},\"layers\":[]}" }, null)).await(null);
+    _ = try (try runtime.setResourceTransform(null, null)).await(null);
 }

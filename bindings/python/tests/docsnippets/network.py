@@ -32,8 +32,7 @@ def plugin_source() -> mln.RuntimeHandle:
             )
         )
 
-    builder = mln.RegistryBuilderHandle.create()
-    builder.register_builtins()
+    builder = mln.RegistryBuilderHandle.create(True)
     builder.register_source_type(
         mln.PluginSourceTypeOptions(
             name="app-data",
@@ -44,57 +43,42 @@ def plugin_source() -> mln.RuntimeHandle:
         mln.PluginSourceHandler(fetch_tile=fetch_tile),
     )
     registry = builder.build()
-    builder.release()
+    builder.dispose()
 
     runtime = mln.RuntimeHandle.create(
         mln.RuntimeOptions(registry=registry)
     )
     # The runtime keeps its own reference to the registry.
-    registry.release()
+    registry.dispose()
     # #endregion plugin-source
     return runtime
 
 
 def network(runtime: mln.RuntimeHandle) -> None:
     # #region headers
-    # This binding takes rules only, because
-    # it can't answer on a library thread.
-    runtime.discarding.set_http_header_transform(
-        mln.HttpHeaderTransform(
-            rules=[
-                mln.HttpHeaderRule(
-                    flags=mln.UrlMatchFlag.GLOB,
-                    url="https://tiles.example.com/**",
+    def add_auth_header(
+        kind: mln.ResourceKind,
+        url: str,
+        request: mln.ResourceTransformRequestHandle,
+    ) -> None:
+        if url.startswith("https://tiles.example.com/"):
+            request.complete(
+                mln.ResourceTransformResponse(
                     headers=[
                         mln.HttpHeader(
                             name="Authorization",
                             value="Bearer my-token",
                         )
-                    ],
+                    ]
                 )
-            ]
-        )
+            )
+        else:
+            request.complete()
+
+    runtime.discarding.set_resource_transform(
+        mln.ResourceTransform(add_auth_header)
     )
     # #endregion headers
-
-    # #region query-rules
-    runtime.discarding.set_resource_transform(
-        mln.ResourceTransform(
-            rules=[
-                mln.ResourceTransformRule(
-                    flags=mln.UrlMatchFlag.GLOB,
-                    url="https://tiles.example.com/**",
-                    parameters=[
-                        mln.UrlQueryParameter(
-                            name="key",
-                            value="my-api-key",
-                        )
-                    ],
-                )
-            ]
-        )
-    )
-    # #endregion query-rules
 
     # #region rewrite
     def add_api_key(
@@ -102,7 +86,9 @@ def network(runtime: mln.RuntimeHandle) -> None:
         url: str,
         request: mln.ResourceTransformRequestHandle,
     ) -> None:
-        request.complete(with_api_key(url))
+        request.complete(
+            mln.ResourceTransformResponse(url=with_api_key(url))
+        )
 
     runtime.discarding.set_resource_transform(
         mln.ResourceTransform(add_api_key)
@@ -134,8 +120,7 @@ def network(runtime: mln.RuntimeHandle) -> None:
             routes=[
                 mln.ResourceRoute(
                     kinds=mln.ResourceKindFlag.TILE,
-                    flags=mln.UrlMatchFlag.GLOB,
-                    url="app://tiles/**",
+                    url_prefix="app://tiles/",
                 )
             ],
         )

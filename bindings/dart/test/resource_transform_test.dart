@@ -16,24 +16,28 @@ void main() {
     final fixture = await openRuntime(
       provider: routedProvider([
         styleRoute('custom://unused.json'),
-      ], (_, handle) => handle.release()),
+      ], (_, handle) => handle.dispose()),
     );
     await fixture.runtime.setResourceTransform(
-      ResourceTransform(
+      transform: ResourceTransform(
         callback: (kind, url, request) {
           if (url == styleUrl) {
             handed.complete(request);
           } else {
-            request.release();
+            request.dispose();
           }
         },
       ),
     );
     final map = await fixture.openMap();
 
-    final loaded = map.setStyleUrl(styleUrl);
+    final loaded = map.setStyle(const JsonDocument.url(styleUrl));
     final request = await within(handed.future, 'the transform');
-    request.complete('unsupported://rewritten-style.json');
+    request.complete(
+      response: ResourceTransformResponse(
+        url: 'unsupported://rewritten-style.json',
+      ),
+    );
     // Native loading cannot fetch the rewritten scheme.
     await expectLater(
       within(loaded, 'a command'),
@@ -45,6 +49,6 @@ void main() {
         ),
       ),
     );
-    await fixture.runtime.clearResourceTransform();
+    await fixture.runtime.setResourceTransform();
   });
 }

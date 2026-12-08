@@ -1,7 +1,7 @@
 // What the GObject library adds to the C API: its errors, completions that
 // finish on the main context that started them, handle objects, boxed values,
-// option objects, callback registrations, and render sessions whose wakes run
-// on the main context. Render sessions draw with the backend that
+// option objects, callback registrations, and attached render targets whose
+// wakes run on the main context. Render targets draw with the backend that
 // MLN_FFI_TEST_BACKEND names, vulkan, opengl, or metal.
 
 #include <maplibre-native-ffi.h>
@@ -80,17 +80,17 @@ static MaplibreNativeFfiMap* create_map(
   MaplibreNativeFfiRuntime* runtime, MaplibreNativeFfiRuntimeEventFlag events,
   guint32 width, guint32 height
 ) {
-  g_autoptr(MaplibreNativeFfiMapOptions) options =
-    maplibre_native_ffi_map_options_new();
+  g_autoptr(MaplibreNativeFfiMapCreateOptions) options =
+    maplibre_native_ffi_map_create_options_new();
   const MaplibreNativeFfiLogicalExtent extent = {
     .width = width, .height = height, .scale_factor = 1.0
   };
-  maplibre_native_ffi_map_options_set_initial_extent(options, &extent);
-  maplibre_native_ffi_map_options_set_map_mode(
+  maplibre_native_ffi_map_create_options_set_initial_extent(options, &extent);
+  maplibre_native_ffi_map_create_options_set_map_mode(
     options, MAPLIBRE_NATIVE_FFI_MAP_MODE_CONTINUOUS
   );
   if (events != 0) {
-    maplibre_native_ffi_map_options_set_event_mask(options, events);
+    maplibre_native_ffi_map_create_options_set_event_mask(options, events);
   }
   g_autoptr(GError) error = NULL;
   MaplibreNativeFfiMap* map =
@@ -115,14 +115,14 @@ static void release_map(MaplibreNativeFfiMap* map) {
 }
 
 static void set_style(MaplibreNativeFfiMap* map, const char* json) {
+  g_autoptr(MaplibreNativeFfiJsonDocument) style =
+    maplibre_native_ffi_json_document_new_text(json);
   Pending pending = {0};
-  maplibre_native_ffi_map_set_style_json_async(
-    map, json, store_result, &pending
-  );
+  maplibre_native_ffi_map_set_style_async(map, style, store_result, &pending);
   g_autoptr(GAsyncResult) result = take(&pending, "a style");
   g_autoptr(GError) error = NULL;
   g_autoptr(MaplibreNativeFfiCommandCompletion) completion =
-    maplibre_native_ffi_map_set_style_json_finish(map, result, &error);
+    maplibre_native_ffi_map_set_style_finish(map, result, &error);
   g_assert_no_error(error);
   g_assert_nonnull(completion);
 }
@@ -185,9 +185,12 @@ static void a_command_without_a_callback_still_applies(void) {
   MaplibreNativeFfiMap* map = create_map(runtime, 0, 64, 64);
   // A discarded command passes no completion. The map applies commands in
   // order, so it has applied the first once the second completes.
-  maplibre_native_ffi_map_set_event_mask_async(
-    map, MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_IDLE, NULL, NULL
+  g_autoptr(MaplibreNativeFfiMapOptions) options =
+    maplibre_native_ffi_map_options_new();
+  maplibre_native_ffi_map_options_set_event_mask(
+    options, MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_IDLE
   );
+  maplibre_native_ffi_map_set_options_async(map, options, NULL, NULL);
   Pending pending = {0};
   maplibre_native_ffi_map_request_repaint_async(map, store_result, &pending);
   g_autoptr(GAsyncResult) result = take(&pending, "a repaint");
@@ -327,7 +330,7 @@ static void a_bulk_projection_returns_every_result(void) {
   }
   g_autoptr(GPtrArray) found =
     maplibre_native_ffi_map_projection_lat_lngs_for_pixels(
-      projection, pixels, G_N_ELEMENTS(pixels), &error
+      projection, pixels, G_N_ELEMENTS(pixels), TRUE, &error
     );
   g_assert_no_error(error);
   g_assert_cmpuint(found->len, ==, G_N_ELEMENTS(coordinates));
@@ -472,13 +475,13 @@ static void events_reach_the_handler_on_the_main_context(void) {
   g_assert_false(state.other_thread);
 
   Pending pending = {0};
-  maplibre_native_ffi_runtime_clear_event_handler_async(
-    runtime, store_result, &pending
+  maplibre_native_ffi_runtime_set_event_handler_async(
+    runtime, NULL, store_result, &pending
   );
   g_autoptr(GAsyncResult) result = take(&pending, "a cleared handler");
   g_autoptr(GError) error = NULL;
   g_autoptr(MaplibreNativeFfiCommandCompletion) completion =
-    maplibre_native_ffi_runtime_clear_event_handler_finish(
+    maplibre_native_ffi_runtime_set_event_handler_finish(
       runtime, result, &error
     );
   g_assert_no_error(error);
@@ -566,15 +569,20 @@ static void an_exported_ring_converts_its_dma_buf_formats(void) {
   );
   g_autoptr(MaplibreNativeFfiRenderTarget) render_target =
     maplibre_native_ffi_render_target_new_exported_ring(ring);
-  g_autoptr(MaplibreNativeFfiRenderSessionAttachOptions) options = g_object_new(
-    MAPLIBRE_NATIVE_FFI_TYPE_RENDER_SESSION_ATTACH_OPTIONS, "driver",
+  g_autoptr(MaplibreNativeFfiRenderAttachOptions) options = g_object_new(
+    MAPLIBRE_NATIVE_FFI_TYPE_RENDER_ATTACH_OPTIONS, "driver",
     MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CORE_WORKER, NULL
   );
   g_autoptr(MaplibreNativeFfiGpuDevice) device = create_device();
+  Pending pending = {0};
+  maplibre_native_ffi_map_attach_target_async(
+    map, render_target, device, options, store_result, &pending
+  );
+  g_autoptr(GAsyncResult) result = take(&pending, "a rejected attach");
   g_autoptr(GError) error = NULL;
-  g_autoptr(MaplibreNativeFfiRenderSession) session =
-    maplibre_native_ffi_map_attach(map, render_target, device, options, &error);
-  g_assert_null(session);
+  g_assert_false(
+    maplibre_native_ffi_map_attach_target_finish(map, result, &error)
+  );
   g_assert_error(
     error, MAPLIBRE_NATIVE_FFI_ERROR, MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED
   );
@@ -583,11 +591,11 @@ static void an_exported_ring_converts_its_dma_buf_formats(void) {
 }
 #endif
 
-// A render session whose frame wake marks that a frame result is queued.
+// A map with an attached render target whose frame wake marks that a frame
+// result is queued.
 typedef struct {
   MaplibreNativeFfiRuntime* runtime;
   MaplibreNativeFfiMap* map;
-  MaplibreNativeFfiRenderSession* session;
   MaplibreNativeFfiGpuDevice* device;
   mln_test_graphics* graphics;
   mln_test_graphics_texture* texture;
@@ -606,24 +614,21 @@ static void on_frame(gpointer user_data) {
 
 static void on_driver_work(gpointer user_data) {
   Target* target = user_data;
-  // The session can wake before the attach returns it.
-  if (target->session == NULL) return;
+  if (target->map == NULL) return;
   g_autoptr(GError) error = NULL;
-  maplibre_native_ffi_render_session_service_driver_work(
-    target->session, &error
-  );
+  maplibre_native_ffi_map_service_driver_work(target->map, &error);
   g_assert_no_error(error);
   target->serviced++;
 }
 
-static MaplibreNativeFfiRenderSessionAttachOptions* attach_options(
+static MaplibreNativeFfiRenderAttachOptions* attach_options(
   Target* target, MaplibreNativeFfiRenderDriverKind driver
 ) {
   g_autoptr(MaplibreNativeFfiWake) frame = maplibre_native_ffi_wake_new();
   maplibre_native_ffi_wake_set_callback(frame, on_frame, target, NULL);
   // Construction properties reach native code: the attach takes the driver.
-  MaplibreNativeFfiRenderSessionAttachOptions* options = g_object_new(
-    MAPLIBRE_NATIVE_FFI_TYPE_RENDER_SESSION_ATTACH_OPTIONS, "driver", driver,
+  MaplibreNativeFfiRenderAttachOptions* options = g_object_new(
+    MAPLIBRE_NATIVE_FFI_TYPE_RENDER_ATTACH_OPTIONS, "driver", driver,
     "frame-wake", frame, NULL
   );
   if (driver == MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CALLER_GRAPHICS_THREAD) {
@@ -634,16 +639,19 @@ static MaplibreNativeFfiRenderSessionAttachOptions* attach_options(
   return options;
 }
 
-static void wait_until_ready(Target* target) {
+static void attach_target(
+  Target* target, const MaplibreNativeFfiRenderTarget* render_target,
+  MaplibreNativeFfiRenderAttachOptions* options
+) {
   Pending pending = {0};
-  maplibre_native_ffi_render_session_ready_async(
-    target->session, store_result, &pending
+  maplibre_native_ffi_map_attach_target_async(
+    target->map, render_target, target->device, options, store_result, &pending
   );
-  g_autoptr(GAsyncResult) result = take(&pending, "a session");
+  g_autoptr(GAsyncResult) result = take(&pending, "an attachment");
   g_autoptr(GError) error = NULL;
-  g_assert_true(maplibre_native_ffi_render_session_ready_finish(
-    target->session, result, &error
-  ));
+  g_assert_true(
+    maplibre_native_ffi_map_attach_target_finish(target->map, result, &error)
+  );
   g_assert_no_error(error);
 }
 
@@ -654,17 +662,15 @@ static MaplibreNativeFfiRenderFrameResult* render(Target* target) {
     .token = ++target->token,
   };
   g_autoptr(GError) error = NULL;
-  g_assert_true(maplibre_native_ffi_render_session_demand_frame(
-    target->session, &demand, &error
-  ));
+  g_assert_true(
+    maplibre_native_ffi_map_demand_frame(target->map, &demand, &error)
+  );
   g_assert_no_error(error);
   for (;;) {
     wait_for(&target->woken, "a frame wake");
     target->woken = FALSE;
     g_autoptr(GPtrArray) results =
-      maplibre_native_ffi_render_session_drain_frame_results(
-        target->session, &error
-      );
+      maplibre_native_ffi_map_drain_frame_results(target->map, &error);
     g_assert_no_error(error);
     for (guint index = 0; index < results->len; index++) {
       MaplibreNativeFfiRenderFrameResult* result = results->pdata[index];
@@ -677,16 +683,15 @@ static MaplibreNativeFfiRenderFrameResult* render(Target* target) {
 
 static void release_target(Target* target) {
   Pending pending = {0};
-  maplibre_native_ffi_render_session_release_async(
-    target->session, store_result, &pending
+  maplibre_native_ffi_map_detach_target_async(
+    target->map, store_result, &pending
   );
-  g_autoptr(GAsyncResult) result = take(&pending, "a session release");
+  g_autoptr(GAsyncResult) result = take(&pending, "a target detach");
   g_autoptr(GError) error = NULL;
-  g_assert_true(maplibre_native_ffi_render_session_release_finish(
-    target->session, result, &error
-  ));
+  g_assert_true(
+    maplibre_native_ffi_map_detach_target_finish(target->map, result, &error)
+  );
   g_assert_no_error(error);
-  g_clear_object(&target->session);
   g_clear_object(&target->device);
   release_map(target->map);
   release_runtime(target->runtime);
@@ -706,18 +711,13 @@ static void attach_offscreen(Target* target) {
   };
   g_autoptr(MaplibreNativeFfiRenderTarget) render_target =
     maplibre_native_ffi_render_target_new_offscreen(&offscreen);
-  g_autoptr(MaplibreNativeFfiRenderSessionAttachOptions) options =
+  g_autoptr(MaplibreNativeFfiRenderAttachOptions) options =
     attach_options(target, MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CORE_WORKER);
   target->device = create_device();
-  g_autoptr(GError) error = NULL;
-  target->session = maplibre_native_ffi_map_attach(
-    target->map, render_target, target->device, options, &error
-  );
-  g_assert_no_error(error);
-  wait_until_ready(target);
+  attach_target(target, render_target, options);
 }
 
-static void a_session_renders_pixels_that_the_library_reads_back(void) {
+static void a_map_renders_pixels_that_the_library_reads_back(void) {
   Target target = {.thread = g_thread_self()};
   target.runtime = create_runtime();
   target.map = create_map(target.runtime, 0, 32, 16);
@@ -733,14 +733,12 @@ static void a_session_renders_pixels_that_the_library_reads_back(void) {
       frame->disposition, ==, MAPLIBRE_NATIVE_FFI_RENDER_RESULT_RENDERED
     );
     Pending pending = {0};
-    maplibre_native_ffi_render_session_read_texture_async(
-      target.session, store_result, &pending
+    maplibre_native_ffi_map_read_texture_async(
+      target.map, store_result, &pending
     );
     g_autoptr(GAsyncResult) result = take(&pending, "a readback");
     g_autoptr(MaplibreNativeFfiTextureReadbackResult) image =
-      maplibre_native_ffi_render_session_read_texture_finish(
-        target.session, result, &error
-      );
+      maplibre_native_ffi_map_read_texture_finish(target.map, result, &error);
     g_assert_no_error(error);
     const MaplibreNativeFfiTextureImageInfo* info =
       maplibre_native_ffi_texture_readback_result_get_info(image);
@@ -795,11 +793,7 @@ static void fetch_tile(
 static MaplibreNativeFfiRegistry* create_source_registry(SourceCase* state) {
   g_autoptr(GError) error = NULL;
   g_autoptr(MaplibreNativeFfiRegistryBuilder) builder =
-    maplibre_native_ffi_registry_builder_create(&error);
-  g_assert_no_error(error);
-  g_assert_true(
-    maplibre_native_ffi_registry_builder_register_builtins(builder, &error)
-  );
+    maplibre_native_ffi_registry_builder_create(TRUE, &error);
   g_assert_no_error(error);
   g_autoptr(MaplibreNativeFfiPluginGeometrySourceOptions) geometry =
     maplibre_native_ffi_plugin_geometry_source_options_new();
@@ -863,7 +857,7 @@ static void attach_borrowed(Target* target, uint32_t backend) {
   target->graphics = mln_test_graphics_create(backend);
   g_assert_nonnull(target->graphics);
   if (backend == MLN_TEST_GRAPHICS_BACKEND_EGL) {
-    // The session's driver work runs on this thread, which the wake
+    // The map's driver work runs on this thread, which the wake
     // services, so the context is current here.
     g_assert_true(mln_test_graphics_make_current(target->graphics));
   }
@@ -876,7 +870,7 @@ static void attach_borrowed(Target* target, uint32_t backend) {
   const MaplibreNativeFfiLogicalSize size = {.width = 32, .height = 16};
   g_autoptr(GError) error = NULL;
   g_autoptr(MaplibreNativeFfiRenderTarget) render_target = NULL;
-  g_autoptr(MaplibreNativeFfiRenderSessionAttachOptions) options = NULL;
+  g_autoptr(MaplibreNativeFfiRenderAttachOptions) options = NULL;
   if (backend == MLN_TEST_GRAPHICS_BACKEND_VULKAN) {
     options =
       attach_options(target, MAPLIBRE_NATIVE_FFI_RENDER_DRIVER_CORE_WORKER);
@@ -924,9 +918,7 @@ static void attach_borrowed(Target* target, uint32_t backend) {
       maplibre_native_ffi_gpu_device_descriptor_new_egl(egl);
     target->device = maplibre_native_ffi_gpu_device_wrap(descriptor, &error);
     g_assert_no_error(error);
-    MaplibreNativeFfiOpenGlBorrowedTexture texture = {
-      .texture = info.opengl_texture
-    };
+    guint32 texture = info.opengl_texture;
     g_autoptr(MaplibreNativeFfiOpenGlBorrowedTexturesTarget) ring =
       g_object_new(
         MAPLIBRE_NATIVE_FFI_TYPE_OPEN_GL_BORROWED_TEXTURES_TARGET,
@@ -939,14 +931,10 @@ static void attach_borrowed(Target* target, uint32_t backend) {
     render_target =
       maplibre_native_ffi_render_target_new_open_gl_borrowed_textures(ring);
   }
-  target->session = maplibre_native_ffi_map_attach(
-    target->map, render_target, target->device, options, &error
-  );
-  g_assert_no_error(error);
-  wait_until_ready(target);
+  attach_target(target, render_target, options);
 }
 
-static void a_borrowed_texture_session_lends_its_frames(void) {
+static void a_borrowed_texture_target_lends_its_frames(void) {
   uint32_t backend = 0;
   if (test_backend == MAPLIBRE_NATIVE_FFI_RENDER_BACKEND_VULKAN) {
     backend = MLN_TEST_GRAPHICS_BACKEND_VULKAN;
@@ -965,8 +953,7 @@ static void a_borrowed_texture_session_lends_its_frames(void) {
   g_autoptr(MaplibreNativeFfiAcquiredFrame) frame = NULL;
   while (frame == NULL) {
     g_autoptr(MaplibreNativeFfiRenderFrameResult) result = render(&target);
-    frame =
-      maplibre_native_ffi_render_session_acquire_frame(target.session, &error);
+    frame = maplibre_native_ffi_map_acquire_frame(target.map, &error);
     g_assert_no_error(error);
   }
   g_autoptr(MaplibreNativeFfiRenderFrameResult) result =
@@ -978,18 +965,32 @@ static void a_borrowed_texture_session_lends_its_frames(void) {
   mln_test_graphics_texture_info info = {0};
   g_assert_true(mln_test_graphics_texture_get_info(target.texture, &info));
   if (backend == MLN_TEST_GRAPHICS_BACKEND_VULKAN) {
-    g_autoptr(MaplibreNativeFfiVulkanTextureFrame) texture =
-      maplibre_native_ffi_acquired_frame_get_vulkan_texture(frame, &error);
+    g_autoptr(MaplibreNativeFfiAcquiredFrameTexture) texture =
+      maplibre_native_ffi_acquired_frame_get_texture(
+        frame, MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_VULKAN, &error
+      );
     g_assert_no_error(error);
+    g_assert_true(
+      maplibre_native_ffi_acquired_frame_texture_is_vulkan(texture)
+    );
+    MaplibreNativeFfiVulkanTextureFrame* vulkan =
+      maplibre_native_ffi_acquired_frame_texture_get_vulkan(texture);
     g_assert_cmpuint(
-      maplibre_native_ffi_vulkan_texture_frame_get_image(texture), ==,
+      maplibre_native_ffi_vulkan_texture_frame_get_image(vulkan), ==,
       info.vulkan_image
     );
   } else {
-    g_autoptr(MaplibreNativeFfiOpenGlTextureFrame) texture =
-      maplibre_native_ffi_acquired_frame_get_open_gl_texture(frame, &error);
+    g_autoptr(MaplibreNativeFfiAcquiredFrameTexture) texture =
+      maplibre_native_ffi_acquired_frame_get_texture(
+        frame, MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_OPEN_GL, &error
+      );
     g_assert_no_error(error);
-    g_assert_cmpuint(texture->texture, ==, info.opengl_texture);
+    g_assert_true(
+      maplibre_native_ffi_acquired_frame_texture_is_open_gl(texture)
+    );
+    MaplibreNativeFfiOpenGlTextureFrame* open_gl =
+      maplibre_native_ffi_acquired_frame_texture_get_open_gl(texture);
+    g_assert_cmpuint(open_gl->texture, ==, info.opengl_texture);
   }
   const MaplibreNativeFfiGpuSync done = {
     .kind = MAPLIBRE_NATIVE_FFI_GPU_SYNC_CPU_COMPLETE
@@ -1016,33 +1017,34 @@ static void a_borrowed_texture_session_lends_its_frames(void) {
   release_target(&target);
 }
 
-static void a_disposed_session_takes_driver_work_until_it_ends(void) {
+static void a_releasing_map_takes_driver_work_until_it_ends(void) {
   if (test_backend != MAPLIBRE_NATIVE_FFI_RENDER_BACKEND_OPEN_GL) {
-    g_test_skip("only an OpenGL session is driven by the caller");
+    g_test_skip("only an OpenGL target is driven by the caller");
     return;
   }
   Target target = {.thread = g_thread_self()};
   target.runtime = create_runtime();
   target.map = create_map(target.runtime, 0, 32, 16);
   attach_borrowed(&target, MLN_TEST_GRAPHICS_BACKEND_EGL);
-  MaplibreNativeFfiRenderSession* session = g_steal_pointer(&target.session);
-  maplibre_native_ffi_render_session_dispose(session);
-  // The disposal finishes in driver work on this thread.
+  MaplibreNativeFfiMap* map = g_steal_pointer(&target.map);
+  Pending pending = {0};
+  maplibre_native_ffi_map_release_async(map, store_result, &pending);
+  // The release finishes in driver work on this thread.
   g_autoptr(GError) error = NULL;
-  g_assert_true(
-    maplibre_native_ffi_render_session_service_driver_work(session, &error)
-  );
+  g_assert_true(maplibre_native_ffi_map_service_driver_work(map, &error));
   g_assert_no_error(error);
-  while (
-    maplibre_native_ffi_render_session_service_driver_work(session, &error)) {
+  while (maplibre_native_ffi_map_service_driver_work(map, &error)) {
     g_main_context_iteration(NULL, FALSE);
   }
   g_assert_error(
     error, MAPLIBRE_NATIVE_FFI_ERROR, MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE
   );
-  g_object_unref(session);
+  g_clear_error(&error);
+  g_autoptr(GAsyncResult) result = take(&pending, "a map release");
+  g_assert_true(maplibre_native_ffi_map_release_finish(map, result, &error));
+  g_assert_no_error(error);
+  g_object_unref(map);
   g_object_unref(target.device);
-  release_map(target.map);
   release_runtime(target.runtime);
   mln_test_graphics_texture_destroy(target.texture);
   mln_test_graphics_destroy(target.graphics);
@@ -1068,8 +1070,11 @@ static MaplibreNativeFfiRenderBackend read_test_backend(void) {
   }
   for (gsize index = 0; index < G_N_ELEMENTS(backends); index++) {
     if (g_strcmp0(name, backends[index].name) != 0) continue;
-    if (!(maplibre_native_ffi_supported_render_backend_mask() &
-          backends[index].flag)) {
+    g_autoptr(GError) error = NULL;
+    g_autoptr(MaplibreNativeFfiLibraryCapabilities) capabilities =
+      maplibre_native_ffi_get_library_capabilities(&error);
+    g_assert_no_error(error);
+    if (!(capabilities->render_backends & backends[index].flag)) {
       g_error("the library lacks the %s backend under test", name);
     }
     return backends[index].backend;
@@ -1137,20 +1142,20 @@ int main(int argc, char** argv) {
   );
 #endif
   g_test_add_func(
-    "/render/a-session-renders-pixels-that-the-library-reads-back",
-    a_session_renders_pixels_that_the_library_reads_back
+    "/render/a-map-renders-pixels-that-the-library-reads-back",
+    a_map_renders_pixels_that_the_library_reads_back
   );
   g_test_add_func(
     "/render/a-plugin-source-answers-its-tile-requests-on-the-main-context",
     a_plugin_source_answers_its_tile_requests_on_the_main_context
   );
   g_test_add_func(
-    "/render/a-borrowed-texture-session-lends-its-frames",
-    a_borrowed_texture_session_lends_its_frames
+    "/render/a-borrowed-texture-target-lends-its-frames",
+    a_borrowed_texture_target_lends_its_frames
   );
   g_test_add_func(
-    "/render/a-disposed-session-takes-driver-work-until-it-ends",
-    a_disposed_session_takes_driver_work_until_it_ends
+    "/render/a-releasing-map-takes-driver-work-until-it-ends",
+    a_releasing_map_takes_driver_work_until_it_ends
   );
   return g_test_run();
 }

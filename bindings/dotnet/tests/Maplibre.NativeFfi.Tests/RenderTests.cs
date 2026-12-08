@@ -9,14 +9,14 @@ public sealed class RenderTests
     public static TheoryData<TestGraphicsBackend> Backends => RenderFixture.Backends;
 
     [Fact]
-    public void AnOffscreenSessionRendersPixelsTheBindingReadsBack()
+    public void AnOffscreenTargetRendersPixelsTheBindingReadsBack()
     {
         RenderFixture.RunOffscreen(fixture =>
         {
-            fixture.Await(fixture.Session.Ready, "the session to be ready");
+            fixture.Await(fixture.Ready, "the target to attach");
             fixture.RenderFrame();
 
-            var image = fixture.Await(fixture.Session.ReadTextureAsync(), "the readback");
+            var image = fixture.Await(fixture.Map.ReadTextureAsync(), "the readback");
 
             Assert.Equal(RenderFixture.Width, image.Info.Width);
             Assert.Equal(RenderFixture.Height, image.Info.Height);
@@ -50,15 +50,15 @@ public sealed class RenderTests
             fixture =>
             {
                 // The runtime keeps its own reference to the registry.
-                registry.Release();
+                registry.Dispose();
                 Gc.Collect();
-                fixture.Await(fixture.Session.Ready, "the session to be ready");
-                fixture.Await(fixture.Map.SetStyleJsonAsync(Style), "the style");
+                fixture.Await(fixture.Ready, "the target to attach");
+                fixture.Await(fixture.Map.SetStyleAsync(new JsonDocument.Text(Style)), "the style");
 
                 fixture.Await(fixture.Map.RequestStillImageAsync(), "the still image");
                 Assert.Contains(fetches, info => info.SourceId == "data");
 
-                var image = fixture.Await(fixture.Session.ReadTextureAsync(), "the readback");
+                var image = fixture.Await(fixture.Map.ReadTextureAsync(), "the readback");
                 var offset = checked(
                     (int)(image.Info.Height / 2 * image.Info.Stride + image.Info.Width / 2 * 4)
                 );
@@ -76,8 +76,7 @@ public sealed class RenderTests
         const string World = """
             {"type":"Feature","properties":{},"geometry":{"type":"Polygon","coordinates":[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]]]}}
             """;
-        var builder = RegistryBuilderHandle.Create();
-        builder.RegisterBuiltins();
+        var builder = RegistryBuilderHandle.Create(true);
         builder.RegisterSourceType(
             new PluginSourceTypeOptions
             {
@@ -98,7 +97,7 @@ public sealed class RenderTests
             }
         );
         var registry = builder.Build();
-        builder.Release();
+        builder.Dispose();
         return registry;
     }
 
@@ -108,87 +107,86 @@ public sealed class RenderTests
     {
         RenderFixture.Run(backend, fixture =>
         {
-            var session = fixture.Session;
-            fixture.Await(session.Ready, "the session to be ready");
+            var map = fixture.Map;
+            fixture.Await(fixture.Ready, "the target to attach");
             // Native writes a null batch and a null frame, which read as no results and
             // no frame.
-            Assert.Empty(session.DrainFrameResults());
-            Assert.Null(session.AcquireFrame());
+            Assert.Empty(map.DrainFrameResults());
+            Assert.Null(map.AcquireFrame());
         });
     }
 
     [Theory]
     [MemberData(nameof(Backends))]
-    public void ACallerDrivenSessionIsServicedFromAManagedThread(TestGraphicsBackend backend)
+    public void ACallerDrivenTargetIsServicedFromAManagedThread(TestGraphicsBackend backend)
     {
         RenderFixture.Run(backend, fixture =>
         {
-            var session = fixture.Session;
-            // Only the graphics thread services the session, and it has not yet.
-            Assert.False(session.Ready.IsCompleted);
-            fixture.Await(session.Ready, "the session to be ready");
-            Assert.Equal(RenderDriverKind.CallerGraphicsThread, session.GetCapabilities().Driver);
+            var map = fixture.Map;
+            // Only the graphics thread services the target, and it has not yet.
+            Assert.False(fixture.Ready.IsCompleted);
+            fixture.Await(fixture.Ready, "the target to attach");
+            Assert.Equal(RenderDriverKind.CallerGraphicsThread, map.GetRenderCapabilities().Driver);
 
             Assert.Equal(RenderResult.Rendered, fixture.RenderFrame().Disposition);
 
-            var detach = session.DetachAsync();
+            var detach = map.DetachTargetAsync();
             Assert.False(detach.IsCompleted);
-            fixture.Await(detach, "the session to detach");
-            Assert.Equal(RenderSessionState.Detached, session.GetSnapshot().State);
+            fixture.Await(detach, "the target to detach");
+            Assert.Equal(RenderState.Detached, map.GetRenderSnapshot().State);
         });
     }
 
     [Theory]
     [MemberData(nameof(Backends))]
-    public void AReleasedCallerDrivenSessionRetiresWhileItsThreadServicesIt(
+    public void AReleasedMapWithACallerDrivenTargetRetiresWhileItsThreadServicesIt(
         TestGraphicsBackend backend
     )
     {
         RenderFixture.Run(backend, fixture =>
         {
-            var session = fixture.Session;
-            fixture.Await(session.Ready, "the session to be ready");
+            var map = fixture.Map;
+            fixture.Await(fixture.Ready, "the target to attach");
             Assert.Equal(RenderResult.Rendered, fixture.RenderFrame().Disposition);
 
-            // The released session detaches at a service, so the release completes only
+            // The released map detaches its target at a service, so the release completes only
             // after one ran.
-            Assert.True(fixture.ReleaseSession() > 0);
-            var stale = Assert.Throws<MaplibreException>(session.ServiceDriverWork);
+            Assert.True(fixture.ReleaseMap() > 0);
+            var stale = Assert.Throws<MaplibreException>(map.ServiceDriverWork);
             Assert.Equal(Status.InvalidState, stale.Status);
         });
     }
 
     [Fact]
-    public void AScopeDisposesAnAttachedSessionSoItsMapCanRelease()
+    public void ADetachedTargetLetsTheMapAttachAnother()
     {
         RenderFixture.RunOffscreen(fixture =>
         {
-            using (var session = fixture.Session)
-                fixture.Await(session.Ready, "the session to be ready");
+            fixture.Await(fixture.Ready, "the target to attach");
 
-            // A disposal reports no retirement, so the map's release waits for it.
-            RenderFixture.Complete(fixture.Map.ReleaseAsync());
+            RenderFixture.Complete(fixture.Map.DetachTargetAsync());
+            // The target has detached, so the map takes another.
+            var next = fixture.Attach(
+                new RenderAttachOptions { Driver = RenderDriverKind.CoreWorker }
+            );
+            fixture.Await(next, "the next target to attach");
         });
     }
 
     [Fact]
-    public void AnAsyncScopeAwaitsTheRetirementOfAnAttachedSession()
+    public void AnAsyncScopeReleasesAMapWithAnAttachedTarget()
     {
         RenderFixture.RunOffscreen(fixture =>
         {
-            fixture.Await(fixture.Session.Ready, "the session to be ready");
+            fixture.Await(fixture.Ready, "the target to attach");
 
-            RenderFixture.Complete(DisposeInScope(fixture.Session));
-            // The session has retired, so the map takes another.
-            using var next = fixture.Attach(
-                new RenderSessionAttachOptions { Driver = RenderDriverKind.CoreWorker }
-            );
-            fixture.Await(next.Ready, "the next session to be ready");
+            RenderFixture.Complete(DisposeInScope(fixture.Map));
+            Assert.True(fixture.Map.IsClosed);
         });
 
-        static async Task DisposeInScope(RenderSessionHandle session)
+        static async Task DisposeInScope(MapHandle map)
         {
-            await using (session) { }
+            await using (map) { }
         }
     }
 
@@ -198,10 +196,10 @@ public sealed class RenderTests
     {
         RenderFixture.Run(backend, fixture =>
         {
-            var session = fixture.Session;
-            fixture.Await(session.Ready, "the session to be ready");
+            var map = fixture.Map;
+            fixture.Await(fixture.Ready, "the target to attach");
             var rendered = fixture.RenderFrame();
-            var frame = session.AcquireFrame()
+            var frame = map.AcquireFrame()
                 ?? throw new InvalidOperationException("No rendered frame is ready");
             var done = new GpuSync { Kind = GpuSyncKind.CpuComplete };
             Assert.Equal(rendered.FrameGeneration, frame.GetResult().FrameGeneration);
@@ -217,9 +215,9 @@ public sealed class RenderTests
                 expectedPlain = plain();
                 Assert.NotEqual(0ul, expectedPlain);
                 texture();
-                // The view borrows the frame, so neither the session nor the frame can end
+                // The view borrows the frame, so neither the target nor the frame can end
                 // while it is in scope.
-                var busy = Assert.Throws<MaplibreException>(() => session.Abandon());
+                var busy = Assert.Throws<MaplibreException>(() => map.AbandonTarget(false));
                 Assert.Equal(Status.Busy, busy.Status);
                 var inUse = Assert.Throws<MaplibreException>(() => frame.Release(done));
                 Assert.Equal(Status.Busy, inUse.Status);
@@ -233,23 +231,29 @@ public sealed class RenderTests
                         || OperatingSystem.IsIOS()
                         || OperatingSystem.IsTvOS()
                         || OperatingSystem.IsMacCatalyst():
-                    frame.WithMetalTexture(view =>
-                        Inside(() => view.PixelFormat, () => _ = view.Texture)
-                    );
+                    frame.WithTexture(AcquiredFrameTextureKind.Metal, texture =>
+                    {
+                        var view = Assert.IsType<AcquiredFrameTextureView.Metal>(texture).Value;
+                        Inside(() => view.PixelFormat, () => _ = view.Texture);
+                    });
                     break;
                 case TestGraphicsBackend.Vulkan
                     when OperatingSystem.IsAndroid()
                         || OperatingSystem.IsLinux()
                         || OperatingSystem.IsMacOS()
                         || OperatingSystem.IsWindows():
-                    frame.WithVulkanTexture(view =>
-                        Inside(() => view.Format, () => _ = view.Image)
-                    );
+                    frame.WithTexture(AcquiredFrameTextureKind.Vulkan, texture =>
+                    {
+                        var view = Assert.IsType<AcquiredFrameTextureView.Vulkan>(texture).Value;
+                        Inside(() => view.Format, () => _ = view.Image);
+                    });
                     break;
                 default:
-                    frame.WithOpenGlTexture(view =>
-                        Inside(() => view.Target, () => _ = view.Texture)
-                    );
+                    frame.WithTexture(AcquiredFrameTextureKind.OpenGl, texture =>
+                    {
+                        var view = Assert.IsType<AcquiredFrameTextureView.OpenGl>(texture).Value;
+                        Inside(() => view.Target, () => _ = view.Texture);
+                    });
                     break;
             }
 

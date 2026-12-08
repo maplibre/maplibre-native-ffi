@@ -2,7 +2,7 @@
 /// `tests/graphics`, loaded from the install prefix the suite runs against.
 ///
 /// A test attaches a borrowed texture in such a context only for what an
-/// offscreen session lacks: acquired frames, and a device that wraps the host's
+/// offscreen target lacks: acquired frames, and a device that wraps the host's
 /// Vulkan device with a queue lock. Both exist only on Metal and Vulkan, so a
 /// run that tests OpenGL opens no context here.
 library;
@@ -150,10 +150,10 @@ bool get vulkanUnderTest => _graphicsBackend() == _backendVulkan;
 /// Whether [TestGraphics.open] opens a context for the backend under test.
 bool get testGraphicsOpens => _graphicsBackend() != null;
 
-/// Whether a core-worker session of the backend under test exposes its frames
-/// to the host. Metal and Vulkan sessions do. An OpenGL session exposes frames
+/// Whether a core-worker target of the backend under test exposes its frames
+/// to the host. Metal and Vulkan targets do. An OpenGL target exposes frames
 /// only from a context that it shares with the host, which only a
-/// caller-driven session can drive.
+/// caller-driven target can drive.
 bool get coreWorkerExposesFrames => _graphicsBackend() != null;
 
 /// A device or context standing in for the host's.
@@ -161,7 +161,7 @@ final class TestGraphics {
   TestGraphics._(this._handle, this._context);
 
   /// Creates a context of the backend under test, destroyed by a teardown that
-  /// runs after every session the test attaches to it. A backend with no
+  /// runs after every target the test attaches to it. A backend with no
   /// context here fails, rather than skipping.
   factory TestGraphics.open() {
     final backend = _graphicsBackend();
@@ -225,18 +225,18 @@ final class TestGraphics {
       default:
         fail('no GPU device for backend ${context.backend}');
     }
-    addTearDown(device.release);
+    addTearDown(device.dispose);
     return device;
   }
 
   /// Attaches a ring of one texture on this context for a core worker, at
   /// [size] on a map of scale factor 1, on [device] or else on a device that
-  /// wraps this context's. [close] destroys the texture, so the session must
-  /// retire first.
-  RenderSessionHandle attachBorrowedTexture(
+  /// wraps this context's. [close] destroys the texture, so the target must
+  /// detach first.
+  Future<void> attachBorrowedTexture(
     MapHandle map,
     LogicalSize size,
-    RenderSessionAttachOptions options, {
+    RenderAttachOptions options, {
     GpuDeviceHandle? device,
   }) {
     final width = size.width;
@@ -249,7 +249,7 @@ final class TestGraphics {
           logicalSize: size,
           physicalWidth: width,
           physicalHeight: height,
-          textures: [MetalBorrowedTexture(texture: texture.metalTexture)],
+          textures: [texture.metalTexture],
         ),
       ),
       _backendVulkan => RenderTarget.vulkanBorrowedTextures(
@@ -269,7 +269,7 @@ final class TestGraphics {
       ),
       _ => fail('no borrowed texture for backend $backend'),
     };
-    return map.attach(target, options, device: device ?? wrapDevice());
+    return map.attachTarget(target, options, device: device ?? wrapDevice());
   }
 
   /// Creates a texture that [close] destroys, and returns its info.

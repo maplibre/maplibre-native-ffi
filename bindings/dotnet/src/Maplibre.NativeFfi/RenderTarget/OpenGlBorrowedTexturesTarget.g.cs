@@ -29,9 +29,9 @@ public readonly partial record struct OpenGlBorrowedTexturesTarget
         LogicalSize LogicalSize,
         uint PhysicalWidth,
         uint PhysicalHeight,
-        ImmutableArray<OpenGlBorrowedTexture> Textures,
+        ImmutableArray<uint> Textures,
         uint Target,
-        ImmutableArray<OpenGlBorrowedTexture> DepthTextures
+        ImmutableArray<uint> DepthTextures
     )
     {
         this.LogicalSize = LogicalSize;
@@ -45,21 +45,29 @@ public readonly partial record struct OpenGlBorrowedTexturesTarget
     public required LogicalSize LogicalSize { get; init; }
     public required uint PhysicalWidth { get; init; }
     public required uint PhysicalHeight { get; init; }
-    public required ImmutableArray<OpenGlBorrowedTexture> Textures
+
+    /// <summary>
+    /// Your texture names.
+    /// </summary>
+    public required ImmutableArray<uint> Textures
     {
         get => TexturesStorage.AsImmutable();
         init => TexturesStorage = ValueArray.From(value);
     }
-    internal ValueArray<OpenGlBorrowedTexture> TexturesStorage { get; init; }
+    internal ValueArray<uint> TexturesStorage { get; init; }
 
     /// <summary>
     /// The textures' target. It must be <c>GL_TEXTURE_2D</c>.
     /// </summary>
     public required uint Target { get; init; }
-    public ImmutableArray<OpenGlBorrowedTexture> DepthTextures
+
+    /// <summary>
+    /// Your texture names of depth and stencil.
+    /// </summary>
+    public ImmutableArray<uint> DepthTextures
     {
         get => DepthTexturesStorage.AsImmutable();
         init => DepthTexturesStorage = ValueArray.From(value);
     }
-    internal ValueArray<OpenGlBorrowedTexture> DepthTexturesStorage { get; init; }
+    internal ValueArray<uint> DepthTexturesStorage { get; init; }
 }

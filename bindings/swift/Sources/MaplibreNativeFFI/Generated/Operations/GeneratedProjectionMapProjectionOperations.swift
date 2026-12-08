@@ -20,6 +20,27 @@ public extension MapProjectionHandle {
     } result: { MapProjectionCameraResult(raw: value0) }
   }
 
+  /// Reads how many meters a screen pixel covers at a coordinate, at the
+  /// projection's zoom.
+  ///
+  /// The result ignores the camera's pitch. In a registered projection, where a
+  /// pixel can cover more meters in one direction than in another, it is the
+  /// meters that a pixel covers from left to right on the screen.
+  ///
+  /// See `mln_map_projection_get_meters_per_pixel` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+  func getMetersPerPixel(coordinate bindingArg0: LatLng) throws -> Double {
+    var value0: Double = 0
+    return try nativeInvoke { raw, _, diagnostic in
+      mln_map_projection_get_meters_per_pixel(
+        raw,
+        bindingArg0.nativeValue(),
+        &value0,
+        diagnostic
+      )
+    } result: { value0 }
+  }
+
   /// Reads the height of the terrain that the map drew at a coordinate.
   ///
   /// See `mln_map_projection_get_terrain_elevation` in the
@@ -60,51 +81,18 @@ public extension MapProjectionHandle {
     } result: { value0 }
   }
 
-  /// Finds the coordinate at a screen point.
+  /// Finds the coordinates at screen points.
   ///
-  /// The longitude stays between -180 and 180.
-  ///
-  /// See `mln_map_projection_lat_lng_for_pixel` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  func latLngForPixel(point bindingArg0: ScreenPoint) throws -> LatLng {
-    var value0 = mln_lat_lng()
-    return try nativeInvoke { raw, _, diagnostic in
-      mln_map_projection_lat_lng_for_pixel(
-        raw,
-        bindingArg0.nativeValue(),
-        &value0,
-        diagnostic
-      )
-    } result: { LatLng(raw: value0) }
-  }
-
-  /// Finds the coordinate at a screen point, without wrapping its longitude.
-  ///
-  /// The longitude can fall outside -180 to 180, to show which copy of the
-  /// world the point is in.
-  ///
-  /// See `mln_map_projection_lat_lng_for_pixel_unwrapped` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  func latLngForPixelUnwrapped(point bindingArg0: ScreenPoint) throws
-    -> LatLng
-  {
-    var value0 = mln_lat_lng()
-    return try nativeInvoke { raw, _, diagnostic in
-      mln_map_projection_lat_lng_for_pixel_unwrapped(
-        raw,
-        bindingArg0.nativeValue(),
-        &value0,
-        diagnostic
-      )
-    } result: { LatLng(raw: value0) }
-  }
-
-  /// Finds the coordinates at several screen points, as
-  /// `MapProjectionHandle.latLngForPixel()` does.
+  /// When `wrapped` is true, each longitude stays between -180 and 180. When
+  /// it's false, a longitude can fall outside that range, to show which copy of
+  /// the world the point is in.
   ///
   /// See `mln_map_projection_lat_lngs_for_pixels` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  func latLngsForPixels(points bindingArg0: [ScreenPoint]) throws -> [LatLng] {
+  func latLngsForPixels(
+    points bindingArg0: [ScreenPoint],
+    wrapped bindingArg2: Bool
+  ) throws -> [LatLng] {
     var value0: [mln_lat_lng] = Array(
       repeating: mln_lat_lng(),
       count: bindingArg0.count
@@ -114,83 +102,19 @@ public extension MapProjectionHandle {
         raw,
         arena.array(bindingArg0.map { $0.nativeValue() }),
         NativeInputArena.count(bindingArg0.count),
+        bindingArg2,
         &value0,
         diagnostic
       )
     } result: { value0.map { item in LatLng(raw: item) } }
   }
 
-  /// Finds the coordinates at several screen points, as
-  /// `MapProjectionHandle.latLngForPixelUnwrapped()` does.
+  /// Finds the screen points of coordinates.
   ///
-  /// See `mln_map_projection_lat_lngs_for_pixels_unwrapped` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  func latLngsForPixelsUnwrapped(points bindingArg0: [ScreenPoint]) throws
-    -> [LatLng]
-  {
-    var value0: [mln_lat_lng] = Array(
-      repeating: mln_lat_lng(),
-      count: bindingArg0.count
-    )
-    return try nativeInvoke { raw, arena, diagnostic in
-      try mln_map_projection_lat_lngs_for_pixels_unwrapped(
-        raw,
-        arena.array(bindingArg0.map { $0.nativeValue() }),
-        NativeInputArena.count(bindingArg0.count),
-        &value0,
-        diagnostic
-      )
-    } result: { value0.map { item in LatLng(raw: item) } }
-  }
-
-  /// Computes how many meters one screen pixel covers at `latitude`, at the
-  /// projection's zoom.
-  ///
-  /// The result ignores the camera's pitch.
-  ///
-  /// When the map's style projection is a registered one, such as `identity`, a
-  /// pixel can cover more meters in one direction than in another. The result
-  /// is then the meters that a pixel covers from left to right on the screen,
-  /// at `latitude` on the longitude of the camera's center, which a scale bar
-  /// or an accuracy circle there measures with.
-  ///
-  /// See `mln_map_projection_meters_per_pixel_at_latitude` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  func metersPerPixelAtLatitude(_ bindingArg0: Double) throws -> Double {
-    var value0: Double = 0
-    return try nativeInvoke { raw, _, diagnostic in
-      mln_map_projection_meters_per_pixel_at_latitude(
-        raw,
-        bindingArg0,
-        &value0,
-        diagnostic
-      )
-    } result: { value0 }
-  }
-
-  /// Finds the screen point of a coordinate.
-  ///
-  /// The point is in the copy of the world nearest the camera's center. On a
+  /// Each point is in the copy of the world nearest the camera's center. On a
   /// globe, a coordinate on the far side also gets a point;
   /// `MapProjectionHandle.isLocationOccluded()` says whether the globe hides
   /// it.
-  ///
-  /// See `mln_map_projection_pixel_for_lat_lng` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  func pixelForLatLng(coordinate bindingArg0: LatLng) throws -> ScreenPoint {
-    var value0 = mln_screen_point()
-    return try nativeInvoke { raw, _, diagnostic in
-      mln_map_projection_pixel_for_lat_lng(
-        raw,
-        bindingArg0.nativeValue(),
-        &value0,
-        diagnostic
-      )
-    } result: { ScreenPoint(raw: value0) }
-  }
-
-  /// Finds the screen points of several coordinates, as
-  /// `MapProjectionHandle.pixelForLatLng()` does.
   ///
   /// See `mln_map_projection_pixels_for_lat_lngs` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -210,14 +134,6 @@ public extension MapProjectionHandle {
         diagnostic
       )
     } result: { value0.map { item in ScreenPoint(raw: item) } }
-  }
-
-  /// Releases a projection.
-  ///
-  /// See `mln_map_projection_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  func release() {
-    nativeClose { raw in mln_map_projection_release(raw) }
   }
 
   /// Moves the projection's camera, without changing the map.

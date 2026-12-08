@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from ..model import Unsupported
-from ..semantic import empty_variant_name, required_callbacks
+from ..semantic import empty_variant_names, required_callbacks
 from .zig import doc, identifier
 from .zig_values import field_default
 
@@ -77,7 +77,7 @@ def encode(values, value, source, depth=0):
     if value.kind == "reference":
         return f"try marshal.store(allocator, {encode(values, value.element, source)})"
     if value.kind == "array":
-        if value.element.kind == "scalar" and value.extent is None:
+        if value.element.kind in {"scalar", "native_pointer"} and value.extent is None:
             return f"{source}.ptr"
         native = values.native_type(value.element)
         inline = value.extent is not None
@@ -110,7 +110,10 @@ def encoding(value) -> tuple[bool, bool]:
         allocates, roots = encoding(value.element)
         if value.extent is not None:
             return allocates, roots
-        return value.element.kind != "scalar" or allocates, roots
+        return value.element.kind not in {
+            "scalar",
+            "native_pointer",
+        } or allocates, roots
     if value.kind in {"record", "union"}:
         return fields_encoding(value)
     return False, False
@@ -265,8 +268,8 @@ def variant(values, union, owner, source, context, borrowed=False):
         f"c.{field.presence.variant} => .{{ .{identifier(field.name)} = {decode(values, field.value, source + '.' + identifier(field.name), context, borrowed)} }}"
         for field in union.fields
     )
-    if (empty := empty_variant_name(union)) is not None:
-        cases += f", c.{union.empty_variant[0]} => .{identifier(empty)}"
+    for empty, constant, _ in empty_variant_names(union):
+        cases += f", c.{constant} => .{identifier(empty)}"
     unknown = (
         "else => |tag| .{ .unknown = @intCast(tag) }"
         if owner.native in values.bound.returned
@@ -282,8 +285,8 @@ def submit(values, union, owner, source, place):
         f".{identifier(member.name)} => |item| {{ {tag} = c.{member.presence.variant}; {place}.{identifier(member.name)} = {encode(values, member.value, 'item')}; }},"
         for member in union.fields
     ]
-    if (empty := empty_variant_name(union)) is not None:
-        cases.append(f".{identifier(empty)} => {tag} = c.{union.empty_variant[0]},")
+    for empty, constant, _ in empty_variant_names(union):
+        cases.append(f".{identifier(empty)} => {tag} = c.{constant},")
     if owner.native in values.bound.returned:
         cases.append(".unknown => return error.InvalidArgument,")
     return f"        switch ({source}) {{ {' '.join(cases)} }}"

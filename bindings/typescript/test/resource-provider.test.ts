@@ -14,14 +14,8 @@ import {
   ResourceResponseStatus,
   type ResourceTransformRequestHandle,
   Status,
-  UrlMatchFlag,
 } from "../src/index.ts";
-import {
-  openRuntime,
-  setHeaderTransform,
-  styleResponse,
-  styleRoute,
-} from "./support/fixture.ts";
+import { openRuntime, styleResponse, styleRoute } from "./support/fixture.ts";
 import { bounded, callbackArrival, teardown, test } from "./support/harness.ts";
 import { capabilities } from "./support/host-capabilities.ts";
 import { captureReportedErrors } from "./support/internals.ts";
@@ -34,8 +28,8 @@ function isStatus(status: number) {
 
 /** A provider whose one route matches nothing, so every request loads. */
 const nothingClaimed: ResourceProvider = {
-  routes: [{ kinds: ResourceKindFlag.unknown, url: "none://" }],
-  callback: (_request, handle) => handle.release(),
+  routes: [{ kinds: ResourceKindFlag.unknown, urlPrefix: "none://" }],
+  callback: (_request, handle) => handle.dispose(),
 };
 
 /** A Promise for the next request that a provider hands over. */
@@ -69,8 +63,8 @@ test(
     );
     const fixture = await openRuntime({
       provider: {
-        // The pattern alone names no kinds, so it matches every one.
-        routes: [{ url: "custom://**", flags: UrlMatchFlag.glob }],
+        // The prefix alone names no kinds, so it matches every one.
+        routes: [{ urlPrefix: "custom://" }],
         callback(request, handle) {
           requests.push(request.requestedUrl);
           assert.equal(request.kind, ResourceKind.style);
@@ -81,7 +75,10 @@ test(
 
     // A request that no route matches passes through to the network.
     const passed = await fixture.openMap();
-    await bounded(passed.setStyleUrl(`${origin.url}/style.json`), "a command");
+    await bounded(
+      passed.setStyle({ kind: "url", value: `${origin.url}/style.json` }),
+      "a command",
+    );
     assert.deepEqual(
       (await origin.requests()).map((request) => request.path),
       ["/style.json"],
@@ -90,7 +87,7 @@ test(
     // A claimed request arrives as a handle that answers it after the
     // provider callback returned.
     const map = await fixture.openMap();
-    const loaded = map.setStyleUrl(claimed);
+    const loaded = map.setStyle({ kind: "url", value: claimed });
     const handle = await callbackArrival(handed, "the provider");
     assert.deepEqual(requests, [claimed]);
     assert.equal(handle.isCancelled(), false);
@@ -98,9 +95,9 @@ test(
     handle.complete(styleResponse());
     await bounded(loaded, "the style load");
 
-    // The accepted answer consumed the handle, so releasing it does nothing.
+    // The accepted answer consumed the handle, so disposing of it does nothing.
     assert.equal(handle.isClosed, true);
-    handle.release();
+    handle.dispose();
   },
   { needs: ["httpOrigin"] },
 );
@@ -131,7 +128,7 @@ test("a refused answer retires its request and fails it", async () => {
     const { handed, provider } = handoff();
     const fixture = await openRuntime({ provider: provider(url) });
     const map = await fixture.openMap();
-    const loading = map.setStyleUrl(url);
+    const loading = map.setStyle({ kind: "url", value: url });
     const [, handle] = await callbackArrival(handed, "the provider");
     assert.throws(() => answer(handle), error as never);
     assert.equal(handle.isClosed, true);
@@ -155,10 +152,10 @@ test("a provider callback error is reported and fails the request", async () => 
   });
   const map = await fixture.openMap();
 
-  // The binding releases the handle that the throwing callback abandoned, which
-  // fails the request instead of leaving the style load waiting.
+  // The binding disposes of the handle that the throwing callback abandoned,
+  // which fails the request instead of leaving the style load waiting.
   await assert.rejects(
-    bounded(map.setStyleUrl(url), "a command"),
+    bounded(map.setStyle({ kind: "url", value: url }), "a command"),
     isStatus(Status.nativeError),
   );
   assert.equal(errors.length, 1);
@@ -176,7 +173,7 @@ test("a provider whose callback getter throws fails the request", async () => {
         if (armed) {
           throw new Error("getter failed");
         }
-        return (_request, handle) => handle.release();
+        return (_request, handle) => handle.dispose();
       },
     },
   });
@@ -184,9 +181,9 @@ test("a provider whose callback getter throws fails the request", async () => {
   armed = true;
 
   // The adapter adopts the handle before it reads the callback, so the getter
-  // that throws still leaves the request to be released.
+  // that throws still leaves the request to be disposed.
   await assert.rejects(
-    bounded(map.setStyleUrl(url), "a command"),
+    bounded(map.setStyle({ kind: "url", value: url }), "a command"),
     isStatus(Status.nativeError),
   );
   assert.equal(errors.length, 1);
@@ -216,7 +213,7 @@ test(
             urls.push(url);
             transform(request);
           } else {
-            request.release();
+            request.dispose();
           }
         },
       }),
@@ -224,44 +221,50 @@ test(
     );
 
     const map = await fixture.openMap();
-    const loaded = map.setStyleUrl(requested);
+    const loaded = map.setStyle({ kind: "url", value: requested });
     // The request waits for its URL until the host answers from the event
     // loop, after the transform callback returned.
     const request = await callbackArrival(transformed, "the transform");
     assert.deepEqual(urls, [requested]);
-    request.complete(`${origin.url}/style.json`);
+    request.complete({ url: `${origin.url}/style.json` });
     await bounded(loaded, "the style load");
     assert.deepEqual(
       (await origin.requests()).map((entry) => entry.path),
       ["/style.json"],
     );
-    await bounded(fixture.runtime.clearResourceTransform(), "the clear");
+    await bounded(fixture.runtime.setResourceTransform(), "the clear");
   },
   { needs: ["httpOrigin"] },
 );
 
 test(
-  "a style URL reaches a local origin with a rule-transformed header without a pump",
+  "a style URL reaches a local origin with a transformed header without a pump",
   async () => {
     const origin = await capabilities.httpOrigin!({
       "/style.json": JSON.stringify(emptyStyle()),
     });
     teardown(() => origin.close());
     const fixture = await openRuntime({ provider: nothingClaimed });
-    await setHeaderTransform(fixture.runtime, {
-      rules: [
-        {
-          flags: UrlMatchFlag.glob,
-          url: `${origin.url}/**`,
-          headers: [{ name: "x-maplibre-test", value: "transformed" }],
+    await bounded(
+      fixture.runtime.setResourceTransform({
+        callback: (_kind, url, request) => {
+          request.complete(
+            url.startsWith(`${origin.url}/`)
+              ? { headers: [{ name: "x-maplibre-test", value: "transformed" }] }
+              : {},
+          );
         },
-      ],
-    });
+      }),
+      "the resource transform",
+    );
 
     // The file source fetches on native threads; this realm only awaits the
     // command and the event.
     const map = await fixture.openMap();
-    await bounded(map.setStyleUrl(`${origin.url}/style.json`), "a command");
+    await bounded(
+      map.setStyle({ kind: "url", value: `${origin.url}/style.json` }),
+      "a command",
+    );
     const requests = await origin.requests();
     assert.equal(requests.length, 1);
     assert.equal(requests[0]!.path, "/style.json");
@@ -275,9 +278,9 @@ test("a cancel callback runs once for a request that teardown discards", async (
   const { handed, provider } = handoff();
   const fixture = await openRuntime({ provider: provider(url) });
   const map = await fixture.openMap();
-  map.discarding.setStyleUrl(url);
+  map.discarding.setStyle({ kind: "url", value: url });
   const [, handle] = await callbackArrival(handed, "the provider");
-  teardown(() => handle.release());
+  teardown(() => handle.dispose());
   const cancels: boolean[] = [];
   assert.equal(
     handle.setCancelCallback({

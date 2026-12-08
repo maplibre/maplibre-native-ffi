@@ -36,9 +36,9 @@ public readonly partial record struct D3d12BorrowedTexturesTarget
         LogicalSize LogicalSize,
         uint PhysicalWidth,
         uint PhysicalHeight,
-        ImmutableArray<D3d12BorrowedTexture> Textures,
+        ImmutableArray<NativePointer> Textures,
         uint State,
-        ImmutableArray<D3d12BorrowedTexture> DepthTextures,
+        ImmutableArray<NativePointer> DepthTextures,
         uint DepthState
     )
     {
@@ -54,23 +54,31 @@ public readonly partial record struct D3d12BorrowedTexturesTarget
     public required LogicalSize LogicalSize { get; init; }
     public required uint PhysicalWidth { get; init; }
     public required uint PhysicalHeight { get; init; }
-    public required ImmutableArray<D3d12BorrowedTexture> Textures
+
+    /// <summary>
+    /// Your <c>ID3D12Resource</c>s.
+    /// </summary>
+    public required ImmutableArray<NativePointer> Textures
     {
         get => TexturesStorage.AsImmutable();
         init => TexturesStorage = ValueArray.From(value);
     }
-    internal ValueArray<D3d12BorrowedTexture> TexturesStorage { get; init; }
+    internal ValueArray<NativePointer> TexturesStorage { get; init; }
 
     /// <summary>
     /// The textures' <c>D3D12_RESOURCE_STATES</c>.
     /// </summary>
     public uint State { get; init; }
-    public ImmutableArray<D3d12BorrowedTexture> DepthTextures
+
+    /// <summary>
+    /// Your <c>ID3D12Resource</c>s of depth and stencil.
+    /// </summary>
+    public ImmutableArray<NativePointer> DepthTextures
     {
         get => DepthTexturesStorage.AsImmutable();
         init => DepthTexturesStorage = ValueArray.From(value);
     }
-    internal ValueArray<D3d12BorrowedTexture> DepthTexturesStorage { get; init; }
+    internal ValueArray<NativePointer> DepthTexturesStorage { get; init; }
 
     /// <summary>
     /// The depth textures' <c>D3D12_RESOURCE_STATES</c>.

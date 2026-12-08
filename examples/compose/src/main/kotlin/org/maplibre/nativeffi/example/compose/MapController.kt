@@ -1,6 +1,6 @@
-// A continuous map on the surface of an AndroidExternalSurface. The controller attaches a session
-// to the first surface, and gives the session each later one. Everything else matches the React
-// Native example in examples/react-native and the browser example in examples/browser.
+// A continuous map on the surface of an AndroidExternalSurface. The controller attaches the first
+// surface to the map, and gives the map each later one. Everything else matches the React Native
+// example in examples/react-native and the browser example in examples/browser.
 package org.maplibre.nativeffi.example.compose
 
 import android.app.Application
@@ -27,17 +27,17 @@ import org.maplibre.nativeffi.CameraUpdateMode
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.GestureRecognizerHandle
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.LogicalSize
+import org.maplibre.nativeffi.MapCreateOptions
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapMode
-import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.MaplibreException
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderResult
-import org.maplibre.nativeffi.RenderSessionAttachOptions
-import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.RuntimeEvent
 import org.maplibre.nativeffi.RuntimeEventFlag
 import org.maplibre.nativeffi.RuntimeEventHandler
@@ -66,18 +66,18 @@ class MapController(application: Application) : AndroidViewModel(application) {
   private val density = application.resources.displayMetrics.density
   private var runtime: RuntimeHandle? = null
   private var map: MapHandle? = null
-  private var session: RenderSessionHandle? = null
+  private var attached: Completion<Unit>? = null
   private var failed = false
 
-  // The view's latest surface and size, and the surface that the session renders to.
+  // The view's latest surface and size, and the surface that the map renders to.
   private var surface: Surface? = null
   private var size: LogicalSize? = null
   private var target: Surface? = null
-  // The size that the session last got.
+  // The size that the map last got.
   private var targetSize: LogicalSize? = null
   // Target changes run one at a time, in the order the view reports them.
   private var targets: Job? = null
-  // The session's release, once the view model is cleared.
+  // The map's release, once the view model is cleared.
   private var released: Completion<Unit>? = null
 
   init {
@@ -104,47 +104,48 @@ class MapController(application: Application) : AndroidViewModel(application) {
 
   // The platform is taking the surface away, as when the app goes to the background or the
   // activity restarts. The C API doesn't require waiting for the release, but this example blocks
-  // until it completes. That can't deadlock: the session's worker thread completes the release, and
-  // it never waits for the main thread. The session keeps its tiles for the next surface.
+  // until it completes. That can't deadlock: the map's worker thread completes the release, and it
+  // never waits for the main thread. The map keeps its tiles for the next surface.
   fun surfaceDestroyed(surface: Surface) {
     if (this.surface == surface) this.surface = null
     if (target != surface) return
     target = null
-    // When the activity finishes, the view model can be cleared first, and its release of the
-    // session also lets go of the surface.
+    // When the activity finishes, the view model can be cleared first, and its release of the map
+    // also lets go of the surface.
     released?.let {
       it.waitBlocking()
       return
     }
-    val session = session ?: return
-    // A session that is still attaching can't release its target yet. One that failed to attach
-    // has no target.
-    if (session.ready.waitBlocking() != null) return
+    val map = map ?: return
+    val attached = attached ?: return
+    // A map that is still attaching can't release its target yet. One that failed to attach has no
+    // target.
+    if (attached.waitBlocking() != null) return
     val failure =
       try {
-        session.releaseTarget().waitBlocking()
+        map.releaseTarget().waitBlocking()
       } catch (error: MaplibreException) {
         error
       }
-    // The session failed, and the frame results report it.
+    // Rendering failed, and the frame results report it.
     if (failure != null) Log.w(TAG, "Couldn't release the surface", failure)
   }
 
   override fun onCleared() {
-    val session = session
     val map = map
     val runtime = runtime
-    gestures?.release()
+    gestures?.dispose()
     gestures = null
-    this.session = null
     this.map = null
+    this.attached = null
     this.runtime = null
     // The release starts now, in case the surface goes after this, and finishes in the background.
+    // Releasing the map also detaches its render target.
     val release =
       try {
-        session?.release()
+        map?.release()
       } catch (error: MaplibreException) {
-        Log.w(TAG, "Couldn't release the session", error)
+        Log.w(TAG, "Couldn't release the map", error)
         null
       }
     released = release
@@ -152,7 +153,6 @@ class MapController(application: Application) : AndroidViewModel(application) {
     GlobalScope.launch(Dispatchers.Default) {
       try {
         release?.await()
-        map?.release()?.await()
         runtime?.release()?.await()
       } catch (error: MaplibreException) {
         Log.w(TAG, "Couldn't release the map", error)
@@ -167,7 +167,7 @@ class MapController(application: Application) : AndroidViewModel(application) {
     val size = size ?: LogicalSize(1u, 1u)
     val map =
       runtime.createMap(
-        MapOptions(
+        MapCreateOptions(
           initialExtent = LogicalExtent(size.width, size.height, density.toDouble()),
           mapMode = MapMode.CONTINUOUS,
           eventMask =
@@ -194,7 +194,7 @@ class MapController(application: Application) : AndroidViewModel(application) {
           ),
       ),
     )
-    map.discarding.setStyleUrl(STYLE_URL)
+    map.discarding.setStyle(JsonDocument.Url(STYLE_URL))
     showStatus("Loading the style…")
     retarget()
   }
@@ -210,7 +210,7 @@ class MapController(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  // Gives the session the view's latest surface, attaching the session first if there is none.
+  // Gives the map the view's latest surface, attaching a target first if there is none.
   private fun retarget() {
     val previous = targets
     targets = viewModelScope.launch {
@@ -225,54 +225,55 @@ class MapController(application: Application) : AndroidViewModel(application) {
   }
 
   private suspend fun applyTarget() {
-    // The view can report its surface before the map is ready to take a session.
+    // The view can report its surface before the map is ready to take a target.
     val map = map ?: return
     map.ready.await()
     val surface = surface ?: return
     val size = size ?: return
     if (surface == target) return
     target = surface
-    val session = session
-    if (session == null) {
-      val attached =
+    if (attached == null) {
+      val attaching =
         map.attachAndroidSurface(
           surface,
           size,
           options =
-            RenderSessionAttachOptions(
+            RenderAttachOptions(
               driver = RenderDriverKind.CORE_WORKER,
               frameWake = Wake { main.post(::drainFrameResults) },
             ),
         )
-      this.session = attached
-      // Paces frames to the display through the main thread's choreographer. A paced session has
-      // no redraw wake: the library demands each frame.
-      attached.setFramePacing(FramePacingOptions())
-      attached.ready.await()
+      attached = attaching
+      // Paces frames to the display through the main thread's choreographer. A paced map has no
+      // redraw wake: the library demands each frame.
+      map.setFramePacing(FramePacingOptions())
+      attaching.await()
     } else {
-      session.setAndroidSurfaceTarget(surface, size).await()
+      map.setAndroidSurfaceTarget(surface, size).await()
     }
     targetSize = size
   }
 
-  // Gives the session the view's latest size.
+  // Gives the map the view's latest size.
   private fun resize() {
-    val session = session ?: return
+    val map = map ?: return
+    if (attached == null) return
     val size = size ?: return
     if (target == null || size == targetSize) return
     targetSize = size
     try {
-      session.discarding.resize(LogicalExtent(size.width, size.height, density.toDouble()))
+      map.discarding.resize(LogicalExtent(size.width, size.height, density.toDouble()))
     } catch (error: MaplibreException) {
       fail(error)
     }
   }
 
   private fun drainFrameResults() {
-    val session = session ?: return
-    val results = session.drainFrameResults()
+    val map = map ?: return
+    if (attached == null) return
+    val results = map.drainFrameResults()
     if (results.any { it.disposition == RenderResult.FAILED }) {
-      fail(MapError("The map failed to render a frame: ${session.getFailure()}"))
+      fail(MapError("The map failed to render a frame: ${map.getRenderFailure()}"))
     }
   }
 

@@ -3,12 +3,11 @@
 
 import {
   CameraUpdateMode,
+  type MapHandle,
   setLogCallback,
-  type RenderSessionHandle,
   type ResourceRequestHandle,
   RuntimeEventType,
   RuntimeHandle,
-  UrlMatchFlag,
 } from "../../src/index.ts";
 import {
   openRuntime,
@@ -16,7 +15,7 @@ import {
   styleResponse,
   styleRoute,
 } from "./fixture.ts";
-import { renderExtent, demandFrame, TestSession } from "./graphics.ts";
+import { demandFrame, renderExtent, TestTarget } from "./graphics.ts";
 import { bounded, callbackArrival } from "./harness.ts";
 import { backgroundStyle, emptyStyle } from "./styles.ts";
 
@@ -44,7 +43,7 @@ export async function routeRequests(
   const fixture = await openRuntime({
     runtime: { registry },
     provider: {
-      routes: [{ flags: UrlMatchFlag.glob, url: `${scheme}://**` }],
+      routes: [{ urlPrefix: `${scheme}://` }],
       callback(request, handle) {
         requests.push(request.requestedUrl);
         handle.complete(
@@ -57,10 +56,13 @@ export async function routeRequests(
       },
     },
   });
-  registry.release();
+  registry.dispose();
   const map = await fixture.openMap({ initialExtent: renderExtent });
-  await bounded(map.setStyleUrl(`${scheme}://style.json`), "a command");
-  const worker = await TestSession.offscreen(map);
+  await bounded(
+    map.setStyle({ kind: "url", value: `${scheme}://style.json` }),
+    "a command",
+  );
+  const worker = await TestTarget.offscreen(map);
   for (let frame = 0; frame < 32 && tiles.length === 0; frame++) {
     await worker.renderFrame();
   }
@@ -80,7 +82,7 @@ export async function burst(started: () => void): Promise<never> {
   let ended = 0;
   for (let round = 0; ; round++) {
     const pending: Promise<unknown>[] = [
-      map.setStyleJson(emptyStyle()),
+      map.setStyle({ kind: "text", value: emptyStyle() }),
       map.updateCamera({
         mode: CameraUpdateMode.ease,
         camera: { zoom: round % 8 },
@@ -104,16 +106,16 @@ export async function burst(started: () => void): Promise<never> {
 const liveWork: object[] = [];
 
 /**
- * Leaves native work live for the realm's end: a core-worker session in the
+ * Leaves native work live for the realm's end: a core-worker target in the
  * middle of frames, a provider request that was never answered, and callback
  * registrations of every delivery kind. The process-exit test ends the process
- * or the realm right after it returns. Returns the session.
+ * or the realm right after it returns. Returns the map.
  */
-export async function liveNativeWork(): Promise<RenderSessionHandle> {
+export async function liveNativeWork(): Promise<MapHandle> {
   setLogCallback({ callback: () => {} });
   const registry = pluginRegistry("test.tiles", () => {});
   const runtime = RuntimeHandle.create({ registry });
-  registry.release();
+  registry.dispose();
   await runtime.setEventHandler({ callback: () => {} });
   let hold!: (handle: ResourceRequestHandle) => void;
   const held = new Promise<ResourceRequestHandle>(
@@ -124,7 +126,7 @@ export async function liveNativeWork(): Promise<RenderSessionHandle> {
     callback: (_request, handle) => hold(handle),
   });
   await runtime.setResourceTransform({
-    callback: (_kind, _url, request) => request.release(),
+    callback: (_kind, _url, request) => request.dispose(),
   });
   const pending = runtime.createMap({
     initialExtent: renderExtent,
@@ -132,22 +134,25 @@ export async function liveNativeWork(): Promise<RenderSessionHandle> {
   liveWork.push(runtime, pending);
   await pending.ready;
   // The load waits for the held request, so its result is discarded.
-  pending.discarding.setStyleUrl("exit://style.json");
+  pending.discarding.setStyle({ kind: "url", value: "exit://style.json" });
   // The provider callback holds nothing alive, so a bounded wait does.
   liveWork.push(await callbackArrival(held, "the held request"));
 
   const map = runtime.createMap({ initialExtent: renderExtent });
   await map.ready;
-  await bounded(map.setStyleJson(backgroundStyle()), "a command");
+  await bounded(
+    map.setStyle({ kind: "text", value: backgroundStyle() }),
+    "a command",
+  );
   await bounded(
     map.addStyleSourceJson("tiles", { type: "test.tiles" }),
     "a command",
   );
-  const worker = await TestSession.offscreen(map);
+  const worker = await TestTarget.offscreen(map);
   liveWork.push(map, worker);
   await worker.renderFrame();
   for (let token = 100n; token < 104n; token++) {
-    demandFrame(worker.session, token);
+    demandFrame(map, token);
   }
-  return worker.session;
+  return map;
 }

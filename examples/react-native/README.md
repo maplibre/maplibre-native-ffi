@@ -29,9 +29,8 @@ The app has no native code of its own. It imports the binding from
 which installs the binding in the runtime and draws on a native view,
 `MaplibreSurfaceView`.
 
-`src/MapController.ts` attaches a render session to the view's surface, gives
-the session each new surface, and paces its frames to the display, as the ArkUI
-example in `examples/arkui` does. Both sessions render on a library thread, and
-on Android the library makes the OpenGL ES context for the window.
-`src/gestures.ts` passes the view's touches to the map's gesture recognizer,
-which moves the camera.
+`src/MapController.ts` attaches the view's surface to the map, gives the map
+each new surface, and paces its frames to the display, as the ArkUI example in
+`examples/arkui` does. Both render on a library thread, and on Android the
+library makes the OpenGL ES context for the window. `src/gestures.ts` passes the
+view's touches to the map's gesture recognizer, which moves the camera.

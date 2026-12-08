@@ -2,19 +2,19 @@
 // with the tests, which never run them.
 
 import {
+  AcquiredFrameTextureKind,
   GpuDeviceHandle,
   type GpuSync,
   GpuSyncKind,
   type MapHandle,
   QueueLock,
+  type RenderAttachOptions,
   RenderDriverKind,
-  type RenderSessionAttachOptions,
-  type RenderSessionHandle,
   type RenderTarget,
   type VulkanContextDescriptor,
 } from "../../src/index.ts";
 
-let session: RenderSessionHandle;
+declare const map: MapHandle;
 
 // The frame wake from the Render to a window page.
 function onFrameWake(): void {}
@@ -31,13 +31,15 @@ function waitForSync(_sync: GpuSync | undefined): void {}
 
 export function drawFrame(): void {
   // #region acquire
-  const frame = session.acquireFrame();
+  const frame = map.acquireFrame();
   if (frame === undefined) {
     return; // No new frame yet.
   }
 
   // Sample the texture, and wait for those reads to finish.
-  frame.withVulkanTexture((texture) => drawMap(texture.imageView));
+  frame.withTexture(AcquiredFrameTextureKind.vulkan, (texture) => {
+    if (texture.kind === "vulkan") drawMap(texture.value.imageView);
+  });
 
   frame.release({
     kind: GpuSyncKind.cpuComplete,
@@ -48,7 +50,6 @@ export function drawFrame(): void {
 }
 
 export async function renderToTexture(
-  map: MapHandle,
   vulkan: VulkanContextDescriptor,
   lockQueue: bigint,
   unlockQueue: bigint,
@@ -58,7 +59,7 @@ export async function renderToTexture(
   newViews: Pair,
 ): Promise<void> {
   // #region attach-options
-  const options: RenderSessionAttachOptions = {
+  const options: RenderAttachOptions = {
     driver: RenderDriverKind.coreWorker,
     frameWake: { callback: onFrameWake },
   };
@@ -102,10 +103,10 @@ export async function renderToTexture(
     },
   };
 
-  session = map.attach(ring, device, options);
-  // The session keeps the device until it detaches.
-  device.release();
-  await session.ready;
+  const attaching = map.attachTarget(ring, device, options);
+  // The map keeps the device until the target detaches.
+  device.dispose();
+  await attaching;
   // #endregion attach-borrowed
 
   // #region resize-borrowed
@@ -125,8 +126,8 @@ export async function renderToTexture(
     },
   };
 
-  // The session's last work on the old textures ends at the sync.
-  waitForSync(await session.setTarget(resized));
+  // The map's last work on the old textures ends at the sync.
+  waitForSync(await map.setTarget(resized));
   // vkDestroyImageView and vkDestroyImage
   destroyTextures(images, views);
   // #endregion resize-borrowed

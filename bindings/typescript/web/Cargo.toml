@@ -45,11 +45,6 @@ lto = "fat"
 codegen-units = 1
 opt-level = "s"
 
-# mln-rs's patched dependencies, which its own `[patch.crates-io]` doesn't
-# carry into this workspace.
-[patch.crates-io]
-fsst-rs = { path = "../../../third_party/mln-rs/patches/fsst-rs" }
-
 # Its own workspace, with a lockfile that follows mln-rs's, rather than a
 # member of the repository's.
 [workspace]

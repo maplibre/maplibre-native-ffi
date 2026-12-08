@@ -63,7 +63,11 @@ PY
 cat >"$work/consumer.m" <<'EOF'
 @import MaplibreNativeC;
 
-int main(void) { return mln_supported_render_backend_mask() == 0; }
+int main(void) {
+  mln_library_capabilities capabilities = {.size = sizeof(capabilities)};
+  return mln_library_get_capabilities(&capabilities, NULL) != MLN_STATUS_OK ||
+         capabilities.render_backends == 0;
+}
 EOF
 
 frameworks=()

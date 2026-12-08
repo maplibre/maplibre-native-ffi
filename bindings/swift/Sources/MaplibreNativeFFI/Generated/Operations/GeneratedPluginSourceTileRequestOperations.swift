@@ -29,13 +29,3 @@ public extension TileRequestHandle {
     }
   }
 }
-
-public extension TileRequestHandle {
-  /// Releases a tile request without answering it, failing the tile load.
-  ///
-  /// See `mln_tile_request_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-  func release() {
-    nativeClose { raw in mln_tile_request_release(raw) }
-  }
-}

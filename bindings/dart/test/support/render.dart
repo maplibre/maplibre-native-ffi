@@ -1,7 +1,7 @@
-/// Render sessions on the backend under test, driven by their core worker
-/// and waited on through their frame wake. A session renders on a graphics
+/// Render targets on the backend under test, driven by their core worker
+/// and waited on through their frame wake. A map renders on a graphics
 /// device that native code creates, or on a borrowed texture in a context from
-/// `tests/graphics` when a test needs the frames that only such a session
+/// `tests/graphics` when a test needs the frames that only such a target
 /// exposes.
 library;
 
@@ -30,7 +30,7 @@ Future<MapHandle> openRenderMap(
 }) async {
   final runtime = await openRuntime(options: options);
   final map = await runtime.openMap(
-    MapOptions(
+    MapCreateOptions(
       initialExtent: LogicalExtent(
         width: renderSize,
         height: renderSize,
@@ -39,7 +39,7 @@ Future<MapHandle> openRenderMap(
       eventMask: RuntimeEventFlag.all,
     ),
   );
-  await expectCommitted(map.setStyleJson(style));
+  await expectCommitted(map.setStyle(JsonDocument.text(style)));
   return map;
 }
 
@@ -52,75 +52,76 @@ final offscreenTarget = RenderTarget.offscreen(
 /// a teardown releases.
 GpuDeviceHandle openGpuDevice() {
   final device = createDeviceUnderTest();
-  addTearDown(device.release);
+  addTearDown(device.dispose);
   return device;
 }
 
-/// Attaches an offscreen session of the render size, on [device] or else on a
+/// Attaches an offscreen target of the render size, on [device] or else on a
 /// device of its own of the backend under test.
-RenderSessionHandle attachOffscreenSession(
+Future<void> attachOffscreenTarget(
   MapHandle map,
-  RenderSessionAttachOptions options, {
+  RenderAttachOptions options, {
   GpuDeviceHandle? device,
 }) {
   if (device != null) {
-    return map.attach(offscreenTarget, options, device: device);
+    return map.attachTarget(offscreenTarget, options, device: device);
   }
   final own = createDeviceUnderTest();
   try {
-    return map.attach(offscreenTarget, options, device: own);
+    return map.attachTarget(offscreenTarget, options, device: own);
   } finally {
-    // The session keeps the device until the session ends.
-    own.release();
+    // The map keeps the device until the target detaches.
+    own.dispose();
   }
 }
 
-/// A session driven by its core worker, which a teardown releases before the
-/// map and any graphics context it uses.
-final class WorkerSession {
-  WorkerSession._(this.session);
+/// A render target driven by its core worker, which a teardown detaches before
+/// the map and any graphics context it uses.
+final class WorkerTarget {
+  WorkerTarget._(this.map);
 
-  final RenderSessionHandle session;
+  final MapHandle map;
   final _frames = Signal();
   var _nextToken = 1;
 
-  /// Attaches an offscreen session on [map], which grants readback.
-  static Future<WorkerSession> attach(MapHandle map) =>
-      _attach((options) => attachOffscreenSession(map, options));
+  /// Attaches an offscreen target on [map], which grants readback.
+  static Future<WorkerTarget> attach(MapHandle map) =>
+      _attach(map, (options) => attachOffscreenTarget(map, options));
 
   /// Attaches a borrowed texture on [map] in a context from `tests/graphics`,
   /// which exposes its frames on Metal and Vulkan.
-  static Future<WorkerSession> attachBorrowedTexture(MapHandle map) {
+  static Future<WorkerTarget> attachBorrowedTexture(MapHandle map) {
     final graphics = TestGraphics.open();
     return _attach(
+      map,
       (options) => graphics.attachBorrowedTexture(map, _size, options),
     );
   }
 
-  static Future<WorkerSession> _attach(
-    RenderSessionHandle Function(RenderSessionAttachOptions options) attach,
+  static Future<WorkerTarget> _attach(
+    MapHandle map,
+    Future<void> Function(RenderAttachOptions options) attach,
   ) async {
-    late final WorkerSession worker;
-    final session = attach(
-      RenderSessionAttachOptions(
+    final worker = WorkerTarget._(map);
+    final pending = attach(
+      RenderAttachOptions(
         driver: RenderDriverKind.coreWorker,
         frameWake: Wake(callback: () => worker._frames.notify()),
       ),
     );
-    worker = WorkerSession._(session);
-    addTearDown(() => releaseSession(session));
-    await within(session.ready, 'attachment');
+    addTearDown(() => detachTarget(map));
+    await within(pending, 'attachment');
     return worker;
   }
 
   Future<RenderFrameResult> renderFrame() async {
     for (var attempt = 0; attempt < _frameAttempts; attempt++) {
       final token = _nextToken++;
-      _demandFrame(session, token);
-      var result = _takeResult(session, token);
+      _demandFrame(map, token);
+      var result = _takeResult(map, token);
       while (result == null) {
         await _frames.wait('frame $token');
-        result = _takeResult(session, token);
+        result = _takeResult(map, token);
       }
       if (result.disposition == RenderResult.rendered) return result;
     }
@@ -128,20 +129,20 @@ final class WorkerSession {
   }
 }
 
-/// Releases [session] in any state unless a test already did, and waits until
-/// it retires, so a teardown that runs later may destroy its graphics.
-Future<void> releaseSession(RenderSessionHandle session) =>
-    releaseIfLive(session.release);
+/// Detaches [map]'s render target unless a test already detached or released
+/// it, and waits until it detaches, so a teardown that runs later may destroy
+/// its graphics.
+Future<void> detachTarget(MapHandle map) => releaseIfLive(map.detachTarget);
 
 /// Demands a forced frame, which renders whether or not the map changed.
-void _demandFrame(RenderSessionHandle session, int token) {
-  session.demandFrame(FrameDemand(flags: FrameDemandFlag.force, token: token));
+void _demandFrame(MapHandle map, int token) {
+  map.demandFrame(FrameDemand(flags: FrameDemandFlag.force, token: token));
 }
 
-/// Drains the session's frame results and returns the one for [token], or
+/// Drains the map's frame results and returns the one for [token], or
 /// null while it has not arrived.
-RenderFrameResult? _takeResult(RenderSessionHandle session, int token) {
-  for (final result in session.drainFrameResults()) {
+RenderFrameResult? _takeResult(MapHandle map, int token) {
+  for (final result in map.drainFrameResults()) {
     if (result.token == token) return result;
   }
   return null;

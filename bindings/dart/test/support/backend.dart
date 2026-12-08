@@ -27,7 +27,7 @@ String? _testBackendName() {
 /// library must carry, or where nothing names one, the one backend that the
 /// library carries.
 final RenderBackend backendUnderTest = () {
-  final carried = supportedRenderBackendMask();
+  final carried = getLibraryCapabilities().renderBackends;
   final name = _testBackendName();
   if (name == null) {
     final backends = [

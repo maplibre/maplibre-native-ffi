@@ -72,7 +72,7 @@ def operation(
             return consumed(plan, owner_type(plan, value_types.bound), value_types)
         case "view":
             code, view_owner = view_operation(plan, value_types)
-            return member_doc(value_types.bound, plan.function.name) + code, view_owner
+            return member_doc(value_types.bound, plan.name) + code, view_owner
         case "drain":
             return drained(plan, prepare(plan, value_types), value_types)
         case "owned" | "call":
@@ -228,10 +228,10 @@ def prepare(plan: OperationPlan, value_types) -> Call:
     if "try " in call:
         call = "try " + call
     if owner is None:
-        doc_comment = doc(value_types.bound, function.name)
+        doc_comment = doc(value_types.bound, plan.name)
         modifier = "public "
     else:
-        doc_comment = member_doc(value_types.bound, function.name)
+        doc_comment = member_doc(value_types.bound, plan.name)
         modifier = "" if receiver else "static "
     return Call(
         owner=owner,
@@ -543,11 +543,13 @@ def drained(plan: OperationPlan, call: Call, value_types) -> tuple[str, str | No
         f"value{index[drain.batch.name]}",
         f"value{index[drain.view.name]}",
     )
-    release = value_types.bound.source.functions_by_name[handle.release]
+    cleanup = handle.cleanup_function
+    assert cleanup is not None
+    release = value_types.bound.source.functions_by_name[cleanup]
     arguments = disposer_arguments(release, batch)
     if release.diagnostic:
         arguments.append("nil")
-    released = f"{handle.release}({', '.join(arguments)})"
+    released = f"{cleanup}({', '.join(arguments)})"
     if release.return_type.kind != "void":
         released = f"_ = {released}"
     size = next(

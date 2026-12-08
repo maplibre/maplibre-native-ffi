@@ -8,7 +8,7 @@
 
 #include "api.h"
 
-typedef unsigned long long mln_render_session;
+typedef unsigned long long mln_map;
 typedef struct mln_render_abandon_result {
   uint32_t size;
 } mln_render_abandon_result;
@@ -16,8 +16,8 @@ typedef struct mln_render_abandon_result {
 void* mln_binding_owner_token_create(uint64_t handle);
 void mln_binding_owner_token_destroy(void* token);
 void mln_binding_owner_finalize(void* token);
-mln_status mln_binding_render_session_abandon_at_exit(
-  mln_render_session session, mln_render_abandon_result* out_result,
+mln_status mln_map_abandon_target(
+  mln_map map, bool keep_graphics, mln_render_abandon_result* out_result,
   mln_diagnostic* out_diagnostic
 );
 

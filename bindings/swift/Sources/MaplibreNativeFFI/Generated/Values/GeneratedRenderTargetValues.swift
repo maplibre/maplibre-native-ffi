@@ -8,11 +8,11 @@ import Foundation
 /// The session takes its own reference to the window, so you can release yours
 /// once the call returns. When the platform destroys the window, such as in
 /// `SurfaceHolder.Callback.surfaceDestroyed`, release the target with
-/// `RenderSessionHandle.releaseTarget()`, or give the session another window
-/// with `RenderSessionHandle.setTarget()`, without waiting for that to
-/// complete. A frame to the destroyed window finishes with
-/// `RenderResult.targetNotReady`, or with `RenderResult.rendered` if the window
-/// went away while the frame was presenting.
+/// `MapHandle.releaseTarget()`, or give the map another window with
+/// `MapHandle.setTarget()`, without waiting for that to complete. A frame to
+/// the destroyed window finishes with `RenderResult.targetNotReady`, or with
+/// `RenderResult.rendered` if the window went away while the frame was
+/// presenting.
 ///
 /// See `mln_android_window_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -34,31 +34,6 @@ public struct AndroidWindowTarget: Equatable, Hashable, Sendable {
     var raw = mln_android_window_target()
     raw.logical_size = logicalSize.nativeValue()
     raw.window = window.unsafeMutableRawPointer
-    return raw
-  }
-}
-
-/// A D3D12 texture of a borrowed ring.
-///
-/// See `mln_d3d12_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct D3d12BorrowedTexture: Equatable, Hashable, Sendable {
-  /// Your `ID3D12Resource`.
-  public var resource: NativePointer
-  public init(resource: NativePointer) {
-    self.resource = resource
-  }
-
-  init(raw: mln_d3d12_borrowed_texture) {
-    resource = NativePointer(bitPattern: unsafeBitCast(
-      raw.resource,
-      to: UInt.self
-    ))
-  }
-
-  func nativeValue() -> mln_d3d12_borrowed_texture {
-    var raw = mln_d3d12_borrowed_texture()
-    raw.resource = resource.unsafeMutableRawPointer
     return raw
   }
 }
@@ -92,19 +67,21 @@ public struct D3d12BorrowedTexturesTarget: Equatable, Hashable, Sendable {
   public var logicalSize: LogicalSize
   public var physicalWidth: UInt32
   public var physicalHeight: UInt32
-  public var textures: [D3d12BorrowedTexture]
+  /// Your `ID3D12Resource`s.
+  public var textures: [NativePointer]
   /// The textures' `D3D12_RESOURCE_STATES`.
   public var state: UInt32
-  public var depthTextures: [D3d12BorrowedTexture]
+  /// Your `ID3D12Resource`s of depth and stencil.
+  public var depthTextures: [NativePointer]
   /// The depth textures' `D3D12_RESOURCE_STATES`.
   public var depthState: UInt32
   public init(
     logicalSize: LogicalSize,
     physicalWidth: UInt32,
     physicalHeight: UInt32,
-    textures: [D3d12BorrowedTexture],
+    textures: [NativePointer],
     state: UInt32 = 0,
-    depthTextures: [D3d12BorrowedTexture] = [],
+    depthTextures: [NativePointer] = [],
     depthState: UInt32 = 0
   ) {
     self.logicalSize = logicalSize
@@ -123,10 +100,11 @@ public struct D3d12BorrowedTexturesTarget: Equatable, Hashable, Sendable {
     raw.logical_size = logicalSize.nativeValue()
     raw.physical_width = physicalWidth
     raw.physical_height = physicalHeight
-    raw.textures = arena.array(textures.map { $0.nativeValue() })
+    raw.textures = arena.array(textures.map { $0.unsafeMutableRawPointer })
     raw.texture_count = try NativeInputArena.count(textures.count)
     raw.state = state
-    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
+    raw.depth_textures = arena
+      .array(depthTextures.map { $0.unsafeMutableRawPointer })
     raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
     raw.depth_state = depthState
     return raw
@@ -260,23 +238,23 @@ public struct DmaBufFormat: Equatable, Hashable, Sendable {
 /// you, in one of the ways that you can import.
 ///
 /// Each texture has the size in pixels of `logical_size` at the map's scale
-/// factor. `RenderSessionHandle.resize()` gives the ring textures of the new
-/// size, and a frame that you hold keeps its texture of the old size until you
-/// release or discard it.
+/// factor. `MapHandle.resize()` gives the ring textures of the new size, and a
+/// frame that you hold keeps its texture of the old size until you release or
+/// dispose of it.
 ///
 /// The ring shares its textures in the first kind of `export_kinds` that the
-/// device exports, in this order, and `RenderSessionCapabilities.exportKind`
-/// reports it:
+/// device exports, in this order, and `RenderCapabilities.exportKind` reports
+/// it:
 ///
 /// - `GpuExportKind.ioSurface`: IOSurfaces of the pixel format
 ///   kCVPixelFormatType_32BGRA, which Metal names MTLPixelFormatBGRA8Unorm. Get
-///   each frame's surface with `AcquiredFrameHandle.withIoSurface()`.
+///   each frame's surface as `AcquiredFrameTextureKind.ioSurface`.
 /// - `GpuExportKind.androidHardwareBuffer`: hardware buffers of the format
 ///   AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM, with the usage
 ///   AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT,
 ///   AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE, and the bits of
-///   `android_hardware_buffer_usage`. Get each frame's buffer with
-///   `AcquiredFrameHandle.withAndroidHardwareBuffer()`.
+///   `android_hardware_buffer_usage`. Get each frame's buffer as
+///   `AcquiredFrameTextureKind.androidHardwareBuffer`.
 /// - `GpuExportKind.dxgiSharedHandle`: textures of the format
 ///   DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
 ///   resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
@@ -284,16 +262,16 @@ public struct DmaBufFormat: Equatable, Hashable, Sendable {
 ///   each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
 ///   D3D12 device of the same adapter, which you pick with
 ///   `GpuDeviceOptions.adapterLuid` on Vulkan and D3D12. Get each frame's
-///   texture with `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12
-///   device its resource with `AcquiredFrameHandle.withD3d12Texture()`.
+///   texture as `AcquiredFrameTextureKind.dxgiSharedTexture`, and on a D3D12
+///   device its resource as `AcquiredFrameTextureKind.d3d12`.
 /// - `GpuExportKind.dmaBuf`: dmabufs of a format and modifier from
-///   `dma_buf_formats`. Get each frame's buffer with
-///   `AcquiredFrameHandle.withDmaBuf()`.
+///   `dma_buf_formats`. Get each frame's buffer as
+///   `AcquiredFrameTextureKind.dmaBuf`.
 /// - `GpuExportKind.opaqueFd`: the memory of Vulkan images, which only a Vulkan
 ///   device or an OpenGL context with GL_EXT_memory_object_fd on the same GPU
 ///   and driver imports. To pick the GPU, create the device with
 ///   `GpuDeviceOptions.adapterUuid` set to your context's GL_DEVICE_UUID_EXT.
-///   Get each frame's memory with `AcquiredFrameHandle.withOpaqueFd()`.
+///   Get each frame's memory as `AcquiredFrameTextureKind.opaqueFd`.
 ///
 /// `GpuDeviceCapabilities.exportKinds` reports the kinds that a device exports.
 /// Attach with `RenderDriverKind.coreWorker`. Without a device, the session
@@ -308,10 +286,10 @@ public struct DmaBufFormat: Equatable, Hashable, Sendable {
 /// the device has them. For a reader that waits on none of them, such as a
 /// Wayland compositor without explicit synchronization or Flutter's
 /// `copyPixelBuffer`, leave them out of
-/// `RenderSessionAttachOptions.producerSyncKinds`, so that each frame finishes
-/// before you acquire it, and release each frame only once the reader is done
-/// with its texture. Give the ring 3 textures, so the session can render while
-/// you hold two frames.
+/// `RenderAttachOptions.producerSyncKinds`, so that each frame finishes before
+/// you acquire it, and release each frame only once the reader is done with its
+/// texture. Give the ring 3 textures, so the session can render while you hold
+/// two frames.
 ///
 /// See `mln_exported_ring_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -355,6 +333,107 @@ public struct ExportedRingTarget: Equatable, Hashable, Sendable {
     raw.dma_buf_formats = arena.array(dmaBufFormats.map { $0.nativeValue() })
     raw.dma_buf_format_count = try NativeInputArena.count(dmaBufFormats.count)
     raw.android_hardware_buffer_usage = androidHardwareBufferUsage
+    return raw
+  }
+}
+
+/// A demand for one frame.
+///
+/// See `mln_frame_demand` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct FrameDemand: Equatable, Hashable, Sendable {
+  public var flags: FrameDemandFlag
+  /// A value of your choice that the demand's frame result carries, other than
+  /// `frameDemandTokenStillImage` and `frameDemandTokenPaced`.
+  public var token: UInt64
+  public init(flags: FrameDemandFlag = .init(rawValue: 0), token: UInt64 = 0) {
+    self.flags = flags
+    self.token = token
+  }
+
+  init(raw: mln_frame_demand) {
+    flags = FrameDemandFlag(rawValue: raw.flags)
+    token = raw.token
+  }
+
+  func nativeValue() -> mln_frame_demand {
+    var raw = mln_frame_demand()
+    raw.size = UInt32(MemoryLayout<mln_frame_demand>.size)
+    raw.flags = flags.rawValue
+    raw.token = token
+    return raw
+  }
+}
+
+/// How a frame demand behaves.
+///
+/// Without flags, a demand draws a frame when the map changed since the last
+/// one, and otherwise finishes with `RenderResult.noUpdate`. A map attached to
+/// a surface target shows each frame that it draws.
+///
+/// See `mln_frame_demand_flag` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct FrameDemandFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
+  Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// Draws a frame even when nothing changed since the last one. It can't be
+  /// combined with `FrameDemandFlag.waitForUpdate`.
+  public static let force: FrameDemandFlag = .init(rawValue: 1)
+  /// When the map has nothing new to draw, waits for its next update instead of
+  /// finishing with `RenderResult.noUpdate`.
+  public static let waitForUpdate: FrameDemandFlag = .init(rawValue: 4)
+}
+
+/// Options for `MapHandle.setFramePacing()`.
+///
+/// See `mln_frame_pacing_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct FramePacingOptions: Equatable, Hashable, Sendable {
+  /// The most frames per second that the library demands, greater than zero. It
+  /// skips display refreshes to stay within it. By default, it can demand a
+  /// frame at every refresh.
+  public var maximumFramesPerSecond: UInt32?
+  /// The `NSView*` on macOS, or the `UIView*` on iOS and tvOS, that shows the
+  /// map's frames, to pace them to its window's display rather than the main
+  /// one. On iOS and tvOS, set the pacing again when the scene moves to another
+  /// screen, as `windowScene:didUpdateEffectiveGeometry:` reports.
+  public var view: NativePointer?
+  public init(
+    maximumFramesPerSecond: UInt32? = nil,
+    view: NativePointer? = nil
+  ) {
+    self.maximumFramesPerSecond = maximumFramesPerSecond
+    self.view = view
+  }
+
+  init(raw: mln_frame_pacing_options) {
+    maximumFramesPerSecond = raw
+      .fields & MLN_FRAME_PACING_OPTION_MAXIMUM_FRAMES_PER_SECOND
+      .rawValue != 0 ? raw.maximum_frames_per_second : nil
+    view = raw.fields & MLN_FRAME_PACING_OPTION_VIEW
+      .rawValue != 0 ? NativePointer(bitPattern: unsafeBitCast(
+        raw.view,
+        to: UInt.self
+      )) : nil
+  }
+
+  func nativeValue() -> mln_frame_pacing_options {
+    var raw = mln_frame_pacing_options()
+    raw.fields = 0
+    raw.size = UInt32(MemoryLayout<mln_frame_pacing_options>.size)
+    if let item = maximumFramesPerSecond {
+      raw.fields |= MLN_FRAME_PACING_OPTION_MAXIMUM_FRAMES_PER_SECOND
+        .rawValue; raw.maximum_frames_per_second = item
+    }
+    if let item = view {
+      raw.fields |= MLN_FRAME_PACING_OPTION_VIEW.rawValue; raw.view = item
+        .unsafeMutableRawPointer
+    }
     return raw
   }
 }
@@ -524,31 +603,6 @@ public struct GpuSyncKindFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
   public static let d3d12Fence: GpuSyncKindFlag = .init(rawValue: 64)
 }
 
-/// A Metal texture of a borrowed ring.
-///
-/// See `mln_metal_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct MetalBorrowedTexture: Equatable, Hashable, Sendable {
-  /// Your `MTLTexture`.
-  public var texture: NativePointer
-  public init(texture: NativePointer) {
-    self.texture = texture
-  }
-
-  init(raw: mln_metal_borrowed_texture) {
-    texture = NativePointer(bitPattern: unsafeBitCast(
-      raw.texture,
-      to: UInt.self
-    ))
-  }
-
-  func nativeValue() -> mln_metal_borrowed_texture {
-    var raw = mln_metal_borrowed_texture()
-    raw.texture = texture.unsafeMutableRawPointer
-    return raw
-  }
-}
-
 /// A ring of your Metal textures to render into, on the Metal device that you
 /// attach on.
 ///
@@ -572,14 +626,16 @@ public struct MetalBorrowedTexturesTarget: Equatable, Hashable, Sendable {
   public var logicalSize: LogicalSize
   public var physicalWidth: UInt32
   public var physicalHeight: UInt32
-  public var textures: [MetalBorrowedTexture]
-  public var depthTextures: [MetalBorrowedTexture]
+  /// Your `MTLTexture`s.
+  public var textures: [NativePointer]
+  /// Your `MTLTexture`s of depth and stencil.
+  public var depthTextures: [NativePointer]
   public init(
     logicalSize: LogicalSize,
     physicalWidth: UInt32,
     physicalHeight: UInt32,
-    textures: [MetalBorrowedTexture],
-    depthTextures: [MetalBorrowedTexture] = []
+    textures: [NativePointer],
+    depthTextures: [NativePointer] = []
   ) {
     self.logicalSize = logicalSize
     self.physicalWidth = physicalWidth
@@ -595,9 +651,10 @@ public struct MetalBorrowedTexturesTarget: Equatable, Hashable, Sendable {
     raw.logical_size = logicalSize.nativeValue()
     raw.physical_width = physicalWidth
     raw.physical_height = physicalHeight
-    raw.textures = arena.array(textures.map { $0.nativeValue() })
+    raw.textures = arena.array(textures.map { $0.unsafeMutableRawPointer })
     raw.texture_count = try NativeInputArena.count(textures.count)
-    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
+    raw.depth_textures = arena
+      .array(depthTextures.map { $0.unsafeMutableRawPointer })
     raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
     return raw
   }
@@ -632,7 +689,7 @@ public struct MetalLayerTarget: Equatable, Hashable, Sendable {
 }
 
 /// An image that the session allocates, renders at the map's scale factor, and
-/// reads back with `RenderSessionHandle.readTexture()`.
+/// reads back with `MapHandle.readTexture()`.
 ///
 /// See `mln_offscreen_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -684,28 +741,6 @@ public struct OhosWindowTarget: Equatable, Hashable, Sendable {
   }
 }
 
-/// An OpenGL texture of a borrowed ring.
-///
-/// See `mln_open_gl_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct OpenGlBorrowedTexture: Equatable, Hashable, Sendable {
-  /// Your texture name.
-  public var texture: UInt32
-  public init(texture: UInt32) {
-    self.texture = texture
-  }
-
-  init(raw: mln_open_gl_borrowed_texture) {
-    texture = raw.texture
-  }
-
-  func nativeValue() -> mln_open_gl_borrowed_texture {
-    var raw = mln_open_gl_borrowed_texture()
-    raw.texture = texture
-    return raw
-  }
-}
-
 /// A ring of your OpenGL textures to render into, on an OpenGL device that
 /// `GpuDeviceHandle.wrap()` made from your context.
 ///
@@ -727,17 +762,19 @@ public struct OpenGlBorrowedTexturesTarget: Equatable, Hashable, Sendable {
   public var logicalSize: LogicalSize
   public var physicalWidth: UInt32
   public var physicalHeight: UInt32
-  public var textures: [OpenGlBorrowedTexture]
+  /// Your texture names.
+  public var textures: [UInt32]
   /// The textures' target. It must be `GL_TEXTURE_2D`.
   public var target: UInt32
-  public var depthTextures: [OpenGlBorrowedTexture]
+  /// Your texture names of depth and stencil.
+  public var depthTextures: [UInt32]
   public init(
     logicalSize: LogicalSize,
     physicalWidth: UInt32,
     physicalHeight: UInt32,
-    textures: [OpenGlBorrowedTexture],
+    textures: [UInt32],
     target: UInt32,
-    depthTextures: [OpenGlBorrowedTexture] = []
+    depthTextures: [UInt32] = []
   ) {
     self.logicalSize = logicalSize
     self.physicalWidth = physicalWidth
@@ -754,10 +791,10 @@ public struct OpenGlBorrowedTexturesTarget: Equatable, Hashable, Sendable {
     raw.logical_size = logicalSize.nativeValue()
     raw.physical_width = physicalWidth
     raw.physical_height = physicalHeight
-    raw.textures = arena.array(textures.map { $0.nativeValue() })
+    raw.textures = arena.array(textures.map { $0 })
     raw.texture_count = try NativeInputArena.count(textures.count)
     raw.target = target
-    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
+    raw.depth_textures = arena.array(depthTextures.map { $0 })
     raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
     return raw
   }
@@ -786,23 +823,6 @@ public struct OpenGlClientApi: RawRepresentable, CustomStringConvertible,
     default: return "OpenGlClientApi(\(rawValue))"
     }
   }
-}
-
-/// An OpenGL context platform, as a bit in a set.
-///
-/// See `mln_open_gl_context_provider_flag` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct OpenGlContextProviderFlag: OptionSet, NativeOpenValue, Equatable,
-  Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  public static let wgl: OpenGlContextProviderFlag = .init(rawValue: 1)
-  public static let egl: OpenGlContextProviderFlag = .init(rawValue: 2)
-  public static let webGl: OpenGlContextProviderFlag = .init(rawValue: 4)
 }
 
 /// Your OpenGL surface to present to, with the context that
@@ -839,10 +859,10 @@ public struct OpenGlSurfaceTarget: Equatable, Hashable, Sendable {
   }
 }
 
-/// Your lock on a Vulkan queue that you and the render sessions of a GPU device
+/// Your lock on a Vulkan queue that you and the maps attached to a GPU device
 /// all submit to.
 ///
-/// A session holds the lock only while it submits or presents to the queue, or
+/// A map holds the lock only while it submits or presents to the queue, or
 /// submits the empty batch that drains its work from the queue. It never holds
 /// the lock while it waits. Set both `lock` and `unlock`, or neither when you
 /// don't submit to the queue yourself.
@@ -889,8 +909,8 @@ private func invokeQueueLockUnlock(user_data: UnsafeMutableRawPointer?) {
   box.value.unlock?()
 }
 
-/// Locks or unlocks the Vulkan queue that you share with the render sessions of
-/// a GPU device.
+/// Locks or unlocks the Vulkan queue that you share with the maps attached to a
+/// GPU device.
 ///
 /// It can run on a library thread, and it can't call the library.
 ///
@@ -898,41 +918,59 @@ private func invokeQueueLockUnlock(user_data: UnsafeMutableRawPointer?) {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 public typealias QueueLockCallback = @Sendable () -> Void
 
-/// The thread that runs a render session's graphics work.
+/// What `MapHandle.abandonTarget()` did with the target's graphics objects.
 ///
-/// See `mln_render_driver_kind` in the
+/// See `mln_render_abandon_disposition` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct RenderDriverKind: RawRepresentable, CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
+public struct RenderAbandonDisposition: RawRepresentable,
+  CustomStringConvertible, NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
   public init(rawValue: UInt32) {
     self.rawValue = rawValue
   }
 
-  /// A library thread.
-  public static let coreWorker: RenderDriverKind = .init(rawValue: 1)
-  /// Your thread, when it calls `RenderSessionHandle.serviceDriverWork()`.
-  public static let callerGraphicsThread: RenderDriverKind = .init(rawValue: 2)
+  public static let clean: RenderAbandonDisposition = .init(rawValue: 0)
+  /// It kept some objects that it couldn't destroy safely. They stay allocated
+  /// until the process exits.
+  public static let quarantined: RenderAbandonDisposition = .init(rawValue: 1)
   public var description: String {
     switch rawValue {
-    case 1: return "coreWorker"
-    case 2: return "callerGraphicsThread"
-    default: return "RenderDriverKind(\(rawValue))"
+    case 0: return "clean"
+    case 1: return "quarantined"
+    default: return "RenderAbandonDisposition(\(rawValue))"
     }
   }
 }
 
-/// Options for attaching a render session to a map.
+/// The outcome of `MapHandle.abandonTarget()`.
 ///
-/// See `mln_render_session_attach_options` in the
+/// See `mln_render_abandon_result` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct RenderSessionAttachOptions: Sendable {
-  /// The thread that runs the session's graphics work, which depends on the
-  /// target:
+public struct RenderAbandonResult: Equatable, Hashable, Sendable {
+  public var disposition: RenderAbandonDisposition
+  public var quarantinedResourceCount: UInt32
+  public init(
+    disposition: RenderAbandonDisposition = .init(rawValue: 0),
+    quarantinedResourceCount: UInt32 = 0
+  ) {
+    self.disposition = disposition
+    self.quarantinedResourceCount = quarantinedResourceCount
+  }
+
+  init(raw: mln_render_abandon_result) {
+    disposition = RenderAbandonDisposition(rawValue: raw.disposition.rawValue)
+    quarantinedResourceCount = raw.quarantined_resource_count
+  }
+}
+
+/// Options for attaching a render target to a map.
+///
+/// See `mln_render_attach_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct RenderAttachOptions: Sendable {
+  /// The thread that runs the map's graphics work, which depends on the target:
   ///
-  /// - `RenderDriverKind.callerGraphicsThread` for a borrowed ring of WebGPU
-  ///   textures.
   /// - `RenderDriverKind.coreWorker` for an offscreen target, a window, a
   ///   DirectComposition visual, or an exported ring.
   /// - `RenderDriverKind.callerGraphicsThread` for a XAML `SwapChainPanel`, on
@@ -940,7 +978,7 @@ public struct RenderSessionAttachOptions: Sendable {
   /// - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a
   ///   browser both run on the thread that loaded the library:
   ///   `RenderDriverKind.coreWorker` in the library's own tasks, and
-  ///   `RenderDriverKind.callerGraphicsThread` when you service the session.
+  ///   `RenderDriverKind.callerGraphicsThread` when you service the map.
   /// - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
   ///   borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
   ///   drive these on `RenderDriverKind.coreWorker` only, and fails an attach
@@ -949,33 +987,32 @@ public struct RenderSessionAttachOptions: Sendable {
   /// An attach with another driver fails with `Status.unsupported`.
   public var driver: RenderDriverKind
   /// The kinds of `GpuSync` that you can wait on before you read an acquired
-  /// frame. The session uses one of them that its target supports. Zero lets
-  /// the session pick a kind that names no object to wait on.
+  /// frame. The map uses one of them that its target supports. Zero lets the
+  /// map pick a kind that names no object to wait on.
   public var producerSyncKinds: GpuSyncKindFlag
-  /// Called when frame results are waiting for
-  /// `RenderSessionHandle.drainFrameResults()`. It isn't called again until a
-  /// drain takes them. A call that the wake's queue holds is skipped when a
-  /// drain takes the results before the queue runs it.
+  /// Called when frame results are waiting for `MapHandle.drainFrameResults()`.
+  /// It isn't called again until a drain takes them. A call that the wake's
+  /// queue holds is skipped when a drain takes the results before the queue
+  /// runs it.
   public var frameWake: Wake
-  /// Called when the session has something new to draw. Demand a frame at your
-  /// next display refresh. It isn't called again until you demand a frame, or
-  /// while the session has no target. A call that the wake's queue holds is
-  /// skipped when you demand a frame before the queue runs it.
+  /// Called when the map has something new to draw. Demand a frame at your next
+  /// display refresh. It isn't called again until you demand a frame, or while
+  /// the map has no target. A call that the wake's queue holds is skipped when
+  /// you demand a frame before the queue runs it.
   public var redrawWake: Wake
-  /// Called when a session driven by `RenderDriverKind.callerGraphicsThread`
-  /// has work for `RenderSessionHandle.serviceDriverWork()`. It isn't called
-  /// again until a service runs. It's never called on your graphics thread
-  /// during a service: the service runs the work that comes while it runs, so
-  /// you can call `RenderSessionHandle.serviceDriverWork()` from the wake. A
-  /// call that the wake's queue holds is skipped when a service runs before the
-  /// queue runs it.
+  /// Called when a target driven by `RenderDriverKind.callerGraphicsThread` has
+  /// work for `MapHandle.serviceDriverWork()`. It isn't called again until a
+  /// service runs. It's never called on your graphics thread during a service:
+  /// the service runs the work that comes while it runs, so you can call
+  /// `MapHandle.serviceDriverWork()` from the wake. A call that the wake's
+  /// queue holds is skipped when a service runs before the queue runs it.
   public var driverWorkWake: Wake
   /// Whether an exported ring keeps the depth and stencil of each frame for
   /// you, so that you can draw into the frame depth-tested against the map, as
-  /// `FrameProjection` says. The getter of the device's API, such as
-  /// `AcquiredFrameHandle.withVulkanTexture()`, gets a frame's depth texture on
-  /// the device, and `AcquiredFrameHandle.withOpaqueFd()` shares it across APIs
-  /// when `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
+  /// `FrameProjection` says. The texture of the device's API, such as
+  /// `AcquiredFrameTextureKind.vulkan`, has a frame's depth texture on the
+  /// device, and `AcquiredFrameTextureKind.opaqueFd` shares it across APIs when
+  /// `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
   /// depth costs memory bandwidth, most on tile-based GPUs. A borrowed ring
   /// keeps depth in the textures that you give it instead, a DXGI exported ring
   /// on OpenGL keeps none, and the other targets keep none, so an attach to
@@ -998,10 +1035,10 @@ public struct RenderSessionAttachOptions: Sendable {
   }
 
   func nativeValue(arena: NativeInputArena) throws
-    -> mln_render_session_attach_options
+    -> mln_render_attach_options
   {
-    var raw = mln_render_session_attach_options()
-    raw.size = UInt32(MemoryLayout<mln_render_session_attach_options>.size)
+    var raw = mln_render_attach_options()
+    raw.size = UInt32(MemoryLayout<mln_render_attach_options>.size)
     raw.driver = mln_render_driver_kind(rawValue: driver.rawValue)
     raw.producer_sync_kinds = producerSyncKinds.rawValue
     raw.frame_wake = try frameWake.nativeValue(arena: arena)
@@ -1012,28 +1049,29 @@ public struct RenderSessionAttachOptions: Sendable {
   }
 }
 
-/// What an attached render session supports.
+/// What an attached render target supports.
 ///
-/// See `mln_render_session_capabilities` in the
+/// See `mln_render_capabilities` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct RenderSessionCapabilities: Equatable, Hashable, Sendable {
+public struct RenderCapabilities: Equatable, Hashable, Sendable {
   public var driver: RenderDriverKind
-  /// How many textures the session's texture ring has.
+  /// How many textures the target's texture ring has.
   public var textureRingDepth: UInt32
-  public var flags: RenderSessionCapabilityFlag
+  public var flags: RenderCapabilityFlag
   /// The kind of `GpuSync` that `AcquiredFrameHandle.withProducerSync()`
   /// reports.
   public var producerSyncKind: GpuSyncKind
   /// The kinds of `GpuSync` that `AcquiredFrameHandle.release()` accepts. They
   /// depend on the target and on what the device supports.
   public var consumerSyncKinds: GpuSyncKindFlag
-  /// How an exported ring shares its textures, which says which getter gets an
-  /// acquired frame's texture, or `GpuExportKind.none` for another target.
+  /// How an exported ring shares its textures, which says which
+  /// `AcquiredFrameTextureKind` an acquired frame's shared texture has, or
+  /// `GpuExportKind.none` for another target.
   public var exportKind: GpuExportKind
   public init(
     driver: RenderDriverKind = .init(rawValue: 0),
     textureRingDepth: UInt32 = 0,
-    flags: RenderSessionCapabilityFlag = .init(rawValue: 0),
+    flags: RenderCapabilityFlag = .init(rawValue: 0),
     producerSyncKind: GpuSyncKind = .init(rawValue: 0),
     consumerSyncKinds: GpuSyncKindFlag = .init(rawValue: 0),
     exportKind: GpuExportKind = .init(rawValue: 0)
@@ -1046,22 +1084,21 @@ public struct RenderSessionCapabilities: Equatable, Hashable, Sendable {
     self.exportKind = exportKind
   }
 
-  init(raw: mln_render_session_capabilities) {
+  init(raw: mln_render_capabilities) {
     driver = RenderDriverKind(rawValue: raw.driver.rawValue)
     textureRingDepth = raw.texture_ring_depth
-    flags = RenderSessionCapabilityFlag(rawValue: raw.flags)
+    flags = RenderCapabilityFlag(rawValue: raw.flags)
     producerSyncKind = GpuSyncKind(rawValue: raw.producer_sync_kind.rawValue)
     consumerSyncKinds = GpuSyncKindFlag(rawValue: raw.consumer_sync_kinds)
     exportKind = GpuExportKind(rawValue: raw.export_kind.rawValue)
   }
 }
 
-/// Something that a render session can do.
+/// Something that an attached render target can do.
 ///
-/// See `mln_render_session_capability_flag` in the
+/// See `mln_render_capability_flag` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct RenderSessionCapabilityFlag: OptionSet, NativeOpenValue,
-  Equatable,
+public struct RenderCapabilityFlag: OptionSet, NativeOpenValue, Equatable,
   Hashable, Sendable
 {
   public let rawValue: UInt32
@@ -1069,23 +1106,221 @@ public struct RenderSessionCapabilityFlag: OptionSet, NativeOpenValue,
     self.rawValue = rawValue
   }
 
-  /// `RenderSessionHandle.acquireFrame()` can take the frames it renders.
-  public static let frameAcquisition: RenderSessionCapabilityFlag =
-    .init(rawValue: 1)
-  /// `RenderSessionHandle.readTexture()` can copy its texture to memory.
-  public static let readback: RenderSessionCapabilityFlag = .init(rawValue: 2)
+  /// `MapHandle.acquireFrame()` can take the frames it renders.
+  public static let frameAcquisition: RenderCapabilityFlag = .init(rawValue: 1)
+  /// `MapHandle.readTexture()` can copy its texture to memory.
+  public static let readback: RenderCapabilityFlag = .init(rawValue: 2)
   /// It shows frames on a surface.
-  public static let presentation: RenderSessionCapabilityFlag =
-    .init(rawValue: 4)
+  public static let presentation: RenderCapabilityFlag = .init(rawValue: 4)
+}
+
+/// The thread that runs a map's graphics work.
+///
+/// See `mln_render_driver_kind` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct RenderDriverKind: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// A library thread.
+  public static let coreWorker: RenderDriverKind = .init(rawValue: 1)
+  /// Your thread, when it calls `MapHandle.serviceDriverWork()`.
+  public static let callerGraphicsThread: RenderDriverKind = .init(rawValue: 2)
+  public var description: String {
+    switch rawValue {
+    case 1: return "coreWorker"
+    case 2: return "callerGraphicsThread"
+    default: return "RenderDriverKind(\(rawValue))"
+    }
+  }
+}
+
+/// How one frame demand finished.
+///
+/// See `mln_render_frame_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct RenderFrameResult: Equatable, Hashable, Sendable {
+  public var disposition: RenderResult
+  /// The token of your demand, `frameDemandTokenPaced` for a demand of the
+  /// map's frame pacing, or `frameDemandTokenStillImage` for the map's demand
+  /// of a still image.
+  public var token: UInt64
+  /// The map update that a rendered frame shows. The frame includes a command's
+  /// change when this is at least the command's
+  /// `CommandCompletion.renderUpdateGeneration`.
+  public var mapUpdateGeneration: UInt64
+  public var generation: UInt64
+  public var frameGeneration: UInt64
+  public var needsRepaint: Bool
+  /// The camera and extent that a rendered frame shows.
+  public var view: MapView
+  /// Where a rendered frame drew the map, for drawing into its frame with
+  /// depth. All zero for a demand that rendered nothing.
+  public var frameProjection: FrameProjection
+  public var mode: RenderMode
+  public init(
+    disposition: RenderResult = .init(rawValue: 0),
+    token: UInt64 = 0,
+    mapUpdateGeneration: UInt64 = 0,
+    generation: UInt64 = 0,
+    frameGeneration: UInt64 = 0,
+    needsRepaint: Bool = false,
+    view: MapView = .init(),
+    frameProjection: FrameProjection = .init(),
+    mode: RenderMode = .init(rawValue: 0)
+  ) {
+    self.disposition = disposition
+    self.token = token
+    self.mapUpdateGeneration = mapUpdateGeneration
+    self.generation = generation
+    self.frameGeneration = frameGeneration
+    self.needsRepaint = needsRepaint
+    self.view = view
+    self.frameProjection = frameProjection
+    self.mode = mode
+  }
+
+  init(raw: mln_render_frame_result) {
+    disposition = RenderResult(rawValue: raw.disposition.rawValue)
+    token = raw.token
+    mapUpdateGeneration = raw.map_update_generation
+    generation = raw.generation
+    frameGeneration = raw.frame_generation
+    needsRepaint = raw.needs_repaint
+    view = MapView(raw: raw.view)
+    frameProjection = FrameProjection(raw: raw.frame_projection)
+    mode = RenderMode(rawValue: raw.mode.rawValue)
+  }
+}
+
+/// How a frame demand finished.
+///
+/// See `mln_render_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct RenderResult: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  public static let rendered: RenderResult = .init(rawValue: 0)
+  /// The map had nothing new to draw.
+  public static let noUpdate: RenderResult = .init(rawValue: 1)
+  /// The target couldn't take a frame, such as while a window is hidden or
+  /// destroyed, or after `MapHandle.releaseTarget()`. Demand a frame again
+  /// later.
+  public static let targetNotReady: RenderResult = .init(rawValue: 2)
+  /// A later demand with the same flags replaced this one.
+  public static let superseded: RenderResult = .init(rawValue: 3)
+  /// Rendering failed, and `MapHandle.getRenderFailure()` reports why. Once
+  /// `MapHandle.detachTarget()` completes or `MapHandle.abandonTarget()`
+  /// returns, you can attach a new target.
+  public static let failed: RenderResult = .init(rawValue: 4)
+  public var description: String {
+    switch rawValue {
+    case 0: return "rendered"
+    case 1: return "noUpdate"
+    case 2: return "targetNotReady"
+    case 3: return "superseded"
+    case 4: return "failed"
+    default: return "RenderResult(\(rawValue))"
+    }
+  }
+}
+
+/// The state of a map's rendering at one moment.
+///
+/// See `mln_render_snapshot` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct RenderSnapshot: Equatable, Hashable, Sendable {
+  public var state: RenderState
+  /// The target's logical size, and the map's scale factor.
+  public var extent: LogicalExtent
+  /// Grows strictly monotonically on each attach, resize, or target replacement
+  /// across the life of the map.
+  public var generation: UInt64
+  public var frameGeneration: UInt64
+  public var acquiredFrameCount: UInt32
+  /// `Status.ok` until rendering fails. Then `Status.targetLost` when it failed
+  /// because it lost its target, or `Status.nativeError` when it failed for
+  /// another reason.
+  public var failureStatus: Status
+  /// Whether the map has an attached target to render to. It's false before
+  /// attaching, after detaching or abandoning, and from when
+  /// `MapHandle.releaseTarget()` completes until you give the map a new target.
+  public var hasTarget: Bool
+  public init(
+    state: RenderState = .init(rawValue: 0),
+    extent: LogicalExtent = .init(),
+    generation: UInt64 = 0,
+    frameGeneration: UInt64 = 0,
+    acquiredFrameCount: UInt32 = 0,
+    failureStatus: Status = .init(rawValue: 0),
+    hasTarget: Bool = false
+  ) {
+    self.state = state
+    self.extent = extent
+    self.generation = generation
+    self.frameGeneration = frameGeneration
+    self.acquiredFrameCount = acquiredFrameCount
+    self.failureStatus = failureStatus
+    self.hasTarget = hasTarget
+  }
+
+  init(raw: mln_render_snapshot) {
+    state = RenderState(rawValue: raw.state.rawValue)
+    extent = LogicalExtent(raw: raw.extent)
+    generation = raw.generation
+    frameGeneration = raw.frame_generation
+    acquiredFrameCount = raw.acquired_frame_count
+    failureStatus = Status(rawValue: raw.failure_status.rawValue)
+    hasTarget = raw.has_target
+  }
+}
+
+/// Where a map's render target is in its life.
+///
+/// See `mln_render_state` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public struct RenderState: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  public static let attaching: RenderState = .init(rawValue: 1)
+  public static let attached: RenderState = .init(rawValue: 2)
+  public static let detaching: RenderState = .init(rawValue: 3)
+  public static let detached: RenderState = .init(rawValue: 4)
+  public static let failed: RenderState = .init(rawValue: 5)
+  public static let abandoned: RenderState = .init(rawValue: 6)
+  public var description: String {
+    switch rawValue {
+    case 1: return "attaching"
+    case 2: return "attached"
+    case 3: return "detaching"
+    case 4: return "detached"
+    case 5: return "failed"
+    case 6: return "abandoned"
+    default: return "RenderState(\(rawValue))"
+    }
+  }
 }
 
 /// What a render session renders into: one kind of target, and its descriptor.
 ///
 /// Every target has a size in logical pixels, which sets the map's size. The
 /// session renders it at the map's scale factor. A borrowed or exported ring
-/// hands each frame to you: acquire it with
-/// `RenderSessionHandle.acquireFrame()`, and release it with your GPU's
-/// synchronization once you have read it.
+/// hands each frame to you: acquire it with `MapHandle.acquireFrame()`, and
+/// release it with your GPU's synchronization once you have read it.
 ///
 /// The session uses the objects that the descriptor names until a replacement
 /// or release of the target completes, a detach or release of the session
@@ -1108,7 +1343,6 @@ public enum RenderTarget: Equatable, Hashable, Sendable {
   case metalBorrowedTextures(MetalBorrowedTexturesTarget)
   case vulkanBorrowedTextures(VulkanBorrowedTexturesTarget)
   case openGlBorrowedTextures(OpenGlBorrowedTexturesTarget)
-  case webGpuBorrowedTextures(WebGpuBorrowedTexturesTarget)
   case exportedRing(ExportedRingTarget)
   case webCanvas(WebCanvasTarget)
   case d3d12BorrowedTextures(D3d12BorrowedTexturesTarget)
@@ -1153,9 +1387,6 @@ public enum RenderTarget: Equatable, Hashable, Sendable {
     case let .openGlBorrowedTextures(item): raw
       .kind = MLN_RENDER_TARGET_KIND_OPEN_GL_BORROWED_TEXTURES; raw.data
       .open_gl_borrowed_textures = try item.nativeValue(arena: arena)
-    case let .webGpuBorrowedTextures(item): raw
-      .kind = MLN_RENDER_TARGET_KIND_WEB_GPU_BORROWED_TEXTURES; raw.data
-      .web_gpu_borrowed_textures = try item.nativeValue(arena: arena)
     case let .exportedRing(item): raw
       .kind = MLN_RENDER_TARGET_KIND_EXPORTED_RING; raw.data
       .exported_ring = try item.nativeValue(arena: arena)
@@ -1202,8 +1433,6 @@ public struct RenderTargetKindFlag: OptionSet, NativeOpenValue, Equatable,
     .init(rawValue: 4096)
   public static let openGlBorrowedTextures: RenderTargetKindFlag =
     .init(rawValue: 8192)
-  public static let webGpuBorrowedTextures: RenderTargetKindFlag =
-    .init(rawValue: 16384)
   public static let exportedRing: RenderTargetKindFlag = .init(rawValue: 32768)
   public static let webCanvas: RenderTargetKindFlag = .init(rawValue: 65536)
   public static let d3d12BorrowedTextures: RenderTargetKindFlag =
@@ -1470,28 +1699,6 @@ public struct WebCanvasTarget: Equatable, Hashable, Sendable {
   }
 }
 
-/// A WebGL2 texture of a borrowed ring.
-///
-/// See `mln_web_gl_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct WebGlBorrowedTexture: Equatable, Hashable, Sendable {
-  /// Your `WebGLTexture`.
-  public var texture: UInt32
-  public init(texture: UInt32) {
-    self.texture = texture
-  }
-
-  init(raw: mln_web_gl_borrowed_texture) {
-    texture = raw.texture
-  }
-
-  func nativeValue() -> mln_web_gl_borrowed_texture {
-    var raw = mln_web_gl_borrowed_texture()
-    raw.texture = texture
-    return raw
-  }
-}
-
 /// A ring of your WebGL2 textures to render into, on an OpenGL device that
 /// `GpuDeviceHandle.wrap()` made from your `WebGL2RenderingContext`.
 ///
@@ -1513,14 +1720,16 @@ public struct WebGlBorrowedTexturesTarget: Equatable, Hashable, Sendable {
   public var logicalSize: LogicalSize
   public var physicalWidth: UInt32
   public var physicalHeight: UInt32
-  public var textures: [WebGlBorrowedTexture]
-  public var depthTextures: [WebGlBorrowedTexture]
+  /// Your `WebGLTexture`s.
+  public var textures: [UInt32]
+  /// Your `WebGLTexture`s of depth and stencil.
+  public var depthTextures: [UInt32]
   public init(
     logicalSize: LogicalSize,
     physicalWidth: UInt32,
     physicalHeight: UInt32,
-    textures: [WebGlBorrowedTexture],
-    depthTextures: [WebGlBorrowedTexture] = []
+    textures: [UInt32],
+    depthTextures: [UInt32] = []
   ) {
     self.logicalSize = logicalSize
     self.physicalWidth = physicalWidth
@@ -1536,100 +1745,10 @@ public struct WebGlBorrowedTexturesTarget: Equatable, Hashable, Sendable {
     raw.logical_size = logicalSize.nativeValue()
     raw.physical_width = physicalWidth
     raw.physical_height = physicalHeight
-    raw.textures = arena.array(textures.map { $0.nativeValue() })
+    raw.textures = arena.array(textures.map { $0 })
     raw.texture_count = try NativeInputArena.count(textures.count)
-    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
+    raw.depth_textures = arena.array(depthTextures.map { $0 })
     raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
-    return raw
-  }
-}
-
-/// A WebGPU texture of a borrowed ring.
-///
-/// See `mln_web_gpu_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct WebGpuBorrowedTexture: Equatable, Hashable, Sendable {
-  /// Your `GPUTexture`.
-  public var texture: UInt32
-  public init(texture: UInt32) {
-    self.texture = texture
-  }
-
-  init(raw: mln_web_gpu_borrowed_texture) {
-    texture = raw.texture
-  }
-
-  func nativeValue() -> mln_web_gpu_borrowed_texture {
-    var raw = mln_web_gpu_borrowed_texture()
-    raw.texture = texture
-    return raw
-  }
-}
-
-/// A ring of your WebGPU textures to render into, on a WebGPU device that wraps
-/// yours.
-///
-/// `physical_width` and `physical_height` give the textures' size in pixels,
-/// which is usually `logical_size` times the map's scale factor. Each texture
-/// must be 2D with that size, `format`, one layer, one mip level, one sample,
-/// and `GPUTextureUsage.RENDER_ATTACHMENT`. The ring holds up to
-/// `textureRingMaxDepth` distinct textures.
-///
-/// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
-/// index, or none. Each frame clears the one at its slot, renders the map's
-/// depth and stencil into it, and stores them. They must be 2D with the size of
-/// `textures`, `depth_format`, one layer, one mip level, one sample, and
-/// `GPUTextureUsage.RENDER_ATTACHMENT`.
-///
-/// The ring renders on a device from `GpuDeviceHandle.wrap()` with
-/// `GpuDeviceDescriptor.webGpu`, which no build has yet: an attach with it
-/// fails with `Status.unsupported`.
-///
-/// See `mln_web_gpu_borrowed_textures_target` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct WebGpuBorrowedTexturesTarget: Equatable, Hashable, Sendable {
-  public var logicalSize: LogicalSize
-  public var physicalWidth: UInt32
-  public var physicalHeight: UInt32
-  public var textures: [WebGpuBorrowedTexture]
-  /// The textures' `GPUTextureFormat`, such as `rgba8unorm`.
-  public var format: String
-  public var depthTextures: [WebGpuBorrowedTexture]
-  /// The depth textures' `GPUTextureFormat`, of
-  /// `GpuDeviceCapabilities.depthStencilFormats`.
-  public var depthFormat: String
-  public init(
-    logicalSize: LogicalSize,
-    physicalWidth: UInt32,
-    physicalHeight: UInt32,
-    textures: [WebGpuBorrowedTexture],
-    format: String,
-    depthTextures: [WebGpuBorrowedTexture] = [],
-    depthFormat: String = ""
-  ) {
-    self.logicalSize = logicalSize
-    self.physicalWidth = physicalWidth
-    self.physicalHeight = physicalHeight
-    self.textures = textures
-    self.format = format
-    self.depthTextures = depthTextures
-    self.depthFormat = depthFormat
-  }
-
-  func nativeValue(arena: NativeInputArena) throws
-    -> mln_web_gpu_borrowed_textures_target
-  {
-    var raw = mln_web_gpu_borrowed_textures_target()
-    raw.logical_size = logicalSize.nativeValue()
-    raw.physical_width = physicalWidth
-    raw.physical_height = physicalHeight
-    raw.textures = arena.array(textures.map { $0.nativeValue() })
-    raw.texture_count = try NativeInputArena.count(textures.count)
-    raw.format = arena.view(format)
-    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
-    raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
-    raw.depth_format = arena.view(depthFormat)
     return raw
   }
 }
@@ -1702,7 +1821,22 @@ public struct XlibWindowTarget: Equatable, Hashable, Sendable {
   }
 }
 
-/// The most textures that a render session's texture ring can have.
+/// The token of the frame results of the demands of a map's frame pacing, which
+/// `MapHandle.setFramePacing()` sets. Your own demands can't use it.
+///
+/// See `MLN_FRAME_DEMAND_TOKEN_PACED` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public let frameDemandTokenPaced: UInt64 = 18_446_744_073_709_551_614
+
+/// The token of the frame results of the demand that a map holds for an image
+/// of `MapHandle.requestStillImage()`, which says how that demand runs. Your
+/// own demands can't use it.
+///
+/// See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+public let frameDemandTokenStillImage: UInt64 = 18_446_744_073_709_551_615
+
+/// The most textures that a map's texture ring can have.
 ///
 /// See `MLN_TEXTURE_RING_MAX_DEPTH` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).

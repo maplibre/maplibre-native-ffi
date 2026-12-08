@@ -2,7 +2,7 @@ package org.maplibre.nativeffi.internal.call
 
 import org.maplibre.nativeffi.CommandCompletion
 import org.maplibre.nativeffi.Completion
-import org.maplibre.nativeffi.RenderSessionHandle
+import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.internal.async.CompletionBridge
 import org.maplibre.nativeffi.internal.async.adoptOwned
 import org.maplibre.nativeffi.internal.callback.CallbackOwner
@@ -91,11 +91,11 @@ internal class NativeCall(val handle: Long, var completion: Long = 0L) : NativeA
   }
 
   /**
-   * Runs a call that creates an owner at once and reports it ready later, such as a map creation or
-   * a render session attach. [submit] writes the new handle to its out slot and reports readiness
-   * through its completion. [create] receives the handle and its readiness, and the owner is
-   * adopted as [adoptRegistered] does, or as [adopt] does when [callbacks] is null. A render
-   * session is also held for abandonment at process exit.
+   * Runs a call that creates an owner at once and reports it ready later, such as a map creation.
+   * [submit] writes the new handle to its out slot and reports readiness through its completion.
+   * [create] receives the handle and its readiness, and the owner is adopted as [adoptRegistered]
+   * does, or as [adopt] does when [callbacks] is null. A map is also held so any attached render
+   * target is abandoned at process exit.
    */
   fun <O> attach(
     submit: (out: Long, completion: Long) -> Int,
@@ -110,7 +110,7 @@ internal class NativeCall(val handle: Long, var completion: Long = 0L) : NativeA
     val owner =
       if (callbacks == null) adopt(out, dispose, withReady)
       else adoptRegistered(out, dispose, withReady, callbacks, drop)
-    if (owner is RenderSessionHandle) endGraphicsAtExit(owner.binding)
+    if (owner is MapHandle) endGraphicsAtExit(owner.binding)
     return owner
   }
 

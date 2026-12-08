@@ -5,12 +5,9 @@ import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 
 void useFeature(Object? feature) {}
 
-Future<void> query(
-  RenderSessionHandle session,
-  ScreenPoint point,
-) async {
+Future<void> query(MapHandle map, ScreenPoint point) async {
   // #region rendered
-  final hits = await session.queryRenderedFeatures(
+  final hits = await map.queryRenderedFeatures(
     RenderedQueryGeometry.box(
       ScreenBox(
         min: ScreenPoint(x: point.x - 5, y: point.y - 5),
@@ -26,7 +23,7 @@ Future<void> query(
   // #endregion rendered
 
   // #region source
-  final features = await session.querySourceFeatures(
+  final features = await map.querySourceFeatures(
     'openmaptiles',
     options: SourceFeatureQueryOptions(
       sourceLayerIds: ['transportation'],

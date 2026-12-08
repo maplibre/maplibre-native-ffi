@@ -56,7 +56,8 @@ final class MapGestures: NSObject {
   }
 
   @objc private func tick() {
-    guard let result = try? recognizer()?.tick(
+    guard let result = try? recognizer()?.handle(
+      input: .tick,
       timeMs: milliseconds(CACurrentMediaTime())
     ) else { return stop() }
     follow(result)

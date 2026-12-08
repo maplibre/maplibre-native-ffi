@@ -18,7 +18,7 @@ public enum TestGraphicsBackend : uint
 /// </summary>
 /// <remarks>
 /// The library and every handle it creates belong to one thread at a time, so a fixture creates,
-/// uses, and disposes it on the thread that drives its sessions.
+/// uses, and disposes it on the thread that drives its targets.
 /// </remarks>
 internal sealed partial class TestGraphics : IDisposable
 {

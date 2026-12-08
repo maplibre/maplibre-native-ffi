@@ -5,11 +5,12 @@ package org.maplibre.nativeffi.docsnippets;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.junit.Test;
 import org.maplibre.nativeffi.AnimationOptions;
-import org.maplibre.nativeffi.BoundOptions;
 import org.maplibre.nativeffi.Camera;
+import org.maplibre.nativeffi.CameraFitArea;
 import org.maplibre.nativeffi.CameraFitUpdate;
 import org.maplibre.nativeffi.CameraOptions;
 import org.maplibre.nativeffi.CameraQueryResult;
@@ -26,6 +27,7 @@ import org.maplibre.nativeffi.GestureResult;
 import org.maplibre.nativeffi.LatLng;
 import org.maplibre.nativeffi.LatLngBounds;
 import org.maplibre.nativeffi.MapHandle;
+import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.MapProjectionHandle;
 import org.maplibre.nativeffi.MapSnapshot;
 import org.maplibre.nativeffi.PointerKind;
@@ -85,7 +87,8 @@ public class CameraTest {
 
   private static void tick(
       GestureRecognizerHandle recognizer, double timeMs) {
-    scheduleTick(recognizer.tick(timeMs));
+    scheduleTick(
+        recognizer.handle(GestureInput.Tick.INSTANCE, timeMs));
   }
 
   // #endregion gesture
@@ -142,7 +145,7 @@ public class CameraTest {
                           .withEndHandler(onEnd)));
 
       // Later, stop the flight where it is.
-      map.getDiscarding().cancelCameraTransitionsWithId(flight);
+      map.getDiscarding().cancelCameraTransitions(flight);
       // #endregion animate
       assertFalse(SnippetFixture.within(flyCompleted));
 
@@ -151,8 +154,8 @@ public class CameraTest {
           new LatLngBounds(
               new LatLng(45.8, 5.9), new LatLng(47.8, 10.5));
       map.getDiscarding()
-          .fitCameraToLatLngBounds(
-              bounds,
+          .fitCamera(
+              new CameraFitArea.Bounds(bounds),
               CameraFitUpdate.of()
                   .withMode(CameraUpdateMode.EASE)
                   .withAnimation(
@@ -161,8 +164,8 @@ public class CameraTest {
 
       // #region limit
       map.getDiscarding()
-          .setBounds(
-              BoundOptions.of()
+          .setOptions(
+              MapOptions.of()
                   .withBounds(bounds)
                   .withMinZoom(5.0)
                   .withMaxZoom(16.0));
@@ -182,8 +185,12 @@ public class CameraTest {
       try (MapProjectionHandle projection =
           map.projectionCreate(null)) {
         LatLng coordinate =
-            projection.latLngForPixel(new ScreenPoint(100.0, 200.0));
-        point = projection.pixelForLatLng(coordinate);
+            projection
+                .latLngsForPixels(
+                    List.of(new ScreenPoint(100.0, 200.0)), true)
+                .get(0);
+        point =
+            projection.pixelsForLatLngs(List.of(coordinate)).get(0);
       }
       // #endregion convert
       usePoint(point);

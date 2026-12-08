@@ -16,8 +16,8 @@ namespace Style {
 	// pixels holds 16 x 16 premultiplied RGBA pixels.
 	public async void style (Map map, GLib.Bytes pixels) throws GLib.Error {
 		// #region load
-		yield map.set_style_url_async (
-			"https://demotiles.maplibre.org/style.json"
+		yield map.set_style_async (
+			new JsonDocument.url ("https://demotiles.maplibre.org/style.json")
 		);
 		// #endregion load
 
@@ -37,9 +37,16 @@ namespace Style {
 		// #endregion add
 
 		// #region geojson
-		map.add_geo_json_source_async.begin ("points", null, null);
+		map.add_style_source_json_async.begin (
+			"points",
+			"""{"type": "geojson",
+			"data": {"type": "FeatureCollection", "features": []}}"""
+		);
 		map.set_geo_json_source_data_async.begin (
-			"points", """{"type": "Point", "coordinates": [-122.4, 37.8]}"""
+			"points",
+			new JsonDocument.text (
+				"""{"type": "Point", "coordinates": [-122.4, 37.8]}"""
+			)
 		);
 		// #endregion geojson
 

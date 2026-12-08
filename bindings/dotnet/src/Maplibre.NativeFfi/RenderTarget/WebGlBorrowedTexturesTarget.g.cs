@@ -29,8 +29,8 @@ public readonly partial record struct WebGlBorrowedTexturesTarget
         LogicalSize LogicalSize,
         uint PhysicalWidth,
         uint PhysicalHeight,
-        ImmutableArray<WebGlBorrowedTexture> Textures,
-        ImmutableArray<WebGlBorrowedTexture> DepthTextures
+        ImmutableArray<uint> Textures,
+        ImmutableArray<uint> DepthTextures
     )
     {
         this.LogicalSize = LogicalSize;
@@ -43,16 +43,24 @@ public readonly partial record struct WebGlBorrowedTexturesTarget
     public required LogicalSize LogicalSize { get; init; }
     public required uint PhysicalWidth { get; init; }
     public required uint PhysicalHeight { get; init; }
-    public required ImmutableArray<WebGlBorrowedTexture> Textures
+
+    /// <summary>
+    /// Your <c>WebGLTexture</c>s.
+    /// </summary>
+    public required ImmutableArray<uint> Textures
     {
         get => TexturesStorage.AsImmutable();
         init => TexturesStorage = ValueArray.From(value);
     }
-    internal ValueArray<WebGlBorrowedTexture> TexturesStorage { get; init; }
-    public ImmutableArray<WebGlBorrowedTexture> DepthTextures
+    internal ValueArray<uint> TexturesStorage { get; init; }
+
+    /// <summary>
+    /// Your <c>WebGLTexture</c>s of depth and stencil.
+    /// </summary>
+    public ImmutableArray<uint> DepthTextures
     {
         get => DepthTexturesStorage.AsImmutable();
         init => DepthTexturesStorage = ValueArray.From(value);
     }
-    internal ValueArray<WebGlBorrowedTexture> DepthTexturesStorage { get; init; }
+    internal ValueArray<uint> DepthTexturesStorage { get; init; }
 }

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { cVersion, clearLogCallback, RuntimeEventType } from "../src/index.ts";
+import { cVersion, RuntimeEventType, setLogCallback } from "../src/index.ts";
 import { openRuntime } from "./support/fixture.ts";
 import { teardown, test } from "./support/harness.ts";
 import { capabilities } from "./support/host-capabilities.ts";
@@ -178,7 +178,7 @@ async function exitProcessWithLiveWork() {
   );
   assert.equal(result.code, 0, result.stderr);
   assert.match(result.stdout, /exiting with live native work/);
-  assert.match(result.stdout, /the session was abandoned at exit/);
+  assert.match(result.stdout, /the target was abandoned at exit/);
   // A Node-API fatal error or a core panic reports itself on standard error.
   assert.doesNotMatch(result.stderr, /FATAL ERROR|panicked/);
 }
@@ -195,7 +195,7 @@ async function terminateRealmWithLiveWork() {
   await terminateRealm(realm, "the realm's termination");
   // The log callback is process-global, so the ended realm's registration
   // stays until another realm replaces or clears it.
-  clearLogCallback();
+  setLogCallback();
   // This realm keeps receiving after the other one ended mid-frame.
   const fixture = await openRuntime();
   const map = await fixture.openStyledMap();
@@ -203,7 +203,7 @@ async function terminateRealmWithLiveWork() {
 }
 
 test(
-  "process exit with a mid-frame session, a pending provider request, and live registrations exits cleanly",
+  "process exit with a mid-frame target, a pending provider request, and live registrations exits cleanly",
   startsProcesses ? exitProcessWithLiveWork : terminateRealmWithLiveWork,
   { needs: startsProcesses ? ["childProcess"] : ["realmSpawn"] },
 );

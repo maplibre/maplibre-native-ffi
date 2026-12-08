@@ -3,99 +3,23 @@
 internal import MaplibreNativeC
 import Foundation
 
-public final class AndroidHardwareBufferFrameView {
-  private let snapshot: AndroidHardwareBufferFrame
+public final class GpuSyncView {
+  private let snapshot: GpuSync
   private let scope: NativeViewScope
-  init(_ value: AndroidHardwareBufferFrame, scope: NativeViewScope) {
+  init(_ value: GpuSync, scope: NativeViewScope) {
     snapshot = value; self.scope = scope
   }
 
-  public var buffer: NativePointer {
-    get throws { try scope.check(); return snapshot.buffer }
-  }
-}
-
-public final class D3d12TextureFrameView {
-  private let snapshot: D3d12TextureFrame
-  private let scope: NativeViewScope
-  init(_ value: D3d12TextureFrame, scope: NativeViewScope) {
-    snapshot = value; self.scope = scope
+  public var kind: GpuSyncKind {
+    snapshot.kind
   }
 
-  public var resource: NativePointer {
-    get throws { try scope.check(); return snapshot.resource }
-  }
-
-  public var device: NativePointer {
-    get throws { try scope.check(); return snapshot.device }
-  }
-
-  public var format: UInt32 {
-    snapshot.format
-  }
-
-  public var state: UInt32 {
-    snapshot.state
-  }
-
-  public var depthResource: NativePointer {
-    get throws { try scope.check(); return snapshot.depthResource }
-  }
-
-  public var depthFormat: UInt32 {
-    snapshot.depthFormat
-  }
-
-  public var depthState: UInt32 {
-    snapshot.depthState
-  }
-}
-
-public final class DmaBufFrameView {
-  private let snapshot: DmaBufFrame
-  private let scope: NativeViewScope
-  init(_ value: DmaBufFrame, scope: NativeViewScope) {
-    snapshot = value; self.scope = scope
-  }
-
-  public var fourcc: UInt32 {
-    snapshot.fourcc
-  }
-
-  public var modifier: UInt64 {
-    snapshot.modifier
-  }
-
-  public var planes: [DmaBufPlane] {
-    get throws { try scope.check(); return snapshot.planes }
-  }
-}
-
-public final class DxgiSharedTextureFrameView {
-  private let snapshot: DxgiSharedTextureFrame
-  private let scope: NativeViewScope
-  init(_ value: DxgiSharedTextureFrame, scope: NativeViewScope) {
-    snapshot = value; self.scope = scope
-  }
-
-  public var format: UInt32 {
-    snapshot.format
-  }
-
-  public var handle: NativePointer {
+  public var handle: UInt64 {
     get throws { try scope.check(); return snapshot.handle }
   }
-}
 
-public final class IoSurfaceFrameView {
-  private let snapshot: IoSurfaceFrame
-  private let scope: NativeViewScope
-  init(_ value: IoSurfaceFrame, scope: NativeViewScope) {
-    snapshot = value; self.scope = scope
-  }
-
-  public var surface: NativePointer {
-    get throws { try scope.check(); return snapshot.surface }
+  public var value: UInt64 {
+    snapshot.value
   }
 }
 
@@ -124,90 +48,6 @@ public final class MetalTextureFrameView {
 
   public var depthPixelFormat: UInt64 {
     snapshot.depthPixelFormat
-  }
-}
-
-public final class OpaqueFdFrameView {
-  private let snapshot: OpaqueFdFrame
-  private let scope: NativeViewScope
-  init(_ value: OpaqueFdFrame, scope: NativeViewScope) {
-    snapshot = value; self.scope = scope
-  }
-
-  public var fd: Int32 {
-    get throws { try scope.check(); return snapshot.fd }
-  }
-
-  public var allocationSize: UInt64 {
-    snapshot.allocationSize
-  }
-
-  public var dedicated: Bool {
-    snapshot.dedicated
-  }
-
-  public var format: UInt32 {
-    snapshot.format
-  }
-
-  public var depthFd: Int32 {
-    get throws { try scope.check(); return snapshot.depthFd }
-  }
-
-  public var depthAllocationSize: UInt64 {
-    snapshot.depthAllocationSize
-  }
-
-  public var depthDedicated: Bool {
-    snapshot.depthDedicated
-  }
-
-  public var depthFormat: UInt32 {
-    snapshot.depthFormat
-  }
-}
-
-public final class OpenGlTextureFrameView {
-  private let snapshot: OpenGlTextureFrame
-  private let scope: NativeViewScope
-  init(_ value: OpenGlTextureFrame, scope: NativeViewScope) {
-    snapshot = value; self.scope = scope
-  }
-
-  public var texture: UInt32 {
-    get throws { try scope.check(); return snapshot.texture }
-  }
-
-  public var target: UInt32 {
-    snapshot.target
-  }
-
-  public var depthTexture: UInt32 {
-    get throws { try scope.check(); return snapshot.depthTexture }
-  }
-
-  public var depthInternalFormat: UInt32 {
-    snapshot.depthInternalFormat
-  }
-}
-
-public final class GpuSyncView {
-  private let snapshot: GpuSync
-  private let scope: NativeViewScope
-  init(_ value: GpuSync, scope: NativeViewScope) {
-    snapshot = value; self.scope = scope
-  }
-
-  public var kind: GpuSyncKind {
-    snapshot.kind
-  }
-
-  public var handle: UInt64 {
-    get throws { try scope.check(); return snapshot.handle }
-  }
-
-  public var value: UInt64 {
-    snapshot.value
   }
 }
 
@@ -252,5 +92,243 @@ public final class VulkanTextureFrameView {
 
   public var depthLayout: UInt32 {
     snapshot.depthLayout
+  }
+}
+
+public final class OpenGlTextureFrameView {
+  private let snapshot: OpenGlTextureFrame
+  private let scope: NativeViewScope
+  init(_ value: OpenGlTextureFrame, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var texture: UInt32 {
+    get throws { try scope.check(); return snapshot.texture }
+  }
+
+  public var target: UInt32 {
+    snapshot.target
+  }
+
+  public var depthTexture: UInt32 {
+    get throws { try scope.check(); return snapshot.depthTexture }
+  }
+
+  public var depthInternalFormat: UInt32 {
+    snapshot.depthInternalFormat
+  }
+}
+
+public final class WebGlTextureFrameView {
+  private let snapshot: WebGlTextureFrame
+  private let scope: NativeViewScope
+  init(_ value: WebGlTextureFrame, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var texture: UInt32 {
+    get throws { try scope.check(); return snapshot.texture }
+  }
+
+  public var target: UInt32 {
+    snapshot.target
+  }
+
+  public var depthTexture: UInt32 {
+    get throws { try scope.check(); return snapshot.depthTexture }
+  }
+}
+
+public final class D3d12TextureFrameView {
+  private let snapshot: D3d12TextureFrame
+  private let scope: NativeViewScope
+  init(_ value: D3d12TextureFrame, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var resource: NativePointer {
+    get throws { try scope.check(); return snapshot.resource }
+  }
+
+  public var device: NativePointer {
+    get throws { try scope.check(); return snapshot.device }
+  }
+
+  public var format: UInt32 {
+    snapshot.format
+  }
+
+  public var state: UInt32 {
+    snapshot.state
+  }
+
+  public var depthResource: NativePointer {
+    get throws { try scope.check(); return snapshot.depthResource }
+  }
+
+  public var depthFormat: UInt32 {
+    snapshot.depthFormat
+  }
+
+  public var depthState: UInt32 {
+    snapshot.depthState
+  }
+}
+
+public final class IoSurfaceFrameView {
+  private let snapshot: IoSurfaceFrame
+  private let scope: NativeViewScope
+  init(_ value: IoSurfaceFrame, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var surface: NativePointer {
+    get throws { try scope.check(); return snapshot.surface }
+  }
+}
+
+public final class DmaBufFrameView {
+  private let snapshot: DmaBufFrame
+  private let scope: NativeViewScope
+  init(_ value: DmaBufFrame, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var fourcc: UInt32 {
+    snapshot.fourcc
+  }
+
+  public var modifier: UInt64 {
+    snapshot.modifier
+  }
+
+  public var planes: [DmaBufPlane] {
+    get throws { try scope.check(); return snapshot.planes }
+  }
+}
+
+public final class AndroidHardwareBufferFrameView {
+  private let snapshot: AndroidHardwareBufferFrame
+  private let scope: NativeViewScope
+  init(_ value: AndroidHardwareBufferFrame, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var buffer: NativePointer {
+    get throws { try scope.check(); return snapshot.buffer }
+  }
+}
+
+public final class DxgiSharedTextureFrameView {
+  private let snapshot: DxgiSharedTextureFrame
+  private let scope: NativeViewScope
+  init(_ value: DxgiSharedTextureFrame, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var format: UInt32 {
+    snapshot.format
+  }
+
+  public var handle: NativePointer {
+    get throws { try scope.check(); return snapshot.handle }
+  }
+}
+
+public final class OpaqueFdFrameView {
+  private let snapshot: OpaqueFdFrame
+  private let scope: NativeViewScope
+  init(_ value: OpaqueFdFrame, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var fd: Int32 {
+    get throws { try scope.check(); return snapshot.fd }
+  }
+
+  public var allocationSize: UInt64 {
+    snapshot.allocationSize
+  }
+
+  public var dedicated: Bool {
+    snapshot.dedicated
+  }
+
+  public var format: UInt32 {
+    snapshot.format
+  }
+
+  public var depthFd: Int32 {
+    get throws { try scope.check(); return snapshot.depthFd }
+  }
+
+  public var depthAllocationSize: UInt64 {
+    snapshot.depthAllocationSize
+  }
+
+  public var depthDedicated: Bool {
+    snapshot.depthDedicated
+  }
+
+  public var depthFormat: UInt32 {
+    snapshot.depthFormat
+  }
+}
+
+public enum AcquiredFrameTextureView {
+  case metal(MetalTextureFrameView)
+  case vulkan(VulkanTextureFrameView)
+  case openGl(OpenGlTextureFrameView)
+  case webGl(WebGlTextureFrameView)
+  case d3d12(D3d12TextureFrameView)
+  case ioSurface(IoSurfaceFrameView)
+  case dmaBuf(DmaBufFrameView)
+  case androidHardwareBuffer(AndroidHardwareBufferFrameView)
+  case dxgiSharedTexture(DxgiSharedTextureFrameView)
+  case opaqueFd(OpaqueFdFrameView)
+  case unknown(UInt32, Data)
+  init(_ value: AcquiredFrameTexture, scope: NativeViewScope) {
+    switch value {
+    case let .metal(item): self = .metal(MetalTextureFrameView(
+        item,
+        scope: scope
+      ))
+    case let .vulkan(item): self = .vulkan(VulkanTextureFrameView(
+        item,
+        scope: scope
+      ))
+    case let .openGl(item): self = .openGl(OpenGlTextureFrameView(
+        item,
+        scope: scope
+      ))
+    case let .webGl(item): self = .webGl(WebGlTextureFrameView(
+        item,
+        scope: scope
+      ))
+    case let .d3d12(item): self = .d3d12(D3d12TextureFrameView(
+        item,
+        scope: scope
+      ))
+    case let .ioSurface(item): self = .ioSurface(IoSurfaceFrameView(
+        item,
+        scope: scope
+      ))
+    case let .dmaBuf(item): self = .dmaBuf(DmaBufFrameView(item, scope: scope))
+    case let .androidHardwareBuffer(item): self =
+      .androidHardwareBuffer(AndroidHardwareBufferFrameView(
+        item,
+        scope: scope
+      ))
+    case let .dxgiSharedTexture(item): self =
+      .dxgiSharedTexture(DxgiSharedTextureFrameView(
+        item,
+        scope: scope
+      ))
+    case let .opaqueFd(item): self = .opaqueFd(OpaqueFdFrameView(
+        item,
+        scope: scope
+      ))
+    case let .unknown(tag, data): self = .unknown(tag, data)
+    }
   }
 }

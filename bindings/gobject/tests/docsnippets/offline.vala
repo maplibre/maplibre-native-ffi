@@ -57,29 +57,36 @@ namespace Offline {
 		// #endregion ambient
 
 		// #region download
-		var pyramid = new OfflineTilePyramidRegionDefinition () {
+		LatLngBounds bounds = {
+			{ latitude: 47.5, longitude: -122.5 },
+			{ latitude: 47.8, longitude: -122.2 },
+		};
+		var definition = new OfflineRegionDefinition () {
 			style_url = "https://demotiles.maplibre.org/style.json",
-			bounds = {
-				{ latitude: 47.5, longitude: -122.5 },
-				{ latitude: 47.8, longitude: -122.2 },
-			},
 			min_zoom = 0,
 			max_zoom = 6,
 			pixel_ratio = 1,
+			shape = new OfflineRegionShape.bounds (bounds),
 		};
 		var region = yield runtime.create_offline_region_async (
-			new OfflineRegionDefinition.tile_pyramid (pyramid),
+			definition,
 			new GLib.Bytes ("Seattle".data)
 		);
 
-		yield runtime.set_offline_region_download_state_async (
-			region.get_id (), OfflineRegionDownloadState.ACTIVE
+		yield runtime.update_offline_region_async (
+			region.get_id (),
+			new OfflineRegionUpdate () {
+				download_state = OfflineRegionDownloadState.ACTIVE,
+			}
 		);
 		// #endregion download
 
 		// #region progress
-		yield runtime.set_offline_region_observed_async (
-			region.get_id (), RuntimeEventFlag.ALL_RUNTIME_EVENTS
+		yield runtime.update_offline_region_async (
+			region.get_id (),
+			new OfflineRegionUpdate () {
+				observed_events = RuntimeEventFlag.ALL_RUNTIME_EVENTS,
+			}
 		);
 		// #endregion progress
 
@@ -91,8 +98,11 @@ namespace Offline {
 
 		// Resume a download that stopped when the runtime was
 		// released.
-		yield runtime.set_offline_region_download_state_async (
-			region.get_id (), OfflineRegionDownloadState.ACTIVE
+		yield runtime.update_offline_region_async (
+			region.get_id (),
+			new OfflineRegionUpdate () {
+				download_state = OfflineRegionDownloadState.ACTIVE,
+			}
 		);
 
 		yield runtime.invalidate_offline_region_async (region.get_id ());

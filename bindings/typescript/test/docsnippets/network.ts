@@ -9,7 +9,6 @@ import {
   ResourceResponseStatus,
   RuntimeHandle,
   setNetworkMode,
-  UrlMatchFlag,
 } from "../../src/index.ts";
 
 function withApiKey(url: string): string {
@@ -26,8 +25,7 @@ function geojsonForTile(_tile: CanonicalTileId): unknown {
 
 export function pluginSource(): RuntimeHandle {
   // #region plugin-source
-  const builder = RegistryBuilderHandle.create();
-  builder.registerBuiltins();
+  const builder = RegistryBuilderHandle.create(true);
   builder.registerSourceType(
     {
       name: "app-data",
@@ -44,48 +42,48 @@ export function pluginSource(): RuntimeHandle {
     },
   );
   const registry = builder.build();
-  builder.release();
+  builder.dispose();
 
   const runtime = RuntimeHandle.create({ registry });
   // The runtime keeps its own reference to the registry.
-  registry.release();
+  registry.dispose();
   // #endregion plugin-source
   return runtime;
 }
 
 export function network(runtime: RuntimeHandle): void {
   // #region headers
-  // This binding takes rules only, because
-  // it can't answer on a library thread.
-  runtime.discarding.setHttpHeaderTransform({
-    rules: [
-      {
-        flags: UrlMatchFlag.glob,
-        url: "https://tiles.example.com/**",
-        headers: [
-          { name: "Authorization", value: "Bearer my-token" },
-        ],
-      },
-    ],
+  runtime.discarding.setResourceTransform({
+    callback: (_kind, url, request) => {
+      request.complete(
+        url.startsWith("https://tiles.example.com/")
+          ? {
+              headers: [
+                { name: "Authorization", value: "Bearer my-token" },
+              ],
+            }
+          : {},
+      );
+    },
   });
   // #endregion headers
 
   // #region query-rules
   runtime.discarding.setResourceTransform({
-    rules: [
-      {
-        flags: UrlMatchFlag.glob,
-        url: "https://tiles.example.com/**",
-        parameters: [{ name: "key", value: "my-api-key" }],
-      },
-    ],
+    callback: (_kind, url, request) => {
+      request.complete(
+        url.startsWith("https://tiles.example.com/")
+          ? { url: withApiKey(url) }
+          : {},
+      );
+    },
   });
   // #endregion query-rules
 
   // #region rewrite
   runtime.discarding.setResourceTransform({
     callback: (_kind, url, request) => {
-      request.complete(withApiKey(url));
+      request.complete({ url: withApiKey(url) });
     },
   });
   // #endregion rewrite
@@ -95,8 +93,7 @@ export function network(runtime: RuntimeHandle): void {
     routes: [
       {
         kinds: ResourceKindFlag.tile,
-        flags: UrlMatchFlag.glob,
-        url: "app://tiles/**",
+        urlPrefix: "app://tiles/",
       },
     ],
     callback: (request, handle) => {

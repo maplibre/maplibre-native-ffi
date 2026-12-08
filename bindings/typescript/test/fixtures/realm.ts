@@ -31,7 +31,7 @@ async function exit(): Promise<never> {
   const runtime = RuntimeHandle.create();
   const map = runtime.createMap(mapOptions);
   await map.ready;
-  await map.setStyleJson(emptyStyle());
+  await map.setStyle({ kind: "text", value: emptyStyle() });
   process.on("exit", () => postToParent({ exited: true }));
   process.exit(0);
 }

@@ -31,8 +31,8 @@ public partial class MainWindow : Window
         _ = new StatusOverlay(this, Map, controller);
     }
 
-    // The session presents to the map's window, which goes when this one does,
-    // so closing waits for the map to release the session first.
+    // The map presents to the child window, which goes when this one does,
+    // so closing waits for the map to release first.
     protected override async void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);

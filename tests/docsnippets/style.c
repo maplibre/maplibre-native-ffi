@@ -43,13 +43,14 @@ void mln_doc_style(const uint8_t* pixels) {
   const mln_completion loaded = {
     .size = sizeof(mln_completion), .callback = on_style_loaded
   };
-  mln_map_set_style_url(
-    map,
-    mln_buffer_view_from_cstr(
+  const mln_json_document style = {
+    .size = sizeof(mln_json_document),
+    .kind = MLN_JSON_DOCUMENT_KIND_URL,
+    .data.url = mln_buffer_view_from_cstr(
       "https://demotiles.maplibre.org/style.json"
     ),
-    &loaded, NULL
-  );
+  };
+  mln_map_set_style(map, &style, &loaded, NULL);
   // #endregion load
 
   // #region add
@@ -74,16 +75,23 @@ void mln_doc_style(const uint8_t* pixels) {
   // #endregion add
 
   // #region geojson
-  mln_map_add_geo_json_source(
-    map, mln_buffer_view_from_cstr("points"), NULL,
-    (mln_buffer_view){0}, NULL, NULL
-  );
-  mln_map_set_geo_json_source_data(
+  mln_map_add_style_source_json(
     map, mln_buffer_view_from_cstr("points"),
     mln_buffer_view_from_cstr(
-      "{\"type\":\"Point\",\"coordinates\":[-122.4,37.8]}"
+      "{\"type\":\"geojson\","
+      "\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}"
     ),
     NULL, NULL
+  );
+  const mln_json_document point = {
+    .size = sizeof(mln_json_document),
+    .kind = MLN_JSON_DOCUMENT_KIND_TEXT,
+    .data.text = mln_buffer_view_from_cstr(
+      "{\"type\":\"Point\",\"coordinates\":[-122.4,37.8]}"
+    ),
+  };
+  mln_map_set_geo_json_source_data(
+    map, mln_buffer_view_from_cstr("points"), &point, NULL, NULL
   );
   // #endregion geojson
 

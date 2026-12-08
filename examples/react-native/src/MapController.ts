@@ -1,7 +1,7 @@
 // A continuous map on a MaplibreSurfaceView. The view lends its surface when the
-// platform provides one, and the controller attaches a session to it, or gives
-// an attached session the new surface. The session paces its frames to the
-// display. Everything else matches the ArkUI example in examples/arkui.
+// platform provides one, and the controller attaches it to the map, or gives
+// the map the new surface. The map paces its frames to the display. Everything
+// else matches the ArkUI example in examples/arkui.
 
 import {
   CameraUpdateMode,
@@ -11,7 +11,6 @@ import {
   MapMode,
   RenderDriverKind,
   RenderResult,
-  type RenderSessionHandle,
   type RenderTarget,
   RuntimeEventFlag,
   RuntimeEventType,
@@ -39,10 +38,10 @@ export class MapController {
   #runtime: RuntimeHandle | undefined;
   #map: MapHandle | undefined;
   #recognizer: GestureRecognizerHandle | undefined;
-  #session: RenderSessionHandle | undefined;
+  #attached = false;
 
-  // The view's latest size, its latest surface, and the surface that the
-  // session renders to.
+  // The view's latest size, its latest surface, and the surface that the map
+  // renders to.
   #size: LogicalSize | undefined;
   #surface: number | undefined;
   #target: number | undefined;
@@ -65,20 +64,20 @@ export class MapController {
   dispose(): void {
     this.#disposed = true;
     this.#epoch++;
-    const session = this.#session;
     const recognizer = this.#recognizer;
     const map = this.#map;
     const runtime = this.#runtime;
     const target = this.#target;
-    this.#session = this.#recognizer = undefined;
+    this.#attached = false;
+    this.#recognizer = undefined;
     this.#map = this.#runtime = this.#target = undefined;
-    // After any target change in flight, release the session while its wakes
-    // still service it, and only then let go of the surface it used.
+    // After any target change in flight, release the map (which detaches its
+    // target while its wakes still service it), and only then let go of the
+    // surface it used.
     this.#targets = this.#targets.then(async () => {
       try {
-        await session?.release();
-        recognizer?.release();
-        map?.dispose();
+        recognizer?.dispose();
+        await map?.release();
         runtime?.dispose();
       } catch (error) {
         // On a reload, React Native has the host clean the binding up before
@@ -91,8 +90,8 @@ export class MapController {
 
   setSize(size: LogicalSize): void {
     this.#size = size;
-    if (this.#session !== undefined) {
-      this.#session.discarding.resize({
+    if (this.#attached && this.#map !== undefined) {
+      this.#map.discarding.resize({
         width: size.width ?? 0,
         height: size.height ?? 0,
         scaleFactor: PixelRatio.get(),
@@ -108,14 +107,14 @@ export class MapController {
   }
 
   // The platform has taken the surface away, as when the app goes to the
-  // background. Release it from the session, and keep the session and its
-  // tiles for the next surface.
+  // background. Release it from the map, and keep the renderer and its tiles
+  // for the next surface.
   surfaceLost(surface: number): void {
     if (this.#surface === surface) this.#surface = undefined;
     this.#enqueue(async () => {
       if (this.#target === surface) {
         this.#target = undefined;
-        await this.#session?.releaseTarget();
+        if (this.#attached) await this.#map?.releaseTarget();
       }
       surfaces.release(surface);
     });
@@ -168,18 +167,18 @@ export class MapController {
         pitch: 55,
       },
     });
-    map.discarding.setStyleUrl(styleUrl);
+    map.discarding.setStyle({ kind: "url", value: styleUrl });
     this.#recognizer = map.gestureRecognizerCreate();
     this.#showStatus("Loading the style…");
     this.#retarget();
   }
 
-  // Gives the session the view's latest surface, attaching the session first
-  // if there is none.
+  // Gives the map the view's latest surface, attaching it first if none is
+  // attached yet.
   #retarget(): void {
     this.#enqueue(async () => {
       // The view can report its surface before the map is ready to take a
-      // session.
+      // target.
       await this.#map?.ready;
       const map = this.#map;
       const size = this.#size;
@@ -197,20 +196,29 @@ export class MapController {
       if (handles === undefined) return;
       const previous = this.#target;
       this.#target = surface;
-      if (this.#session === undefined) {
-        // The session renders on a library thread. On Android, the library
-        // also makes the graphics context for the window.
-        const session = map.attach(target(size, handles), undefined, {
+      if (!this.#attached) {
+        // The map renders on a library thread. On Android, the library also
+        // makes the graphics context for the window.
+        await map.attachTarget(target(size, handles), undefined, {
           driver: RenderDriverKind.coreWorker,
           frameWake: { callback: () => this.#drainFrameResults() },
         });
-        this.#session = session;
-        // The session demands each frame at the display's next refresh after
-        // the map changes.
-        session.setFramePacing({});
-        await session.ready;
+        if (this.#map === map) {
+          this.#attached = true;
+          // Reconcile any resize that arrived while attachTarget was in flight.
+          if (this.#size !== undefined && this.#size !== size) {
+            map.discarding.resize({
+              width: this.#size.width ?? 0,
+              height: this.#size.height ?? 0,
+              scaleFactor: PixelRatio.get(),
+            });
+          }
+          // The map demands each frame at the display's next refresh after the
+          // map changes.
+          map.setFramePacing({});
+        }
       } else {
-        await this.#session.setTarget(target(size, handles));
+        await map.setTarget(target(size, handles));
       }
       if (previous !== undefined) surfaces.release(previous);
     });
@@ -222,9 +230,9 @@ export class MapController {
       .catch((error: unknown) => this.#fail(error));
   }
 
-  // The session demands the frames, and the frame wake reports how they went.
+  // The map demands the frames, and the frame wake reports how they went.
   #drainFrameResults(): void {
-    const results = this.#session?.drainFrameResults() ?? [];
+    const results = this.#map?.drainFrameResults() ?? [];
     if (
       results.some(({ disposition }) => disposition === RenderResult.failed)
     ) {

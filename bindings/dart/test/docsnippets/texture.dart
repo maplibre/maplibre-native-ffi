@@ -3,7 +3,7 @@
 
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 
-late RenderSessionHandle session;
+late MapHandle map;
 
 // The frame wake from the Render to a window page.
 void onFrameWake() {}
@@ -19,20 +19,23 @@ void destroyTextures(List<int> images, List<int> views) {}
 
 void drawFrame() {
   // #region acquire
-  final frame = session.acquireFrame();
+  final frame = map.acquireFrame();
   if (frame == null) {
     return; // No new frame yet.
   }
 
   // Sample the texture, and wait for those reads to finish.
-  frame.withVulkanTexture((texture) => drawMap(texture.imageView));
+  frame.withTexture(AcquiredFrameTextureKind.vulkan, (texture) {
+    if (texture case ScopedAcquiredFrameTextureVulkan(:final value)) {
+      drawMap(value.imageView);
+    }
+  });
 
   frame.release(const GpuSync(kind: GpuSyncKind.cpuComplete));
   // #endregion acquire
 }
 
 Future<void> renderToTexture(
-  MapHandle map,
   VulkanContextDescriptor vulkan,
   NativePointer lockQueue,
   NativePointer unlockQueue,
@@ -42,7 +45,7 @@ Future<void> renderToTexture(
   List<int> newViews,
 ) async {
   // #region attach-options
-  final options = RenderSessionAttachOptions(
+  final options = RenderAttachOptions(
     driver: RenderDriverKind.coreWorker,
     frameWake: const Wake(callback: onFrameWake),
   );
@@ -86,10 +89,10 @@ Future<void> renderToTexture(
     ),
   );
 
-  session = map.attach(ring, options, device: device);
-  // The session keeps the device until it detaches.
-  device.release();
-  await session.ready;
+  final attach = map.attachTarget(ring, options, device: device);
+  // The map keeps the device until the target detaches.
+  device.dispose();
+  await attach;
   // #endregion attach-borrowed
 
   // #region resize-borrowed
@@ -114,7 +117,7 @@ Future<void> renderToTexture(
     ),
   );
 
-  final sync = await session.setTarget(resized);
+  final sync = await map.setTarget(resized);
   // Wait for its sync before you destroy the old textures.
   if (sync != null) waitForSync(sync);
   // vkDestroyImageView and vkDestroyImage

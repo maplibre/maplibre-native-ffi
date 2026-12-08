@@ -16,7 +16,7 @@ namespace Maplibre.NativeFfi;
 /// GL_TEXTURE_TILING_EXT set to GL_OPTIMAL_TILING_EXT and
 /// glTexStorageMem2DEXT() at offset 0. Each frame leaves the image in
 /// VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.</para>
-/// <para>With <c>RenderSessionAttachOptions.KeepDepth</c>, on a device whose
+/// <para>With <c>RenderAttachOptions.KeepDepth</c>, on a device whose
 /// <c>GpuDeviceCapabilities.DepthExportKinds</c> has
 /// <c>GpuExportKind.OpaqueFd</c>, the depth members share the memory of the
 /// frame's depth image in the same way. Otherwise <c>depth_fd</c> is -1 and the
@@ -27,6 +27,9 @@ namespace Maplibre.NativeFfi;
 /// VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL. In OpenGL,
 /// make its texture with the internal format that <c>DepthStencilFormatFlag</c>
 /// names for <c>depth_format</c>.</para>
+/// <para>The session owns the file descriptors, so don't close them. An import
+/// takes a descriptor, so import a duplicate from <c>dup</c>. Memory that you
+/// import keeps the image's memory, but not its contents.</para>
 /// <para>See <c>mln_opaque_fd_frame</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
 /// </remarks>

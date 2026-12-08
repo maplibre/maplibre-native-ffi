@@ -15,8 +15,10 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.nativeffi.EMPTY_STYLE_JSON
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.MapMode
+import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RuntimeEventFlag
 import org.maplibre.nativeffi.RuntimeEventHandler
@@ -31,7 +33,7 @@ class CompletionTest {
   @Test
   fun aDiscardedCommandIsFencedAndSynchronousRejectionThrows() = runSuspendTest {
     withMap {
-      map.discarding.setEventMask(RuntimeEventFlag.MAP_IDLE)
+      map.discarding.setOptions(MapOptions(eventMask = RuntimeEventFlag.MAP_IDLE))
       // A later command on the same map completes after the discarded one.
       map.requestRepaint().await()
       assertEquals(RuntimeEventFlag.MAP_IDLE, map.getSnapshot().eventMask)
@@ -51,7 +53,7 @@ class CompletionTest {
         )
         .await()
       val seenAtCompletion = CompletableDeferred<List<RuntimeEventType>>()
-      val style = map.setStyleJson(EMPTY_STYLE_JSON)
+      val style = map.setStyle(JsonDocument.Text(EMPTY_STYLE_JSON))
       // The handler runs inside native's completion, after the callbacks for the command's events.
       style.asDeferred().invokeOnCompletion {
         seenAtCompletion.complete(generateSequence { events.tryReceive().getOrNull() }.toList())

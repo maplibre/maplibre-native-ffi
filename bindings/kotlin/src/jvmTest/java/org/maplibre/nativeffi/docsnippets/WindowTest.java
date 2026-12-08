@@ -9,11 +9,10 @@ import org.maplibre.nativeffi.LogicalExtent;
 import org.maplibre.nativeffi.LogicalSize;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.NativePointer;
+import org.maplibre.nativeffi.RenderAttachOptions;
 import org.maplibre.nativeffi.RenderDriverKind;
 import org.maplibre.nativeffi.RenderFrameResult;
 import org.maplibre.nativeffi.RenderResult;
-import org.maplibre.nativeffi.RenderSessionAttachOptions;
-import org.maplibre.nativeffi.RenderSessionHandle;
 import org.maplibre.nativeffi.RenderTarget;
 import org.maplibre.nativeffi.Wake;
 import org.maplibre.nativeffi.WaylandSurfaceTarget;
@@ -27,25 +26,22 @@ public class WindowTest {
 
   private static void runOnGraphicsThread(Runnable task) {}
 
-  private void replaceSession() {}
+  private void reattachTarget() {}
 
   private void destroySurface() {}
 
-  private void useOptions(RenderSessionAttachOptions options) {}
+  private void useOptions(RenderAttachOptions options) {}
 
-  // #region attach
-  private RenderSessionHandle session;
-
-  // #endregion attach
+  private MapHandle map;
 
   // #region frame-loop
   // Draws the map if it changed since the last frame.
   private void demandFrame() {
-    session.demandFrame(FrameDemand.of());
+    map.demandFrame(FrameDemand.of());
   }
 
   private void drainFrameResults() {
-    List<RenderFrameResult> results = session.drainFrameResults();
+    List<RenderFrameResult> results = map.drainFrameResults();
     if (results.isEmpty()) return;
 
     if (results.stream()
@@ -54,7 +50,7 @@ public class WindowTest {
                 result
                     .getDisposition()
                     .equals(RenderResult.FAILED))) {
-      replaceSession(); // Release the session and attach a new one.
+      reattachTarget(); // Detach the target and attach a new one.
     }
   }
 
@@ -78,8 +74,7 @@ public class WindowTest {
   private void onWindowResized(
       int width, int height, double scaleFactor) {
     // The window's new size in logical pixels, and its scale factor.
-    session
-        .getDiscarding()
+    map.getDiscarding()
         .resize(LogicalExtent.of(width, height, scaleFactor));
   }
 
@@ -87,28 +82,27 @@ public class WindowTest {
 
   // #region service
   // Your graphics context is current on this thread.
-  private void serviceSession() {
-    session.serviceDriverWork();
+  private void serviceMap() {
+    map.serviceDriverWork();
   }
 
   // Runs on a library thread.
   private void onDriverWorkWake() {
-    runOnGraphicsThread(this::serviceSession);
+    runOnGraphicsThread(this::serviceMap);
   }
 
   // #endregion service
 
   private void surfaceLost() {
     // #region lost-surface
-    session.releaseTarget().join();
+    map.releaseTarget().join();
     // #endregion lost-surface
   }
 
   private void surfaceRestored(
       NativePointer display, NativePointer newSurface) {
     // #region lost-surface
-    session
-        .setTarget(
+    map.setTarget(
             new RenderTarget.WaylandSurface(
                 new WaylandSurfaceTarget(
                     LogicalSize.of(800, 600), display, newSurface)))
@@ -117,14 +111,11 @@ public class WindowTest {
   }
 
   private void renderToWindow(
-      MapHandle map,
-      NativePointer display,
-      NativePointer windowSurface) {
+      NativePointer display, NativePointer windowSurface) {
     // #region attach
-    // With no device, the session creates one on the platform's own
+    // With no device, the map creates one on the platform's own
     // backend.
-    session =
-        map.attach(
+    map.attachTarget(
             new RenderTarget.WaylandSurface(
                 new WaylandSurfaceTarget(
                     // The window's size in logical pixels. The map's
@@ -134,18 +125,17 @@ public class WindowTest {
                     display,
                     windowSurface)),
             null,
-            RenderSessionAttachOptions.of(
-                    RenderDriverKind.CORE_WORKER)
+            RenderAttachOptions.of(RenderDriverKind.CORE_WORKER)
                 .withRedrawWake(new Wake(this::onRedrawWake))
-                .withFrameWake(new Wake(this::onFrameWake)));
-    session.getReady().join();
+                .withFrameWake(new Wake(this::onFrameWake)))
+        .join();
     // #endregion attach
 
     onWindowResized(1024, 768, 2.0);
 
     // #region service
-    RenderSessionAttachOptions graphicsThreadOptions =
-        RenderSessionAttachOptions.of(
+    RenderAttachOptions graphicsThreadOptions =
+        RenderAttachOptions.of(
                 RenderDriverKind.CALLER_GRAPHICS_THREAD)
             .withRedrawWake(new Wake(this::onRedrawWake))
             .withFrameWake(new Wake(this::onFrameWake))
@@ -153,7 +143,7 @@ public class WindowTest {
     // #endregion service
     useOptions(graphicsThreadOptions);
 
-    session.release().join();
+    map.detachTarget().join();
     destroySurface(); // For example, with vkDestroySurfaceKHR.
   }
 }

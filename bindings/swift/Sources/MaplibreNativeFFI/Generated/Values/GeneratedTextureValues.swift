@@ -37,7 +37,127 @@ public struct AcquiredFrameInfo: Equatable, Hashable, Sendable {
   }
 }
 
+/// A texture of an acquired frame, as `AcquiredFrameHandle.withTexture()` gets
+/// it: one kind of texture, and its description.
+///
+/// See `mln_acquired_frame_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public enum AcquiredFrameTexture: Equatable, Hashable, Sendable {
+  case metal(MetalTextureFrame)
+  case vulkan(VulkanTextureFrame)
+  case openGl(OpenGlTextureFrame)
+  case webGl(WebGlTextureFrame)
+  case d3d12(D3d12TextureFrame)
+  case ioSurface(IoSurfaceFrame)
+  case dmaBuf(DmaBufFrame)
+  case androidHardwareBuffer(AndroidHardwareBufferFrame)
+  case dxgiSharedTexture(DxgiSharedTextureFrame)
+  case opaqueFd(OpaqueFdFrame)
+  case unknown(UInt32, Data)
+  init(
+    raw: mln_acquired_frame_texture,
+    recordBytes: UnsafeRawBufferPointer? = nil
+  ) throws {
+    self = try { () throws -> AcquiredFrameTexture in
+      switch raw.kind
+        .rawValue
+      {
+      case MLN_ACQUIRED_FRAME_TEXTURE_KIND_METAL
+        .rawValue: return .metal(MetalTextureFrame(raw: raw.data
+            .metal)) case MLN_ACQUIRED_FRAME_TEXTURE_KIND_VULKAN
+                  .rawValue: return .vulkan(VulkanTextureFrame(raw: raw.data
+            .vulkan)) case MLN_ACQUIRED_FRAME_TEXTURE_KIND_OPEN_GL
+                  .rawValue: return .openGl(OpenGlTextureFrame(raw: raw.data
+            .open_gl)) case MLN_ACQUIRED_FRAME_TEXTURE_KIND_WEB_GL
+                  .rawValue: return .webGl(WebGlTextureFrame(raw: raw.data
+            .web_gl)) case MLN_ACQUIRED_FRAME_TEXTURE_KIND_D3D12
+                  .rawValue: return .d3d12(D3d12TextureFrame(raw: raw.data
+            .d3d12)) case MLN_ACQUIRED_FRAME_TEXTURE_KIND_IO_SURFACE
+                  .rawValue: return .ioSurface(IoSurfaceFrame(raw: raw.data
+            .io_surface)) case MLN_ACQUIRED_FRAME_TEXTURE_KIND_DMA_BUF
+                  .rawValue: return try .dmaBuf(DmaBufFrame(raw: raw.data
+            .dma_buf)) case MLN_ACQUIRED_FRAME_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER
+                  .rawValue: return .androidHardwareBuffer(
+          AndroidHardwareBufferFrame(raw: raw
+            .data
+            .android_hardware_buffer)
+        ) case MLN_ACQUIRED_FRAME_TEXTURE_KIND_DXGI_SHARED_TEXTURE
+        .rawValue: return .dxgiSharedTexture(DxgiSharedTextureFrame(raw: raw
+            .data
+            .dxgi_shared_texture)) case MLN_ACQUIRED_FRAME_TEXTURE_KIND_OPAQUE_FD
+                  .rawValue: return .opaqueFd(OpaqueFdFrame(raw: raw.data
+            .opaque_fd)) default: return .unknown(
+          raw.kind.rawValue,
+          recordBytes
+            .map {
+              Data($0
+                .dropFirst(MemoryLayout<mln_acquired_frame_texture>
+                  .offset(of: \.data)!))
+            } ?? withUnsafeBytes(of: raw.data) { Data($0) }
+        )
+      }
+    }()
+  }
+}
+
+/// A kind of texture that an acquired frame can have, which says what
+/// `AcquiredFrameHandle.withTexture()` gets.
+///
+/// A borrowed ring's frame has the texture of its device's backend. An exported
+/// ring's frame has the shared texture that `RenderCapabilities.exportKind`
+/// names, and on some devices also the texture of the device's backend, as each
+/// kind's struct says.
+///
+/// See `mln_acquired_frame_texture_kind` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct AcquiredFrameTextureKind: RawRepresentable,
+  CustomStringConvertible, NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  public static let metal: AcquiredFrameTextureKind = .init(rawValue: 1)
+  public static let vulkan: AcquiredFrameTextureKind = .init(rawValue: 2)
+  public static let openGl: AcquiredFrameTextureKind = .init(rawValue: 3)
+  public static let webGl: AcquiredFrameTextureKind = .init(rawValue: 4)
+  public static let d3d12: AcquiredFrameTextureKind = .init(rawValue: 5)
+  /// An exported ring's IOSurface: `GpuExportKind.ioSurface`.
+  public static let ioSurface: AcquiredFrameTextureKind = .init(rawValue: 6)
+  /// An exported ring's dmabuf: `GpuExportKind.dmaBuf`.
+  public static let dmaBuf: AcquiredFrameTextureKind = .init(rawValue: 7)
+  /// An exported ring's Android hardware buffer:
+  /// `GpuExportKind.androidHardwareBuffer`.
+  public static let androidHardwareBuffer: AcquiredFrameTextureKind =
+    .init(rawValue: 8)
+  /// An exported ring's DXGI shared texture: `GpuExportKind.dxgiSharedHandle`.
+  public static let dxgiSharedTexture: AcquiredFrameTextureKind =
+    .init(rawValue: 9)
+  /// An exported ring's memory, as an opaque file descriptor:
+  /// `GpuExportKind.opaqueFd`.
+  public static let opaqueFd: AcquiredFrameTextureKind = .init(rawValue: 10)
+  public var description: String {
+    switch rawValue {
+    case 1: return "metal"
+    case 2: return "vulkan"
+    case 3: return "openGl"
+    case 4: return "webGl"
+    case 5: return "d3d12"
+    case 6: return "ioSurface"
+    case 7: return "dmaBuf"
+    case 8: return "androidHardwareBuffer"
+    case 9: return "dxgiSharedTexture"
+    case 10: return "opaqueFd"
+    default: return "AcquiredFrameTextureKind(\(rawValue))"
+    }
+  }
+}
+
 /// The Android hardware buffer of an exported ring's acquired frame.
+///
+/// A reference that you take with `AHardwareBuffer_acquire` keeps the buffer's
+/// memory, but not its contents.
 ///
 /// See `mln_android_hardware_buffer_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -53,7 +173,9 @@ public struct AndroidHardwareBufferFrame: Equatable, Hashable, Sendable {
   }
 }
 
-/// The D3D12 texture of an acquired frame.
+/// The D3D12 texture of an acquired frame: a borrowed ring's, or an exported
+/// ring's on a D3D12 device, which is the resource whose memory the ring
+/// shares.
 ///
 /// The depth members are set when the frame has a depth texture, as for
 /// `MetalTextureFrame`. Otherwise they are zero.
@@ -111,6 +233,13 @@ public struct D3d12TextureFrame: Equatable, Hashable, Sendable {
 }
 
 /// The dmabuf of an exported ring's acquired frame.
+///
+/// You can map a buffer with DRM_FORMAT_MOD_LINEAR, which has one plane, with
+/// `mmap`, and bracket your reads with DMA_BUF_IOCTL_SYNC.
+///
+/// The session owns the planes' file descriptors, so don't close them. To keep
+/// the buffer after you release the frame, duplicate each file descriptor with
+/// `dup`. A duplicate keeps the buffer's memory, but not its contents.
 ///
 /// See `mln_dma_buf_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -171,6 +300,13 @@ public struct DmaBufPlane: Equatable, Hashable, Sendable {
 
 /// The DXGI shared texture of an exported ring's acquired frame.
 ///
+/// Open the handle with `ID3D11Device1::OpenSharedResource1` or
+/// `ID3D12Device::OpenSharedHandle`. A texture that you open keeps its memory,
+/// but not its contents.
+///
+/// The session owns the handle, so don't close it. To keep the handle after you
+/// release the frame, duplicate it with `DuplicateHandle`.
+///
 /// See `mln_dxgi_shared_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 public struct DxgiSharedTextureFrame: Equatable, Hashable, Sendable {
@@ -191,6 +327,11 @@ public struct DxgiSharedTextureFrame: Equatable, Hashable, Sendable {
 
 /// The IOSurface of an exported ring's acquired frame.
 ///
+/// For an API that takes a `CVPixelBuffer`, wrap the surface with
+/// `CVPixelBufferCreateWithIOSurface`. A reference that you take with
+/// `CFRetain`, or a pixel buffer that wraps the surface, keeps the surface's
+/// memory, but not its contents.
+///
 /// See `mln_io_surface_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 public struct IoSurfaceFrame: Equatable, Hashable, Sendable {
@@ -208,11 +349,12 @@ public struct IoSurfaceFrame: Equatable, Hashable, Sendable {
   }
 }
 
-/// The Metal texture of an acquired frame.
+/// The Metal texture of an acquired frame: a borrowed ring's, or an exported
+/// ring's on a Metal device, which is the texture of the frame's IOSurface.
 ///
 /// The depth members are set when the frame has a depth texture: one of a
 /// borrowed ring's `depth_textures`, or an exported ring's with
-/// `RenderSessionAttachOptions.keepDepth`. Otherwise they are zero.
+/// `RenderAttachOptions.keepDepth`. Otherwise they are zero.
 ///
 /// See `mln_metal_texture_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -268,7 +410,7 @@ public struct MetalTextureFrame: Equatable, Hashable, Sendable {
 /// glTexStorageMem2DEXT() at offset 0. Each frame leaves the image in
 /// VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
 ///
-/// With `RenderSessionAttachOptions.keepDepth`, on a device whose
+/// With `RenderAttachOptions.keepDepth`, on a device whose
 /// `GpuDeviceCapabilities.depthExportKinds` has `GpuExportKind.opaqueFd`, the
 /// depth members share the memory of the frame's depth image in the same way.
 /// Otherwise `depth_fd` is -1 and the others are zero. The depth image is 2D,
@@ -278,6 +420,10 @@ public struct MetalTextureFrame: Equatable, Hashable, Sendable {
 /// leaves it in VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
 /// In OpenGL, make its texture with the internal format that
 /// `DepthStencilFormatFlag` names for `depth_format`.
+///
+/// The session owns the file descriptors, so don't close them. An import takes
+/// a descriptor, so import a duplicate from `dup`. Memory that you import keeps
+/// the image's memory, but not its contents.
 ///
 /// See `mln_opaque_fd_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -331,7 +477,14 @@ public struct OpaqueFdFrame: Equatable, Hashable, Sendable {
   }
 }
 
-/// The OpenGL texture of an acquired frame.
+/// The OpenGL texture of an acquired frame, in the device's share group: a
+/// borrowed ring's, or an exported ring's on an OpenGL device whose shared
+/// memory stays bound as an OpenGL texture while acquired (a dmabuf or Android
+/// hardware buffer).
+///
+/// An exported ring's textures hold the frame upside down from OpenGL's rows,
+/// top row first, as the exported buffer's readers take it, so negate clip y to
+/// draw into them.
 ///
 /// The depth members are set when the frame has a depth texture, as for
 /// `MetalTextureFrame`. Otherwise they are zero.
@@ -366,7 +519,7 @@ public struct OpenGlTextureFrame: Equatable, Hashable, Sendable {
   }
 }
 
-/// The layout of the pixels that `RenderSessionHandle.readTexture()` reads.
+/// The layout of the pixels that `MapHandle.readTexture()` reads.
 ///
 /// See `mln_texture_image_info` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -396,7 +549,7 @@ public struct TextureImageInfo: Equatable, Hashable, Sendable {
   }
 }
 
-/// The pixels that `RenderSessionHandle.readTexture()` reads.
+/// The pixels that `MapHandle.readTexture()` reads.
 ///
 /// See `mln_texture_readback_result` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -419,7 +572,14 @@ public struct TextureReadbackResult: Equatable, Hashable, Sendable {
   }
 }
 
-/// The Vulkan image of an acquired frame.
+/// The Vulkan image of an acquired frame: a borrowed ring's, or an exported
+/// ring's on a Vulkan device, which is the image whose memory the ring shares.
+///
+/// A borrowed ring's frame leaves its images with the queue family that its
+/// `VulkanImageOwner` names. An exported ring's frame releases them to
+/// VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for dmabufs on
+/// a device with VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL
+/// otherwise. Acquire them from that queue family.
 ///
 /// The depth members are set when the frame has a depth image, as for
 /// `MetalTextureFrame`. Otherwise they are zero.
@@ -477,5 +637,36 @@ public struct VulkanTextureFrame: Equatable, Hashable, Sendable {
     depthImageView = raw.depth_image_view
     depthFormat = raw.depth_format
     depthLayout = raw.depth_layout
+  }
+}
+
+/// The WebGL2 texture of an acquired frame.
+///
+/// The depth member is set when the frame has a depth texture: one of a
+/// borrowed ring's `depth_textures`. Otherwise it is 0.
+///
+/// See `mln_web_gl_texture_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct WebGlTextureFrame: Equatable, Hashable, Sendable {
+  /// The `WebGLTexture`.
+  public var texture: UInt32
+  /// The texture's target (`GL_TEXTURE_2D`).
+  public var target: UInt32
+  /// The `WebGLTexture` that holds the frame's depth and stencil.
+  public var depthTexture: UInt32
+  public init(
+    texture: UInt32 = 0,
+    target: UInt32 = 0,
+    depthTexture: UInt32 = 0
+  ) {
+    self.texture = texture
+    self.target = target
+    self.depthTexture = depthTexture
+  }
+
+  init(raw: mln_web_gl_texture_frame) {
+    texture = raw.texture
+    target = raw.target
+    depthTexture = raw.depth_texture
   }
 }

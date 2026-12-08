@@ -1,7 +1,7 @@
 // The Web Worker that runs the demo's map: it loads the browser module, makes
-// the map, and attaches a session that presents to the page's canvas, which
-// the page transferred to it. The library starts its own tile worker Web
-// Workers beside this one. protocol.ts describes the messages.
+// the map, and attaches the page's canvas to it, which the page transferred
+// here. The library starts its own tile worker Web Workers beside this one.
+// protocol.ts describes the messages.
 
 import {
   CameraUpdateMode,
@@ -13,7 +13,6 @@ import {
   type MapHandle,
   MapMode,
   RenderDriverKind,
-  type RenderSessionHandle,
   RenderResult,
   RuntimeEventFlag,
   RuntimeEventType,
@@ -44,7 +43,7 @@ function beforeNextFrame(callback: () => void): void {
 }
 
 let map: MapHandle | undefined;
-let session: RenderSessionHandle | undefined;
+let attached = false;
 let recognizer: GestureRecognizerHandle | undefined;
 let scaleFactor = 1;
 // The input that arrives while the map loads, which it takes once it's ready.
@@ -60,7 +59,7 @@ self.onmessage = ({ data }) => {
         fatal: true,
       });
     });
-  } else if (session === undefined) {
+  } else if (!attached) {
     pending.push(data);
   } else {
     handle(data);
@@ -72,7 +71,7 @@ function handle(message: ToWorker): void {
     case "start":
       break;
     case "resize":
-      session?.discarding.resize({ ...message.size, scaleFactor });
+      map?.discarding.resize({ ...message.size, scaleFactor });
       break;
     case "gesture": {
       // The page's clock starts at its own time origin.
@@ -107,7 +106,7 @@ function scheduleTick({ nextTick, nextTickMs }: GestureResult): void {
 }
 
 function tick(): void {
-  scheduleTick(recognizer!.tick(clock(performance.now())));
+  scheduleTick(recognizer!.handle({ kind: "tick" }, clock(performance.now())));
 }
 
 // The recognizer's clock only goes forward, but an input can arrive after a
@@ -126,8 +125,11 @@ function view(): View {
 
 function setStyle(id: string): void {
   const style = styles.find((style) => style.id === id) ?? defaultStyle;
-  if (style.url !== undefined) map?.discarding.setStyleUrl(style.url);
-  else map?.discarding.setStyleJson(style.json);
+  map?.discarding.setStyle(
+    style.url !== undefined
+      ? { kind: "url", value: style.url }
+      : { kind: "text", value: style.json },
+  );
 }
 
 // Counts the attribution reads, so a slow read doesn't report the
@@ -140,9 +142,17 @@ function updateAttributions(): void {
     .listStyleSources()
     .then((sources) => {
       if (read !== attributionRead) return;
+      const entries =
+        sources !== null && typeof sources === "object"
+          ? Object.values(sources as Record<string, { attribution?: unknown }>)
+          : [];
       post({
         type: "attributions",
-        attributions: sources.map((source) => source.attribution),
+        attributions: entries
+          .map((source) =>
+            typeof source?.attribution === "string" ? source.attribution : "",
+          )
+          .filter((attribution) => attribution.length > 0),
       });
     })
     .catch((error: unknown) => console.error(error));
@@ -207,13 +217,14 @@ async function start(
   // The recognizer moves the camera with the page's input.
   recognizer = map.gestureRecognizerCreate();
 
+  const currentMap = map;
   const demandFrame = () =>
-    session?.demandFrame({ flags: FrameDemandFlag.waitForUpdate });
-  // The session makes the canvas's context, and renders and presents in the
+    currentMap.demandFrame({ flags: FrameDemandFlag.waitForUpdate });
+  // The map makes the canvas's context, and renders and presents in the
   // library's own tasks on this thread. The call keeps its own reference to
   // the canvas, so the page's handle can go at once.
   const canvas = WebObject.of(message.canvas);
-  const attaching = map.attach(
+  const attaching = currentMap.attachTarget(
     {
       kind: "webCanvas",
       value: { logicalSize: message.size, canvas: canvas.handle },
@@ -223,7 +234,7 @@ async function start(
       driver: RenderDriverKind.coreWorker,
       frameWake: {
         callback: () => {
-          const results = attaching.drainFrameResults();
+          const results = currentMap.drainFrameResults();
           if (results.length === 0) return;
           if (
             results.some(
@@ -243,8 +254,8 @@ async function start(
     },
   );
   canvas.close();
-  await attaching.ready;
-  session = attaching;
+  await attaching;
+  attached = true;
   demandFrame();
   post({ type: "ready", view: view() });
   for (const message of pending.splice(0)) handle(message);

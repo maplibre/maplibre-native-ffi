@@ -39,10 +39,7 @@ static void on_camera_result(
 // #endregion errors
 
 // Attaches a render target, as the render target guides show.
-static mln_render_session attach_target(mln_map map) {
-  (void)map;
-  return MLN_HANDLE_NULL;
-}
+static void attach_target(mln_map map) { (void)map; }
 
 void mln_doc_create_a_map(void);
 
@@ -57,8 +54,8 @@ void mln_doc_create_a_map(void) {
   // #endregion runtime
 
   // #region map
-  mln_map_options map_options = {
-    .size = sizeof(mln_map_options),
+  mln_map_create_options map_options = {
+    .size = sizeof(mln_map_create_options),
     .initial_extent =
       {.width = 800, .height = 600, .scale_factor = 2.0},
     .map_mode = MLN_MAP_MODE_CONTINUOUS,
@@ -70,13 +67,14 @@ void mln_doc_create_a_map(void) {
   wait_for_done();
 
   // #region style
-  mln_map_set_style_url(
-    map,
-    mln_buffer_view_from_cstr(
+  const mln_json_document style = {
+    .size = sizeof(mln_json_document),
+    .kind = MLN_JSON_DOCUMENT_KIND_URL,
+    .data.url = mln_buffer_view_from_cstr(
       "https://demotiles.maplibre.org/style.json"
     ),
-    NULL, NULL
-  );
+  };
+  mln_map_set_style(map, &style, NULL, NULL);
   // #endregion style
 
   const mln_camera_update update = {
@@ -111,11 +109,10 @@ void mln_doc_create_a_map(void) {
   }
   // #endregion errors
 
-  mln_render_session session = attach_target(map);
+  attach_target(map);
 
   // #region close
-  mln_render_session_dispose(session, NULL);
-  mln_map_dispose(map, NULL);
+  mln_handle_dispose(map, NULL);
   mln_runtime_release(runtime, &done, NULL);
   // #endregion close
   wait_for_done();

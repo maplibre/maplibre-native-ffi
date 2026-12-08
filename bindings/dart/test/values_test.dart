@@ -14,7 +14,7 @@ void main() {
     // again.
     final text = 'a' * 1000;
     final long = StyleExpressionHandle.create(text);
-    addTearDown(long.release);
+    addTearDown(long.dispose);
     expect(long.evaluate(), text);
   });
 
@@ -48,7 +48,7 @@ void main() {
 
     // A record member that is null is absent, an empty view.
     final expression = StyleExpressionHandle.create(['get', 'name']);
-    addTearDown(expression.release);
+    addTearDown(expression.dispose);
     final inputs = StyleExpressionInputs(
       feature: {
         'type': 'Feature',
@@ -89,7 +89,7 @@ void main() {
       final fixture = await openRuntime();
       final map = await fixture.openMap();
       final projection = map.projectionCreate();
-      addTearDown(projection.release);
+      addTearDown(projection.dispose);
       const coordinates = [
         LatLng(),
         LatLng(latitude: 10, longitude: 20),
@@ -98,17 +98,19 @@ void main() {
       final points = projection.pixelsForLatLngs(coordinates);
       expect(points, [
         for (final coordinate in coordinates)
-          projection.pixelForLatLng(coordinate),
+          projection.pixelsForLatLngs([coordinate]).single,
       ]);
-      expect(projection.latLngsForPixels(points), [
-        for (final point in points) projection.latLngForPixel(point),
+      expect(projection.latLngsForPixels(points, true), [
+        for (final point in points)
+          projection.latLngsForPixels([point], true).single,
       ]);
-      expect(projection.latLngsForPixelsUnwrapped(points), [
-        for (final point in points) projection.latLngForPixelUnwrapped(point),
+      expect(projection.latLngsForPixels(points, false), [
+        for (final point in points)
+          projection.latLngsForPixels([point], false).single,
       ]);
       expect(projection.pixelsForLatLngs([]), isEmpty);
-      expect(projection.latLngsForPixels([]), isEmpty);
-      expect(projection.latLngsForPixelsUnwrapped([]), isEmpty);
+      expect(projection.latLngsForPixels([], true), isEmpty);
+      expect(projection.latLngsForPixels([], false), isEmpty);
     },
   );
 
@@ -147,10 +149,10 @@ void main() {
         }),
       );
       final map = await fixture.openStyledMap();
-      await expectLater(map.getStyleLayer('a\u0000b'), rejectsNul);
+      await expectLater(map.getStyleSourceJson('a\u0000b'), rejectsNul);
 
       // The URL that native code lends the provider decodes to the one set.
-      await expectCommitted(map.setStyleUrl(url));
+      await expectCommitted(map.setStyle(const JsonDocument.url(url)));
       expect(await within(requested.future, 'the native-lent URL'), url);
     },
   );
@@ -161,16 +163,21 @@ void main() {
       final fixture = await openRuntime();
       final map = await fixture.openStyledMap();
 
-      final options = StyleTransitionOptions(
-        durationMs: 0,
-        enablePlacementTransitions: false,
+      await expectCommitted(
+        map.setOptions(const MapOptions(prefetchZoomDelta: 3, minZoom: 4)),
       );
-      await expectCommitted(map.setStyleTransitionOptions(options));
-      final read = await map.getStyleTransitionOptions();
-      expect(read.durationMs, 0);
-      expect(read.delayMs, isNull);
-      expect(read.enablePlacementTransitions, isFalse);
-      expect(read, options);
+      await expectCommitted(
+        map.setOptions(
+          const MapOptions(
+            prefetchZoomDelta: 0,
+            enablePlacementTransitions: false,
+          ),
+        ),
+      );
+      final read = map.getSnapshot();
+      expect(read.tile.prefetchZoomDelta, 0);
+      expect(read.bounds.minZoom, 4);
+      expect(read.transitions.enablePlacementTransitions, isFalse);
     },
   );
 
@@ -184,9 +191,8 @@ void main() {
     // A value outside a 32-bit field's range is rejected before it crosses,
     // rather than truncated into a valid one.
     expect(
-      () => map.discarding.addGeoJsonSource(
-        'points',
-        options: GeoJsonSourceOptions(buffer: 4294967296),
+      () => map.discarding.resize(
+        const LogicalExtent(width: 4294967296, height: 1, scaleFactor: 1),
       ),
       throwsA(
         isA<MaplibreException>().having(
@@ -213,7 +219,7 @@ void main() {
         ),
       ),
     );
-    await expectCommitted(map.cancelCameraTransitionsWithId(maximum));
+    await expectCommitted(map.cancelCameraTransitions(transitionId: maximum));
     final end = await within(ended.future, 'the end handler');
     expect(end.outcome, CameraTransitionOutcome.cancelled);
   });
@@ -226,10 +232,14 @@ void main() {
     const southwest = LatLng(latitude: 10, longitude: 20);
     const northeast = LatLng(latitude: 12, longitude: 21);
     final coordinates = [southwest, northeast];
-    final expected = await map.cameraForLatLngBounds(
-      const LatLngBounds(southwest: southwest, northeast: northeast),
+    final expected = await map.cameraForArea(
+      const CameraFitArea.bounds(
+        LatLngBounds(southwest: southwest, northeast: northeast),
+      ),
     );
-    final pending = map.cameraForLatLngs(coordinates);
+    final pending = map.cameraForArea(
+      CameraFitArea.coordinates(CameraFitCoordinates(coordinates: coordinates)),
+    );
     coordinates.clear();
     expect(await pending, expected);
   });
@@ -240,7 +250,7 @@ void main() {
     final fixture = await openRuntime();
     final map = await fixture.openMap();
     final recognizer = map.gestureRecognizerCreate();
-    addTearDown(recognizer.release);
+    addTearDown(recognizer.dispose);
     const position = ScreenPoint(x: 30, y: 16);
 
     GestureResult tap(double timeMs) {
@@ -303,8 +313,13 @@ void main() {
       'LatLng(latitude=1.0, longitude=2.0)',
     );
     expect(
-      GeoJsonSourceOptions(clusterProperties: Uint8List(3)).toString(),
-      contains('clusterProperties=Uint8List(3 bytes)'),
+      PremultipliedRgba8Image(
+        width: 1,
+        height: 1,
+        stride: 4,
+        pixels: Uint8List(4),
+      ).toString(),
+      contains('pixels=Uint8List(4 bytes)'),
     );
     expect(FrameDemandFlag.none.toString(), 'FrameDemandFlag.none');
     expect(

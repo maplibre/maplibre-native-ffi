@@ -76,7 +76,7 @@ func TestCameraEndHandlerSurvivesACollectionUntilItRuns(t *testing.T) {
 	update.Animation.EndHandler = CameraTransitionHandler{Callback: func(end CameraTransitionEnd) { ends <- end }}
 	await(t, submitted(f.m.UpdateCamera(update)))
 	stdruntime.GC()
-	await(t, submitted(f.m.CancelCameraTransitionsWithID(identity)))
+	await(t, submitted(f.m.CancelCameraTransitions(&identity)))
 	end := receive(t, ends, "the end handler")
 	if end.Outcome != CameraTransitionOutcomeCancelled || end.Generation == 0 {
 		t.Fatalf("end = %+v, want a cancellation with a generation", end)
@@ -94,11 +94,11 @@ func TestCallbackPanicIsContained(t *testing.T) {
 	f := newFixture(t)
 	base := f.serveLoopback(t, map[string]string{"/original.json": emptyStyle})
 	panicked := make(chan struct{}, 1)
-	await(t, submitted(f.runtime.SetResourceTransform(ResourceTransform{Callback: func(ResourceKind, string, *ResourceTransformRequestHandle) {
+	await(t, submitted(f.runtime.SetResourceTransform(&ResourceTransform{Callback: func(ResourceKind, string, *ResourceTransformRequestHandle) {
 		offer(panicked, struct{}{})
 		panic("transform failed")
 	}})))
-	if _, err := f.m.SetStyleURL(base + "/original.json"); err != nil {
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: base + "/original.json"}); err != nil {
 		t.Fatal(err)
 	}
 	f.awaitEvent(t, "the transform's loading failure", isLoadingFailure("without an answer"))
@@ -107,11 +107,11 @@ func TestCallbackPanicIsContained(t *testing.T) {
 		t.Fatalf("logged %+v", got)
 	}
 
-	await(t, submitted(f.runtime.ClearResourceTransform()))
-	await(t, submitted(f.runtime.SetResourceProvider(ResourceProvider{Callback: func(ResourceRequestInfo, *ResourceRequestHandle) {
+	await(t, submitted(f.runtime.SetResourceTransform(nil)))
+	await(t, submitted(f.runtime.SetResourceProvider(&ResourceProvider{Callback: func(ResourceRequestInfo, *ResourceRequestHandle) {
 		panic("provider failed")
 	}})))
-	if _, err := f.m.SetStyleURL("custom://unserved.json"); err != nil {
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: "custom://unserved.json"}); err != nil {
 		t.Fatal(err)
 	}
 	f.awaitEvent(t, "the provider's loading failure", func(event RuntimeEvent) bool {
@@ -251,10 +251,10 @@ func (handler panicLogHandler) Handle(_ context.Context, record slog.Record) err
 func TestProviderAnswersADeferredRequest(t *testing.T) {
 	f := newFixture(t)
 	requests := make(chan *ResourceRequestHandle, 1)
-	await(t, submitted(f.runtime.SetResourceProvider(ResourceProvider{Callback: func(_ ResourceRequestInfo, request *ResourceRequestHandle) {
+	await(t, submitted(f.runtime.SetResourceProvider(&ResourceProvider{Callback: func(_ ResourceRequestInfo, request *ResourceRequestHandle) {
 		offer(requests, request)
 	}})))
-	if _, err := f.m.SetStyleURL("custom://deferred.json"); err != nil {
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: "custom://deferred.json"}); err != nil {
 		t.Fatal(err)
 	}
 	request := receive(t, requests, "the provider's request")
@@ -270,14 +270,14 @@ func TestProviderAnswersADeferredRequest(t *testing.T) {
 }
 
 // A refused answer still retires the request's handle, and the request fails
-// as a release fails it.
+// as a dispose fails it.
 func TestARefusedAnswerRetiresItsRequest(t *testing.T) {
 	f := newFixture(t)
 	requests := make(chan *ResourceRequestHandle, 1)
-	await(t, submitted(f.runtime.SetResourceProvider(ResourceProvider{Callback: func(_ ResourceRequestInfo, request *ResourceRequestHandle) {
+	await(t, submitted(f.runtime.SetResourceProvider(&ResourceProvider{Callback: func(_ ResourceRequestInfo, request *ResourceRequestHandle) {
 		offer(requests, request)
 	}})))
-	if _, err := f.m.SetStyleURL("custom://refused.json"); err != nil {
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: "custom://refused.json"}); err != nil {
 		t.Fatal(err)
 	}
 	request := receive(t, requests, "the provider's request")
@@ -297,13 +297,13 @@ func TestARefusedAnswerRetiresItsRequest(t *testing.T) {
 func TestProviderRoutesDecideWhichRequestsReachIt(t *testing.T) {
 	f := newFixture(t)
 	requests := make(chan string, 4)
-	routes := []ResourceRoute{{Kinds: ResourceKindFlagStyle, Flags: URLMatchFlagGlob, URL: "custom://routed/**"}}
-	await(t, submitted(f.runtime.SetResourceProvider(ResourceProvider{Routes: routes, Callback: func(request ResourceRequestInfo, handle *ResourceRequestHandle) {
+	routes := []ResourceRoute{{Kinds: ResourceKindFlagStyle, URLPrefix: "custom://routed/"}}
+	await(t, submitted(f.runtime.SetResourceProvider(&ResourceProvider{Routes: routes, Callback: func(request ResourceRequestInfo, handle *ResourceRequestHandle) {
 		offer(requests, request.RequestedURL)
 		_ = handle.Complete(ResourceResponse{Status: ResourceResponseStatusOk, Bytes: []byte(emptyStyle)})
 	}})))
 
-	if _, err := f.m.SetStyleURL("custom://routed/style.json"); err != nil {
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: "custom://routed/style.json"}); err != nil {
 		t.Fatal(err)
 	}
 	f.awaitEvent(t, "the routed style load", isStyleLoaded)
@@ -312,7 +312,7 @@ func TestProviderRoutesDecideWhichRequestsReachIt(t *testing.T) {
 	}
 
 	// No route claims this style, so native loading fails it for its scheme.
-	if _, err := f.m.SetStyleURL("custom://unrouted/style.json"); err != nil {
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: "custom://unrouted/style.json"}); err != nil {
 		t.Fatal(err)
 	}
 	f.awaitEvent(t, "the unrouted style's loading failure", isLoadingFailure("custom://unrouted/style.json"))
@@ -323,60 +323,33 @@ func TestProviderRoutesDecideWhichRequestsReachIt(t *testing.T) {
 	}
 }
 
-// A header transform's response object works only inside its invocation and
-// on the thread native called it on.
-func TestScopedResponseRejectsLateAndForeignUse(t *testing.T) {
-	f := newFixture(t)
-	failures := newFailureLog()
-	responses := make(chan *HTTPHeaderTransformResponseScope, 1)
-	await(t, submitted(f.runtime.SetHTTPHeaderTransform(HTTPHeaderTransform{Callback: func(_ ResourceKind, _ string, response *HTTPHeaderTransformResponseScope) error {
-		foreign := make(chan error, 1)
-		go func() { foreign <- response.SetHeader("X-Test", "1") }()
-		if err := <-foreign; !errors.Is(err, StatusInvalidState) {
-			failures.add("SetHeader from another goroutine = %v, want StatusInvalidState", err)
-		}
-		offer(responses, response)
-		return nil
-	}})))
-	base := f.serveLoopback(t, map[string]string{"/style.json": emptyStyle})
-	if _, err := f.m.SetStyleURL(base + "/style.json"); err != nil {
-		t.Fatal(err)
-	}
-	f.awaitEvent(t, "the style load", isStyleLoaded)
-	failures.check(t)
-	response := receive(t, responses, "the header transform's response")
-	if err := response.SetHeader("X-Test", "late"); !errors.Is(err, StatusInvalidState) {
-		t.Fatalf("SetHeader after the callback returned = %v, want StatusInvalidState", err)
-	}
-}
-
 // A transform owns the request its callback receives, and another goroutine
 // answers it after the callback returns; MapLibre fetches the answer.
 func TestTransformRequestAnsweredAfterItsCallback(t *testing.T) {
 	f := newFixture(t)
 	base := f.serveLoopback(t, map[string]string{"/rewritten.json": emptyStyle})
 	requests := make(chan *ResourceTransformRequestHandle, 1)
-	await(t, submitted(f.runtime.SetResourceTransform(ResourceTransform{Callback: func(_ ResourceKind, url string, request *ResourceTransformRequestHandle) {
+	await(t, submitted(f.runtime.SetResourceTransform(&ResourceTransform{Callback: func(_ ResourceKind, url string, request *ResourceTransformRequestHandle) {
 		if strings.HasSuffix(url, "/original.json") {
 			requests <- request
 			return
 		}
-		_ = request.Release()
+		_ = request.Dispose()
 	}})))
-	if _, err := f.m.SetStyleURL(base + "/original.json"); err != nil {
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: base + "/original.json"}); err != nil {
 		t.Fatal(err)
 	}
 	request := receive(t, requests, "the transform's request")
 	answered := make(chan error, 1)
 	go func() {
-		answered <- request.Complete(base + "/rewritten.json")
+		answered <- request.Complete(&ResourceTransformResponse{URL: base + "/rewritten.json"})
 	}()
 	if err := receive(t, answered, "the answer"); err != nil {
 		t.Fatalf("Complete: %v", err)
 	}
 	// The accepted completion consumed the handle, so native refuses a second
 	// one.
-	if err := request.Complete(base + "/rewritten.json"); !errors.Is(err, StatusInvalidState) {
+	if err := request.Complete(&ResourceTransformResponse{URL: base + "/rewritten.json"}); !errors.Is(err, StatusInvalidState) {
 		t.Fatalf("a second Complete = %v, want StatusInvalidState", err)
 	}
 	f.awaitEvent(t, "the style load from the answer", isStyleLoaded)
@@ -387,11 +360,11 @@ func TestTransformRequestAnsweredAfterItsCallback(t *testing.T) {
 func TestCancelCallbackSurvivesACollectionUntilItRuns(t *testing.T) {
 	f := newFixture(t)
 	requests := make(chan *ResourceRequestHandle, 1)
-	await(t, submitted(f.runtime.SetResourceProvider(ResourceProvider{Callback: func(_ ResourceRequestInfo, request *ResourceRequestHandle) {
+	await(t, submitted(f.runtime.SetResourceProvider(&ResourceProvider{Callback: func(_ ResourceRequestInfo, request *ResourceRequestHandle) {
 		offer(requests, request)
 	}})))
 
-	if _, err := f.m.SetStyleURL("custom://held.json"); err != nil {
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: "custom://held.json"}); err != nil {
 		t.Fatal(err)
 	}
 	held := receive(t, requests, "the held request")
@@ -403,7 +376,7 @@ func TestCancelCallbackSurvivesACollectionUntilItRuns(t *testing.T) {
 	// Releasing the map discards the request, which runs the callback.
 	await(t, submitted(f.m.Release()))
 	receive(t, ran, "the cancel callback")
-	if err := held.Release(); err != nil {
+	if err := held.Dispose(); err != nil {
 		t.Fatal(err)
 	}
 }

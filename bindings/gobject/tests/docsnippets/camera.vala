@@ -48,7 +48,7 @@ namespace CameraSnippets {
 	}
 
 	void tick (GestureRecognizer recognizer, double time_ms) throws GLib.Error {
-		schedule_tick (recognizer.tick (time_ms));
+		schedule_tick (recognizer.handle (new GestureInput.tick (), time_ms));
 	}
 	// #endregion gesture
 
@@ -109,29 +109,31 @@ namespace CameraSnippets {
 			mode = CameraUpdateMode.EASE,
 			animation = ease,
 		};
-		map.fit_camera_to_lat_lng_bounds_async.begin (bounds, fit);
+		map.fit_camera_async.begin (new CameraFitArea.bounds (bounds), fit);
 		// #endregion fit
 
 		// #region limit
-		var limits = new BoundOptions () {
+		var limits = new MapOptions () {
 			bounds = bounds,
 			min_zoom = 5,
 			max_zoom = 16,
 		};
-		map.set_bounds_async.begin (limits);
+		map.set_options_async.begin (limits);
 		// #endregion limit
 
 		var recognizer = create_recognizer (map);
 		pointer_down (recognizer, 1, { x: 100, y: 100 }, 0);
 		pointer_move (recognizer, 1, { x: 112, y: 96 }, 16);
 		tick (recognizer, 32);
-		recognizer.release ();
+		recognizer.dispose ();
 
 		// #region convert
 		var projection = map.projection_create (null);
-		var coordinate = projection.lat_lng_for_pixel ({ x: 100, y: 200 });
-		var point = projection.pixel_for_lat_lng (coordinate);
+		var coordinates = projection.lat_lngs_for_pixels (
+			{ { x: 100, y: 200 } }, true
+		);
+		var points = projection.pixels_for_lat_lngs ({ coordinates[0] });
 		// #endregion convert
-		assert (point != null);
+		assert (points.length == 1);
 	}
 }

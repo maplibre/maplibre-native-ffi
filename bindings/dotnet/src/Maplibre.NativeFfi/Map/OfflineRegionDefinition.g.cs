@@ -9,37 +9,85 @@ namespace Maplibre.NativeFfi;
 /// See <c>mln_offline_region_definition</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.
 /// </remarks>
-public abstract record OfflineRegionDefinition
+public readonly partial record struct OfflineRegionDefinition
 {
-    private OfflineRegionDefinition() { }
+    public OfflineRegionDefinition() { }
 
-    public sealed record TilePyramid(OfflineTilePyramidRegionDefinition Value)
-        : OfflineRegionDefinition;
-
-    public sealed record Geometry(OfflineGeometryRegionDefinition Value) : OfflineRegionDefinition;
-
-    public sealed record Unknown : OfflineRegionDefinition
+    [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
+    public OfflineRegionDefinition(
+        string StyleUrl,
+        double MinZoom,
+        double MaxZoom,
+        float PixelRatio,
+        bool IncludeIdeographs,
+        OfflineRegionDefinition.ShapeValue Shape
+    )
     {
-        private readonly byte[] bytes;
-        public uint Tag { get; }
-        public byte[] PayloadBytes => (byte[])bytes.Clone();
+        this.StyleUrl = StyleUrl;
+        this.MinZoom = MinZoom;
+        this.MaxZoom = MaxZoom;
+        this.PixelRatio = PixelRatio;
+        this.IncludeIdeographs = IncludeIdeographs;
+        this.Shape = Shape;
+    }
 
-        public Unknown(uint tag, byte[] payloadBytes)
+    /// <summary>
+    /// The style whose resources the region holds. Maps use the region when
+    /// they load the same style URL.
+    /// </summary>
+    public string StyleUrl { get; init; } = "";
+    public double MinZoom { get; init; }
+
+    /// <summary>
+    /// INFINITY covers every zoom level that the style's sources have.
+    /// </summary>
+    public double MaxZoom { get; init; }
+
+    /// <summary>
+    /// The pixel ratio of the images to download, such as 2 for dense screens.
+    /// </summary>
+    public float PixelRatio { get; init; }
+
+    /// <summary>
+    /// Whether the region holds the glyphs of CJK ideographs.
+    /// </summary>
+    public bool IncludeIdeographs { get; init; }
+    public required OfflineRegionDefinition.ShapeValue Shape { get; init; }
+
+    public abstract record ShapeValue
+    {
+        private ShapeValue() { }
+
+        public sealed record Bounds(LatLngBounds Value) : ShapeValue;
+
+        /// <param name="Value">
+        /// A GeoJSON geometry object with at least one coordinate.
+        /// </param>
+        public sealed record Geometry(string Value) : ShapeValue;
+
+        public sealed record Unknown : ShapeValue
         {
-            Tag = tag;
-            bytes = (byte[])payloadBytes.Clone();
-        }
+            private readonly byte[] bytes;
+            public uint Tag { get; }
+            public byte[] PayloadBytes => (byte[])bytes.Clone();
 
-        public bool Equals(Unknown? other) =>
-            other is not null && Tag == other.Tag && bytes.AsSpan().SequenceEqual(other.bytes);
+            public Unknown(uint tag, byte[] payloadBytes)
+            {
+                Tag = tag;
+                bytes = (byte[])payloadBytes.Clone();
+            }
 
-        public override int GetHashCode()
-        {
-            var hash = new HashCode();
-            hash.Add(Tag);
-            foreach (var value in bytes)
-                hash.Add(value);
-            return hash.ToHashCode();
+            public bool Equals(Unknown? other) =>
+                other is not null && Tag == other.Tag && bytes.AsSpan().SequenceEqual(other.bytes);
+
+            public override int GetHashCode()
+            {
+                var hash = new HashCode();
+                hash.Add(Tag);
+                foreach (var value in bytes)
+                    hash.Add(value);
+                return hash.ToHashCode();
+            }
         }
     }
 }

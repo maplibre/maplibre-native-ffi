@@ -19,7 +19,12 @@ from support import (
 def test_discarded_commands_are_fenced_and_sync_rejection_raises(
     harness: Harness, map_handle: mln.MapHandle
 ) -> None:
-    assert map_handle.discarding.set_event_mask(mln.RuntimeEventFlag.MAP_IDLE) is None
+    assert (
+        map_handle.discarding.set_options(
+            mln.MapOptions(event_mask=mln.RuntimeEventFlag.MAP_IDLE)
+        )
+        is None
+    )
     # A later command on the same map completes after the discarded one.
     result(map_handle.request_repaint())
     assert map_handle.get_snapshot().event_mask == mln.RuntimeEventFlag.MAP_IDLE
@@ -57,10 +62,14 @@ def test_a_done_callback_runs_off_the_dispatcher_thread_and_can_wait_on_native(
 def test_a_failed_command_raises_its_status_and_generation(
     map_handle: mln.MapHandle,
 ) -> None:
-    committed = result(map_handle.set_style_json(EMPTY_STYLE))
+    committed = result(map_handle.set_style(mln.JsonDocumentTextVariant(EMPTY_STYLE)))
 
     with pytest.raises(mln.MaplibreError) as raised:
-        result(map_handle.set_style_source_volatile("missing", True))
+        result(
+            map_handle.set_style_source_options(
+                "missing", mln.StyleSourceOptions(is_volatile=True)
+            )
+        )
 
     assert raised.value.status == mln.Status.NOT_FOUND
     assert raised.value.diagnostic
@@ -83,7 +92,7 @@ def test_cancelling_a_wait_abandons_it_and_leaves_the_map_to_its_owner(
     # The provider holds the dispatcher thread, so no completion resolves
     # until it returns.
     harness.routes["custom://pending.json"] = hold
-    map_handle.set_style_url("custom://pending.json")
+    map_handle.set_style(mln.JsonDocumentUrlVariant("custom://pending.json"))
     assert provided.wait(TIMEOUT)
     created = harness.runtime.create_map(map_options())
     awaited = harness.runtime.create_map(map_options())
@@ -108,7 +117,7 @@ def test_cancelling_a_wait_abandons_it_and_leaves_the_map_to_its_owner(
     # Native work continues past the abandoned waits. A later runtime command
     # resolves once both creations have finished, and the maps stay with
     # their owner, which releases them.
-    result(harness.runtime.clear_resource_transform())
+    result(harness.runtime.set_resource_transform())
     for owner in (created, awaited, map_handle):
         assert owner.get_snapshot() is not None
         assert result(owner.release()) is None

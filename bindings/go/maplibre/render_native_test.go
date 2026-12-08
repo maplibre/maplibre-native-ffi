@@ -7,11 +7,11 @@ import (
 	"testing"
 )
 
-// Native wakes reach the session unchanged: their C callbacks service the
+// Native wakes reach the map unchanged: their C callbacks service the
 // attachment and a frame. The attach consumes them, so a second attach that
 // carries them fails before it reaches native code, and native code releases
-// each one once, after the session can no longer wake it.
-func TestNativeWakesServiceASessionAndAreReleasedOnce(t *testing.T) {
+// each one once, after the target can no longer wake it.
+func TestNativeWakesServiceAMapAndAreReleasedOnce(t *testing.T) {
 	r := newGraphicsFixture(t)
 	frames := newNativeRecorderForTest(r.frames)
 	driverWork := newNativeRecorderForTest(r.driverWork)
@@ -22,11 +22,11 @@ func TestNativeWakesServiceASessionAndAreReleasedOnce(t *testing.T) {
 	r.attach(t)
 	r.renderFrame(t)
 
-	if _, _, err := r.attachSession(options); !errors.Is(err, StatusInvalidState) {
+	if _, err := r.attachTarget(options); !errors.Is(err, StatusInvalidState) {
 		t.Fatalf("attach with consumed native wakes = %v, want StatusInvalidState", err)
 	}
 	if frames.releases.Load() != 0 || driverWork.releases.Load() != 0 {
-		t.Fatal("the binding released a wake that the session holds")
+		t.Fatal("the binding released a wake that the map holds")
 	}
 
 	r.teardown(t)
@@ -44,11 +44,11 @@ func TestNativeWakesServiceASessionAndAreReleasedOnce(t *testing.T) {
 	}
 }
 
-// A native queue lock reaches native code unchanged. The sessions of a Vulkan
-// device take the lock around their queue calls, and native code releases it
-// once after the device and its last session end. Any other backend refuses a
-// device with a lock with StatusUnsupported, and the binding releases the lock
-// itself.
+// A native queue lock reaches native code unchanged. The maps attached to a
+// Vulkan device take the lock around their queue calls, and native code
+// releases it once after the device and its last attached target end. Any other
+// backend refuses a device with a lock with StatusUnsupported, and the binding
+// releases the lock itself.
 func TestNativeQueueLockReachesTheDevice(t *testing.T) {
 	r := newGraphicsFixture(t)
 	lock := newNativeRecorderForTest(nil)
@@ -64,21 +64,21 @@ func TestNativeQueueLockReachesTheDevice(t *testing.T) {
 	}
 	r.wrapDevice(t, lock.queueLock())
 	r.start(t, r.options())
-	// The session keeps the device, and the device the lock, until the
-	// session ends.
-	if err := r.device.Release(); err != nil {
-		t.Fatalf("GPUDeviceHandle.Release: %v", err)
+	// The map keeps the device, and the device the lock, until the target
+	// detaches.
+	if err := r.device.Dispose(); err != nil {
+		t.Fatalf("GPUDeviceHandle.Dispose: %v", err)
 	}
 	r.attach(t)
 	r.renderFrame(t)
 	if releases := lock.releases.Load(); releases != 0 {
-		t.Fatal("native code released the queue lock while a session holds it")
+		t.Fatal("native code released the queue lock while a map holds it")
 	}
 	r.teardown(t)
 	receive(t, lock.released, "the release of the queue lock")
 	locks, unlocks := lock.called.Load(), lock.unlocked.Load()
 	if locks == 0 || locks != unlocks {
-		t.Errorf("the session locked the queue %d times and unlocked it %d times", locks, unlocks)
+		t.Errorf("the map locked the queue %d times and unlocked it %d times", locks, unlocks)
 	}
 	if releases := lock.releases.Load(); releases != 1 {
 		t.Errorf("the queue lock was released %d times, want once", releases)

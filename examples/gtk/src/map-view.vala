@@ -1,8 +1,8 @@
-// A widget that shows a continuous map. The session renders into a ring of
+// A widget that shows a continuous map. The map renders into a ring of
 // dmabufs that the library allocates, in formats that GTK can import. The
 // widget shows each frame as a GdkDmabufTexture in a GtkGraphicsOffload, so the
-// compositor can scan the buffer out. Nothing is copied, and the session needs
-// no GL context of GTK's. The widget's frame clock paces the frames. Everything
+// compositor can scan the buffer out. Nothing is copied, and the map needs no
+// GL context of GTK's. The widget's frame clock paces the frames. Everything
 // else matches the browser example in examples/browser.
 
 using MaplibreNativeFfi;
@@ -34,11 +34,11 @@ namespace Example {
 
 	// An acquired frame that a texture shows. The texture reads the buffer
 	// through duplicates of the frame's file descriptors, which stay valid
-	// after the frame goes back to the session.
+	// after the frame goes back to the map.
 	class HeldFrame : Object {
 		public AcquiredFrame? frame;
 		public int[] fds = {};
-		// Whether the session takes a sync file when the frame goes back.
+		// Whether the map takes a sync file when the frame goes back.
 		public bool sync_file;
 		// Whether GTK let go of the texture.
 		public bool finished;
@@ -48,9 +48,9 @@ namespace Example {
 			this.sync_file = sync_file;
 		}
 
-		// Gives the frame back to the session. The session renders into its
-		// buffer again only once the buffer's readers that the kernel tracks,
-		// such as the compositor's GPU, are done with it.
+		// Gives the frame back to the map. The map renders into its buffer
+		// again only once the buffer's readers that the kernel tracks, such as
+		// the compositor's GPU, are done with it.
 		public void release () {
 			if (frame == null) {
 				return;
@@ -69,9 +69,9 @@ namespace Example {
 			try {
 				frame.release (sync);
 			} catch (GLib.Error error) {
-				// The session takes the sync file only when the release
-				// succeeds. A session that failed or went away has no use for
-				// the frame, which the object discards when it goes.
+				// The map takes the sync file only when the release succeeds.
+				// A target that failed or went away has no use for the frame,
+				// which the object discards when it goes.
 				if (file >= 0) {
 					Posix.close (file);
 				}
@@ -104,14 +104,14 @@ namespace Example {
 		private LogicalSize? size;
 		private double surface_scale;
 
-		// What the map and session have.
+		// What the map and its attached target have.
 		private Runtime? runtime;
 		private Map? maplibre_map;
-		private RenderSession? session;
-		private uint session_number;
-		// The map's scale factor, which a resize of its session changes.
+		private bool target_attached;
+		private uint target_number;
+		// The map's scale factor, which a resize changes.
 		private double map_scale_factor;
-		private LogicalExtent session_extent;
+		private LogicalExtent target_extent;
 		private bool sync_file;
 		private bool failed;
 
@@ -126,7 +126,7 @@ namespace Example {
 		private bool resizing;
 		private SourceFunc? demands_settled;
 
-		// Changes to the map and session run one at a time, in order.
+		// Changes to the map and its target run one at a time, in order.
 		private bool changing;
 		private bool change_queued;
 		private SourceFunc? stopped;
@@ -154,7 +154,7 @@ namespace Example {
 			update ();
 		}
 
-		// Releases the session, the map, and the runtime.
+		// Detaches the target, and releases the map and the runtime.
 		public async void stop () {
 			started = false;
 			update ();
@@ -203,9 +203,9 @@ namespace Example {
 			update ();
 		}
 
-		// The session's buffers suit the display that the widget leaves, so
-		// the widget releases the session, and keeps the map and its tiles
-		// for when it shows again.
+		// The ring's buffers suit the display that the widget leaves, so the
+		// widget detaches the target, and keeps the map and its tiles for when
+		// it shows again.
 		public override void unrealize () {
 			surface.disconnect (scale_handler);
 			surface = null;
@@ -215,13 +215,13 @@ namespace Example {
 			base.unrealize ();
 		}
 
-		// While the widget is hidden, it keeps the session and the frame it
+		// While the widget is hidden, it keeps the target and the frame it
 		// shows, and demands no frames.
 		public override void map () {
 			base.map ();
-			// A frame that the session rendered while the widget was hidden
-			// is waiting.
-			if (session != null && !resizing) {
+			// A frame that the map rendered while the widget was hidden is
+			// waiting.
+			if (target_attached && !resizing) {
 				try {
 					show_newest_frame ();
 				} catch (GLib.Error error) {
@@ -238,7 +238,7 @@ namespace Example {
 			base.unmap ();
 		}
 
-		// Brings the map and session in line with what GTK last reported.
+		// Brings the map and its target in line with what GTK last reported.
 		private void update () {
 			if (changing) {
 				change_queued = true;
@@ -265,7 +265,7 @@ namespace Example {
 
 		private async void apply_changes () throws GLib.Error {
 			if (!started) {
-				yield release_session ();
+				yield detach_target ();
 				yield release_map ();
 				var retired = runtime;
 				runtime = null;
@@ -275,9 +275,9 @@ namespace Example {
 				return;
 			}
 			// Without a display there is nothing to import frames into. This
-			// runs even after a failure, since the session can still render.
+			// runs even after a failure, since the target can still render.
 			if (display == null || size == null) {
-				yield release_session ();
+				yield detach_target ();
 				return;
 			}
 			if (failed) {
@@ -291,12 +291,12 @@ namespace Example {
 				yield create_map (extent);
 				return;
 			}
-			if (session == null) {
+			if (!target_attached) {
 				yield attach (extent);
-			} else if (session_extent.width != extent.width
-				|| session_extent.height != extent.height
-				|| session_extent.scale_factor != extent.scale_factor) {
-				yield resize_session (extent);
+			} else if (target_extent.width != extent.width
+				|| target_extent.height != extent.height
+				|| target_extent.scale_factor != extent.scale_factor) {
+				yield resize_map (extent);
 			}
 		}
 
@@ -304,7 +304,7 @@ namespace Example {
 			if (runtime == null) {
 				start_runtime ();
 			}
-			var options = new MapOptions () {
+			var options = new MapCreateOptions () {
 				initial_extent = extent,
 				map_mode = MapMode.CONTINUOUS,
 				event_mask = RuntimeEventFlag.MAP_STYLE_LOADED
@@ -318,10 +318,10 @@ namespace Example {
 				mode = CameraUpdateMode.JUMP,
 				camera = initial_camera (),
 			});
-			maplibre_map.set_style_url_async.begin (STYLE_URL);
+			maplibre_map.set_style_async.begin (new JsonDocument.url (STYLE_URL));
 			gestures.set_map (maplibre_map);
 			show_status ("Loading the style…");
-			// The next pass attaches a session at the size GTK reports then.
+			// The next pass attaches a target at the size GTK reports then.
 			change_queued = true;
 		}
 
@@ -363,45 +363,49 @@ namespace Example {
 			}
 		}
 
-		// Attaches a session that renders into a ring of dmabufs in formats
-		// that this display imports.
+		// Attaches a ring of dmabufs in formats that this display imports.
 		private async void attach (LogicalExtent extent) throws GLib.Error {
 			var ring = new ExportedRingTarget () {
 				logical_size = { width: extent.width, height: extent.height },
-				// The session renders into one buffer while GTK holds two:
-				// the frame it shows, and the one the compositor hasn't let
-				// go of yet.
+				// The map renders into one buffer while GTK holds two: the
+				// frame it shows, and the one the compositor hasn't let go of
+				// yet.
 				texture_count = 3,
 				export_kinds = GpuExportKindFlag.DMA_BUF,
 			};
 			ring.set_dma_buf_formats (dma_buf_formats (display));
 
-			var number = ++session_number;
-			var options = new RenderSessionAttachOptions () {
+			var number = ++target_number;
+			var options = new RenderAttachOptions () {
 				driver = RenderDriverKind.CORE_WORKER,
 				// GdkDmabufTextureBuilder takes no sync file, so each frame
-				// finishes rendering before the session hands it over.
+				// finishes rendering before the map hands it over.
 				producer_sync_kinds = GpuSyncKindFlag.CPU_COMPLETE,
-				redraw_wake = session_wake (this, number, false),
-				frame_wake = session_wake (this, number, true),
+				redraw_wake = target_wake (this, number, false),
+				frame_wake = target_wake (this, number, true),
 			};
 
-			// With no device, the session renders on the first of the
-			// platform's backends that exports dmabufs.
-			session = maplibre_map.attach (
-				new RenderTarget.exported_ring (ring), null, options
-			);
-			session_extent = {
+			// With no device, the map renders on the first of the platform's
+			// backends that exports dmabufs.
+			target_extent = {
 				width: extent.width, height: extent.height, scale_factor: map_scale_factor
 			};
-			yield session.ready_async ();
-			var capabilities = session.get_capabilities ();
+			try {
+				yield maplibre_map.attach_target_async (
+					new RenderTarget.exported_ring (ring), null, options
+				);
+			} catch (GLib.Error error) {
+				target_number++;
+				throw error;
+			}
+			target_attached = true;
+			var capabilities = maplibre_map.get_render_capabilities ();
 			sync_file = GpuSyncKindFlag.SYNC_FD in capabilities.consumer_sync_kinds;
 
-			// The session renders at the map's scale factor, which a move to
-			// a display of another scale left behind.
+			// The map renders at its scale factor, which a move to a display
+			// of another scale left behind.
 			if (map_scale_factor != extent.scale_factor) {
-				yield resize_session (extent);
+				yield resize_map (extent);
 				return;
 			}
 
@@ -424,14 +428,14 @@ namespace Example {
 			return result;
 		}
 
-		// The wakes run on this thread's main context. A wake of a session
-		// that the widget released finds no session to serve.
-		private static Wake session_wake (MapView view, uint number, bool frame) {
+		// The wakes run on this thread's main context. A wake of a target
+		// that the widget detached finds no target to serve.
+		private static Wake target_wake (MapView view, uint number, bool frame) {
 			var self = WeakRef (view);
 			var wake = new Wake ();
 			wake.set_callback (() => {
 				var target = self.get () as MapView;
-				if (target == null || target.session_number != number) {
+				if (target == null || target.target_number != number) {
 					return;
 				}
 				if (frame) {
@@ -443,22 +447,22 @@ namespace Example {
 			return wake;
 		}
 
-		// The session resizes only while it lends no frames. GTK may show a
-		// frame until the compositor lets go of it, so the frames go back
-		// before then, once the session renders nothing into the ring. The
-		// resize gives the ring new buffers, and the textures keep showing
-		// the old ones until a frame of the new size replaces them.
-		private async void resize_session (LogicalExtent extent) throws GLib.Error {
+		// The map resizes only while it lends no frames. GTK may show a frame
+		// until the compositor lets go of it, so the frames go back before
+		// then, once the map renders nothing into the ring. The resize gives
+		// the ring new buffers, and the textures keep showing the old ones
+		// until a frame of the new size replaces them.
+		private async void resize_map (LogicalExtent extent) throws GLib.Error {
 			resizing = true;
 			stop_ticking ();
 			try {
 				while (demands_in_flight > 0) {
-					demands_settled = resize_session.callback;
+					demands_settled = resize_map.callback;
 					yield;
 				}
 				release_held_frames ();
-				yield session.resize_async (extent);
-				session_extent = extent;
+				yield maplibre_map.resize_async (extent);
+				target_extent = extent;
 				map_scale_factor = extent.scale_factor;
 			} finally {
 				resizing = false;
@@ -467,18 +471,17 @@ namespace Example {
 			on_redraw_wake ();
 		}
 
-		private async void release_session () throws GLib.Error {
-			if (session == null) {
+		private async void detach_target () throws GLib.Error {
+			if (!target_attached || maplibre_map == null) {
 				return;
 			}
-			var retired = session;
-			session = null;
-			session_number++;
+			target_attached = false;
+			target_number++;
 			stop_ticking ();
 			redraw_pending = false;
 			demands_in_flight = 0;
 			release_held_frames ();
-			yield retired.release_async ();
+			yield maplibre_map.detach_target_async ();
 		}
 
 		private async void release_map () throws GLib.Error {
@@ -505,15 +508,15 @@ namespace Example {
 			}
 		}
 
-		// The session has something new to draw. The next tick of the
-		// widget's frame clock demands it.
+		// The map has something new to draw. The next tick of the widget's
+		// frame clock demands it.
 		private void on_redraw_wake () {
 			redraw_pending = true;
 			schedule_tick ();
 		}
 
 		private void schedule_tick () {
-			if (tick_id == 0 && get_mapped () && !resizing && session != null) {
+			if (tick_id == 0 && get_mapped () && !resizing && target_attached) {
 				tick_id = add_tick_callback (on_tick);
 			}
 		}
@@ -527,14 +530,14 @@ namespace Example {
 
 		private bool on_tick (Gtk.Widget widget, Gdk.FrameClock clock) {
 			tick_id = 0;
-			if (session == null || resizing || !get_mapped ()) {
+			if (!target_attached || resizing || !get_mapped ()) {
 				return Source.REMOVE;
 			}
 			var flags = force_pending ? FrameDemandFlag.FORCE : (FrameDemandFlag) 0;
 			redraw_pending = false;
 			force_pending = false;
 			try {
-				session.demand_frame ({ flags: flags });
+				maplibre_map.demand_frame ({ flags: flags });
 				demands_in_flight++;
 			} catch (GLib.Error error) {
 				fail (error.message);
@@ -542,15 +545,18 @@ namespace Example {
 			return Source.REMOVE;
 		}
 
-		// Frame results are waiting. Shows the newest frame, if the session
+		// Frame results are waiting. Shows the newest frame, if the map
 		// rendered one.
 		private void on_frame_wake () {
+			if (!target_attached || maplibre_map == null) {
+				return;
+			}
 			try {
-				var results = session.drain_frame_results ();
+				var results = maplibre_map.drain_frame_results ();
 				demands_in_flight -= (int) results.length;
 				foreach (unowned var result in results) {
 					if (result.disposition == RenderResult.FAILED) {
-						fail (session.get_failure ());
+						fail (maplibre_map.get_render_failure ());
 					}
 				}
 				if (demands_in_flight <= 0 && demands_settled != null) {
@@ -566,7 +572,7 @@ namespace Example {
 		}
 
 		private void show_newest_frame () throws GLib.Error {
-			var frame = session.acquire_frame ();
+			var frame = maplibre_map.acquire_frame ();
 			if (frame == null) {
 				return;
 			}
@@ -584,7 +590,8 @@ namespace Example {
 		// when GTK lets go of it.
 		private Gdk.Texture wrap_frame (HeldFrame held_frame) throws GLib.Error {
 			var info = held_frame.frame.get_info ();
-			var dma_buf = held_frame.frame.get_dma_buf ();
+			var frame_texture = held_frame.frame.get_texture (AcquiredFrameTextureKind.DMA_BUF);
+			unowned var dma_buf = frame_texture.get_dma_buf ();
 			var builder = new Gdk.DmabufTextureBuilder ();
 			builder.display = display;
 			builder.width = info.width;

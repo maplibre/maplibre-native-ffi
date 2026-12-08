@@ -59,7 +59,7 @@ DISCARD_MEMBER = "discard"
 @dataclass(frozen=True)
 class HandlePlan:
     native: str
-    release: str
+    release: str | None
     parent: str | None
     dispose: str | None = None
     release_consumes: str = "success"
@@ -79,6 +79,10 @@ class HandlePlan:
     # retirement, so a host can wait for it; the dispose is then a separate
     # function that takes none.
     release_waits: bool = False
+    # The underlying C function symbol for `dispose` / `discard` when shared
+    # across handles (such as `mln_handle_dispose`).
+    dispose_function: str | None = None
+    discard_function: str | None = None
 
     @property
     def stem(self) -> str:
@@ -90,6 +94,17 @@ class HandlePlan:
         """The operation that cleans up an owner in any state: its dispose,
         or its discard."""
         return self.dispose or self.discard
+
+    @property
+    def cleanup_function(self) -> str | None:
+        """The C function symbol that cleans up this handle in any state."""
+        return (
+            self.dispose_function
+            or self.discard_function
+            or self.dispose
+            or self.discard
+            or self.release
+        )
 
     @property
     def scoped_release(self) -> str | None:
@@ -197,7 +212,7 @@ class ValuePlan:
     scalar_carrier: str | None = None
     enum_values: tuple[tuple[str, int], ...] = ()
     tag: str | None = None
-    empty_variant: tuple[str, int] | None = None
+    empty_variants: tuple[tuple[str, int], ...] = ()
     mask_flags: tuple[MaskFlag, ...] = ()
     registration: RegistrationDescriptorPlan | None = None
     response: CallbackResponsePlan | None = None
@@ -210,6 +225,11 @@ class ValuePlan:
     # members sets the bag's member of the same name, and the bag's other
     # members stay unset. The schema checks that the members correspond.
     options: str | None = None
+
+    @property
+    def empty_variant(self) -> tuple[str, int] | None:
+        """The single empty variant, or None when a union has zero or several."""
+        return self.empty_variants[0] if len(self.empty_variants) == 1 else None
 
     @property
     def unwrapped(self) -> ValuePlan:
@@ -549,10 +569,13 @@ class OperationPlan:
     # Whether the call skips the C ABI version check: the version query that
     # the check itself calls.
     unchecked: bool = False
+    # Distinct operation name when a single C function (such as
+    # `mln_handle_dispose`) is specialized per handle receiver.
+    operation_name: str | None = None
 
     @property
     def name(self) -> str:
-        return self.function.name
+        return self.operation_name or self.function.name
 
     @property
     def registrations_outlive_receiver(self) -> bool:
@@ -718,6 +741,8 @@ class BoundApi:
                     ),
                 )
         for operation in self.operations:
+            if operation.name not in index and operation.function.name in index:
+                index[operation.name] = index[operation.function.name]
             if operation.name in index:
                 # A binding sizes each array and text output itself.
                 lengths = {
@@ -815,7 +840,7 @@ class BoundApi:
         return {
             name: handle
             for name, handle in self.handles.items()
-            if handle.release not in runtime
+            if (handle.release or handle.dispose) not in runtime
         }
 
     @property
@@ -862,20 +887,27 @@ def enum_member_prefix(constants, native: str | None = None) -> str:
     return shared.rsplit("_", 1)[0] + "_"
 
 
-def empty_variant_name(union: ValuePlan) -> str | None:
-    """The name of a union's empty variant in lower snake case, or None when it
-    has none: its constant, without the prefix that it shares with the union's
-    variant constants. A binding spells it in its own case."""
-    if union.empty_variant is None:
-        return None
-    constant = union.empty_variant[0]
+def empty_variant_names(union: ValuePlan) -> tuple[tuple[str, str, int], ...]:
+    """Each empty variant of `union` as `(lower_snake_name, c_constant, value)`."""
+    if not union.empty_variants:
+        return ()
     prefix = enum_member_prefix(
         [
-            constant,
+            *(constant for constant, _ in union.empty_variants),
             *(field.presence.variant for field in union.fields if field.presence),
         ]
     )
-    return constant.removeprefix(prefix).lower()
+    return tuple(
+        (constant.removeprefix(prefix).lower(), constant, number)
+        for constant, number in union.empty_variants
+    )
+
+
+def empty_variant_name(union: ValuePlan) -> str | None:
+    """The name of a union's single empty variant in lower snake case, or None
+    when it has none or several."""
+    names = empty_variant_names(union)
+    return names[0][0] if len(names) == 1 else None
 
 
 def empty_variant_absent(union: ValuePlan) -> bool:
@@ -954,57 +986,88 @@ class Binder:
         self.returned: set[str] = set()
         self.lent: set[str] = set()
         self.kept: set[str] = set()
-        self.handles = {
-            name: HandlePlan(
+        handle_typedefs = {
+            name
+            for name, typedef in self.typedefs.items()
+            if typedef.metadata.get("kind") == "handle"
+        }
+        self.generic_disposers: set[str] = set()
+        for typedef in self.typedefs.values():
+            if typedef.metadata.get("kind") != "handle":
+                continue
+            for key in ("dispose", "discard"):
+                fn_name = typedef.metadata.get(key)
+                fn = api.functions_by_name.get(fn_name) if fn_name else None
+                if (
+                    fn is not None
+                    and fn.parameters
+                    and fn.parameters[0].type.declaration not in handle_typedefs
+                ):
+                    self.generic_disposers.add(fn.name)
+        self.handles = {}
+        for name, typedef in self.typedefs.items():
+            if typedef.metadata.get("kind") != "handle":
+                continue
+            release_name = typedef.metadata.get("release")
+            dispose_fn_name = typedef.metadata.get("dispose")
+            discard_fn_name = typedef.metadata.get("discard")
+            dispose_op = (
+                f"{name}_dispose"
+                if dispose_fn_name in self.generic_disposers
+                else dispose_fn_name
+            )
+            discard_op = (
+                f"{name}_discard"
+                if discard_fn_name in self.generic_disposers
+                else discard_fn_name
+            )
+            release_fn = api.functions_by_name[release_name] if release_name else None
+            cleanup_op = dispose_op or discard_op
+            self.handles[name] = HandlePlan(
                 name,
-                typedef.metadata["release"],
+                release_name,
                 None
                 if typedef.metadata.get("parent", "none") == "none"
                 else typedef.metadata["parent"],
-                typedef.metadata.get("dispose"),
+                dispose_op,
                 "always"
-                if api.functions_by_name[typedef.metadata["release"]].return_type.kind
-                == "void"
+                if release_fn is not None and release_fn.return_type.kind == "void"
                 else "success",
                 typedef.metadata.get("abandon"),
                 tuple(
                     parameter.name
-                    for parameter in api.functions_by_name[
-                        typedef.metadata["release"]
-                    ].parameters[1:]
+                    for parameter in (release_fn.parameters[1:] if release_fn else ())
                     if not is_completion(parameter.type)
                     and parameter.metadata.get("direction", "in") != "out"
                 ),
-                (cleanup,)
-                if (
-                    cleanup := typedef.metadata.get(
-                        "dispose", typedef.metadata.get("discard")
-                    )
-                )
+                (cleanup_op,)
+                if cleanup_op
                 else tuple(
                     filter(
                         None,
-                        (typedef.metadata.get("abandon"), typedef.metadata["release"]),
+                        (typedef.metadata.get("abandon"), release_name),
                     )
                 ),
                 view_begin=typedef.metadata.get("view_begin"),
                 view_end=typedef.metadata.get("view_end"),
-                discard=typedef.metadata.get("discard"),
+                discard=discard_op,
                 observable_root_release=self.observable_root_release(typedef),
-                release_waits=any(
-                    is_completion(parameter.type)
-                    for parameter in api.functions_by_name[
-                        typedef.metadata["release"]
-                    ].parameters
+                release_waits=bool(
+                    release_fn
+                    and any(
+                        is_completion(parameter.type)
+                        for parameter in release_fn.parameters
+                    )
                 ),
+                dispose_function=dispose_fn_name,
+                discard_function=discard_fn_name,
             )
-            for name, typedef in self.typedefs.items()
-            if typedef.metadata.get("kind") == "handle"
-            and "release" in typedef.metadata
-        }
 
     def observable_root_release(self, typedef) -> bool:
-        release = self.api.functions_by_name[typedef.metadata["release"]]
+        release_name = typedef.metadata.get("release")
+        if not release_name:
+            return False
+        release = self.api.functions_by_name[release_name]
         return (
             typedef.metadata.get("parent", "none") == "none"
             and release.metadata.get("execution") == "lifecycle"
@@ -1012,6 +1075,20 @@ class Binder:
             and len(release.parameters) == 2
             and is_completion(release.parameters[1].type)
         )
+
+    def parse_empty_variants(
+        self, metadata: dict[str, str], fallback: tuple[tuple[str, int], ...] = ()
+    ) -> tuple[tuple[str, int], ...]:
+        raw = metadata.get("empty_variant")
+        if not raw:
+            return fallback
+        names = [item.strip() for item in raw.split(",") if item.strip()]
+        by_name = {
+            item.name: (item.name, item.value)
+            for enum in self.api.enums
+            for item in enum.values
+        }
+        return tuple(by_name[name] for name in names if name in by_name)
 
     def scalar_carrier(self, type_: CType) -> str:
         """Preserve portable integer typedefs before Clang's host ABI expansion."""
@@ -1093,7 +1170,7 @@ class Binder:
             child_metadata = {
                 key: value
                 for key, value in metadata.items()
-                if key in {"encoding", "ownership", "lifetime", "tag"}
+                if key in {"encoding", "ownership", "lifetime", "tag", "native_object"}
             }
             child_name = type_name(pointee)
             if metadata.get("direction") == "out":
@@ -1143,6 +1220,13 @@ class Binder:
                     if metadata.get("encoding") not in {"utf8", "json", "bytes"}:
                         raise ModelError([f"{context}: erased bytes require encoding"])
                     return ValuePlan(kind="buffer", buffer_form="pointer", **common)
+                if (
+                    pointee.kind == "pointer"
+                    and pointee.pointee is not None
+                    and pointee.pointee.kind == "void"
+                    and "kind" not in child_metadata
+                ):
+                    child_metadata["kind"] = "native_pointer"
                 element = self.value(pointee, child_metadata, context + " element")
                 return ValuePlan(kind="array", element=element, **common)
             raise ModelError([f"{context}: pointer requires length or native kind"])
@@ -1172,14 +1256,8 @@ class Binder:
                     self.values[name],
                     **common,
                     tag=record_metadata.get("tag", self.values[name].tag),
-                    empty_variant=next(
-                        (
-                            (item.name, item.value)
-                            for enum in self.api.enums
-                            for item in enum.values
-                            if item.name == record_metadata.get("empty_variant")
-                        ),
-                        self.values[name].empty_variant,
+                    empty_variants=self.parse_empty_variants(
+                        record_metadata, self.values[name].empty_variants
                     ),
                 )
             self.resolving.add(name)
@@ -1240,15 +1318,7 @@ class Binder:
                     kind="union" if record.kind == "union" else "record",
                     fields=tuple(fields),
                     tag=record_metadata.get("tag"),
-                    empty_variant=next(
-                        (
-                            (item.name, item.value)
-                            for enum in self.api.enums
-                            for item in enum.values
-                            if item.name == record_metadata.get("empty_variant")
-                        ),
-                        None,
-                    ),
+                    empty_variants=self.parse_empty_variants(record_metadata),
                     response=self.response(record.name)
                     if record_metadata.get("kind") == "callback_response"
                     else None,
@@ -1569,14 +1639,23 @@ class Binder:
             # accept a handle that the answer ended.
             receiver_type = function.parameters[0].type
             handle = self.handles[type_name(receiver_type.pointee or receiver_type)]
+            cleanup_fn = (
+                self.api.functions_by_name[handle.cleanup_function]
+                if handle.cleanup_function
+                else None
+            )
             if (
                 completion
                 or metadata["execution"] != "immediate"
-                or self.api.functions_by_name[handle.release].return_type.kind != "void"
+                or cleanup_fn is None
+                or (
+                    cleanup_fn.return_type.kind != "void"
+                    and handle.dispose_function is None
+                )
             ):
                 raise ModelError(
                     [
-                        f"{context}: an answer requires an immediate call on a handle whose release returns nothing"
+                        f"{context}: an answer requires an immediate call on a handle whose release returns nothing or whose dispose accepts an ended handle"
                     ]
                 )
         scoped_receiver = next(
@@ -1831,6 +1910,48 @@ class Binder:
             queued=name in self.queued,
         )
 
+    def handle_dispose_operation(
+        self, function: Function, handle: HandlePlan, *, discard: bool
+    ) -> OperationPlan:
+        """Synthesize a receiver-bound dispose/discard operation for a handle
+        whose teardown uses a generic disposer such as `mln_handle_dispose`."""
+        typedef = self.typedefs[handle.native]
+        param_name = function.parameters[0].name
+        receiver_type = CType(
+            typedef.type.kind, handle.native, typedef.type.canonical, handle.native
+        )
+        value = ValuePlan(
+            kind="handle",
+            native=handle.native,
+            ctype=receiver_type,
+            handle=handle,
+        )
+        op_name = handle.discard if discard else handle.dispose
+        assert op_name is not None
+        if handle.native == DELIVERY_QUEUE:
+            support: DisposeSupport | DeliverySupport | None = DeliverySupport(
+                DELIVERY_QUEUE
+            )
+        elif not discard:
+            support = DisposeSupport(handle)
+        else:
+            support = None
+        return OperationPlan(
+            function=function,
+            execution="immediate",
+            shape="discard" if discard else "release",
+            receiver=param_name,
+            inputs=(ParameterPlan(param_name, value, "in"),),
+            outputs=(),
+            result=None,
+            consumes="always" if function.return_type.kind == "void" else "success",
+            release=True,
+            support=support,
+            status=is_status(function.return_type),
+            member=DISCARD_MEMBER if discard else DISPOSE_MEMBER,
+            operation_name=op_name,
+        )
+
     def bind(self, *, require_complete: bool = False) -> BoundApi:
         operations, diagnostics, unsupported = [], [], {}
         for enum in self.api.enums:
@@ -1847,6 +1968,21 @@ class Binder:
                     unsupported[name] = tuple(error.diagnostics)
                     diagnostics.extend(error.diagnostics)
         for function in self.api.functions:
+            if function.name in self.generic_disposers:
+                for handle in self.handles.values():
+                    if handle.dispose_function == function.name:
+                        operations.append(
+                            self.handle_dispose_operation(
+                                function, handle, discard=False
+                            )
+                        )
+                    elif handle.discard_function == function.name:
+                        operations.append(
+                            self.handle_dispose_operation(
+                                function, handle, discard=True
+                            )
+                        )
+                continue
             try:
                 operations.append(self.operation(function))
             except ModelError as error:
@@ -1863,7 +1999,9 @@ class Binder:
             for value in (operation.drain.batch.value,)
         }
         drained = {
-            self.handles[native].release for native in batches if native in self.handles
+            self.handles[native].cleanup or self.handles[native].release
+            for native in batches
+            if native in self.handles
         }
 
         def internal(operation):

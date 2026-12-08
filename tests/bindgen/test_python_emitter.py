@@ -263,7 +263,7 @@ mln_status mln_level_set_volume(unsigned volume, mln_diagnostic *out_diagnostic)
             for typedef in api.typedefs
             if typedef.metadata.get("kind") == "handle"
             and typedef.metadata.get("dispose")
-            not in (None, typedef.metadata["release"])
+            not in (None, typedef.metadata.get("release"))
         }
         expected = distinct & classes.keys()
         self.assertTrue(expected)

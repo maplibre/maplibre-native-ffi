@@ -41,12 +41,12 @@ import Testing
   #expect(camera.center == nil)
   #expect(camera.nativeValue().fields == MLN_CAMERA_OPTION_ZOOM.rawValue)
 
-  var source = mln_style_source_info()
-  source.fields = MLN_STYLE_SOURCE_INFO_TILE_SIZE.rawValue
-  let copied = try StyleSourceInfo(raw: source)
-  #expect(copied.tileSize == 0)
-  #expect(copied.bounds == nil)
-  #expect(copied.tileJson == nil)
+  var image = mln_style_image_info()
+  image.fields = MLN_STYLE_IMAGE_INFO_TEXT_FIT_WIDTH.rawValue
+  let copied = try StyleImageInfo(raw: image)
+  #expect(copied.textFitWidth == .stretchOrShrink)
+  #expect(copied.textFitHeight == nil)
+  #expect(copied.content == nil)
 }
 
 /// A count that does not fit the native type is rejected rather than
@@ -58,13 +58,11 @@ import Testing
     let _: UInt32 = try NativeInputArena.count(Int(UInt32.max) + 1)
   }
 
-  var source = mln_style_source_info()
-  source.type = mln_style_source_type(rawValue: 700)
-  source.fields = MLN_STYLE_SOURCE_INFO_TILE_JSON.rawValue
-  source.tile_json.scheme = mln_style_tile_scheme(rawValue: 701)
-  let copied = try StyleSourceInfo(raw: source)
-  #expect(copied.type.rawValue == 700)
-  #expect(copied.tileJson?.scheme.rawValue == 701)
+  var image = mln_style_image_info()
+  image.fields = MLN_STYLE_IMAGE_INFO_TEXT_FIT_WIDTH.rawValue
+  image.text_fit_width = mln_style_image_text_fit(rawValue: 700)
+  let copied = try StyleImageInfo(raw: image)
+  #expect(copied.textFitWidth?.rawValue == 700)
 
   let texture = VulkanBorrowedTexture(
     image: 0x8000_0000_0000_0001,
@@ -79,8 +77,7 @@ import Testing
 @Test func aNativeCopyRejectsANullPointerWithANonzeroSize() {
   var definition = mln_offline_region_definition()
   definition.type = MLN_OFFLINE_REGION_DEFINITION_GEOMETRY
-  definition.data.geometry = mln_offline_geometry_region_definition()
-  definition.data.geometry.geometry = mln_buffer_view(data: nil, size: 1)
+  definition.shape.geometry = mln_buffer_view(data: nil, size: 1)
   #expect(throws: MaplibreError.self) {
     try OfflineRegionDefinition(raw: definition)
   }
@@ -113,7 +110,7 @@ import Testing
 @Test func synchronousCallsFillCallerSizedOutputsInInputOrder() async throws {
   try await withMapFixture { fixture in
     let projection = try fixture.map.projectionCreate()
-    defer { projection.release() }
+    defer { try? projection.dispose() }
     let coordinates = [
       LatLng(latitude: 0, longitude: 0),
       LatLng(latitude: 10, longitude: 20),
@@ -121,14 +118,18 @@ import Testing
     ]
     let points = try projection.pixelsForLatLngs(coordinates: coordinates)
     #expect(try points ==
-      (coordinates.map { try projection.pixelForLatLng(coordinate: $0) }))
-    #expect(try projection.latLngsForPixels(points: points) == points
-      .map { try projection.latLngForPixel(point: $0) })
-    #expect(try projection.latLngsForPixelsUnwrapped(points: points) == points
-      .map { try projection.latLngForPixelUnwrapped(point: $0) })
+      (coordinates
+        .flatMap { try projection.pixelsForLatLngs(coordinates: [$0]) }))
+    #expect(try projection
+      .latLngsForPixels(points: points, wrapped: true) == points
+      .flatMap { try projection.latLngsForPixels(points: [$0], wrapped: true) })
+    #expect(try projection
+      .latLngsForPixels(points: points, wrapped: false) == points
+      .flatMap { try projection.latLngsForPixels(points: [$0], wrapped: false)
+      })
     #expect(try projection.pixelsForLatLngs(coordinates: []).isEmpty)
-    #expect(try projection.latLngsForPixels(points: []).isEmpty)
-    #expect(try projection.latLngsForPixelsUnwrapped(points: []).isEmpty)
+    #expect(try projection.latLngsForPixels(points: [], wrapped: true).isEmpty)
+    #expect(try projection.latLngsForPixels(points: [], wrapped: false).isEmpty)
   }
 }
 
@@ -138,14 +139,14 @@ import Testing
     #"["interpolate", ["linear"], ["zoom"], 0, 0, 10, 100]"#)
   #expect(try zoom.evaluate(inputs: StyleExpressionInputs(zoom: 5)) ==
     "50.0")
-  zoom.release()
+  try zoom.dispose()
 
   // The result outgrows the runtime's first storage, so the call runs again,
   // and its multibyte characters decode whole.
   let text = "\"" + String(repeating: "aé", count: 500) + "\""
   let long = try StyleExpressionHandle.create(expression: text)
   #expect(try long.evaluate() == text)
-  long.release()
+  try long.dispose()
 }
 
 private final class PointerTarget {}
@@ -154,7 +155,7 @@ private final class PointerTarget {}
 @Test func aRetainingPointerComparesByAddress() {
   let target = PointerTarget()
   let address = UInt(bitPattern: Unmanaged.passUnretained(target).toOpaque())
-  let texture = MetalBorrowedTexture(texture: NativePointer(retaining: target))
-  #expect(texture.texture.addressBitPattern == address)
-  #expect(texture.texture == NativePointer(bitPattern: address))
+  let pointer = NativePointer(retaining: target)
+  #expect(pointer.addressBitPattern == address)
+  #expect(pointer == NativePointer(bitPattern: address))
 }

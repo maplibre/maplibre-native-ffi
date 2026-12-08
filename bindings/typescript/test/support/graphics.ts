@@ -1,27 +1,25 @@
 // Graphics objects and textures from tests/graphics, through the test graphics
-// addon, the render sessions that the suite attaches offscreen or with them,
+// addon, the render targets that the suite attaches offscreen or with them,
 // and the native code that fills a native registration.
 
 import {
   AwaitableWake,
   FrameDemandFlag,
+  getLibraryCapabilities,
   type GpuDeviceDescriptor,
   GpuDeviceHandle,
   type LogicalExtent,
   type LogicalSize,
   type MapHandle,
   OpenGlContextProviderFlag,
-  openGlSupportedContextProviderMask,
   RenderBackend,
   RenderBackendFlag,
   RenderDriverKind,
   type QueueLock,
+  type RenderAttachOptions,
   type RenderFrameResult,
   RenderResult,
-  type RenderSessionAttachOptions,
-  type RenderSessionHandle,
   type RenderTarget,
-  supportedRenderBackendMask,
 } from "../../src/index.ts";
 import {
   bounded,
@@ -126,13 +124,14 @@ function testBackend(): Backend {
   if (flag === undefined) {
     throw new Error(`${named} is no render backend`);
   }
-  if ((supportedRenderBackendMask() & flag) === 0) {
+  const library = getLibraryCapabilities();
+  if ((library.renderBackends & flag) === 0) {
     throw new Error(`the library lacks the ${named} backend under test`);
   }
   if (named !== "opengl") {
     return named as Backend;
   }
-  const providers = openGlSupportedContextProviderMask();
+  const providers = library.openGlContextProviders;
   if ((providers & OpenGlContextProviderFlag.wgl) !== 0) {
     return "wgl";
   }
@@ -214,7 +213,7 @@ function wrapDevice(
   const current = backend();
   let descriptor: GpuDeviceDescriptor;
   if (current === "webgpu") {
-    descriptor = { kind: "webGpu", value: { device: context.webGpuDevice } };
+    throw new Error("WebGPU does not support wrapped GPU devices");
   } else if (current === "metal") {
     descriptor = { kind: "metal", value: { device: context.metalDevice } };
   } else if (current === "vulkan") {
@@ -256,22 +255,22 @@ function wrapDevice(
     };
   }
   const device = GpuDeviceHandle.wrap(descriptor);
-  teardown(() => device.release());
+  teardown(() => device.dispose());
   return device;
 }
 
 /**
  * Attaches a texture that the test graphics create on `device`, which a
- * teardown destroys, so release the session in a teardown registered after
- * this call. An OpenGL session shares the graphics object's context, which
+ * teardown destroys, so abandon the target in a teardown registered after
+ * this call. An OpenGL target shares the graphics object's context, which
  * must be current on the calling thread.
  */
 function attachBorrowedTexture(
   context: GraphicsContext,
   device: GpuDeviceHandle,
   map: MapHandle,
-  options: RenderSessionAttachOptions,
-): RenderSessionHandle {
+  options: RenderAttachOptions,
+): Promise<void> {
   const texture = addon.textureCreate(context.graphics, renderSize, renderSize);
   teardown(() => addon.textureDestroy(texture.texture));
   const ring = {
@@ -282,18 +281,11 @@ function attachBorrowedTexture(
   let target: RenderTarget;
   const current = backend();
   if (current === "webgpu") {
-    target = {
-      kind: "webGpuBorrowedTextures",
-      value: {
-        ...ring,
-        textures: [{ texture: texture.webGpuTexture }],
-        format: "rgba8unorm",
-      },
-    };
+    throw new Error("WebGPU does not support borrowed texture targets");
   } else if (current === "metal") {
     target = {
       kind: "metalBorrowedTextures",
-      value: { ...ring, textures: [{ texture: texture.metalTexture }] },
+      value: { ...ring, textures: [texture.metalTexture] },
     };
   } else if (current === "vulkan") {
     target = {
@@ -312,17 +304,17 @@ function attachBorrowedTexture(
       kind: "openGlBorrowedTextures",
       value: {
         ...ring,
-        textures: [{ texture: texture.openGlTexture }],
+        textures: [texture.openGlTexture],
         target: texture.openGlTarget,
       },
     };
   }
-  return map.attach(target, device, options);
+  return map.attachTarget(target, device, options);
 }
 
 /**
- * The target of a session on a device of its own: offscreen, or in a browser
- * a canvas, which a teardown closes.
+ * The target on a device of its own: offscreen, or in a browser a canvas,
+ * which a teardown closes.
  */
 function ownTarget(): { target: RenderTarget; canvas?: TestCanvas } {
   if (!browser) {
@@ -342,89 +334,89 @@ function ownTarget(): { target: RenderTarget; canvas?: TestCanvas } {
 }
 
 /**
- * Attaches `target` on a device of the backend under test, which the session
- * keeps until it ends. A browser module carries one backend, whose device
- * the session creates.
+ * Attaches `target` on a device of the backend under test, which the map keeps
+ * until the target detaches. A browser module carries one backend, whose
+ * device the map creates.
  */
 function attachOwn(
   map: MapHandle,
   target: RenderTarget,
-  options: RenderSessionAttachOptions,
-): RenderSessionHandle {
+  options: RenderAttachOptions,
+): Promise<void> {
   if (browser) {
-    return map.attach(target, undefined, options);
+    return map.attachTarget(target, undefined, options);
   }
   const device = GpuDeviceHandle.create({ backend: renderBackend() });
   try {
-    return map.attach(target, device, options);
+    return map.attachTarget(target, device, options);
   } finally {
-    device.release();
+    device.dispose();
   }
 }
 
 /**
- * Attaches an offscreen session, or in a browser a canvas, that a core worker
- * drives, with `options` in place of the defaults, and releases the session
- * in a teardown.
+ * Attaches an offscreen target, or in a browser a canvas, that a core worker
+ * drives, with `options` in place of the defaults, and abandons the target in
+ * a teardown.
  */
-export function attachSession(
+export function attachTarget(
   map: MapHandle,
-  options: Partial<RenderSessionAttachOptions>,
-): RenderSessionHandle {
-  const session = attachOwn(map, ownTarget().target, {
+  options: Partial<RenderAttachOptions>,
+): Promise<void> {
+  const attaching = attachOwn(map, ownTarget().target, {
     driver: RenderDriverKind.coreWorker,
     ...options,
   });
-  teardown(() => releaseSession(session));
-  return session;
+  teardown(() => abandonTarget(map));
+  return attaching;
 }
 
 /**
  * Attaches a borrowed Vulkan texture that a core worker drives, on a device
- * that wraps the test graphics' device with `queueLock`, which the session
- * alone holds, and releases the session in a teardown.
+ * that wraps the test graphics' device with `queueLock`, which the map alone
+ * holds, and abandons the target in a teardown.
  */
-export function attachVulkanSession(
+export function attachVulkanTarget(
   map: MapHandle,
   queueLock: QueueLock,
-): RenderSessionHandle {
+): Promise<void> {
   if (backend() !== "vulkan") {
-    throw new Error(`a ${backend()} session has no Vulkan textures`);
+    throw new Error(`a ${backend()} target has no Vulkan textures`);
   }
   const context = openGraphics();
   const device = wrapDevice(context, queueLock);
-  const session = attachBorrowedTexture(context, device, map, {
+  const attaching = attachBorrowedTexture(context, device, map, {
     driver: RenderDriverKind.coreWorker,
   });
-  // The session keeps the device, and the device the queue lock, until the
-  // session ends.
-  device.release();
-  teardown(() => releaseSession(session));
-  return session;
+  // The map keeps the device, and the device the queue lock, until the target
+  // detaches.
+  device.dispose();
+  teardown(() => abandonTarget(map));
+  return attaching;
 }
 
 /**
  * Starts attaching a borrowed texture, or in a browser a canvas, that this
- * thread drives, and releases the session in a teardown. The attach finishes
- * only as this thread services the session.
+ * thread drives, and abandons the target in a teardown. The attach finishes
+ * only as this thread services the map.
  */
-export function attachCallerSession(map: MapHandle): RenderSessionHandle {
+export function attachCallerTarget(map: MapHandle): Promise<void> {
   if (browser) {
-    const session = map.attach(ownTarget().target, undefined, {
+    const attaching = map.attachTarget(ownTarget().target, undefined, {
       driver: RenderDriverKind.callerGraphicsThread,
     });
-    teardown(() => releaseSession(session, true));
-    return session;
+    teardown(() => abandonTarget(map, true));
+    return attaching;
   }
   const context = openGraphics();
   if (drawsWithOpenGl() && !addon.makeCurrent(context.graphics)) {
     throw new Error("the test graphics context could not be made current");
   }
-  const session = attachBorrowedTexture(context, wrapDevice(context), map, {
+  const attaching = attachBorrowedTexture(context, wrapDevice(context), map, {
     driver: RenderDriverKind.callerGraphicsThread,
   });
-  teardown(() => releaseSession(session, true));
-  return session;
+  teardown(() => abandonTarget(map, true));
+  return attaching;
 }
 
 /**
@@ -472,46 +464,44 @@ export class NativeProbe implements ProbeAddresses {
 }
 
 /**
- * Abandons a session, then disposes it. A session that the case detached,
- * abandoned, or disposed already has nothing left to abandon, and a second
- * dispose does nothing.
+ * Abandons a map's render target. A target that the case detached or abandoned
+ * already, or a map already disposed, has nothing left to abandon.
  *
- * A session that this thread services keeps its graphics objects after the
- * abandon until its next service, so a `serviced` session is serviced once
- * more before the teardowns that destroy the device it renders on.
+ * A target that this thread services keeps its graphics objects after the
+ * abandon until its next service, so a `serviced` map is serviced once more
+ * before the teardowns that destroy the device it renders on.
  */
-function releaseSession(session: RenderSessionHandle, serviced = false): void {
+function abandonTarget(map: MapHandle, serviced = false): void {
   try {
-    session.abandon();
+    map.abandonTarget(false);
   } catch {
-    // Native code reports what the session has already given up.
+    // Native code reports what the map has already given up.
   }
   if (serviced) {
     try {
-      session.serviceDriverWork();
+      map.serviceDriverWork();
     } catch {
-      // The service of an abandoned session reports that it ended.
+      // The service of an abandoned target reports that it ended.
     }
   }
-  session.dispose();
 }
 
 /**
  * Demands a frame with the default flags, which render only when the map has
- * an update newer than the session's last frame.
+ * an update newer than its last frame.
  */
-export function demandFrame(session: RenderSessionHandle, token: bigint) {
-  session.demandFrame({ token });
+export function demandFrame(map: MapHandle, token: bigint) {
+  map.demandFrame({ token });
 }
 
 function takeResult(
-  session: RenderSessionHandle,
+  map: MapHandle,
   token: bigint,
 ): RenderFrameResult | undefined {
   for (
-    let results = session.drainFrameResults();
+    let results = map.drainFrameResults();
     results.length > 0;
-    results = session.drainFrameResults()
+    results = map.drainFrameResults()
   ) {
     const result = results.find((item) => item.token === token);
     if (result !== undefined) {
@@ -529,44 +519,40 @@ function takeResult(
 const frameAttempts = 8;
 
 /**
- * A session that renders on demand, and the wake it waits on. A core worker
- * drives a worker session. This thread drives a caller session and services it
- * between waits; the JavaScript thread is a fixed operating-system thread, so
- * the session's graphics-thread identity and the current context hold for
- * every service call.
+ * A map with an attached render target that renders on demand, and the wake it
+ * waits on. A core worker drives a worker target. This thread drives a caller
+ * target and services it between waits; the JavaScript thread is a fixed
+ * operating-system thread, so the graphics-thread identity and the current
+ * context hold for every service call.
  */
-export class TestSession {
-  readonly session: RenderSessionHandle;
+export class TestTarget {
+  readonly map: MapHandle;
   readonly wake: AwaitableWake;
   readonly #serviced: boolean;
   #token = 0n;
   /** A browser canvas's center pixel, as the last frame left it. */
   #pixel: number[] | undefined;
 
-  private constructor(
-    session: RenderSessionHandle,
-    wake: AwaitableWake,
-    serviced: boolean,
-  ) {
-    this.session = session;
+  private constructor(map: MapHandle, wake: AwaitableWake, serviced: boolean) {
+    this.map = map;
     this.wake = wake;
     this.#serviced = serviced;
   }
 
   /**
-   * Attaches a session on a device of its own, which `driver` drives:
+   * Attaches a target on a device of its own, which `driver` drives:
    * offscreen, or in a browser a canvas, whose center pixel each frame wake
-   * reads in the task that presented the frame. A teardown releases it.
+   * reads in the task that presented the frame. A teardown abandons it.
    */
   static async #own(
     map: MapHandle,
     driver: RenderDriverKind,
-  ): Promise<TestSession> {
+  ): Promise<TestTarget> {
     const wake = new AwaitableWake();
     const { target, canvas } = ownTarget();
-    let attached: TestSession | undefined;
+    let attached: TestTarget | undefined;
     const serviced = driver === RenderDriverKind.callerGraphicsThread;
-    const session = attachOwn(map, target, {
+    const attaching = attachOwn(map, target, {
       driver,
       frameWake: {
         callback: () => {
@@ -578,28 +564,28 @@ export class TestSession {
       },
       driverWorkWake: serviced ? { callback: wake.wake } : undefined,
     });
-    teardown(() => releaseSession(session, serviced));
-    attached = new TestSession(session, wake, serviced);
-    await attached.settle(session.ready, "the attachment");
+    teardown(() => abandonTarget(map, serviced));
+    attached = new TestTarget(map, wake, serviced);
+    await attached.settle(attaching, "the attachment");
     return attached;
   }
 
   /**
-   * Attaches an offscreen worker session on `map`, or in a browser a canvas,
-   * released by a teardown.
+   * Attaches an offscreen worker target on `map`, or in a browser a canvas,
+   * abandoned by a teardown.
    */
-  static offscreen(map: MapHandle): Promise<TestSession> {
-    return TestSession.#own(map, RenderDriverKind.coreWorker);
+  static offscreen(map: MapHandle): Promise<TestTarget> {
+    return TestTarget.#own(map, RenderDriverKind.coreWorker);
   }
 
   /**
-   * Attaches a session that this thread services: a texture of the test
-   * graphics, or in a browser a canvas. A teardown releases it.
+   * Attaches a target that this thread services: a texture of the test
+   * graphics, or in a browser a canvas. A teardown abandons it.
    */
-  static serviced(map: MapHandle): Promise<TestSession> {
+  static serviced(map: MapHandle): Promise<TestTarget> {
     return browser
-      ? TestSession.#own(map, RenderDriverKind.callerGraphicsThread)
-      : TestSession.borrowed(map, "caller");
+      ? TestTarget.#own(map, RenderDriverKind.callerGraphicsThread)
+      : TestTarget.borrowed(map, "caller");
   }
 
   /**
@@ -613,7 +599,7 @@ export class TestSession {
       }
       return this.#pixel;
     }
-    const image = await this.settle(this.session.readTexture(), "the readback");
+    const image = await this.settle(this.map.readTexture(), "the readback");
     if (image.info.width !== renderSize || image.info.height !== renderSize) {
       throw new Error(
         `the readback is ${image.info.width}x${image.info.height}, not ${renderSize}x${renderSize}`,
@@ -623,40 +609,40 @@ export class TestSession {
   }
 
   /**
-   * Attaches a texture of the test graphics on `map`, released by a teardown,
+   * Attaches a texture of the test graphics on `map`, abandoned by a teardown,
    * for a host that has `borrowedTextures`. OpenGL textures take only a
-   * caller session, whatever `driver` asks for.
+   * caller target, whatever `driver` asks for.
    */
   static async borrowed(
     map: MapHandle,
     driver: "worker" | "caller" = "worker",
-  ): Promise<TestSession> {
+  ): Promise<TestTarget> {
     const context = openGraphics();
     const serviced = driver === "caller" || drawsWithOpenGl();
     if (drawsWithOpenGl() && !addon.makeCurrent(context.graphics)) {
       throw new Error("the test graphics context could not be made current");
     }
     const wake = new AwaitableWake();
-    const session = attachBorrowedTexture(context, wrapDevice(context), map, {
+    const attaching = attachBorrowedTexture(context, wrapDevice(context), map, {
       driver: serviced
         ? RenderDriverKind.callerGraphicsThread
         : RenderDriverKind.coreWorker,
       frameWake: { callback: wake.wake },
       driverWorkWake: serviced ? { callback: wake.wake } : undefined,
     });
-    teardown(() => releaseSession(session, serviced));
-    const attached = new TestSession(session, wake, serviced);
-    await attached.settle(session.ready, "the attachment");
+    teardown(() => abandonTarget(map, serviced));
+    const attached = new TestTarget(map, wake, serviced);
+    await attached.settle(attaching, "the attachment");
     return attached;
   }
 
-  /** Waits until `promise` settles, servicing the session if this thread drives it. */
+  /** Waits until `promise` settles, servicing the map if this thread drives it. */
   async settle<T>(promise: Promise<T>, what: string): Promise<T> {
     if (!this.#serviced) {
       return bounded(promise, what);
     }
     // A completion arrives through the realm's queue rather than the
-    // session's wake, so settling also withdraws the wait for a wake.
+    // map's wake, so settling also withdraws the wait for a wake.
     const settled = new AbortController();
     let outcome: PromiseSettledResult<T> | undefined;
     promise.then(
@@ -684,12 +670,12 @@ export class TestSession {
   async renderFrame(): Promise<RenderFrameResult> {
     for (let attempt = 0; attempt < frameAttempts; attempt++) {
       const token = ++this.#token;
-      this.session.demandFrame({
+      this.map.demandFrame({
         token,
         flags: FrameDemandFlag.waitForUpdate,
       });
       const result = await this.#until(
-        () => takeResult(this.session, token),
+        () => takeResult(this.map, token),
         `frame ${token}`,
       );
       if (this.#serviced) {
@@ -711,7 +697,7 @@ export class TestSession {
   ): Promise<T> {
     for (;;) {
       if (this.#serviced) {
-        this.session.serviceDriverWork();
+        this.map.serviceDriverWork();
       }
       const value = settled();
       if (value !== undefined) {

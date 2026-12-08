@@ -121,7 +121,7 @@ fn generated_dispatch_queue() -> PyResult<sys::mln_delivery_queue> {
         Ok(thread) => thread,
         Err(error) => {
             // SAFETY: no registration names the queue yet.
-            unsafe { sys::mln_delivery_queue_release(queue) };
+            unsafe { sys::mln_handle_dispose(queue.0, ptr::null_mut()) };
             return Err(pyo3::exceptions::PyRuntimeError::new_err(format!(
                 "could not start the binding's dispatcher: {error}"
             )));
@@ -168,8 +168,8 @@ fn generated_stop_dispatcher(py: Python<'_>) {
     py.detach(move || {
         // Released before the join, so the running dispatch abandons the
         // calls it has not started.
-        // SAFETY: the queue is released once, and stopping refuses new uses.
-        unsafe { sys::mln_delivery_queue_release(dispatcher.queue) };
+        // SAFETY: the queue is disposed once, and stopping refuses new uses.
+        unsafe { sys::mln_handle_dispose(dispatcher.queue.0, ptr::null_mut()) };
         if let Some(thread) = thread {
             let _ = thread.join();
         }

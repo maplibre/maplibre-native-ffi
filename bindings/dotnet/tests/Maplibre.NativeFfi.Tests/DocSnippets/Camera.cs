@@ -63,7 +63,10 @@ internal static class Camera
     private static void Tick(
         GestureRecognizerHandle recognizer,
         double timeMs
-    ) => ScheduleTick(recognizer.Tick(timeMs));
+    ) =>
+        ScheduleTick(
+            recognizer.Handle(new GestureInput.Tick(), timeMs)
+        );
 
     // #endregion gesture
 
@@ -121,8 +124,8 @@ internal static class Camera
             new LatLng(45.8, 5.9),
             new LatLng(47.8, 10.5)
         );
-        map.Discarding.FitCameraToLatLngBounds(
-            bounds,
+        map.Discarding.FitCamera(
+            new CameraFitArea.Bounds(bounds),
             new CameraFitUpdate
             {
                 Mode = CameraUpdateMode.Ease,
@@ -132,8 +135,8 @@ internal static class Camera
         // #endregion fit
 
         // #region limit
-        map.Discarding.SetBounds(
-            new BoundOptions
+        map.Discarding.SetOptions(
+            new MapOptions
             {
                 Bounds = bounds,
                 MinZoom = 5,
@@ -146,15 +149,16 @@ internal static class Camera
         PointerDown(recognizer, 1, new ScreenPoint(100, 100), 0);
         PointerMove(recognizer, 1, new ScreenPoint(112, 96), 16);
         Tick(recognizer, 32);
-        recognizer.Release();
+        recognizer.Dispose();
 
         // #region convert
         using (var projection = map.ProjectionCreate())
         {
-            var coordinate = projection.LatLngForPixel(
-                new ScreenPoint(100, 200)
-            );
-            var point = projection.PixelForLatLng(coordinate);
+            var coordinate = projection.LatLngsForPixels(
+                [new ScreenPoint(100, 200)],
+                true
+            )[0];
+            var point = projection.PixelsForLatLngs([coordinate])[0];
         }
         // #endregion convert
     }

@@ -20,8 +20,8 @@ public struct AnimationOptions: Sendable {
   /// Other animations ignore it.
   public var maxDurationMs: Double?
   public var easing: UnitBezier?
-  /// An ID that `MapHandle.cancelCameraTransitionsWithId()` cancels the change
-  /// by. Several changes can share one.
+  /// An ID that `MapHandle.cancelCameraTransitions()` cancels the change by.
+  /// Several changes can share one.
   public var transitionId: UInt64?
   public var endHandler: CameraTransitionHandler
   public init(
@@ -72,78 +72,6 @@ public struct AnimationOptions: Sendable {
   }
 }
 
-/// Limits on the camera, for `MapHandle.setBounds()`.
-///
-/// See `mln_bound_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct BoundOptions: Equatable, Hashable, Sendable {
-  /// Removes the area that limits the camera's center.
-  public var unbounded: Bool
-  /// The area that the camera's center stays within.
-  public var bounds: LatLngBounds?
-  public var minZoom: Double?
-  public var maxZoom: Double?
-  /// The lowest pitch, in degrees.
-  public var minPitch: Double?
-  /// The highest pitch, in degrees.
-  public var maxPitch: Double?
-  public init(
-    unbounded: Bool = false,
-    bounds: LatLngBounds? = nil,
-    minZoom: Double? = nil,
-    maxZoom: Double? = nil,
-    minPitch: Double? = nil,
-    maxPitch: Double? = nil
-  ) {
-    self.unbounded = unbounded
-    self.bounds = bounds
-    self.minZoom = minZoom
-    self.maxZoom = maxZoom
-    self.minPitch = minPitch
-    self.maxPitch = maxPitch
-  }
-
-  init(raw: mln_bound_options) {
-    unbounded = raw.fields & MLN_BOUND_OPTION_UNBOUNDED.rawValue != 0
-    bounds = raw.fields & MLN_BOUND_OPTION_BOUNDS
-      .rawValue != 0 ? LatLngBounds(raw: raw.bounds) : nil
-    minZoom = raw.fields & MLN_BOUND_OPTION_MIN_ZOOM.rawValue != 0 ? raw
-      .min_zoom : nil
-    maxZoom = raw.fields & MLN_BOUND_OPTION_MAX_ZOOM.rawValue != 0 ? raw
-      .max_zoom : nil
-    minPitch = raw.fields & MLN_BOUND_OPTION_MIN_PITCH.rawValue != 0 ? raw
-      .min_pitch : nil
-    maxPitch = raw.fields & MLN_BOUND_OPTION_MAX_PITCH.rawValue != 0 ? raw
-      .max_pitch : nil
-  }
-
-  func nativeValue() -> mln_bound_options {
-    var raw = mln_bound_options()
-    raw.fields = 0
-    if unbounded {
-      raw.fields |= MLN_BOUND_OPTION_UNBOUNDED.rawValue
-    }
-    raw.size = UInt32(MemoryLayout<mln_bound_options>.size)
-    if let item = bounds {
-      raw.fields |= MLN_BOUND_OPTION_BOUNDS.rawValue; raw.bounds = item
-        .nativeValue()
-    }
-    if let item = minZoom {
-      raw.fields |= MLN_BOUND_OPTION_MIN_ZOOM.rawValue; raw.min_zoom = item
-    }
-    if let item = maxZoom {
-      raw.fields |= MLN_BOUND_OPTION_MAX_ZOOM.rawValue; raw.max_zoom = item
-    }
-    if let item = minPitch {
-      raw.fields |= MLN_BOUND_OPTION_MIN_PITCH.rawValue; raw.min_pitch = item
-    }
-    if let item = maxPitch {
-      raw.fields |= MLN_BOUND_OPTION_MAX_PITCH.rawValue; raw.max_pitch = item
-    }
-    return raw
-  }
-}
-
 /// A map's whole camera.
 ///
 /// See `mln_camera` in the
@@ -155,7 +83,8 @@ public struct Camera: Equatable, Hashable, Sendable {
   /// Insets from the map's edges. The camera centers within the rest.
   public var padding: EdgeInsets
   public var zoom: Double
-  /// The rotation from north, in degrees.
+  /// The rotation from north, in degrees clockwise. In a registered projection,
+  /// the rotation is from the projection's y axis, which needn't point north.
   public var bearing: Double
   /// The tilt toward the horizon, in degrees. 0 looks straight down.
   public var pitch: Double
@@ -224,7 +153,7 @@ public struct Camera: Equatable, Hashable, Sendable {
 
 /// All the limits on a map's camera.
 ///
-/// Its members mean the same as those of `BoundOptions`.
+/// Its members mean the same as those of `MapOptions`.
 ///
 /// See `mln_camera_bounds` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -326,6 +255,54 @@ public struct CameraDelta: Sendable {
   }
 }
 
+/// An area for a camera to fit, for `MapHandle.cameraForArea()` and
+/// `MapHandle.fitCamera()`.
+///
+/// See `mln_camera_fit_area` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public enum CameraFitArea: Equatable, Hashable, Sendable {
+  case bounds(LatLngBounds)
+  case coordinates(CameraFitCoordinates)
+  /// A GeoJSON geometry object with at least one coordinate, not a feature.
+  case geometryJson(String)
+  func nativeValue(arena: NativeInputArena) throws -> mln_camera_fit_area {
+    var raw = mln_camera_fit_area()
+    raw.size = UInt32(MemoryLayout<mln_camera_fit_area>.size)
+    switch self {
+    case let .bounds(item): raw.kind = MLN_CAMERA_FIT_AREA_KIND_BOUNDS; raw.data
+      .bounds = item.nativeValue()
+    case let .coordinates(item): raw
+      .kind = MLN_CAMERA_FIT_AREA_KIND_COORDINATES; raw.data
+      .coordinates = try item.nativeValue(arena: arena)
+    case let .geometryJson(item): raw
+      .kind = MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON; raw.data
+      .geometry_json = arena.view(item)
+    }
+    return raw
+  }
+}
+
+/// Coordinates that a camera fits around.
+///
+/// See `mln_camera_fit_coordinates` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct CameraFitCoordinates: Equatable, Hashable, Sendable {
+  /// At least one coordinate.
+  public var coordinates: [LatLng]
+  public init(coordinates: [LatLng] = []) {
+    self.coordinates = coordinates
+  }
+
+  func nativeValue(arena: NativeInputArena) throws
+    -> mln_camera_fit_coordinates
+  {
+    var raw = mln_camera_fit_coordinates()
+    raw.coordinates = arena.array(coordinates.map { $0.nativeValue() })
+    raw.coordinate_count = try NativeInputArena.count(coordinates.count)
+    return raw
+  }
+}
+
 /// Options for finding the camera that fits an area.
 ///
 /// The area fits inside the view inset by the camera's padding and by `margin`.
@@ -341,7 +318,9 @@ public struct CameraFitOptions: Equatable, Hashable, Sendable {
   /// The camera's padding. Without it, the camera keeps the padding that the
   /// map's camera animations head for, or else the map's padding.
   public var padding: EdgeInsets?
-  /// The rotation from north, in degrees. Without it, the map's.
+  /// The rotation from north, in degrees clockwise. In a registered projection,
+  /// the rotation is from the projection's y axis, which needn't point north.
+  /// Without it, the map's.
   public var bearing: Double?
   /// The tilt toward the horizon, in degrees. Without it, the map's.
   public var pitch: Double?
@@ -401,8 +380,7 @@ public struct CameraFitOptions: Equatable, Hashable, Sendable {
   }
 }
 
-/// A camera change that fits an area, for `MapHandle.fitCameraToLatLngBounds()`
-/// and the other fit commands.
+/// A camera change that fits an area, for `MapHandle.fitCamera()`.
 ///
 /// Animations of the padding, bearing, and pitch that `fit` doesn't set keep
 /// running, unless the change's center stops them, as
@@ -449,7 +427,8 @@ public struct CameraOptions: Equatable, Hashable, Sendable {
   /// place. A `center` overrides it.
   public var anchor: ScreenPoint?
   public var zoom: Double?
-  /// The rotation from north, in degrees.
+  /// The rotation from north, in degrees clockwise. In a registered projection,
+  /// the rotation is from the projection's y axis, which needn't point north.
   public var bearing: Double?
   /// The tilt toward the horizon, in degrees. 0 looks straight down.
   public var pitch: Double?
@@ -647,11 +626,10 @@ public struct CameraTransitionOutcome: RawRepresentable,
 
   /// The camera finished the change.
   public static let completed: CameraTransitionOutcome = .init(rawValue: 0)
-  /// `MapHandle.cancelCameraTransitions()`,
-  /// `MapHandle.cancelCameraTransitionsWithId()`, a gesture that a gesture
-  /// recognizer begins or cancels, `MapHandle.setFreeCameraOptions()`, or a
-  /// resize that moved the camera back inside its bounds stopped the change. A
-  /// command that fails before it moves the camera also reports this.
+  /// `MapHandle.cancelCameraTransitions()`, a gesture that a gesture recognizer
+  /// begins or cancels, `MapHandle.setFreeCameraOptions()`, or a resize that
+  /// moved the camera back inside its bounds stopped the change. A command that
+  /// fails before it moves the camera also reports this.
   public static let cancelled: CameraTransitionOutcome = .init(rawValue: 1)
   /// The map closed before the change ended.
   public static let closed: CameraTransitionOutcome = .init(rawValue: 2)
@@ -776,7 +754,7 @@ public struct ConstrainMode: RawRepresentable, CustomStringConvertible,
   public static let heightOnly: ConstrainMode = .init(rawValue: 1)
   /// Keeps the world filling the view in both directions.
   public static let widthAndHeight: ConstrainMode = .init(rawValue: 2)
-  /// Keeps the whole view inside the bounds from `MapHandle.setBounds()`.
+  /// Keeps the whole view inside the bounds from `MapHandle.setOptions()`.
   public static let screen: ConstrainMode = .init(rawValue: 3)
   public var description: String {
     switch rawValue {
@@ -1053,6 +1031,27 @@ public struct FreeCameraOptions: Equatable, Hashable, Sendable {
   }
 }
 
+/// A JSON document, such as a style or GeoJSON data: a URL to load it from, or
+/// its text.
+///
+/// See `mln_json_document` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public enum JsonDocument: Equatable, Hashable, Sendable {
+  case url(String)
+  case text(String)
+  func nativeValue(arena: NativeInputArena) throws -> mln_json_document {
+    var raw = mln_json_document()
+    raw.size = UInt32(MemoryLayout<mln_json_document>.size)
+    switch self {
+    case let .url(item): raw.kind = MLN_JSON_DOCUMENT_KIND_URL; raw.data
+      .url = arena.view(item)
+    case let .text(item): raw.kind = MLN_JSON_DOCUMENT_KIND_TEXT; raw.data
+      .text = arena.view(item)
+    }
+    return raw
+  }
+}
+
 /// A geographic coordinate, in degrees.
 ///
 /// See `mln_lat_lng` in the
@@ -1157,42 +1156,13 @@ public struct LogicalSize: Equatable, Hashable, Sendable {
   }
 }
 
-/// When a map renders.
-///
-/// See `mln_map_mode` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct MapMode: RawRepresentable, CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  /// Renders whenever the map changes.
-  public static let continuous: MapMode = .init(rawValue: 0)
-  /// Renders only when `MapHandle.requestStillImage()` asks for an image.
-  public static let `static`: MapMode = .init(rawValue: 1)
-  /// Renders still images of single tiles, as `MapMode.static` does.
-  public static let tile: MapMode = .init(rawValue: 2)
-  public var description: String {
-    switch rawValue {
-    case 0: return "continuous"
-    case 1: return "static"
-    case 2: return "tile"
-    default: return "MapMode(\(rawValue))"
-    }
-  }
-}
-
 /// Options for `RuntimeHandle.createMap()`.
 ///
-/// See `mln_map_options` in the
+/// See `mln_map_create_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct MapOptions: Equatable, Hashable, Sendable {
-  /// The map's first size, and its scale factor. Render sessions of the map
-  /// render at its scale factor. `MapHandle.resize()` changes both, or
-  /// `RenderSessionHandle.resize()` while a render session is attached.
+public struct MapCreateOptions: Equatable, Hashable, Sendable {
+  /// The map's first size, and its scale factor. The map renders at its scale
+  /// factor, and `MapHandle.resize()` changes both.
   public var initialExtent: LogicalExtent
   public var mapMode: MapMode
   /// The events that the map reports. Without it, the map reports them all.
@@ -1227,6 +1197,13 @@ public struct MapOptions: Equatable, Hashable, Sendable {
   /// it, the terrain farthest from the center of the view looks blurrier.
   /// Without it, there's no limit.
   public var terrainDrapeMemoryLimit: UInt64?
+  /// The language of the map's text, a BCP 47 tag such as `sr` or `zh-Hant`.
+  /// Fonts that draw some letters in forms of their own for a language, such as
+  /// Serbian Cyrillic's or Traditional Chinese's, draw the text in that
+  /// language's forms. It applies to the text that the map shapes with font
+  /// files: a style's `font-faces`, `fallback_font_faces` and the system's
+  /// fonts. Empty for each font's default forms.
+  public var textLanguage: String
   public init(
     initialExtent: LogicalExtent,
     mapMode: MapMode = .init(rawValue: 0),
@@ -1236,7 +1213,8 @@ public struct MapOptions: Equatable, Hashable, Sendable {
     systemFontsEnabled: Bool? = nil,
     localIdeographsEnabled: Bool? = nil,
     terrainSkirtLength: TerrainSkirtLength? = nil,
-    terrainDrapeMemoryLimit: UInt64? = nil
+    terrainDrapeMemoryLimit: UInt64? = nil,
+    textLanguage: String = ""
   ) {
     self.initialExtent = initialExtent
     self.mapMode = mapMode
@@ -1247,39 +1225,316 @@ public struct MapOptions: Equatable, Hashable, Sendable {
     self.localIdeographsEnabled = localIdeographsEnabled
     self.terrainSkirtLength = terrainSkirtLength
     self.terrainDrapeMemoryLimit = terrainDrapeMemoryLimit
+    self.textLanguage = textLanguage
   }
 
-  func nativeValue(arena: NativeInputArena) throws -> mln_map_options {
-    var raw = mln_map_options()
+  func nativeValue(arena: NativeInputArena) throws -> mln_map_create_options {
+    var raw = mln_map_create_options()
     raw.fields = 0
-    raw.size = UInt32(MemoryLayout<mln_map_options>.size)
+    raw.size = UInt32(MemoryLayout<mln_map_create_options>.size)
     raw.initial_extent = initialExtent.nativeValue()
     raw.map_mode = mln_map_mode(rawValue: mapMode.rawValue)
     if let item = eventMask {
-      raw.fields |= MLN_MAP_OPTION_EVENT_MASK.rawValue; raw.event_mask = item
-        .rawValue
+      raw.fields |= MLN_MAP_CREATE_OPTION_EVENT_MASK.rawValue; raw
+        .event_mask = item.rawValue
     }
     if let item = tileCacheEnabled {
-      raw.fields |= MLN_MAP_OPTION_TILE_CACHE_ENABLED.rawValue; raw
+      raw.fields |= MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED.rawValue; raw
         .tile_cache_enabled = item
     }
     raw.fallback_font_faces = arena.view(fallbackFontFaces)
     if let item = systemFontsEnabled {
-      raw.fields |= MLN_MAP_OPTION_SYSTEM_FONTS_ENABLED.rawValue; raw
+      raw.fields |= MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED.rawValue; raw
         .system_fonts_enabled = item
     }
     if let item = localIdeographsEnabled {
-      raw.fields |= MLN_MAP_OPTION_LOCAL_IDEOGRAPHS_ENABLED.rawValue; raw
+      raw.fields |= MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED.rawValue; raw
         .local_ideographs_enabled = item
     }
     if let item = terrainSkirtLength {
-      raw.fields |= MLN_MAP_OPTION_TERRAIN_SKIRT_LENGTH.rawValue; raw
+      raw.fields |= MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH.rawValue; raw
         .terrain_skirt_length = mln_terrain_skirt_length(rawValue: item
           .rawValue)
     }
     if let item = terrainDrapeMemoryLimit {
-      raw.fields |= MLN_MAP_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT.rawValue; raw
-        .terrain_drape_memory_limit = item
+      raw.fields |= MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT
+        .rawValue; raw.terrain_drape_memory_limit = item
+    }
+    raw.text_language = arena.view(textLanguage)
+    return raw
+  }
+}
+
+/// When a map renders.
+///
+/// See `mln_map_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct MapMode: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// Renders whenever the map changes.
+  public static let continuous: MapMode = .init(rawValue: 0)
+  /// Renders only when `MapHandle.requestStillImage()` asks for an image.
+  public static let `static`: MapMode = .init(rawValue: 1)
+  /// Renders still images of single tiles, as `MapMode.static` does.
+  public static let tile: MapMode = .init(rawValue: 2)
+  public var description: String {
+    switch rawValue {
+    case 0: return "continuous"
+    case 1: return "static"
+    case 2: return "tile"
+    default: return "MapMode(\(rawValue))"
+    }
+  }
+}
+
+/// Settings of a map, for `MapHandle.setOptions()`: how it orients, limits, and
+/// projects its view, which tiles it loads, which events it reports, and how
+/// its style's transitions run.
+///
+/// The `lod_` members lower the level of detail away from the camera, so the
+/// map loads fewer tiles when the pitch is high.
+///
+/// See `mln_map_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct MapOptions: Equatable, Hashable, Sendable {
+  /// Removes the area that limits the camera's center.
+  public var unbounded: Bool
+  public var northOrientation: NorthOrientation?
+  public var constrainMode: ConstrainMode?
+  public var frustumOffset: EdgeInsets?
+  /// Whether the camera's center stands on the terrain, in place of the center
+  /// altitude it's given, the style's included. On by default.
+  public var centerClampedToGround: Bool?
+  /// Whether drags and zooms on a globe turn the bearing to keep the planet's
+  /// orientation, which lets a drag carry the camera over a pole. Off by
+  /// default.
+  public var globeFreeBearing: Bool?
+  /// How many zoom levels lower the map also loads tiles for, so it can show a
+  /// coarse map while the current tiles load. 0 loads only the current tiles.
+  public var prefetchZoomDelta: UInt32?
+  /// The radius around the view point, in tiles, that keeps full detail.
+  public var lodMinRadius: Double?
+  /// Scales the distance to the view point. Above 1 lowers the detail.
+  public var lodScale: Double?
+  /// The pitch, in degrees, above which the map lowers the detail.
+  public var lodPitchThreshold: Double?
+  /// Zoom levels to add for picking the detail. Below 0 loads fewer tiles.
+  public var lodZoomShift: Double?
+  /// `TileLodMode.distance` ignores `lod_min_radius`.
+  public var lodMode: TileLodMode?
+  /// The area that the camera's center stays within.
+  public var bounds: LatLngBounds?
+  public var minZoom: Double?
+  public var maxZoom: Double?
+  /// The lowest pitch, in degrees.
+  public var minPitch: Double?
+  /// The highest pitch, in degrees.
+  public var maxPitch: Double?
+  /// Whether the map draws without perspective.
+  public var axonometric: Bool?
+  public var xSkew: Double?
+  public var ySkew: Double?
+  /// The events that the map reports.
+  public var eventMask: RuntimeEventFlag?
+  /// The share of a style transition's change that shows over the share of its
+  /// duration. It starts as (0.65, 0, 0.35, 1), which eases in and out. A
+  /// style's
+  /// \[transition\](https://maplibre.org/maplibre-style-spec/transition/) sets
+  /// the duration and delay.
+  public var transitionEasing: UnitBezier?
+  /// Whether symbols fade in and out as the map places them. On by default.
+  public var enablePlacementTransitions: Bool?
+  public init(
+    unbounded: Bool = false,
+    northOrientation: NorthOrientation? = nil,
+    constrainMode: ConstrainMode? = nil,
+    frustumOffset: EdgeInsets? = nil,
+    centerClampedToGround: Bool? = nil,
+    globeFreeBearing: Bool? = nil,
+    prefetchZoomDelta: UInt32? = nil,
+    lodMinRadius: Double? = nil,
+    lodScale: Double? = nil,
+    lodPitchThreshold: Double? = nil,
+    lodZoomShift: Double? = nil,
+    lodMode: TileLodMode? = nil,
+    bounds: LatLngBounds? = nil,
+    minZoom: Double? = nil,
+    maxZoom: Double? = nil,
+    minPitch: Double? = nil,
+    maxPitch: Double? = nil,
+    axonometric: Bool? = nil,
+    xSkew: Double? = nil,
+    ySkew: Double? = nil,
+    eventMask: RuntimeEventFlag? = nil,
+    transitionEasing: UnitBezier? = nil,
+    enablePlacementTransitions: Bool? = nil
+  ) {
+    self.unbounded = unbounded
+    self.northOrientation = northOrientation
+    self.constrainMode = constrainMode
+    self.frustumOffset = frustumOffset
+    self.centerClampedToGround = centerClampedToGround
+    self.globeFreeBearing = globeFreeBearing
+    self.prefetchZoomDelta = prefetchZoomDelta
+    self.lodMinRadius = lodMinRadius
+    self.lodScale = lodScale
+    self.lodPitchThreshold = lodPitchThreshold
+    self.lodZoomShift = lodZoomShift
+    self.lodMode = lodMode
+    self.bounds = bounds
+    self.minZoom = minZoom
+    self.maxZoom = maxZoom
+    self.minPitch = minPitch
+    self.maxPitch = maxPitch
+    self.axonometric = axonometric
+    self.xSkew = xSkew
+    self.ySkew = ySkew
+    self.eventMask = eventMask
+    self.transitionEasing = transitionEasing
+    self.enablePlacementTransitions = enablePlacementTransitions
+  }
+
+  init(raw: mln_map_options) {
+    unbounded = raw.fields & MLN_MAP_OPTION_UNBOUNDED.rawValue != 0
+    northOrientation = raw.fields & MLN_MAP_OPTION_NORTH_ORIENTATION
+      .rawValue != 0 ?
+      NorthOrientation(rawValue: raw.north_orientation.rawValue) : nil
+    constrainMode = raw.fields & MLN_MAP_OPTION_CONSTRAIN_MODE
+      .rawValue != 0 ? ConstrainMode(rawValue: raw.constrain_mode.rawValue) :
+      nil
+    frustumOffset = raw.fields & MLN_MAP_OPTION_FRUSTUM_OFFSET
+      .rawValue != 0 ? EdgeInsets(raw: raw.frustum_offset) : nil
+    centerClampedToGround = raw.fields & MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND
+      .rawValue != 0 ? raw.center_clamped_to_ground : nil
+    globeFreeBearing = raw.fields & MLN_MAP_OPTION_GLOBE_FREE_BEARING
+      .rawValue != 0 ? raw.globe_free_bearing : nil
+    prefetchZoomDelta = raw.fields & MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA
+      .rawValue != 0 ? raw.prefetch_zoom_delta : nil
+    lodMinRadius = raw.fields & MLN_MAP_OPTION_LOD_MIN_RADIUS
+      .rawValue != 0 ? raw.lod_min_radius : nil
+    lodScale = raw.fields & MLN_MAP_OPTION_LOD_SCALE.rawValue != 0 ? raw
+      .lod_scale : nil
+    lodPitchThreshold = raw.fields & MLN_MAP_OPTION_LOD_PITCH_THRESHOLD
+      .rawValue != 0 ? raw.lod_pitch_threshold : nil
+    lodZoomShift = raw.fields & MLN_MAP_OPTION_LOD_ZOOM_SHIFT
+      .rawValue != 0 ? raw.lod_zoom_shift : nil
+    lodMode = raw.fields & MLN_MAP_OPTION_LOD_MODE
+      .rawValue != 0 ? TileLodMode(rawValue: raw.lod_mode.rawValue) : nil
+    bounds = raw.fields & MLN_MAP_OPTION_BOUNDS
+      .rawValue != 0 ? LatLngBounds(raw: raw.bounds) : nil
+    minZoom = raw.fields & MLN_MAP_OPTION_MIN_ZOOM.rawValue != 0 ? raw
+      .min_zoom : nil
+    maxZoom = raw.fields & MLN_MAP_OPTION_MAX_ZOOM.rawValue != 0 ? raw
+      .max_zoom : nil
+    minPitch = raw.fields & MLN_MAP_OPTION_MIN_PITCH.rawValue != 0 ? raw
+      .min_pitch : nil
+    maxPitch = raw.fields & MLN_MAP_OPTION_MAX_PITCH.rawValue != 0 ? raw
+      .max_pitch : nil
+    axonometric = raw.fields & MLN_MAP_OPTION_AXONOMETRIC.rawValue != 0 ? raw
+      .axonometric : nil
+    xSkew = raw.fields & MLN_MAP_OPTION_X_SKEW.rawValue != 0 ? raw.x_skew : nil
+    ySkew = raw.fields & MLN_MAP_OPTION_Y_SKEW.rawValue != 0 ? raw.y_skew : nil
+    eventMask = raw.fields & MLN_MAP_OPTION_EVENT_MASK
+      .rawValue != 0 ? RuntimeEventFlag(rawValue: raw.event_mask) : nil
+    transitionEasing = raw.fields & MLN_MAP_OPTION_TRANSITION_EASING
+      .rawValue != 0 ? UnitBezier(raw: raw.transition_easing) : nil
+    enablePlacementTransitions = raw
+      .fields & MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS.rawValue != 0 ? raw
+      .enable_placement_transitions : nil
+  }
+
+  func nativeValue() -> mln_map_options {
+    var raw = mln_map_options()
+    raw.fields = 0
+    if unbounded {
+      raw.fields |= MLN_MAP_OPTION_UNBOUNDED.rawValue
+    }
+    raw.size = UInt32(MemoryLayout<mln_map_options>.size)
+    if let item = northOrientation {
+      raw.fields |= MLN_MAP_OPTION_NORTH_ORIENTATION.rawValue; raw
+        .north_orientation = mln_north_orientation(rawValue: item.rawValue)
+    }
+    if let item = constrainMode {
+      raw.fields |= MLN_MAP_OPTION_CONSTRAIN_MODE.rawValue; raw
+        .constrain_mode = mln_constrain_mode(rawValue: item.rawValue)
+    }
+    if let item = frustumOffset {
+      raw.fields |= MLN_MAP_OPTION_FRUSTUM_OFFSET.rawValue; raw
+        .frustum_offset = item.nativeValue()
+    }
+    if let item = centerClampedToGround {
+      raw.fields |= MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND.rawValue; raw
+        .center_clamped_to_ground = item
+    }
+    if let item = globeFreeBearing {
+      raw.fields |= MLN_MAP_OPTION_GLOBE_FREE_BEARING.rawValue; raw
+        .globe_free_bearing = item
+    }
+    if let item = prefetchZoomDelta {
+      raw.fields |= MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA.rawValue; raw
+        .prefetch_zoom_delta = item
+    }
+    if let item = lodMinRadius {
+      raw.fields |= MLN_MAP_OPTION_LOD_MIN_RADIUS.rawValue; raw
+        .lod_min_radius = item
+    }
+    if let item = lodScale {
+      raw.fields |= MLN_MAP_OPTION_LOD_SCALE.rawValue; raw.lod_scale = item
+    }
+    if let item = lodPitchThreshold {
+      raw.fields |= MLN_MAP_OPTION_LOD_PITCH_THRESHOLD.rawValue; raw
+        .lod_pitch_threshold = item
+    }
+    if let item = lodZoomShift {
+      raw.fields |= MLN_MAP_OPTION_LOD_ZOOM_SHIFT.rawValue; raw
+        .lod_zoom_shift = item
+    }
+    if let item = lodMode {
+      raw.fields |= MLN_MAP_OPTION_LOD_MODE.rawValue; raw
+        .lod_mode = mln_tile_lod_mode(rawValue: item.rawValue)
+    }
+    if let item = bounds {
+      raw.fields |= MLN_MAP_OPTION_BOUNDS.rawValue; raw.bounds = item
+        .nativeValue()
+    }
+    if let item = minZoom {
+      raw.fields |= MLN_MAP_OPTION_MIN_ZOOM.rawValue; raw.min_zoom = item
+    }
+    if let item = maxZoom {
+      raw.fields |= MLN_MAP_OPTION_MAX_ZOOM.rawValue; raw.max_zoom = item
+    }
+    if let item = minPitch {
+      raw.fields |= MLN_MAP_OPTION_MIN_PITCH.rawValue; raw.min_pitch = item
+    }
+    if let item = maxPitch {
+      raw.fields |= MLN_MAP_OPTION_MAX_PITCH.rawValue; raw.max_pitch = item
+    }
+    if let item = axonometric {
+      raw.fields |= MLN_MAP_OPTION_AXONOMETRIC.rawValue; raw.axonometric = item
+    }
+    if let item = xSkew {
+      raw.fields |= MLN_MAP_OPTION_X_SKEW.rawValue; raw.x_skew = item
+    }
+    if let item = ySkew {
+      raw.fields |= MLN_MAP_OPTION_Y_SKEW.rawValue; raw.y_skew = item
+    }
+    if let item = eventMask {
+      raw.fields |= MLN_MAP_OPTION_EVENT_MASK.rawValue; raw.event_mask = item
+        .rawValue
+    }
+    if let item = transitionEasing {
+      raw.fields |= MLN_MAP_OPTION_TRANSITION_EASING.rawValue; raw
+        .transition_easing = item.nativeValue()
+    }
+    if let item = enablePlacementTransitions {
+      raw.fields |= MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS.rawValue; raw
+        .enable_placement_transitions = item
     }
     return raw
   }
@@ -1299,7 +1554,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
   public var gestureInProgress: Bool
   public var transitionInProgress: Bool
   public var eventMask: RuntimeEventFlag
-  /// Counts the render updates that the map has made for its render session.
+  /// Counts the render updates that the map has published.
   public var latestRenderUpdateGeneration: UInt64
   public var tile: MapTileSettings
   public var bounds: CameraBounds
@@ -1307,6 +1562,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
   public var view: MapView
   /// Whether the map draws as a globe, alone or blending into Mercator.
   public var globeRendering: Bool
+  public var transitions: MapTransitionSettings
   public init(
     generation: UInt64 = 0,
     fullyLoaded: Bool = false,
@@ -1318,7 +1574,8 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     bounds: CameraBounds = .init(),
     freeCamera: FreeCamera = .init(),
     view: MapView = .init(),
-    globeRendering: Bool = false
+    globeRendering: Bool = false,
+    transitions: MapTransitionSettings = .init()
   ) {
     self.generation = generation
     self.fullyLoaded = fullyLoaded
@@ -1331,6 +1588,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     self.freeCamera = freeCamera
     self.view = view
     self.globeRendering = globeRendering
+    self.transitions = transitions
   }
 
   init(raw: mln_map_snapshot) {
@@ -1345,96 +1603,13 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     freeCamera = FreeCamera(raw: raw.free_camera)
     view = MapView(raw: raw.view)
     globeRendering = raw.globe_rendering
-  }
-}
-
-/// How the map picks the tiles to load.
-///
-/// The `lod_` members lower the level of detail away from the camera, so the
-/// map loads fewer tiles when the pitch is high.
-///
-/// See `mln_map_tile_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct MapTileOptions: Equatable, Hashable, Sendable {
-  /// How many zoom levels lower the map also loads tiles for, so it can show a
-  /// coarse map while the current tiles load. 0 loads only the current tiles.
-  public var prefetchZoomDelta: UInt32?
-  /// The radius around the view point, in tiles, that keeps full detail.
-  public var lodMinRadius: Double?
-  /// Scales the distance to the view point. Above 1 lowers the detail.
-  public var lodScale: Double?
-  /// The pitch, in degrees, above which the map lowers the detail.
-  public var lodPitchThreshold: Double?
-  /// Zoom levels to add for picking the detail. Below 0 loads fewer tiles.
-  public var lodZoomShift: Double?
-  /// `TileLodMode.distance` ignores `lod_min_radius`.
-  public var lodMode: TileLodMode?
-  public init(
-    prefetchZoomDelta: UInt32? = nil,
-    lodMinRadius: Double? = nil,
-    lodScale: Double? = nil,
-    lodPitchThreshold: Double? = nil,
-    lodZoomShift: Double? = nil,
-    lodMode: TileLodMode? = nil
-  ) {
-    self.prefetchZoomDelta = prefetchZoomDelta
-    self.lodMinRadius = lodMinRadius
-    self.lodScale = lodScale
-    self.lodPitchThreshold = lodPitchThreshold
-    self.lodZoomShift = lodZoomShift
-    self.lodMode = lodMode
-  }
-
-  init(raw: mln_map_tile_options) {
-    prefetchZoomDelta = raw.fields & MLN_MAP_TILE_OPTION_PREFETCH_ZOOM_DELTA
-      .rawValue != 0 ? raw.prefetch_zoom_delta : nil
-    lodMinRadius = raw.fields & MLN_MAP_TILE_OPTION_LOD_MIN_RADIUS
-      .rawValue != 0 ? raw.lod_min_radius : nil
-    lodScale = raw.fields & MLN_MAP_TILE_OPTION_LOD_SCALE.rawValue != 0 ? raw
-      .lod_scale : nil
-    lodPitchThreshold = raw.fields & MLN_MAP_TILE_OPTION_LOD_PITCH_THRESHOLD
-      .rawValue != 0 ? raw.lod_pitch_threshold : nil
-    lodZoomShift = raw.fields & MLN_MAP_TILE_OPTION_LOD_ZOOM_SHIFT
-      .rawValue != 0 ? raw.lod_zoom_shift : nil
-    lodMode = raw.fields & MLN_MAP_TILE_OPTION_LOD_MODE
-      .rawValue != 0 ? TileLodMode(rawValue: raw.lod_mode.rawValue) : nil
-  }
-
-  func nativeValue() -> mln_map_tile_options {
-    var raw = mln_map_tile_options()
-    raw.fields = 0
-    raw.size = UInt32(MemoryLayout<mln_map_tile_options>.size)
-    if let item = prefetchZoomDelta {
-      raw.fields |= MLN_MAP_TILE_OPTION_PREFETCH_ZOOM_DELTA.rawValue; raw
-        .prefetch_zoom_delta = item
-    }
-    if let item = lodMinRadius {
-      raw.fields |= MLN_MAP_TILE_OPTION_LOD_MIN_RADIUS.rawValue; raw
-        .lod_min_radius = item
-    }
-    if let item = lodScale {
-      raw.fields |= MLN_MAP_TILE_OPTION_LOD_SCALE.rawValue; raw
-        .lod_scale = item
-    }
-    if let item = lodPitchThreshold {
-      raw.fields |= MLN_MAP_TILE_OPTION_LOD_PITCH_THRESHOLD.rawValue; raw
-        .lod_pitch_threshold = item
-    }
-    if let item = lodZoomShift {
-      raw.fields |= MLN_MAP_TILE_OPTION_LOD_ZOOM_SHIFT.rawValue; raw
-        .lod_zoom_shift = item
-    }
-    if let item = lodMode {
-      raw.fields |= MLN_MAP_TILE_OPTION_LOD_MODE.rawValue; raw
-        .lod_mode = mln_tile_lod_mode(rawValue: item.rawValue)
-    }
-    return raw
+    transitions = MapTransitionSettings(raw: raw.transitions)
   }
 }
 
 /// All the settings for how a map picks the tiles to load.
 ///
-/// Its members mean the same as those of `MapTileOptions`.
+/// Its members mean the same as those of `MapOptions`.
 ///
 /// See `mln_map_tile_settings` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -1469,6 +1644,29 @@ public struct MapTileSettings: Equatable, Hashable, Sendable {
     lodPitchThreshold = raw.lod_pitch_threshold
     lodZoomShift = raw.lod_zoom_shift
     lodMode = TileLodMode(rawValue: raw.lod_mode.rawValue)
+  }
+}
+
+/// How a map runs its style's transitions.
+///
+/// Its members mean the same as those of `MapOptions`.
+///
+/// See `mln_map_transition_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct MapTransitionSettings: Equatable, Hashable, Sendable {
+  public var easing: UnitBezier
+  public var enablePlacementTransitions: Bool
+  public init(
+    easing: UnitBezier = .init(),
+    enablePlacementTransitions: Bool = false
+  ) {
+    self.easing = easing
+    self.enablePlacementTransitions = enablePlacementTransitions
+  }
+
+  init(raw: mln_map_transition_settings) {
+    easing = UnitBezier(raw: raw.easing)
+    enablePlacementTransitions = raw.enable_placement_transitions
   }
 }
 
@@ -1519,7 +1717,7 @@ public struct MapView: Equatable, Hashable, Sendable {
 
 /// A map's whole viewport.
 ///
-/// Its members mean the same as those of `MapViewportOptions`.
+/// Its members mean the same as those of `MapOptions`.
 ///
 /// See `mln_map_viewport` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -1565,79 +1763,6 @@ public struct MapViewport: Equatable, Hashable, Sendable {
   }
 }
 
-/// How the map orients and constrains its view.
-///
-/// See `mln_map_viewport_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct MapViewportOptions: Equatable, Hashable, Sendable {
-  public var northOrientation: NorthOrientation?
-  public var constrainMode: ConstrainMode?
-  public var frustumOffset: EdgeInsets?
-  /// Whether the camera's center stands on the terrain, in place of the center
-  /// altitude it's given, the style's included. On by default.
-  public var centerClampedToGround: Bool?
-  /// Whether drags and zooms on a globe turn the bearing to keep the planet's
-  /// orientation, which lets a drag carry the camera over a pole. Off by
-  /// default.
-  public var globeFreeBearing: Bool?
-  public init(
-    northOrientation: NorthOrientation? = nil,
-    constrainMode: ConstrainMode? = nil,
-    frustumOffset: EdgeInsets? = nil,
-    centerClampedToGround: Bool? = nil,
-    globeFreeBearing: Bool? = nil
-  ) {
-    self.northOrientation = northOrientation
-    self.constrainMode = constrainMode
-    self.frustumOffset = frustumOffset
-    self.centerClampedToGround = centerClampedToGround
-    self.globeFreeBearing = globeFreeBearing
-  }
-
-  init(raw: mln_map_viewport_options) {
-    northOrientation = raw.fields & MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION
-      .rawValue != 0 ?
-      NorthOrientation(rawValue: raw.north_orientation.rawValue) : nil
-    constrainMode = raw.fields & MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE
-      .rawValue != 0 ? ConstrainMode(rawValue: raw.constrain_mode.rawValue) :
-      nil
-    frustumOffset = raw.fields & MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET
-      .rawValue != 0 ? EdgeInsets(raw: raw.frustum_offset) : nil
-    centerClampedToGround = raw
-      .fields & MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND
-      .rawValue != 0 ? raw.center_clamped_to_ground : nil
-    globeFreeBearing = raw.fields & MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING
-      .rawValue != 0 ? raw.globe_free_bearing : nil
-  }
-
-  func nativeValue() -> mln_map_viewport_options {
-    var raw = mln_map_viewport_options()
-    raw.fields = 0
-    raw.size = UInt32(MemoryLayout<mln_map_viewport_options>.size)
-    if let item = northOrientation {
-      raw.fields |= MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION.rawValue; raw
-        .north_orientation = mln_north_orientation(rawValue: item.rawValue)
-    }
-    if let item = constrainMode {
-      raw.fields |= MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE.rawValue; raw
-        .constrain_mode = mln_constrain_mode(rawValue: item.rawValue)
-    }
-    if let item = frustumOffset {
-      raw.fields |= MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET.rawValue; raw
-        .frustum_offset = item.nativeValue()
-    }
-    if let item = centerClampedToGround {
-      raw.fields |= MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND
-        .rawValue; raw.center_clamped_to_ground = item
-    }
-    if let item = globeFreeBearing {
-      raw.fields |= MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING.rawValue; raw
-        .globe_free_bearing = item
-    }
-    return raw
-  }
-}
-
 /// A 4×4 matrix, by its columns: it takes a vector to `x` times the vector's x,
 /// plus `y` times its y, `z` times its z, and `w` times its w. In memory it is
 /// 16 doubles in column-major order, as OpenGL, Metal, Vulkan, and WebGPU
@@ -1670,7 +1795,8 @@ public struct Mat4: Equatable, Hashable, Sendable {
   }
 }
 
-/// The screen direction that north points to when the bearing is 0.
+/// The screen direction that north points to when the bearing is 0. In a
+/// registered projection, the direction that its y axis points to.
 ///
 /// See `mln_north_orientation` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -1697,98 +1823,68 @@ public struct NorthOrientation: RawRepresentable, CustomStringConvertible,
   }
 }
 
-/// An offline region that covers a GeoJSON geometry.
+/// The area, zoom range, and style that an offline region covers.
 ///
-/// The members other than `geometry` mean the same as those of
-/// `OfflineTilePyramidRegionDefinition`.
-///
-/// See `mln_offline_geometry_region_definition` in the
+/// See `mln_offline_region_definition` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct OfflineGeometryRegionDefinition: Equatable, Hashable, Sendable {
+public struct OfflineRegionDefinition: Equatable, Hashable, Sendable {
+  /// The style whose resources the region holds. Maps use the region when they
+  /// load the same style URL.
   public var styleUrl: String
-  public var geometry: String
   public var minZoom: Double
+  /// INFINITY covers every zoom level that the style's sources have.
   public var maxZoom: Double
+  /// The pixel ratio of the images to download, such as 2 for dense screens.
   public var pixelRatio: Float
+  /// Whether the region holds the glyphs of CJK ideographs.
   public var includeIdeographs: Bool
+  public var shape: OfflineRegionShape
   public init(
     styleUrl: String = "",
-    geometry: String,
     minZoom: Double = 0,
     maxZoom: Double = 0,
     pixelRatio: Float = 0,
-    includeIdeographs: Bool = false
+    includeIdeographs: Bool = false,
+    shape: OfflineRegionShape = .unknown(0, Data())
   ) {
     self.styleUrl = styleUrl
-    self.geometry = geometry
     self.minZoom = minZoom
     self.maxZoom = maxZoom
     self.pixelRatio = pixelRatio
     self.includeIdeographs = includeIdeographs
+    self.shape = shape
   }
 
   init(
-    raw: mln_offline_geometry_region_definition,
-    recordBytes _: UnsafeRawBufferPointer? = nil
+    raw: mln_offline_region_definition,
+    recordBytes: UnsafeRawBufferPointer? = nil
   ) throws {
     styleUrl = try NativeString.copyUTF8(
       data: raw.style_url.data,
       size: raw.style_url.size
     )
-    geometry = try NativeString.copyUTF8(
-      data: raw.geometry.data,
-      size: raw.geometry.size
-    )
     minZoom = raw.min_zoom
     maxZoom = raw.max_zoom
     pixelRatio = raw.pixel_ratio
     includeIdeographs = raw.include_ideographs
-  }
-
-  func nativeValue(arena: NativeInputArena) throws
-    -> mln_offline_geometry_region_definition
-  {
-    var raw = mln_offline_geometry_region_definition()
-    raw.style_url = arena.view(styleUrl)
-    raw.geometry = arena.view(geometry)
-    raw.min_zoom = minZoom
-    raw.max_zoom = maxZoom
-    raw.pixel_ratio = pixelRatio
-    raw.include_ideographs = includeIdeographs
-    return raw
-  }
-}
-
-/// The area, zoom range, and style that an offline region covers.
-///
-/// See `mln_offline_region_definition` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public enum OfflineRegionDefinition: Equatable, Hashable, Sendable {
-  case tilePyramid(OfflineTilePyramidRegionDefinition)
-  case geometry(OfflineGeometryRegionDefinition)
-  case unknown(UInt32, Data)
-  init(
-    raw: mln_offline_region_definition,
-    recordBytes: UnsafeRawBufferPointer? = nil
-  ) throws {
-    self = try { () throws -> OfflineRegionDefinition in
+    shape = try { () throws -> OfflineRegionShape in
       switch raw.type
         .rawValue
       {
       case MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID
-        .rawValue: return try .tilePyramid(
-          OfflineTilePyramidRegionDefinition(raw: raw
-            .data.tile_pyramid)
-        ) case MLN_OFFLINE_REGION_DEFINITION_GEOMETRY
-        .rawValue: return try .geometry(OfflineGeometryRegionDefinition(raw: raw
-            .data.geometry)) default: return .unknown(
+        .rawValue: return .bounds(LatLngBounds(raw: raw.shape
+            .bounds)) case MLN_OFFLINE_REGION_DEFINITION_GEOMETRY
+                  .rawValue: return try .geometry(NativeString.copyUTF8(
+          data: raw.shape.geometry.data,
+          size: raw.shape.geometry.size
+        )) default: return .unknown(
           raw.type.rawValue,
           recordBytes
             .map {
               Data($0
                 .dropFirst(MemoryLayout<mln_offline_region_definition>
-                  .offset(of: \.data)!))
-            } ?? withUnsafeBytes(of: raw.data) { Data($0) }
+                  .offset(of: \.shape)!))
+            } ?? withUnsafeBytes(of: raw.shape) { Data($0) }
         )
       }
     }()
@@ -1799,13 +1895,18 @@ public enum OfflineRegionDefinition: Equatable, Hashable, Sendable {
   {
     var raw = mln_offline_region_definition()
     raw.size = UInt32(MemoryLayout<mln_offline_region_definition>.size)
-    switch self {
-    case let .tilePyramid(item): raw
-      .type = MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID; raw.data
-      .tile_pyramid = try item.nativeValue(arena: arena)
+    raw.style_url = arena.view(styleUrl)
+    raw.min_zoom = minZoom
+    raw.max_zoom = maxZoom
+    raw.pixel_ratio = pixelRatio
+    raw.include_ideographs = includeIdeographs
+    switch shape {
+    case let .bounds(item): raw
+      .type = MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID; raw.shape
+      .bounds = item.nativeValue()
     case let .geometry(item): raw
-      .type = MLN_OFFLINE_REGION_DEFINITION_GEOMETRY; raw.data
-      .geometry = try item.nativeValue(arena: arena)
+      .type = MLN_OFFLINE_REGION_DEFINITION_GEOMETRY; raw.shape.geometry = arena
+      .view(item)
     case .unknown: throw MaplibreError
       .invalidArgument("unknown union variant cannot be submitted")
     }
@@ -1865,7 +1966,7 @@ public struct OfflineRegionInfo: Equatable, Hashable, Sendable {
   public var metadata: Data
   public init(
     id: Int64 = 0,
-    definition: OfflineRegionDefinition = .unknown(0, Data()),
+    definition: OfflineRegionDefinition = .init(),
     metadata: Data = Data()
   ) {
     self.id = id
@@ -1886,90 +1987,64 @@ public struct OfflineRegionInfo: Equatable, Hashable, Sendable {
   }
 }
 
-/// An offline region that covers a rectangle of the map.
+/// The area that an offline region covers.
 ///
-/// See `mln_offline_tile_pyramid_region_definition` in the
+/// See `mln_offline_region_shape` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct OfflineTilePyramidRegionDefinition: Equatable, Hashable,
-  Sendable
-{
-  /// The style whose resources the region holds. Maps use the region when they
-  /// load the same style URL.
-  public var styleUrl: String
-  public var bounds: LatLngBounds
-  public var minZoom: Double
-  /// INFINITY covers every zoom level that the style's sources have.
-  public var maxZoom: Double
-  /// The pixel ratio of the images to download, such as 2 for dense screens.
-  public var pixelRatio: Float
-  /// Whether the region holds the glyphs of CJK ideographs.
-  public var includeIdeographs: Bool
-  public init(
-    styleUrl: String = "",
-    bounds: LatLngBounds = .init(),
-    minZoom: Double = 0,
-    maxZoom: Double = 0,
-    pixelRatio: Float = 0,
-    includeIdeographs: Bool = false
-  ) {
-    self.styleUrl = styleUrl
-    self.bounds = bounds
-    self.minZoom = minZoom
-    self.maxZoom = maxZoom
-    self.pixelRatio = pixelRatio
-    self.includeIdeographs = includeIdeographs
-  }
+public enum OfflineRegionShape: Equatable, Hashable, Sendable {
+  case bounds(LatLngBounds)
+  /// A GeoJSON geometry object with at least one coordinate.
+  case geometry(String)
+  case unknown(UInt32, Data)
+}
 
-  init(
-    raw: mln_offline_tile_pyramid_region_definition,
-    recordBytes _: UnsafeRawBufferPointer? = nil
-  ) throws {
-    styleUrl = try NativeString.copyUTF8(
-      data: raw.style_url.data,
-      size: raw.style_url.size
-    )
-    bounds = LatLngBounds(raw: raw.bounds)
-    minZoom = raw.min_zoom
-    maxZoom = raw.max_zoom
-    pixelRatio = raw.pixel_ratio
-    includeIdeographs = raw.include_ideographs
+/// Changes to an offline region, for `RuntimeHandle.updateOfflineRegion()`.
+///
+/// See `mln_offline_region_update` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct OfflineRegionUpdate: Equatable, Hashable, Sendable {
+  /// Bytes that replace the region's metadata.
+  public var metadata: Data?
+  /// Starts or pauses the region's download. A download fetches the resources
+  /// that the region lacks, and checks those that are stale with the server,
+  /// keeping each stored copy until its refresh arrives. Setting the state that
+  /// the download already has does nothing. A download stops when the runtime
+  /// closes.
+  public var downloadState: OfflineRegionDownloadState?
+  /// The events that the runtime reports about the region's download, bits of
+  /// `RuntimeEventFlag.allRuntimeEvents`. They replace the region's previous
+  /// selection, and `RuntimeEventFlag.none` stops the region's events.
+  public var observedEvents: RuntimeEventFlag?
+  public init(
+    metadata: Data? = nil,
+    downloadState: OfflineRegionDownloadState? = nil,
+    observedEvents: RuntimeEventFlag? = nil
+  ) {
+    self.metadata = metadata
+    self.downloadState = downloadState
+    self.observedEvents = observedEvents
   }
 
   func nativeValue(arena: NativeInputArena) throws
-    -> mln_offline_tile_pyramid_region_definition
+    -> mln_offline_region_update
   {
-    var raw = mln_offline_tile_pyramid_region_definition()
-    raw.style_url = arena.view(styleUrl)
-    raw.bounds = bounds.nativeValue()
-    raw.min_zoom = minZoom
-    raw.max_zoom = maxZoom
-    raw.pixel_ratio = pixelRatio
-    raw.include_ideographs = includeIdeographs
-    return raw
-  }
-}
-
-/// A point in the Web Mercator projection, in meters.
-///
-/// See `mln_projected_meters` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct ProjectedMeters: Equatable, Hashable, Sendable {
-  public var northing: Double
-  public var easting: Double
-  public init(northing: Double = 0, easting: Double = 0) {
-    self.northing = northing
-    self.easting = easting
-  }
-
-  init(raw: mln_projected_meters) {
-    northing = raw.northing
-    easting = raw.easting
-  }
-
-  func nativeValue() -> mln_projected_meters {
-    var raw = mln_projected_meters()
-    raw.northing = northing
-    raw.easting = easting
+    var raw = mln_offline_region_update()
+    raw.fields = 0
+    raw.size = UInt32(MemoryLayout<mln_offline_region_update>.size)
+    if let item = metadata {
+      raw.fields |= MLN_OFFLINE_REGION_UPDATE_METADATA.rawValue; raw
+        .metadata = arena.view(item).data?.assumingMemoryBound(to: UInt8.self)
+    }
+    raw.metadata_size = try NativeInputArena.count(metadata?.count ?? 0)
+    if let item = downloadState {
+      raw.fields |= MLN_OFFLINE_REGION_UPDATE_DOWNLOAD_STATE.rawValue; raw
+        .download_state = mln_offline_region_download_state(rawValue: item
+          .rawValue)
+    }
+    if let item = observedEvents {
+      raw.fields |= MLN_OFFLINE_REGION_UPDATE_OBSERVED_EVENTS.rawValue; raw
+        .observed_events = item.rawValue
+    }
     return raw
   }
 }
@@ -2013,7 +2088,7 @@ public struct ProjectionDefinition: Equatable, Hashable, Sendable {
 
 /// A map's whole projection mode.
 ///
-/// Its members mean the same as those of `ProjectionModeOptions`.
+/// Its members mean the same as those of `MapOptions`.
 ///
 /// See `mln_projection_mode` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2038,54 +2113,6 @@ public struct ProjectionMode: Equatable, Hashable, Sendable {
     raw.axonometric = axonometric
     raw.x_skew = xSkew
     raw.y_skew = ySkew
-    return raw
-  }
-}
-
-/// Settings that skew the map or draw it without perspective.
-///
-/// See `mln_projection_mode_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct ProjectionModeOptions: Equatable, Hashable, Sendable {
-  /// Whether the map draws without perspective.
-  public var axonometric: Bool?
-  public var xSkew: Double?
-  public var ySkew: Double?
-  public init(
-    axonometric: Bool? = nil,
-    xSkew: Double? = nil,
-    ySkew: Double? = nil
-  ) {
-    self.axonometric = axonometric
-    self.xSkew = xSkew
-    self.ySkew = ySkew
-  }
-
-  init(raw: mln_projection_mode_options) {
-    axonometric = raw.fields & MLN_PROJECTION_MODE_OPTION_AXONOMETRIC
-      .rawValue != 0 ? raw.axonometric : nil
-    xSkew = raw.fields & MLN_PROJECTION_MODE_OPTION_X_SKEW.rawValue != 0 ? raw
-      .x_skew : nil
-    ySkew = raw.fields & MLN_PROJECTION_MODE_OPTION_Y_SKEW.rawValue != 0 ? raw
-      .y_skew : nil
-  }
-
-  func nativeValue() -> mln_projection_mode_options {
-    var raw = mln_projection_mode_options()
-    raw.fields = 0
-    raw.size = UInt32(MemoryLayout<mln_projection_mode_options>.size)
-    if let item = axonometric {
-      raw.fields |= MLN_PROJECTION_MODE_OPTION_AXONOMETRIC.rawValue; raw
-        .axonometric = item
-    }
-    if let item = xSkew {
-      raw.fields |= MLN_PROJECTION_MODE_OPTION_X_SKEW.rawValue; raw
-        .x_skew = item
-    }
-    if let item = ySkew {
-      raw.fields |= MLN_PROJECTION_MODE_OPTION_Y_SKEW.rawValue; raw
-        .y_skew = item
-    }
     return raw
   }
 }

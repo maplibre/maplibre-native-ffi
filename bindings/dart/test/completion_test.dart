@@ -18,7 +18,9 @@ void main() {
     () async {
       final fixture = await openRuntime();
       final map = await fixture.openMap();
-      map.discarding.setEventMask(RuntimeEventFlag.mapIdle);
+      map.discarding.setOptions(
+        MapOptions(eventMask: RuntimeEventFlag.mapIdle),
+      );
       // A later command on the same map completes after the discarded one.
       await within(map.requestRepaint(), 'a later command on the map');
       expect(map.getSnapshot().eventMask, RuntimeEventFlag.mapIdle);
@@ -82,15 +84,15 @@ void main() {
   test('a wait that times out leaves its completion to arrive later', () async {
     final fixture = await openRuntime();
     final map = await fixture.openMap(
-      MapOptions(
+      MapCreateOptions(
         mapMode: MapMode.static,
         initialExtent: LogicalExtent(width: 64, height: 64, scaleFactor: 1),
         eventMask: RuntimeEventFlag.all,
       ),
     );
-    await expectCommitted(map.setStyleJson(emptyStyle));
+    await expectCommitted(map.setStyle(JsonDocument.text(emptyStyle)));
 
-    // A static map with no render session never produces the image, so the
+    // A static map with no render target never produces the image, so the
     // request stays owed. A future cannot be cancelled in Dart; a waiter
     // gives up on it with a timeout instead.
     final image = map.requestStillImage();

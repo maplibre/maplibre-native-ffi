@@ -41,23 +41,18 @@ To stop an animation where it is, cancel the map's camera transitions with
 
 ## Fit the camera
 
-To show an area, fit the camera to its bounding box with
-[](api:mln_map_fit_camera_to_lat_lng_bounds), at once or with an animation. For
-a list of coordinates or a GeoJSON geometry, use
-[](api:mln_map_fit_camera_to_lat_lngs) or [](api:mln_map_fit_camera_to_geometry)
-instead.
+To show an area, fit the camera to a bounding box, a list of coordinates, or a
+GeoJSON geometry with [](api:mln_map_fit_camera), at once or with an animation.
 
-To get the camera without moving to it, use
-[](api:mln_map_camera_for_lat_lng_bounds), [](api:mln_map_camera_for_lat_lngs),
-or [](api:mln_map_camera_for_geometry).
+To get the camera without moving to it, use [](api:mln_map_camera_for_area).
 
 <Snippet page="camera" region="fit" />
 
 ## Limit the camera
 
 To keep the camera within an area, set the map's bounds with
-[](api:mln_map_set_bounds). Bounds limit the center to an area, and the zoom and
-pitch to ranges.
+[](api:mln_map_set_options). Bounds limit the center to an area, and the zoom
+and pitch to ranges.
 
 <Snippet page="camera" region="limit" />
 
@@ -74,17 +69,17 @@ from the same clock.
 The recognizer drags, pinches, twists, and tilts the map, and keeps it gliding
 after a flick. A pointer that goes down says what its drag does, and whether it
 may join a pinch or start a double-tap drag, which a touch usually allows. Each
-result says when it next needs [](api:mln_gesture_recognizer_tick), and reports
-taps, single taps, long presses, and notches for your app to act on. Its options
-set how each part of the camera glides and snaps, how each gesture moves it, and
-the slops and timeouts of your platform.
+result says when it next needs [](api:MLN_GESTURE_INPUT_TICK), and reports taps,
+single taps, long presses, and notches for your app to act on. Its options set
+how each part of the camera glides and snaps, how each gesture moves it, and the
+slops and timeouts of your platform.
 
 <Snippet page="camera" region="gesture" />
 
 On a globe, drags and zooms keep the bearing by default. If your users can
-rotate the map, turn on [](api:mln_map_viewport_options.globe_free_bearing) with
-[](api:mln_map_set_viewport_options) so they turn the bearing with the planet
-instead, and a drag can cross a pole.
+rotate the map, turn on [](api:mln_map_options.globe_free_bearing) with
+[](api:mln_map_set_options) so they turn the bearing with the planet instead,
+and a drag can cross a pole.
 
 ## Convert coordinates
 

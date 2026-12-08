@@ -8,23 +8,23 @@ namespace Maplibre.NativeFfi;
 /// </summary>
 /// <remarks>
 /// <para>Each texture has the size in pixels of <c>logical_size</c> at the
-/// map's scale factor. <c>RenderSessionHandle.ResizeAsync()</c> gives the ring
-/// textures of the new size, and a frame that you hold keeps its texture of the
-/// old size until you release or discard it.</para>
+/// map's scale factor. <c>MapHandle.ResizeAsync()</c> gives the ring textures
+/// of the new size, and a frame that you hold keeps its texture of the old size
+/// until you release or dispose of it.</para>
 /// <para>The ring shares its textures in the first kind of <c>export_kinds</c>
 /// that the device exports, in this order, and
-/// <c>RenderSessionCapabilities.ExportKind</c> reports it:</para>
+/// <c>RenderCapabilities.ExportKind</c> reports it:</para>
 /// <list type="bullet">
 /// <item><description><c>GpuExportKind.IoSurface</c>: IOSurfaces of the pixel
 /// format kCVPixelFormatType_32BGRA, which Metal names
-/// MTLPixelFormatBGRA8Unorm. Get each frame's surface with
-/// <c>AcquiredFrameHandle.WithIoSurface()</c>.</description></item>
+/// MTLPixelFormatBGRA8Unorm. Get each frame's surface as
+/// <c>AcquiredFrameTextureKind.IoSurface</c>.</description></item>
 /// <item><description><c>GpuExportKind.AndroidHardwareBuffer</c>: hardware
 /// buffers of the format AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM, with the usage
 /// AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT,
 /// AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE, and the bits of
-/// <c>android_hardware_buffer_usage</c>. Get each frame's buffer with
-/// <c>AcquiredFrameHandle.WithAndroidHardwareBuffer()</c>.</description></item>
+/// <c>android_hardware_buffer_usage</c>. Get each frame's buffer as
+/// <c>AcquiredFrameTextureKind.AndroidHardwareBuffer</c>.</description></item>
 /// <item><description><c>GpuExportKind.DxgiSharedHandle</c>: textures of the
 /// format DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
 /// resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
@@ -32,18 +32,18 @@ namespace Maplibre.NativeFfi;
 /// frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or D3D12
 /// device of the same adapter, which you pick with
 /// <c>GpuDeviceOptions.AdapterLuid</c> on Vulkan and D3D12. Get each frame's
-/// texture with <c>AcquiredFrameHandle.WithDxgiSharedTexture()</c>, and on a
-/// D3D12 device its resource with
-/// <c>AcquiredFrameHandle.WithD3d12Texture()</c>.</description></item>
+/// texture as <c>AcquiredFrameTextureKind.DxgiSharedTexture</c>, and on a D3D12
+/// device its resource as
+/// <c>AcquiredFrameTextureKind.D3d12</c>.</description></item>
 /// <item><description><c>GpuExportKind.DmaBuf</c>: dmabufs of a format and
-/// modifier from <c>dma_buf_formats</c>. Get each frame's buffer with
-/// <c>AcquiredFrameHandle.WithDmaBuf()</c>.</description></item>
+/// modifier from <c>dma_buf_formats</c>. Get each frame's buffer as
+/// <c>AcquiredFrameTextureKind.DmaBuf</c>.</description></item>
 /// <item><description><c>GpuExportKind.OpaqueFd</c>: the memory of Vulkan
 /// images, which only a Vulkan device or an OpenGL context with
 /// GL_EXT_memory_object_fd on the same GPU and driver imports. To pick the GPU,
 /// create the device with <c>GpuDeviceOptions.AdapterUuid</c> set to your
-/// context's GL_DEVICE_UUID_EXT. Get each frame's memory with
-/// <c>AcquiredFrameHandle.WithOpaqueFd()</c>.</description></item>
+/// context's GL_DEVICE_UUID_EXT. Get each frame's memory as
+/// <c>AcquiredFrameTextureKind.OpaqueFd</c>.</description></item>
 /// </list>
 /// <para><c>GpuDeviceCapabilities.ExportKinds</c> reports the kinds that a
 /// device exports. Attach with <c>RenderDriverKind.CoreWorker</c>. Without a
@@ -57,10 +57,10 @@ namespace Maplibre.NativeFfi;
 /// <c>GpuSyncKind.SyncFd</c> for the others, where the device has them. For a
 /// reader that waits on none of them, such as a Wayland compositor without
 /// explicit synchronization or Flutter's <c>copyPixelBuffer</c>, leave them out
-/// of <c>RenderSessionAttachOptions.ProducerSyncKinds</c>, so that each frame
-/// finishes before you acquire it, and release each frame only once the reader
-/// is done with its texture. Give the ring 3 textures, so the session can
-/// render while you hold two frames.</para>
+/// of <c>RenderAttachOptions.ProducerSyncKinds</c>, so that each frame finishes
+/// before you acquire it, and release each frame only once the reader is done
+/// with its texture. Give the ring 3 textures, so the session can render while
+/// you hold two frames.</para>
 /// <para>See <c>mln_exported_ring_target</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
 /// </remarks>

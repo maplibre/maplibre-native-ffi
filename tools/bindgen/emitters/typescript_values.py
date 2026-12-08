@@ -29,7 +29,7 @@ from ..semantic import (
     FieldPlan,
     ValuePlan,
     conversion_doc,
-    empty_variant_name,
+    empty_variant_names,
     enum_member_prefix,
     required_member,
 )
@@ -266,15 +266,14 @@ def native_fields(public: str) -> str:
 
 
 def union_kinds(value: ValuePlan) -> list[tuple[str | None, str, str | None]]:
-    """(variant constant, kind, arm field) for each arm, then the empty one. A
+    """(variant constant, kind, arm field) for each arm, then any empty ones. A
     kind is only ever a string, which a reserved word can be."""
     result: list[tuple[str | None, str, str | None]] = [
         (arm.presence.variant if arm.presence else None, camel(arm.name), arm.name)
         for arm in value.fields
     ]
-    if (empty := empty_variant_name(value)) is not None:
-        assert value.empty_variant is not None
-        result.append((value.empty_variant[0], camel(empty), None))
+    for empty, constant, _ in empty_variant_names(value):
+        result.append((constant, camel(empty), None))
     return result
 
 
@@ -386,9 +385,13 @@ class Values:
             element = value.element
             if element is None:
                 raise Unsupported(f"{value.native}: array without element")
-            if element.kind not in {"record", "buffer"} or (
-                element.kind == "buffer" and element.buffer_form != "view"
-            ):
+            if element.kind not in {
+                "record",
+                "buffer",
+                "scalar",
+                "enum",
+                "native_pointer",
+            } or (element.kind == "buffer" and element.buffer_form != "view"):
                 raise Unsupported(f"{value.native}: array of {element.kind}")
             self.check(element, direction)
             return

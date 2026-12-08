@@ -6,11 +6,12 @@ package org.maplibre.nativeffi.docsnippets;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.junit.Test;
+import org.maplibre.nativeffi.JsonDocument;
 import org.maplibre.nativeffi.LogHandler;
 import org.maplibre.nativeffi.LogSeverity;
 import org.maplibre.nativeffi.LogicalExtent;
+import org.maplibre.nativeffi.MapCreateOptions;
 import org.maplibre.nativeffi.MapHandle;
-import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.MaplibreNative;
 import org.maplibre.nativeffi.RuntimeEvent;
 import org.maplibre.nativeffi.RuntimeEventFlag;
@@ -65,7 +66,7 @@ public class EventsAndLogsTest {
       // #region mask
       MapHandle created =
           runtime.createMap(
-              MapOptions.of(LogicalExtent.of(512, 512, 1.0))
+              MapCreateOptions.of(LogicalExtent.of(512, 512, 1.0))
                   .withEventMask(
                       RuntimeEventFlag.MAP_STYLE_LOADED.or(
                           RuntimeEventFlag.MAP_LOADING_FAILED)));
@@ -73,7 +74,11 @@ public class EventsAndLogsTest {
       map = created;
       try {
         created.getReady().join();
-        created.setStyleJson(SnippetFixture.EMPTY_STYLE_JSON).join();
+        created
+            .setStyle(
+                new JsonDocument.Text(
+                    SnippetFixture.EMPTY_STYLE_JSON))
+            .join();
         SnippetFixture.within(styleLoaded);
       } finally {
         created.release().join();
@@ -88,7 +93,7 @@ public class EventsAndLogsTest {
                     writeLog(severity, message)));
         // #endregion logs
       } finally {
-        MaplibreNative.clearLogCallback();
+        MaplibreNative.setLogCallback(null);
       }
     } finally {
       runtime.release().join();

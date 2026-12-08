@@ -16,7 +16,8 @@ namespace Maplibre.NativeFfi;
 /// Insets from the map's edges. The camera centers within the rest.
 /// </param>
 /// <param name="Bearing">
-/// The rotation from north, in degrees.
+/// The rotation from north, in degrees clockwise. In a registered projection,
+/// the rotation is from the projection's y axis, which needn't point north.
 /// </param>
 /// <param name="Pitch">
 /// The tilt toward the horizon, in degrees. 0 looks straight down.

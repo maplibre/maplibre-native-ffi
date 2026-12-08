@@ -5,9 +5,8 @@
 
 import {
   AwaitableWake,
-  type HttpHeaderTransform,
+  type MapCreateOptions,
   type MapHandle,
-  type MapOptions,
   type PluginSourceHandler,
   RegistryBuilderHandle,
   type RegistryHandle,
@@ -28,17 +27,6 @@ export function utf8(text: string): Uint8Array {
   return new TextEncoder().encode(text);
 }
 
-/** Sets a header transform. */
-export async function setHeaderTransform(
-  runtime: RuntimeHandle,
-  transform: HttpHeaderTransform,
-): Promise<void> {
-  await bounded(
-    runtime.setHttpHeaderTransform(transform),
-    "a header transform",
-  );
-}
-
 /** Answers every request with an error, so no case reaches the network. */
 export const denyingProvider: ResourceProvider = {
   routes: [],
@@ -51,8 +39,8 @@ export const denyingProvider: ResourceProvider = {
   },
 };
 
-export function styleRoute(url: string): ResourceRoute {
-  return { kinds: ResourceKindFlag.style, url };
+export function styleRoute(urlPrefix: string): ResourceRoute {
+  return { kinds: ResourceKindFlag.style, urlPrefix };
 }
 
 export function styleResponse(style = emptyStyle()): ResourceResponse {
@@ -66,22 +54,21 @@ export function styleResponse(style = emptyStyle()): ResourceResponse {
 
 /**
  * Builds a registry with the built-ins and a geometry plugin source type
- * named `name`. The caller releases the registry.
+ * named `name`. The caller disposes of the registry.
  */
 export function pluginRegistry(
   name: string,
   fetchTile: PluginSourceHandler["fetchTile"],
 ): RegistryHandle {
-  const builder = RegistryBuilderHandle.create();
+  const builder = RegistryBuilderHandle.create(true);
   try {
-    builder.registerBuiltins();
     builder.registerSourceType(
       { name, kindOptions: { kind: "geometry", value: {} } },
       { fetchTile },
     );
     return builder.build();
   } finally {
-    builder.release();
+    builder.dispose();
   }
 }
 
@@ -150,12 +137,15 @@ export interface RuntimeFixture {
     source?: bigint,
   ): Promise<RuntimeEvent>;
   /** Creates a map that a teardown releases. */
-  openMap(options?: MapOptions): Promise<MapHandle>;
+  openMap(options?: MapCreateOptions): Promise<MapHandle>;
   /** Creates a map and commits `style` to it. */
-  openStyledMap(style?: unknown, options?: MapOptions): Promise<MapHandle>;
+  openStyledMap(
+    style?: unknown,
+    options?: MapCreateOptions,
+  ): Promise<MapHandle>;
 }
 
-export const mapOptions: MapOptions = {
+export const mapOptions: MapCreateOptions = {
   initialExtent: { width: 64, height: 64, scaleFactor: 1 },
 };
 
@@ -186,7 +176,7 @@ export async function openRuntime(
     },
     async openStyledMap(style = emptyStyle(), options) {
       const map = await fixture.openMap(options);
-      await bounded(map.setStyleJson(style), "a command");
+      await bounded(map.setStyle({ kind: "text", value: style }), "a command");
       return map;
     },
   };

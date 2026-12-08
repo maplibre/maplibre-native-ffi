@@ -10,7 +10,7 @@ import (
 	"maplibre.org/maplibre-native-ffi/bindings/go/maplibre"
 )
 
-// session and onFrameWake come from the Render to a window page's file.
+// onFrameWake comes from the Render to a window page's file.
 
 // The host's draw, which samples the image view.
 func drawMap(imageView uint64) {}
@@ -20,9 +20,9 @@ func waitForSync(gpuSync *maplibre.GPUSync) {}
 
 func destroyTextures(images, views [2]uint64) {}
 
-func drawFrame() error {
+func drawFrame(m *maplibre.MapHandle) error {
 	// #region acquire
-	frame, err := session.AcquireFrame()
+	frame, err := m.AcquireFrame()
 	if err != nil {
 		return err
 	}
@@ -31,9 +31,11 @@ func drawFrame() error {
 	}
 
 	// Sample the texture, and wait for those reads to finish.
-	err = frame.WithVulkanTexture(
-		func(texture maplibre.VulkanTextureFrameView) error {
-			imageView, err := texture.ImageView()
+	err = frame.WithTexture(
+		maplibre.AcquiredFrameTextureKindVulkan,
+		func(texture maplibre.AcquiredFrameTextureView) error {
+			vulkan := texture.(maplibre.AcquiredFrameTextureViewVulkanVariant).Value
+			imageView, err := vulkan.ImageView()
 			if err != nil {
 				return err
 			}
@@ -54,7 +56,7 @@ func renderToTexture(
 	images, views, newImages, newViews [2]uint64,
 ) error {
 	// #region attach-options
-	options := maplibre.RenderSessionAttachOptions{
+	options := maplibre.RenderAttachOptions{
 		Driver:    maplibre.RenderDriverKindCoreWorker,
 		FrameWake: maplibre.Wake{Callback: onFrameWake},
 	}
@@ -98,19 +100,18 @@ func renderToTexture(
 		},
 	}
 
-	borrowed, ready, err := m.Attach(ring, device, options)
-	// The session keeps the device until it detaches.
-	err = errors.Join(err, device.Release())
+	ready, err := m.AttachTarget(ring, device, options)
+	// The map keeps the device until the target detaches.
+	err = errors.Join(err, device.Dispose())
 	if err != nil {
 		return err
 	}
-	session = borrowed
 	if _, err := ready.Await(ctx); err != nil {
 		return err
 	}
 	// #endregion attach-borrowed
 
-	if err := drawFrame(); err != nil {
+	if err := drawFrame(m); err != nil {
 		return err
 	}
 
@@ -130,11 +131,11 @@ func renderToTexture(
 		},
 	}
 
-	retargeted, err := session.SetTarget(resized)
+	retargeted, err := m.SetTarget(resized)
 	if err != nil {
 		return err
 	}
-	// The session's last work on the old textures.
+	// The map's last work on the old textures.
 	lastWork, err := retargeted.Await(ctx)
 	if err != nil {
 		return err

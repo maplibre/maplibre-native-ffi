@@ -24,7 +24,7 @@ public enum ConstrainMode : uint
 
     /// <summary>
     /// Keeps the whole view inside the bounds from
-    /// <c>MapHandle.SetBoundsAsync()</c>.
+    /// <c>MapHandle.SetOptionsAsync()</c>.
     /// </summary>
     Screen = 3,
 }

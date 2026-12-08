@@ -71,17 +71,20 @@ test(
       await terminateRealm(worker, `termination ${iteration}`);
 
       await bounded(
-        map.setStyleJson({
-          version: 8,
-          sources: {},
-          layers: [{ id: `layer-${iteration}`, type: "background" }],
+        map.setStyle({
+          kind: "text",
+          value: {
+            version: 8,
+            sources: {},
+            layers: [{ id: `layer-${iteration}`, type: "background" }],
+          },
         }),
         "a command",
       );
       await fixture.awaitEventType(RuntimeEventType.mapStyleLoaded, map.id);
     }
     await bounded(
-      fixture.runtime.clearResourceTransform(),
+      fixture.runtime.setResourceTransform(),
       "a call after the bursts",
     );
   },
@@ -99,7 +102,10 @@ test(
     assert.deepEqual(await nextMessage(worker, "the worker's exit"), {
       exited: true,
     });
-    await bounded(map.setStyleJson(emptyStyle()), "a command");
+    await bounded(
+      map.setStyle({ kind: "text", value: emptyStyle() }),
+      "a command",
+    );
     await fixture.awaitEventType(RuntimeEventType.mapStyleLoaded, map.id);
   },
   { needs: ["realmSpawn", "processExit"] },

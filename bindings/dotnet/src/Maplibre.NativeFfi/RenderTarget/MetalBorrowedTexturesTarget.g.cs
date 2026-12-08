@@ -31,8 +31,8 @@ public readonly partial record struct MetalBorrowedTexturesTarget
         LogicalSize LogicalSize,
         uint PhysicalWidth,
         uint PhysicalHeight,
-        ImmutableArray<MetalBorrowedTexture> Textures,
-        ImmutableArray<MetalBorrowedTexture> DepthTextures
+        ImmutableArray<NativePointer> Textures,
+        ImmutableArray<NativePointer> DepthTextures
     )
     {
         this.LogicalSize = LogicalSize;
@@ -45,16 +45,24 @@ public readonly partial record struct MetalBorrowedTexturesTarget
     public required LogicalSize LogicalSize { get; init; }
     public required uint PhysicalWidth { get; init; }
     public required uint PhysicalHeight { get; init; }
-    public required ImmutableArray<MetalBorrowedTexture> Textures
+
+    /// <summary>
+    /// Your <c>MTLTexture</c>s.
+    /// </summary>
+    public required ImmutableArray<NativePointer> Textures
     {
         get => TexturesStorage.AsImmutable();
         init => TexturesStorage = ValueArray.From(value);
     }
-    internal ValueArray<MetalBorrowedTexture> TexturesStorage { get; init; }
-    public ImmutableArray<MetalBorrowedTexture> DepthTextures
+    internal ValueArray<NativePointer> TexturesStorage { get; init; }
+
+    /// <summary>
+    /// Your <c>MTLTexture</c>s of depth and stencil.
+    /// </summary>
+    public ImmutableArray<NativePointer> DepthTextures
     {
         get => DepthTexturesStorage.AsImmutable();
         init => DepthTexturesStorage = ValueArray.From(value);
     }
-    internal ValueArray<MetalBorrowedTexture> DepthTexturesStorage { get; init; }
+    internal ValueArray<NativePointer> DepthTexturesStorage { get; init; }
 }

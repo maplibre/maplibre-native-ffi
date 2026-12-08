@@ -25,14 +25,14 @@ func wrapDevice(context testsupport.Context, _ QueueLock) (*GPUDeviceHandle, err
 
 func attachBorrowedTexture(
 	m *MapHandle, device *GPUDeviceHandle, size LogicalSize, textures []*testsupport.Texture,
-	options RenderSessionAttachOptions,
-) (*RenderSessionHandle, *Future[struct{}], error) {
-	ring := make([]MetalBorrowedTexture, len(textures))
+	options RenderAttachOptions,
+) (*Future[struct{}], error) {
+	ring := make([]uintptr, len(textures))
 	for index, texture := range textures {
-		ring[index] = MetalBorrowedTexture{Texture: texture.Info.MetalTexture}
+		ring[index] = texture.Info.MetalTexture
 	}
 	info := textures[0].Info
-	return m.Attach(RenderTargetMetalBorrowedTexturesVariant{Value: MetalBorrowedTexturesTarget{
+	return m.AttachTarget(RenderTargetMetalBorrowedTexturesVariant{Value: MetalBorrowedTexturesTarget{
 		LogicalSize:    size,
 		PhysicalWidth:  info.Width,
 		PhysicalHeight: info.Height,
@@ -41,7 +41,9 @@ func attachBorrowedTexture(
 }
 
 func withFrameView(frame *AcquiredFrameHandle, use func(frameView) error) error {
-	return frame.WithMetalTexture(func(view MetalTextureFrameView) error { return use(view) })
+	return frame.WithTexture(AcquiredFrameTextureKindMetal, func(view AcquiredFrameTextureView) error {
+		return use(view.(AcquiredFrameTextureViewMetalVariant).Value)
+	})
 }
 
 func plainValue(view frameView) uint64 {

@@ -36,13 +36,6 @@ internal actual object UpcallStubs {
   actual val runtimeEventHandlerCallback: Long
     get() = upcallFunction("mln_runtime_event_callback")
 
-  actual val httpHeaderTransformCallback: Long
-    get() =
-      throw MaplibreException(
-        Status.UNSUPPORTED,
-        "httpHeaderTransformCallback needs Kotlin on a native thread, which the browser cannot run",
-      )
-
   actual val resourceProviderCallback: Long
     get() = upcallFunction("mln_resource_provider_callback")
 

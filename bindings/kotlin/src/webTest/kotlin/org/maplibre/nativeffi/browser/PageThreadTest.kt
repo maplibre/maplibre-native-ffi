@@ -7,15 +7,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.maplibre.nativeffi.EMPTY_STYLE_JSON
-import org.maplibre.nativeffi.HttpHeader
-import org.maplibre.nativeffi.HttpHeaderRule
-import org.maplibre.nativeffi.HttpHeaderTransform
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.RuntimeEventType
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.RuntimeOptions
-import org.maplibre.nativeffi.Status
-import org.maplibre.nativeffi.UrlMatchFlag
-import org.maplibre.nativeffi.assertFailsWithStatus
 import org.maplibre.nativeffi.awaitWithin
 import org.maplibre.nativeffi.runSuspendTest
 import org.maplibre.nativeffi.smallMapOptions
@@ -50,29 +45,11 @@ class PageThreadTest {
       val first = this
       withMap {
         assertNotEquals(first.runtime.id, runtime.id)
-        val styles = listOf(first, this).map { it.map.setStyleJson(EMPTY_STYLE_JSON) }
+        val styles =
+          listOf(first, this).map { it.map.setStyle(JsonDocument.Text(EMPTY_STYLE_JSON)) }
         styles.forEach { it.awaitWithin("a style command") }
         first.awaitMapEvent(RuntimeEventType.MAP_STYLE_LOADED)
         awaitMapEvent(RuntimeEventType.MAP_STYLE_LOADED)
-      }
-    }
-  }
-
-  @Test
-  fun httpHeaderTransformAcceptsRulesAndRefusesCallbacksInTheBrowser() = runSuspendTest {
-    withMap {
-      val rule =
-        HttpHeaderRule(
-          flags = UrlMatchFlag.GLOB,
-          url = "http://127.0.0.1:1/**",
-          headers = listOf(HttpHeader(name = "Authorization", value = "Bearer test")),
-        )
-      runtime
-        .setHttpHeaderTransform(HttpHeaderTransform(rules = listOf(rule)))
-        .awaitWithin("setting header rules")
-      runtime.clearHttpHeaderTransform().awaitWithin("clearing header rules")
-      assertFailsWithStatus(Status.UNSUPPORTED) {
-        runtime.setHttpHeaderTransform(HttpHeaderTransform(callback = { _, _, _ -> }))
       }
     }
   }

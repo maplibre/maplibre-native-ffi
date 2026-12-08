@@ -5,8 +5,8 @@
   import AppKit
 
   public extension FramePacingOptions {
-    /// Paces the session's frames to the display of `view`'s window. Pass
-    /// these options to ``RenderSessionHandle/setFramePacing(options:)`` on
+    /// Paces the map's frames to the display of `view`'s window. Pass
+    /// these options to ``MapHandle/setFramePacing(options:)`` on
     /// the main thread.
     init(maximumFramesPerSecond: UInt32? = nil, view: NSView) {
       self.init(
@@ -20,8 +20,8 @@
   import UIKit
 
   public extension FramePacingOptions {
-    /// Paces the session's frames to the display of `view`'s window. Pass
-    /// these options to ``RenderSessionHandle/setFramePacing(options:)`` on
+    /// Paces the map's frames to the display of `view`'s window. Pass
+    /// these options to ``MapHandle/setFramePacing(options:)`` on
     /// the main thread, while the view is in a window, and again when its
     /// scene moves to another screen.
     init(maximumFramesPerSecond: UInt32? = nil, view: UIView) {

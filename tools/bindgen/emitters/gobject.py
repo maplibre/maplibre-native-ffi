@@ -172,7 +172,7 @@ class Call:
         args = [arguments[n] for n in names]
         if self.plan.function.diagnostic:
             args.append(diagnostic)
-        return f"{self.plan.name}({', '.join(args)})"
+        return f"{self.plan.function.name}({', '.join(args)})"
 
 
 class Emitter:
@@ -485,6 +485,24 @@ class Emitter:
             return
         if kind in {"record", "reference"}:
             record = value.unwrapped
+            if kind == "reference" and record.kind in {"scalar", "enum"}:
+                spelled = without_const(ctype_of(record))
+                call.parameters.append((f"const {values.gtype(record)}*", name))
+                local = f"{name}_native_"
+                if value.nullable:
+                    call.annotations[name] = "(nullable): the value, or %NULL"
+                    call.setup += (
+                        f"  {spelled} {local} = 0;\n"
+                        f"  if ({name} != NULL) {local} = {values.to_c(record, f'*{name}')};\n"
+                    )
+                    call.arguments[native] = f"({name} != NULL ? &{local} : NULL)"
+                else:
+                    call.checks += f"  g_return_val_if_fail({name} != NULL, {fail});\n"
+                    call.setup += (
+                        f"  {spelled} {local} = {values.to_c(record, f'*{name}')};\n"
+                    )
+                    call.arguments[native] = f"&{local}"
+                return
             if record.kind not in {"record", "union"}:
                 raise Unsupported(f"{native}: a reference to a {record.kind}")
             prefix = symbol_name(record.native)
@@ -567,7 +585,7 @@ class Emitter:
                 f"  for (gsize index = 0; index < (gsize){count}; index++) {{\n"
                 f"    {prefix}_to_native({item}, &{local}[index], &{CALL});\n  }}\n"
             )
-        elif element.kind in {"scalar", "enum"}:
+        elif element.kind in {"scalar", "enum", "native_pointer"}:
             call.uses_call = True
             call.parameters.append((f"const {values.gtype(element)}*", name))
             call.parameters.append((count_type, count))
@@ -884,6 +902,18 @@ class Emitter:
             return f"{symbol_name(plan.view.owner.native)}_get_{plan.view.stem}"
         return method_name(plan)
 
+    def cleanup_call(self, handle: HandlePlan, expression: str) -> str:
+        """The C statement that cleans up `handle` in any state."""
+        cleanup = handle.cleanup_function
+        assert cleanup is not None
+        function = self.bound.source.functions_by_name[cleanup]
+        arguments = [expression]
+        arguments += ["NULL"] * (len(function.parameters) - 1)
+        if function.diagnostic:
+            arguments.append("NULL")
+        prefix = "(void)" if function.return_type.kind != "void" else ""
+        return f"{prefix}{cleanup}({', '.join(arguments)});"
+
     def consumes(self, plan: OperationPlan) -> tuple[str, str]:
         """The statements before and after the call's end that retire the
         receiver of a call that consumes it."""
@@ -899,7 +929,7 @@ class Emitter:
                     f"  {handle.native} consumed_ = self->handle;\n"
                     "  self->handle = MLN_HANDLE_NULL;\n"
                 ),
-                f"  if (status_ != MLN_STATUS_OK) {handle.release}(consumed_);\n",
+                f"  if (status_ != MLN_STATUS_OK) {self.cleanup_call(handle, 'consumed_')}\n",
             )
         if plan.consumes == "always":
             return "  self->handle = MLN_HANDLE_NULL;\n", ""
@@ -991,7 +1021,7 @@ class Emitter:
             # A released handle no longer belongs to the object, and a dispose
             # can't report a failure.
             "  if (handle != MLN_HANDLE_NULL) {\n"
-            f"    (void){plan.name}(handle, NULL);\n"
+            f"    {self.cleanup_call(handle, 'handle')}\n"
             # Calls such as a caller-driven session's driver service still
             # reach a disposed handle until its teardown finishes.
             "    self->released_handle = handle;\n  }\n",
@@ -1366,7 +1396,9 @@ class Emitter:
         assert element is not None
         self.values.use(element)
         prefix = symbol_name(element.native)
-        release = self.bound.handles[batch_handle.native].release
+        batch_plan = self.bound.handles[batch_handle.native]
+        release = batch_plan.cleanup or batch_plan.release
+        assert release is not None
         call.parameters.append(("GError**", "error"))
         item = f"&view_.{slice_.name}[index]"
         if slice_.value.stride:
@@ -1384,7 +1416,7 @@ class Emitter:
             "  if (batch_ != MLN_HANDLE_NULL) {\n"
             f"    for (size_t index = 0; index < view_.{slice_.value.length}; index++) {{\n"
             f"      g_ptr_array_add(items_, {prefix}_from_native({item}));\n    }}\n"
-            f"    {release}(batch_);\n  }}\n"
+            f"    {self.cleanup_call(batch_plan, 'batch_')}\n  }}\n"
             "  return items_;\n"
         )
         self.generated.append(release)
@@ -1487,15 +1519,8 @@ class Emitter:
             and handle.dispose != release
         ):
             dispose_call = f"    {prefix}_dispose(self);\n"
-        elif cleanup is not None and handle.discard:
-            dispose_call = f"    (void){cleanup}(self->handle, NULL);\n"
         else:
-            release_function = self.bound.source.functions_by_name[release]
-            arguments = ["self->handle"]
-            arguments += ["NULL"] * (len(release_function.parameters) - 1)
-            if release_function.diagnostic:
-                arguments.append("NULL")
-            dispose_call = f"    (void){release}({', '.join(arguments)});\n"
+            dispose_call = f"    {self.cleanup_call(handle, 'self->handle')}\n"
         borrowed = (
             "!self->borrowed && " if native in self.bound.borrowed_handles else ""
         )
@@ -1813,6 +1838,13 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         verb = "set" if value.native in bound.inputs else "get"
         return f"{symbol_name(value.native)}_{verb}_{accessor(value, member.name)}"
 
+    def empty_variant(value: ValuePlan, stem: str) -> str | None:
+        owner = presenters.get(value.native, value.native)
+        verb = (
+            "new" if (owner in bound.inputs or value.native in bound.inputs) else "is"
+        )
+        return f"{symbol_name(owner)}_{verb}_{stem}"
+
     return docs.resolver(
         bound,
         type=type_,
@@ -1820,6 +1852,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         constant=constant,
         field=field_,
         define=define_name,
+        empty_variant=empty_variant,
         null="NULL",
         extra={
             f"{COMPLETION_RESULT}.{name}": f"MaplibreNativeFfiCommandCompletion.{name}"

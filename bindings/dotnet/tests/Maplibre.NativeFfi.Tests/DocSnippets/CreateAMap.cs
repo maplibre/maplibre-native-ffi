@@ -8,9 +8,8 @@ internal static class CreateAMap
     private static void ReportFailure(MaplibreException error) { }
 
     // Attaches a render target, as the render target guides show.
-    private static Task<RenderSessionHandle> AttachTarget(
-        MapHandle map
-    ) => throw new NotImplementedException();
+    private static Task AttachTarget(MapHandle map) =>
+        throw new NotImplementedException();
 
     internal static async Task Run()
     {
@@ -20,7 +19,7 @@ internal static class CreateAMap
 
         // #region map
         await using var map = runtime.CreateMap(
-            new MapOptions
+            new MapCreateOptions
             {
                 InitialExtent = new LogicalExtent(800, 600, 2),
                 MapMode = MapMode.Continuous,
@@ -30,8 +29,10 @@ internal static class CreateAMap
         // #endregion map
 
         // #region style
-        map.Discarding.SetStyleUrl(
-            "https://demotiles.maplibre.org/style.json"
+        map.Discarding.SetStyle(
+            new JsonDocument.Url(
+                "https://demotiles.maplibre.org/style.json"
+            )
         );
         // #endregion style
 
@@ -61,9 +62,9 @@ internal static class CreateAMap
         // #endregion errors
 
         // #region close
-        await using var session = await AttachTarget(map);
-        // Leaving the scope releases the session, the map, and the runtime, in
-        // that order, and waits for each.
+        await AttachTarget(map);
+        // Leaving the scope releases the map (detaching its target) and the
+        // runtime, in that order, and waits for each.
         // #endregion close
     }
 }

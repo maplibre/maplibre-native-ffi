@@ -13,6 +13,8 @@ import org.maplibre.nativeffi.internal.memory.*
 /**
  * A builder that collects style and rendering registrations for a registry.
  *
+ * Dispose of it even after `RegistryBuilderHandle.build()` succeeds.
+ *
  * See `mln_registry_builder` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
@@ -33,17 +35,35 @@ private constructor(
   public val isClosed: Boolean
     get() = binding.isReleased
 
-  /** Calls [release], for the standard library's `use`. */
+  /** Calls [dispose], for the standard library's `use`. */
   public override fun close() {
-    release()
+    dispose()
   }
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and finalizers. It
+   * accepts a handle in any state, and waits only for work already in flight to finish, such as a
+   * map's render call on another thread or a GPU device saving its pipeline cache. A runtime
+   * finishes its teardown in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes in the background.
+   * Disposing of `null`, or of a handle that was released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `handleValue` isn't one that the library created.
+   */
+  public fun dispose(): Unit =
+    nativeClose(this, binding) { check(C.mln_handle_dispose(handle, diagnostic)) }
 
   /**
    * Builds an immutable registry from `builder`.
    *
-   * On `Status.OK`, the builder's registrations move into the new registry. The `builder` handle
-   * remains valid until `RegistryBuilderHandle.release()`, and further mutations or build calls on
-   * it fail with `Status.INVALID_STATE`.
+   * On `Status.OK`, the builder's registrations move into the new registry.
    *
    * See `mln_registry_builder_build` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
@@ -87,25 +107,6 @@ private constructor(
     }
 
   /**
-   * Registers the MapLibre Style Spec built-in layer types, source types, expression functions, and
-   * projections.
-   *
-   * See `mln_registry_builder_register_builtins` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_STATE` if the builder has already been built, or a plugin's entry function is
-   *   still running on it.
-   * - `Status.ALREADY_EXISTS` if built-ins were already registered or collide with a type already
-   *   added to the builder.
-   */
-  public fun registerBuiltins(): Unit =
-    nativeCall(this, binding) {
-      check(C.mln_registry_builder_register_builtins(handle, diagnostic))
-    }
-
-  /**
    * Registers an asynchronous plugin source type on `builder`.
    *
    * Validation and duplicate-name checks run before any process-lifetime state is allocated.
@@ -137,35 +138,25 @@ private constructor(
       accept(CallbackOwner.global)
     }
 
-  /**
-   * Releases a registry builder.
-   *
-   * Call this even after `RegistryBuilderHandle.build()` succeeds.
-   *
-   * See `mln_registry_builder_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
-   */
-  public fun release(): Unit = nativeClose(this, binding) { C.mln_registry_builder_release(handle) }
-
   override fun toString(): String =
     "RegistryBuilderHandle(id=0x${binding.handle.toString(16)}, closed=$isClosed)"
 
   public companion object {
     /**
-     * Creates an empty registry builder.
+     * Creates a registry builder.
      *
-     * Call `RegistryBuilderHandle.registerBuiltins()` to add the MapLibre Style Spec built-ins,
-     * load any plugins or register custom source types, and then call
-     * `RegistryBuilderHandle.build()`.
+     * With `includeBuiltins`, the builder starts with the MapLibre Style Spec's built-in layer
+     * types, source types, expression functions, and projections; otherwise it starts empty. Load
+     * any plugins or register custom source types, and then call `RegistryBuilderHandle.build()`.
      *
      * See `mln_registry_builder_create` in the
      * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
      */
     @JvmStatic
-    public fun create(): RegistryBuilderHandle =
+    public fun create(includeBuiltins: Boolean): RegistryBuilderHandle =
       nativeCall(null, null) {
         val out = allocate(8, w(8, 8, 4))
-        check(C.mln_registry_builder_create(out, diagnostic))
+        check(C.mln_registry_builder_create(includeBuiltins, out, diagnostic))
         adopt(out, GeneratedOwnerDisposal::registryBuilder) { RegistryBuilderHandle.wrap(it) }
       }
 

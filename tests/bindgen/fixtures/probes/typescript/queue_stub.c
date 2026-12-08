@@ -36,9 +36,10 @@ mln_status mln_delivery_queue_create(
   return MLN_STATUS_OK;
 }
 
-void mln_delivery_queue_release(mln_delivery_queue handle) {
+mln_status mln_handle_dispose(uint64_t handle, mln_diagnostic* out_diagnostic) {
+  (void)out_diagnostic;
   probe_queue* queue = (probe_queue*)(uintptr_t)handle;
-  if (queue == NULL) return;
+  if (queue == NULL) return MLN_STATUS_OK;
   if (queue->wake.release_user_data != NULL) {
     queue->wake.release_user_data(queue->wake.user_data);
   }
@@ -49,6 +50,7 @@ void mln_delivery_queue_release(mln_delivery_queue handle) {
   }
   free(queue->items);
   free(queue);
+  return MLN_STATUS_OK;
 }
 
 void mln_probe_queue_complete(
@@ -99,10 +101,10 @@ void mln_binding_owner_token_destroy(void* token) { free(token); }
 
 void mln_binding_owner_finalize(void* token) { free(token); }
 
-mln_status mln_binding_render_session_abandon_at_exit(
-  mln_render_session session, mln_render_abandon_result* out_result,
+mln_status mln_map_abandon_target(
+  mln_map map, bool keep_graphics, mln_render_abandon_result* out_result,
   mln_diagnostic* out_diagnostic
 ) {
-  (void)session, (void)out_result, (void)out_diagnostic;
+  (void)map, (void)keep_graphics, (void)out_result, (void)out_diagnostic;
   return MLN_STATUS_OK;
 }

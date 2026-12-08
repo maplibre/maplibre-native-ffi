@@ -3,5 +3,11 @@
 
 int main(void) {
   printf("C API version: %u\n", mln_c_version());
-  return mln_supported_render_backend_mask() == 0;
+  mln_library_capabilities capabilities = {
+    .size = sizeof(mln_library_capabilities),
+  };
+  if (mln_library_get_capabilities(&capabilities, NULL) != MLN_STATUS_OK) {
+    return 1;
+  }
+  return capabilities.render_backends == 0;
 }

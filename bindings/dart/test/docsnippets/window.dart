@@ -5,32 +5,30 @@
 
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 
-// Stand-ins for the host's display timer and session replacement.
+// Stand-ins for the host's display timer and target replacement.
 void atNextRefresh(void Function() task) {}
 
-void replaceSession() {}
+void replaceTarget() {}
 
 void destroySurface() {}
 
-// #region attach
-late RenderSessionHandle session;
-// #endregion attach
+late MapHandle map;
 
 // #region frame-loop
 // Draws the map if it changed since the last frame.
 void demandFrame() {
-  session.demandFrame(const FrameDemand());
+  map.demandFrame(const FrameDemand());
 }
 
 void drainFrameResults() {
-  final results = session.drainFrameResults();
+  final results = map.drainFrameResults();
   if (results.isEmpty) {
     return;
   }
   if (results.any(
     (result) => result.disposition == RenderResult.failed,
   )) {
-    replaceSession(); // Release the session and attach a new one.
+    replaceTarget(); // Detach the target and attach a new one.
   }
 }
 // #endregion frame-loop
@@ -52,7 +50,7 @@ void onFrameWake() {
 // another scale factor.
 void onWindowResized(int width, int height, double scaleFactor) {
   // The window's new size in logical pixels, and its scale factor.
-  session.discarding.resize(
+  map.discarding.resize(
     LogicalExtent(
       width: width,
       height: height,
@@ -64,7 +62,7 @@ void onWindowResized(int width, int height, double scaleFactor) {
 
 Future<void> surfaceLost() async {
   // #region lost-surface
-  await session.releaseTarget();
+  await map.releaseTarget();
   // #endregion lost-surface
 }
 
@@ -73,7 +71,7 @@ Future<void> surfaceRestored(
   NativePointer newSurface,
 ) async {
   // #region lost-surface
-  await session.setTarget(
+  await map.setTarget(
     RenderTarget.waylandSurface(
       WaylandSurfaceTarget(
         logicalSize: const LogicalSize(width: 800, height: 600),
@@ -86,15 +84,14 @@ Future<void> surfaceRestored(
 }
 
 Future<void> renderToWindow(
-  MapHandle map,
   NativePointer display,
   NativePointer windowSurface,
   NativePointer onDriverWorkWake,
 ) async {
   // #region attach
-  // With no device, the session creates one on the platform's own
+  // With no device, the map creates one on the platform's own
   // backend.
-  session = map.attach(
+  await map.attachTarget(
     RenderTarget.waylandSurface(
       WaylandSurfaceTarget(
         // The window's size in logical pixels. The map's scale factor
@@ -105,23 +102,22 @@ Future<void> renderToWindow(
         surface: windowSurface,
       ),
     ),
-    const RenderSessionAttachOptions(
+    const RenderAttachOptions(
       driver: RenderDriverKind.coreWorker,
       redrawWake: Wake(callback: onRedrawWake),
       frameWake: Wake(callback: onFrameWake),
     ),
   );
-  await session.ready;
   // #endregion attach
 
   onWindowResized(1024, 768, 2);
 
   // #region service
-  // An isolate can't service the session, because it can resume on
+  // An isolate can't service the target, because it can resume on
   // another thread after any await. Your native wake schedules
-  // mln_render_session_service_driver_work on your graphics thread,
-  // with the session's id.
-  final graphicsThreadOptions = RenderSessionAttachOptions(
+  // mln_map_service_driver_work on your graphics thread,
+  // with the map's id.
+  final graphicsThreadOptions = RenderAttachOptions(
     driver: RenderDriverKind.callerGraphicsThread,
     redrawWake: const Wake(callback: onRedrawWake),
     frameWake: const Wake(callback: onFrameWake),
@@ -129,6 +125,6 @@ Future<void> renderToWindow(
   );
   // #endregion service
 
-  await session.release();
+  await map.detachTarget();
   destroySurface();
 }

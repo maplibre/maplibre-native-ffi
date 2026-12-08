@@ -79,7 +79,10 @@ typedef struct mln_style_expression_options {
 /** Camera state supplied when evaluating a standalone style expression. */
 typedef struct mln_style_expression_camera {
   double zoom;
-  /** Bearing in degrees clockwise from north. */
+  /**
+   * Bearing in degrees clockwise from north, or from a registered
+   * projection's y axis.
+   */
   double bearing;
   /** Pitch in degrees from nadir. */
   double pitch;
@@ -171,11 +174,6 @@ MLN_API mln_status mln_style_expression_create(
   const mln_style_expression_options* options MLN_BINDING("nullable=true"),
   mln_style_expression* out_expression MLN_BINDING("direction=out"),
   mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/** Releases a parsed style expression. */
-MLN_API void mln_style_expression_release(
-  mln_style_expression expression
 ) MLN_NOEXCEPT;
 
 /** Reads what a style expression's result depends on. */

@@ -3,6 +3,41 @@
 internal import MaplibreNativeC
 import Foundation
 
+/// A plugin loaded directly from an in-process entry function pointer.
+///
+/// See `mln_plugin_entry_point_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+public struct PluginEntryPointModule: Equatable, Hashable, Sendable {
+  /// Plugin entry point to invoke synchronously during loading.
+  public var entry: NativePointer
+  /// Optional opaque context pointer forwarded to `entry`.
+  public var userData: NativePointer
+  /// Optional opaque configuration bytes forwarded to `entry`.
+  public var config: Data
+  public init(
+    entry: NativePointer,
+    userData: NativePointer = .null,
+    config: Data = Data()
+  ) {
+    self.entry = entry
+    self.userData = userData
+    self.config = config
+  }
+
+  func nativeValue(arena: NativeInputArena) throws
+    -> mln_plugin_entry_point_module
+  {
+    var raw = mln_plugin_entry_point_module()
+    raw.entry = unsafeBitCast(
+      entry.addressBitPattern,
+      to: mln_plugin_entry_fn.self
+    )
+    raw.user_data = userData.unsafeMutableRawPointer
+    raw.config = arena.view(config)
+    return raw
+  }
+}
+
 /// A plugin loaded from a shared library file on disk.
 ///
 /// See `mln_plugin_library_path_module` in the
@@ -38,6 +73,7 @@ public struct PluginLibraryPathModule: Equatable, Hashable, Sendable {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
 public enum PluginModule: Equatable, Hashable, Sendable {
   case libraryPath(PluginLibraryPathModule)
+  case entryPoint(PluginEntryPointModule)
   case webModule(PluginWebModule)
   func nativeValue(arena: NativeInputArena) throws -> mln_plugin_module {
     var raw = mln_plugin_module()
@@ -46,6 +82,9 @@ public enum PluginModule: Equatable, Hashable, Sendable {
     case let .libraryPath(item): raw
       .kind = MLN_PLUGIN_MODULE_KIND_LIBRARY_PATH; raw.data
       .library_path = try item.nativeValue(arena: arena)
+    case let .entryPoint(item): raw
+      .kind = MLN_PLUGIN_MODULE_KIND_ENTRY_POINT; raw.data
+      .entry_point = try item.nativeValue(arena: arena)
     case let .webModule(item): raw.kind = MLN_PLUGIN_MODULE_KIND_WEB_MODULE; raw
       .data.web_module = try item.nativeValue(arena: arena)
     }

@@ -42,7 +42,7 @@ pub fn init(view: *MapView) !Gestures {
 
 pub fn deinit(self: *Gestures) void {
     if (self.timer != 0) _ = c.SDL_RemoveTimer(self.timer);
-    self.recognizer.release();
+    self.recognizer.dispose(null) catch {};
 }
 
 /// Ticks the recognizer once it asked for a tick.
@@ -53,7 +53,7 @@ pub fn update(self: *Gestures) void {
     // The tick consumes its deadline, so the next frame tick waits a refresh.
     self.tick_at = null;
     var diagnostic: maplibre.Diagnostic = .{};
-    var result = self.recognizer.tick(allocator, milliseconds(now), &diagnostic) catch
+    var result = self.recognizer.handle(allocator, .tick, milliseconds(now), &diagnostic) catch
         return self.view.fail(diagnostic.message());
     defer result.deinit();
     self.schedule(result.value);

@@ -42,7 +42,7 @@ func offline(ctx context.Context) error {
 		}
 	}
 	err = runtime.Discarding().SetEventHandler(
-		maplibre.RuntimeEventHandler{Callback: handleEvents},
+		&maplibre.RuntimeEventHandler{Callback: handleEvents},
 	)
 	if err != nil {
 		return err
@@ -71,16 +71,16 @@ func offline(ctx context.Context) error {
 	// #endregion ambient
 
 	// #region download
-	definition := maplibre.OfflineRegionDefinitionTilePyramidVariant{
-		Value: maplibre.OfflineTilePyramidRegionDefinition{
-			StyleURL: "https://demotiles.maplibre.org/style.json",
-			Bounds: maplibre.LatLngBounds{
+	definition := maplibre.OfflineRegionDefinition{
+		StyleURL:   "https://demotiles.maplibre.org/style.json",
+		MinZoom:    0,
+		MaxZoom:    6,
+		PixelRatio: 1,
+		Shape: maplibre.OfflineRegionDefinitionShapeBoundsVariant{
+			Value: maplibre.LatLngBounds{
 				Southwest: maplibre.LatLng{Latitude: 47.5, Longitude: -122.5},
 				Northeast: maplibre.LatLng{Latitude: 47.8, Longitude: -122.2},
 			},
-			MinZoom:    0,
-			MaxZoom:    6,
-			PixelRatio: 1,
 		},
 	}
 
@@ -95,8 +95,11 @@ func offline(ctx context.Context) error {
 		return err
 	}
 
-	activated, err := runtime.SetOfflineRegionDownloadState(
-		region.ID, maplibre.OfflineRegionDownloadStateActive,
+	activated, err := runtime.UpdateOfflineRegion(
+		region.ID,
+		maplibre.OfflineRegionUpdate{
+			DownloadState: new(maplibre.OfflineRegionDownloadStateActive),
+		},
 	)
 	if err != nil {
 		return err
@@ -107,7 +110,12 @@ func offline(ctx context.Context) error {
 	// #endregion download
 
 	// #region progress
-	observed, err := runtime.SetOfflineRegionObserved(region.ID, maplibre.RuntimeEventFlagAllRuntimeEvents)
+	observed, err := runtime.UpdateOfflineRegion(
+		region.ID,
+		maplibre.OfflineRegionUpdate{
+			ObservedEvents: new(maplibre.RuntimeEventFlagAllRuntimeEvents),
+		},
+	)
 	if err != nil {
 		return err
 	}
@@ -130,8 +138,11 @@ func offline(ctx context.Context) error {
 	}
 
 	// Resume a download that stopped when the runtime was released.
-	resumed, err := runtime.SetOfflineRegionDownloadState(
-		region.ID, maplibre.OfflineRegionDownloadStateActive,
+	resumed, err := runtime.UpdateOfflineRegion(
+		region.ID,
+		maplibre.OfflineRegionUpdate{
+			DownloadState: new(maplibre.OfflineRegionDownloadStateActive),
+		},
 	)
 	if err != nil {
 		return err

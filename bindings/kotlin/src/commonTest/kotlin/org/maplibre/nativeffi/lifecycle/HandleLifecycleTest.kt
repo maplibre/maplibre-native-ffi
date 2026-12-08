@@ -8,6 +8,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.maplibre.nativeffi.EMPTY_STYLE_JSON
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RuntimeEventType
@@ -29,14 +30,14 @@ class HandleLifecycleTest {
   @Test
   fun releasingAHandleTwiceIsSafeAndLaterUseIsRefused() = runSuspendTest {
     val expression = StyleExpressionHandle.create(EXPRESSION_JSON)
-    expression.release()
-    expression.release()
+    expression.dispose()
+    expression.dispose()
 
     val runtime = RuntimeHandle.create(RuntimeOptions())
     runtime.release().awaitWithin("the runtime teardown")
     // Native refuses a released handle, whether to release it again or to use it.
     assertFailsWithStatus(Status.INVALID_STATE) { runtime.release() }
-    assertFailsWithStatus(Status.INVALID_STATE) { runtime.clearResourceTransform() }
+    assertFailsWithStatus(Status.INVALID_STATE) { runtime.setResourceTransform(null) }
   }
 
   @Test
@@ -45,7 +46,7 @@ class HandleLifecycleTest {
     val id = "0x" + expression.id.toString(16)
     assertFalse(expression.isClosed)
     assertEquals("StyleExpressionHandle(id=$id, closed=false)", expression.toString())
-    expression.release()
+    expression.dispose()
     assertTrue(expression.isClosed)
     assertEquals("StyleExpressionHandle(id=$id, closed=true)", expression.toString())
   }
@@ -93,11 +94,11 @@ class HandleLifecycleTest {
     // Native refuses to release a runtime with a live map, so the call throws and the runtime
     // stays usable.
     assertFailsWithStatus(Status.INVALID_STATE) { runtime.release() }
-    runtime.clearResourceTransform().awaitWithin("a command on the refused runtime")
+    runtime.setResourceTransform(null).awaitWithin("a command on the refused runtime")
 
     map.release().awaitWithin("the map release")
     runtime.release().awaitWithin("the retried runtime release")
-    assertFailsWithStatus(Status.INVALID_STATE) { runtime.clearResourceTransform() }
+    assertFailsWithStatus(Status.INVALID_STATE) { runtime.setResourceTransform(null) }
   }
 
   @Test
@@ -150,7 +151,7 @@ class HandleLifecycleTest {
     RuntimeFixture.use {
       val map = runtime.createMap(smallMapOptions())
       map.ready.awaitWithin("the map")
-      map.setStyleJson(EMPTY_STYLE_JSON).await()
+      map.setStyle(JsonDocument.Text(EMPTY_STYLE_JSON)).await()
       val event = awaitMapEvent(RuntimeEventType.MAP_STYLE_LOADED)
       assertEquals(map.id, event.source)
       map.release().awaitWithin("the map release")
@@ -167,8 +168,8 @@ class HandleLifecycleTest {
       // Only the map references its runtime, so the runtime survives a collection and still works.
       requestCollection()
       runtime = assertNotNull(weakRuntime.value as RuntimeHandle?, "a live map let its runtime go")
-      runtime.clearResourceTransform().awaitWithin("a command on the runtime")
-      map.setStyleJson(EMPTY_STYLE_JSON).awaitWithin("a command on the map")
+      runtime.setResourceTransform(null).awaitWithin("a command on the runtime")
+      map.setStyle(JsonDocument.Text(EMPTY_STYLE_JSON)).awaitWithin("a command on the map")
     } finally {
       map.release().awaitWithin("the map release")
       runtime?.release()?.awaitWithin("the runtime release")

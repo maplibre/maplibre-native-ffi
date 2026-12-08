@@ -51,7 +51,7 @@ private suspend fun <T> within(what: String, wait: suspend () -> T): T =
  * the list is built on first use, once the module that a browser test loads is there.
  */
 internal val NETWORK_URLS: List<ResourceRoute> by lazy {
-  listOf("http://**", "https://**").map { ResourceRoute(flags = UrlMatchFlag.GLOB, url = it) }
+  listOf("http://", "https://").map { ResourceRoute(urlPrefix = it) }
 }
 
 /**
@@ -86,8 +86,11 @@ internal fun smallMapOptions(
   mapMode: MapMode = MapMode.CONTINUOUS,
   width: Int = 64,
   height: Int = 64,
-): MapOptions =
-  MapOptions(initialExtent = LogicalExtent(width.toUInt(), height.toUInt(), 1.0), mapMode = mapMode)
+): MapCreateOptions =
+  MapCreateOptions(
+    initialExtent = LogicalExtent(width.toUInt(), height.toUInt(), 1.0),
+    mapMode = mapMode,
+  )
 
 /**
  * A runtime whose event handler wakes the test, with a resource provider installed before anything
@@ -150,7 +153,7 @@ internal class MapFixture(val runtimeFixture: RuntimeFixture, val map: MapHandle
 
   /** Loads [json] and waits for the map to report the loaded style. */
   suspend fun loadStyle(json: String = EMPTY_STYLE_JSON) {
-    map.setStyleJson(json).awaitWithin("the style command")
+    map.setStyle(JsonDocument.Text(json)).awaitWithin("the style command")
     awaitMapEvent(RuntimeEventType.MAP_STYLE_LOADED)
   }
 }
@@ -162,7 +165,7 @@ internal class MapFixture(val runtimeFixture: RuntimeFixture, val map: MapHandle
 internal suspend fun <T> withMap(
   mapMode: MapMode = MapMode.CONTINUOUS,
   provider: ResourceProvider = denyingProvider(),
-  options: MapOptions = smallMapOptions(mapMode),
+  options: MapCreateOptions = smallMapOptions(mapMode),
   runtimeOptions: RuntimeOptions = RuntimeOptions(),
   block: suspend MapFixture.() -> T,
 ): T =

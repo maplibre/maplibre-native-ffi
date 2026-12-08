@@ -3,6 +3,7 @@ package org.maplibre.nativeffi.render
 import kotlin.test.assertEquals
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.RenderedFeatureQueryOptions
 import org.maplibre.nativeffi.RenderedQueryGeometry
@@ -35,14 +36,14 @@ internal suspend fun assertFilterSelects(
     map
       .updateCamera(CameraUpdate(camera = CameraOptions(center = LatLng(0.0, 0.0), zoom = 2.0)))
       .await()
-    complete(map.setStyleJson(style.trimIndent()))
+    complete(map.setStyle(JsonDocument.Text(style.trimIndent())))
     // The still image waits for the source to load and the layer to render.
     renderStill()
 
     val ids = expected.map { "case-$it" }.toSet()
     val source =
       complete(
-        session.querySourceFeatures(
+        map.querySourceFeatures(
           "point",
           SourceFeatureQueryOptions(filter = filter.trimIndent()),
         ),
@@ -50,7 +51,7 @@ internal suspend fun assertFilterSelects(
     assertEquals(ids, source.map { it.feature.stringId() }.toSet(), "source query: $filter")
     val rendered =
       complete(
-        session.queryRenderedFeatures(
+        map.queryRenderedFeatures(
           RenderedQueryGeometry.Box(
             ScreenBox(
               ScreenPoint(0.0, 0.0),

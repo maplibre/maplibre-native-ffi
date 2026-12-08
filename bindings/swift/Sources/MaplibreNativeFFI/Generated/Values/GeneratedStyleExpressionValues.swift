@@ -9,7 +9,8 @@ import Foundation
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
 public struct StyleExpressionCamera: Equatable, Hashable, Sendable {
   public var zoom: Double
-  /// Bearing in degrees clockwise from north.
+  /// Bearing in degrees clockwise from north, or from a registered projection's
+  /// y axis.
   public var bearing: Double
   /// Pitch in degrees from nadir.
   public var pitch: Double

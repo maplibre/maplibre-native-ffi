@@ -18,23 +18,20 @@ internal static class Window
 
     private static void RunOnGraphicsThread(Action task) { }
 
-    private static void ReplaceSession() { }
+    private static void ReplaceTarget() { }
 
     private static void DestroySurface() { }
 
-    // #region attach
-    private static RenderSessionHandle session = null!;
-
-    // #endregion attach
+    private static MapHandle map = null!;
 
     // #region frame-loop
     // Draws the map if it changed since the last frame.
     private static void DemandFrame() =>
-        session.DemandFrame(new FrameDemand());
+        map.DemandFrame(new FrameDemand());
 
     private static void DrainFrameResults()
     {
-        var results = session.DrainFrameResults();
+        var results = map.DrainFrameResults();
         if (results.Length == 0)
             return; // No results yet.
 
@@ -43,8 +40,8 @@ internal static class Window
                 result.Disposition == RenderResult.Failed
             )
         )
-            // Release the session and attach a new one.
-            ReplaceSession();
+            // Detach the target and attach a new one.
+            ReplaceTarget();
     }
 
     // #endregion frame-loop
@@ -70,7 +67,7 @@ internal static class Window
     {
         // The window's new size in logical pixels,
         // and its scale factor.
-        session.Discarding.Resize(
+        map.Discarding.Resize(
             new LogicalExtent(width, height, scaleFactor)
         );
     }
@@ -79,19 +76,19 @@ internal static class Window
 
     // #region service
     // Your graphics context is current on this thread.
-    private static void ServiceSession() =>
-        session.ServiceDriverWork();
+    private static void ServiceDriverWork() =>
+        map.ServiceDriverWork();
 
     // Runs on a library thread.
     private static void OnDriverWorkWake() =>
-        RunOnGraphicsThread(ServiceSession);
+        RunOnGraphicsThread(ServiceDriverWork);
 
     // #endregion service
 
     internal static async Task SurfaceLost()
     {
         // #region lost-surface
-        await session.ReleaseTargetAsync();
+        await map.ReleaseTargetAsync();
         // #endregion lost-surface
     }
 
@@ -101,7 +98,7 @@ internal static class Window
     )
     {
         // #region lost-surface
-        await session.SetTargetAsync(
+        await map.SetTargetAsync(
             new RenderTarget.WaylandSurface(
                 new WaylandSurfaceTarget
                 {
@@ -115,15 +112,14 @@ internal static class Window
     }
 
     internal static async Task Run(
-        MapHandle map,
         NativePointer display,
         NativePointer windowSurface
     )
     {
         // #region attach
-        // With no device, the session creates one
+        // With no device, the map creates one
         // on the platform's own backend.
-        session = map.Attach(
+        await map.AttachTargetAsync(
             new RenderTarget.WaylandSurface(
                 new WaylandSurfaceTarget
                 {
@@ -137,20 +133,19 @@ internal static class Window
                 }
             ),
             null,
-            new RenderSessionAttachOptions
+            new RenderAttachOptions
             {
                 Driver = RenderDriverKind.CoreWorker,
                 RedrawWake = new Wake(OnRedrawWake),
                 FrameWake = new Wake(OnFrameWake),
             }
         );
-        await session.Ready;
         // #endregion attach
 
         OnWindowResized(1024, 768, 2);
 
         // #region service
-        var graphicsThreadOptions = new RenderSessionAttachOptions
+        var graphicsThreadOptions = new RenderAttachOptions
         {
             Driver = RenderDriverKind.CallerGraphicsThread,
             RedrawWake = new Wake(OnRedrawWake),
@@ -160,7 +155,7 @@ internal static class Window
         // #endregion service
         _ = graphicsThreadOptions;
 
-        await session.ReleaseAsync();
+        await map.DetachTargetAsync();
         DestroySurface(); // For example, with wl_surface_destroy.
     }
 }

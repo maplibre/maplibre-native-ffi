@@ -236,6 +236,11 @@ def typescript_links() -> Link:
     def link(name: str) -> str | None:
         if name in links:
             return links[name][0]
+        # A tagged union variant is spelled `Union & { kind: "variant" }`, so
+        # link it to its union type's page.
+        union, sep, _ = name.partition(" & ")
+        if sep and union in links:
+            return links[union][0]
         # The search index leaves out enum members, so look in the pages of
         # the enum's type and its value.
         owner, _, member = name.rpartition(".")

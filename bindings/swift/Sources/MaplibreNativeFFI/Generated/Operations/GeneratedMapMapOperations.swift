@@ -22,18 +22,6 @@ public extension MapHandle {
     }
   }
 
-  /// Releases the map in any state, and finishes in the background.
-  ///
-  /// Use it from destructors and finalizers. Otherwise, use
-  /// `MapHandle.release()`. A map that was released or disposed already is left
-  /// as it is.
-  ///
-  /// See `mln_map_dispose` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  func dispose() throws {
-    try nativeClose { raw, diagnostic in mln_map_dispose(raw, diagnostic) }
-  }
-
   /// Ends the group that `MapHandle.beginCommandGroup()` began.
   ///
   /// See `mln_map_end_command_group` in the
@@ -110,7 +98,7 @@ public extension MapHandle {
 
   /// Reads the URL of the map's style.
   ///
-  /// The URL is empty when the style came from `MapHandle.setStyleJson()`.
+  /// The URL is empty when the style came from JSON text.
   ///
   /// See `mln_map_get_style_url` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -151,12 +139,24 @@ public extension MapHandle {
     }
   }
 
-  /// Releases the map.
+  /// Releases the map, detaching any attached render target first.
   ///
-  /// Detach the map's render session first.
+  /// Pending frame demands finish with `RenderResult.targetNotReady`. Once the
+  /// release completes, the library no longer uses your graphics objects.
+  ///
+  /// A target driven by `RenderDriverKind.callerGraphicsThread` detaches at
+  /// your next `MapHandle.serviceDriverWork()`, so keep servicing it until the
+  /// release completes. When the target isn't attached, such as while it
+  /// attaches or after it fails, the release abandons it as
+  /// `MapHandle.abandonTarget()` does.
   ///
   /// See `mln_map_release` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidState` while you hold one of the map's acquired frames.
+  ///   Release or dispose of them first.
   func release() async throws {
     guard let future = try startRelease() else { return }
     try await future.value()
@@ -207,8 +207,8 @@ public extension MapHandle {
 
   /// Renders a still image of a static or tile map.
   ///
-  /// The map's render session draws the image once every resource that the
-  /// image needs has loaded. While the image waits, the session holds a demand
+  /// The map draws the image to its attached target once every resource that
+  /// the image needs has loaded. While the image waits, the map holds a demand
   /// of its own for it, whose frame result carries
   /// `frameDemandTokenStillImage`:
   ///
@@ -217,11 +217,10 @@ public extension MapHandle {
   /// - It finishes with the image's frame, and the image completes once that
   ///   frame's result is queued. Frames of your own demands complete no image.
   /// - Your demands never replace it, nor it them.
-  /// - `RenderSessionHandle.barrier()` ends it with `RenderResult.noUpdate`,
-  ///   and a detach or `RenderSessionHandle.releaseTarget()` ends it with
+  /// - `MapHandle.renderBarrier()` ends it with `RenderResult.noUpdate`, and a
+  ///   detach or `MapHandle.releaseTarget()` ends it with
   ///   `RenderResult.targetNotReady`. The image gets a new demand once the
-  ///   barrier runs, the session has a target again, or the next session
-  ///   attaches.
+  ///   barrier runs, the map has a target again, or the next target attaches.
   /// - An image that fails ends its demand with `RenderResult.noUpdate`.
   ///
   /// See `mln_map_request_still_image` in the
@@ -242,20 +241,27 @@ public extension MapHandle {
     }
   }
 
-  /// Sets the map's size and scale factor.
+  /// Sets the map's size and scale factor, and resizes any attached render
+  /// target.
   ///
-  /// The map keeps its loaded tiles. A map with a render session takes its size
-  /// and scale factor from the session, so resize the session with
-  /// `RenderSessionHandle.resize()` instead.
+  /// The map keeps its loaded tiles, and draws its next frame at the new size
+  /// and scale factor. When a target is attached, you can call this once
+  /// `MapHandle.attachTarget()` returns; while the attach runs, the resize
+  /// waits for it to complete. An exported ring gets textures of the new size,
+  /// while already-acquired frames keep their textures until you release or
+  /// dispose of them.
   ///
   /// See `mln_map_resize` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidState` when the map has a render session.
-  /// - `Status.invalidState` when a render session attached to the map before
-  ///   the resize applied.
+  /// - `Status.unsupported` when the attached target is a borrowed ring. Give
+  ///   it new textures of the new size with `MapHandle.setTarget()` instead.
+  /// - `Status.invalidState` when the map's attached target is detaching or
+  ///   failed.
+  /// - `Status.targetLost` when the attached target is lost before the resize
+  ///   applies.
   @discardableResult
   func resize(extent bindingArg0: LogicalExtent) async throws
     -> CommandCompletion
@@ -268,24 +274,6 @@ public extension MapHandle {
     ) }
   }
 
-  /// Selects the events that the map reports.
-  ///
-  /// See `mln_map_set_event_mask` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  @discardableResult
-  func setEventMask(_ bindingArg0: RuntimeEventFlag) async throws
-    -> CommandCompletion
-  {
-    try await nativeCommand { raw, _, completion, diagnostic in
-      mln_map_set_event_mask(
-        raw,
-        bindingArg0.rawValue,
-        completion,
-        diagnostic
-      )
-    }
-  }
-
   /// Merges `state` into the state of a feature.
   ///
   /// `state` is a JSON object. Its keys replace the same keys in the feature's
@@ -295,9 +283,8 @@ public extension MapHandle {
   /// or a style loads. `MapHandle.removeStyleSource()` removes the state of the
   /// source's features, and a style that loads removes the state of every
   /// source, so a later source with the same ID starts with no state. To set
-  /// state for a new style's sources, wait until `MapHandle.setStyleUrl()` or
-  /// `MapHandle.setStyleJson()` completes. The style load removes state set
-  /// before then.
+  /// state for a new style's sources, wait until `MapHandle.setStyle()`
+  /// completes. The style load removes state set before then.
   ///
   /// See `mln_map_set_feature_state` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -317,32 +304,35 @@ public extension MapHandle {
     }
   }
 
-  /// Loads the map's style from `json`.
+  /// Changes the map's settings.
   ///
-  /// The command completes once the style has parsed, and the map's style is
-  /// then loaded, as `MapHandle.setStyleUrl()` describes. The style's sources,
-  /// sprites, and glyphs load in the background.
+  /// Settings that `options` doesn't set keep their current values. They're the
+  /// map's, so they stay when a style loads. When the camera is outside new
+  /// limits, it moves inside them. `MapHandle.getSnapshot()` reads the settings
+  /// back.
   ///
-  /// See `mln_map_set_style_json` in the
+  /// See `mln_map_set_options` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when `json` isn't a valid style. The map keeps
-  ///   its current style.
+  /// - `Status.invalidArgument`, changing nothing, when the minimum zoom would
+  ///   be above the maximum zoom, the minimum pitch above the maximum pitch, or
+  ///   the maximum zoom below the lowest zoom the map can show at its size with
+  ///   the new settings.
   @discardableResult
-  func setStyleJson(_ bindingArg0: String) async throws -> CommandCompletion {
+  func setOptions(_ bindingArg0: MapOptions) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
-      mln_map_set_style_json(
+      mln_map_set_options(
         raw,
-        arena.view(bindingArg0),
+        arena.store(bindingArg0.nativeValue()),
         completion,
         diagnostic
       )
     }
   }
 
-  /// Loads the map's style from `url`.
+  /// Loads the map's style from `style`, a style document's URL or its JSON.
   ///
   /// The command completes once the style document has loaded and parsed. The
   /// style's sources, sprites, and glyphs then load in the background.
@@ -353,22 +343,25 @@ public extension MapHandle {
   /// style without a style document, first load an empty style, such as
   /// `{"version":8,"sources":{},"layers":[]}`.
   ///
-  /// See `mln_map_set_style_url` in the
+  /// See `mln_map_set_style` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.nativeError` when the style document fails to load or isn't a
-  ///   valid style.
-  /// - `Status.cancelled` when the map is released, or this function or
-  ///   `MapHandle.setStyleJson()` loads another style, before the style
-  ///   document parses.
+  /// - `Status.invalidArgument` when `style` has an unknown kind, or an empty
+  ///   URL or text.
+  /// - `Status.nativeError` when the style document at a URL fails to load or
+  ///   isn't a valid style.
+  /// - `Status.invalidArgument` when style JSON text isn't a valid style. The
+  ///   map keeps its current style.
+  /// - `Status.cancelled` when the map is released, or another call to this
+  ///   function loads another style, before the style document parses.
   @discardableResult
-  func setStyleUrl(_ bindingArg0: String) async throws -> CommandCompletion {
+  func setStyle(_ bindingArg0: JsonDocument) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
-      mln_map_set_style_url(
+      try mln_map_set_style(
         raw,
-        arena.view(bindingArg0),
+        arena.store(bindingArg0.nativeValue(arena: arena)),
         completion,
         diagnostic
       )
@@ -437,15 +430,6 @@ public extension MapHandleDiscarding {
     ) }
   }
 
-  func setEventMask(_ bindingArg0: RuntimeEventFlag) throws {
-    try owner.nativeInvoke { raw, _, diagnostic in mln_map_set_event_mask(
-      raw,
-      bindingArg0.rawValue,
-      nil,
-      diagnostic
-    ) }
-  }
-
   func setFeatureState(
     selector bindingArg0: FeatureStateSelector,
     state bindingArg1: String
@@ -460,19 +444,19 @@ public extension MapHandleDiscarding {
       ) }
   }
 
-  func setStyleJson(_ bindingArg0: String) throws {
-    try owner.nativeInvoke { raw, arena, diagnostic in mln_map_set_style_json(
+  func setOptions(_ bindingArg0: MapOptions) throws {
+    try owner.nativeInvoke { raw, arena, diagnostic in mln_map_set_options(
       raw,
-      arena.view(bindingArg0),
+      arena.store(bindingArg0.nativeValue()),
       nil,
       diagnostic
     ) }
   }
 
-  func setStyleUrl(_ bindingArg0: String) throws {
-    try owner.nativeInvoke { raw, arena, diagnostic in mln_map_set_style_url(
+  func setStyle(_ bindingArg0: JsonDocument) throws {
+    try owner.nativeInvoke { raw, arena, diagnostic in try mln_map_set_style(
       raw,
-      arena.view(bindingArg0),
+      arena.store(bindingArg0.nativeValue(arena: arena)),
       nil,
       diagnostic
     ) }

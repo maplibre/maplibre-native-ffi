@@ -7,111 +7,21 @@ import org.maplibre.nativeffi.internal.lifecycle.*
 import org.maplibre.nativeffi.internal.memory.*
 
 /**
- * Gets the Android hardware buffer of an exported ring's acquired frame.
+ * Gets the native objects of a Vulkan or D3D12 device.
  *
- * Wait for `AcquiredFrameHandle.withProducerSync()` before you read the buffer. Once you release or
- * discard the frame, the session may render into the buffer again. A reference that you take with
- * `AHardwareBuffer_acquire` keeps the buffer's memory, but not its contents.
+ * Use them to make the textures of a borrowed ring, or a surface, that sessions on the device
+ * render to.
  *
- * See `mln_acquired_frame_get_android_hardware_buffer` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- *
- * Errors:
- *
- * - `Status.UNSUPPORTED` when the session's ring shares its textures in another way.
- * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
- */
-public fun <T> AcquiredFrameHandle.withAndroidHardwareBuffer(
-  block: (AndroidHardwareBufferFrame) -> T,
-): T =
-  nativeCall(this, binding) {
-    borrowView(
-      { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
-      { C.mln_acquired_frame_view_end(it) },
-    ) { scope ->
-      val out = sized(w(8, 16), w(4, 8))
-      check(C.mln_acquired_frame_get_android_hardware_buffer(handle, out, diagnostic))
-      block(readAndroidHardwareBufferFrame(out, scope))
-    }
-  }
-
-/**
- * Gets the memory of an exported ring's acquired frame, as an opaque file descriptor.
- *
- * Wait for `AcquiredFrameHandle.withProducerSync()` before you read the image. Once you release or
- * discard the frame, the session may render into the image again.
- *
- * The session owns the file descriptor, so don't close it. An import takes the descriptor, so
- * import a duplicate from `dup`. Memory that you import keeps the image's memory, but not its
- * contents.
- *
- * See `mln_acquired_frame_get_opaque_fd` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- *
- * Errors:
- *
- * - `Status.UNSUPPORTED` when the session's ring shares its textures in another way.
- * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
- */
-public fun <T> AcquiredFrameHandle.withOpaqueFd(block: (OpaqueFdFrame) -> T): T =
-  nativeCall(this, binding) {
-    borrowView(
-      { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
-      { C.mln_acquired_frame_view_end(it) },
-    ) { scope ->
-      val out = sized(w(48, 48, 44), w(8, 8, 4))
-      check(C.mln_acquired_frame_get_opaque_fd(handle, out, diagnostic))
-      block(readOpaqueFdFrame(out, scope))
-    }
-  }
-
-/**
- * Gets the Vulkan image of an acquired frame.
- *
- * It gets a borrowed ring's image, or an exported ring's on a Vulkan device: the image whose memory
- * the ring shares, and the frame's depth image with `RenderSessionAttachOptions.keepDepth`. A
- * borrowed ring's frame leaves them with the queue family that its `VulkanImageOwner` names. An
- * exported ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers,
- * and for dmabufs on a device with VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL
- * otherwise. Acquire them from that queue family. Wait for `AcquiredFrameHandle.withProducerSync()`
- * before you use them.
- *
- * See `mln_acquired_frame_get_vulkan_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- *
- * Errors:
- *
- * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
- */
-public fun <T> AcquiredFrameHandle.withVulkanTexture(block: (VulkanTextureFrame) -> T): T =
-  nativeCall(this, binding) {
-    borrowView(
-      { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
-      { C.mln_acquired_frame_view_end(it) },
-    ) { scope ->
-      val out = sized(w(64, 64, 56), w(8, 8, 4))
-      check(C.mln_acquired_frame_get_vulkan_texture(handle, out, diagnostic))
-      block(readVulkanTextureFrame(out, scope))
-    }
-  }
-
-/**
- * Gets the Vulkan instance, device, and graphics queue of a Vulkan device.
- *
- * Use them to make the images of a borrowed ring, or a surface, that sessions on the device render
- * to. The sessions on the device share its graphics queue. To submit to the queue yourself, create
- * the device with `GpuDeviceOptions.queueLock`.
- *
- * See `mln_gpu_device_get_vulkan_context` in the
+ * See `mln_gpu_device_get_native_context` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  *
  * Errors:
  *
- * - `Status.UNSUPPORTED` when the device doesn't render with Vulkan.
+ * - `Status.UNSUPPORTED` when the device renders with neither Vulkan nor D3D12.
  */
-public fun GpuDeviceHandle.getVulkanContext(): GpuDeviceVulkanContextResult =
+public fun GpuDeviceHandle.getNativeContext(): GpuDeviceNativeContext =
   nativeCall(this, binding) {
-    val out = sized(w(32, 64), w(4, 8))
-    check(C.mln_gpu_device_get_vulkan_context(handle, out, diagnostic))
-    readGpuDeviceVulkanContextResult(out)
+    val out = sized(w(36, 64), w(4, 8))
+    check(C.mln_gpu_device_get_native_context(handle, out, diagnostic))
+    readGpuDeviceNativeContext(out)
   }

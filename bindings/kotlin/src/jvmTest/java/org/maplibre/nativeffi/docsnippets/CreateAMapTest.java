@@ -10,16 +10,16 @@ import org.junit.Test;
 import org.maplibre.nativeffi.CameraOptions;
 import org.maplibre.nativeffi.CameraUpdate;
 import org.maplibre.nativeffi.CameraUpdateMode;
+import org.maplibre.nativeffi.JsonDocument;
 import org.maplibre.nativeffi.LogicalExtent;
 import org.maplibre.nativeffi.LogicalSize;
+import org.maplibre.nativeffi.MapCreateOptions;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapMode;
-import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.MaplibreException;
 import org.maplibre.nativeffi.OffscreenTarget;
+import org.maplibre.nativeffi.RenderAttachOptions;
 import org.maplibre.nativeffi.RenderDriverKind;
-import org.maplibre.nativeffi.RenderSessionAttachOptions;
-import org.maplibre.nativeffi.RenderSessionHandle;
 import org.maplibre.nativeffi.RenderTarget;
 import org.maplibre.nativeffi.RuntimeHandle;
 
@@ -31,16 +31,13 @@ public class CreateAMapTest {
   }
 
   // Attaches a render target, as the render target guides show.
-  private static RenderSessionHandle attachTarget(MapHandle map) {
-    RenderSessionHandle session =
-        map.attach(
+  private static void attachTarget(MapHandle map) {
+    map.attachTarget(
             new RenderTarget.Offscreen(
                 new OffscreenTarget(LogicalSize.of(800, 600))),
             null,
-            RenderSessionAttachOptions.of(
-                RenderDriverKind.CORE_WORKER));
-    session.getReady().join();
-    return session;
+            RenderAttachOptions.of(RenderDriverKind.CORE_WORKER))
+        .join();
   }
 
   @Test(timeout = SnippetFixture.TEST_TIMEOUT_MS)
@@ -53,14 +50,16 @@ public class CreateAMapTest {
     // #region map
     MapHandle map =
         runtime.createMap(
-            MapOptions.of(LogicalExtent.of(800, 600, 2.0))
+            MapCreateOptions.of(LogicalExtent.of(800, 600, 2.0))
                 .withMapMode(MapMode.CONTINUOUS));
     map.getReady().join();
     // #endregion map
 
     // #region style
     map.getDiscarding()
-        .setStyleUrl("https://demotiles.maplibre.org/style.json");
+        .setStyle(
+            new JsonDocument.Url(
+                "https://demotiles.maplibre.org/style.json"));
     // #endregion style
 
     CameraUpdate update =
@@ -91,14 +90,13 @@ public class CreateAMapTest {
     // #endregion errors
     assertNull(failure);
 
-    RenderSessionHandle session = attachTarget(map);
+    attachTarget(map);
 
     // #region close
     try {
       // Render frames and change the map.
     } finally {
       // Release each one, and wait for it, in this order.
-      session.release().join();
       map.release().join();
       runtime.release().join();
     }

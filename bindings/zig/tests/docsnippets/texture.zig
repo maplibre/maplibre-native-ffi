@@ -4,12 +4,11 @@
 const std = @import("std");
 const maplibre = @import("maplibre_native_ffi");
 
-// Targets without Vulkan, such as Mac Catalyst, lack getVulkanTexture.
 comptime {
-    if (@TypeOf(maplibre.AcquiredFrame.getVulkanTexture) != void) _ = &renderToTexture;
+    _ = &renderToTexture;
 }
 
-var session: maplibre.RenderSession = undefined;
+var map: maplibre.Map = undefined;
 
 // The frame wake from the Render to a window page.
 fn onFrameWake(_: ?*anyopaque) anyerror!void {}
@@ -20,11 +19,14 @@ fn lockQueue(_: ?*anyopaque) anyerror!void {}
 fn unlockQueue(_: ?*anyopaque) anyerror!void {}
 
 // The host's draw, which samples the frame's image view.
-fn drawMap(_: void, texture: maplibre.VulkanTextureFrame) void {
-    _ = texture.image_view;
+fn drawMap(_: void, texture: maplibre.AcquiredFrameTexture) void {
+    switch (texture) {
+        .vulkan => |vulkan| _ = vulkan.image_view,
+        else => {},
+    }
 }
 
-// The host's wait for the session's GPU work, as for a frame's producer sync.
+// The host's wait for the map's GPU work, as for a frame's producer sync.
 fn waitForSync(_: maplibre.GpuSync) void {}
 
 fn destroyTextures(images: [2]u64, views: [2]u64) void {
@@ -34,10 +36,10 @@ fn destroyTextures(images: [2]u64, views: [2]u64) void {
 fn drawFrame() !void {
     // #region acquire
     // Return when there's no new frame yet.
-    var frame = (try session.acquireFrame(null)) orelse return;
+    var frame = (try map.acquireFrame(null)) orelse return;
 
     // Sample the texture, and wait for those reads to finish.
-    try frame.getVulkanTexture({}, drawMap, null);
+    try frame.getTexture(.vulkan, {}, drawMap, null);
 
     try frame.release(.{ .kind = .cpu_complete }, null);
     // #endregion acquire
@@ -45,7 +47,6 @@ fn drawFrame() !void {
 
 fn renderToTexture(
     allocator: std.mem.Allocator,
-    map: maplibre.Map,
     vulkan: maplibre.VulkanContextDescriptor,
     images: [2]u64,
     views: [2]u64,
@@ -53,7 +54,7 @@ fn renderToTexture(
     new_views: [2]u64,
 ) !void {
     // #region attach-options
-    const options = maplibre.RenderSessionAttachOptions{
+    const options = maplibre.RenderAttachOptions{
         .driver = .core_worker,
         .frame_wake = .{ .callback = onFrameWake },
     };
@@ -70,8 +71,8 @@ fn renderToTexture(
             .enabled_extensions = &.{ "VK_KHR_swapchain", "VK_KHR_external_semaphore_fd" },
         },
     }, null);
-    // The session keeps the device until it detaches.
-    defer device.release();
+    // The map keeps the device until the target detaches.
+    defer device.deinit();
 
     // Your VkImage and VkImageView for each texture of the ring.
     const textures = [_]maplibre.VulkanBorrowedTexture{
@@ -91,9 +92,8 @@ fn renderToTexture(
         },
     };
 
-    const borrowed = try map.attach(allocator, ring, device, options, null);
-    session = borrowed.session;
-    try borrowed.ready.await(null);
+    const borrowed = try map.attachTarget(allocator, ring, device, options, null);
+    try borrowed.await(null);
     // #endregion attach-borrowed
 
     try drawFrame();
@@ -113,7 +113,7 @@ fn renderToTexture(
         .final_layout = 5,
     } };
 
-    const replaced = try session.setTarget(allocator, resized, null);
+    const replaced = try map.setTarget(allocator, resized, null);
     // Wait for its sync before you destroy the old textures.
     if (try replaced.await(null)) |sync| waitForSync(sync);
 

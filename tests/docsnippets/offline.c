@@ -150,19 +150,16 @@ void mln_doc_offline(void) {
   // #region download
   const mln_offline_region_definition definition = {
     .size = sizeof(mln_offline_region_definition),
+    .style_url = mln_buffer_view_from_cstr(
+      "https://demotiles.maplibre.org/style.json"
+    ),
+    .min_zoom = 0.0,
+    .max_zoom = 6.0,
+    .pixel_ratio = 1.0F,
     .type = MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID,
-    .data.tile_pyramid = {
-      .style_url = mln_buffer_view_from_cstr(
-        "https://demotiles.maplibre.org/style.json"
-      ),
-      .bounds =
-        {
-          .southwest = {.latitude = 47.5, .longitude = -122.5},
-          .northeast = {.latitude = 47.8, .longitude = -122.2},
-        },
-      .min_zoom = 0.0,
-      .max_zoom = 6.0,
-      .pixel_ratio = 1.0F,
+    .shape.bounds = {
+      .southwest = {.latitude = 47.5, .longitude = -122.5},
+      .northeast = {.latitude = 47.8, .longitude = -122.2},
     },
   };
   static const uint8_t metadata[] = "Seattle";
@@ -181,17 +178,25 @@ void mln_doc_offline(void) {
   wait_for_done();
 
   // #region download
-  mln_runtime_set_offline_region_download_state(
-    runtime, region_id, MLN_OFFLINE_REGION_DOWNLOAD_ACTIVE, &done,
-    NULL
+  const mln_offline_region_update activate = {
+    .size = sizeof(mln_offline_region_update),
+    .fields = MLN_OFFLINE_REGION_UPDATE_DOWNLOAD_STATE,
+    .download_state = MLN_OFFLINE_REGION_DOWNLOAD_ACTIVE,
+  };
+  mln_runtime_update_offline_region(
+    runtime, region_id, &activate, &done, NULL
   );
   // #endregion download
   wait_for_done();
 
   // #region progress
-  mln_runtime_set_offline_region_observed(
-    runtime, region_id, MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS,
-    &done, NULL
+  const mln_offline_region_update observe = {
+    .size = sizeof(mln_offline_region_update),
+    .fields = MLN_OFFLINE_REGION_UPDATE_OBSERVED_EVENTS,
+    .observed_events = MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS,
+  };
+  mln_runtime_update_offline_region(
+    runtime, region_id, &observe, &done, NULL
   );
   // #endregion progress
   wait_for_done();
@@ -206,9 +211,13 @@ void mln_doc_offline(void) {
 
   // #region manage
   // Resume a download that stopped when the runtime was released.
-  mln_runtime_set_offline_region_download_state(
-    runtime, region_id, MLN_OFFLINE_REGION_DOWNLOAD_ACTIVE, &done,
-    NULL
+  const mln_offline_region_update resume = {
+    .size = sizeof(mln_offline_region_update),
+    .fields = MLN_OFFLINE_REGION_UPDATE_DOWNLOAD_STATE,
+    .download_state = MLN_OFFLINE_REGION_DOWNLOAD_ACTIVE,
+  };
+  mln_runtime_update_offline_region(
+    runtime, region_id, &resume, &done, NULL
   );
   // #endregion manage
   wait_for_done();

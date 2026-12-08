@@ -2,7 +2,7 @@
 // tests, which never run them.
 package org.maplibre.nativeffi.docsnippets
 
-import org.maplibre.nativeffi.RenderSessionHandle
+import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.RenderedFeatureQueryOptions
 import org.maplibre.nativeffi.RenderedQueryGeometry
 import org.maplibre.nativeffi.ScreenBox
@@ -12,12 +12,12 @@ import org.maplibre.nativeffi.SourceFeatureQueryOptions
 private fun useFeature(feature: String) {}
 
 private suspend fun query(
-  session: RenderSessionHandle,
+  map: MapHandle,
   point: ScreenPoint,
 ) {
   // #region rendered
   val hits =
-    session
+    map
       .queryRenderedFeatures(
         RenderedQueryGeometry.Box(
           ScreenBox(
@@ -36,7 +36,7 @@ private suspend fun query(
 
   // #region source
   val features =
-    session
+    map
       .querySourceFeatures(
         "openmaptiles",
         SourceFeatureQueryOptions(

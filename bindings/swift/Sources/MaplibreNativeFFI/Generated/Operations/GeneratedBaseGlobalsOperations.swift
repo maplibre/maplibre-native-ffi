@@ -13,12 +13,15 @@ public func cVersion() -> UInt32 {
   mln_c_version()
 }
 
-/// Returns the render backends that this build of the library draws with.
+/// Reads what this build of the library renders with.
 ///
-/// See `mln_supported_render_backend_mask` in the
+/// See `mln_library_get_capabilities` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-public func supportedRenderBackendMask() -> RenderBackendFlag {
-  nativeDirect {
-    RenderBackendFlag(rawValue: mln_supported_render_backend_mask())
-  }
+public func getLibraryCapabilities() throws -> LibraryCapabilities {
+  var value0 = mln_library_capabilities()
+  value0.size = UInt32(MemoryLayout<mln_library_capabilities>.size)
+  return try nativeInvoke { _, _, diagnostic in mln_library_get_capabilities(
+    &value0,
+    diagnostic
+  ) } result: { LibraryCapabilities(raw: value0) }
 }

@@ -11,7 +11,7 @@ const (
 	// the library builds every backend, so a device left to choose may pick
 	// another one.
 	deviceBackend = RenderBackendVulkan
-	// A Vulkan device's sessions take the queue lock around their queue calls.
+	// Maps attached to a Vulkan device take the queue lock around their queue calls.
 	queueLockSupported = true
 )
 
@@ -36,14 +36,14 @@ func wrapDevice(context testsupport.Context, lock QueueLock) (*GPUDeviceHandle, 
 
 func attachBorrowedTexture(
 	m *MapHandle, device *GPUDeviceHandle, size LogicalSize, textures []*testsupport.Texture,
-	options RenderSessionAttachOptions,
-) (*RenderSessionHandle, *Future[struct{}], error) {
+	options RenderAttachOptions,
+) (*Future[struct{}], error) {
 	ring := make([]VulkanBorrowedTexture, len(textures))
 	for index, texture := range textures {
 		ring[index] = VulkanBorrowedTexture{Image: texture.Info.VulkanImage, ImageView: texture.Info.VulkanImageView}
 	}
 	info := textures[0].Info
-	return m.Attach(RenderTargetVulkanBorrowedTexturesVariant{Value: VulkanBorrowedTexturesTarget{
+	return m.AttachTarget(RenderTargetVulkanBorrowedTexturesVariant{Value: VulkanBorrowedTexturesTarget{
 		LogicalSize:    size,
 		PhysicalWidth:  info.Width,
 		PhysicalHeight: info.Height,
@@ -54,7 +54,9 @@ func attachBorrowedTexture(
 }
 
 func withFrameView(frame *AcquiredFrameHandle, use func(frameView) error) error {
-	return frame.WithVulkanTexture(func(view VulkanTextureFrameView) error { return use(view) })
+	return frame.WithTexture(AcquiredFrameTextureKindVulkan, func(view AcquiredFrameTextureView) error {
+		return use(view.(AcquiredFrameTextureViewVulkanVariant).Value)
+	})
 }
 
 func plainValue(view frameView) uint64 {

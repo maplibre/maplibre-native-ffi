@@ -75,19 +75,6 @@ void binding_mln_runtime_event_handler_callback(
     (void*)user_data, (mln_event_batch_view*)events
   );
 }
-extern mln_status mlnGo_mln_http_header_transform_callback(
-  void* user_data, mln_resource_kind kind, mln_buffer_view url,
-  mln_http_header_transform_response* out_response
-);
-mln_status binding_mln_http_header_transform_callback(
-  void* user_data, mln_resource_kind kind, mln_buffer_view url,
-  mln_http_header_transform_response* out_response
-) {
-  return mlnGo_mln_http_header_transform_callback(
-    (void*)user_data, kind, url,
-    (mln_http_header_transform_response*)out_response
-  );
-}
 extern void mlnGo_mln_resource_provider_callback(
   void* user_data, mln_resource_request_info* request,
   mln_resource_request handle

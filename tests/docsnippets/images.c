@@ -2,6 +2,7 @@
 // compiles them and never runs them.
 
 #include <maplibre_native_c.h>
+#include <math.h>
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -47,8 +48,8 @@ void mln_doc_images(mln_runtime runtime) {
   };
 
   // #region map
-  mln_map_options map_options = {
-    .size = sizeof(mln_map_options),
+  mln_map_create_options map_options = {
+    .size = sizeof(mln_map_create_options),
     .initial_extent =
       {.width = 800, .height = 600, .scale_factor = 2.0},
     .map_mode = MLN_MAP_MODE_STATIC,
@@ -60,13 +61,14 @@ void mln_doc_images(mln_runtime runtime) {
   wait_for_done();
 
   // #region style
-  mln_map_set_style_url(
-    map,
-    mln_buffer_view_from_cstr(
+  const mln_json_document style = {
+    .size = sizeof(mln_json_document),
+    .kind = MLN_JSON_DOCUMENT_KIND_URL,
+    .data.url = mln_buffer_view_from_cstr(
       "https://demotiles.maplibre.org/style.json"
     ),
-    NULL, NULL
-  );
+  };
+  mln_map_set_style(map, &style, NULL, NULL);
   // #endregion style
 
   // #region attach
@@ -75,17 +77,15 @@ void mln_doc_images(mln_runtime runtime) {
     .kind = MLN_RENDER_TARGET_KIND_OFFSCREEN,
     .data.offscreen = {.logical_size = {.width = 800, .height = 600}},
   };
-  mln_render_session_attach_options attach_options = {
-    .size = sizeof(mln_render_session_attach_options),
+  mln_render_attach_options attach_options = {
+    .size = sizeof(mln_render_attach_options),
     // The library renders on its own thread.
     .driver = MLN_RENDER_DRIVER_CORE_WORKER,
   };
 
-  // With no device, the session creates its own.
-  mln_render_session session = MLN_HANDLE_NULL;
-  mln_map_attach(
-    map, &offscreen, MLN_HANDLE_NULL, &attach_options, &session,
-    &done, NULL
+  // With no device, the map creates its own.
+  mln_map_attach_target(
+    map, &offscreen, MLN_HANDLE_NULL, &attach_options, &done, NULL
   );
   // #endregion attach
   wait_for_done();
@@ -112,11 +112,10 @@ void mln_doc_images(mln_runtime runtime) {
     .size = sizeof(mln_completion), .callback = on_pixels
   };
 
-  mln_render_session_read_texture(session, &read, NULL);
+  mln_map_read_texture(map, &read, NULL);
   // #endregion read
   wait_for_done();
 
-  mln_render_session_dispose(session, NULL);
   mln_map_release(map, &done, NULL);
   wait_for_done();
 }
@@ -133,8 +132,8 @@ void mln_doc_images_tile(
   };
 
   // #region tile
-  mln_map_options map_options = {
-    .size = sizeof(mln_map_options),
+  mln_map_create_options map_options = {
+    .size = sizeof(mln_map_create_options),
     .initial_extent =
       {.width = 512, .height = 512, .scale_factor = 1.0},
     .map_mode = MLN_MAP_MODE_TILE,
@@ -145,16 +144,21 @@ void mln_doc_images_tile(
   wait_for_done();
 
   // #region tile
-  mln_camera_update update = {
+  const double pi = 3.14159265358979323846;
+  const double n = exp2((double)z);
+  const double lon = ((double)x + 0.5) / n * 360.0 - 180.0;
+  const double lat =
+    atan(sinh(pi * (1.0 - 2.0 * ((double)y + 0.5) / n))) * 180.0 / pi;
+  const mln_camera_update update = {
     .size = sizeof(mln_camera_update),
     .mode = MLN_CAMERA_UPDATE_MODE_JUMP,
-    .camera = {.size = sizeof(mln_camera_options)},
+    .camera = {
+      .size = sizeof(mln_camera_options),
+      .fields = MLN_CAMERA_OPTION_CENTER | MLN_CAMERA_OPTION_ZOOM,
+      .center = {.latitude = lat, .longitude = lon},
+      .zoom = (double)z,
+    },
   };
-  mln_camera_for_tile(
-    (mln_canonical_tile_id){.z = z, .x = x, .y = y},
-    (mln_logical_size){.width = 512, .height = 512}, &update.camera,
-    NULL
-  );
   mln_map_update_camera(map, &update, NULL, NULL);
   // #endregion tile
 

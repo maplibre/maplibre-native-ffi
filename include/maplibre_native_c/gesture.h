@@ -520,7 +520,8 @@ typedef struct mln_gesture_metrics {
  * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
  *   snap, when on, settles on the nearest whole level within half a level.
  * - Bearing stops at 1 degree per second and needs a release of at least 60.
- *   It snaps to north within 7 degrees, and has a notch of kind 0 at north.
+ *   It snaps to a bearing of 0 within 7 degrees, and has a notch of kind 0
+ *   there.
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
  *   snap, when on, settles flat within 7 degrees.
  *
@@ -644,6 +645,14 @@ typedef enum mln_gesture_input_type : uint32_t {
    * pending.
    */
   MLN_GESTURE_INPUT_CONFIRM_TAP = 10,
+  /**
+   * Time passing, with no other input: times long presses and single-tap
+   * confirmations, steps the eases of discrete deltas, ends deltas once they
+   * idle, and samples the camera for notches. Send it when the last result's
+   * `next_tick` says: on the next display frame, or at its time with a frame or
+   * a timer. A tick at any other time does no harm.
+   */
+  MLN_GESTURE_INPUT_TICK = 11,
 } mln_gesture_input_type;
 
 /**
@@ -787,8 +796,10 @@ typedef union mln_gesture_input_data {
 typedef struct mln_gesture_input {
   uint32_t size;
   mln_gesture_input_type type;
-  mln_gesture_input_data data
-    MLN_BINDING("tag=type;empty_variant=MLN_GESTURE_INPUT_DELTA_CANCEL");
+  mln_gesture_input_data data MLN_BINDING(
+    "tag=type;"
+    "empty_variant=MLN_GESTURE_INPUT_DELTA_CANCEL,MLN_GESTURE_INPUT_TICK"
+  );
 } mln_gesture_input;
 
 /** The kind of an mln_gesture_event. */
@@ -811,8 +822,8 @@ typedef enum mln_gesture_event_type : uint32_t {
   MLN_GESTURE_EVENT_NOTCH = 4,
   /**
    * A pointer stayed pressed and still for the long-press timeout. Its lift
-   * makes no tap. The recognizer reports it from mln_gesture_recognizer_tick()
-   * while the pointer is down, or on its lift without a tick in time.
+   * makes no tap. The recognizer reports it on an MLN_GESTURE_INPUT_TICK while
+   * the pointer is down, or on its lift without a tick in time.
    */
   MLN_GESTURE_EVENT_LONG_PRESS = 5,
   /**
@@ -889,10 +900,10 @@ typedef struct mln_gesture_event {
   mln_gesture_event_data data MLN_BINDING("tag=type");
 } mln_gesture_event;
 
-/** The most events that one input or tick reports. */
+/** The most events that one input reports. */
 #define MLN_GESTURE_RESULT_EVENT_CAPACITY 4
 
-/** When a gesture recognizer next needs mln_gesture_recognizer_tick(). */
+/** When a gesture recognizer next needs an MLN_GESTURE_INPUT_TICK. */
 typedef enum mln_gesture_next_tick : uint32_t {
   /** Not until the next input. */
   MLN_GESTURE_NEXT_TICK_NONE = 0,
@@ -908,7 +919,7 @@ typedef enum mln_gesture_next_tick : uint32_t {
   MLN_GESTURE_NEXT_TICK_AT = 2,
 } mln_gesture_next_tick;
 
-/** What an input or a tick did. */
+/** What an input did. */
 typedef struct mln_gesture_result {
   uint32_t size;
   /**
@@ -925,7 +936,7 @@ typedef struct mln_gesture_result {
    */
   bool box_zoom_active;
   mln_screen_box box_zoom;
-  /** The events that this input or tick reported, in order. */
+  /** The events that this input reported, in order. */
   size_t event_count;
   mln_gesture_event events[MLN_GESTURE_RESULT_EVENT_CAPACITY] MLN_BINDING(
     "length=event_count"
@@ -956,11 +967,6 @@ MLN_API mln_status mln_gesture_recognizer_create(
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
-/** Releases a gesture recognizer. A glide it started keeps going. */
-MLN_API void mln_gesture_recognizer_release(
-  mln_gesture_recognizer recognizer
-) MLN_NOEXCEPT;
-
 /**
  * Changes the settings whose bits are set, from the next input on.
  *
@@ -982,19 +988,6 @@ MLN_API mln_status mln_gesture_recognizer_set_options(
 MLN_API mln_status mln_gesture_recognizer_handle(
   mln_gesture_recognizer recognizer, const mln_gesture_input* input,
   double time_ms, mln_gesture_result* out_result MLN_BINDING("direction=out"),
-  mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Times long presses and single-tap confirmations, steps the eases of discrete
- * deltas, ends deltas once they idle, and samples the camera for notches, at
- * `time_ms` on the inputs' clock. Call it when the last result's `next_tick`
- * says: on the next display frame, or at its time with a frame or a timer. A
- * tick at any other time does no harm.
- */
-MLN_API mln_status mln_gesture_recognizer_tick(
-  mln_gesture_recognizer recognizer, double time_ms,
-  mln_gesture_result* out_result MLN_BINDING("direction=out"),
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 

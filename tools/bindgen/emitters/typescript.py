@@ -15,6 +15,7 @@ from typing import NamedTuple
 from .. import async_hosts, docs, model
 from ..compiler import compile_api
 from ..model import Api
+from ..names import camel
 from ..protocol import COMPLETION_RESULT
 from ..semantic import (
     BoundApi,
@@ -193,6 +194,12 @@ def _symbols(bound: BoundApi, values: Values, lowered: list[Lowered]) -> docs.Sy
             return None
         return f"{typ}.{identifier(mask_flag.member)}"
 
+    def empty_variant(value, stem: str) -> str | None:
+        typ = type_(value.native)
+        if typ is None:
+            return None
+        return f'{typ} & {{ kind: "{camel(stem)}" }}'
+
     return docs.resolver(
         bound,
         type=type_,
@@ -200,6 +207,7 @@ def _symbols(bound: BoundApi, values: Values, lowered: list[Lowered]) -> docs.Sy
         constant=constant,
         field=field,
         flag=flag,
+        empty_variant=empty_variant,
         define=constant_name,
         null="undefined",
         extra={

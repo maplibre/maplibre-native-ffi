@@ -22,14 +22,14 @@ def test_host_strings_use_views_and_native_lent_strings_decode(
     def serve(
         request: mln.ResourceRequestInfo, handle: mln.ResourceRequestHandle
     ) -> None:
-        seen.append(request.resolved_url)
+        seen.append(request.requested_url)
         handle.complete(ok_response())
 
     harness.routes["custom://native-lent.json"] = serve
-    map_handle.set_style_url("custom://native-lent.json")
+    map_handle.set_style(mln.JsonDocumentUrlVariant("custom://native-lent.json"))
     harness.wait_event(mln.RuntimeEventType.MAP_STYLE_LOADED)
     assert seen == ["custom://native-lent.json"]
-    result(map_handle.set_style_json(EMPTY_STYLE))
+    result(map_handle.set_style(mln.JsonDocumentTextVariant(EMPTY_STYLE)))
     layer_id = "café-层"
 
     # The ID comes back through a lookup that also takes an explicit-length
@@ -38,7 +38,7 @@ def test_host_strings_use_views_and_native_lent_strings_decode(
     assert [entry.id for entry in result(map_handle.list_style_layers())] == [layer_id]
 
     with pytest.raises(mln.MaplibreError) as raised:
-        map_handle.set_style_url("custom://bad\0url")
+        map_handle.set_style(mln.JsonDocumentUrlVariant("custom://bad\0url"))
     assert raised.value.status == mln.Status.INVALID_ARGUMENT
     assert "embedded NUL" in raised.value.diagnostic
 
@@ -58,12 +58,14 @@ def test_absent_fields_stay_distinct_from_present_values(
 
     collection = {"type": "FeatureCollection", "features": []}
     result(
-        map_handle.set_style_json(
-            {
-                "version": 8,
-                "sources": {"points": {"type": "geojson", "data": collection}},
-                "layers": [{"id": "circles", "type": "circle", "source": "points"}],
-            }
+        map_handle.set_style(
+            mln.JsonDocumentTextVariant(
+                {
+                    "version": 8,
+                    "sources": {"points": {"type": "geojson", "data": collection}},
+                    "layers": [{"id": "circles", "type": "circle", "source": "points"}],
+                }
+            )
         )
     )
     # An absent optional output comes back as None.
@@ -75,7 +77,7 @@ def test_a_strided_batch_decodes_and_an_unknown_union_arm_reaches_native(
 ) -> None:
     # Loading an inline style queues its events, with the generation that the
     # command reports, before the command completes.
-    loaded = result(map_handle.set_style_json(EMPTY_STYLE))
+    loaded = result(map_handle.set_style(mln.JsonDocumentTextVariant(EMPTY_STYLE)))
 
     # The copied records outlive the native callback that borrowed them.
     events = harness._pending
@@ -87,7 +89,10 @@ def test_a_strided_batch_decodes_and_an_unknown_union_arm_reaches_native(
 
     unknown = mln.UnknownVariant(999)
     with pytest.raises(mln.MaplibreError) as raised:
-        harness.runtime.create_offline_region(unknown, b"")
+        harness.runtime.create_offline_region(
+            mln.OfflineRegionDefinition(style_url="app://style.json", shape=unknown),
+            b"",
+        )
     # Native saw the arm's tag and refused it; the binding passed it through.
     assert raised.value.status == mln.Status.INVALID_ARGUMENT
     assert "type 999" in raised.value.diagnostic
@@ -118,7 +123,7 @@ def test_integers_are_range_checked_enums_stay_open_and_64_bit_values_round_trip
         ),
     )
     result(map_handle.update_camera(ease))
-    result(map_handle.cancel_camera_transitions_with_id(largest))
+    result(map_handle.cancel_camera_transitions(largest))
     assert [end.outcome for end in ends] == [mln.CameraTransitionOutcome.CANCELLED]
 
 
@@ -142,31 +147,33 @@ def test_synchronous_calls_fill_caller_sized_outputs_in_input_order(
         coordinates = (mln.LatLng(0, 0), mln.LatLng(10, 20), mln.LatLng(-12, -30))
         points = projection.pixels_for_lat_lngs(coordinates)
         assert points == tuple(
-            projection.pixel_for_lat_lng(value) for value in coordinates
+            projection.pixels_for_lat_lngs((value,))[0] for value in coordinates
         )
-        assert projection.lat_lngs_for_pixels(points) == tuple(
-            projection.lat_lng_for_pixel(point) for point in points
+        assert projection.lat_lngs_for_pixels(points, True) == tuple(
+            projection.lat_lngs_for_pixels((point,), True)[0] for point in points
         )
-        assert projection.lat_lngs_for_pixels_unwrapped(points) == tuple(
-            projection.lat_lng_for_pixel_unwrapped(point) for point in points
+        assert projection.lat_lngs_for_pixels(points, False) == tuple(
+            projection.lat_lngs_for_pixels((point,), False)[0] for point in points
         )
         assert projection.pixels_for_lat_lngs(()) == ()
-        assert projection.lat_lngs_for_pixels(()) == ()
-        assert projection.lat_lngs_for_pixels_unwrapped(()) == ()
+        assert projection.lat_lngs_for_pixels((), True) == ()
+        assert projection.lat_lngs_for_pixels((), False) == ()
     finally:
-        projection.release()
+        projection.dispose()
 
 
 def test_json_crosses_as_json_dumps_and_json_loads_values(
     map_handle: mln.MapHandle,
 ) -> None:
     result(
-        map_handle.set_style_json(
-            {
-                "version": 8,
-                "sources": {},
-                "layers": [{"id": "fill", "type": "background"}],
-            }
+        map_handle.set_style(
+            mln.JsonDocumentTextVariant(
+                {
+                    "version": 8,
+                    "sources": {},
+                    "layers": [{"id": "fill", "type": "background"}],
+                }
+            )
         )
     )
     # A value goes in as json.dumps writes it and comes back as json.loads
@@ -195,7 +202,7 @@ def test_json_crosses_as_json_dumps_and_json_loads_values(
         inputs = mln.StyleExpressionInputs(feature=feature, feature_state=None)
         assert expression.evaluate(inputs) == "a"
     finally:
-        expression.release()
+        expression.dispose()
 
     # A value that json.dumps rejects raises its error before native runs.
     with pytest.raises(TypeError, match="not JSON serializable"):
@@ -209,7 +216,7 @@ def test_caller_sized_text_returns_results_longer_than_its_first_storage() -> No
     try:
         assert long.evaluate() == text
     finally:
-        long.release()
+        long.dispose()
 
 
 def test_inputs_take_any_sequence_or_byte_buffer_and_require_their_subject(
@@ -230,21 +237,21 @@ def test_inputs_take_any_sequence_or_byte_buffer_and_require_their_subject(
     # A parameter copies a buffer that is not bytes before native reads it.
     region = result(
         harness.runtime.create_offline_region(
-            mln.OfflineRegionDefinitionGeometryVariant(
-                mln.OfflineGeometryRegionDefinition(
-                    style_url="app://style.json",
-                    geometry={"type": "Point", "coordinates": [0, 0]},
-                    min_zoom=0,
-                    max_zoom=0,
-                    pixel_ratio=1,
-                )
+            mln.OfflineRegionDefinition(
+                style_url="app://style.json",
+                shape=mln.OfflineRegionDefinitionGeometryVariant(
+                    {"type": "Point", "coordinates": [0, 0]}
+                ),
+                min_zoom=0,
+                max_zoom=0,
+                pixel_ratio=1,
             ),
             memoryview(bytearray(b"name")),
         )
     )
     assert region.metadata == b"name"
     with pytest.raises(TypeError, match="not str"):
-        map_handle.camera_for_lat_lngs(typing.cast(typing.Any, "coordinates"))
+        map_handle.invalidate_expression_functions(typing.cast(typing.Any, "functions"))
     # The logical extent is the subject of a resize, which has no default.
     with pytest.raises(TypeError):
         typing.cast(typing.Any, map_handle).resize()

@@ -16,7 +16,7 @@ Future<MapHandle> _mapWithoutItsRuntime(
 ) async {
   final runtime = RuntimeHandle.create();
   await runtime.setEventHandler(
-    RuntimeEventHandler(
+    handler: RuntimeEventHandler(
       callback: (events) {
         if (!styleLoaded.isCompleted &&
             events.any(
@@ -60,7 +60,7 @@ void main() {
 
     // Only the runtime roots its event handler, so the handler runs only if
     // the map kept the runtime through the collection.
-    await expectCommitted(map.setStyleJson(emptyStyle));
+    await expectCommitted(map.setStyle(JsonDocument.text(emptyStyle)));
     final runtime = await within(styleLoaded.future, 'the style load event');
     await within(map.release(), 'map release');
     await within(runtime.release(), 'runtime release');

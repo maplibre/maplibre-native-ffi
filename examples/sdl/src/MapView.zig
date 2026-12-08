@@ -1,7 +1,7 @@
-//! A continuous map on an SDL window. The view attaches a render session to the
-//! window's native surface, and the session renders on a library thread with
-//! a graphics context that the library creates. Everything else matches the
-//! browser example in examples/browser.
+//! A continuous map on an SDL window. The view attaches the window's native
+//! surface to the map, and the map renders on a library thread with a graphics
+//! context that the library creates. Everything else matches the browser
+//! example in examples/browser.
 //!
 //! Every method runs on the main thread. The library calls the wakes and the
 //! event handler on its own threads, which only set flags and wake the event
@@ -19,8 +19,8 @@ const log = std.log.scoped(.map);
 const allocator = std.heap.smp_allocator;
 const style_url = "https://tiles.openfreemap.org/styles/liberty";
 
-/// The session paces its own frames on macOS, and the view's pacer demands
-/// them elsewhere.
+/// The map paces its own frames on macOS, and the view's pacer demands them
+/// elsewhere.
 const library_paced = builtin.os.tag == .macos;
 
 pub const Status = union(enum) {
@@ -33,10 +33,9 @@ window: *c.SDL_Window,
 wake: *const fn () void,
 runtime: maplibre.Runtime,
 map: maplibre.Map,
-session: maplibre.RenderSession,
 pacer: Pacer,
 /// The scale factor of the window's display, and the window's size in logical
-/// pixels, as the session last got them.
+/// pixels, as the map last got them.
 extent: maplibre.LogicalExtent,
 /// SDL's view of the window on macOS, which holds the Metal layer.
 metal_view: if (builtin.os.tag == .macos) c.SDL_MetalView else void,
@@ -48,7 +47,7 @@ style_loaded: std.atomic.Value(bool) = .init(false),
 /// The first failure's message. Later ones don't replace it.
 failure: std.atomic.Value(?[*:0]u8) = .init(null),
 
-/// The session has something new to draw.
+/// The map has something new to draw.
 frame_wanted: bool = false,
 /// The next frame draws even when nothing changed.
 force: bool = false,
@@ -57,7 +56,7 @@ frame_pending: bool = false,
 /// The window can't take frames, as while it's minimized on Windows.
 hidden: bool = false,
 
-/// Creates the map and attaches its session to the window. `wake` wakes the
+/// Creates the map and attaches the window's surface to it. `wake` wakes the
 /// event loop, which then calls `update`. The view must stay where it is
 /// until `deinit`, as the library's threads use it.
 pub fn init(self: *MapView, window: *c.SDL_Window, wake: *const fn () void) !void {
@@ -69,7 +68,6 @@ pub fn init(self: *MapView, window: *c.SDL_Window, wake: *const fn () void) !voi
         .wake = wake,
         .runtime = undefined,
         .map = undefined,
-        .session = undefined,
         .pacer = undefined,
         .extent = try windowExtent(window),
         .metal_view = undefined,
@@ -98,26 +96,27 @@ pub fn init(self: *MapView, window: *c.SDL_Window, wake: *const fn () void) !voi
             .pitch = 55,
         },
     }, &diagnostic);
-    try self.map.discarding().setStyleUrl(style_url, &diagnostic);
+    try self.map.discarding().setStyle(.{ .url = style_url }, &diagnostic);
 
     if (!library_paced) try self.pacer.init(window, wake);
     errdefer if (!library_paced) self.pacer.deinit();
     const attached = try self.attach(&diagnostic);
-    self.session = attached.session;
-    errdefer self.session.dispose(null) catch {};
-    try attached.ready.await(&diagnostic);
-    // The session follows the display of the window that shows the view.
-    if (library_paced) try self.session.setFramePacing(.{ .view = self.metal_view }, &diagnostic);
+    errdefer {
+        _ = self.map.abandonTarget(false, null) catch {};
+        if (builtin.os.tag == .macos) c.SDL_Metal_DestroyView(self.metal_view);
+    }
+    try attached.await(&diagnostic);
+    // The map follows the display of the window that shows the view.
+    if (library_paced) try self.map.setFramePacing(.{ .view = self.metal_view }, &diagnostic);
 }
 
-/// Releases the session, the map, and the runtime. The session lets go of the
-/// window before this returns, so the window can go next.
+/// Releases the map and the runtime. Releasing the map detaches its target and
+/// lets go of the window before this returns, so the window can go next.
 pub fn deinit(self: *MapView) void {
     var diagnostic: maplibre.Diagnostic = .{};
-    release(&self.session, &diagnostic) catch log.warn("couldn't release the session: {s}", .{diagnostic.message()});
+    release(&self.map, &diagnostic) catch log.warn("couldn't release the map: {s}", .{diagnostic.message()});
     if (!library_paced) self.pacer.deinit();
     if (builtin.os.tag == .macos) c.SDL_Metal_DestroyView(self.metal_view);
-    release(&self.map, &diagnostic) catch log.warn("couldn't release the map: {s}", .{diagnostic.message()});
     release(&self.runtime, &diagnostic) catch log.warn("couldn't release the runtime: {s}", .{diagnostic.message()});
     if (self.failure.load(.acquire)) |message| allocator.free(std.mem.span(message));
 }
@@ -147,14 +146,14 @@ pub fn redraw(self: *MapView) void {
     self.demandFrame();
 }
 
-/// Gives the session the window's new size and scale factor, after the window
+/// Gives the map the window's new size and scale factor, after the window
 /// changes size or moves to a display with another scale factor.
 pub fn resize(self: *MapView) void {
     const extent = windowExtent(self.window) catch return;
     if (std.meta.eql(extent, self.extent)) return;
     self.extent = extent;
     var diagnostic: maplibre.Diagnostic = .{};
-    self.session.discarding().resize(extent, &diagnostic) catch self.fail(diagnostic.message());
+    self.map.discarding().resize(extent, &diagnostic) catch self.fail(diagnostic.message());
 }
 
 /// How many of the map's logical pixels a point of SDL's window coordinates
@@ -164,8 +163,8 @@ pub fn logicalPerPoint(self: *const MapView) f64 {
     return c.SDL_GetWindowPixelDensity(self.window) / self.extent.scale_factor;
 }
 
-fn attach(self: *MapView, diagnostic: *maplibre.Diagnostic) !maplibre.NewRenderSession {
-    const options: maplibre.RenderSessionAttachOptions = .{
+fn attach(self: *MapView, diagnostic: *maplibre.Diagnostic) !maplibre.Future(void) {
+    const options: maplibre.RenderAttachOptions = .{
         .driver = .core_worker,
         .redraw_wake = if (library_paced) .{} else .init(self, onRedrawWake, null),
         .frame_wake = .init(self, onFrameWake, null),
@@ -196,8 +195,8 @@ fn attach(self: *MapView, diagnostic: *maplibre.Diagnostic) !maplibre.NewRenderS
         else => @compileError("unsupported platform"),
     };
     errdefer if (builtin.os.tag == .macos) c.SDL_Metal_DestroyView(self.metal_view);
-    // With no device, the session creates one on the platform's own backend.
-    return self.map.attach(allocator, target, null, options, diagnostic);
+    // With no device, the map creates one on the platform's own backend.
+    return self.map.attachTarget(allocator, target, null, options, diagnostic);
 }
 
 /// Whether SDL drives the window through Wayland rather than X11.
@@ -206,14 +205,14 @@ pub fn usesWayland() bool {
     return std.mem.eql(u8, std.mem.span(driver), "wayland");
 }
 
-/// Demands a frame when the session has one to draw and the display is ready
-/// for it. One demand runs at a time.
+/// Demands a frame when the map has one to draw and the display is ready for
+/// it. One demand runs at a time.
 fn demandFrame(self: *MapView) void {
     if (library_paced) return;
     if (!self.frame_wanted or self.frame_pending or self.hidden or !self.pacer.ready()) return;
     self.pacer.demanding();
     var diagnostic: maplibre.Diagnostic = .{};
-    self.session.demandFrame(.{ .flags = .{ .force = self.force } }, &diagnostic) catch {
+    self.map.demandFrame(.{ .flags = .{ .force = self.force } }, &diagnostic) catch {
         self.pacer.skipped();
         self.fail(diagnostic.message());
         return;
@@ -225,7 +224,7 @@ fn demandFrame(self: *MapView) void {
 
 fn drainFrameResults(self: *MapView) void {
     var diagnostic: maplibre.Diagnostic = .{};
-    var results = self.session.drainFrameResults(allocator, &diagnostic) catch {
+    var results = self.map.drainFrameResults(allocator, &diagnostic) catch {
         self.fail(diagnostic.message());
         return;
     };
@@ -241,7 +240,7 @@ fn drainFrameResults(self: *MapView) void {
                 self.frame_wanted = true;
             },
             .failed => {
-                var failure = self.session.getFailure(allocator, null) catch {
+                var failure = self.map.getRenderFailure(allocator, null) catch {
                     self.fail("The map failed to render a frame.");
                     continue;
                 };

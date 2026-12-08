@@ -5,7 +5,7 @@
 #if os(Android) || os(Linux) || os(macOS) || os(Windows)
   import MaplibreNativeFFI
 
-  @MainActor private var session: RenderSessionHandle!
+  @MainActor private var map: MapHandle!
 
   /// The frame wake from the Render to a window page.
   private func onFrameWake() {}
@@ -26,20 +26,22 @@
 
   @MainActor private func drawFrame() throws {
     // #region acquire
-    guard let frame = try session.acquireFrame() else {
+    guard let frame = try map.acquireFrame() else {
       return // No new frame yet.
     }
 
     // Sample the texture, and wait for those reads to finish.
-    try frame
-      .withVulkanTexture { texture in try drawMap(texture.imageView) }
+    try frame.withTexture(kind: .vulkan) { texture in
+      if case let .vulkan(vulkan) = texture {
+        try drawMap(vulkan.imageView)
+      }
+    }
 
     try frame.release(consumerCompletion: GpuSync(kind: .cpuComplete))
     // #endregion acquire
   }
 
   @MainActor private func renderToTexture(
-    map: MapHandle,
     vulkan: VulkanContextDescriptor,
     images: [UInt64],
     views: [UInt64],
@@ -47,7 +49,7 @@
     newViews: [UInt64]
   ) async throws {
     // #region attach-options
-    let options = RenderSessionAttachOptions(
+    let options = RenderAttachOptions(
       driver: .coreWorker,
       frameWake: Wake(callback: onFrameWake)
     )
@@ -83,14 +85,13 @@
       finalLayout: 5 // VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
     )
 
-    session = try map.attach(
-      target: .vulkanBorrowedTextures(ring),
+    try await map.attachTarget(
+      .vulkanBorrowedTextures(ring),
       device: device,
       options: options
     )
-    // The session keeps the device until it detaches.
-    device.release()
-    try await session.ready
+    // The map keeps the device until the target detaches.
+    try device.dispose()
     // #endregion attach-borrowed
 
     try drawFrame()
@@ -115,9 +116,9 @@
       finalLayout: 5
     )
 
-    let released = try await session
+    let released = try await map
       .setTarget(.vulkanBorrowedTextures(resized))
-    // The session's last work on the old textures.
+    // The map's last work on the old textures.
     if let released {
       waitForSync(released)
     }

@@ -104,7 +104,7 @@ final class MapFixture: Sendable {
     on runtime: RuntimeHandle,
     extent: LogicalExtent = LogicalExtent(width: 8, height: 8, scaleFactor: 1)
   ) async throws -> MapHandle {
-    let map = try runtime.createMap(options: MapOptions(
+    let map = try runtime.createMap(options: MapCreateOptions(
       initialExtent: extent
     ))
     do {
@@ -127,7 +127,7 @@ final class MapFixture: Sendable {
       Issue.record("releasing the fixture map failed: \(error)")
     }
     do {
-      if try isLive({ try runtime.discarding.clearResourceTransform() }) {
+      if try isLive({ try runtime.discarding.setResourceTransform() }) {
         try await runtime.release()
       }
     } catch {

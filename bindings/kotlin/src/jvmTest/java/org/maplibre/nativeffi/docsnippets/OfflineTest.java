@@ -15,10 +15,11 @@ import org.maplibre.nativeffi.CacheDatabaseOperation;
 import org.maplibre.nativeffi.LatLng;
 import org.maplibre.nativeffi.LatLngBounds;
 import org.maplibre.nativeffi.OfflineRegionDefinition;
+import org.maplibre.nativeffi.OfflineRegionDefinitionShape;
 import org.maplibre.nativeffi.OfflineRegionDownloadState;
 import org.maplibre.nativeffi.OfflineRegionInfo;
 import org.maplibre.nativeffi.OfflineRegionStatus;
-import org.maplibre.nativeffi.OfflineTilePyramidRegionDefinition;
+import org.maplibre.nativeffi.OfflineRegionUpdate;
 import org.maplibre.nativeffi.RuntimeEvent;
 import org.maplibre.nativeffi.RuntimeEventFlag;
 import org.maplibre.nativeffi.RuntimeEventHandler;
@@ -103,30 +104,35 @@ public class OfflineTest {
       OfflineRegionInfo region =
           runtime
               .createOfflineRegion(
-                  new OfflineRegionDefinition.TilePyramid(
-                      OfflineTilePyramidRegionDefinition.of()
-                          .withStyleUrl(
-                              "https://demotiles.maplibre.org/style.json")
-                          .withBounds(
+                  OfflineRegionDefinition.of(
+                          new OfflineRegionDefinitionShape.Bounds(
                               new LatLngBounds(
                                   new LatLng(47.5, -122.5),
-                                  new LatLng(47.8, -122.2)))
-                          .withMinZoom(0.0)
-                          .withMaxZoom(6.0)
-                          .withPixelRatio(1f)),
+                                  new LatLng(47.8, -122.2))))
+                      .withStyleUrl(
+                          "https://demotiles.maplibre.org/style.json")
+                      .withMinZoom(0.0)
+                      .withMaxZoom(6.0)
+                      .withPixelRatio(1f),
                   "Seattle".getBytes(StandardCharsets.UTF_8))
               .join();
 
       runtime
-          .setOfflineRegionDownloadState(
-              region.getId(), OfflineRegionDownloadState.ACTIVE)
+          .updateOfflineRegion(
+              region.getId(),
+              OfflineRegionUpdate.of()
+                  .withDownloadState(
+                      OfflineRegionDownloadState.ACTIVE))
           .join();
       // #endregion download
 
       // #region progress
       runtime
-          .setOfflineRegionObserved(
-              region.getId(), RuntimeEventFlag.ALL_RUNTIME_EVENTS)
+          .updateOfflineRegion(
+              region.getId(),
+              OfflineRegionUpdate.of()
+                  .withObservedEvents(
+                      RuntimeEventFlag.ALL_RUNTIME_EVENTS))
           .join();
       // #endregion progress
 
@@ -138,8 +144,11 @@ public class OfflineTest {
 
       // Resume a download that stopped when the runtime was released.
       runtime
-          .setOfflineRegionDownloadState(
-              region.getId(), OfflineRegionDownloadState.ACTIVE)
+          .updateOfflineRegion(
+              region.getId(),
+              OfflineRegionUpdate.of()
+                  .withDownloadState(
+                      OfflineRegionDownloadState.ACTIVE))
           .join();
 
       runtime.invalidateOfflineRegion(region.getId()).join();

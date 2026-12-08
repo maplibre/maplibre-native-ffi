@@ -11,11 +11,12 @@ from tools.bindgen import async_hosts, docs
 from tools.bindgen.compiler import compile_api
 from tools.bindgen.managed_contracts import KEYWORDS
 from tools.bindgen.model import Api, Lowered
-from tools.bindgen.names import camel, type_name
+from tools.bindgen.names import camel, pascal, type_name
 from tools.bindgen.protocol import COMPLETION_RESULT
 from tools.bindgen.semantic import (
     BoundApi,
     OperationPlan,
+    empty_variant_names,
 )
 
 from .dart_values import (
@@ -48,12 +49,18 @@ def native_call(function, arguments):
 def receiver_handle(plan: OperationPlan, bound: BoundApi) -> tuple[str | None, bool]:
     """The public handle that an operation is a method of, or None for a
     global, and whether the call takes a pointer to it."""
+    if not plan.receiver:
+        return None, False
     function = plan.function
-    receiver = type_name(function.parameters[0].type) if plan.receiver else None
+    parameter = next((p for p in plan.inputs if p.name == plan.receiver), None)
+    receiver = (
+        parameter.value.unwrapped.native
+        if parameter is not None
+        else type_name(function.parameters[0].type)
+    )
     reference = False
     if (
-        receiver
-        and function.parameters[0].type.pointee
+        function.parameters[0].type.pointee
         and type_name(function.parameters[0].type.pointee) in bound.public_handles
     ):
         receiver = type_name(function.parameters[0].type.pointee)
@@ -156,6 +163,12 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
     def flag(value, mask_flag) -> str | None:
         return f"{public_name(value.native)}.{identifier(mask_flag.member)}"
 
+    def empty_variant(value, stem: str) -> str | None:
+        if value.native not in unions:
+            return None
+        record, union = unions[value.native]
+        return union_name(record, union) + pascal(stem)
+
     return docs.resolver(
         bound,
         type=type_,
@@ -164,6 +177,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         field=field,
         flag=flag,
         define=constant_name,
+        empty_variant=empty_variant,
         null="null",
         extra={
             f"{COMPLETION_RESULT}.{name}": f"CommandCompletion.{camel(name)}"
@@ -252,16 +266,11 @@ def render_scoped_views(bound, generated, values):
     chunks = []
     emitted = set()
     diagnostic = set()
-    for plan in bound.operations:
-        if not plan.view or plan.name not in generated:
-            continue
-        diagnostic.add(
-            bound.source.functions_by_name[plan.view.owner.view_begin].diagnostic
-        )
-        value = plan.outputs[0].value.element
+
+    def emit_record_view(value, owner_label: str, method: str) -> str:
         public = values.public(value)
         if public in emitted:
-            continue
+            return public
         emitted.add(public)
         getters = []
         for name, typ, field in values.members(value):
@@ -277,14 +286,89 @@ def render_scoped_views(bound, generated, values):
             getters.append(
                 f"  {'ScopedNativePointer' if native_pointer else typ} get {name} => {result};"
             )
-        method = view_method(method_name(plan, bound))
         chunks.append(
             f"/// A `{public}` whose native objects are readable only while the\n"
-            f"/// callback of `{owner_names(plan.view.owner)[0]}.{method}` runs. Its\n"
+            f"/// callback of `{owner_label}.{method}` runs. Its\n"
             "/// other members stay readable after the callback returns.\n"
             f"final class Scoped{public} {{\n  Scoped{public}._(this._scope, this._value);\n  final {public} _value;\n  final _NativeViewScope _scope;\n"
             + "\n".join(getters)
             + "\n}\n"
+        )
+        return public
+
+    for plan in bound.operations:
+        if not plan.view or plan.name not in generated:
+            continue
+        diagnostic.add(
+            bound.source.functions_by_name[plan.view.owner.view_begin].diagnostic
+        )
+        value = plan.outputs[0].value.element
+        public = values.public(value)
+        if public in emitted:
+            continue
+        owner_label = owner_names(plan.view.owner)[0]
+        method = view_method(method_name(plan, bound))
+        if value.union_member is None:
+            emit_record_view(value, owner_label, method)
+            continue
+        emitted.add(public)
+        union = value.union_member
+        cases, children = [], []
+        for arm in union.value.fields:
+            arm_variant = variant_name(value, union, arm)
+            scoped_variant = f"Scoped{arm_variant}"
+            arm_has_scoped = arm.value.kind == "record" and any(
+                f.scoped for f in values.fields(arm.value)
+            )
+            if arm_has_scoped:
+                arm_public = emit_record_view(arm.value, owner_label, method)
+                arm_type = f"Scoped{arm_public}"
+                cases.append(
+                    f"    {arm_variant}(:final value) => {scoped_variant}._({arm_type}._(scope, value)),"
+                )
+            else:
+                arm_type = values.public(arm.value)
+                cases.append(
+                    f"    {arm_variant}(:final value) => {scoped_variant}._(value),"
+                )
+            children.append(
+                f"final class {scoped_variant} extends Scoped{public} {{\n"
+                f"  const {scoped_variant}._(this.value) : super._base();\n"
+                f"  final {arm_type} value;\n"
+                "}\n"
+            )
+        for empty, _, _ in empty_variant_names(union.value):
+            empty_variant = union_name(value, union) + pascal(empty)
+            scoped_empty = f"Scoped{empty_variant}"
+            cases.append(f"    {empty_variant}() => const {scoped_empty}._(),")
+            children.append(
+                f"final class {scoped_empty} extends Scoped{public} {{\n"
+                f"  const {scoped_empty}._() : super._base();\n"
+                "}\n"
+            )
+        if values.unknown_union(value):
+            unknown_variant = f"{public}Unknown"
+            scoped_unknown = f"Scoped{unknown_variant}"
+            cases.append(
+                f"    {unknown_variant}(:final tag, :final rawRecord) => {scoped_unknown}._(tag, rawRecord),"
+            )
+            children.append(
+                f"final class {scoped_unknown} extends Scoped{public} {{\n"
+                f"  const {scoped_unknown}._(this.tag, this.rawRecord) : super._base();\n"
+                "  final int tag;\n"
+                "  final Uint8List rawRecord;\n"
+                "}\n"
+            )
+        chunks.append(
+            f"/// A `{public}` whose native objects are readable only while the\n"
+            f"/// callback of `{owner_label}.{method}` runs. Its\n"
+            "/// other members stay readable after the callback returns.\n"
+            f"sealed class Scoped{public} {{\n"
+            f"  const Scoped{public}._base();\n"
+            f"  factory Scoped{public}._(_NativeViewScope scope, {public} value) => switch (value) {{\n"
+            + "\n".join(cases)
+            + "\n  };\n"
+            "}\n" + "".join(children)
         )
     if chunks and diagnostic != {True}:
         raise Unsupported("borrowed view scopes require a diagnostic begin")

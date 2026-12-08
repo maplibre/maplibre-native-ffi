@@ -14,12 +14,13 @@ namespace Maplibre.NativeFfi;
 /// <remarks>
 /// <para>A continuous delta, such as a trackpad scroll or a platform pinch,
 /// applies at once. A discrete one, such as a wheel detent or a key press,
-/// eases, and a quick run of them merges into one ease that speeds up. During a
-/// pointer gesture they join it, and a pointer that goes down takes over from
-/// them. The recommended amounts are a third of a level per wheel detent, 1/300
-/// of a level per pixel of trackpad scrolling, and, for keys, 100 logical
-/// pixels of pan, a level of zoom, 15 degrees of bearing, and 10 of
-/// pitch.</para>
+/// eases, and a quick run of them merges into one ease that speeds up. Deltas
+/// are one gesture until they idle, or until <c>GestureInput.DeltaEnd</c> or
+/// <c>GestureInput.DeltaCancel</c> ends them. During a pointer gesture they
+/// join it, and a pointer that goes down takes over from them. The recommended
+/// amounts are a third of a level per wheel detent, 1/300 of a level per pixel
+/// of trackpad scrolling, and, for keys, 100 logical pixels of pan, a level of
+/// zoom, 15 degrees of bearing, and 10 of pitch.</para>
 /// <para>See <c>mln_gesture_delta</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html">C API reference</see>.</para>
 /// </remarks>

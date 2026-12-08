@@ -6,8 +6,10 @@ namespace Maplibre.NativeFfi;
 /// The Android hardware buffer of an exported ring's acquired frame.
 /// </summary>
 /// <remarks>
-/// See <c>mln_android_hardware_buffer_frame</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.
+/// <para>A reference that you take with <c>AHardwareBuffer_acquire</c> keeps
+/// the buffer's memory, but not its contents.</para>
+/// <para>See <c>mln_android_hardware_buffer_frame</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
 /// </remarks>
 /// <param name="Buffer">
 /// The <c>AHardwareBuffer*</c>.

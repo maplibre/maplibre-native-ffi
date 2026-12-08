@@ -42,36 +42,35 @@ Wayland driver, and for its X11 driver where there is no Wayland compositor. It
 creates a window for an external graphics context, so SDL doesn't draw to it, at
 the display's pixel density.
 
-`src/MapView.zig` attaches a render session to the window's native surface with
-`Map.attach` and a `RenderTarget`: its `wl_surface` as a `wayland_surface`, its
-X11 window as an `xlib_window`, its `HWND` as a `win32_window`, or a
-`CAMetalLayer` from SDL's Metal view as a `metal_layer`. With no GPU device, the
-session creates one on the platform's default backend: Metal on macOS, and
-elsewhere Vulkan, then D3D12 on Windows, or OpenGL where the system has neither.
-It renders on a library thread. The wakes and the event handler run on library
-threads too, so they set flags and push an SDL event that wakes the main loop,
-which acts on them. A redraw wake asks for a frame, and a frame wake drains the
-frame results.
+`src/MapView.zig` attaches the window's native surface to the map with
+`Map.attachTarget` and a `RenderTarget`: its `wl_surface` as a
+`wayland_surface`, its X11 window as an `xlib_window`, its `HWND` as a
+`win32_window`, or a `CAMetalLayer` from SDL's Metal view as a `metal_layer`.
+With no GPU device, the map creates one on the platform's default backend: Metal
+on macOS, and elsewhere Vulkan, then D3D12 on Windows, or OpenGL where the
+system has neither. It renders on a library thread. The wakes and the event
+handler run on library threads too, so they set flags and push an SDL event that
+wakes the main loop, which acts on them. A redraw wake asks for a frame, and a
+frame wake drains the frame results.
 
-On macOS, `RenderSession.setFramePacing` with SDL's Metal view paces the frames
-to the display of the window, and the session demands them itself. Elsewhere,
-the library has no source of display refreshes, so `src/pacer.zig` paces the
-frames, since the library presents without waiting for the display, and SDL has
-no frame clock for a window that it doesn't draw. On Wayland, each demanded
-frame commits a frame callback on the window's surface, and the next demand
-waits until the compositor calls it. So a hidden window, which gets no frame
-callbacks, demands no frames. On X11, a thread waits out the display's refresh
-period. On Windows, that thread first waits on `DwmFlush` for the desktop
-compositor's next frame.
+On macOS, `Map.setFramePacing` with SDL's Metal view paces the frames to the
+display of the window, and the map demands them itself. Elsewhere, the library
+has no source of display refreshes, so `src/pacer.zig` paces the frames, since
+the library presents without waiting for the display, and SDL has no frame clock
+for a window that it doesn't draw. On Wayland, each demanded frame commits a
+frame callback on the window's surface, and the next demand waits until the
+compositor calls it. So a hidden window, which gets no frame callbacks, demands
+no frames. On X11, a thread waits out the display's refresh period. On Windows,
+that thread first waits on `DwmFlush` for the desktop compositor's next frame.
 
-The window's size in pixels and its display's scale factor set the session's
-size in logical pixels and the map's scale factor. When the window changes size
-or moves to a display with another scale factor, the view resizes the session
-with both. On Wayland, SDL holds a resize back until a frame of the new size
-arrives, and asks for one with an expose event, which demands a frame even when
-nothing changed. While the window is minimized on Windows, frames finish without
-presenting, and the view demands one again when the window shows. Before the
-window closes, the view releases the session, the map, and the runtime.
+The window's size in pixels and its display's scale factor set the map's size in
+logical pixels and its scale factor. When the window changes size or moves to a
+display with another scale factor, the view resizes the map with both. On
+Wayland, SDL holds a resize back until a frame of the new size arrives, and asks
+for one with an expose event, which demands a frame even when nothing changed.
+While the window is minimized on Windows, frames finish without presenting, and
+the view demands one again when the window shows. Before the window closes, the
+view releases the map (which detaches its target first) and the runtime.
 
 `src/Gestures.zig` passes mouse, touch screen, touchpad pinch, wheel, and key
 input to the library's `GestureRecognizer`, which drags, pinches, twists, and

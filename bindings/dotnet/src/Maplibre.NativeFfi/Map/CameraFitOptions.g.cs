@@ -27,7 +27,9 @@ public sealed record CameraFitOptions
     public EdgeInsets? Padding { get; init; }
 
     /// <summary>
-    /// The rotation from north, in degrees. Without it, the map's.
+    /// The rotation from north, in degrees clockwise. In a registered
+    /// projection, the rotation is from the projection's y axis, which needn't
+    /// point north. Without it, the map's.
     /// </summary>
     public double? Bearing { get; init; }
 

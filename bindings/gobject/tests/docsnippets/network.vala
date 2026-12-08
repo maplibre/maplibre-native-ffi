@@ -18,8 +18,7 @@ namespace Network {
 
 	public Runtime network_plugin_source () throws GLib.Error {
 		// #region plugin-source
-		var builder = new RegistryBuilder.create ();
-		builder.register_builtins ();
+		var builder = new RegistryBuilder.create (true);
 
 		var options = new PluginSourceTypeOptions () {
 			name = "app-data",
@@ -42,55 +41,32 @@ namespace Network {
 		builder.register_source_type (options, handler);
 
 		var registry = builder.build ();
-		builder.release ();
+		builder.dispose ();
 
 		var runtime = new Runtime.create (new RuntimeOptions () {
 			registry = registry,
 		});
 		// The runtime keeps its own reference to the registry.
-		registry.release ();
+		registry.dispose ();
 		// #endregion plugin-source
 		return runtime;
 	}
 
 	public void network (Runtime runtime) throws GLib.Error {
-		// #region headers
-		// This library takes rules only, because it can't answer
-		// on a library thread.
-		var header = new HttpHeader () {
-			name = "Authorization",
-			value = "Bearer my-token",
-		};
-		var header_rule = new HttpHeaderRule () {
-			flags = UrlMatchFlag.GLOB,
-			url = "https://tiles.example.com/**",
-		};
-		header_rule.set_headers ({ header });
-		var headers = new HttpHeaderTransform ();
-		headers.set_rules ({ header_rule });
-		runtime.set_http_header_transform_async.begin (headers);
-		// #endregion headers
-
-		// #region query-rules
-		var parameter = new UrlQueryParameter () {
-			name = "key",
-			value = "my-api-key",
-		};
-		var query_rule = new ResourceTransformRule () {
-			flags = UrlMatchFlag.GLOB,
-			url = "https://tiles.example.com/**",
-		};
-		query_rule.set_parameters ({ parameter });
-		var query = new ResourceTransform ();
-		query.set_rules ({ query_rule });
-		runtime.set_resource_transform_async.begin (query);
-		// #endregion query-rules
-
 		// #region rewrite
 		var rewrite = new ResourceTransform ();
 		rewrite.set_callback ((kind, url, request) => {
+			var response = new ResourceTransformResponse ();
+			if (url.has_prefix ("https://tiles.example.com/")) {
+				response.url = with_api_key (url);
+				var header = new HttpHeader () {
+					name = "Authorization",
+					value = "Bearer my-token",
+				};
+				response.set_headers ({ header });
+			}
 			try {
-				request.complete (with_api_key (url));
+				request.complete (response);
 			} catch (GLib.Error error) {
 				warning ("%s", error.message);
 			}
@@ -101,8 +77,7 @@ namespace Network {
 		// #region provider
 		var route = new ResourceRoute () {
 			kinds = ResourceKindFlag.TILE,
-			flags = UrlMatchFlag.GLOB,
-			url = "app://tiles/**",
+			url_prefix = "app://tiles/",
 		};
 		var provider = new ResourceProvider ();
 		provider.set_routes ({ route });

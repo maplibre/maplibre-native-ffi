@@ -19,8 +19,8 @@ namespace Maplibre.NativeFfi;
 /// 2.5 levels. Its snap, when on, settles on the nearest whole level within
 /// half a level.</description></item>
 /// <item><description>Bearing stops at 1 degree per second and needs a release
-/// of at least 60. It snaps to north within 7 degrees, and has a notch of kind
-/// 0 at north.</description></item>
+/// of at least 60. It snaps to a bearing of 0 within 7 degrees, and has a notch
+/// of kind 0 there.</description></item>
 /// <item><description>Pitch stops at 1 degree per second and needs a release of
 /// at least 5. Its snap, when on, settles flat within 7
 /// degrees.</description></item>

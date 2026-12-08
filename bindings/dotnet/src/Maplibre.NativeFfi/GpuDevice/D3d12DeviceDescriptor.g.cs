@@ -3,8 +3,9 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// Your D3D12 device and direct command queue, for
-/// <c>GpuDeviceHandle.Wrap()</c>.
+/// A D3D12 device and direct command queue: yours, for
+/// <c>GpuDeviceHandle.Wrap()</c>, or a device's, from
+/// <c>GpuDeviceHandle.GetNativeContext()</c>.
 /// </summary>
 /// <remarks>
 /// See <c>mln_d3d12_device_descriptor</c> in the <see
@@ -20,12 +21,12 @@ public readonly partial record struct D3d12DeviceDescriptor
     }
 
     /// <summary>
-    /// Your <c>ID3D12Device</c>.
+    /// The <c>ID3D12Device</c>.
     /// </summary>
     public required NativePointer Device { get; init; }
 
     /// <summary>
-    /// Your <c>ID3D12CommandQueue</c> of <c>D3D12_COMMAND_LIST_TYPE_DIRECT</c>
+    /// The <c>ID3D12CommandQueue</c> of <c>D3D12_COMMAND_LIST_TYPE_DIRECT</c>
     /// on <c>device</c>, which sessions on the device submit to. Submit your
     /// reads of a borrowed or exported ring's textures to it for
     /// <c>GpuSyncKind.QueueOrder</c>.

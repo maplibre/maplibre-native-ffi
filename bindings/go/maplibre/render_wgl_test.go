@@ -25,18 +25,18 @@ func wrapDevice(context testsupport.Context, _ QueueLock) (*GPUDeviceHandle, err
 	}})
 }
 
-// A session on the shared WGL context takes the caller driver, which runs on
+// A target on the shared WGL context takes the caller driver, which runs on
 // the thread the fixture made that context current on.
 func attachBorrowedTexture(
 	m *MapHandle, device *GPUDeviceHandle, size LogicalSize, textures []*testsupport.Texture,
-	options RenderSessionAttachOptions,
-) (*RenderSessionHandle, *Future[struct{}], error) {
-	ring := make([]OpenGLBorrowedTexture, len(textures))
+	options RenderAttachOptions,
+) (*Future[struct{}], error) {
+	ring := make([]uint32, len(textures))
 	for index, texture := range textures {
-		ring[index] = OpenGLBorrowedTexture{Texture: texture.Info.OpenGLTexture}
+		ring[index] = texture.Info.OpenGLTexture
 	}
 	info := textures[0].Info
-	return m.Attach(RenderTargetOpenGLBorrowedTexturesVariant{Value: OpenGLBorrowedTexturesTarget{
+	return m.AttachTarget(RenderTargetOpenGLBorrowedTexturesVariant{Value: OpenGLBorrowedTexturesTarget{
 		LogicalSize:    size,
 		PhysicalWidth:  info.Width,
 		PhysicalHeight: info.Height,
@@ -46,7 +46,9 @@ func attachBorrowedTexture(
 }
 
 func withFrameView(frame *AcquiredFrameHandle, use func(frameView) error) error {
-	return frame.WithOpenGLTexture(func(view OpenGLTextureFrameView) error { return use(view) })
+	return frame.WithTexture(AcquiredFrameTextureKindOpenGL, func(view AcquiredFrameTextureView) error {
+		return use(view.(AcquiredFrameTextureViewOpenGLVariant).Value)
+	})
 }
 
 func plainValue(view frameView) uint64 {

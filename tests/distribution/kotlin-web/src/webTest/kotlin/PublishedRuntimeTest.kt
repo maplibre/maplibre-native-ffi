@@ -11,8 +11,8 @@ import org.maplibre.nativeffi.RenderBackendFlag
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.RuntimeOptions
 import org.maplibre.nativeffi.cVersion
+import org.maplibre.nativeffi.getLibraryCapabilities
 import org.maplibre.nativeffi.loadWasmModule
-import org.maplibre.nativeffi.supportedRenderBackendMask
 
 class PublishedRuntimeTest {
   @Test
@@ -24,7 +24,7 @@ class PublishedRuntimeTest {
         assertEquals(EXPECTED_C_ABI_VERSION.toUInt(), cVersion())
         val expected =
           if (backend() == "webgl") RenderBackendFlag.OPEN_GL else RenderBackendFlag.WEB_GPU
-        assertEquals(expected, supportedRenderBackendMask())
+        assertEquals(expected, getLibraryCapabilities().renderBackends)
         RuntimeHandle.create(RuntimeOptions()).release().await()
       }
     }

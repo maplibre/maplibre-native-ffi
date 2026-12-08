@@ -463,6 +463,7 @@ def resolver(
     field: Callable[[ValuePlan, FieldPlan], str | None],
     flag: Callable[[ValuePlan, MaskFlag], str | None] | None = None,
     define: Callable[[Constant], str | None] | None = None,
+    empty_variant: Callable[[ValuePlan, str], str | None] | None = None,
     extra: dict[str, str] | None = None,
     null: str | None = None,
     threads: dict[str, str] | None = None,
@@ -497,8 +498,10 @@ def resolver(
             names[mask_flag.name] = flag(value, mask_flag) if flag else None
     for native in (*bound.public_handles, *bound.callbacks):
         names.setdefault(native, type(native))
+    from .semantic import DisposeSupport, empty_variant_names
+
     for plan in bound.operations:
-        if plan.role == "public":
+        if plan.role == "public" or isinstance(plan.support, DisposeSupport):
             names[plan.name] = operation(plan)
     for item in bound.public_constants:
         names[item.name] = define(item) if define else None
@@ -509,6 +512,10 @@ def resolver(
             variant = member.presence.variant if member.presence else None
             if variant and variant not in names:
                 names[variant] = names.get(f"{native}.{member.name}")
+        if empty_variant is not None:
+            for stem, constant_name, _ in empty_variant_names(value):
+                if constant_name not in names:
+                    names[constant_name] = empty_variant(value, stem)
     # A bitmask's set typedef names its flags, which a binding spells as the
     # enum.
     for enum in bound.source.enums:

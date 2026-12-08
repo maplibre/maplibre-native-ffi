@@ -1,4 +1,4 @@
-// The map's window: a Win32 child window in the WPF window, which the session
+// The map's window: a Win32 child window in the WPF window, which the map
 // presents to. WPF can't draw over it, so the status shows in a StatusOverlay.
 //
 // It passes its mouse, touch, pen, wheel, and key input to the map's gesture

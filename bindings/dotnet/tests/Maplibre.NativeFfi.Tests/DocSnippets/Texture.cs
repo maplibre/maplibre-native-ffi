@@ -11,7 +11,7 @@ namespace Maplibre.NativeFfi.Tests.DocSnippets;
 [SupportedOSPlatform("windows")]
 internal static class Texture
 {
-    private static RenderSessionHandle session = null!;
+    private static MapHandle map = null!;
 
     // The frame wake from the Render to a window page.
     private static void OnFrameWake() { }
@@ -36,21 +36,24 @@ internal static class Texture
     private static void DrawFrame()
     {
         // #region acquire
-        var frame = session.AcquireFrame();
+        var frame = map.AcquireFrame();
         if (frame is null)
             return; // No new frame yet.
 
         // Sample the texture, and wait for those reads to finish.
-        frame.WithVulkanTexture(texture =>
-            DrawMap(texture.ImageView)
-        );
+        frame.WithTexture(AcquiredFrameTextureKind.Vulkan, texture =>
+        {
+            if (texture is AcquiredFrameTextureView.Vulkan vulkan)
+            {
+                DrawMap(vulkan.Value.ImageView);
+            }
+        });
 
         frame.Release(new GpuSync { Kind = GpuSyncKind.CpuComplete });
         // #endregion acquire
     }
 
     internal static async Task Run(
-        MapHandle map,
         VulkanContextDescriptor vulkan,
         ulong[] images,
         ulong[] views,
@@ -59,7 +62,7 @@ internal static class Texture
     )
     {
         // #region attach-options
-        var options = new RenderSessionAttachOptions
+        var options = new RenderAttachOptions
         {
             Driver = RenderDriverKind.CoreWorker,
             FrameWake = new Wake(OnFrameWake),
@@ -109,9 +112,8 @@ internal static class Texture
             }
         );
 
-        // The session keeps the device until it detaches.
-        session = map.Attach(ring, device, options);
-        await session.Ready;
+        // The map keeps the device until the target detaches.
+        await map.AttachTargetAsync(ring, device, options);
         // #endregion attach-borrowed
 
         // #region resize-borrowed
@@ -138,7 +140,7 @@ internal static class Texture
             }
         );
 
-        var sync = await session.SetTargetAsync(resized);
+        var sync = await map.SetTargetAsync(resized);
         // Wait for its sync before you destroy the old textures.
         if (sync is { } replaced)
         {

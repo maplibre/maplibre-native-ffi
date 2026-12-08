@@ -32,9 +32,8 @@ future in a callback raises ``RuntimeError``, since that future resolves on the
 same thread. Hand work that touches thread-bound state, such as an asyncio loop
 or a Tk or Qt widget, to its thread, for example with
 ``loop.call_soon_threadsafe``. Native code answers what a call decides itself,
-so a log record is always consumed. HTTP header transforms take native header
-rules, and queue locks take only native registrations, since native code
-waits for both on its own threads.
+so a log record is always consumed. Queue locks take only native registrations,
+since native code waits for them on its own threads.
 
 Interpreter shutdown stops the dispatcher, after the call it is running
 returns, and drops every call that is still queued.

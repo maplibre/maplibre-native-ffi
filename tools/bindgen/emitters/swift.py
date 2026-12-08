@@ -188,6 +188,10 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
     def flag(value, mask_flag) -> str | None:
         return f"{values.public(value)}.{camel(mask_flag.member)}"
 
+    def empty_variant(value, stem: str) -> str | None:
+        typ = type_(value.native)
+        return f"{typ}.{camel(stem)}" if typ else None
+
     return docs.resolver(
         bound,
         type=type_,
@@ -195,6 +199,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         constant=constant,
         field=field,
         flag=flag,
+        empty_variant=empty_variant,
         define=constant_name,
         null="nil",
         extra={
@@ -261,16 +266,23 @@ def _lower(
                 if plan.factory
                 else "Globals"
             )
-            stem = Path(function.location.path).stem
+            location = (
+                api.typedefs_by_name[receiver.native].location
+                if plan.operation_name
+                and receiver
+                and receiver.native in api.typedefs_by_name
+                else function.location
+            )
+            stem = Path(location.path).stem
             path = f"Generated/Operations/Generated{name(stem)}{owner}Operations.swift"
             chunks[path].append(chunk)
             if plan.receiver and plan.completion and plan.completion.discardable:
                 discarded, view = operation(plan, value_types, discard=True)
                 chunks[path].append((view, gated(plan, discarded)))
-            generated.append(function.name)
+            generated.append(plan.name)
         except Unsupported as error:
             value_types.used = previous
-            failures[function.name] = str(error)
+            failures[plan.name] = str(error)
     from .swift_ownership import owner_declarations
 
     chunks["Generated/GeneratedOwners.swift"].append(owner_declarations(bound))

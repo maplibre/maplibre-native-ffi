@@ -49,7 +49,7 @@ internal static class EventsAndLogs
 
         // #region mask
         map = runtime.CreateMap(
-            new MapOptions
+            new MapCreateOptions
             {
                 InitialExtent = new LogicalExtent(512, 512, 1),
                 EventMask =

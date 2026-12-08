@@ -23,7 +23,6 @@ public enum RenderTargetKindFlag : uint
     MetalBorrowedTextures = 2048,
     VulkanBorrowedTextures = 4096,
     OpenGlBorrowedTextures = 8192,
-    WebGpuBorrowedTextures = 16384,
     ExportedRing = 32768,
     WebCanvas = 65536,
     D3d12BorrowedTextures = 131072,

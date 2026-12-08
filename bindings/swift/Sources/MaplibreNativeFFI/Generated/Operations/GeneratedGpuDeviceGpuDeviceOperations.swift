@@ -4,14 +4,14 @@ internal import MaplibreNativeC
 import Foundation
 
 public extension GpuDeviceHandle {
-  /// Creates a GPU device that the library owns, for render sessions to share.
+  /// Creates a GPU device that the library owns, for maps to share.
   ///
-  /// The sessions on a device share its GPU and queue: one `VkDevice` and
+  /// Maps attached on a device share its GPU and queue: one `VkDevice` and
   /// queue, one `MTLDevice` and command queue, or one OpenGL share group.
-  /// `MapHandle.attach()` creates a device of its own when it gets none. Create
-  /// one to share it among the sessions of many maps, or to pick the backend or
-  /// the GPU. A Vulkan device enables the presentation, timeline semaphore,
-  /// external memory, and external semaphore extensions that its GPU offers.
+  /// `MapHandle.attachTarget()` creates a device of its own when it gets none.
+  /// Create one to share it among many maps, or to pick the backend or the GPU.
+  /// A Vulkan device enables the presentation, timeline semaphore, external
+  /// memory, and external semaphore extensions that its GPU offers.
   ///
   /// See `mln_gpu_device_create` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -61,71 +61,31 @@ public extension GpuDeviceHandle {
     } result: { GpuDeviceCapabilities(raw: value0) }
   }
 
-  #if os(Windows)
-    /// Gets the D3D12 device and direct command queue of a D3D12 device.
-    ///
-    /// Use them to make the textures of a borrowed ring that sessions on the
-    /// device render into, and to submit your reads of them, which the queue
-    /// orders after the frames submitted before them.
-    ///
-    /// See `mln_gpu_device_get_d3d12_context` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `Status.unsupported` when the device doesn't render with D3D12.
-    func getD3d12Context() throws -> GpuDeviceD3d12ContextResult {
-      var value0 = mln_gpu_device_d3d12_context_result()
-      value0
-        .size = UInt32(MemoryLayout<mln_gpu_device_d3d12_context_result>.size)
-      return try nativeInvoke { raw, _, diagnostic in
-        mln_gpu_device_get_d3d12_context(
-          raw,
-          &value0,
-          diagnostic
-        )
-      } result: { GpuDeviceD3d12ContextResult(raw: value0) }
-    }
-  #endif
-
   #if os(Android) || os(Linux) || os(macOS) || os(Windows)
-    /// Gets the Vulkan instance, device, and graphics queue of a Vulkan device.
+    /// Gets the native objects of a Vulkan or D3D12 device.
     ///
-    /// Use them to make the images of a borrowed ring, or a surface, that
-    /// sessions on the device render to. The sessions on the device share its
-    /// graphics queue. To submit to the queue yourself, create the device with
-    /// `GpuDeviceOptions.queueLock`.
+    /// Use them to make the textures of a borrowed ring, or a surface, that
+    /// sessions on the device render to.
     ///
-    /// See `mln_gpu_device_get_vulkan_context` in the
+    /// See `mln_gpu_device_get_native_context` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
     ///
     /// Errors:
     ///
-    /// - `Status.unsupported` when the device doesn't render with Vulkan.
-    func getVulkanContext() throws -> GpuDeviceVulkanContextResult {
-      var value0 = mln_gpu_device_vulkan_context_result()
-      value0
-        .size = UInt32(MemoryLayout<mln_gpu_device_vulkan_context_result>.size)
+    /// - `Status.unsupported` when the device renders with neither Vulkan nor
+    ///   D3D12.
+    func getNativeContext() throws -> GpuDeviceNativeContext {
+      var value0 = mln_gpu_device_native_context()
+      value0.size = UInt32(MemoryLayout<mln_gpu_device_native_context>.size)
       return try nativeInvoke { raw, _, diagnostic in
-        mln_gpu_device_get_vulkan_context(
+        mln_gpu_device_get_native_context(
           raw,
           &value0,
           diagnostic
         )
-      } result: { GpuDeviceVulkanContextResult(raw: value0) }
+      } result: { try GpuDeviceNativeContext(raw: value0) }
     }
   #endif
-
-  /// Releases a GPU device.
-  ///
-  /// Render sessions on the device keep using it until they detach, or their
-  /// release finishes.
-  ///
-  /// See `mln_gpu_device_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-  func release() {
-    nativeClose { raw in mln_gpu_device_release(raw) }
-  }
 
   /// Wraps your GPU device or graphics context, so that sessions render on it.
   ///
@@ -148,11 +108,9 @@ public extension GpuDeviceHandle {
   ///
   /// - `Status.unsupported` when this build or platform lacks the descriptor's
   ///   backend or OpenGL context provider, when a D3D12 device runs no shader
-  ///   model 6.0, when its `command_queue` isn't a direct queue of `device`,
+  ///   model 6.0, when its `command_queue` isn't a direct queue of `device`, or
   ///   when the library can't load DXC (`dxcompiler.dll`) to compile D3D12
-  ///   shaders, or for `GpuDeviceDescriptor.webGpu` in every build (the
-  ///   library's WebGPU can't wrap a `GPUDevice` yet:
-  ///   https://github.com/maplibre/mln-rs/issues/263).
+  ///   shaders.
   /// - `Status.invalidArgument` when a D3D12 `device` or `command_queue` isn't
   ///   of its interface.
   /// - `Status.nativeError` when the library can't load a Vulkan device's

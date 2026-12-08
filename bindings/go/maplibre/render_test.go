@@ -24,28 +24,27 @@ const backgroundStyle = `{"version":8,"sources":{},"layers":[` +
 // texture that the view lends, which the scope guards.
 type frameView any
 
-// renderFixture is a map with a session that renders into textures that the
-// test owns, or with an offscreen session.
+// renderFixture is a map that renders into textures that the test owns, or
+// offscreen.
 type renderFixture struct {
 	*fixture
-	// graphics, textures, and device are nil for an offscreen session, whose
+	// graphics, textures, and device are nil for an offscreen target, whose
 	// attach makes a device of its own.
 	graphics *testsupport.Graphics
 	textures []*testsupport.Texture
 	device   *GPUDeviceHandle
 	size     LogicalSize
-	session  *RenderSessionHandle
 	attached *Future[struct{}]
-	// frames and driverWork receive the session's frame and driver-work wakes.
+	// frames and driverWork receive the map's frame and driver-work wakes.
 	frames, driverWork chan struct{}
 	token              uint64
-	released           bool
+	detached           bool
 }
 
 // newRenderFixture starts attaching a ring of two 32x16 textures to a map,
 // with the caller driver and a device or context from tests/graphics. The test
 // goroutine is the graphics thread. It stays locked to its OS thread through
-// the cleanups, which run on it last-first, so the session detaches there and
+// the cleanups, which run on it last-first, so the target detaches there and
 // an OpenGL context is never left current on a thread that Go reuses.
 func newRenderFixture(t *testing.T) *renderFixture {
 	t.Helper()
@@ -54,7 +53,7 @@ func newRenderFixture(t *testing.T) *renderFixture {
 	return r
 }
 
-// newGraphicsFixture is newRenderFixture without the session.
+// newGraphicsFixture is newRenderFixture without attaching a target.
 func newGraphicsFixture(t *testing.T) *renderFixture {
 	t.Helper()
 	stdruntime.LockOSThread()
@@ -76,7 +75,7 @@ func newGraphicsFixture(t *testing.T) *renderFixture {
 		if err != nil {
 			t.Fatalf("Graphics.NewTexture: %v", err)
 		}
-		// The session retires and the map releases before this cleanup.
+		// The target detaches and the map releases before this cleanup.
 		t.Cleanup(texture.Close)
 		textures = append(textures, texture)
 	}
@@ -89,24 +88,24 @@ func newGraphicsFixture(t *testing.T) *renderFixture {
 
 // wrapDevice replaces the fixture's device with one that wraps the test
 // graphics' device or context, with lock where the backend takes one. A
-// cleanup releases it, and the sessions on it keep it until they end.
+// cleanup releases it, and maps attached to it keep it until they detach.
 func (r *renderFixture) wrapDevice(t *testing.T, lock QueueLock) {
 	t.Helper()
 	if r.device != nil {
-		if err := r.device.Release(); err != nil {
-			t.Fatalf("GPUDeviceHandle.Release: %v", err)
+		if err := r.device.Dispose(); err != nil {
+			t.Fatalf("GPUDeviceHandle.Dispose: %v", err)
 		}
 	}
 	device, err := wrapDevice(r.graphics.Context, lock)
 	if err != nil {
 		t.Fatalf("wrapDevice: %v", err)
 	}
-	t.Cleanup(func() { _ = device.Release() })
+	t.Cleanup(func() { _ = device.Dispose() })
 	r.device = device
 }
 
-// newOffscreenFixture starts attaching an offscreen 32x16 session to a map,
-// with the core worker driver and a device that the session creates.
+// newOffscreenFixture starts attaching an offscreen 32x16 target to a map,
+// with the core worker driver and a device that the map creates.
 func newOffscreenFixture(t *testing.T) *renderFixture {
 	t.Helper()
 	r := newMapFixture(t)
@@ -114,16 +113,15 @@ func newOffscreenFixture(t *testing.T) *renderFixture {
 	return r
 }
 
-// newMapFixture is newOffscreenFixture without the session.
+// newMapFixture is newOffscreenFixture without attaching a target.
 func newMapFixture(t *testing.T) *renderFixture {
 	t.Helper()
 	r := newMapFixtureOn(t, newRuntimeFixture(t), MapModeContinuous)
-	await(t, submitted(r.m.SetStyleJSON(backgroundStyle)))
+	await(t, submitted(r.m.SetStyle(JSONDocumentTextVariant{Value: backgroundStyle})))
 	return r
 }
 
-// newMapFixtureOn adds a 32x16 map in mode to f, with no style and no
-// session.
+// newMapFixtureOn adds a 32x16 map in mode to f, with no style and no target.
 func newMapFixtureOn(t *testing.T, f *fixture, mode MapMode) *renderFixture {
 	t.Helper()
 	size := LogicalSize{Width: 32, Height: 16}
@@ -139,29 +137,29 @@ func newMapFixtureOn(t *testing.T, f *fixture, mode MapMode) *renderFixture {
 	}
 }
 
-func (r *renderFixture) options() RenderSessionAttachOptions {
+func (r *renderFixture) options() RenderAttachOptions {
 	driver := RenderDriverKindCallerGraphicsThread
 	if r.graphics == nil {
 		driver = RenderDriverKindCoreWorker
 	}
-	return RenderSessionAttachOptions{
+	return RenderAttachOptions{
 		Driver:         driver,
 		FrameWake:      Wake{Callback: func() { notify(r.frames) }},
 		DriverWorkWake: Wake{Callback: func() { notify(r.driverWork) }},
 	}
 }
 
-func (r *renderFixture) attachSession(options RenderSessionAttachOptions) (*RenderSessionHandle, *Future[struct{}], error) {
+func (r *renderFixture) attachTarget(options RenderAttachOptions) (*Future[struct{}], error) {
 	if r.graphics == nil {
-		return r.m.Attach(RenderTargetOffscreenVariant{Value: OffscreenTarget{LogicalSize: r.size}}, nil, options)
+		return r.m.AttachTarget(RenderTargetOffscreenVariant{Value: OffscreenTarget{LogicalSize: r.size}}, nil, options)
 	}
 	return attachBorrowedTexture(r.m, r.device, r.size, r.textures, options)
 }
 
-func (r *renderFixture) start(t *testing.T, options RenderSessionAttachOptions) {
+func (r *renderFixture) start(t *testing.T, options RenderAttachOptions) {
 	t.Helper()
 	var err error
-	r.session, r.attached, err = r.attachSession(options)
+	r.attached, err = r.attachTarget(options)
 	if err != nil {
 		t.Fatalf("attach: %v", err)
 	}
@@ -174,22 +172,22 @@ func (r *renderFixture) attach(t *testing.T) {
 	await(t, r.attached)
 }
 
-// teardown detaches the session on this thread when it can, then releases it
-// and waits for its retirement, after which the cleanups release the map and
-// destroy the graphics objects. A later teardown does nothing.
+// teardown detaches the target on this thread and waits for its retirement,
+// after which the cleanups release the map and destroy the graphics objects.
+// A later teardown does nothing.
 func (r *renderFixture) teardown(t *testing.T) {
-	if r.released {
+	if r.detached {
 		return
 	}
-	r.released = true
-	if detach, err := r.session.Detach(); err == nil {
+	r.detached = true
+	if detach, err := r.m.DetachTarget(); err == nil {
 		r.service(t, detach.Done(), "the detach")
+		await(t, detach)
 	}
-	await(t, submitted(r.session.Release()))
 }
 
-// service services a caller-driven session until done closes. An offscreen
-// session's worker needs no service, so this only waits.
+// service services a caller-driven map until done closes. An offscreen
+// target's worker needs no service, so this only waits.
 func (r *renderFixture) service(t *testing.T, done <-chan struct{}, what string) {
 	t.Helper()
 	deadline := time.NewTimer(testTimeout())
@@ -212,7 +210,7 @@ func (r *renderFixture) renderFrame(t *testing.T) {
 	defer deadline.Stop()
 	for {
 		r.token++
-		if err := r.session.DemandFrame(FrameDemand{Flags: FrameDemandFlagForce, Token: r.token}); err != nil {
+		if err := r.m.DemandFrame(FrameDemand{Flags: FrameDemandFlagForce, Token: r.token}); err != nil {
 			t.Fatalf("DemandFrame: %v", err)
 		}
 		for {
@@ -238,14 +236,14 @@ func (r *renderFixture) serviceDriverWork(t *testing.T) {
 	if r.graphics == nil {
 		return
 	}
-	if err := r.session.ServiceDriverWork(); err != nil {
+	if err := r.m.ServiceDriverWork(); err != nil {
 		t.Fatalf("ServiceDriverWork: %v", err)
 	}
 }
 
 func (r *renderFixture) result(t *testing.T, token uint64) (RenderResult, bool) {
 	t.Helper()
-	results, err := r.session.DrainFrameResults()
+	results, err := r.m.DrainFrameResults()
 	if err != nil {
 		t.Fatalf("DrainFrameResults: %v", err)
 	}
@@ -257,38 +255,38 @@ func (r *renderFixture) result(t *testing.T, token uint64) (RenderResult, bool) 
 	return 0, false
 }
 
-// A caller-driven session stays attaching until the goroutine that owns the
+// A caller-driven target stays attaching until the goroutine that owns the
 // graphics thread services it. The driver-work wake announces the work, and
 // servicing on that wake completes the attachment and renders frames.
 func TestCallerDriverIsServicedFromAGoroutine(t *testing.T) {
 	r := newRenderFixture(t)
 	select {
 	case <-r.attached.Done():
-		t.Fatal("the attachment completed before the host serviced the session")
+		t.Fatal("the attachment completed before the host serviced the map")
 	default:
 	}
-	if snapshot, err := r.session.Snapshot(); err != nil || snapshot.State != RenderSessionStateAttaching {
-		t.Fatalf("snapshot while attaching = %+v, %v; want RenderSessionStateAttaching", snapshot, err)
+	if snapshot, err := r.m.RenderSnapshot(); err != nil || snapshot.State != RenderStateAttaching {
+		t.Fatalf("snapshot while attaching = %+v, %v; want RenderStateAttaching", snapshot, err)
 	}
 	receive(t, r.driverWork, "the driver-work wake")
 	r.attach(t)
-	if capabilities, err := r.session.Capabilities(); err != nil || capabilities.Driver != RenderDriverKindCallerGraphicsThread {
+	if capabilities, err := r.m.RenderCapabilities(); err != nil || capabilities.Driver != RenderDriverKindCallerGraphicsThread {
 		t.Fatalf("capabilities = %+v, %v; want the caller driver", capabilities, err)
 	}
 	r.renderFrame(t)
 }
 
-// Releasing an attached session retires it without a detach. Once the release
-// completes, the map takes another session.
-func TestReleaseRetiresAnAttachedSession(t *testing.T) {
+// Detaching an attached target retires it. Once the detach completes, the map
+// takes another target.
+func TestDetachRetiresAnAttachedTarget(t *testing.T) {
 	r := newOffscreenFixture(t)
 	r.attach(t)
 	r.renderFrame(t)
-	r.released = true
-	await(t, submitted(r.session.Release()))
-	// Native refuses an attach while the map still has a session.
+	r.detached = true
+	await(t, submitted(r.m.DetachTarget()))
+	// Native refuses an attach while the map still has a target.
 	r.start(t, r.options())
-	r.released = false
+	r.detached = false
 	r.attach(t)
 }
 
@@ -297,10 +295,10 @@ func TestReleaseRetiresAnAttachedSession(t *testing.T) {
 func TestDrainBeforeAnyDemandReturnsNoBatch(t *testing.T) {
 	r := newRenderFixture(t)
 	r.attach(t)
-	if results, err := r.session.DrainFrameResults(); len(results) != 0 || err != nil {
+	if results, err := r.m.DrainFrameResults(); len(results) != 0 || err != nil {
 		t.Fatalf("DrainFrameResults = %v, %v; want empty, nil", results, err)
 	}
-	if frame, err := r.session.AcquireFrame(); frame != nil || err != nil {
+	if frame, err := r.m.AcquireFrame(); frame != nil || err != nil {
 		t.Fatalf("AcquireFrame = %v, %v; want nil, nil", frame, err)
 	}
 }
@@ -310,7 +308,7 @@ func TestRenderedFrameReadsBackAsPixels(t *testing.T) {
 	r := newOffscreenFixture(t)
 	r.attach(t)
 	r.renderFrame(t)
-	readback, err := r.session.ReadTexture()
+	readback, err := r.m.ReadTexture()
 	if err != nil {
 		t.Fatalf("ReadTexture: %v", err)
 	}
@@ -332,11 +330,8 @@ func TestRenderedFrameReadsBackAsPixels(t *testing.T) {
 // in a runtime created with that registry. Its fetch callback owns each tile
 // request, and the response it delivers reaches the frame.
 func TestPluginSourceDeliversTilesToTheFrame(t *testing.T) {
-	builder, err := NewRegistryBuilder()
+	builder, err := NewRegistryBuilder(true)
 	if err != nil {
-		t.Fatal(err)
-	}
-	if err := builder.RegisterBuiltins(); err != nil {
 		t.Fatal(err)
 	}
 	failures := newFailureLog()
@@ -358,19 +353,19 @@ func TestPluginSourceDeliversTilesToTheFrame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := builder.Release(); err != nil {
+	if err := builder.Dispose(); err != nil {
 		t.Fatal(err)
 	}
 	f := newRuntimeFixtureWith(t, &RuntimeOptions{Registry: registry})
 	// The runtime keeps its own reference to the registry.
-	if err := registry.Release(); err != nil {
+	if err := registry.Dispose(); err != nil {
 		t.Fatal(err)
 	}
 
 	r := newMapFixtureOn(t, f, MapModeStatic)
 	const style = `{"version":8,"sources":{"data":{"type":"test-data"}},"layers":[` +
 		`{"id":"fill","type":"fill","source":"data","paint":{"fill-color":"#ff0000"}}]}`
-	await(t, submitted(r.m.SetStyleJSON(style)))
+	await(t, submitted(r.m.SetStyle(JSONDocumentTextVariant{Value: style})))
 	r.start(t, r.options())
 	r.attach(t)
 	image, err := r.m.RequestStillImage()
@@ -384,7 +379,7 @@ func TestPluginSourceDeliversTilesToTheFrame(t *testing.T) {
 		t.Fatalf("fetched %+v, want a tile of the data source", info)
 	}
 
-	readback, err := r.session.ReadTexture()
+	readback, err := r.m.ReadTexture()
 	if err != nil {
 		t.Fatalf("ReadTexture: %v", err)
 	}
@@ -404,7 +399,7 @@ func TestFrameViewIsScopedToItsCallback(t *testing.T) {
 	r := newRenderFixture(t)
 	r.attach(t)
 	r.renderFrame(t)
-	frame, err := r.session.AcquireFrame()
+	frame, err := r.m.AcquireFrame()
 	if err != nil || frame == nil {
 		t.Fatalf("AcquireFrame = %v, %v; want a rendered frame", frame, err)
 	}
@@ -458,7 +453,7 @@ func TestFrameDiscardsOnce(t *testing.T) {
 	r := newRenderFixture(t)
 	r.attach(t)
 	r.renderFrame(t)
-	frame, err := r.session.AcquireFrame()
+	frame, err := r.m.AcquireFrame()
 	if err != nil || frame == nil {
 		t.Fatalf("AcquireFrame = %v, %v; want a rendered frame", frame, err)
 	}
@@ -481,7 +476,7 @@ func TestFrameViewSurvivesYielding(t *testing.T) {
 	r := newRenderFixture(t)
 	r.attach(t)
 	r.renderFrame(t)
-	frame, err := r.session.AcquireFrame()
+	frame, err := r.m.AcquireFrame()
 	if err != nil || frame == nil {
 		t.Fatalf("AcquireFrame = %v, %v; want a rendered frame", frame, err)
 	}

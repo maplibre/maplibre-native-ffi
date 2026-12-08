@@ -31,7 +31,9 @@ public sealed record CameraOptions
     public double? Zoom { get; init; }
 
     /// <summary>
-    /// The rotation from north, in degrees.
+    /// The rotation from north, in degrees clockwise. In a registered
+    /// projection, the rotation is from the projection's y axis, which needn't
+    /// point north.
     /// </summary>
     public double? Bearing { get; init; }
 

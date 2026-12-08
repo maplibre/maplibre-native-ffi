@@ -15,7 +15,7 @@ from ..semantic import (
     FieldPlan,
     ValuePlan,
     conversion_doc,
-    empty_variant_name,
+    empty_variant_names,
     enum_member_prefix,
     required_callbacks,
     required_member,
@@ -338,6 +338,8 @@ class Values:
             if plan.counted_inline:
                 # The count selects the elements in use, never past the extent.
                 length = f'(nuint)({length}) <= {plan.extent} ? {length} : throw new InvalidOperationException("Native count exceeds its array.")'
+            if plan.element.kind == "native_pointer":
+                return f"NativeCallScope.CopyArray<nint, NativePointer>((nint*){expression}, (nuint)({length}), static item => NativePointer.FromNativeAddress(item))"
             if plan.element.kind == "scalar" and native == public:
                 return f"NativeCallScope.CopyArray<{native}>({expression}, (nuint)({length}))"
             element = self.copy(plan.element, "item")
@@ -425,6 +427,8 @@ class Values:
                 else f"scope.{method}({expression})"
             )
         if plan.kind == "array" and plan.element:
+            if plan.element.kind == "native_pointer":
+                return f"(void**)scope.Array<nint, NativePointer>({expression}, static (item, scope) => item.Address)"
             if plan.element.kind == "scalar" and self.raw_type(
                 plan.element
             ) == self.public_type(plan.element):
@@ -434,17 +438,13 @@ class Values:
         raise Unsupported(f"{plan.native}: input requires an allocation scope")
 
     def is_reference_type(self, plan: ValuePlan) -> bool:
-        return (
-            bool(plan.registration)
-            or plan.kind in {"buffer", "array", "reference"}
-            or (
-                plan.kind == "record"
-                and (
-                    plan.union_member is not None
-                    or any(
-                        field.presence and field.presence.mask
-                        for field in self.fields(plan)
-                    )
+        return plan.kind in {"buffer", "array", "reference", "callback", "handle"} or (
+            plan.kind == "record"
+            and (
+                plan.union_member is not None
+                or any(
+                    field.presence and field.presence.mask
+                    for field in self.fields(plan)
                 )
             )
         )
@@ -575,9 +575,9 @@ class Values:
                     f"{self.typed_constant(self.native_type(tag.value), variant_constant(variant))} => new {self.member_type(plan, name, field)}.{pascal(variant.name)}({self.copy(variant.value, f'value.{member(field.name)}.{member(variant.name)}')})"
                     for variant in union.fields
                 ]
-                if union.empty_variant and (empty := empty_variant_name(union)):
+                for empty, constant, _ in empty_variant_names(union):
                     arms.append(
-                        f"{self.typed_constant(self.native_type(tag.value), union.empty_variant[0])} => new {self.member_type(plan, name, field)}.{pascal(empty)}()"
+                        f"{self.typed_constant(self.native_type(tag.value), constant)} => new {self.member_type(plan, name, field)}.{pascal(empty)}()"
                     )
                 raw_bytes = (
                     f"NativeCallScope.CopyValueBytes(value.{member(field.name)})"
@@ -907,11 +907,11 @@ class Values:
                         f"{indent}        break;",
                     ]
                 )
-            if field.value.empty_variant and (empty := empty_variant_name(field.value)):
+            for empty, constant, _ in empty_variant_names(field.value):
                 encoded.extend(
                     [
                         f"{indent}    case {self.member_type(plan, name, field)}.{pascal(empty)}:",
-                        f"{indent}        native.{member(field.value.tag)} = {self.typed_constant(self.native_type(tag.value), field.value.empty_variant[0])};",
+                        f"{indent}        native.{member(field.value.tag)} = {self.typed_constant(self.native_type(tag.value), constant)};",
                         f"{indent}        break;",
                     ]
                 )
@@ -1033,8 +1033,8 @@ class Values:
             )
             # A handle that its release frees at once has only the release.
             disposals = "".join(
-                f"            owned{pascal(parameter.name)}?."
-                f"{'Dispose' if parameter.value.handle and parameter.value.handle.release_waits else 'Release'}();\n"
+                f"            try {{ owned{pascal(parameter.name)}?."
+                f"{'Dispose' if parameter.value.handle and (parameter.value.handle.release_waits or parameter.value.handle.release is None) else 'Release'}(); }} catch {{ }}\n"
                 for parameter in owned
             )
             cleanup = " ".join(
@@ -1231,10 +1231,9 @@ class Values:
                     + f"    public sealed record {pascal(field.name)}({self.public_type(field.value)} Value) : {name};\n"
                     for field in union.fields
                 )
-                + (
+                + "".join(
                     f"    public sealed record {pascal(empty)} : {name};\n"
-                    if (empty := empty_variant_name(union)) is not None
-                    else ""
+                    for empty, _, _ in empty_variant_names(union)
                 )
                 + self.unknown_variant(
                     name,
@@ -1267,10 +1266,9 @@ class Values:
                     + f"        public sealed record {pascal(variant.name)}({self.public_type(variant.value)} Value) : {name}Value;\n"
                     for variant in union.fields
                 )
-                + (
+                + "".join(
                     f"        public sealed record {pascal(empty)} : {name}Value;\n"
-                    if (empty := empty_variant_name(union)) is not None
-                    else ""
+                    for empty, _, _ in empty_variant_names(union)
                 )
                 + self.unknown_variant(
                     name + "Value",

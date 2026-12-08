@@ -8,10 +8,9 @@ import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.LogicalSize
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderResult
-import org.maplibre.nativeffi.RenderSessionAttachOptions
-import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.Wake
 import org.maplibre.nativeffi.WaylandSurfaceTarget
@@ -24,29 +23,26 @@ private fun runAtNextRefresh(task: () -> Unit) {}
 
 private fun runOnGraphicsThread(task: () -> Unit) {}
 
-private fun replaceSession() {}
+private fun reattachTarget() {}
 
 private fun destroySurface() {}
 
-private fun useOptions(options: RenderSessionAttachOptions) {}
+private fun useOptions(options: RenderAttachOptions) {}
 
-// #region attach
-private lateinit var session: RenderSessionHandle
-
-// #endregion attach
+private lateinit var map: MapHandle
 
 // #region frame-loop
 // Draws the map if it changed since the last frame.
 private fun demandFrame() {
-  session.demandFrame(FrameDemand())
+  map.demandFrame(FrameDemand())
 }
 
 private fun drainFrameResults() {
-  val results = session.drainFrameResults()
+  val results = map.drainFrameResults()
   if (results.isEmpty()) return
 
   if (results.any { it.disposition == RenderResult.FAILED }) {
-    replaceSession() // Release the session and attach a new one.
+    reattachTarget() // Detach the target and attach a new one.
   }
 }
 
@@ -73,7 +69,7 @@ private fun onWindowResized(
   scaleFactor: Double,
 ) {
   // The window's new size in logical pixels, and its scale factor.
-  session.discarding.resize(
+  map.discarding.resize(
     LogicalExtent(
       width = width,
       height = height,
@@ -86,20 +82,20 @@ private fun onWindowResized(
 
 // #region service
 // Your graphics context is current on this thread.
-private fun serviceSession() {
-  session.serviceDriverWork()
+private fun serviceMap() {
+  map.serviceDriverWork()
 }
 
 // Runs on a library thread.
 private fun onDriverWorkWake() {
-  runOnGraphicsThread(::serviceSession)
+  runOnGraphicsThread(::serviceMap)
 }
 
 // #endregion service
 
 private suspend fun surfaceLost() {
   // #region lost-surface
-  session.releaseTarget().await()
+  map.releaseTarget().await()
   // #endregion lost-surface
 }
 
@@ -108,7 +104,7 @@ private suspend fun surfaceRestored(
   newSurface: NativePointer,
 ) {
   // #region lost-surface
-  session
+  map
     .setTarget(
       RenderTarget.WaylandSurface(
         WaylandSurfaceTarget(
@@ -123,15 +119,14 @@ private suspend fun surfaceRestored(
 }
 
 private suspend fun renderToWindow(
-  map: MapHandle,
   display: NativePointer,
   windowSurface: NativePointer,
 ) {
   // #region attach
-  // With no device, the session creates one on the platform's own
+  // With no device, the map creates one on the platform's own
   // backend.
-  session =
-    map.attach(
+  map
+    .attachTarget(
       RenderTarget.WaylandSurface(
         WaylandSurfaceTarget(
           // The window's size in logical pixels. The map's scale
@@ -143,20 +138,20 @@ private suspend fun renderToWindow(
         ),
       ),
       options =
-        RenderSessionAttachOptions(
+        RenderAttachOptions(
           driver = RenderDriverKind.CORE_WORKER,
           redrawWake = Wake(::onRedrawWake),
           frameWake = Wake(::onFrameWake),
         ),
     )
-  session.ready.await()
+    .await()
   // #endregion attach
 
   onWindowResized(1024u, 768u, 2.0)
 
   // #region service
   val graphicsThreadOptions =
-    RenderSessionAttachOptions(
+    RenderAttachOptions(
       driver = RenderDriverKind.CALLER_GRAPHICS_THREAD,
       redrawWake = Wake(::onRedrawWake),
       frameWake = Wake(::onFrameWake),
@@ -165,6 +160,6 @@ private suspend fun renderToWindow(
   // #endregion service
   useOptions(graphicsThreadOptions)
 
-  session.release().await()
+  map.detachTarget().await()
   destroySurface() // For example, with vkDestroySurfaceKHR.
 }

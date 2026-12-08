@@ -14,8 +14,12 @@ func TestLinkedLibraryMatchesTheBuild(t *testing.T) {
 	if version := CVersion(); version != bindingCAbiVersion {
 		t.Fatalf("CVersion() = %d, want %d", version, bindingCAbiVersion)
 	}
-	if backends := SupportedRenderBackendMask(); !backends.Has(buildBackend) {
-		t.Fatalf("SupportedRenderBackendMask() = %#x, want the build's backend %#x", uint32(backends), uint32(buildBackend))
+	capabilities, err := GetLibraryCapabilities()
+	if err != nil {
+		t.Fatalf("GetLibraryCapabilities() = %v", err)
+	}
+	if !capabilities.RenderBackends.Has(buildBackend) {
+		t.Fatalf("RenderBackends = %#x, want the build's backend %#x", uint32(capabilities.RenderBackends), uint32(buildBackend))
 	}
 }
 
@@ -36,18 +40,18 @@ func TestProcessExitsCleanlyWithLiveHandles(t *testing.T) {
 }
 
 func exitWithLiveHandles(t *testing.T) {
-	if err := SetLogCallback(LogHandler{Callback: func(LogSeverity, LogEvent, int64, string) {}}); err != nil {
+	if err := SetLogCallback(&LogHandler{Callback: func(LogSeverity, LogEvent, int64, string) {}}); err != nil {
 		t.Fatal(err)
 	}
 	// The process exits before the fixture's cleanups can release anything,
 	// and before anything releases the registry and its source type.
-	builder, err := NewRegistryBuilder()
+	builder, err := NewRegistryBuilder(true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := builder.RegisterSourceType(
 		PluginSourceTypeOptions{Name: "live", KindOptions: PluginSourceTypeOptionsKindOptionsGeometryVariant{}},
-		PluginSourceHandler{FetchTile: func(_ PluginTileFetchInfo, request *TileRequestHandle) { _ = request.Release() }},
+		PluginSourceHandler{FetchTile: func(_ PluginTileFetchInfo, request *TileRequestHandle) { _ = request.Dispose() }},
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +62,7 @@ func exitWithLiveHandles(t *testing.T) {
 	f := newRuntimeFixtureWith(t, &RuntimeOptions{Registry: registry})
 	f.addMap(t, testMapOptions())
 	f.serveStyle(t, "custom://style.json")
-	if _, err := f.m.SetStyleURL("custom://style.json"); err != nil {
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: "custom://style.json"}); err != nil {
 		t.Fatal(err)
 	}
 	f.awaitEvent(t, "the style load", isStyleLoaded)

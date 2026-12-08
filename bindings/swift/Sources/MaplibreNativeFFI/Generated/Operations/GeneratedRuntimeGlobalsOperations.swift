@@ -3,58 +3,17 @@
 internal import MaplibreNativeC
 import Foundation
 
-public extension HttpHeaderTransformResponse {
-  /// Sets a header on the request that an HTTP header transform callback
-  /// handles.
-  ///
-  /// Header names ignore letter case, and setting a header again replaces its
-  /// value. `Accept` and `User-Agent` replace the defaults the library sends
-  /// for the request. `name` can't be a header that the library or the platform
-  /// manages: `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
-  /// `If-Modified-Since`, `If-None-Match`, `Keep-Alive`, `Proxy-Authorization`,
-  /// `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`, or
-  /// `Upgrade`.
-  ///
-  /// See `mln_http_header_transform_response_set_header` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  func setHeader(name bindingArg0: String, value bindingArg1: String) throws {
-    try nativeInvoke(owner: self) { _, arena, diagnostic in
-      try mln_http_header_transform_response_set_header(
-        nativePointer,
-        arena.view(bindingArg0),
-        arena.view(bindingArg1),
-        diagnostic
-      )
-    }
-  }
-}
-
-/// Reads how the library decides whether it may use the network.
+/// Reads whether the library may use the network, and how it decides.
 ///
-/// See `mln_network_get_mode` in the
+/// See `mln_network_get_state` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-public func getNetworkMode() throws -> NetworkMode {
-  var value0 = mln_network_mode(rawValue: 0)
-  return try nativeInvoke { _, _, diagnostic in mln_network_get_mode(
+public func getNetworkState() throws -> NetworkState {
+  var value0 = mln_network_state()
+  value0.size = UInt32(MemoryLayout<mln_network_state>.size)
+  return try nativeInvoke { _, _, diagnostic in mln_network_get_state(
     &value0,
     diagnostic
-  ) } result: { NetworkMode(rawValue: value0.rawValue) }
-}
-
-/// Reads whether the library may currently use the network.
-///
-/// In `NetworkMode.automatic` this reflects the latest operating-system
-/// reachability observation while a runtime is alive, or `NetworkStatus.online`
-/// otherwise.
-///
-/// See `mln_network_get_status` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-public func getNetworkStatus() throws -> NetworkStatus {
-  var value0 = mln_network_status(rawValue: 0)
-  return try nativeInvoke { _, _, diagnostic in mln_network_get_status(
-    &value0,
-    diagnostic
-  ) } result: { NetworkStatus(rawValue: value0.rawValue) }
+  ) } result: { NetworkState(raw: value0) }
 }
 
 /// Sets how the library decides whether it may use the network.

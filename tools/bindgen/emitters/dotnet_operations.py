@@ -314,11 +314,9 @@ def called(op: Operation, call: Call) -> tuple[str, str, set[str]]:
 def operation(plan: OperationPlan, bound: BoundApi, discard: bool) -> Operation:
     owners = {name: owner_name(handle) for name, handle in bound.handles.items()}
     if plan.receiver:
-        parameter = next(
-            item for item in plan.function.parameters if item.name == plan.receiver
-        )
-        native = type_name(parameter.type.pointee or parameter.type)
-        owners.setdefault(native, owner_name(native))
+        native = receiver_native(plan)
+        if native:
+            owners.setdefault(native, owner_name(native))
     function = plan.function
     # An answer ends its receiver on every outcome, through its own
     # adapter; any other call that always consumes is a void release.
@@ -506,7 +504,15 @@ def drain(op: Operation, call: Call) -> tuple[str, str, set[str]]:
     result_type, copied = call.outputs[0]
     batch = plan.drain.batch.value.unwrapped.handle
     assert batch is not None
-    release = op.bound.source.functions_by_name[batch.release]
+    cleanup = batch.cleanup_function
+    assert cleanup is not None
+    release = op.bound.source.functions_by_name[cleanup]
+    batch_arg = camel(plan.drain.batch.name)
+    if (
+        release.parameters
+        and type_name(release.parameters[0].type) not in op.bound.handles
+    ):
+        batch_arg += ".Value"
     body = call.prologue + [
         checked_call(plan.function, call.arguments),
         f"if ({camel(plan.drain.batch.name)}.Value == 0) return [];",
@@ -516,7 +522,7 @@ def drain(op: Operation, call: Call) -> tuple[str, str, set[str]]:
         "}",
         "finally",
         "{",
-        f"    {native_call(release, disposer_arguments(release, camel(plan.drain.batch.name)), 'null')};",
+        f"    {native_call(release, disposer_arguments(release, batch_arg), 'null')};",
         "}",
     ]
     return op.emit(call, result_type, body)
@@ -985,7 +991,11 @@ def converted(op: Operation) -> Call:
             output_type = values.public_type(output_plan)
             if plan.view:
                 output_type += "View"
-                copied = f"new {output_type}({copied}, viewScope)"
+                copied = (
+                    f"{output_type}.From({copied}, viewScope)"
+                    if output_plan.union_member is not None
+                    else f"new {output_type}({copied}, viewScope)"
+                )
             outputs.append((output_type, copied))
             if output_plan.kind == "record":
                 records.add(record)

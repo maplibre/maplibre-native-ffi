@@ -8,7 +8,7 @@ namespace CreateAMap {
 	}
 
 	// Attaches a render target, as the render target guides show.
-	RenderSession attach_target (Map map) throws GLib.Error {
+	void attach_target (Map map) throws GLib.Error {
 		assert_not_reached ();
 	}
 
@@ -18,7 +18,7 @@ namespace CreateAMap {
 		// #endregion runtime
 
 		// #region map
-		var options = new MapOptions () {
+		var options = new MapCreateOptions () {
 			initial_extent = { width: 800, height: 600, scale_factor: 2.0 },
 			map_mode = MapMode.CONTINUOUS,
 		};
@@ -28,8 +28,8 @@ namespace CreateAMap {
 		// #endregion map
 
 		// #region style
-		map.set_style_url_async.begin (
-			"https://demotiles.maplibre.org/style.json"
+		map.set_style_async.begin (
+			new JsonDocument.url ("https://demotiles.maplibre.org/style.json")
 		);
 		// #endregion style
 
@@ -55,13 +55,12 @@ namespace CreateAMap {
 		}
 		// #endregion errors
 
-		var session = attach_target (map);
+		attach_target (map);
 
 		// #region close
 		// Releasing the last reference disposes each handle without
-		// waiting for it to retire. The session goes first, since it
-		// keeps the map, and the map keeps the runtime.
-		session = null;
+		// waiting for it to retire. The map goes first, since it keeps
+		// the runtime.
 		map = null;
 		runtime = null;
 		// #endregion close

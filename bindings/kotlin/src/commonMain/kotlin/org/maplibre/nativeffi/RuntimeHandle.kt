@@ -47,48 +47,24 @@ private constructor(
   @get:JvmSynthetic internal val bindingCallbacks: CallbackOwner = CallbackOwner()
 
   /**
-   * Stops sending the events of the runtime and its maps to a callback.
+   * Frees the object behind a handle of any kind.
    *
-   * See `mln_runtime_clear_event_handler` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  public fun clearEventHandler(): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_runtime_clear_event_handler(handle, completion, diagnostic))
-    }
-
-  /**
-   * Stops adding headers to the runtime's HTTP requests.
+   * Use it for handles that have no release function, and from destructors and finalizers. It
+   * accepts a handle in any state, and waits only for work already in flight to finish, such as a
+   * map's render call on another thread or a GPU device saving its pipeline cache. A runtime
+   * finishes its teardown in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes in the background.
+   * Disposing of `null`, or of a handle that was released or disposed of already, does nothing.
    *
-   * See `mln_runtime_clear_http_header_transform` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  public fun clearHttpHeaderTransform(): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_runtime_clear_http_header_transform(handle, completion, diagnostic))
-    }
-
-  /**
-   * Removes the runtime's resource provider, so the library loads every request itself.
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
    *
-   * See `mln_runtime_clear_resource_provider` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  public fun clearResourceProvider(): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_runtime_clear_resource_provider(handle, completion, diagnostic))
-    }
-
-  /**
-   * Stops rewriting the URLs of the runtime's network requests.
+   * Errors:
    *
-   * See `mln_runtime_clear_resource_transform` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+   * - `Status.INVALID_ARGUMENT` when `handleValue` isn't one that the library created.
    */
-  public fun clearResourceTransform(): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_runtime_clear_resource_transform(handle, completion, diagnostic))
-    }
+  public fun dispose(): Unit =
+    nativeClose(this, binding) { check(C.mln_handle_dispose(handle, diagnostic)) }
 
   /**
    * Creates a map on `runtime`.
@@ -104,11 +80,17 @@ private constructor(
    * - `Status.INVALID_ARGUMENT` when the `fallback_font_faces` of `options` isn't an array of font
    *   files.
    */
-  public fun createMap(options: MapOptions): MapHandle =
+  public fun createMap(options: MapCreateOptions): MapHandle =
     nativeCall(this, binding) {
       attach(
         { out, completion ->
-          C.mln_runtime_create_map(handle, writeMapOptions(options), out, completion, diagnostic)
+          C.mln_runtime_create_map(
+            handle,
+            writeMapCreateOptions(options),
+            out,
+            completion,
+            diagnostic,
+          )
         },
         GeneratedOwnerDisposal::map,
         { created, ready -> MapHandle.wrap(created, this@RuntimeHandle, ready) },
@@ -121,10 +103,14 @@ private constructor(
    * Creates an offline region in the runtime's cache file.
    *
    * `metadata` holds any bytes to store with the region, such as its name. The region doesn't
-   * download until `RuntimeHandle.setOfflineRegionDownloadState()` makes its download active.
+   * download until `RuntimeHandle.updateOfflineRegion()` makes its download active.
    *
    * See `mln_runtime_create_offline_region` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    */
   public fun createOfflineRegion(
     definition: OfflineRegionDefinition,
@@ -155,43 +141,12 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun deleteOfflineRegion(regionId: Long): Completion<Unit> =
     nativeUnit(this, binding) {
       check(C.mln_runtime_delete_offline_region(handle, regionId, completion, diagnostic))
-    }
-
-  /**
-   * Releases a runtime in any state, without waiting.
-   *
-   * The runtime finishes its teardown after its maps are released. A runtime that was released or
-   * disposed already is left as it is.
-   *
-   * See `mln_runtime_dispose` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  public fun dispose(): Unit =
-    nativeClose(this, binding) { check(C.mln_runtime_dispose(handle, diagnostic)) }
-
-  /**
-   * Reads the offline region `regionId`.
-   *
-   * The result is null when the cache file has no region with that ID.
-   *
-   * See `mln_runtime_get_offline_region` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   */
-  public fun getOfflineRegion(regionId: Long): Completion<OfflineRegionInfo?> =
-    nativeSubmit(
-      this,
-      binding,
-      { result ->
-        if (CompletionBridge.valueCount(result) == 0uL) null
-        else readOfflineRegionInfo(CompletionBridge.value(result))
-      },
-    ) {
-      check(C.mln_runtime_get_offline_region(handle, regionId, completion, diagnostic))
     }
 
   /**
@@ -202,6 +157,7 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun getOfflineRegionExpiry(regionId: Long): Completion<OfflineRegionExpiry> =
@@ -225,6 +181,7 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun getOfflineRegionStatus(regionId: Long): Completion<OfflineRegionStatus> =
@@ -251,6 +208,7 @@ private constructor(
    *
    * Errors:
    *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
    */
   public fun invalidateOfflineRegion(regionId: Long): Completion<Unit> =
@@ -263,6 +221,10 @@ private constructor(
    *
    * See `mln_runtime_list_offline_regions` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    */
   public fun listOfflineRegions(): Completion<List<OfflineRegionInfo>> =
     nativeSubmit(
@@ -273,7 +235,7 @@ private constructor(
           CompletionBridge.valuePointer(result),
           CompletionBridge.valueCount(result),
           CompletionBridge.valueSize(result),
-          w(88, 104),
+          w(96, 112, 88),
         ) {
           readOfflineRegionInfo(it)
         }
@@ -294,6 +256,7 @@ private constructor(
    * Errors:
    *
    * - `Status.INVALID_ARGUMENT` when `sideDatabasePath` isn't a readable database file.
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
    */
   public fun mergeOfflineRegions(sideDatabasePath: String): Completion<List<OfflineRegionInfo>> =
     nativeSubmit(
@@ -304,7 +267,7 @@ private constructor(
           CompletionBridge.valuePointer(result),
           CompletionBridge.valueCount(result),
           CompletionBridge.valueSize(result),
-          w(88, 104),
+          w(96, 112, 88),
         ) {
           readOfflineRegionInfo(it)
         }
@@ -331,6 +294,10 @@ private constructor(
    *
    * See `mln_runtime_run_cache_database_operation` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache database.
    */
   public fun runCacheDatabaseOperation(operation: CacheDatabaseOperation): Completion<Unit> =
     nativeUnit(this, binding) {
@@ -347,41 +314,17 @@ private constructor(
   /**
    * Sends the events of the runtime and its maps to a callback.
    *
-   * The callback replaces the one set before.
+   * The callback replaces the one set before. A null `handler` stops sending events to a callback.
    *
    * See `mln_runtime_set_event_handler` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    */
-  public fun setEventHandler(handler: RuntimeEventHandler): Completion<CommandCompletion> =
+  public fun setEventHandler(handler: RuntimeEventHandler? = null): Completion<CommandCompletion> =
     nativeCommand(this, binding, bindingCallbacks) {
       check(
         C.mln_runtime_set_event_handler(
           handle,
-          writeRuntimeEventHandler(handler),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Adds headers to the runtime's HTTP requests.
-   *
-   * The transform replaces the one set before. A redirect to another origin drops its headers. In a
-   * browser, a request with added headers fails if the server redirects it, and a cross-origin one
-   * needs the server's CORS preflight to allow the headers.
-   *
-   * Runs on a library thread.
-   *
-   * See `mln_runtime_set_http_header_transform` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  public fun setHttpHeaderTransform(transform: HttpHeaderTransform): Completion<CommandCompletion> =
-    nativeCommand(this, binding, bindingCallbacks) {
-      check(
-        C.mln_runtime_set_http_header_transform(
-          handle,
-          writeHttpHeaderTransform(transform),
+          handler?.let { writeRuntimeEventHandler(it) } ?: 0L,
           completion,
           diagnostic,
         ),
@@ -396,6 +339,10 @@ private constructor(
    *
    * See `mln_runtime_set_maximum_ambient_cache_size` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no ambient cache.
    */
   @JvmName("setMaximumAmbientCacheSize")
   public fun setMaximumAmbientCacheSize(size: ULong): Completion<Unit> =
@@ -406,78 +353,24 @@ private constructor(
     }
 
   /**
-   * Starts or pauses the download of the offline region `regionId`.
-   *
-   * A download fetches the resources that the region lacks, and checks those that are stale with
-   * the server, keeping each stored copy until its refresh arrives. Setting the state that the
-   * download already has does nothing. A download stops when the runtime closes.
-   *
-   * See `mln_runtime_set_offline_region_download_state` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
-   */
-  public fun setOfflineRegionDownloadState(
-    regionId: Long,
-    state: OfflineRegionDownloadState,
-  ): Completion<Unit> =
-    nativeUnit(this, binding) {
-      check(
-        C.mln_runtime_set_offline_region_download_state(
-          handle,
-          regionId,
-          state.rawValue.toInt(),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Selects the events that the runtime reports about the download of the offline region
-   * `regionId`.
-   *
-   * `events` holds bits of `RuntimeEventFlag.ALL_RUNTIME_EVENTS` and replaces the region's previous
-   * selection. `RuntimeEventFlag.NONE` stops the region's events.
-   *
-   * See `mln_runtime_set_offline_region_observed` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
-   */
-  public fun setOfflineRegionObserved(regionId: Long, events: RuntimeEventFlag): Completion<Unit> =
-    nativeUnit(this, binding) {
-      check(
-        C.mln_runtime_set_offline_region_observed(
-          handle,
-          regionId,
-          events.rawValue.toLong(),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
    * Serves the runtime's network requests through a callback.
    *
    * The provider receives the network requests that its routes match, and the library loads the
    * rest as usual. A provider can serve URL schemes that the library can't load itself. The
-   * provider replaces the one set before.
+   * provider replaces the one set before. A null `provider` removes the provider, so the library
+   * loads every request itself.
    *
    * See `mln_runtime_set_resource_provider` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    */
-  public fun setResourceProvider(provider: ResourceProvider): Completion<CommandCompletion> =
+  public fun setResourceProvider(
+    provider: ResourceProvider? = null,
+  ): Completion<CommandCompletion> =
     nativeCommand(this, binding, bindingCallbacks) {
       check(
         C.mln_runtime_set_resource_provider(
           handle,
-          writeResourceProvider(provider),
+          provider?.let { writeResourceProvider(it) } ?: 0L,
           completion,
           diagnostic,
         ),
@@ -485,19 +378,23 @@ private constructor(
     }
 
   /**
-   * Rewrites the URLs of the runtime's network requests.
+   * Changes the runtime's network requests before the library sends them.
    *
-   * The transform replaces the one set before.
+   * The transform can rewrite a request's URL, add HTTP headers to it, or fail it. It replaces the
+   * one set before, whose unanswered requests still wait for their answers. A null `transform`
+   * stops changing the runtime's network requests.
    *
    * See `mln_runtime_set_resource_transform` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    */
-  public fun setResourceTransform(transform: ResourceTransform): Completion<CommandCompletion> =
+  public fun setResourceTransform(
+    transform: ResourceTransform? = null,
+  ): Completion<CommandCompletion> =
     nativeCommand(this, binding, bindingCallbacks) {
       check(
         C.mln_runtime_set_resource_transform(
           handle,
-          writeResourceTransform(transform),
+          transform?.let { writeResourceTransform(it) } ?: 0L,
           completion,
           diagnostic,
         ),
@@ -505,18 +402,21 @@ private constructor(
     }
 
   /**
-   * Replaces the metadata of the offline region `regionId`.
+   * Changes the offline region `regionId`, and reads it back.
    *
-   * See `mln_runtime_update_offline_region_metadata` in the
+   * Settings that `update` doesn't set keep their current values.
+   *
+   * See `mln_runtime_update_offline_region` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the cache file has no region `regionId`.
+   * - `Status.UNSUPPORTED` in a browser, where the runtime has no cache file.
+   * - `Status.NOT_FOUND`, changing nothing, when the cache file has no region `regionId`.
    */
-  public fun updateOfflineRegionMetadata(
+  public fun updateOfflineRegion(
     regionId: Long,
-    metadata: ByteArray,
+    update: OfflineRegionUpdate,
   ): Completion<OfflineRegionInfo> =
     nativeSubmit(
       this,
@@ -524,11 +424,10 @@ private constructor(
       { result -> readOfflineRegionInfo(CompletionBridge.value(result)) },
     ) {
       check(
-        C.mln_runtime_update_offline_region_metadata(
+        C.mln_runtime_update_offline_region(
           handle,
           regionId,
-          bytes(metadata),
-          metadata.size.toLong(),
+          writeOfflineRegionUpdate(update),
           completion,
           diagnostic,
         ),
@@ -592,50 +491,13 @@ private constructor(@get:JvmSynthetic internal val owner: RuntimeHandle) {
   internal val bindingCallbacks
     get() = owner.bindingCallbacks
 
-  /** [RuntimeHandle.clearEventHandler] without its completion. */
-  public fun clearEventHandler(): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_runtime_clear_event_handler(handle, completion, diagnostic))
-    }
-
-  /** [RuntimeHandle.clearHttpHeaderTransform] without its completion. */
-  public fun clearHttpHeaderTransform(): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_runtime_clear_http_header_transform(handle, completion, diagnostic))
-    }
-
-  /** [RuntimeHandle.clearResourceProvider] without its completion. */
-  public fun clearResourceProvider(): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_runtime_clear_resource_provider(handle, completion, diagnostic))
-    }
-
-  /** [RuntimeHandle.clearResourceTransform] without its completion. */
-  public fun clearResourceTransform(): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_runtime_clear_resource_transform(handle, completion, diagnostic))
-    }
-
   /** [RuntimeHandle.setEventHandler] without its completion. */
-  public fun setEventHandler(handler: RuntimeEventHandler): Unit =
+  public fun setEventHandler(handler: RuntimeEventHandler? = null): Unit =
     nativeDiscard(owner, binding, bindingCallbacks) {
       check(
         C.mln_runtime_set_event_handler(
           handle,
-          writeRuntimeEventHandler(handler),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [RuntimeHandle.setHttpHeaderTransform] without its completion. */
-  public fun setHttpHeaderTransform(transform: HttpHeaderTransform): Unit =
-    nativeDiscard(owner, binding, bindingCallbacks) {
-      check(
-        C.mln_runtime_set_http_header_transform(
-          handle,
-          writeHttpHeaderTransform(transform),
+          handler?.let { writeRuntimeEventHandler(it) } ?: 0L,
           completion,
           diagnostic,
         ),
@@ -643,12 +505,12 @@ private constructor(@get:JvmSynthetic internal val owner: RuntimeHandle) {
     }
 
   /** [RuntimeHandle.setResourceProvider] without its completion. */
-  public fun setResourceProvider(provider: ResourceProvider): Unit =
+  public fun setResourceProvider(provider: ResourceProvider? = null): Unit =
     nativeDiscard(owner, binding, bindingCallbacks) {
       check(
         C.mln_runtime_set_resource_provider(
           handle,
-          writeResourceProvider(provider),
+          provider?.let { writeResourceProvider(it) } ?: 0L,
           completion,
           diagnostic,
         ),
@@ -656,12 +518,12 @@ private constructor(@get:JvmSynthetic internal val owner: RuntimeHandle) {
     }
 
   /** [RuntimeHandle.setResourceTransform] without its completion. */
-  public fun setResourceTransform(transform: ResourceTransform): Unit =
+  public fun setResourceTransform(transform: ResourceTransform? = null): Unit =
     nativeDiscard(owner, binding, bindingCallbacks) {
       check(
         C.mln_runtime_set_resource_transform(
           handle,
-          writeResourceTransform(transform),
+          transform?.let { writeResourceTransform(it) } ?: 0L,
           completion,
           diagnostic,
         ),

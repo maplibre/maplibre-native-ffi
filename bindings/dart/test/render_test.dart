@@ -1,6 +1,6 @@
-// Render sessions on a core worker: rendering and readback offscreen,
-// disposal and release of an attached session, and the scope of a frame view of
-// a borrowed texture.
+// Render targets on a core worker: rendering and readback offscreen,
+// release of a map with an attached or attaching target, and the scope of a
+// frame view of a borrowed texture.
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 import 'package:test/test.dart';
 
@@ -28,12 +28,12 @@ void _expectRed(TextureReadbackResult image) {
   expect(image.data.sublist(center, center + 4), [255, 0, 0, 255]);
 }
 
-/// An OpenGL session exposes frames only from a context that it shares with
-/// the host, which only a caller-driven session can drive. A core-worker EGL
-/// session keeps its frames in its own context and offers readback instead.
+/// An OpenGL target exposes frames only from a context that it shares with
+/// the host, which only a caller-driven target can drive. A core-worker EGL
+/// target keeps its frames in its own context and offers readback instead.
 final Object _openGlFrameSkip = coreWorkerExposesFrames
     ? false
-    : 'An OpenGL core-worker session exposes no frames to view';
+    : 'An OpenGL core-worker target exposes no frames to view';
 
 /// Only Metal and Vulkan open a context from `tests/graphics`.
 final Object _testGraphicsSkip = testGraphicsOpens
@@ -46,77 +46,61 @@ void main() {
   });
 
   test(
-    'an offscreen session renders a frame that reads back as pixels',
+    'an offscreen target renders a frame that reads back as pixels',
     () async {
       final map = await openRenderMap(_redStyle);
-      final worker = await WorkerSession.attach(map);
+      final worker = await WorkerTarget.attach(map);
 
       final result = await worker.renderFrame();
       expect(result.frameGeneration, greaterThan(0));
-      _expectRed(
-        await within(worker.session.readTexture(), 'texture readback'),
-      );
+      _expectRed(await within(map.readTexture(), 'texture readback'));
     },
   );
 
   test(
-    'a disposed attached session lets its map release before its device goes',
+    'releasing a map with an attached target detaches it before its device goes',
     () async {
       final map = await openRenderMap(emptyStyle);
       final device = openGpuDevice();
-      final session = attachOffscreenSession(
+      final attach = attachOffscreenTarget(
         map,
-        const RenderSessionAttachOptions(driver: RenderDriverKind.coreWorker),
+        const RenderAttachOptions(driver: RenderDriverKind.coreWorker),
         device: device,
       );
-      addTearDown(() => releaseSession(session));
-      await within(session.ready, 'attachment');
+      addTearDown(() => detachTarget(map));
+      await within(attach, 'attachment');
 
-      session.dispose();
-      expect(session.isClosed, isTrue);
-      // A second dispose is a no-op.
-      session.dispose();
-      // A dispose reports no retirement, so the map's release waits for it.
       await within(map.release(), 'map release');
-      device.release();
+      device.dispose();
     },
   );
 
-  test(
-    'a session disposed while it attaches fails its ready only where awaited',
-    () async {
-      final map = await openRenderMap(emptyStyle);
-      // Nothing services a caller-driven session, so it is still attaching.
-      final session = TestGraphics.open().attachBorrowedTexture(
-        map,
-        const LogicalSize(width: renderSize, height: renderSize),
-        const RenderSessionAttachOptions(
-          driver: RenderDriverKind.callerGraphicsThread,
+  test('releasing a map while a target attaches fails the attach', () async {
+    final map = await openRenderMap(emptyStyle);
+    // Nothing services a caller-driven target, so it is still attaching.
+    final attach = TestGraphics.open().attachBorrowedTexture(
+      map,
+      const LogicalSize(width: renderSize, height: renderSize),
+      const RenderAttachOptions(driver: RenderDriverKind.callerGraphicsThread),
+    );
+    addTearDown(() => detachTarget(map));
+    final failed = expectLater(
+      attach,
+      throwsA(
+        isA<MaplibreException>().having(
+          (error) => error.status,
+          'status',
+          Status.targetLost,
         ),
-      );
-      addTearDown(() => releaseSession(session));
-      session.dispose();
-      // The disposal fails the attach before the map's release finishes, and
-      // the zone would report a failure that nothing handled.
-      await within(map.release(), 'map release');
-      await expectLater(
-        session.ready,
-        throwsA(
-          isA<MaplibreException>().having(
-            (error) => error.status,
-            'status',
-            Status.targetLost,
-          ),
-        ),
-      );
-    },
-    skip: _testGraphicsSkip,
-  );
+      ),
+    );
+    await within(map.release(), 'map release');
+    await failed;
+  }, skip: _testGraphicsSkip);
 
   test('a plugin source type draws the tiles that it delivers', () async {
     final fetches = <PluginTileFetchInfo>[];
-    final builder = RegistryBuilderHandle.create();
-    builder.registerBuiltins();
+    final builder = RegistryBuilderHandle.create(true);
     builder.registerSourceType(
       const PluginSourceTypeOptions(
         name: 'test.dots',
@@ -150,7 +134,7 @@ void main() {
       ),
     );
     final registry = builder.build();
-    builder.release();
+    builder.dispose();
     final map = await openRenderMap({
       'version': 8,
       'sources': {
@@ -161,8 +145,8 @@ void main() {
       ],
     }, options: RuntimeOptions(registry: registry));
     // The runtime keeps its own reference to the registry.
-    registry.release();
-    final worker = await WorkerSession.attach(map);
+    registry.dispose();
+    final worker = await WorkerTarget.attach(map);
     // The map asks for its tiles as it renders, and draws them once they
     // arrive.
     final deadline = DateTime.now().add(waitDeadline);
@@ -172,10 +156,7 @@ void main() {
         fail('timed out waiting for the plugin tile');
       }
       await worker.renderFrame();
-      features = await within(
-        worker.session.querySourceFeatures('dots'),
-        'source query',
-      );
+      features = await within(map.querySourceFeatures('dots'), 'source query');
     }
     expect(features.map((feature) => (feature.feature as Map)['properties']), [
       {'name': 'dot'},
@@ -186,19 +167,18 @@ void main() {
 
   test('a drain before any demand returns no results', () async {
     final map = await openRenderMap(_redStyle);
-    final worker = await WorkerSession.attach(map);
+    await WorkerTarget.attach(map);
     // Native writes a null batch, which reads as no results.
-    expect(worker.session.drainFrameResults(), isEmpty);
+    expect(map.drainFrameResults(), isEmpty);
   });
 
   test(
     'a frame view expires with its scope and holds off release inside it',
     () async {
       final map = await openRenderMap(emptyStyle);
-      final worker = await WorkerSession.attachBorrowedTexture(map);
+      final worker = await WorkerTarget.attachBorrowedTexture(map);
       await worker.renderFrame();
-      final session = worker.session;
-      final frame = session.acquireFrame()!;
+      final frame = map.acquireFrame()!;
       expect(frame.getInfo().width, renderSize);
       const done = GpuSync(kind: GpuSyncKind.cpuComplete);
 
@@ -207,7 +187,7 @@ void main() {
         format = view.format();
         expect(format, isNonZero);
         view.texture();
-        // The view borrows the frame, so neither the frame nor its session
+        // The view borrows the frame, so neither the frame nor its target
         // can go away while it is open.
         expect(
           () => frame.release(done),
@@ -220,7 +200,7 @@ void main() {
           ),
         );
         expect(
-          session.abandon,
+          () => map.abandonTarget(false),
           throwsA(
             isA<MaplibreException>().having(
               (error) => error.status,
@@ -263,7 +243,8 @@ _FrameView _openFrameView(
 ) {
   if (backendUnderTest == RenderBackend.metal) {
     late _FrameView escaped;
-    frame.withMetalTexture((view) {
+    frame.withTexture(AcquiredFrameTextureKind.metal, (texture) {
+      final view = (texture as ScopedAcquiredFrameTextureMetal).value;
       escaped = (
         format: () => view.pixelFormat,
         texture: () => view.texture.address,
@@ -274,7 +255,8 @@ _FrameView _openFrameView(
   }
   if (backendUnderTest == RenderBackend.vulkan) {
     late _FrameView escaped;
-    frame.withVulkanTexture((view) {
+    frame.withTexture(AcquiredFrameTextureKind.vulkan, (texture) {
+      final view = (texture as ScopedAcquiredFrameTextureVulkan).value;
       escaped = (format: () => view.format, texture: () => view.image);
       inside(escaped);
     });

@@ -16,7 +16,7 @@ import Testing
         routes: ["custom://exit.json": Data(emptyStyle.utf8)]
       ))
       let map = try await MapFixture.makeMap(on: runtime)
-      try await map.setStyleUrl("custom://exit.json")
+      try await map.setStyle(.url("custom://exit.json"))
       // Keeps both handles referenced through the exit, so that neither one's
       // deinit retires it first.
       withExtendedLifetime((runtime, map)) { exit(0) }

@@ -10,9 +10,9 @@ comptime {
 
 fn useFeature(_: []const u8) void {}
 
-fn query(allocator: std.mem.Allocator, session: maplibre.RenderSession, point: maplibre.ScreenPoint) !void {
+fn query(allocator: std.mem.Allocator, map: maplibre.Map, point: maplibre.ScreenPoint) !void {
     // #region rendered
-    const rendered = try session.queryRenderedFeatures(
+    const rendered = try map.queryRenderedFeatures(
         allocator,
         .{ .box = .{
             .min = .{ .x = point.x - 5, .y = point.y - 5 },
@@ -31,7 +31,7 @@ fn query(allocator: std.mem.Allocator, session: maplibre.RenderSession, point: m
     // #endregion rendered
 
     // #region source
-    const source = try session.querySourceFeatures(
+    const source = try map.querySourceFeatures(
         allocator,
         "openmaptiles",
         .{

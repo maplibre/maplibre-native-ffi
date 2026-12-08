@@ -266,9 +266,12 @@ class NativeShims:
             for site in sites
             if site.form in {"queue", "wake"} or site.name in DISPATCHED_RUNTIME
         ]
-        self.signatures = [self.signature(f) for _, f in sorted(functions.items())]
+        unique_functions = {f.name: f for f in functions.values()}
+        self.signatures = [
+            self.signature(f) for _, f in sorted(unique_functions.items())
+        ]
         self.critical = {
-            plan.name
+            plan.function.name
             for plan in (*bound.operations, *bound.runtime_operations)
             if self.critical_native(plan)
         }
@@ -652,11 +655,14 @@ class NativeShims:
         """The C statement that releases a handle a callback owns when its host throws."""
         from .kotlin_operations import disposer_arguments
 
-        function = self.bound.source.functions_by_name[handle.release]
+        cleanup = handle.cleanup_function
+        assert cleanup is not None
+        function = self.bound.source.functions_by_name[cleanup]
         arguments = disposer_arguments(function, local)
         if function.diagnostic:
             arguments.append("NULL")
-        return f"{handle.release}({', '.join(arguments)});"
+        prefix = "(void)" if function.return_type.kind != "void" else ""
+        return f"{prefix}{cleanup}({', '.join(arguments)});"
 
     def jni(self):
         functions, methods, critical_methods = [], [], []

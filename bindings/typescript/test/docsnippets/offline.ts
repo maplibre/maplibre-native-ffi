@@ -60,33 +60,31 @@ export async function offline(): Promise<void> {
   // #region download
   const region = await runtime.createOfflineRegion(
     {
-      kind: "tilePyramid",
-      value: {
-        styleUrl: "https://demotiles.maplibre.org/style.json",
-        bounds: {
+      styleUrl: "https://demotiles.maplibre.org/style.json",
+      minZoom: 0,
+      maxZoom: 6,
+      pixelRatio: 1,
+      includeIdeographs: false,
+      shape: {
+        kind: "bounds",
+        value: {
           southwest: { latitude: 47.5, longitude: -122.5 },
           northeast: { latitude: 47.8, longitude: -122.2 },
         },
-        minZoom: 0,
-        maxZoom: 6,
-        pixelRatio: 1,
-        includeIdeographs: false,
       },
     },
     new TextEncoder().encode("Seattle"),
   );
 
-  await runtime.setOfflineRegionDownloadState(
-    region.id,
-    OfflineRegionDownloadState.active,
-  );
+  await runtime.updateOfflineRegion(region.id, {
+    downloadState: OfflineRegionDownloadState.active,
+  });
   // #endregion download
 
   // #region progress
-  await runtime.setOfflineRegionObserved(
-    region.id,
-    RuntimeEventFlag.allRuntimeEvents,
-  );
+  await runtime.updateOfflineRegion(region.id, {
+    observedEvents: RuntimeEventFlag.allRuntimeEvents,
+  });
   // #endregion progress
 
   // #region manage
@@ -95,10 +93,9 @@ export async function offline(): Promise<void> {
   }
 
   // Resume a download that stopped when the runtime was released.
-  await runtime.setOfflineRegionDownloadState(
-    region.id,
-    OfflineRegionDownloadState.active,
-  );
+  await runtime.updateOfflineRegion(region.id, {
+    downloadState: OfflineRegionDownloadState.active,
+  });
 
   await runtime.invalidateOfflineRegion(region.id);
 

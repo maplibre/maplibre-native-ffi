@@ -262,11 +262,15 @@ def descriptor(values, plan):
 
         for parameter in owned:
             handle = parameter.value.handle
-            release = values.bound.source.functions_by_name[handle.release]
+            cleanup = handle.cleanup_function
+            release = values.bound.source.functions_by_name[cleanup]
             arguments = disposer_arguments(release, identifier(parameter.name))
             if release.diagnostic:
                 arguments.append("nil")
-            setup += f"  guard let owned{name(parameter.name)} = try? {owner_name(handle)}(adopting: {identifier(parameter.name)}) else {{ {handle.release}({', '.join(arguments)}); {fail or 'return'} }}\n"
+            release_call = f"{cleanup}({', '.join(arguments)})"
+            if release.return_type.kind != "void":
+                release_call = f"_ = {release_call}"
+            setup += f"  guard let owned{name(parameter.name)} = try? {owner_name(handle)}(adopting: {identifier(parameter.name)}) else {{ {release_call}; {fail or 'return'} }}\n"
         for parameter in borrowed:
             setup += f"  guard let borrowed{name(parameter.name)} = try? {owner_name(parameter.value.handle)}(borrowing: {identifier(parameter.name)}) else {{ {fail or 'return'} }}\n"
         value = "box.value"
@@ -283,16 +287,23 @@ def descriptor(values, plan):
             # A status callback succeeds by returning and fails by throwing.
             invoke += f"; return MLN_STATUS_OK{suffix}"
         # A handle that its release frees at once releases synchronously;
-        # any other disposes, which never waits.
-        disposal = "".join(
-            f"owned{name(p.name)}.release(); "
-            if values.bound.source.functions_by_name[
-                p.value.handle.release
-            ].return_type.kind
-            == "void"
-            else f"try? owned{name(p.name)}.{'dispose' if p.value.handle.release_waits else 'release'}(); "
-            for p in owned
-        )
+        # any other disposes or discards, which never waits.
+        disposal_parts = []
+        for p in owned:
+            handle = p.value.handle
+            if handle.release and not handle.release_waits:
+                member = "release"
+                cleanup_fn = values.bound.source.functions_by_name[handle.release]
+            else:
+                member = (
+                    "discard" if handle.discard and not handle.dispose else "dispose"
+                )
+                cleanup_fn = values.bound.source.functions_by_name[
+                    handle.cleanup_function
+                ]
+            prefix = "" if cleanup_fn.return_type.kind == "void" else "try? "
+            disposal_parts.append(f"{prefix}owned{name(p.name)}.{member}(); ")
+        disposal = "".join(disposal_parts)
         fail = disposal + fail
         # A thrown MaplibreError with a failing status is a deliberate failure,
         # which native receives without a report.

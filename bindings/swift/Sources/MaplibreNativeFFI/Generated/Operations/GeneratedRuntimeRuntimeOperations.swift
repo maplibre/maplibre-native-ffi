@@ -4,67 +4,6 @@ internal import MaplibreNativeC
 import Foundation
 
 public extension RuntimeHandle {
-  /// Stops sending the events of the runtime and its maps to a callback.
-  ///
-  /// See `mln_runtime_clear_event_handler` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  @discardableResult
-  func clearEventHandler() async throws -> CommandCompletion {
-    try await nativeCommand { raw, _, completion, diagnostic in
-      mln_runtime_clear_event_handler(
-        raw,
-        completion,
-        diagnostic
-      )
-    }
-  }
-
-  /// Stops adding headers to the runtime's HTTP requests.
-  ///
-  /// See `mln_runtime_clear_http_header_transform` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  @discardableResult
-  func clearHttpHeaderTransform() async throws -> CommandCompletion {
-    try await nativeCommand { raw, _, completion, diagnostic in
-      mln_runtime_clear_http_header_transform(
-        raw,
-        completion,
-        diagnostic
-      )
-    }
-  }
-
-  /// Removes the runtime's resource provider, so the library loads every
-  /// request itself.
-  ///
-  /// See `mln_runtime_clear_resource_provider` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  @discardableResult
-  func clearResourceProvider() async throws -> CommandCompletion {
-    try await nativeCommand { raw, _, completion, diagnostic in
-      mln_runtime_clear_resource_provider(
-        raw,
-        completion,
-        diagnostic
-      )
-    }
-  }
-
-  /// Stops rewriting the URLs of the runtime's network requests.
-  ///
-  /// See `mln_runtime_clear_resource_transform` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  @discardableResult
-  func clearResourceTransform() async throws -> CommandCompletion {
-    try await nativeCommand { raw, _, completion, diagnostic in
-      mln_runtime_clear_resource_transform(
-        raw,
-        completion,
-        diagnostic
-      )
-    }
-  }
-
   /// Creates a runtime.
   ///
   /// A runtime holds maps and the resource loading, cache, and offline regions
@@ -101,17 +40,6 @@ public extension RuntimeHandle {
       ) } result: { try RuntimeHandle(adopting: value0) }
   }
 
-  /// Releases a runtime in any state, without waiting.
-  ///
-  /// The runtime finishes its teardown after its maps are released. A runtime
-  /// that was released or disposed already is left as it is.
-  ///
-  /// See `mln_runtime_dispose` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  func dispose() throws {
-    try nativeClose { raw, diagnostic in mln_runtime_dispose(raw, diagnostic) }
-  }
-
   /// Releases a runtime.
   ///
   /// Release the runtime's maps first.
@@ -135,6 +63,11 @@ public extension RuntimeHandle {
   ///
   /// See `mln_runtime_run_cache_database_operation` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.unsupported` in a browser, where the runtime has no cache
+  ///   database.
   func runCacheDatabaseOperation(
     _ bindingArg0: CacheDatabaseOperation
   ) async throws {
@@ -150,43 +83,19 @@ public extension RuntimeHandle {
 
   /// Sends the events of the runtime and its maps to a callback.
   ///
-  /// The callback replaces the one set before.
+  /// The callback replaces the one set before. A null `handler` stops sending
+  /// events to a callback.
   ///
   /// See `mln_runtime_set_event_handler` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
   @discardableResult
-  func setEventHandler(_ bindingArg0: RuntimeEventHandler) async throws
+  func setEventHandler(_ bindingArg0: RuntimeEventHandler? = nil) async throws
     -> CommandCompletion
   {
     try await nativeCommand { raw, arena, completion, diagnostic in
       try mln_runtime_set_event_handler(
         raw,
-        arena.store(bindingArg0.nativeValue(arena: arena)),
-        completion,
-        diagnostic
-      )
-    }
-  }
-
-  /// Adds headers to the runtime's HTTP requests.
-  ///
-  /// The transform replaces the one set before. A redirect to another origin
-  /// drops its headers. In a browser, a request with added headers fails if the
-  /// server redirects it, and a cross-origin one needs the server's CORS
-  /// preflight to allow the headers.
-  ///
-  /// Runs on a library thread.
-  ///
-  /// See `mln_runtime_set_http_header_transform` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  @discardableResult
-  func setHttpHeaderTransform(_ bindingArg0: HttpHeaderTransform) async throws
-    -> CommandCompletion
-  {
-    try await nativeCommand { raw, arena, completion, diagnostic in
-      try mln_runtime_set_http_header_transform(
-        raw,
-        arena.store(bindingArg0.nativeValue(arena: arena)),
+        bindingArg0.map { try arena.store($0.nativeValue(arena: arena)) },
         completion,
         diagnostic
       )
@@ -200,6 +109,11 @@ public extension RuntimeHandle {
   ///
   /// See `mln_runtime_set_maximum_ambient_cache_size` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.unsupported` in a browser, where the runtime has no ambient
+  ///   cache.
   func setMaximumAmbientCacheSize(_ bindingArg0: UInt64) async throws {
     try await nativeUnit { raw, _, completion, diagnostic in
       mln_runtime_set_maximum_ambient_cache_size(
@@ -215,38 +129,43 @@ public extension RuntimeHandle {
   ///
   /// The provider receives the network requests that its routes match, and the
   /// library loads the rest as usual. A provider can serve URL schemes that the
-  /// library can't load itself. The provider replaces the one set before.
+  /// library can't load itself. The provider replaces the one set before. A
+  /// null `provider` removes the provider, so the library loads every request
+  /// itself.
   ///
   /// See `mln_runtime_set_resource_provider` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
   @discardableResult
-  func setResourceProvider(_ bindingArg0: ResourceProvider) async throws
+  func setResourceProvider(_ bindingArg0: ResourceProvider? = nil) async throws
     -> CommandCompletion
   {
     try await nativeCommand { raw, arena, completion, diagnostic in
       try mln_runtime_set_resource_provider(
         raw,
-        arena.store(bindingArg0.nativeValue(arena: arena)),
+        bindingArg0.map { try arena.store($0.nativeValue(arena: arena)) },
         completion,
         diagnostic
       )
     }
   }
 
-  /// Rewrites the URLs of the runtime's network requests.
+  /// Changes the runtime's network requests before the library sends them.
   ///
-  /// The transform replaces the one set before.
+  /// The transform can rewrite a request's URL, add HTTP headers to it, or fail
+  /// it. It replaces the one set before, whose unanswered requests still wait
+  /// for their answers. A null `transform` stops changing the runtime's network
+  /// requests.
   ///
   /// See `mln_runtime_set_resource_transform` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
   @discardableResult
-  func setResourceTransform(_ bindingArg0: ResourceTransform) async throws
-    -> CommandCompletion
+  func setResourceTransform(_ bindingArg0: ResourceTransform? =
+    nil) async throws -> CommandCompletion
   {
     try await nativeCommand { raw, arena, completion, diagnostic in
       try mln_runtime_set_resource_transform(
         raw,
-        arena.store(bindingArg0.nativeValue(arena: arena)),
+        bindingArg0.map { try arena.store($0.nativeValue(arena: arena)) },
         completion,
         diagnostic
       )
@@ -255,88 +174,36 @@ public extension RuntimeHandle {
 }
 
 public extension RuntimeHandleDiscarding {
-  func clearEventHandler() throws {
-    try owner
-      .nativeInvoke { raw, _, diagnostic in mln_runtime_clear_event_handler(
-        raw,
-        nil,
-        diagnostic
-      ) }
-  }
-
-  func clearHttpHeaderTransform() throws {
-    try owner
-      .nativeInvoke { raw, _, diagnostic in
-        mln_runtime_clear_http_header_transform(
-          raw,
-          nil,
-          diagnostic
-        )
-      }
-  }
-
-  func clearResourceProvider() throws {
-    try owner
-      .nativeInvoke { raw, _, diagnostic in mln_runtime_clear_resource_provider(
-        raw,
-        nil,
-        diagnostic
-      ) }
-  }
-
-  func clearResourceTransform() throws {
-    try owner
-      .nativeInvoke { raw, _, diagnostic in
-        mln_runtime_clear_resource_transform(
-          raw,
-          nil,
-          diagnostic
-        )
-      }
-  }
-
-  func setEventHandler(_ bindingArg0: RuntimeEventHandler) throws {
+  func setEventHandler(_ bindingArg0: RuntimeEventHandler? = nil) throws {
     try owner
       .nativeInvoke { raw, arena, diagnostic in
         try mln_runtime_set_event_handler(
           raw,
-          arena.store(bindingArg0.nativeValue(arena: arena)),
+          bindingArg0.map { try arena.store($0.nativeValue(arena: arena)) },
           nil,
           diagnostic
         )
       }
   }
 
-  func setHttpHeaderTransform(_ bindingArg0: HttpHeaderTransform) throws {
-    try owner
-      .nativeInvoke { raw, arena, diagnostic in
-        try mln_runtime_set_http_header_transform(
-          raw,
-          arena.store(bindingArg0.nativeValue(arena: arena)),
-          nil,
-          diagnostic
-        )
-      }
-  }
-
-  func setResourceProvider(_ bindingArg0: ResourceProvider) throws {
+  func setResourceProvider(_ bindingArg0: ResourceProvider? = nil) throws {
     try owner
       .nativeInvoke { raw, arena, diagnostic in
         try mln_runtime_set_resource_provider(
           raw,
-          arena.store(bindingArg0.nativeValue(arena: arena)),
+          bindingArg0.map { try arena.store($0.nativeValue(arena: arena)) },
           nil,
           diagnostic
         )
       }
   }
 
-  func setResourceTransform(_ bindingArg0: ResourceTransform) throws {
+  func setResourceTransform(_ bindingArg0: ResourceTransform? = nil) throws {
     try owner
       .nativeInvoke { raw, arena, diagnostic in
         try mln_runtime_set_resource_transform(
           raw,
-          arena.store(bindingArg0.nativeValue(arena: arena)),
+          bindingArg0.map { try arena.store($0.nativeValue(arena: arena)) },
           nil,
           diagnostic
         )

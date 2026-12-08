@@ -132,7 +132,7 @@ def copier(values, value):
         text = "Text" if is_text(value) else "Bytes"
         if not value.nullable:
             return f"copyView{text}"
-    return f"func(raw C.{value.native}) {values.type(value)} {{ return {values.copy(value, 'raw')} }}"
+    return f"func(raw {values.c_type(value)}) {values.type(value)} {{ return {values.copy(value, 'raw')} }}"
 
 
 def copies_borrowed(value):
@@ -240,9 +240,17 @@ def operation(plan, values, *, discard=False, dispose=False):
         values.require(handle)
         arguments[receiver.name] = "receiver.native"
     elif receiver:
-        arguments[receiver.name] = f"C.{handle.native}(raw)"
+        receiver_param = plan.function.parameters[0].type
+        if receiver_param.declaration in values.api.handles or (
+            receiver_param.pointee
+            and receiver_param.pointee.declaration in values.api.handles
+        ):
+            receiver_cast = f"C.{handle.native}"
+        else:
+            receiver_cast = f"C.{receiver_param.spelling.removeprefix('const ')}"
+        arguments[receiver.name] = f"{receiver_cast}(raw)"
         if receiver.value.kind == "reference":
-            body_setup.append(f"handle := C.{handle.native}(raw)")
+            body_setup.append(f"handle := {receiver_cast}(raw)")
             arguments[receiver.name] = "&handle"
     outputs = []
     for p in plan.outputs:
@@ -434,7 +442,11 @@ def operation(plan, values, *, discard=False, dispose=False):
         begin = f"func(raw uint64, token *unsafe.Pointer, diagnostic *C.mln_diagnostic) int32 {{\nreturn int32({opened})\n}}"
         end = f"func(token unsafe.Pointer) {{ C.{plan.view.end}(token) }}"
         get = f"func(raw uint64, diagnostic *C.mln_diagnostic) int32 {{\nreturn int32({call})\n}}"
-        wrap = f"func(scope *bindingScope) {view_type} {{ return {view_type}{{value: {conversions[0]}, scope: scope}} }}"
+        wrap = (
+            f"func(scope *bindingScope) {view_type} {{ return wrap{view_type}({conversions[0]}, scope) }}"
+            if value.union_member
+            else f"func(scope *bindingScope) {view_type} {{ return {view_type}{{value: {conversions[0]}, scope: scope}} }}"
+        )
         body = "".join(line + "\n" for line in setup)
         body += (
             f"return bindingWithView({target}, callback, {begin}, {end}, {get}, {wrap})"
@@ -475,8 +487,19 @@ def operation(plan, values, *, discard=False, dispose=False):
             if plan.drain:
                 # Released even if the copy fails.
                 batch = element(plan.drain.batch.value)
-                release = values.api.handles[batch.native].release
-                absent.append(f"defer C.{release}({labels[plan.drain.batch.name]})")
+                batch_handle = values.api.handles[batch.native]
+                release_fn = values.api.source.functions_by_name[
+                    batch_handle.cleanup_function
+                ]
+                batch_arg = labels[plan.drain.batch.name]
+                if not (
+                    release_fn.parameters
+                    and release_fn.parameters[0].type.declaration in values.api.handles
+                ):
+                    batch_arg = f"C.{release_fn.parameters[0].type.spelling.removeprefix('const ')}({batch_arg})"
+                absent.append(
+                    f"defer {native_call(release_fn, batch_arg, diagnostic='nil')}"
+                )
             adoptions[:0] = absent
         if outputs:
             result_closure = (

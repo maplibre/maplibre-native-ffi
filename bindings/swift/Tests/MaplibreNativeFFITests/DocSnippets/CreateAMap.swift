@@ -6,9 +6,7 @@ import MaplibreNativeFFI
 private func reportFailure(_: any Error) {}
 
 /// Attaches a render target, as the render target guides show.
-private func attachTarget(_: MapHandle) async throws
-  -> RenderSessionHandle
-{
+private func attachTarget(_: MapHandle) async throws {
   fatalError("not run")
 }
 
@@ -18,7 +16,7 @@ private func createAMap() async throws {
   // #endregion runtime
 
   // #region map
-  let map = try runtime.createMap(options: MapOptions(
+  let map = try runtime.createMap(options: MapCreateOptions(
     initialExtent: LogicalExtent(
       width: 800,
       height: 600,
@@ -31,7 +29,7 @@ private func createAMap() async throws {
 
   // #region style
   try map.discarding
-    .setStyleUrl("https://demotiles.maplibre.org/style.json")
+    .setStyle(.url("https://demotiles.maplibre.org/style.json"))
   // #endregion style
 
   let update = CameraUpdate(
@@ -55,10 +53,9 @@ private func createAMap() async throws {
   }
   // #endregion errors
 
-  let session = try await attachTarget(map)
+  try await attachTarget(map)
 
   // #region close
-  try session.dispose()
   try map.dispose()
   try await runtime.release()
   // #endregion close

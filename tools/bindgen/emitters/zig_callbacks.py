@@ -94,14 +94,12 @@ def parts(values, value):
                 # Keep the handle until the host accepts ownership.
                 adopted = "owned_" + parameter.name
                 transfer = "ownership_transferred = true; "
-                native_release = parameter.value.handle.release
-                release = f"{adopted}.{camel(values.bound.operations_by_name[native_release].member)}()"
-                if (
-                    values.bound.operations_by_name[
-                        native_release
-                    ].function.return_type.kind
-                    != "void"
-                ):
+                handle = parameter.value.handle
+                native_cleanup = handle.cleanup or handle.release
+                cleanup_op = values.bound.operations_by_name[native_cleanup]
+                cleanup_args = "null" if cleanup_op.function.diagnostic else ""
+                release = f"{adopted}.{camel(cleanup_op.member)}({cleanup_args})"
+                if cleanup_op.function.return_type.kind != "void":
                     release += " catch {}"
                 owned.append(
                     f"var {adopted} = {values.public(parameter.value)}.adopt({raw}); "

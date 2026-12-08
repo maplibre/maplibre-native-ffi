@@ -4,6 +4,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.NETWORK_URLS
 import org.maplibre.nativeffi.RuntimeEventSourceType
@@ -107,7 +108,7 @@ class AndroidAssetStyleTest {
       provider = localFilesProvider(),
       runtimeOptions = runtimeOptions(assetPath),
     ) {
-      map.setStyleUrl(styleUrl).awaitWithin("the style command")
+      map.setStyle(JsonDocument.Url(styleUrl)).awaitWithin("the style command")
       // A failed load reports MAP_LOADING_FAILED instead, so fail fast on it with its message.
       val loaded =
         runtimeFixture.awaitEvent("the style $styleUrl to load") {

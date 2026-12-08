@@ -9,9 +9,7 @@ def report_failure(error: mln.MaplibreError) -> None:
 
 
 # Attaches a render target, as the render target guides show.
-def attach_target(
-    map_handle: mln.MapHandle,
-) -> mln.RenderSessionHandle:
+def attach_target(map_handle: mln.MapHandle) -> None:
     raise NotImplementedError
 
 
@@ -22,7 +20,7 @@ def create_a_map() -> None:
 
     # #region map
     map_handle = runtime.create_map(
-        mln.MapOptions(
+        mln.MapCreateOptions(
             initial_extent=mln.LogicalExtent(
                 width=800, height=600, scale_factor=2.0
             ),
@@ -33,8 +31,10 @@ def create_a_map() -> None:
     # #endregion map
 
     # #region style
-    map_handle.discarding.set_style_url(
-        "https://demotiles.maplibre.org/style.json"
+    map_handle.discarding.set_style(
+        mln.JsonDocumentUrlVariant(
+            "https://demotiles.maplibre.org/style.json"
+        )
     )
     # #endregion style
 
@@ -58,11 +58,11 @@ def create_a_map() -> None:
         report_failure(error)
     # #endregion errors
 
-    session = attach_target(map_handle)
+    attach_target(map_handle)
 
     # #region close
-    # Leaving the block disposes the session, the map, and the runtime, in
-    # that order, without waiting for them to retire.
-    with runtime, map_handle, session:
+    # Leaving the block disposes the map (detaching its target) and the
+    # runtime, in that order, without waiting for them to retire.
+    with runtime, map_handle:
         pass  # Render frames and change the map.
     # #endregion close

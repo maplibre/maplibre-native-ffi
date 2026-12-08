@@ -50,7 +50,7 @@ private struct ConversionFailure: Error {}
 @Test func discardedCommandsAreFencedAndSynchronousRejectionThrows(
 ) async throws {
   try await withMapFixture { fixture in
-    try fixture.map.discarding.setEventMask(.mapIdle)
+    try fixture.map.discarding.setOptions(MapOptions(eventMask: .mapIdle))
     // A later command on the same map completes after the discarded one.
     _ = try await fixture.map.requestRepaint()
     #expect(try fixture.map.getSnapshot().eventMask == .mapIdle)

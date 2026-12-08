@@ -262,11 +262,13 @@ private class BindingClass(val model: ClassModel, private val classes: Map<Strin
     if (!javaVisible || !kotlinVisible) return emptyList()
     val name = internalName.replace('/', '.')
     val methods = model.methods().associateBy { it.signature() }
-    // A Java form shares the name, without its mangled suffix, and the arity.
-    fun hasJavaForm(method: MethodModel) =
+    // A Java form shares the expected Java name (the method's unmangled name, or a property's
+    // natural Java getter name when the Kotlin getter was renamed under @JvmSynthetic to avoid a
+    // JVM erasure clash) and the arity.
+    fun hasJavaForm(method: MethodModel, expectedNames: Set<String>) =
       model.methods().any {
         it.usable() &&
-          it.methodName().stringValue() == method.methodName().stringValue().substringBefore('-') &&
+          it.methodName().stringValue() in expectedNames &&
           it.arity() == method.arity()
       }
     // A static factory returns the class.
@@ -277,9 +279,11 @@ private class BindingClass(val model: ClassModel, private val classes: Map<Strin
           it.methodType().stringValue().endsWith(")L$internalName;")
       }
     val result = mutableListOf<String>()
-    fun check(signature: Any?, kind: String) {
+    fun check(signature: Any?, kind: String, naturalJavaName: String? = null) {
       val method = signature?.let { methods[it.toString()] } ?: return
-      val usable = method.usable() || hasJavaForm(method)
+      val names =
+        setOfNotNull(method.methodName().stringValue().substringBefore('-'), naturalJavaName)
+      val usable = method.usable() || hasJavaForm(method, names)
       if (!usable) result += "$name.$signature ($kind)"
     }
     kmClass?.constructors?.forEach { constructor ->
@@ -295,7 +299,15 @@ private class BindingClass(val model: ClassModel, private val classes: Map<Strin
       if (function.visibility.published && !kotlinOnly) check(function.signature, "function")
     }
     for (property in containers.flatMap { it.properties }) {
-      if (property.visibility.published) check(property.getterSignature, "property")
+      if (property.visibility.published) {
+        val javaGetterName =
+          if (property.name.startsWith("is") && property.name.getOrNull(2)?.isUpperCase() == true) {
+            property.name
+          } else {
+            "get" + property.name.replaceFirstChar(Char::uppercaseChar)
+          }
+        check(property.getterSignature, "property", javaGetterName)
+      }
     }
     return result
   }

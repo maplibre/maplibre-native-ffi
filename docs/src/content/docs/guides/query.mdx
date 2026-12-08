@@ -9,22 +9,22 @@ import Snippet from "../../../components/Snippet.astro";
 This guide shows how to find the features the map draws, or the features a
 source has loaded.
 
-Queries run through the map's render session. A rendered query reads the last
+Queries require an attached render target. A rendered query reads the last
 frame, so after a camera or style change, render a frame before you query.
 
 ## Query rendered features
 
 To find what's drawn at a screen point or in a box, use
-[](api:mln_render_session_query_rendered_features). Name the layers to query, or
-leave them out to query every layer.
+[](api:mln_map_query_rendered_features). Name the layers to query, or leave them
+out to query every layer.
 
 <Snippet page="query" region="rendered" />
 
 ## Query source features
 
 To search a source's data instead of what's drawn, query the source by its ID
-with [](api:mln_render_session_query_source_features), and for a vector source,
-name the source layers. To keep only some features, pass a
+with [](api:mln_map_query_source_features), and for a vector source, name the
+source layers. To keep only some features, pass a
 [filter](https://maplibre.org/maplibre-style-spec/expressions/).
 
 A source query only sees the tiles that the source has loaded for the current

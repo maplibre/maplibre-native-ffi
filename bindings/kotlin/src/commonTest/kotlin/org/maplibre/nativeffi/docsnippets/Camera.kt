@@ -3,8 +3,8 @@
 package org.maplibre.nativeffi.docsnippets
 
 import org.maplibre.nativeffi.AnimationOptions
-import org.maplibre.nativeffi.BoundOptions
 import org.maplibre.nativeffi.Camera
+import org.maplibre.nativeffi.CameraFitArea
 import org.maplibre.nativeffi.CameraFitUpdate
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraTransitionHandler
@@ -20,6 +20,7 @@ import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.LatLngBounds
 import org.maplibre.nativeffi.MapHandle
+import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.PointerKind
 import org.maplibre.nativeffi.ScreenPoint
 
@@ -75,7 +76,7 @@ private fun tick(
   recognizer: GestureRecognizerHandle,
   timeMs: Double,
 ) {
-  scheduleTick(recognizer.tick(timeMs))
+  scheduleTick(recognizer.handle(GestureInput.Tick, timeMs))
 }
 
 // #endregion gesture
@@ -133,8 +134,8 @@ private suspend fun camera(map: MapHandle) {
       southwest = LatLng(latitude = 45.8, longitude = 5.9),
       northeast = LatLng(latitude = 47.8, longitude = 10.5),
     )
-  map.discarding.fitCameraToLatLngBounds(
-    bounds,
+  map.discarding.fitCamera(
+    CameraFitArea.Bounds(bounds),
     CameraFitUpdate(
       mode = CameraUpdateMode.EASE,
       animation = AnimationOptions(durationMs = 500.0),
@@ -143,8 +144,8 @@ private suspend fun camera(map: MapHandle) {
   // #endregion fit
 
   // #region limit
-  map.discarding.setBounds(
-    BoundOptions(bounds = bounds, minZoom = 5.0, maxZoom = 16.0),
+  map.discarding.setOptions(
+    MapOptions(bounds = bounds, minZoom = 5.0, maxZoom = 16.0),
   )
   // #endregion limit
 
@@ -152,16 +153,21 @@ private suspend fun camera(map: MapHandle) {
   pointerDown(recognizer, 1u, ScreenPoint(x = 100.0, y = 100.0), 0.0)
   pointerMove(recognizer, 1u, ScreenPoint(x = 112.0, y = 96.0), 16.0)
   tick(recognizer, 32.0)
-  recognizer.release()
+  recognizer.dispose()
 
   // #region convert
   val projection = map.projectionCreate()
 
   val coordinate =
-    projection.latLngForPixel(ScreenPoint(x = 100.0, y = 200.0))
-  val point = projection.pixelForLatLng(coordinate)
+    projection
+      .latLngsForPixels(
+        listOf(ScreenPoint(x = 100.0, y = 200.0)),
+        wrapped = true,
+      )
+      .single()
+  val point = projection.pixelsForLatLngs(listOf(coordinate)).single()
 
-  projection.release()
+  projection.dispose()
   // #endregion convert
   usePoint(point)
 }

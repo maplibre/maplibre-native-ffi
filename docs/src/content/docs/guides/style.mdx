@@ -16,9 +16,8 @@ layers, and images. Sources and layers use the JSON of the
 
 ## Load a style
 
-Set the style by URL with [](api:mln_map_set_style_url), or by JSON with
-[](api:mln_map_set_style_json). Either one completes once the map has parsed the
-style, or fails when the style doesn't load.
+Set the style by URL or by JSON with [](api:mln_map_set_style). It completes
+once the map has parsed the style, or fails when the style doesn't load.
 
 <Aside type="caution">
   Loading a style replaces the sources, layers, and images you added. Until the
@@ -41,7 +40,7 @@ top, unless you give the ID of a layer to draw it under. See
 <Snippet page="style" region="add" />
 
 For GeoJSON data in memory, add a GeoJSON source with
-[](api:mln_map_add_geo_json_source), then set its data with
+[](api:mln_map_add_style_source_json), then set its data with
 [](api:mln_map_set_geo_json_source_data). The library processes the data in the
 background, so a large document doesn't hold up your thread or the map. Set new
 data the same way to update the source. When updates come faster than the source

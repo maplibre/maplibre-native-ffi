@@ -159,7 +159,7 @@ async function start(backend: Backend): Promise<void> {
   showStyleTheme(style);
   showAttributions([]);
   showStatus(`Loading ${style.name}…`);
-  // The worker's session sizes the canvas's drawing buffer to the map's size
+  // The worker's map sizes the canvas's drawing buffer to the map's size
   // at its scale factor; the page sizes the element.
   map.start({
     type: "start",

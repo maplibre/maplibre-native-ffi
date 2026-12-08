@@ -39,7 +39,7 @@ def events_and_logs(runtime: mln.RuntimeHandle) -> None:
 
     # #region mask
     map_handle = runtime.create_map(
-        mln.MapOptions(
+        mln.MapCreateOptions(
             initial_extent=mln.LogicalExtent(
                 width=512, height=512, scale_factor=1.0
             ),

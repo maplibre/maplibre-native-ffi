@@ -2,7 +2,8 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// The screen direction that north points to when the bearing is 0.
+/// The screen direction that north points to when the bearing is 0. In a
+/// registered projection, the direction that its y axis points to.
 /// </summary>
 /// <remarks>
 /// See <c>mln_north_orientation</c> in the <see

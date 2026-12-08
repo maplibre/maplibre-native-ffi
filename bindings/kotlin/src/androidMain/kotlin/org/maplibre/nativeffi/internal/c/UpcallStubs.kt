@@ -11,7 +11,6 @@ internal actual object UpcallStubs {
   actual val resourceRequestCancelHandlerCallback: Long =
     Jni.upcallStub("resourceRequestCancelHandlerCallback")
   actual val runtimeEventHandlerCallback: Long = Jni.upcallStub("runtimeEventHandlerCallback")
-  actual val httpHeaderTransformCallback: Long = Jni.upcallStub("httpHeaderTransformCallback")
   actual val resourceProviderCallback: Long = Jni.upcallStub("resourceProviderCallback")
   actual val resourceTransformCallback: Long = Jni.upcallStub("resourceTransformCallback")
   actual val queueLockLock: Long = Jni.upcallStub("queueLockLock")

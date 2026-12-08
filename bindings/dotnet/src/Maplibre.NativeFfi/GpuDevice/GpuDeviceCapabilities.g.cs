@@ -25,9 +25,8 @@ namespace Maplibre.NativeFfi;
 /// </param>
 /// <param name="DepthExportKinds">
 /// The kinds of <c>export_kinds</c> whose rings also share each frame's depth
-/// texture, with <c>RenderSessionAttachOptions.KeepDepth</c>. An IOSurface or a
-/// dmabuf holds no depth format, so only <c>GpuExportKind.OpaqueFd</c> can be
-/// here.
+/// texture, with <c>RenderAttachOptions.KeepDepth</c>. An IOSurface or a dmabuf
+/// holds no depth format, so only <c>GpuExportKind.OpaqueFd</c> can be here.
 /// </param>
 public readonly partial record struct GpuDeviceCapabilities(
     RenderBackend Backend,

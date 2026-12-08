@@ -6,7 +6,7 @@ const support = @import("fixture.zig");
 test "discarded commands are fenced and synchronous rejection returns an error" {
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
-    try fixture.map.discarding().setEventMask(.{ .map_idle = true }, null);
+    try fixture.map.discarding().setOptions(.{ .event_mask = .{ .map_idle = true } }, null);
     // A later command on the same map completes after the discarded one.
     _ = try (try fixture.map.requestRepaint(null)).await(null);
     const snapshot = try fixture.map.getSnapshot(null);
@@ -21,7 +21,7 @@ const ProviderProbe = struct {
         _ = self.calls.fetchAdd(1, .seq_cst);
         var owned = handle;
         defer owned.deinit();
-        try self.runtime.discarding().clearResourceTransform(null);
+        try self.runtime.discarding().setResourceTransform(null, null);
     }
 };
 
@@ -32,9 +32,9 @@ test "a provider can deinit its request inside its callback" {
     defer fixture.destroy();
     var probe = ProviderProbe{ .runtime = fixture.runtime };
     try fixture.setProvider(.init(&probe, ProviderProbe.provide, null));
-    try fixture.map.discarding().setStyleUrl("binding-test://style", null);
+    try fixture.map.discarding().setStyle(.{ .url = "binding-test://style" }, null);
     var failed = try fixture.waitForEvent(.map_loading_failed);
     failed.deinit();
-    try support.expectCommitted(try fixture.runtime.clearResourceProvider(null));
+    try support.expectCommitted(try fixture.runtime.setResourceProvider(testing.allocator, null, null));
     try testing.expectEqual(@as(usize, 1), probe.calls.load(.seq_cst));
 }

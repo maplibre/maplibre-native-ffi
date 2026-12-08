@@ -20,7 +20,7 @@ await runtime.setResourceProvider({
 });
 const map = runtime.createMap(mapOptions);
 await map.ready;
-await map.setStyleJson(emptyStyle());
+await map.setStyle({ kind: "text", value: emptyStyle() });
 await map.addStyleSourceJson("tiles", { type: "test.tiles" });
 await events.awaitEventType(RuntimeEventType.mapStyleLoaded, map.id);
 console.log("returning with the runtime open");

@@ -15,7 +15,7 @@ Future<void> eventsAndLogs(RuntimeHandle runtime) async {
   // #region handler
   // The handler runs in this isolate. The binding queues each call.
   runtime.discarding.setEventHandler(
-    RuntimeEventHandler(
+    handler: RuntimeEventHandler(
       callback: (events) {
         for (final event in events) {
           if (event.source != map?.id) continue;
@@ -34,7 +34,7 @@ Future<void> eventsAndLogs(RuntimeHandle runtime) async {
 
   // #region mask
   map = runtime.createMap(
-    MapOptions(
+    MapCreateOptions(
       initialExtent: const LogicalExtent(
         width: 512,
         height: 512,
@@ -51,7 +51,7 @@ Future<void> eventsAndLogs(RuntimeHandle runtime) async {
   // #region logs
   // The callback runs in this isolate. The binding queues each call.
   setLogCallback(
-    LogHandler(
+    handler: LogHandler(
       callback: (severity, _, _, message) {
         writeLog(severity, message);
       },

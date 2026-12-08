@@ -12,12 +12,13 @@ namespace Maplibre.NativeFfi;
 /// <param name="Kinds">
 /// The kinds of resource that the route covers. Zero covers every kind.
 /// </param>
-public readonly partial record struct ResourceRoute(
-    ResourceKindFlag Kinds,
-    UrlMatchFlag Flags,
-    string Url
-)
+/// <param name="UrlPrefix">
+/// The start of the URLs that the route covers, such as <c>app://</c>. The
+/// route covers a URL that begins with these exact bytes. Empty covers every
+/// URL.
+/// </param>
+public readonly partial record struct ResourceRoute(ResourceKindFlag Kinds, string UrlPrefix)
 {
     public ResourceRoute()
-        : this(default, default, "") { }
+        : this(default, "") { }
 }

@@ -28,7 +28,7 @@ const emptyStyle = {
 
 /// Map options with a 256 by 256 initial extent at one device pixel per UI
 /// pixel, the extent a test assumes unless it sets its own.
-MapOptions testMapOptions() => MapOptions(
+MapCreateOptions testMapOptions() => MapCreateOptions(
   initialExtent: LogicalExtent(width: 256, height: 256, scaleFactor: 1),
 );
 
@@ -104,7 +104,7 @@ final class RuntimeFixture {
       awaitEvent((event) => event.type == type, 'a $type event');
 
   /// Creates a map that a teardown releases.
-  Future<MapHandle> openMap([MapOptions? options]) async {
+  Future<MapHandle> openMap([MapCreateOptions? options]) async {
     final map = runtime.createMap(options ?? testMapOptions());
     addTearDown(() => releaseIfLive(map.release));
     await within(map.ready, 'map creation');
@@ -113,7 +113,7 @@ final class RuntimeFixture {
 
   Future<MapHandle> openStyledMap([Object? style = emptyStyle]) async {
     final map = await openMap();
-    await expectCommitted(map.setStyleJson(style));
+    await expectCommitted(map.setStyle(JsonDocument.text(style)));
     return map;
   }
 }
@@ -129,14 +129,14 @@ Future<RuntimeFixture> openRuntime({
   addTearDown(() => releaseIfLive(runtime.release));
   final pending = <RuntimeEvent>[];
   await runtime.setEventHandler(
-    RuntimeEventHandler(
+    handler: RuntimeEventHandler(
       callback: (batch) {
         pending.addAll(batch);
         events.notify();
       },
     ),
   );
-  await runtime.setResourceProvider(provider ?? denyingProvider);
+  await runtime.setResourceProvider(provider: provider ?? denyingProvider);
   return RuntimeFixture._(runtime, events, pending);
 }
 
@@ -152,7 +152,7 @@ ResourceProvider routedProvider(
 ) => ResourceProvider(callback: callback, routes: routes);
 
 ResourceRoute styleRoute(String url) =>
-    ResourceRoute(kinds: ResourceKindFlag.style, url: url);
+    ResourceRoute(kinds: ResourceKindFlag.style, urlPrefix: url);
 
 ResourceResponse get emptyStyleResponse => ResourceResponse(
   status: ResourceResponseStatus.ok,

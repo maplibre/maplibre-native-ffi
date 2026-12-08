@@ -25,7 +25,7 @@ namespace Maplibre.NativeFfi;
 /// </param>
 /// <param name="UserAgent">
 /// The <c>User-Agent</c> header of the runtime's HTTP requests outside the
-/// browser, when a header transform doesn't set its own. Empty uses the
+/// browser, when the resource transform doesn't set its own. Empty uses the
 /// library's default.
 /// </param>
 public readonly partial record struct RuntimeOptions(

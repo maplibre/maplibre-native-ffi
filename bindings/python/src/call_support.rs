@@ -143,6 +143,7 @@ trait GeneratedOwner: pyo3::PyClass + Into<pyo3::PyClassInitializer<Self>> {
 
     /// Wraps a handle that a callback borrows, which nothing releases or
     /// disposes.
+    #[allow(dead_code)]
     fn borrow(py: Python<'_>, raw: Self::Native) -> PyResult<Py<PyAny>> {
         // SAFETY: a borrowed state never releases or disposes the handle.
         let mut state =
@@ -313,6 +314,7 @@ fn generated_caller_sized_text(
 /// # Safety
 ///
 /// A nonnull pointer must address a terminated string.
+#[allow(dead_code)]
 unsafe fn generated_c_string(
     py: Python<'_>,
     text: *const c_char,

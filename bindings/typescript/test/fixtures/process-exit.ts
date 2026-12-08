@@ -1,4 +1,4 @@
-// Ends the process while native work is live: a core-worker session in the
+// Ends the process while native work is live: a core-worker target in the
 // middle of frames, a provider request that was never answered, and callback
 // registrations of every delivery kind. Deno ends it through Deno.exit(0), and
 // the other runtimes through process.exit(0).
@@ -19,15 +19,15 @@ await execute({
   name: "process exit",
   needs: [],
   async run() {
-    const session = await liveNativeWork();
+    const map = await liveNativeWork();
     // The binding's own exit listener, which the first runtime registered,
-    // runs before this one and abandons the session.
+    // runs before this one and abandons the map's target.
     const exiting = () => {
       try {
-        demandFrame(session, 200n);
-        console.log("the session was still live at exit");
+        demandFrame(map, 200n);
+        console.log("the target was still live at exit");
       } catch (error) {
-        console.log(`the session was abandoned at exit: ${String(error)}`);
+        console.log(`the target was abandoned at exit: ${String(error)}`);
       }
     };
     if (deno === undefined) {

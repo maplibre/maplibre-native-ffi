@@ -150,9 +150,9 @@ fn denyResource(_: ?*anyopaque, _: maplibre.ResourceRequestInfo, request: maplib
 
 pub const denying_provider = maplibre.ResourceProvider{ .callback = denyResource };
 
-/// Map options with every required member set: a 256 by 256 initial extent
-/// at scale factor 1.
-pub fn mapOptions() maplibre.MapOptions {
+/// Map creation options with every required member set: a 256 by 256 initial
+/// extent at scale factor 1.
+pub fn mapOptions() maplibre.MapCreateOptions {
     return .{ .initial_extent = .{ .width = 256, .height = 256, .scale_factor = 1.0 } };
 }
 
@@ -252,7 +252,7 @@ pub const Fixture = struct {
     /// Waits for a runtime command, which follows every submission to the
     /// runtime's worker accepted so far.
     pub fn fence(self: *Fixture) !void {
-        try expectCommitted(try self.runtime.clearResourceTransform(null));
+        try expectCommitted(try self.runtime.setResourceTransform(null, null));
     }
 
     pub fn setProvider(self: *Fixture, provider: maplibre.ResourceProvider) !void {
@@ -260,7 +260,7 @@ pub const Fixture = struct {
     }
 
     pub fn loadStyle(self: *Fixture) !void {
-        try expectCommitted(try self.map.setStyleJson(style_json, null));
+        try expectCommitted(try self.map.setStyle(.{ .text = style_json }, null));
         var loaded = try self.waitForEvent(.map_style_loaded);
         loaded.deinit();
     }
@@ -376,43 +376,36 @@ pub const Graphics = struct {
     }
 };
 
-/// The texture of an acquired frame on the build's backend.
-pub const FrameTexture = if (build_options.supports_metal)
-    maplibre.MetalTextureFrame
+/// The texture kind of an acquired frame on the build's backend.
+pub const frame_texture_kind: maplibre.AcquiredFrameTextureKind = if (build_options.supports_metal)
+    .metal
 else if (build_options.supports_vulkan)
-    maplibre.VulkanTextureFrame
+    .vulkan
 else
-    maplibre.OpenGlTextureFrame;
+    .open_gl;
 
-pub fn getFrameTexture(frame: maplibre.AcquiredFrame, context: anytype, comptime use: anytype) @TypeOf(getBackendTexture(frame, context, use, null)) {
-    return getBackendTexture(frame, context, use, null);
+pub fn getFrameTexture(frame: maplibre.AcquiredFrame, context: anytype, comptime use: anytype) @TypeOf(frame.getTexture(frame_texture_kind, context, use, null)) {
+    return frame.getTexture(frame_texture_kind, context, use, null);
 }
 
-const getBackendTexture = if (build_options.supports_metal)
-    maplibre.AcquiredFrame.getMetalTexture
-else if (build_options.supports_vulkan)
-    maplibre.AcquiredFrame.getVulkanTexture
-else
-    maplibre.AcquiredFrame.getOpenGlTexture;
-
 const BorrowedTexture = if (build_options.supports_metal)
-    maplibre.MetalBorrowedTexture
+    ?*anyopaque
 else if (build_options.supports_vulkan)
     maplibre.VulkanBorrowedTexture
 else
-    maplibre.OpenGlBorrowedTexture;
+    u32;
 
-/// A render session on a fixture's map, with the wakes that its waits block
-/// on. An offscreen session renders on a device of its own, of the backend
+/// An attached render target on a fixture's map, with the wakes that its waits
+/// block on. An offscreen target renders on a device of its own, of the backend
 /// under test, which a library of several backends would not pick by default.
-/// A borrowed session renders into a ring of textures from tests/graphics, on
-/// a device that wraps the graphics object's.
-pub const TextureSession = struct {
+/// A borrowed target renders into a ring of textures from tests/graphics, on a
+/// device that wraps the graphics object's.
+pub const TextureTarget = struct {
     wakes: Signal = .{},
     graphics: ?Graphics = null,
     device: ?maplibre.GpuDevice = null,
     textures: [ring_depth]?*test_graphics.mln_test_graphics_texture = @splat(null),
-    session: maplibre.RenderSession = undefined,
+    map: *maplibre.Map,
     caller_driven: bool = false,
     attached: bool = true,
     next_token: u64 = 1,
@@ -420,30 +413,37 @@ pub const TextureSession = struct {
     /// Two textures, so a test can hold two acquired frames at once.
     const ring_depth = 2;
 
-    /// The driver of a borrowed session. OpenGL sessions share the fixture
+    /// The driver of a borrowed target. OpenGL targets share the fixture
     /// context, which is current on the thread that attaches, so they take
     /// the caller driver.
     pub const borrowed_driver: maplibre.RenderDriverKind = if (build_options.supports_opengl) .caller_graphics_thread else .core_worker;
 
-    /// Attaches a session at the logical size of `extent`, the map's extent.
-    pub fn attachOffscreen(map: maplibre.Map, extent: maplibre.LogicalExtent) !*TextureSession {
-        const self = try testing.allocator.create(TextureSession);
+    /// Attaches an offscreen target at the logical size of `extent`, the map's
+    /// extent.
+    pub fn attachOffscreen(map: *maplibre.Map, extent: maplibre.LogicalExtent) !*TextureTarget {
+        const self = try testing.allocator.create(TextureTarget);
         errdefer testing.allocator.destroy(self);
-        self.* = .{ .device = try maplibre.GpuDevice.create(.{ .backend = render_backend }, null) };
+        self.* = .{
+            .map = map,
+            .device = try maplibre.GpuDevice.create(.{ .backend = render_backend }, null),
+        };
         errdefer self.destroyGraphics();
-        const attachment = try map.attach(testing.allocator, .{ .offscreen = .{ .logical_size = logicalSize(extent) } }, self.device, self.attachOptions(.core_worker), null);
-        self.session = attachment.session;
-        errdefer self.release();
-        try self.resolve(attachment.ready);
+        const ready = try map.attachTarget(testing.allocator, .{ .offscreen = .{ .logical_size = logicalSize(extent) } }, self.device, self.attachOptions(.core_worker), null);
+        errdefer self.abandon();
+        try self.resolve(ready);
         return self;
     }
 
-    /// Attaches a session at the logical size of `extent`, the map's extent,
-    /// into textures of its physical size.
-    pub fn attachBorrowed(map: maplibre.Map, extent: maplibre.LogicalExtent, driver: maplibre.RenderDriverKind) !*TextureSession {
-        const self = try testing.allocator.create(TextureSession);
+    /// Attaches a borrowed target at the logical size of `extent`, the map's
+    /// extent, into textures of its physical size.
+    pub fn attachBorrowed(map: *maplibre.Map, extent: maplibre.LogicalExtent, driver: maplibre.RenderDriverKind) !*TextureTarget {
+        const self = try testing.allocator.create(TextureTarget);
         errdefer testing.allocator.destroy(self);
-        self.* = .{ .graphics = try Graphics.create(), .caller_driven = driver == .caller_graphics_thread };
+        self.* = .{
+            .map = map,
+            .graphics = try Graphics.create(),
+            .caller_driven = driver == .caller_graphics_thread,
+        };
         errdefer self.destroyGraphics();
         const graphics = &self.graphics.?;
         if (build_options.supports_opengl) try graphics.makeCurrent();
@@ -455,11 +455,11 @@ pub const TextureSession = struct {
             texture.* = test_graphics.mln_test_graphics_texture_create(graphics.handle, width, height) orelse return Graphics.graphicsError();
             if (!test_graphics.mln_test_graphics_texture_get_info(texture.*.?, &info)) return Graphics.graphicsError();
             entry.* = if (build_options.supports_metal)
-                .{ .texture = info.metal_texture }
+                info.metal_texture
             else if (build_options.supports_vulkan)
                 .{ .image = info.vulkan_image, .image_view = info.vulkan_image_view }
             else
-                .{ .texture = info.opengl_texture };
+                info.opengl_texture;
         }
         self.device = try graphics.wrapDevice();
         const target: maplibre.RenderTarget = if (build_options.supports_metal)
@@ -486,10 +486,9 @@ pub const TextureSession = struct {
                 .textures = &entries,
                 .target = info.opengl_target,
             } };
-        const attachment = try map.attach(testing.allocator, target, self.device, self.attachOptions(driver), null);
-        self.session = attachment.session;
-        errdefer self.release();
-        try self.resolve(attachment.ready);
+        const ready = try map.attachTarget(testing.allocator, target, self.device, self.attachOptions(driver), null);
+        errdefer self.abandon();
+        try self.resolve(ready);
         return self;
     }
 
@@ -497,7 +496,7 @@ pub const TextureSession = struct {
         return .{ .width = extent.width, .height = extent.height };
     }
 
-    fn attachOptions(self: *TextureSession, driver: maplibre.RenderDriverKind) maplibre.RenderSessionAttachOptions {
+    fn attachOptions(self: *TextureTarget, driver: maplibre.RenderDriverKind) maplibre.RenderAttachOptions {
         return .{
             .driver = driver,
             .frame_wake = self.wakes.wake(),
@@ -505,23 +504,22 @@ pub const TextureSession = struct {
         };
     }
 
-    /// Detaches and releases the session unless the test already did, then
+    /// Detaches the target unless the test already did or closed the map, then
     /// destroys the textures and graphics context. A failed detach logs an
-    /// error, which fails the test, and the release abandons the session
-    /// instead.
-    pub fn destroy(self: *TextureSession) void {
-        if (!self.session.isClosed()) {
-            if (self.attached) self.detach() catch |err| {
-                std.log.err("render session detach failed: {s}", .{@errorName(err)});
+    /// error, which fails the test, and abandons the target instead.
+    pub fn destroy(self: *TextureTarget) void {
+        if (self.attached and !self.map.isClosed()) {
+            self.detach() catch |err| {
+                std.log.err("render target detach failed: {s}", .{@errorName(err)});
+                self.abandon();
             };
-            self.release();
         }
         self.destroyGraphics();
         testing.allocator.destroy(self);
     }
 
-    fn destroyGraphics(self: *TextureSession) void {
-        if (self.device) |*device| device.release();
+    fn destroyGraphics(self: *TextureTarget) void {
+        if (self.device) |*device| device.deinit();
         self.device = null;
         for (&self.textures) |*texture| {
             test_graphics.mln_test_graphics_texture_destroy(texture.*);
@@ -531,30 +529,23 @@ pub const TextureSession = struct {
         self.graphics = null;
     }
 
-    /// Releases the session and waits until it retires, after which the host
-    /// may destroy its graphics objects. A failure logs an error, which fails
-    /// the test.
-    fn release(self: *TextureSession) void {
-        const retired = self.session.release(null) catch |err| {
-            std.log.err("render session release failed: {s}", .{@errorName(err)});
-            return;
-        };
-        retired.await(null) catch |err| {
-            std.log.err("render session retirement failed: {s}", .{@errorName(err)});
-        };
-    }
-
-    pub fn detach(self: *TextureSession) !void {
-        try self.resolve(try self.session.detach(null));
+    fn abandon(self: *TextureTarget) void {
+        _ = self.map.abandonTarget(false, null) catch {};
+        if (self.caller_driven) self.map.serviceDriverWork(null) catch {};
         self.attached = false;
     }
 
-    /// Waits for a session future, servicing a caller driver's work between
+    pub fn detach(self: *TextureTarget) !void {
+        try self.resolve(try self.map.detachTarget(null));
+        self.attached = false;
+    }
+
+    /// Waits for a render future, servicing a caller driver's work between
     /// checks.
-    pub fn resolve(self: *TextureSession, future_value: anytype) !@TypeOf(future_value).Value {
+    pub fn resolve(self: *TextureTarget, future_value: anytype) !@TypeOf(future_value).Value {
         var future = future_value;
         defer future.deinit();
-        const Context = struct { owner: *TextureSession, future: *@TypeOf(future) };
+        const Context = struct { owner: *TextureTarget, future: *@TypeOf(future) };
         try self.wakes.waitUntil(Context{ .owner = self, .future = &future }, struct {
             fn ready(context: Context) anyerror!bool {
                 try context.owner.service();
@@ -564,22 +555,22 @@ pub const TextureSession = struct {
         return future.wait(null);
     }
 
-    fn service(self: *TextureSession) !void {
-        if (self.caller_driven) _ = try self.session.serviceDriverWork(null);
+    fn service(self: *TextureTarget) !void {
+        if (self.caller_driven) _ = try self.map.serviceDriverWork(null);
     }
 
     /// Requests one forced frame, which renders whether or not the map
-    /// changed, and returns its result, blocking on the session's frame wake.
-    pub fn renderFrame(self: *TextureSession) !maplibre.RenderFrameResult {
+    /// changed, and returns its result, blocking on the map's frame wake.
+    pub fn renderFrame(self: *TextureTarget) !maplibre.RenderFrameResult {
         const token = self.next_token;
         self.next_token += 1;
-        try self.session.demandFrame(.{ .flags = .{ .force = true }, .token = token }, null);
-        const Context = struct { owner: *TextureSession, token: u64, result: ?maplibre.RenderFrameResult = null };
+        try self.map.demandFrame(.{ .flags = .{ .force = true }, .token = token }, null);
+        const Context = struct { owner: *TextureTarget, token: u64, result: ?maplibre.RenderFrameResult = null };
         var context = Context{ .owner = self, .token = token };
         try self.wakes.waitUntil(&context, struct {
             fn ready(ctx: *Context) anyerror!bool {
                 try ctx.owner.service();
-                var results = try ctx.owner.session.drainFrameResults(testing.allocator, null);
+                var results = try ctx.owner.map.drainFrameResults(testing.allocator, null);
                 defer results.deinit();
                 for (results.value) |result| {
                     if (result.token == ctx.token) ctx.result = result;
@@ -592,7 +583,7 @@ pub const TextureSession = struct {
 
     /// Renders until a frame reports `.rendered`, passing over the pending
     /// dispositions that precede a map's first update.
-    pub fn renderUntilRendered(self: *TextureSession) !maplibre.RenderFrameResult {
+    pub fn renderUntilRendered(self: *TextureTarget) !maplibre.RenderFrameResult {
         const deadline = Deadline.start();
         while (!deadline.expired()) {
             const result = try self.renderFrame();

@@ -34,4 +34,6 @@ public abstract record GestureInput
     public sealed record ConfirmTap(GestureConfirmTap Value) : GestureInput;
 
     public sealed record DeltaCancel : GestureInput;
+
+    public sealed record Tick : GestureInput;
 }

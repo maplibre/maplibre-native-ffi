@@ -13,8 +13,8 @@ import org.maplibre.nativeffi.MapFixture
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.QueueLock
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
-import org.maplibre.nativeffi.RenderSessionAttachOptions
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.Wake
 import org.maplibre.nativeffi.WakeCallback
@@ -73,7 +73,7 @@ class NativeRegistrationTest {
     HostFunctions().use { host ->
       withSmallMap {
         val options =
-          RenderSessionAttachOptions(
+          RenderAttachOptions(
             driver = RenderDriverKind.CORE_WORKER,
             frameWake = Wake.native(host.call, host.userData, host.release),
           )
@@ -108,7 +108,7 @@ class NativeRegistrationTest {
             ) {
               setStyle(RED_BACKGROUND_STYLE)
               renderFrame()
-              complete(session.detach(), "the detach")
+              complete(map.detachTarget(), "the detach")
             }
           }
           host.released.awaitWithin("native to release the queue lock")

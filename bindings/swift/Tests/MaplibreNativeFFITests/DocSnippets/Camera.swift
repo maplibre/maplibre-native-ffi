@@ -57,7 +57,7 @@ private func tick(
   _ recognizer: GestureRecognizerHandle,
   timeMs: Double
 ) throws {
-  try scheduleTick(recognizer.tick(timeMs: timeMs))
+  try scheduleTick(recognizer.handle(input: .tick, timeMs: timeMs))
 }
 
 // #endregion gesture
@@ -103,8 +103,8 @@ private func camera(_ map: MapHandle) async throws {
     southwest: LatLng(latitude: 45.8, longitude: 5.9),
     northeast: LatLng(latitude: 47.8, longitude: 10.5)
   )
-  try map.discarding.fitCameraToLatLngBounds(
-    bounds,
+  try map.discarding.fitCamera(
+    area: .bounds(bounds),
     update: CameraFitUpdate(
       mode: .ease,
       animation: AnimationOptions(durationMs: 500)
@@ -113,8 +113,8 @@ private func camera(_ map: MapHandle) async throws {
   // #endregion fit
 
   // #region limit
-  try map.discarding.setBounds(
-    options: BoundOptions(bounds: bounds, minZoom: 5, maxZoom: 16)
+  try map.discarding.setOptions(
+    MapOptions(bounds: bounds, minZoom: 5, maxZoom: 16)
   )
   // #endregion limit
 
@@ -132,17 +132,19 @@ private func camera(_ map: MapHandle) async throws {
     timeMs: 16
   )
   try tick(recognizer, timeMs: 32)
-  recognizer.release()
+  try recognizer.dispose()
 
   // #region convert
   let projection = try map.projectionCreate()
 
-  let coordinate = try projection.latLngForPixel(
-    point: ScreenPoint(x: 100, y: 200)
-  )
-  let point = try projection.pixelForLatLng(coordinate: coordinate)
+  let coordinate = try projection.latLngsForPixels(
+    points: [ScreenPoint(x: 100, y: 200)],
+    wrapped: true
+  )[0]
+  let point = try projection
+    .pixelsForLatLngs(coordinates: [coordinate])[0]
 
-  projection.release()
+  try projection.dispose()
   // #endregion convert
   _ = point
 }

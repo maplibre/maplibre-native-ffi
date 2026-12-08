@@ -47,11 +47,23 @@ def boxed(typ: str) -> bool:
     return (unsigned(typ) and typ.endswith("?")) or nested(typ)
 
 
+def list_element(typ: str) -> str | None:
+    """The unsigned element type of a `List<UInt>` (or nullable list), or None."""
+    bare = typ.removesuffix("?")
+    if bare.startswith("List<") and bare.endswith(">"):
+        inner = bare[5:-1]
+        if inner in UNSIGNED:
+            return inner
+    return None
+
+
 def signed(typ: str) -> str:
     """The type that Java passes for a Kotlin type: `Int` for `UInt`."""
     bare = typ.removesuffix("?")
     if bare in UNSIGNED:
         return UNSIGNED[bare] + typ[len(bare) :]
+    if (inner := list_element(typ)) is not None:
+        return f"List<{UNSIGNED[inner]}>" + typ[len(bare) :]
     if nested(typ):
         raise ValueError(f"{typ}: a nested unsigned type needs a Java form")
     return typ
@@ -60,17 +72,23 @@ def signed(typ: str) -> str:
 def to_kotlin(expression: str, typ: str) -> str:
     """Convert [expression] of Java's type for Kotlin type [typ] to [typ]."""
     bare = typ.removesuffix("?")
-    if bare not in UNSIGNED:
-        return expression
-    return f"{expression}{'?' if typ.endswith('?') else ''}.to{bare}()"
+    if bare in UNSIGNED:
+        return f"{expression}{'?' if typ.endswith('?') else ''}.to{bare}()"
+    if (inner := list_element(typ)) is not None:
+        return (
+            f"{expression}{'?' if typ.endswith('?') else ''}.map {{ it.to{inner}() }}"
+        )
+    return expression
 
 
 def to_java(expression: str, typ: str) -> str:
     """Convert [expression] of Kotlin type [typ] to the type Java reads."""
     bare = typ.removesuffix("?")
-    if bare not in UNSIGNED:
-        return expression
-    return f"{expression}{'?' if typ.endswith('?') else ''}.to{UNSIGNED[bare]}()"
+    if bare in UNSIGNED:
+        return f"{expression}{'?' if typ.endswith('?') else ''}.to{UNSIGNED[bare]}()"
+    if (inner := list_element(typ)) is not None:
+        return f"{expression}{'?' if typ.endswith('?') else ''}.map {{ it.to{UNSIGNED[inner]}() }}"
+    return expression
 
 
 def bare(member: str) -> str:
@@ -87,6 +105,8 @@ def getter(member: str) -> str:
 
 def property_annotation(member: str, typ: str) -> str:
     """What keeps a public property's getter callable from Java, or hides it behind a twin."""
+    if list_element(typ) is not None:
+        return f'@get:JvmSynthetic @get:JvmName("{getter(member)}Boxed") '
     if boxed(typ):
         return "@get:JvmSynthetic "
     if unsigned(typ):

@@ -9,8 +9,10 @@ namespace Maplibre.NativeFfi;
 /// A resource load that a resource provider answers.
 /// </summary>
 /// <remarks>
-/// See <c>mln_resource_request</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.
+/// <para>Disposing of a request without an answer fails it with
+/// <c>ResourceErrorReason.Other</c>.</para>
+/// <para>See <c>mln_resource_request</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
 /// </remarks>
 public sealed unsafe partial class ResourceRequestHandle
     : IDisposable,
@@ -30,11 +32,8 @@ public sealed unsafe partial class ResourceRequestHandle
             Abandon
         );
 
-    private static mln_status Abandon(MlnResourceRequest live, mln_diagnostic* diagnostic)
-    {
-        NativeMethods.mln_resource_request_release(live);
-        return mln_status.MLN_STATUS_OK;
-    }
+    private static mln_status Abandon(MlnResourceRequest live, mln_diagnostic* diagnostic) =>
+        NativeMethods.mln_handle_dispose(live.Value, diagnostic);
 
     NativeHandleState<MlnResourceRequest> INativeOwner<MlnResourceRequest>.State => state;
     internal MlnResourceRequest NativeHandle => state.Handle;
@@ -54,18 +53,36 @@ public sealed unsafe partial class ResourceRequestHandle
     /// </summary>
     public override string ToString() => state.ToString();
 
-    void IDisposable.Dispose()
+    /// <summary>
+    /// Frees the object behind a handle of any kind.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it for handles that have no release function, and from
+    /// destructors and finalizers. It accepts a handle in any state, and waits
+    /// only for work already in flight to finish, such as a map's render call
+    /// on another thread or a GPU device saving its pipeline cache. A runtime
+    /// finishes its teardown in the background once its maps are released. A
+    /// map detaches or abandons any attached target, which ends the frames you
+    /// hold from it, and finishes in the background. Disposing of <c>null</c>,
+    /// or of a handle that was released or disposed of already, does
+    /// nothing.</para>
+    /// <para>See <c>mln_handle_dispose</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>handle</c>
+    /// isn't one that the library created.</description></item>
+    /// </list>
+    /// </remarks>
+    public void Dispose()
     {
-        state.Close();
+        state.Retire();
     }
 
     /// <summary>
     /// Answers a resource request.
     /// </summary>
     /// <remarks>
-    /// <para>A failed answer fails the request with
-    /// <c>ResourceErrorReason.Other</c>, as
-    /// <c>ResourceRequestHandle.Release()</c> does.</para>
     /// <para>See <c>mln_resource_request_complete</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -107,52 +124,6 @@ public sealed unsafe partial class ResourceRequestHandle
             NativeMethods.mln_resource_request_is_cancelled(NativeHandle, &outCancelled, Diagnostic)
         );
         return outCancelled;
-    }
-
-    /// <summary>
-    /// Hands a resource request back to the library to load as usual.
-    /// </summary>
-    /// <remarks>
-    /// <para>A failed call fails the request with
-    /// <c>ResourceErrorReason.Other</c>, as
-    /// <c>ResourceRequestHandle.Release()</c> does.</para>
-    /// <para>See <c>mln_resource_request_pass_through</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidState</c> when the library cancelled
-    /// the request.</description></item>
-    /// </list>
-    /// </remarks>
-    public void PassThrough()
-    {
-        try
-        {
-            using var scope = new NativeCallScope();
-            state.Answer(
-                (live, diagnostic) =>
-                    NativeMethods.mln_resource_request_pass_through(live, diagnostic)
-            );
-        }
-        catch
-        {
-            state.EndAnswer();
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// Releases a resource request.
-    /// </summary>
-    /// <remarks>
-    /// <para>Releasing a request without an answer fails it with
-    /// <c>ResourceErrorReason.Other</c>.</para>
-    /// <para>See <c>mln_resource_request_release</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public void Release()
-    {
-        state.Close();
     }
 
     /// <summary>

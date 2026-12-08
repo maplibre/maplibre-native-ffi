@@ -5,7 +5,7 @@ namespace Maplibre.NativeFfi;
 public static partial class MaplibreNative
 {
     /// <summary>
-    /// The most events that one input or tick reports.
+    /// The most events that one input reports.
     /// </summary>
     /// <remarks>
     /// See <c>MLN_GESTURE_RESULT_EVENT_CAPACITY</c> in the <see

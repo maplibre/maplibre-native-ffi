@@ -261,9 +261,11 @@ bool mln_jni_upcall_void(mln_jni_upcall* upcall, const jvalue* arguments) {
   return upcall_succeeds;
 }
 
-void mln_resource_transform_request_release(mln_resource_transform_request request) {
+mln_status mln_handle_dispose(uint64_t handle, mln_diagnostic* out_diagnostic) {
+  (void)out_diagnostic;
   assert(released == 0);
-  released = request;
+  released = handle;
+  return MLN_STATUS_OK;
 }
 
 int main(void) {

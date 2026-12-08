@@ -2,7 +2,7 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// When a gesture recognizer next needs <c>GestureRecognizerHandle.Tick()</c>.
+/// When a gesture recognizer next needs an <c>GestureInput.Tick</c>.
 /// </summary>
 /// <remarks>
 /// See <c>mln_gesture_next_tick</c> in the <see

@@ -26,8 +26,8 @@ typedef struct mln_delivery_queue_options {
    */
   mln_wake wake;
   /**
-   * Runs in place of a registration's release function when the queue is
-   * released before that function can run. Null leaves that user data
+   * Runs in place of a registration's release function when you dispose of
+   * the queue before that function can run. Null leaves that user data
    * unreleased.
    */
   mln_user_data_release release_abandoned_user_data
@@ -43,14 +43,6 @@ MLN_API mln_status mln_delivery_queue_create(
   mln_delivery_queue* out_queue MLN_BINDING("direction=out"),
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
-
-/**
- * Releases a queue.
- *
- * The calls in the queue, and any that registrations would add later, never
- * run.
- */
-MLN_API void mln_delivery_queue_release(mln_delivery_queue queue) MLN_NOEXCEPT;
 
 /**
  * Runs the calls in the queue on the calling thread.

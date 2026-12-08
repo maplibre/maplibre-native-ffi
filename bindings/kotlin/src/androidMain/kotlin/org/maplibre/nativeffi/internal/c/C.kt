@@ -9,68 +9,10 @@ internal actual object C {
     Jni.load()
   }
 
-  @JvmStatic actual external fun mln_acquired_frame_discard(frame: Long, outDiagnostic: Long): Int
-
-  @JvmStatic
-  actual external fun mln_acquired_frame_get_android_hardware_buffer(
-    frame: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_acquired_frame_get_d3d12_texture(
-    frame: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_acquired_frame_get_dma_buf(
-    frame: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_acquired_frame_get_dxgi_shared_texture(
-    frame: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int
-
   @JvmStatic
   actual external fun mln_acquired_frame_get_info(
     frame: Long,
     outInfo: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_acquired_frame_get_io_surface(
-    frame: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_acquired_frame_get_metal_texture(
-    frame: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_acquired_frame_get_opaque_fd(
-    frame: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_acquired_frame_get_open_gl_texture(
-    frame: Long,
-    outFrame: Long,
     outDiagnostic: Long,
   ): Int
 
@@ -89,23 +31,10 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_acquired_frame_get_vulkan_texture(
+  actual external fun mln_acquired_frame_get_texture(
     frame: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_acquired_frame_get_web_gl_texture(
-    frame: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_acquired_frame_get_web_gpu_texture(
-    frame: Long,
-    outFrame: Long,
+    kind: Int,
+    outTexture: Long,
     outDiagnostic: Long,
   ): Int
 
@@ -131,14 +60,6 @@ internal actual object C {
   @JvmStatic actual external fun mln_c_version(): Int
 
   @JvmStatic
-  actual external fun mln_camera_for_tile(
-    tile: Long,
-    logicalSize: Long,
-    outCamera: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
   actual external fun mln_delivery_queue_create(
     options: Long,
     outQueue: Long,
@@ -146,8 +67,6 @@ internal actual object C {
   ): Int
 
   @JvmStatic actual external fun mln_delivery_queue_dispatch(queue: Long, outDiagnostic: Long): Int
-
-  @JvmStatic actual external fun mln_delivery_queue_release(queue: Long): Unit
 
   @JvmStatic
   actual external fun mln_gesture_recognizer_create(
@@ -166,20 +85,10 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int
 
-  @JvmStatic actual external fun mln_gesture_recognizer_release(recognizer: Long): Unit
-
   @JvmStatic
   actual external fun mln_gesture_recognizer_set_options(
     recognizer: Long,
     options: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_gesture_recognizer_tick(
-    recognizer: Long,
-    timeMs: Double,
-    outResult: Long,
     outDiagnostic: Long,
   ): Int
 
@@ -198,20 +107,11 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_gpu_device_get_d3d12_context(
+  actual external fun mln_gpu_device_get_native_context(
     device: Long,
-    outResult: Long,
+    outContext: Long,
     outDiagnostic: Long,
   ): Int
-
-  @JvmStatic
-  actual external fun mln_gpu_device_get_vulkan_context(
-    device: Long,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic actual external fun mln_gpu_device_release(device: Long): Unit
 
   @JvmStatic
   actual external fun mln_gpu_device_wrap(
@@ -220,22 +120,10 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int
 
-  @JvmStatic
-  actual external fun mln_http_header_transform_response_set_header(
-    response: Long,
-    name: Long,
-    value: Long,
-    outDiagnostic: Long,
-  ): Int
+  @JvmStatic actual external fun mln_handle_dispose(handle: Long, outDiagnostic: Long): Int
 
   @JvmStatic
-  actual external fun mln_lat_lng_for_projected_meters(
-    meters: Long,
-    outCoordinate: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic actual external fun mln_log_clear_callback(outDiagnostic: Long): Int
+  actual external fun mln_library_get_capabilities(outCapabilities: Long, outDiagnostic: Long): Int
 
   @JvmStatic
   actual external fun mln_log_set_async_severity_mask(mask: Int, outDiagnostic: Long): Int
@@ -243,33 +131,15 @@ internal actual object C {
   @JvmStatic actual external fun mln_log_set_callback(handler: Long, outDiagnostic: Long): Int
 
   @JvmStatic
-  actual external fun mln_logical_extent_physical_size(
-    extent: Long,
-    outWidth: Long,
-    outHeight: Long,
+  actual external fun mln_map_abandon_target(
+    map: Long,
+    keepGraphics: Boolean,
+    outResult: Long,
     outDiagnostic: Long,
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_add_geo_json_source(
-    map: Long,
-    sourceId: Long,
-    options: Long,
-    attribution: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_add_image_source_image(
-    map: Long,
-    sourceId: Long,
-    coordinates: Long,
-    coordinateCount: Long,
-    image: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
+  actual external fun mln_map_acquire_frame(map: Long, outFrame: Long, outDiagnostic: Long): Int
 
   @JvmStatic
   actual external fun mln_map_add_style_layer_json(
@@ -298,12 +168,11 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_attach(
+  actual external fun mln_map_attach_target(
     map: Long,
     target: Long,
     device: Long,
     options: Long,
-    outSession: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -316,28 +185,9 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_camera_for_geometry(
+  actual external fun mln_map_camera_for_area(
     map: Long,
-    geometry: Long,
-    fitOptions: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_camera_for_lat_lng_bounds(
-    map: Long,
-    bounds: Long,
-    fitOptions: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_camera_for_lat_lngs(
-    map: Long,
-    coordinates: Long,
-    coordinateCount: Long,
+    area: Long,
     fitOptions: Long,
     completion: Long,
     outDiagnostic: Long,
@@ -346,30 +196,28 @@ internal actual object C {
   @JvmStatic
   actual external fun mln_map_cancel_camera_transitions(
     map: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_cancel_camera_transitions_with_id(
-    map: Long,
     transitionId: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_clear_source_tiles(
-    map: Long,
-    sourceId: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic actual external fun mln_map_dispose(map: Long, outDiagnostic: Long): Int
+  actual external fun mln_map_clear_data(map: Long, completion: Long, outDiagnostic: Long): Int
 
   @JvmStatic
-  actual external fun mln_map_dump_debug_logs(map: Long, completion: Long, outDiagnostic: Long): Int
+  actual external fun mln_map_demand_frame(map: Long, demand: Long, outDiagnostic: Long): Int
+
+  @JvmStatic
+  actual external fun mln_map_detach_target(map: Long, completion: Long, outDiagnostic: Long): Int
+
+  @CriticalNative
+  @JvmStatic
+  actual external fun mln_map_drain_frame_results(
+    map: Long,
+    outBatch: Long,
+    outView: Long,
+    outDiagnostic: Long,
+  ): Int
 
   @JvmStatic
   actual external fun mln_map_end_command_group(
@@ -379,28 +227,9 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_fit_camera_to_geometry(
+  actual external fun mln_map_fit_camera(
     map: Long,
-    geometry: Long,
-    update: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_fit_camera_to_lat_lng_bounds(
-    map: Long,
-    bounds: Long,
-    update: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_fit_camera_to_lat_lngs(
-    map: Long,
-    coordinates: Long,
-    coordinateCount: Long,
+    area: Long,
     update: Long,
     completion: Long,
     outDiagnostic: Long,
@@ -408,6 +237,25 @@ internal actual object C {
 
   @JvmStatic
   actual external fun mln_map_get_camera(map: Long, completion: Long, outDiagnostic: Long): Int
+
+  @JvmStatic
+  actual external fun mln_map_get_cluster_expansion_zoom(
+    map: Long,
+    sourceId: Long,
+    clusterId: Int,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_map_get_cluster_features(
+    map: Long,
+    sourceId: Long,
+    clusterId: Int,
+    selection: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
 
   @JvmStatic
   actual external fun mln_map_get_feature_state(
@@ -425,17 +273,33 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_get_image_source_coordinates(
+  actual external fun mln_map_get_loaded_style_json(
     map: Long,
-    sourceId: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_get_loaded_style_json(
+  actual external fun mln_map_get_render_capabilities(
     map: Long,
-    completion: Long,
+    outCapabilities: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_map_get_render_failure(
+    map: Long,
+    outMessage: Long,
+    messageCapacity: Long,
+    outMessageLength: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @CriticalNative
+  @JvmStatic
+  actual external fun mln_map_get_render_snapshot(
+    map: Long,
+    outSnapshot: Long,
     outDiagnostic: Long,
   ): Int
 
@@ -447,14 +311,6 @@ internal actual object C {
   actual external fun mln_map_get_style_image(
     map: Long,
     imageId: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_get_style_layer(
-    map: Long,
-    layerId: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -485,16 +341,9 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_get_style_source(
+  actual external fun mln_map_get_style_source_json(
     map: Long,
     sourceId: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_get_style_transition_options(
-    map: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -512,19 +361,10 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_invalidate_source_region(
+  actual external fun mln_map_invalidate_source_tiles(
     map: Long,
     sourceId: Long,
-    bounds: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_invalidate_source_tile(
-    map: Long,
-    sourceId: Long,
-    tileId: Long,
+    tiles: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -577,6 +417,14 @@ internal actual object C {
   ): Int
 
   @JvmStatic
+  actual external fun mln_map_projection_get_meters_per_pixel(
+    projection: Long,
+    coordinate: Long,
+    outMetersPerPixel: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
   actual external fun mln_map_projection_get_terrain_elevation(
     projection: Long,
     coordinate: Long,
@@ -593,52 +441,12 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_projection_lat_lng_for_pixel(
-    projection: Long,
-    point: Long,
-    outCoordinate: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_projection_lat_lng_for_pixel_unwrapped(
-    projection: Long,
-    point: Long,
-    outCoordinate: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
   actual external fun mln_map_projection_lat_lngs_for_pixels(
     projection: Long,
     points: Long,
     pointCount: Long,
+    wrapped: Boolean,
     outCoordinates: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_projection_lat_lngs_for_pixels_unwrapped(
-    projection: Long,
-    points: Long,
-    pointCount: Long,
-    outCoordinates: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_projection_meters_per_pixel_at_latitude(
-    projection: Long,
-    latitude: Double,
-    outMetersPerPixel: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_projection_pixel_for_lat_lng(
-    projection: Long,
-    coordinate: Long,
-    outPoint: Long,
     outDiagnostic: Long,
   ): Int
 
@@ -651,8 +459,6 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int
 
-  @JvmStatic actual external fun mln_map_projection_release(projection: Long): Unit
-
   @JvmStatic
   actual external fun mln_map_projection_set_camera(
     projection: Long,
@@ -661,7 +467,38 @@ internal actual object C {
   ): Int
 
   @JvmStatic
+  actual external fun mln_map_query_rendered_features(
+    map: Long,
+    geometry: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_map_query_source_features(
+    map: Long,
+    sourceId: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_map_read_texture(map: Long, completion: Long, outDiagnostic: Long): Int
+
+  @JvmStatic
+  actual external fun mln_map_reduce_memory_use(
+    map: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
   actual external fun mln_map_release(map: Long, completion: Long, outDiagnostic: Long): Int
+
+  @JvmStatic
+  actual external fun mln_map_release_target(map: Long, completion: Long, outDiagnostic: Long): Int
 
   @JvmStatic
   actual external fun mln_map_remove_feature_state(
@@ -696,6 +533,9 @@ internal actual object C {
   ): Int
 
   @JvmStatic
+  actual external fun mln_map_render_barrier(map: Long, completion: Long, outDiagnostic: Long): Int
+
+  @JvmStatic
   actual external fun mln_map_request_repaint(map: Long, completion: Long, outDiagnostic: Long): Int
 
   @JvmStatic
@@ -713,21 +553,7 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int
 
-  @JvmStatic
-  actual external fun mln_map_set_bounds(
-    map: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_event_mask(
-    map: Long,
-    mask: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
+  @JvmStatic actual external fun mln_map_service_driver_work(map: Long, outDiagnostic: Long): Int
 
   @JvmStatic
   actual external fun mln_map_set_feature_state(
@@ -737,6 +563,9 @@ internal actual object C {
     completion: Long,
     outDiagnostic: Long,
   ): Int
+
+  @JvmStatic
+  actual external fun mln_map_set_frame_pacing(map: Long, options: Long, outDiagnostic: Long): Int
 
   @JvmStatic
   actual external fun mln_map_set_free_camera_options(
@@ -756,24 +585,6 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_set_geo_json_source_synchronous_tiling(
-    map: Long,
-    sourceId: Long,
-    enabled: Boolean,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_geo_json_source_url(
-    map: Long,
-    sourceId: Long,
-    url: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
   actual external fun mln_map_set_global_state_property(
     map: Long,
     propertyName: Long,
@@ -783,37 +594,17 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_set_image_source_coordinates(
-    map: Long,
-    sourceId: Long,
-    coordinates: Long,
-    coordinateCount: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_image_source_image(
-    map: Long,
-    sourceId: Long,
-    image: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_image_source_url(
-    map: Long,
-    sourceId: Long,
-    url: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_projection_mode(
+  actual external fun mln_map_set_options(
     map: Long,
     options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_map_set_style(
+    map: Long,
+    style: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -824,14 +615,6 @@ internal actual object C {
     imageId: Long,
     image: Long,
     options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_style_json(
-    map: Long,
-    json: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -856,42 +639,18 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_set_style_source_volatile(
+  actual external fun mln_map_set_style_source_options(
     map: Long,
     sourceId: Long,
-    isVolatile: Boolean,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_style_transition_options(
-    map: Long,
     options: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
 
   @JvmStatic
-  actual external fun mln_map_set_style_url(
+  actual external fun mln_map_set_target(
     map: Long,
-    url: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_tile_options(
-    map: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_map_set_viewport_options(
-    map: Long,
-    options: Long,
+    target: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -904,20 +663,18 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int
 
-  @JvmStatic actual external fun mln_network_get_mode(outMode: Long, outDiagnostic: Long): Int
-
-  @JvmStatic actual external fun mln_network_get_status(outStatus: Long, outDiagnostic: Long): Int
-
-  @JvmStatic actual external fun mln_network_set_mode(mode: Int, outDiagnostic: Long): Int
-
-  @JvmStatic actual external fun mln_open_gl_supported_context_provider_mask(): Int
-
   @JvmStatic
-  actual external fun mln_projected_meters_for_lat_lng(
-    coordinate: Long,
-    outMeters: Long,
+  actual external fun mln_map_update_image_source(
+    map: Long,
+    sourceId: Long,
+    options: Long,
+    completion: Long,
     outDiagnostic: Long,
   ): Int
+
+  @JvmStatic actual external fun mln_network_get_state(outState: Long, outDiagnostic: Long): Int
+
+  @JvmStatic actual external fun mln_network_set_mode(mode: Int, outDiagnostic: Long): Int
 
   @JvmStatic
   actual external fun mln_registry_builder_build(
@@ -927,7 +684,11 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_registry_builder_create(outBuilder: Long, outDiagnostic: Long): Int
+  actual external fun mln_registry_builder_create(
+    includeBuiltins: Boolean,
+    outBuilder: Long,
+    outDiagnostic: Long,
+  ): Int
 
   @JvmStatic
   actual external fun mln_registry_builder_load_plugin(
@@ -937,210 +698,10 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_registry_builder_register_builtins(
-    builder: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
   actual external fun mln_registry_builder_register_source_type(
     builder: Long,
     options: Long,
     handler: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic actual external fun mln_registry_builder_release(builder: Long): Unit
-
-  @JvmStatic actual external fun mln_registry_release(registry: Long): Unit
-
-  @JvmStatic actual external fun mln_render_frame_batch_release(batch: Long): Unit
-
-  @JvmStatic
-  actual external fun mln_render_session_abandon(
-    session: Long,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_acquire_frame(
-    session: Long,
-    outFrame: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_barrier(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_clear_data(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_demand_frame(
-    session: Long,
-    demand: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_detach(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic actual external fun mln_render_session_dispose(session: Long, outDiagnostic: Long): Int
-
-  @CriticalNative
-  @JvmStatic
-  actual external fun mln_render_session_drain_frame_results(
-    session: Long,
-    outBatch: Long,
-    outView: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_dump_debug_logs(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_get_capabilities(
-    session: Long,
-    outCapabilities: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_get_cluster_children(
-    session: Long,
-    sourceId: Long,
-    clusterId: Int,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_get_cluster_expansion_zoom(
-    session: Long,
-    sourceId: Long,
-    clusterId: Int,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_get_cluster_leaves(
-    session: Long,
-    sourceId: Long,
-    clusterId: Int,
-    limit: Int,
-    offset: Int,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_get_failure(
-    session: Long,
-    outMessage: Long,
-    messageCapacity: Long,
-    outMessageLength: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @CriticalNative
-  @JvmStatic
-  actual external fun mln_render_session_get_snapshot(
-    session: Long,
-    outSnapshot: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_query_rendered_features(
-    session: Long,
-    geometry: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_query_source_features(
-    session: Long,
-    sourceId: Long,
-    options: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_read_texture(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_reduce_memory_use(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_release(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_release_target(
-    session: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_resize(
-    session: Long,
-    extent: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_service_driver_work(
-    session: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_set_frame_pacing(
-    session: Long,
-    options: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_render_session_set_target(
-    session: Long,
-    target: Long,
-    completion: Long,
     outDiagnostic: Long,
   ): Int
 
@@ -1159,11 +720,6 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_resource_request_pass_through(handle: Long, outDiagnostic: Long): Int
-
-  @JvmStatic actual external fun mln_resource_request_release(handle: Long): Unit
-
-  @JvmStatic
   actual external fun mln_resource_request_set_cancel_callback(
     handle: Long,
     handler: Long,
@@ -1174,7 +730,7 @@ internal actual object C {
   @JvmStatic
   actual external fun mln_resource_transform_request_complete(
     request: Long,
-    url: Long,
+    response: Long,
     outDiagnostic: Long,
   ): Int
 
@@ -1182,36 +738,6 @@ internal actual object C {
   actual external fun mln_resource_transform_request_fail(
     request: Long,
     error: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic actual external fun mln_resource_transform_request_release(request: Long): Unit
-
-  @JvmStatic
-  actual external fun mln_runtime_clear_event_handler(
-    runtime: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_runtime_clear_http_header_transform(
-    runtime: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_runtime_clear_resource_provider(
-    runtime: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_runtime_clear_resource_transform(
-    runtime: Long,
-    completion: Long,
     outDiagnostic: Long,
   ): Int
 
@@ -1239,16 +765,6 @@ internal actual object C {
 
   @JvmStatic
   actual external fun mln_runtime_delete_offline_region(
-    runtime: Long,
-    regionId: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic actual external fun mln_runtime_dispose(runtime: Long, outDiagnostic: Long): Int
-
-  @JvmStatic
-  actual external fun mln_runtime_get_offline_region(
     runtime: Long,
     regionId: Long,
     completion: Long,
@@ -1314,35 +830,9 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_runtime_set_http_header_transform(
-    runtime: Long,
-    transform: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
   actual external fun mln_runtime_set_maximum_ambient_cache_size(
     runtime: Long,
     size: Long,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_runtime_set_offline_region_download_state(
-    runtime: Long,
-    regionId: Long,
-    state: Int,
-    completion: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  @JvmStatic
-  actual external fun mln_runtime_set_offline_region_observed(
-    runtime: Long,
-    regionId: Long,
-    events: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -1364,11 +854,10 @@ internal actual object C {
   ): Int
 
   @JvmStatic
-  actual external fun mln_runtime_update_offline_region_metadata(
+  actual external fun mln_runtime_update_offline_region(
     runtime: Long,
     regionId: Long,
-    metadata: Long,
-    metadataSize: Long,
+    update: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int
@@ -1398,18 +887,12 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int
 
-  @JvmStatic actual external fun mln_style_expression_release(expression: Long): Unit
-
-  @JvmStatic actual external fun mln_supported_render_backend_mask(): Int
-
   @JvmStatic
   actual external fun mln_tile_request_deliver(
     request: Long,
     response: Long,
     outDiagnostic: Long,
   ): Int
-
-  @JvmStatic actual external fun mln_tile_request_release(request: Long): Unit
 
   @JvmStatic actual external fun mln_web_alloc(size: Long, align: Long): Long
 

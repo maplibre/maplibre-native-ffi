@@ -2,6 +2,7 @@
 # with the tests, which never run them.
 
 from collections.abc import Callable
+from typing import cast
 
 import maplibre_native_ffi as mln
 
@@ -19,7 +20,7 @@ def run_on_graphics_thread(task: Callable[[], None]) -> None:
     pass
 
 
-def replace_session() -> None:
+def replace_target() -> None:
     pass
 
 
@@ -27,26 +28,24 @@ def destroy_surface() -> None:
     pass
 
 
-# #region attach
-session: mln.RenderSessionHandle
-# #endregion attach
+map_handle: mln.MapHandle = cast(mln.MapHandle, None)
 
 
 # #region frame-loop
 # Draws the map if it changed since the last frame.
 def demand_frame() -> None:
-    session.demand_frame(mln.FrameDemand())
+    map_handle.demand_frame(mln.FrameDemand())
 
 
 def drain_frame_results() -> None:
-    results = session.drain_frame_results()
+    results = map_handle.drain_frame_results()
     if not results:
         return
     if any(
         result.disposition == mln.RenderResult.FAILED
         for result in results
     ):
-        replace_session()  # Release the session and attach a new one.
+        replace_target()  # Detach the target and attach a new one.
 
 
 # #endregion frame-loop
@@ -72,7 +71,7 @@ def on_window_resized(
     width: int, height: int, scale_factor: float
 ) -> None:
     # The window's new size in logical pixels, and its scale factor.
-    session.discarding.resize(
+    map_handle.discarding.resize(
         mln.LogicalExtent(
             width=width, height=height, scale_factor=scale_factor
         )
@@ -84,13 +83,13 @@ def on_window_resized(
 
 # #region service
 # Your graphics context is current on this thread.
-def service_session() -> None:
-    session.service_driver_work()
+def service_driver_work() -> None:
+    map_handle.service_driver_work()
 
 
 # Runs on the binding's dispatcher thread.
 def on_driver_work_wake() -> None:
-    run_on_graphics_thread(service_session)
+    run_on_graphics_thread(service_driver_work)
 
 
 # #endregion service
@@ -98,13 +97,13 @@ def on_driver_work_wake() -> None:
 
 def surface_lost() -> None:
     # #region lost-surface
-    session.release_target().result()
+    map_handle.release_target().result()
     # #endregion lost-surface
 
 
 def surface_restored(display: int, new_surface: int) -> None:
     # #region lost-surface
-    session.set_target(
+    map_handle.set_target(
         mln.RenderTargetWaylandSurfaceVariant(
             mln.WaylandSurfaceTarget(
                 logical_size=mln.LogicalSize(width=800, height=600),
@@ -117,15 +116,13 @@ def surface_restored(display: int, new_surface: int) -> None:
 
 
 def render_to_window(
-    map_handle: mln.MapHandle,
     display: int,
     window_surface: int,
 ) -> None:
-    global session
     # #region attach
-    # With no device, the session creates one on the platform's own
+    # With no device, the map creates one on the platform's own
     # backend.
-    session = map_handle.attach(
+    map_handle.attach_target(
         mln.RenderTargetWaylandSurfaceVariant(
             mln.WaylandSurfaceTarget(
                 # The window's size in logical pixels. The map's
@@ -137,19 +134,18 @@ def render_to_window(
             )
         ),
         None,
-        mln.RenderSessionAttachOptions(
+        mln.RenderAttachOptions(
             driver=mln.RenderDriverKind.CORE_WORKER,
             redraw_wake=mln.Wake(on_redraw_wake),
             frame_wake=mln.Wake(on_frame_wake),
         ),
-    )
-    session.ready.result()
+    ).result()
     # #endregion attach
 
     on_window_resized(1024, 768, 2.0)
 
     # #region service
-    graphics_thread_options = mln.RenderSessionAttachOptions(
+    graphics_thread_options = mln.RenderAttachOptions(
         driver=mln.RenderDriverKind.CALLER_GRAPHICS_THREAD,
         redraw_wake=mln.Wake(on_redraw_wake),
         frame_wake=mln.Wake(on_frame_wake),
@@ -158,5 +154,5 @@ def render_to_window(
     # #endregion service
     del graphics_thread_options
 
-    session.release().result()
+    map_handle.detach_target().result()
     destroy_surface()  # For example, with wl_surface_destroy.

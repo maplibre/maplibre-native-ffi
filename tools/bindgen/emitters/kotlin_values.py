@@ -15,7 +15,7 @@ from ..model import Unsupported
 from ..names import camel, pascal
 from ..semantic import (
     conversion_doc,
-    empty_variant_name,
+    empty_variant_names,
     enum_member_prefix,
     required_callbacks,
 )
@@ -223,6 +223,49 @@ class Values:
         }
         return tuple(f for f in value.fields if f.name not in controls)
 
+    def has_scoped(self, value, seen=frozenset()):
+        """Whether [value] or any record or union nested inside it holds a scoped field."""
+        if value is None:
+            return False
+        if value.kind in {"reference", "array"}:
+            return self.has_scoped(value.element, seen)
+        if value.kind == "record":
+            if value.native in seen:
+                return False
+            seen = seen | {value.native}
+            if any(field.scoped for field in value.fields):
+                return True
+            if value.union_member and self.has_scoped(value.union_member.value, seen):
+                return True
+            return any(
+                self.has_scoped(field.value, seen) for field in self.fields(value)
+            )
+        if value.kind == "union":
+            return any(
+                variant.scoped or self.has_scoped(variant.value, seen)
+                for variant in value.fields
+            )
+        return False
+
+    def mark_view(self, value):
+        """Mark [value] and every nested record it lends with scoped fields as a view."""
+        if value is None:
+            return
+        if value.kind in {"reference", "array"}:
+            self.mark_view(value.element)
+            return
+        if value.kind == "record":
+            if value.native in self.views or not self.has_scoped(value):
+                return
+            self.views.add(value.native)
+            if value.union_member:
+                self.mark_view(value.union_member.value)
+            for field in self.fields(value):
+                self.mark_view(field.value)
+        elif value.kind == "union":
+            for variant in value.fields:
+                self.mark_view(variant.value)
+
     def check(self, value):
         from . import kotlin_callbacks
 
@@ -244,7 +287,13 @@ class Values:
         if value.kind == "buffer" and (value.buffer_form == "view" or value.length):
             return
         if value.kind == "array" and value.element:
-            if value.element.kind not in {"record", "buffer", "scalar", "enum"}:
+            if value.element.kind not in {
+                "record",
+                "buffer",
+                "scalar",
+                "enum",
+                "native_pointer",
+            }:
                 raise Unsupported("array element needs a Kotlin storage rule")
             self.check(value.element)
             return
@@ -479,7 +528,9 @@ class Values:
             # A record that only the library creates takes every field, so a
             # field that C appends reaches each caller that fabricates one.
             required = self.output_only(value)
-            scoped = value.native in self.views
+            scoped = value.native in self.views and any(
+                field.scoped for _, _, field in self.members(value)
+            )
             for member, typ, field in self.members(value):
                 typed.append((member, typ))
                 default = self.member_default(field, typ, required)
@@ -609,8 +660,11 @@ class Values:
             + variant(variant_name(v), [("value", self.public(v.value))])
             for v in union.fields
         ]
-        if (empty := empty_variant_name(union)) is not None:
-            variants.append(f"  public data object {pascal(empty)}: {public}")
+        for stem, constant, _ in empty_variant_names(union):
+            variants.append(
+                doc(self.bound, constant, "  ")
+                + f"  public data object {pascal(stem)}: {public}"
+            )
         # Only a union that native returns can hold a tag this binding does not know.
         if union.native in self.bound.returned:
             variants.append(
@@ -648,12 +702,14 @@ class Values:
     def element_size(self, element):
         if element.kind == "buffer":
             return "2 * NativeMemory.addressSize"
+        if element.kind == "native_pointer":
+            return "NativeMemory.addressSize"
         if element.kind in {"scalar", "enum"}:
             return width_expression(self.abi.size(element.ctype))
         return self.size(element.native)
 
     def element_align(self, element):
-        if element.kind == "buffer":
+        if element.kind in {"buffer", "native_pointer"}:
             return "NativeMemory.addressSize"
         if element.kind in {"scalar", "enum"}:
             return width_expression(self.abi.align(element.ctype))
@@ -698,6 +754,17 @@ class Values:
         if value.kind == "native_pointer":
             return f"{expression}.address"
         if value.kind == "reference":
+            if value.element.kind in {"scalar", "enum"}:
+                raw = "it" if value.nullable else expression
+                if value.element.kind == "enum":
+                    raw += ".rawValue"
+                written = (
+                    f"{self.storage(value.element.ctype)}.also {{ slot -> "
+                    f"{self.write_scalar(value.element, 'slot', raw)} }}"
+                )
+                if value.nullable:
+                    return f"{expression}?.let {{ {written} }} ?: 0L"
+                return written
             if value.element.kind not in {"record", "buffer"}:
                 raise Unsupported("pointer input requires a record")
             if value.nullable:
@@ -892,10 +959,9 @@ class Values:
                 + self.place(variant.value, union, "variant.value")
                 + " }"
             )
-        if (empty := empty_variant_name(field.value)) is not None:
-            number = field.value.empty_variant[1]
+        for stem, _constant, number in empty_variant_names(field.value):
             lines.append(
-                f"    {public}.{pascal(empty)} -> "
+                f"    {public}.{pascal(stem)} -> "
                 + self.write_scalar(tag.value, tag_address, literal(number, tag_type))
             )
         if field.value.native in self.bound.returned:
@@ -978,13 +1044,13 @@ class Values:
                 f"{self.public(field.value)} = {self.field_read(value, field, None)}"
             )
         public = name(value.native)
-        if value.union_member:
-            return f"{self.hidden}internal fun {self.read(value)}(source: Long): {public} = {self.union_read(value, value.union_member)}"
         scoped = value.native in self.views
         scope = "scope" if scoped else None
         parameters = "source: Long"
         if scoped:
             parameters += ", scope: ViewScope? = null"
+        if value.union_member:
+            return f"{self.hidden}internal fun {self.read(value)}({parameters}): {public} = {self.union_read(value, value.union_member, scope)}"
         locals = []
         for field in value.fields:
             if field.role == "presence_mask":
@@ -999,15 +1065,19 @@ class Values:
             )
         for member, _typ, field in self.members(value):
             if field.value.kind == "union":
-                arguments.append(f"{member} = {self.union_read(value, field)}")
+                arguments.append(f"{member} = {self.union_read(value, field, scope)}")
                 continue
-            decoded = self.field_read(value, field, scope if field.scoped else None)
+            decoded = self.field_read(
+                value,
+                field,
+                scope if (field.scoped or self.has_scoped(field.value)) else None,
+            )
             presence = field.presence
             if presence and presence.mask:
                 decoded = f"if ({self.present('source', value, presence.mask, presence.bit)}) {decoded} else null"
             arguments.append(f"{member} = {decoded}")
         body = f"{public}(" + ", ".join(arguments) + ")"
-        if scoped:
+        if scoped and any(field.scoped for _, _, field in self.members(value)):
             body += ".also { it.bindingScope = scope }"
         if locals:
             return (
@@ -1049,7 +1119,7 @@ class Values:
         return self.decode(value, address, scope)
 
     def decode_item(self, element, address):
-        if element.kind == "buffer":
+        if element.kind in {"buffer", "scalar", "enum", "native_pointer"}:
             return self.decode(element, address)
         return f"{self.read(element)}({address})"
 
@@ -1066,7 +1136,7 @@ class Values:
         zero = literal(0, typ)
         return f"({identifier(mask)} and {literal(number, typ)}) != {zero}"
 
-    def union_read(self, record, field):
+    def union_read(self, record, field, scope=None):
         public = self.union_name(record, field)
         tag = self.field_plan(record, field.presence.tag)
         tag_suffix, tag_type = self.accessor(tag.value)
@@ -1075,12 +1145,10 @@ class Values:
         for variant in field.value.fields:
             number = self.bound.enum_number(variant.presence.variant)
             arms.append(
-                f"{literal(number, tag_type)} -> {public}.{variant_name(variant)}({self.decode(variant.value, union)})"
+                f"{literal(number, tag_type)} -> {public}.{variant_name(variant)}({self.decode(variant.value, union, scope)})"
             )
-        if (empty := empty_variant_name(field.value)) is not None:
-            arms.append(
-                f"{literal(field.value.empty_variant[1], tag_type)} -> {public}.{pascal(empty)}"
-            )
+        for stem, _constant, number in empty_variant_names(field.value):
+            arms.append(f"{literal(number, tag_type)} -> {public}.{pascal(stem)}")
         sizes = self.abi.size(field.value.ctype)
         arms.append(
             f"else -> {public}.Unknown({'tag' if tag_type == 'UInt' else 'tag.toUInt()'}, NativeMemory.getBytes({union}, {width_expression(sizes)}))"

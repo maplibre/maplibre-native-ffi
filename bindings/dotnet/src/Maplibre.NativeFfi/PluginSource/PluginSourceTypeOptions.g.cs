@@ -46,9 +46,9 @@ public sealed record PluginSourceTypeOptions
     public uint? TileSize { get; init; }
 
     /// <summary>
-    /// Default tile row scheme (default <c>PluginTileScheme.Xyz</c>).
+    /// Default tile row scheme (default <c>StyleTileScheme.Xyz</c>).
     /// </summary>
-    public PluginTileScheme? Scheme { get; init; }
+    public StyleTileScheme? Scheme { get; init; }
 
     /// <summary>
     /// Default geographic bounds covering this source's tiles.

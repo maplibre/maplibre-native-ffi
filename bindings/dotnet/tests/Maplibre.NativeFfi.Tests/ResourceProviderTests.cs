@@ -29,7 +29,7 @@ public sealed class ResourceProviderTests
             TaskCreationOptions.RunContinuationsAsynchronously
         );
         await using var fixture = await NativeFixture.CreateAsync(provider: Holding(received));
-        var loaded = fixture.Map.SetStyleUrlAsync(StyleUrl);
+        var loaded = fixture.Map.SetStyleAsync(new JsonDocument.Url(StyleUrl));
         var handle = await received.Task.WaitAsync(TestWaits.Deadline, TestWaits.Token);
 
         handle.Complete(StyleResponse());
@@ -48,7 +48,7 @@ public sealed class ResourceProviderTests
             TaskCreationOptions.RunContinuationsAsynchronously
         );
         await using var fixture = await NativeFixture.CreateAsync(provider: Holding(received));
-        var loading = fixture.Map.SetStyleUrlAsync(StyleUrl);
+        var loading = fixture.Map.SetStyleAsync(new JsonDocument.Url(StyleUrl));
         var handle = await received.Task.WaitAsync(TestWaits.Deadline, TestWaits.Token);
 
         var refusal = Assert.Throws<MaplibreException>(() =>
@@ -85,8 +85,8 @@ public sealed class ResourceProviderTests
         ImmutableArray<ResourceRoute> routes =
         [
             // Another kind: claims no style.
-            new ResourceRoute(ResourceKindFlag.Tile, UrlMatchFlag.Glob, "unrouted-test://**"),
-            new ResourceRoute { Flags = UrlMatchFlag.Glob, Url = "routed-test://**" },
+            new ResourceRoute(ResourceKindFlag.Tile, "unrouted-test://"),
+            new ResourceRoute { UrlPrefix = "routed-test://" },
         ];
         await using var fixture = await NativeFixture.CreateAsync(
             provider: new ResourceProvider
@@ -120,13 +120,13 @@ public sealed class ResourceProviderTests
 
         var failure = await Assert.ThrowsAsync<MaplibreException>(() =>
             fixture
-                .Map.SetStyleUrlAsync("unrouted-test://maps/style.json")
+                .Map.SetStyleAsync(new JsonDocument.Url("unrouted-test://maps/style.json"))
                 .WaitAsync(TestWaits.Deadline, TestWaits.Token)
         );
         Assert.Equal(Status.NativeError, failure.Status);
         Assert.Empty(seen);
 
-        await fixture.Map.SetStyleUrlAsync(routedStyle);
+        await fixture.Map.SetStyleAsync(new JsonDocument.Url(routedStyle));
         await sourceRequested.Task.WaitAsync(TestWaits.Deadline, TestWaits.Token);
 
         Assert.Equal(
@@ -153,7 +153,7 @@ public sealed class ResourceProviderTests
             lock (reports)
                 reports.Add(report);
             // This callback permits status-returning native calls.
-            reentry = Record.Exception(() => MaplibreNative.GetNetworkStatus());
+            reentry = Record.Exception(() => MaplibreNative.GetNetworkState());
         };
         using var scope = new NativeCallScope();
         var native = GeneratedValues.NativeResourceProvider(
@@ -174,16 +174,18 @@ public sealed class ResourceProviderTests
             size = (uint)sizeof(mln_resource_request_info),
             fields = mln_resource_request_field.MLN_RESOURCE_REQUEST_RANGE,
             requested_url = scope.Utf8(StyleUrl),
-            resolved_url = scope.Utf8("provider-test://resolved/é"),
             range = new mln_resource_range { start = 0, end = 7 },
             prior_data = (byte*)bytes.data,
             prior_data_size = bytes.size,
         };
 
+        using var disposed = RegistryBuilderHandle.Create(false);
+        var syntheticId = disposed.Id;
+        disposed.Dispose();
         MaplibreNative.CallbackException += record;
         try
         {
-            native.callback(native.user_data, &request, SyntheticHandles.ResourceRequest(1));
+            native.callback(native.user_data, &request, new MlnResourceRequest(syntheticId));
         }
         finally
         {
@@ -218,13 +220,17 @@ public sealed class ResourceProviderTests
                     handle.SetCancelCallback(
                         new ResourceRequestCancelHandler(() => Interlocked.Increment(ref calls))
                     );
-                    handle.PassThrough();
+                    handle.Complete(
+                        new ResourceResponse { Status = ResourceResponseStatus.PassThrough }
+                    );
                 },
             }
         );
 
         var failure = await Assert.ThrowsAsync<MaplibreException>(() =>
-            fixture.Map.SetStyleUrlAsync(StyleUrl).WaitAsync(TestWaits.Deadline, TestWaits.Token)
+            fixture
+                .Map.SetStyleAsync(new JsonDocument.Url(StyleUrl))
+                .WaitAsync(TestWaits.Deadline, TestWaits.Token)
         );
         Assert.Equal(Status.NativeError, failure.Status);
 

@@ -17,11 +17,11 @@ test "copied handles report native invalid state after release" {
     var projection = try fixture.map.projectionCreate(null, null);
     var projection_copy = projection;
 
-    projection.release();
+    try projection.dispose(null);
     try testing.expect(!projection_copy.isClosed());
     try testing.expectError(error.InvalidState, projection_copy.getCamera(null));
-    // A void release reports nothing for a stale handle.
-    projection_copy.release();
+    // Disposing of a handle that was already disposed does nothing.
+    try projection_copy.dispose(null);
 
     try fixture.releaseMap();
     try testing.expectError(error.InvalidState, support.releaseMapHandle(&map_copy));
@@ -33,7 +33,7 @@ test "copied handles report native invalid state after release" {
 
     try support.releaseRuntimeHandle(&fixture.runtime);
     try testing.expectError(error.InvalidState, support.releaseRuntimeHandle(&runtime_copy));
-    try testing.expectError(error.InvalidState, runtime_copy.discarding().clearResourceTransform(null));
+    try testing.expectError(error.InvalidState, runtime_copy.discarding().setResourceTransform(null, null));
 }
 
 // A handle's id is the source that its events carry, and a release leaves it in
@@ -41,7 +41,7 @@ test "copied handles report native invalid state after release" {
 test "a handle's raw value names its events and outlives its release" {
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
-    try support.expectCommitted(try fixture.map.setStyleJson(support.style_json, null));
+    try support.expectCommitted(try fixture.map.setStyle(.{ .text = support.style_json }, null));
     var loaded = try fixture.waitForEvent(.map_style_loaded);
     defer loaded.deinit();
     try testing.expectEqual(fixture.map.id(), loaded.value.source);
@@ -72,17 +72,17 @@ test "a disposed handle is closed and a second dispose does nothing" {
     fixture.runtime.deinit();
 }
 
-// A handle whose dispose is its void release is closed after either call.
-test "a released projection is closed and a second release or deinit does nothing" {
+// A handle disposed with `dispose` or `deinit` is closed after either call.
+test "a disposed projection is closed and a second dispose or deinit does nothing" {
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
     var projection = try fixture.map.projectionCreate(null, null);
     try testing.expect(!projection.isClosed());
     try testing.expect(projection.id() != 0);
 
-    projection.release();
+    try projection.dispose(null);
     try testing.expect(projection.isClosed());
-    projection.release();
+    try projection.dispose(null);
     projection.deinit();
     try expectFormat("MapProjection(id=0x{x}, closed=true)", projection);
 
@@ -90,7 +90,7 @@ test "a released projection is closed and a second release or deinit does nothin
     scoped.deinit();
     try testing.expect(scoped.isClosed());
     scoped.deinit();
-    scoped.release();
+    try scoped.dispose(null);
 }
 
 fn expectFormat(comptime template: []const u8, handle: anytype) !void {

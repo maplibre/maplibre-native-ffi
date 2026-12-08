@@ -7,7 +7,7 @@ from ..protocol import STATUS
 from ..semantic import (
     conversion_doc,
     empty_variant_absent,
-    empty_variant_name,
+    empty_variant_names,
     enum_member_prefix,
 )
 from .go import doc, name, native_identifier, symbols
@@ -45,13 +45,15 @@ def variant_name(union, variant):
     return union + name(variant.name) + "Variant"
 
 
-def empty_variant_type(union, value):
-    """The Go type of a union's empty variant, or None when Go presents it as
-    nil because it means that the union holds no value."""
-    empty = empty_variant_name(value)
-    if empty is None or empty_variant_absent(value):
-        return None
-    return union + name(empty) + "Variant"
+def empty_variant_types(union, value):
+    """Each non-absent empty variant of `value` as `(go_type, c_constant, value)`,
+    or empty when Go presents a single `none` variant as nil."""
+    if empty_variant_absent(value):
+        return ()
+    return tuple(
+        (union + name(stem) + "Variant", constant, number)
+        for stem, constant, number in empty_variant_names(value)
+    )
 
 
 def scalar(ctype, carrier=None):
@@ -214,7 +216,7 @@ class Values:
                 )
             else:
                 self.fail(variant.value, "missing union variant conversion")
-        if (empty := empty_variant_type(self.union_name(union), union)) is not None:
+        for empty, _, _ in empty_variant_types(self.union_name(union), union):
             # The tag alone selects the empty variant.
             arms.append(f"case {empty}: ")
         # A pointer to a variant, or a type embedding one, also satisfies the
@@ -339,7 +341,7 @@ class Values:
             )
             output = self.type(value)
             elem = value.element
-            ctype = elem.native
+            elem_c = self.c_type(elem)
             if value.counted_inline:
                 # Go's bounds check keeps the count within the extent.
                 copy = self.copy(elem, "item")
@@ -348,12 +350,12 @@ class Values:
             stride = (
                 f"{scope}.{native_identifier(value.stride)}"
                 if value.stride
-                else f"unsafe.Sizeof(C.{ctype}{{}})"
+                else f"unsafe.Sizeof({elem_c}{{}})"
                 if elem.kind == "record"
                 else f"unsafe.Sizeof(*{source})"
             )
             copy = self.copy(elem, "item")
-            return f"func() {output} {{ {f'if {source} == nil {{ return nil }}; ' if value.nullable else ''}length := bindingLength(uint64({count})); result := make({output}, length); for i := range result {{ item := *(*C.{ctype})(bindingElement(unsafe.Pointer({source}), i, uint64({stride}), unsafe.Sizeof(*{source}), unsafe.Alignof(*{source}))); result[i] = {copy}; }}; return result }}()"
+            return f"func() {output} {{ {f'if {source} == nil {{ return nil }}; ' if value.nullable else ''}length := bindingLength(uint64({count})); result := make({output}, length); for i := range result {{ item := *(*{elem_c})(bindingElement(unsafe.Pointer({source}), i, uint64({stride}), unsafe.Sizeof(*{source}), unsafe.Alignof(*{source}))); result[i] = {copy}; }}; return result }}()"
         if value.kind == "union":
             return f"func() {self.type(value)} {{ {self.union_copy(value, expr, scope)} }}()"
         self.fail(value, "missing copied value conversion")
@@ -368,11 +370,14 @@ class Values:
             arms.append(
                 f"case C.{f.presence.variant}: return {variant_name(self.union_name(value), f)}{{Value: {self.copy(f.value, read)}}}"
             )
-        if value.empty_variant:
-            empty = empty_variant_type(self.union_name(value), value)
-            arms.append(
-                f"case C.{value.empty_variant[0]}: return {'nil' if empty is None else empty + '{}'}"
-            )
+        if empty_variant_absent(value):
+            for _, constant, _ in empty_variant_names(value):
+                arms.append(f"case C.{constant}: return nil")
+        else:
+            for empty, constant, _ in empty_variant_types(
+                self.union_name(value), value
+            ):
+                arms.append(f"case C.{constant}: return {empty}{{}}")
         if not self.unknown(value):
             self.fail(value, "only a union that native returns is copied")
         return f"switch {tag} {{ {'; '.join(arms)} }}; return UnknownVariant{{Tag: uint32({tag})}}"
@@ -404,7 +409,7 @@ class Values:
             inner = self.native(
                 value.element, "*" + expr if value.nullable else expr, "*pointer"
             )
-            alloc = f"pointer := (*C.{value.element.native})(arena.allocate(unsafe.Sizeof(*{dest}))); {inner}; {dest} = pointer"
+            alloc = f"pointer := (*{self.c_type(value.element)})(arena.allocate(unsafe.Sizeof(*{dest}))); {inner}; {dest} = pointer"
             return (
                 f"if {expr} != nil {{ {alloc} }}"
                 if value.nullable
@@ -426,9 +431,9 @@ class Values:
                 code += f"; {scope}.{native_identifier(value.length)} = bindingCountLike({scope}.{native_identifier(value.length)}, len({expr}))"
             return code
         if value.kind == "array":
-            ctype = value.element.native
+            elem_c = self.c_type(value.element)
             count = f"len({expr})"
-            pointer = f"(*C.{ctype})(arena.array({count}, unsafe.Sizeof(*{dest})))"
+            pointer = f"(*{elem_c})(arena.array({count}, unsafe.Sizeof(*{dest})))"
             if value.counted_inline:
                 setup = f'if len({expr}) > {value.extent} {{ arena.fail("too many elements for a fixed array") }}'
                 setup += f"; {scope}.{native_identifier(value.length)} = bindingCountLike({scope}.{native_identifier(value.length)}, len({expr}))"
@@ -439,7 +444,7 @@ class Values:
             else:
                 setup = f"{dest} = {pointer}"
                 if value.nullable:
-                    setup += f"; if {expr} != nil && {dest} == nil {{ {dest} = (*C.{ctype})(arena.allocate(1)) }}"
+                    setup += f"; if {expr} != nil && {dest} == nil {{ {dest} = (*{elem_c})(arena.allocate(1)) }}"
                 setup += f"; items := unsafe.Slice({dest}, len({expr}))"
                 slot = "items[i]"
                 if value.length and not value.length.isdigit():
@@ -463,18 +468,19 @@ class Values:
             return f"{helper}[{go}, {self.c_type(value)}]"
         return None
 
+    def _c_type(self, ctype, fallback=None):
+        if ctype.pointee:
+            pointee = ctype.pointee
+            if pointee.canonical == "void":
+                return "unsafe.Pointer"
+            return "*" + self._c_type(pointee)
+        spelling = ctype.spelling.removeprefix("const ").removesuffix(" const").strip()
+        return "C." + (fallback or spelling)
+
     def c_type(self, value):
-        if value.ctype.pointee:
-            pointee = value.ctype.pointee
-            return (
-                "unsafe.Pointer"
-                if pointee.canonical == "void"
-                else "*C." + pointee.spelling.removeprefix("const ")
-            )
-        return "C." + (
-            value.ctype.spelling.removeprefix("const ")
-            if value.kind in {"scalar", "enum"}
-            else value.native
+        return self._c_type(
+            value.ctype,
+            None if value.kind in {"scalar", "enum"} else value.native,
         )
 
     def sources(self):
@@ -552,10 +558,10 @@ class Values:
                     doc(self.api, f"{native}.{f.name}", wrapper)
                     + f"type {wrapper} struct {{ Value {self.type(f.value)} }}\nfunc ({wrapper}) bindingTag() uint32 {{ return uint32(C.{f.presence.variant}) }}\nfunc ({wrapper}) {marker}() {{}}"
                 )
-            if (empty := empty_variant_type(typename, value)) is not None:
+            for empty, constant, _ in empty_variant_types(typename, value):
                 chunks.append(
-                    doc(self.api, value.empty_variant[0], empty)
-                    + f"type {empty} struct{{}}\nfunc ({empty}) bindingTag() uint32 {{ return uint32(C.{value.empty_variant[0]}) }}\nfunc ({empty}) {marker}() {{}}"
+                    doc(self.api, constant, empty)
+                    + f"type {empty} struct{{}}\nfunc ({empty}) bindingTag() uint32 {{ return uint32(C.{constant}) }}\nfunc ({empty}) {marker}() {{}}"
                 )
         for native, value in sorted(self.records.items()):
             typename = public(native)
@@ -693,12 +699,17 @@ class Values:
                 chunks.append(
                     f"func native{typename}(input {typename}, arena *bindingArena) C.{native} {{ {'; '.join(lines)}; return raw }}"
                 )
-        for native, value in self.views.items():
-            typename = public(native) + "View"
+        emitted_views = set()
+
+        def emit_record_view(view_native, view_value):
+            if view_native in emitted_views:
+                return
+            emitted_views.add(view_native)
+            typename = public(view_native) + "View"
             chunks.append(
-                f"type {typename} struct {{ value {public(native)}; scope *bindingScope }}"
+                f"type {typename} struct {{ value {public(view_native)}; scope *bindingScope }}"
             )
-            for member, v, f in self.members(value):
+            for member, v, f in self.members(view_value):
                 result = self.type(v) if v else "bool"
                 method = (
                     "Unsafe" + member
@@ -715,4 +726,55 @@ class Values:
                     chunks.append(
                         f"func (view {typename}) {method}() {result} {{ return view.value.{member} }}"
                     )
+
+        for native, value in sorted(self.views.items()):
+            if value.union_member is None:
+                emit_record_view(native, value)
+                continue
+            if native in emitted_views:
+                continue
+            emitted_views.add(native)
+            base_name = public(native)
+            typename = base_name + "View"
+            marker = "is" + typename
+            union = value.union_member.value
+            chunks.append(f"type {typename} interface {{ {marker}() }}")
+            if self.unknown(union):
+                chunks.append(f"func (UnknownVariant) {marker}() {{}}")
+            arms = []
+            for f in union.fields:
+                source_variant = variant_name(base_name, f)
+                view_variant = variant_name(typename, f)
+                has_scoped = f.value.kind == "record" and any(
+                    sf.scoped for sf in f.value.fields if sf.public
+                )
+                if has_scoped:
+                    emit_record_view(f.value.native, f.value)
+                    nested = public(f.value.native) + "View"
+                    chunks.append(
+                        f"type {view_variant} struct {{ Value {nested} }}\nfunc ({view_variant}) {marker}() {{}}"
+                    )
+                    arms.append(
+                        f"case {source_variant}: return {view_variant}{{Value: {nested}{{value: variant.Value, scope: scope}}}}"
+                    )
+                else:
+                    nested = self.type(f.value)
+                    chunks.append(
+                        f"type {view_variant} struct {{ Value {nested} }}\nfunc ({view_variant}) {marker}() {{}}"
+                    )
+                    arms.append(
+                        f"case {source_variant}: return {view_variant}{{Value: variant.Value}}"
+                    )
+            for empty, _, _ in empty_variant_types(base_name, union):
+                view_empty = typename + empty.removeprefix(base_name)
+                chunks.append(
+                    f"type {view_empty} struct{{}}\nfunc ({view_empty}) {marker}() {{}}"
+                )
+                arms.append(f"case {empty}: return {view_empty}{{}}")
+            if self.unknown(union):
+                arms.append("case UnknownVariant: return variant")
+            arms.append("default: return UnknownVariant{}")
+            chunks.append(
+                f"func wrap{typename}(value {base_name}, scope *bindingScope) {typename} {{ switch variant := value.(type) {{ {'; '.join(arms)} }} }}"
+            )
         return "\n\n".join(chunks)

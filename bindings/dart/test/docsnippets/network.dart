@@ -17,8 +17,7 @@ Object? geojsonForTile(CanonicalTileId tile) => {
 
 RuntimeHandle pluginSource() {
   // #region plugin-source
-  final builder = RegistryBuilderHandle.create();
-  builder.registerBuiltins();
+  final builder = RegistryBuilderHandle.create(true);
   builder.registerSourceType(
     const PluginSourceTypeOptions(
       name: 'app-data',
@@ -38,60 +37,48 @@ RuntimeHandle pluginSource() {
     ),
   );
   final registry = builder.build();
-  builder.release();
+  builder.dispose();
 
   final runtime = RuntimeHandle.create(
     options: RuntimeOptions(registry: registry),
   );
   // The runtime keeps its own reference to the registry.
-  registry.release();
+  registry.dispose();
   // #endregion plugin-source
   return runtime;
 }
 
 void network(RuntimeHandle runtime) {
   // #region headers
-  // This binding takes rules only, because
-  // it can't answer on a library thread.
-  runtime.discarding.setHttpHeaderTransform(
-    HttpHeaderTransform(
-      rules: [
-        HttpHeaderRule(
-          flags: UrlMatchFlag.glob,
-          url: 'https://tiles.example.com/**',
-          headers: [
-            HttpHeader(
-              name: 'Authorization',
-              value: 'Bearer my-token',
+  runtime.discarding.setResourceTransform(
+    transform: ResourceTransform(
+      callback: (_, url, request) {
+        if (url.startsWith('https://tiles.example.com/')) {
+          request.complete(
+            response: ResourceTransformResponse(
+              headers: [
+                const HttpHeader(
+                  name: 'Authorization',
+                  value: 'Bearer my-token',
+                ),
+              ],
             ),
-          ],
-        ),
-      ],
+          );
+        } else {
+          request.complete();
+        }
+      },
     ),
   );
   // #endregion headers
 
-  // #region query-rules
-  runtime.discarding.setResourceTransform(
-    ResourceTransform(
-      rules: [
-        ResourceTransformRule(
-          flags: UrlMatchFlag.glob,
-          url: 'https://tiles.example.com/**',
-          parameters: [
-            UrlQueryParameter(name: 'key', value: 'my-api-key'),
-          ],
-        ),
-      ],
-    ),
-  );
-  // #endregion query-rules
-
   // #region rewrite
   runtime.discarding.setResourceTransform(
-    ResourceTransform(
+    transform: ResourceTransform(
       callback: (_, url, request) {
-        request.complete(withApiKey(url));
+        request.complete(
+          response: ResourceTransformResponse(url: withApiKey(url)),
+        );
       },
     ),
   );
@@ -99,12 +86,11 @@ void network(RuntimeHandle runtime) {
 
   // #region provider
   runtime.discarding.setResourceProvider(
-    ResourceProvider(
+    provider: ResourceProvider(
       routes: [
-        ResourceRoute(
+        const ResourceRoute(
           kinds: ResourceKindFlag.tile,
-          flags: UrlMatchFlag.glob,
-          url: 'app://tiles/**',
+          urlPrefix: 'app://tiles/',
         ),
       ],
       callback: (request, handle) {

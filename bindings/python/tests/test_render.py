@@ -1,4 +1,4 @@
-"""Offscreen sessions, and borrowed-texture sessions on the backend under test.
+"""Offscreen targets, and borrowed-texture targets on the backend under test.
 
 GPU objects come from tests/graphics. A backend under test whose graphics object
 cannot be created fails its tests rather than skipping them.
@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import Future
 from dataclasses import replace
 from pathlib import Path
 from types import TracebackType
@@ -47,7 +48,7 @@ def _backends() -> list[str]:
         "vulkan": mln.RenderBackendFlag.VULKAN,
         "opengl": mln.RenderBackendFlag.OPEN_GL,
     }[backend]
-    if not mln.supported_render_backend_mask() & flag:
+    if not mln.get_library_capabilities().render_backends & flag:
         raise RuntimeError(f"the runtime lacks the {backend} backend under test")
     if backend == "opengl":
         return ["wgl" if sys.platform == "win32" else "egl"]
@@ -126,8 +127,8 @@ def _wrap_device(
 
 
 class _Target:
-    """Frame demands on a map's render session, whose frame wake notifies
-    ``frames``.
+    """Frame demands on a map's attached render target, whose frame wake
+    notifies ``frames``.
     """
 
     def __init__(self) -> None:
@@ -135,15 +136,14 @@ class _Target:
         self._results: list[mln.RenderFrameResult] = []
         self._next_token = 1
         self.map: mln.MapHandle | None = None
-        self.session: mln.RenderSessionHandle | None = None
 
     def render(self, *, wait_for_update: bool = False) -> mln.RenderFrameResult:
         """Render one frame, whether or not the map has a newer update."""
-        assert self.session is not None
-        session = self.session
+        assert self.map is not None
+        map_handle = self.map
         token = self._next_token
         self._next_token += 1
-        session.demand_frame(
+        map_handle.demand_frame(
             mln.FrameDemand(
                 flags=mln.FrameDemandFlag.WAIT_FOR_UPDATE
                 if wait_for_update
@@ -153,7 +153,7 @@ class _Target:
         )
 
         def check() -> mln.RenderFrameResult | None:
-            self._results.extend(session.drain_frame_results())
+            self._results.extend(map_handle.drain_frame_results())
             for index, frame in enumerate(self._results):
                 if frame.token == token:
                     return self._results.pop(index)
@@ -195,27 +195,26 @@ class Offscreen(_Target):
             map_mode=mln.MapMode.CONTINUOUS, initial_extent=EXTENT
         )
         try:
-            self.session = self._attach(
-                mln.RenderSessionAttachOptions(
-                    driver=mln.RenderDriverKind.CORE_WORKER,
-                    frame_wake=frame_wake(self.frames.notify),
+            result(
+                self._attach(
+                    mln.RenderAttachOptions(
+                        driver=mln.RenderDriverKind.CORE_WORKER,
+                        frame_wake=frame_wake(self.frames.notify),
+                    )
                 )
             )
-            result(self.session.ready)
         except BaseException:
             with contextlib.suppress(Exception):
                 self.release()
             raise
 
-    def _attach(
-        self, options: mln.RenderSessionAttachOptions
-    ) -> mln.RenderSessionHandle:
+    def _attach(self, options: mln.RenderAttachOptions) -> Future[None]:
         assert self.map is not None
         device = mln.GpuDeviceHandle.create(
             mln.GpuDeviceOptions(backend=_RENDER_BACKENDS[BACKENDS[0]])
         )
         try:
-            return self.map.attach(
+            return self.map.attach_target(
                 mln.RenderTargetOffscreenVariant(
                     mln.OffscreenTarget(logical_size=SIZE)
                 ),
@@ -223,29 +222,26 @@ class Offscreen(_Target):
                 options,
             )
         finally:
-            # The session keeps the device until the session ends.
-            device.release()
+            # The map keeps the device until the target detaches.
+            device.dispose()
 
     def render_red(self) -> mln.TextureReadbackResult:
-        assert self.map is not None and self.session is not None
-        result(self.map.set_style_json(RED_STYLE))
+        assert self.map is not None
+        result(self.map.set_style(mln.JsonDocumentTextVariant(RED_STYLE)))
         deadline = time.monotonic() + TIMEOUT
         while True:
             assert (
                 self.render(wait_for_update=True).disposition
                 == mln.RenderResult.RENDERED
             )
-            image = result(self.session.read_texture())
+            image = result(self.map.read_texture())
             if image.data[:4] == RED_PIXEL:
                 return image
             if time.monotonic() > deadline:
                 raise AssertionError("timed out waiting for a red frame")
 
     def release(self) -> None:
-        # A core-worker session detaches as it releases.
-        if self.session is not None:
-            result(self.session.release())
-            self.session = None
+        # Releasing the map also detaches its core-worker target.
         if self.map is not None:
             release_if_live(self.map)
 
@@ -253,8 +249,8 @@ class Offscreen(_Target):
 class BorrowedTexture(_Target):
     """A map rendering into a host texture.
 
-    A caller-driven session is serviced on a Python thread that blocks on the
-    session's driver-work wake, and every frame wait blocks on its frame wake.
+    A caller-driven target is serviced on a Python thread that blocks on the
+    map's driver-work wake, and every frame wait blocks on its frame wake.
     An OpenGL context belongs to that thread for its whole life, as a host's
     would: the thread creates it, makes it current, creates the textures, and
     destroys them all.
@@ -277,6 +273,7 @@ class BorrowedTexture(_Target):
         self._stopped = threading.Event()
         self._finish = threading.Event()
         self._stopping = False
+        self._attached = False
         self._release = False
         self._released = False
         self.serviced = 0
@@ -302,19 +299,21 @@ class BorrowedTexture(_Target):
             self.map = harness.create_map(
                 map_mode=mln.MapMode.CONTINUOUS, initial_extent=EXTENT
             )
-            options = mln.RenderSessionAttachOptions(
+            result(self.map.set_style(mln.JsonDocumentTextVariant(RED_STYLE)))
+            options = mln.RenderAttachOptions(
                 driver=driver,
                 frame_wake=mln.Wake(self.frames.notify),
                 driver_work_wake=mln.Wake(self._work.set),
             )
-            self.session = self._attach(options, queue_lock)
-            # A wake that fired before the session was stored found nothing
+            pending = self._attach(options, queue_lock)
+            self._attached = True
+            # A wake that fired before _attached was set found nothing
             # to service, so the graphics thread checks again.
             self._work.set()
-            result(self.session.ready)
+            result(pending)
         except BaseException:
-            # A session whose attach failed still detaches before it is
-            # destroyed, and release() leaves alive what it cannot detach.
+            # A target whose attach failed still detaches before its graphics
+            # are destroyed, and release() leaves alive what it cannot detach.
             with contextlib.suppress(Exception):
                 self.release()
             raise
@@ -329,9 +328,9 @@ class BorrowedTexture(_Target):
 
     def _attach(
         self,
-        options: mln.RenderSessionAttachOptions,
+        options: mln.RenderAttachOptions,
         queue_lock: mln.QueueLock | mln.NativeQueueLock | None = None,
-    ) -> mln.RenderSessionHandle:
+    ) -> Future[None]:
         """Attach to the textures on a device that wraps the graphics object's,
         with ``queue_lock`` on a Vulkan device.
         """
@@ -346,10 +345,7 @@ class BorrowedTexture(_Target):
                     logical_size=SIZE,
                     physical_width=width,
                     physical_height=height,
-                    textures=[
-                        mln.MetalBorrowedTexture(texture=info.metal_texture or 0)
-                        for info in infos
-                    ],
+                    textures=[info.metal_texture or 0 for info in infos],
                 )
             )
         elif self.backend == "vulkan":
@@ -374,20 +370,17 @@ class BorrowedTexture(_Target):
                     logical_size=SIZE,
                     physical_width=width,
                     physical_height=height,
-                    textures=[
-                        mln.OpenGlBorrowedTexture(texture=info.opengl_texture)
-                        for info in infos
-                    ],
+                    textures=[info.opengl_texture for info in infos],
                     target=infos[0].opengl_target,
                 )
             )
         device = _wrap_device(self.backend, self.graphics.context, queue_lock)
         try:
-            return self.map.attach(target, device, options)
+            return self.map.attach_target(target, device, options)
         finally:
-            # The session keeps the device, and the device its queue lock,
-            # until the session ends.
-            device.release()
+            # The map keeps the device, and the device its queue lock,
+            # until the target detaches.
+            device.dispose()
 
     def _serve(self, opengl: bool) -> None:
         try:
@@ -405,8 +398,8 @@ class BorrowedTexture(_Target):
                 self._work.clear()
                 if self._stopping:
                     break
-                if self.session is not None:
-                    self.session.service_driver_work()
+                if self._attached and self.map is not None:
+                    self.map.service_driver_work()
                     self.serviced += 1
         except BaseException as error:  # noqa: BLE001 - reported by release()
             self.service_errors.append(error)
@@ -416,7 +409,7 @@ class BorrowedTexture(_Target):
                 self._work.clear()
             self._stopped.set()
             # The context is current here, so it and its textures are
-            # destroyed here, once the session that shared them is gone.
+            # destroyed here, once the map that shared them has detached.
             self._finish.wait()
             if opengl and self._release and self.graphics is not None:
                 self._close_textures()
@@ -426,13 +419,21 @@ class BorrowedTexture(_Target):
         self, frame: mln.AcquiredFrameHandle, callback: Callable[[object], T]
     ) -> T:
         if self.backend == "metal":
-            view = frame.metal_texture()
+            kind = mln.AcquiredFrameTextureKind.METAL
         elif self.backend == "vulkan":
-            view = frame.vulkan_texture()
+            kind = mln.AcquiredFrameTextureKind.VULKAN
         else:
-            view = frame.open_gl_texture()
-        with view as texture:
-            return callback(texture)
+            kind = mln.AcquiredFrameTextureKind.OPEN_GL
+        with frame.texture(kind) as texture:
+            assert isinstance(
+                texture,
+                (
+                    mln.AcquiredFrameTextureMetalVariant,
+                    mln.AcquiredFrameTextureVulkanVariant,
+                    mln.AcquiredFrameTextureOpenGlVariant,
+                ),
+            )
+            return callback(texture.value)
 
     def stop_service(self) -> None:
         if self._service is not None:
@@ -442,15 +443,13 @@ class BorrowedTexture(_Target):
                 raise AssertionError("the graphics thread did not stop")
 
     def _teardown(self, release: bool) -> None:
-        """Without ``release``, a session may still share the graphics object,
+        """Without ``release``, a map may still share the graphics object,
         so everything is left alive rather than destroyed under it.
         """
         self._released = True
         self.stop_service()
-        # No driver call is in flight once servicing stops, so the session
-        # can be destroyed, and it has retired once its release completes.
-        if release and self.session is not None:
-            result(self.session.release())
+        # No driver call is in flight once servicing stops, so the map
+        # can be released.
         if release and self.map is not None:
             release_if_live(self.map)
         if self._service is not None:
@@ -467,8 +466,9 @@ class BorrowedTexture(_Target):
         if self._released:
             return
         try:
-            if self.session is not None:
-                result(self.session.detach())
+            if self._attached and self.map is not None:
+                result(self.map.detach_target())
+                self._attached = False
         except BaseException:
             with contextlib.suppress(Exception):
                 self._teardown(release=False)
@@ -478,7 +478,7 @@ class BorrowedTexture(_Target):
 
 
 def _default_driver(backend: str) -> mln.RenderDriverKind:
-    # OpenGL sessions render on the host's graphics thread.
+    # OpenGL targets render on the host's graphics thread.
     if backend in ("egl", "wgl"):
         return mln.RenderDriverKind.CALLER_GRAPHICS_THREAD
     return mln.RenderDriverKind.CORE_WORKER
@@ -488,7 +488,7 @@ def _texture_name(backend: str, view: object) -> int:
     return view.image if backend == "vulkan" else view.texture  # type: ignore[attr-defined]
 
 
-def test_a_session_renders_pixels_the_binding_reads_back(harness: Harness) -> None:
+def test_a_target_renders_pixels_the_binding_reads_back(harness: Harness) -> None:
     with Offscreen(harness) as target:
         image = target.render_red()
 
@@ -503,13 +503,12 @@ def dots_registry(
 ) -> mln.RegistryHandle:
     """A registry of the `test.dots` geometry type, whose callback keeps the
     released builder reachable, so the two form a cycle."""
-    builder = mln.RegistryBuilderHandle.create()
+    builder = mln.RegistryBuilderHandle.create(True)
 
     def fetch(info: mln.PluginTileFetchInfo, request: mln.TileRequestHandle) -> None:
         assert builder.is_closed
         fetch_tile(info, request)
 
-    builder.register_builtins()
     builder.register_source_type(
         mln.PluginSourceTypeOptions(
             name="test.dots",
@@ -520,7 +519,7 @@ def dots_registry(
         mln.PluginSourceHandler(fetch_tile=fetch),
     )
     registry = builder.build()
-    builder.release()
+    builder.dispose()
     return registry
 
 
@@ -550,17 +549,21 @@ def test_a_plugin_source_type_draws_the_tiles_that_it_delivers() -> None:
     gc.collect()
     harness = Harness(mln.RuntimeOptions(registry=registry))
     # The runtime keeps its own reference to the registry.
-    registry.release()
+    registry.dispose()
     try:
         with Offscreen(harness) as target:
-            assert target.map is not None and target.session is not None
+            assert target.map is not None
             result(
-                target.map.set_style_json(
-                    {
-                        "version": 8,
-                        "sources": {"dots": {"type": "test.dots", "size": 3}},
-                        "layers": [{"id": "dots", "type": "circle", "source": "dots"}],
-                    }
+                target.map.set_style(
+                    mln.JsonDocumentTextVariant(
+                        {
+                            "version": 8,
+                            "sources": {"dots": {"type": "test.dots", "size": 3}},
+                            "layers": [
+                                {"id": "dots", "type": "circle", "source": "dots"}
+                            ],
+                        }
+                    )
                 )
             )
             # The map asks for its tiles as it renders, and draws them once
@@ -568,7 +571,7 @@ def test_a_plugin_source_type_draws_the_tiles_that_it_delivers() -> None:
             deadline = time.monotonic() + TIMEOUT
             while True:
                 target.render(wait_for_update=bool(fetches))
-                features = result(target.session.query_source_features("dots"))
+                features = result(target.map.query_source_features("dots"))
                 if features:
                     break
                 if time.monotonic() > deadline:
@@ -588,19 +591,21 @@ def test_a_drain_before_any_demand_returns_no_value(
     harness: Harness, backend: str
 ) -> None:
     with BorrowedTexture(harness, backend, _default_driver(backend)) as target:
+        assert target.map is not None
         # Native writes a null batch and a null frame, which read as no
         # results and no frame.
-        assert target.session.drain_frame_results() == ()
-        assert target.session.acquire_frame() is None
+        assert target.map.drain_frame_results() == ()
+        assert target.map.acquire_frame() is None
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
-def test_a_caller_driven_session_is_serviced_from_a_python_thread(
+def test_a_caller_driven_target_is_serviced_from_a_python_thread(
     harness: Harness, backend: str
 ) -> None:
     driver = mln.RenderDriverKind.CALLER_GRAPHICS_THREAD
     with BorrowedTexture(harness, backend, driver) as target:
-        assert target.session.get_capabilities().driver == driver
+        assert target.map is not None
+        assert target.map.get_render_capabilities().driver == driver
         # The main thread blocks on frame wakes while the graphics thread
         # services the work, so neither holds the GIL across native calls.
         assert (
@@ -616,14 +621,20 @@ def test_a_frame_view_holds_its_owners_until_its_scope_ends(
     harness: Harness, backend: str
 ) -> None:
     with BorrowedTexture(harness, backend, _default_driver(backend)) as target:
+        assert target.map is not None
         assert (
             target.render(wait_for_update=True).disposition == mln.RenderResult.RENDERED
         )
-        frame = target.session.acquire_frame()
+        frame = target.map.acquire_frame()
         assert frame is not None
 
         def inspect(view: object) -> int:
-            for release in (lambda: frame.release(DONE), target.session.abandon):
+            assert target.map is not None
+            map_handle = target.map
+            for release in (
+                lambda: frame.release(DONE),
+                lambda: map_handle.abandon_target(False),
+            ):
                 with pytest.raises(mln.MaplibreError) as raised:
                     release()
                 assert raised.value.status == mln.Status.BUSY
@@ -649,10 +660,11 @@ def test_a_borrow_on_another_thread_holds_off_release(
     harness: Harness, backend: str
 ) -> None:
     with BorrowedTexture(harness, backend, _default_driver(backend)) as target:
+        assert target.map is not None
         assert (
             target.render(wait_for_update=True).disposition == mln.RenderResult.RENDERED
         )
-        frame = target.session.acquire_frame()
+        frame = target.map.acquire_frame()
         assert frame is not None
         entered = threading.Event()
         release = threading.Event()
@@ -739,9 +751,7 @@ def test_a_native_wake_reaches_native_and_the_first_call_consumes_it(
         mln.Wake.native(callback=-1)
     frames = _NativeCode(user_data=0x5EED)
     with Offscreen(harness, frame_wake=frames.wake) as target:
-        options = mln.RenderSessionAttachOptions(
-            driver=mln.RenderDriverKind.CORE_WORKER
-        )
+        options = mln.RenderAttachOptions(driver=mln.RenderDriverKind.CORE_WORKER)
         target.render()
         # Native code calls the function pointer with the context unchanged.
         assert frames.called.wait(TIMEOUT)
@@ -774,19 +784,18 @@ def test_a_native_wake_reaches_native_and_the_first_call_consumes_it(
         assert rejected.releases == [rejected.user_data]
         assert frames.releases == []
 
-    # Native code releases the accepted wake once the session is gone.
+    # Native code releases the accepted wake once the target detaches.
     assert frames.released.wait(TIMEOUT)
     assert frames.releases == [frames.user_data]
 
 
-def test_leaving_an_attached_sessions_scope_disposes_it(harness: Harness) -> None:
+def test_leaving_a_maps_scope_disposes_its_attached_target(harness: Harness) -> None:
     frames = _NativeCode(user_data=0x5C0)
     with Offscreen(harness, frame_wake=frames.wake) as target:
-        assert target.session is not None
-        with target.session:
+        assert target.map is not None
+        with target.map:
             target.render()
-            target.session = None
-        # Native code releases the wakes once the session retires.
+        # Native code releases the wakes once the disposed map detaches its target.
         assert frames.released.wait(TIMEOUT)
 
 
@@ -823,7 +832,7 @@ def test_a_native_queue_lock_reaches_native(harness: Harness, backend: str) -> N
     assert host.releases == [host.user_data]
 
 
-_SHUTDOWN_WITH_AN_ATTACHED_SESSION = """
+_SHUTDOWN_WITH_AN_ATTACHED_TARGET = """
 import atexit
 import sys
 
@@ -835,13 +844,13 @@ backend = sys.argv[2]
 objects = []
 # Registered before the binding's exit hook, so it runs after that hook, as a
 # graphics driver's own exit teardown can. The textures and device are
-# destroyed while the session is still open, which is safe only once its
+# destroyed while the target is still attached, which is safe only once its
 # graphics calls ended.
 atexit.register(lambda: [graphics.close() for graphics in objects])
 target = BorrowedTexture(Harness(), backend, _default_driver(backend))
 target.render()
 # An OpenGL context belongs to its graphics thread, which keeps it. The hook
-# keeps the session's Vulkan objects, which are children of the device, so a
+# keeps the map's Vulkan objects, which are children of the device, so a
 # Vulkan host keeps its device until the process exits.
 if target.graphics is not None and backend not in ("egl", "wgl", "vulkan"):
     objects.extend([*target.textures, target.graphics])
@@ -854,14 +863,14 @@ print("RENDERED", flush=True)
     reason="an embedded interpreter has no executable to start",
 )
 @pytest.mark.parametrize("backend", BACKENDS)
-def test_interpreter_shutdown_with_an_attached_session_exits_cleanly(
+def test_interpreter_shutdown_with_an_attached_target_exits_cleanly(
     backend: str,
 ) -> None:
     completed = subprocess.run(
         [
             sys.executable,
             "-c",
-            _SHUTDOWN_WITH_AN_ATTACHED_SESSION,
+            _SHUTDOWN_WITH_AN_ATTACHED_TARGET,
             str(Path(__file__).parent),
             backend,
         ],
