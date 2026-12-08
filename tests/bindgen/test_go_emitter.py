@@ -15,7 +15,22 @@ class GoEmitterTests(unittest.TestCase):
             for line in source.splitlines()
             if line.startswith("func (receiver *") and ") Dispose() error" in line
         }
-        self.assertEqual(disposes, {"MapHandle", "RuntimeHandle"})
+        self.assertEqual(
+            disposes,
+            {
+                "GPUDeviceHandle",
+                "GestureRecognizerHandle",
+                "MapHandle",
+                "MapProjectionHandle",
+                "RegistryBuilderHandle",
+                "RegistryHandle",
+                "ResourceRequestHandle",
+                "ResourceTransformRequestHandle",
+                "RuntimeHandle",
+                "StyleExpressionHandle",
+                "TileRequestHandle",
+            },
+        )
 
     def test_operations_cannot_take_owner_member_names(self):
         api = parse("""

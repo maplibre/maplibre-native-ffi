@@ -8,10 +8,10 @@ import {
   CameraUpdateMode,
   type LatLng,
   MaplibreError,
-  MapProjectionHandle,
   RuntimeHandle,
   Status,
   StyleExpressionHandle,
+  StyleImageTextFit,
 } from "../src/index.ts";
 import { openRuntime } from "./support/fixture.ts";
 import { bounded, callbackArrival, test } from "./support/harness.ts";
@@ -32,7 +32,7 @@ test("host text with an embedded NUL is rejected", async () => {
   const fixture = await openRuntime();
   const map = await fixture.openStyledMap();
   await assert.rejects(
-    map.getStyleLayer("a\u0000b"),
+    map.getStyleLayerJson("a\u0000b"),
     (error) =>
       error instanceof MaplibreError &&
       error.status === Status.invalidArgument &&
@@ -44,13 +44,19 @@ test("presence fields keep a present zero apart from an absent one", async () =>
   const fixture = await openRuntime();
   const map = await fixture.openStyledMap();
 
-  const options = { durationMs: 0, enablePlacementTransitions: false };
-  await bounded(map.setStyleTransitionOptions(options), "a command");
-  const read = await bounded(map.getStyleTransitionOptions(), "the options");
+  await bounded(
+    map.setStyleImage(
+      "fit",
+      { width: 1, height: 1, stride: 4, pixels: new Uint8Array([1, 2, 3, 4]) },
+      { textFitWidth: StyleImageTextFit.stretchOrShrink },
+    ),
+    "a command",
+  );
+  const read = await bounded(map.getStyleImage("fit"), "the image");
   // An absent member stays out of the object, so the present zero round-trips
-  // and the absent delay is not read back as zero.
-  assert.deepEqual(read, options);
-  assert.equal("delayMs" in read, false);
+  // and the absent height fit is not read back as zero.
+  assert.equal(read?.textFitWidth, StyleImageTextFit.stretchOrShrink);
+  assert.equal(read !== undefined && "textFitHeight" in read, false);
 });
 
 test(
@@ -123,7 +129,7 @@ test("JSON crosses as JSON.stringify and JSON.parse values", async () => {
       "a",
     );
   } finally {
-    expression.release();
+    expression.dispose();
   }
 
   // A value that JSON.stringify rejects throws its error before native code
@@ -143,11 +149,11 @@ test("integer narrowing is checked and 64-bit carriers round-trip", async () => 
   // A value outside a 32-bit field's range is rejected before it crosses,
   // rather than truncated into a valid one.
   await assert.rejects(
-    map.addGeoJsonSource("points", { buffer: 2 ** 32 }),
+    map.setOptions({ prefetchZoomDelta: 2 ** 32 }),
     (error) =>
       error instanceof RangeError &&
       error.message ===
-        "options.buffer: expected an integer from 0 to 4294967295",
+        "options.prefetchZoomDelta: expected an integer from 0 to 4294967295",
   );
   await assert.rejects(
     fixture.runtime.setMaximumAmbientCacheSize(-1n),
@@ -173,7 +179,7 @@ test("integer narrowing is checked and 64-bit carriers round-trip", async () => 
     }),
     "a command",
   );
-  await bounded(map.cancelCameraTransitionsWithId(maximum), "a command");
+  await bounded(map.cancelCameraTransitions(maximum), "a command");
   assert.equal(
     (await callbackArrival(ended, "the end handler")).outcome,
     CameraTransitionOutcome.cancelled,
@@ -188,11 +194,17 @@ test("an array input is copied when the call submits it", async () => {
     { latitude: 10, longitude: 10 },
   ];
   const expected = await bounded(
-    map.cameraForLatLngs([...points]),
+    map.cameraForArea({
+      kind: "coordinates",
+      value: { coordinates: [...points] },
+    }),
     "the camera",
   );
 
-  const fitted = map.cameraForLatLngs(points);
+  const fitted = map.cameraForArea({
+    kind: "coordinates",
+    value: { coordinates: points },
+  });
   points.length = 0;
   points.push({ latitude: 40, longitude: 40 });
   assert.deepEqual(await bounded(fitted, "the camera"), expected);
@@ -211,21 +223,23 @@ test("a synchronous call fills a caller-sized output array in input order", asyn
     const points = projection.pixelsForLatLngs(coordinates);
     assert.deepEqual(
       points,
-      coordinates.map((coordinate) => projection.pixelForLatLng(coordinate)),
+      coordinates.flatMap((coordinate) =>
+        projection.pixelsForLatLngs([coordinate]),
+      ),
     );
     assert.deepEqual(
-      projection.latLngsForPixels(points),
-      points.map((point) => projection.latLngForPixel(point)),
+      projection.latLngsForPixels(points, true),
+      points.flatMap((point) => projection.latLngsForPixels([point], true)),
     );
     assert.deepEqual(
-      projection.latLngsForPixelsUnwrapped(points),
-      points.map((point) => projection.latLngForPixelUnwrapped(point)),
+      projection.latLngsForPixels(points, false),
+      points.flatMap((point) => projection.latLngsForPixels([point], false)),
     );
     assert.deepEqual(projection.pixelsForLatLngs([]), []);
-    assert.deepEqual(projection.latLngsForPixels([]), []);
-    assert.deepEqual(projection.latLngsForPixelsUnwrapped([]), []);
+    assert.deepEqual(projection.latLngsForPixels([], true), []);
+    assert.deepEqual(projection.latLngsForPixels([], false), []);
   } finally {
-    projection.release();
+    projection.dispose();
   }
 });
 
@@ -242,7 +256,7 @@ test("caller-sized text returns a result longer than its first storage", () => {
   try {
     assert.equal(zoom.evaluate({ zoom: 5 }), 50);
   } finally {
-    zoom.release();
+    zoom.dispose();
   }
 
   // The result outgrows the addon's first storage, so the call runs again.
@@ -251,6 +265,6 @@ test("caller-sized text returns a result longer than its first storage", () => {
   try {
     assert.equal(long.evaluate(), text);
   } finally {
-    long.release();
+    long.dispose();
   }
 });

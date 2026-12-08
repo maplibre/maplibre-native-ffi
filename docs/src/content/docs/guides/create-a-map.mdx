@@ -50,9 +50,9 @@ Usually, one runtime is all you need for all your maps.
 
 ## Create a map
 
-Create a map on the runtime with [](api:mln_map_options), and give it a size in
-logical pixels, a scale factor, and a map mode. The scale factor and the mode
-can't change later. For the mode, see
+Create a map on the runtime with [](api:mln_map_create_options), and give it a
+size in logical pixels, a scale factor, and a map mode. The scale factor and the
+mode can't change later. For the mode, see
 [Choose a render target](/maplibre-native-ffi/guides/choose-a-target/).
 
 Wait for the map to be ready before you attach a render target.
@@ -61,9 +61,8 @@ Wait for the map to be ready before you attach a render target.
 
 ## Set a style
 
-Set the map's style by URL with [](api:mln_map_set_style_url) or by JSON with
-[](api:mln_map_set_style_json). To work with the map style in detail, see
-[Style](/maplibre-native-ffi/guides/style/).
+Set the map's style by URL or by JSON with [](api:mln_map_set_style). To work
+with the map style in detail, see [Style](/maplibre-native-ffi/guides/style/).
 
 <Snippet page="create-a-map" region="style" />
 

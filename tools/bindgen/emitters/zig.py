@@ -191,6 +191,10 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
     def flag(value, mask_flag) -> str | None:
         return f"{values.public(value)}.{parameter_name(mask_flag.member)}"
 
+    def empty_variant(value, stem: str) -> str | None:
+        typ = type_(value.native)
+        return f"{typ}.{parameter_name(stem)}" if typ else None
+
     return docs.resolver(
         bound,
         type=type_,
@@ -198,6 +202,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         constant=constant,
         field=field,
         flag=flag,
+        empty_variant=empty_variant,
         define=constant_name,
         null="null",
         extra={
@@ -305,7 +310,6 @@ def _lower(api: Api | BoundApi):
             names = taken.setdefault(native, set(HANDLE_DECLARATIONS))
             names.add(method_name(plan))
     for plan in bound.operations:
-        function = plan.function
         native = receiver_native(plan)
         # A factory is a function of the type that it creates.
         container = native or plan.factory
@@ -323,7 +327,7 @@ def _lower(api: Api | BoundApi):
                     plan,
                     documented(
                         bound,
-                        function.name,
+                        plan.name,
                         expose_parameter_names(plan, code, name),
                         f"pub fn {name}(",
                     ),
@@ -331,10 +335,10 @@ def _lower(api: Api | BoundApi):
                 )
             ]
             (methods.setdefault(container, []) if container else chunks).extend(lowered)
-            generated.append(function.name)
+            generated.append(plan.name)
         except Unsupported as error:
             value_types.used, value_types.results = previous
-            unsupported[function.name] = str(error)
+            unsupported[plan.name] = str(error)
     value_types.methods = methods
     return [value_types.render(), *chunks], methods, generated, unsupported
 
@@ -508,7 +512,7 @@ pub const OwnedValue = marshal.OwnedValue;
             function = bound.operations_by_name[finalizer].function
             arguments = ["raw"]
             calls.append(
-                f"c.{finalizer}({', '.join(arguments)});"
+                f"c.{function.name}({', '.join(arguments)});"
                 if function.return_type.kind == "void"
                 else status_call(function, arguments, "null")
             )

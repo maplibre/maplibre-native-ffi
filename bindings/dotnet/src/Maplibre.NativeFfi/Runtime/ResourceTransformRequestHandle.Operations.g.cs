@@ -6,11 +6,13 @@ using static Maplibre.NativeFfi.Internal.Struct.GeneratedValues;
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// A URL rewrite that a resource transform answers with the URL to load.
+/// A network request that a resource transform answers with its changes.
 /// </summary>
 /// <remarks>
-/// See <c>mln_resource_transform_request</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.
+/// <para>Disposing of a request without an answer fails it with
+/// <c>ResourceErrorReason.Other</c>.</para>
+/// <para>See <c>mln_resource_transform_request</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
 /// </remarks>
 public sealed unsafe partial class ResourceTransformRequestHandle
     : IDisposable,
@@ -30,11 +32,10 @@ public sealed unsafe partial class ResourceTransformRequestHandle
             Abandon
         );
 
-    private static mln_status Abandon(MlnResourceTransformRequest live, mln_diagnostic* diagnostic)
-    {
-        NativeMethods.mln_resource_transform_request_release(live);
-        return mln_status.MLN_STATUS_OK;
-    }
+    private static mln_status Abandon(
+        MlnResourceTransformRequest live,
+        mln_diagnostic* diagnostic
+    ) => NativeMethods.mln_handle_dispose(live.Value, diagnostic);
 
     NativeHandleState<MlnResourceTransformRequest> INativeOwner<MlnResourceTransformRequest>.State =>
         state;
@@ -55,32 +56,53 @@ public sealed unsafe partial class ResourceTransformRequestHandle
     /// </summary>
     public override string ToString() => state.ToString();
 
-    void IDisposable.Dispose()
+    /// <summary>
+    /// Frees the object behind a handle of any kind.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it for handles that have no release function, and from
+    /// destructors and finalizers. It accepts a handle in any state, and waits
+    /// only for work already in flight to finish, such as a map's render call
+    /// on another thread or a GPU device saving its pipeline cache. A runtime
+    /// finishes its teardown in the background once its maps are released. A
+    /// map detaches or abandons any attached target, which ends the frames you
+    /// hold from it, and finishes in the background. Disposing of <c>null</c>,
+    /// or of a handle that was released or disposed of already, does
+    /// nothing.</para>
+    /// <para>See <c>mln_handle_dispose</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>handle</c>
+    /// isn't one that the library created.</description></item>
+    /// </list>
+    /// </remarks>
+    public void Dispose()
     {
-        state.Close();
+        state.Retire();
     }
 
     /// <summary>
-    /// Answers a resource transform request with the URL to load instead.
+    /// Answers a resource transform request with the changes to make to it.
     /// </summary>
     /// <remarks>
-    /// <para><c>url</c> must not be empty. A failed answer fails the request
-    /// with <c>ResourceErrorReason.Other</c>, as
-    /// <c>ResourceTransformRequestHandle.Release()</c> does.</para>
+    /// <para>A null <c>response</c> sends the request as it is.</para>
     /// <para>See <c>mln_resource_transform_request_complete</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public void Complete(string url)
+    public void Complete(ResourceTransformResponse? response)
     {
         try
         {
             using var scope = new NativeCallScope();
-            var nativeUrl = scope.Utf8(url);
+            var nativeResponse = response is null
+                ? null
+                : scope.Value(NativeResourceTransformResponse(response.Value, scope));
             state.Answer(
                 (live, diagnostic) =>
                     NativeMethods.mln_resource_transform_request_complete(
                         live,
-                        nativeUrl,
+                        nativeResponse,
                         diagnostic
                     )
             );
@@ -98,9 +120,7 @@ public sealed unsafe partial class ResourceTransformRequestHandle
     /// <remarks>
     /// <para>The library retries a request that failed for a reason it retries,
     /// such as <c>ResourceErrorReason.Connection</c>, and the retry calls the
-    /// transform again. When this call fails, the request fails with
-    /// <c>ResourceErrorReason.Other</c>, as
-    /// <c>ResourceTransformRequestHandle.Release()</c> does.</para>
+    /// transform again.</para>
     /// <para>See <c>mln_resource_transform_request_fail</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -120,19 +140,5 @@ public sealed unsafe partial class ResourceTransformRequestHandle
             state.EndAnswer();
             throw;
         }
-    }
-
-    /// <summary>
-    /// Releases a resource transform request.
-    /// </summary>
-    /// <remarks>
-    /// <para>Releasing a request without an answer fails it with
-    /// <c>ResourceErrorReason.Other</c>.</para>
-    /// <para>See <c>mln_resource_transform_request_release</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public void Release()
-    {
-        state.Close();
     }
 }

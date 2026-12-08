@@ -16,6 +16,7 @@ import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.GpuDeviceOptions
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LogicalSize
 import org.maplibre.nativeffi.MapFixture
 import org.maplibre.nativeffi.MapHandle
@@ -107,7 +108,7 @@ internal class RenderSessionFixture(
 
   /** Loads [json] as the map's style, servicing the session while the command runs. */
   suspend fun setStyle(json: String) {
-    complete(mapFixture.map.setStyleJson(json), "the style")
+    complete(mapFixture.map.setStyle(JsonDocument.Text(json)), "the style")
   }
 
   /**
@@ -340,5 +341,7 @@ internal suspend fun <T> MapFixture.withRenderSession(
 internal fun MapHandle.abandonIfAttached() {
   if (isClosed) return
   val state = getRenderSnapshot().state
-  if (state != RenderState.DETACHED && state != RenderState.ABANDONED) abandonTarget()
+  if (state != RenderState.DETACHED && state != RenderState.ABANDONED) {
+    abandonTarget(keepGraphics = false)
+  }
 }

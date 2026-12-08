@@ -567,6 +567,8 @@ def callback_site(site_name, callback_value, member, root_type, values, site_for
         )
     failure = failure_literal(callback, values)
     arguments = []
+    from .kotlin_operations import disposal_method
+
     lines = []
     owned = []
     for parameter in callback.arguments:
@@ -577,7 +579,7 @@ def callback_site(site_name, callback_value, member, root_type, values, site_for
                 f"val {local} = {owner_class(parameter.value.handle)}.wrap({identifier(parameter.name)})"
             )
             arguments.append(local)
-            owned.append(local)
+            owned.append((local, disposal_method(parameter.value.handle)))
         elif borrowed := borrowed_owner(parameter, values):
             arguments.append(borrowed)
         else:
@@ -593,7 +595,7 @@ def callback_site(site_name, callback_value, member, root_type, values, site_for
     if any(callback_scoped(p.value) for p in callback.arguments):
         invocation = f"withCallbackScope {{ scope -> {invocation} }}"
     if owned:
-        releases = "; ".join(f"{local}.release()" for local in owned)
+        releases = "; ".join(f"{local}.{method}()" for local, method in owned)
         invocation = f"try {{ {invocation} }} catch (failure: Throwable) {{ {releases}; throw failure }}"
     if callback.result.native == "void":
         lines.append(invocation)
@@ -632,6 +634,8 @@ def queued_site(
     or the registration is gone, so a call that a queue carries reaches the
     same site.
     """
+    from .kotlin_operations import disposal_method
+
     adopted, owners, arguments = [], [], []
     for parameter in callback.arguments:
         if owns(callback, parameter):
@@ -640,13 +644,13 @@ def queued_site(
             adopted.append(
                 f"val {local} = {owner_class(handle)}.wrap({identifier(parameter.name)})"
             )
-            owners.append(local)
+            owners.append((local, disposal_method(handle)))
             arguments.append(local)
         elif borrowed := borrowed_owner(parameter, values):
             arguments.append(borrowed)
         else:
             arguments.append(callback_argument(parameter, values))
-    released = "; ".join(f"{local}.release()" for local in owners)
+    released = "; ".join(f"{local}.{method}()" for local, method in owners)
     invoke = f"value.{member}"
     lines = []
     if callback_value.nullable:

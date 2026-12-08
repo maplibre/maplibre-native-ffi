@@ -106,7 +106,7 @@ function scheduleTick({ nextTick, nextTickMs }: GestureResult): void {
 }
 
 function tick(): void {
-  scheduleTick(recognizer!.tick(clock(performance.now())));
+  scheduleTick(recognizer!.handle({ kind: "tick" }, clock(performance.now())));
 }
 
 // The recognizer's clock only goes forward, but an input can arrive after a
@@ -125,8 +125,11 @@ function view(): View {
 
 function setStyle(id: string): void {
   const style = styles.find((style) => style.id === id) ?? defaultStyle;
-  if (style.url !== undefined) map?.discarding.setStyleUrl(style.url);
-  else map?.discarding.setStyleJson(style.json);
+  map?.discarding.setStyle(
+    style.url !== undefined
+      ? { kind: "url", value: style.url }
+      : { kind: "text", value: style.json },
+  );
 }
 
 // Counts the attribution reads, so a slow read doesn't report the
@@ -139,9 +142,17 @@ function updateAttributions(): void {
     .listStyleSources()
     .then((sources) => {
       if (read !== attributionRead) return;
+      const entries =
+        sources !== null && typeof sources === "object"
+          ? Object.values(sources as Record<string, { attribution?: unknown }>)
+          : [];
       post({
         type: "attributions",
-        attributions: sources.map((source) => source.attribution),
+        attributions: entries
+          .map((source) =>
+            typeof source?.attribution === "string" ? source.attribution : "",
+          )
+          .filter((attribution) => attribution.length > 0),
       });
     })
     .catch((error: unknown) => console.error(error));

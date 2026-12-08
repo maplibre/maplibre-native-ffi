@@ -46,7 +46,8 @@ internal sealed class RenderFixture : IDisposable
 
     private static TestGraphicsBackend FindBackendUnderTest()
     {
-        var carried = MaplibreNative.SupportedRenderBackendMask();
+        var capabilities = MaplibreNative.GetLibraryCapabilities();
+        var carried = capabilities.RenderBackends;
         var named = Environment.GetEnvironmentVariable("MLN_FFI_TEST_BACKEND");
         if (string.IsNullOrEmpty(named))
             named = carried switch
@@ -64,9 +65,7 @@ internal sealed class RenderFixture : IDisposable
             "vulkan" => (RenderBackendFlag.Vulkan, TestGraphicsBackend.Vulkan),
             "opengl" => (
                 RenderBackendFlag.OpenGl,
-                MaplibreNative
-                    .OpenGlSupportedContextProviderMask()
-                    .HasFlag(OpenGlContextProviderFlag.Wgl)
+                capabilities.OpenGlContextProviders.HasFlag(OpenGlContextProviderFlag.Wgl)
                     ? TestGraphicsBackend.Wgl
                     : TestGraphicsBackend.Egl
             ),
@@ -119,7 +118,7 @@ internal sealed class RenderFixture : IDisposable
                 }
             );
             Complete(Map.Ready);
-            Complete(Map.SetStyleJsonAsync(RedStyle));
+            Complete(Map.SetStyleAsync(new JsonDocument.Text(RedStyle)));
             Ready = Attach(
                 configure(
                     Signal,
@@ -425,12 +424,7 @@ internal sealed class RenderFixture : IDisposable
                     LogicalSize = logicalSize,
                     PhysicalWidth = first.Width,
                     PhysicalHeight = first.Height,
-                    Textures =
-                    [
-                        .. infos.Select(info => new MetalBorrowedTexture(
-                            Borrow(info.MetalTexture)
-                        )),
-                    ],
+                    Textures = [.. infos.Select(info => Borrow(info.MetalTexture))],
                 }
             ),
             TestGraphicsBackend.Vulkan => new RenderTarget.VulkanBorrowedTextures(
@@ -457,10 +451,7 @@ internal sealed class RenderFixture : IDisposable
                         LogicalSize = logicalSize,
                         PhysicalWidth = first.Width,
                         PhysicalHeight = first.Height,
-                        Textures =
-                        [
-                            .. infos.Select(info => new OpenGlBorrowedTexture(info.OpenGlTexture)),
-                        ],
+                        Textures = [.. infos.Select(info => info.OpenGlTexture)],
                         Target = first.OpenGlTarget,
                     }
                 ),

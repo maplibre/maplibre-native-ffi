@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import org.maplibre.nativeffi.CallbackException
 import org.maplibre.nativeffi.EMPTY_STYLE_JSON
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.NETWORK_URLS
 import org.maplibre.nativeffi.ResourceKind
 import org.maplibre.nativeffi.ResourceKindFlag
@@ -21,9 +22,9 @@ import org.maplibre.nativeffi.ResourceResponseStatus
 import org.maplibre.nativeffi.ResourceRoute
 import org.maplibre.nativeffi.ResourceTransform
 import org.maplibre.nativeffi.ResourceTransformRequestHandle
+import org.maplibre.nativeffi.ResourceTransformResponse
 import org.maplibre.nativeffi.RuntimeEventType
 import org.maplibre.nativeffi.Status
-import org.maplibre.nativeffi.UrlMatchFlag
 import org.maplibre.nativeffi.assertFailsWithStatus
 import org.maplibre.nativeffi.awaitWithin
 import org.maplibre.nativeffi.deny
@@ -42,7 +43,7 @@ class ResourceCallbackTest {
     val claimed = CompletableDeferred<ResourceRequestHandle>()
     withMap(provider = claimingProvider(STYLE_URL, claimed)) {
       // The load waits for the claimed request, so its result is discarded.
-      map.discarding.setStyleUrl(STYLE_URL)
+      map.discarding.setStyle(JsonDocument.Url(STYLE_URL))
       val request = claimed.awaitWithin("the provider to claim the request")
       try {
         val cancelled = CompletableDeferred<Unit>()
@@ -53,7 +54,7 @@ class ResourceCallbackTest {
         map.release().awaitWithin("the map release")
         cancelled.awaitWithin("the cancel callback")
       } finally {
-        request.release()
+        request.dispose()
       }
     }
   }
@@ -77,7 +78,7 @@ class ResourceCallbackTest {
         // The binding contains the exception and releases the request without a response, which
         // fails the style load.
         assertFailsWithStatus(Status.NATIVE_ERROR) {
-          map.setStyleUrl(STYLE_URL).awaitWithin("the style command")
+          map.setStyle(JsonDocument.Url(STYLE_URL)).awaitWithin("the style command")
         }
         loadStyle()
       }
@@ -94,7 +95,7 @@ class ResourceCallbackTest {
   fun aClaimedRequestCanBeAnsweredAfterTheProviderReturns() = runSuspendTest {
     val claimed = CompletableDeferred<ResourceRequestHandle>()
     withMap(provider = claimingProvider(STYLE_URL, claimed)) {
-      val loaded = map.setStyleUrl(STYLE_URL)
+      val loaded = map.setStyle(JsonDocument.Url(STYLE_URL))
       val request = claimed.awaitWithin("the provider to claim the request")
       request.complete(
         ResourceResponse(ResourceResponseStatus.OK, bytes = EMPTY_STYLE_JSON.encodeToByteArray()),
@@ -105,7 +106,9 @@ class ResourceCallbackTest {
       assertFailsWithStatus(Status.INVALID_STATE) {
         request.complete(ResourceResponse(ResourceResponseStatus.NO_CONTENT))
       }
-      assertFailsWithStatus(Status.INVALID_STATE) { request.passThrough() }
+      assertFailsWithStatus(Status.INVALID_STATE) {
+        request.complete(ResourceResponse(ResourceResponseStatus.PASS_THROUGH))
+      }
       loaded.awaitWithin("the style load")
     }
   }
@@ -114,7 +117,7 @@ class ResourceCallbackTest {
   fun aRefusedAnswerEndsItsRequestAndFailsIt() = runSuspendTest {
     val claimed = CompletableDeferred<ResourceRequestHandle>()
     withMap(provider = claimingProvider(STYLE_URL, claimed)) {
-      map.discarding.setStyleUrl(STYLE_URL)
+      map.discarding.setStyle(JsonDocument.Url(STYLE_URL))
       val request = claimed.awaitWithin("the provider to claim the request")
       // A response the C API cannot represent is refused, and the refused answer still ends the
       // request.
@@ -134,7 +137,7 @@ class ResourceCallbackTest {
     val transform =
       ResourceTransform(
         callback = { _, url, request ->
-          if (url == STYLE_URL) received.complete(request) else request.release()
+          if (url == STYLE_URL) received.complete(request) else request.dispose()
         },
       )
     // The provider claims only network requests, so the style reaches the online source, which
@@ -142,16 +145,18 @@ class ResourceCallbackTest {
     // returned on MapLibre's: another thread on a threaded target, and a later task on the page.
     withMap(provider = denyingProvider(routes = NETWORK_URLS)) {
       runtime.setResourceTransform(transform).awaitWithin("the transform")
-      map.discarding.setStyleUrl(STYLE_URL)
+      map.discarding.setStyle(JsonDocument.Url(STYLE_URL))
       val request = received.awaitWithin("the transform callback")
-      request.complete(REWRITTEN_URL)
+      request.complete(ResourceTransformResponse(url = REWRITTEN_URL))
       // The accepted answer consumed the handle, so it reads as closed, and native refuses a
       // second answer on the stale handle.
       assertTrue(request.isClosed)
-      assertFailsWithStatus(Status.INVALID_STATE) { request.complete(REWRITTEN_URL) }
+      assertFailsWithStatus(Status.INVALID_STATE) {
+        request.complete(ResourceTransformResponse(url = REWRITTEN_URL))
+      }
       // The online source cannot load the rewritten scheme.
       awaitMapEvent(RuntimeEventType.MAP_LOADING_FAILED)
-      runtime.clearResourceTransform().awaitWithin("the transform clear")
+      runtime.setResourceTransform(null).awaitWithin("the transform clear")
     }
   }
 
@@ -162,9 +167,9 @@ class ResourceCallbackTest {
     val routes =
       mutableListOf(
         // Every URL, but only tiles, which this map never requests.
-        ResourceRoute(kinds = ResourceKindFlag.TILE, flags = UrlMatchFlag.GLOB, url = "**"),
+        ResourceRoute(kinds = ResourceKindFlag.TILE),
         // Every kind under one prefix.
-        ResourceRoute(flags = UrlMatchFlag.GLOB, url = "custom://routed/**"),
+        ResourceRoute(urlPrefix = "custom://routed/"),
       )
     val provider =
       ResourceProvider(routes) { request, handle ->
@@ -182,7 +187,7 @@ class ResourceCallbackTest {
 
       // The style and the source it names are different kinds, and the URL-only route claims
       // both.
-      map.setStyleUrl(ROUTED_STYLE_URL).awaitWithin("the routed style command")
+      map.setStyle(JsonDocument.Url(ROUTED_STYLE_URL)).awaitWithin("the routed style command")
       awaitMapEvent(RuntimeEventType.MAP_STYLE_LOADED)
       sourceRequested.awaitWithin("the routed source request")
       assertEquals(
@@ -196,7 +201,7 @@ class ResourceCallbackTest {
       // A style outside the prefix matches only the tile route's URL, so it passes through to
       // native loading, which serves no custom scheme. The provider decides before the load
       // fails, so the failure shows that the provider never saw the request.
-      map.discarding.setStyleUrl(UNROUTED_STYLE_URL)
+      map.discarding.setStyle(JsonDocument.Url(UNROUTED_STYLE_URL))
       awaitMapEvent(RuntimeEventType.MAP_LOADING_FAILED)
       assertEquals(2, seen.load().size, "requests the provider saw: ${seen.load()}")
     }

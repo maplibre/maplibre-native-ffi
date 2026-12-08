@@ -7,9 +7,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.maplibre.nativeffi.LogicalExtent;
 import org.maplibre.nativeffi.LogicalSize;
+import org.maplibre.nativeffi.MapCreateOptions;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapMode;
-import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.OffscreenTarget;
 import org.maplibre.nativeffi.RenderAttachOptions;
 import org.maplibre.nativeffi.RenderDriverKind;
@@ -20,7 +20,6 @@ import org.maplibre.nativeffi.ResourceResponse;
 import org.maplibre.nativeffi.ResourceResponseStatus;
 import org.maplibre.nativeffi.ResourceRoute;
 import org.maplibre.nativeffi.RuntimeHandle;
-import org.maplibre.nativeffi.UrlMatchFlag;
 
 /**
  * What the Java snippets' tests share and the pages leave out: a
@@ -77,7 +76,7 @@ final class SnippetFixture implements AutoCloseable {
     keepOffTheNetwork(runtime);
     MapHandle map =
         runtime.createMap(
-            MapOptions.of(LogicalExtent.of(64, 64, 1.0))
+            MapCreateOptions.of(LogicalExtent.of(64, 64, 1.0))
                 .withMapMode(mode));
     map.getReady().join();
     return new SnippetFixture(runtime, map);
@@ -114,12 +113,8 @@ final class SnippetFixture implements AutoCloseable {
   static void serve(
       RuntimeHandle runtime, Map<String, String> resources) {
     List<ResourceRoute> routes =
-        List.of("http://**", "https://**").stream()
-            .map(
-                url ->
-                    ResourceRoute.of()
-                        .withFlags(UrlMatchFlag.GLOB)
-                        .withUrl(url))
+        List.of("http://", "https://").stream()
+            .map(url -> ResourceRoute.of().withUrlPrefix(url))
             .toList();
     ResourceResponse notFound =
         ResourceResponse.of()

@@ -1,16 +1,31 @@
 // Snippets for the docs site's Render images page. They are analyzed with
 // the tests, which never run them.
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 
 void copyPixels(Uint8List data, int stride) {}
 
+CameraOptions tileCamera(int z, int x, int y) {
+  final n = math.pow(2, z).toDouble();
+  final lon = (x + 0.5) / n * 360.0 - 180.0;
+  final mercatorY = math.pi * (1.0 - 2.0 * (y + 0.5) / n);
+  final lat =
+      math.atan((math.exp(mercatorY) - math.exp(-mercatorY)) / 2.0) *
+      180.0 /
+      math.pi;
+  return CameraOptions(
+    center: LatLng(latitude: lat, longitude: lon),
+    zoom: z.toDouble(),
+  );
+}
+
 Future<void> images(RuntimeHandle runtime) async {
   // #region map
   final map = runtime.createMap(
-    const MapOptions(
+    const MapCreateOptions(
       initialExtent: LogicalExtent(
         width: 800,
         height: 600,
@@ -23,8 +38,10 @@ Future<void> images(RuntimeHandle runtime) async {
   // #endregion map
 
   // #region style
-  map.discarding.setStyleUrl(
-    'https://demotiles.maplibre.org/style.json',
+  map.discarding.setStyle(
+    const JsonDocument.url(
+      'https://demotiles.maplibre.org/style.json',
+    ),
   );
   // #endregion style
 
@@ -70,7 +87,7 @@ Future<void> imagesTile(
 ) async {
   // #region tile
   final map = runtime.createMap(
-    const MapOptions(
+    const MapCreateOptions(
       initialExtent: LogicalExtent(
         width: 512,
         height: 512,
@@ -84,10 +101,7 @@ Future<void> imagesTile(
   map.discarding.updateCamera(
     CameraUpdate(
       mode: CameraUpdateMode.jump,
-      camera: cameraForTile(
-        CanonicalTileId(z: z, x: x, y: y),
-        const LogicalSize(width: 512, height: 512),
-      ),
+      camera: tileCamera(z, x, y),
     ),
   );
   // #endregion tile

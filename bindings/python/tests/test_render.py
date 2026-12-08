@@ -48,7 +48,7 @@ def _backends() -> list[str]:
         "vulkan": mln.RenderBackendFlag.VULKAN,
         "opengl": mln.RenderBackendFlag.OPEN_GL,
     }[backend]
-    if not mln.supported_render_backend_mask() & flag:
+    if not mln.get_library_capabilities().render_backends & flag:
         raise RuntimeError(f"the runtime lacks the {backend} backend under test")
     if backend == "opengl":
         return ["wgl" if sys.platform == "win32" else "egl"]
@@ -223,11 +223,11 @@ class Offscreen(_Target):
             )
         finally:
             # The map keeps the device until the target detaches.
-            device.release()
+            device.dispose()
 
     def render_red(self) -> mln.TextureReadbackResult:
         assert self.map is not None
-        result(self.map.set_style_json(RED_STYLE))
+        result(self.map.set_style(mln.JsonDocumentTextVariant(RED_STYLE)))
         deadline = time.monotonic() + TIMEOUT
         while True:
             assert (
@@ -299,7 +299,7 @@ class BorrowedTexture(_Target):
             self.map = harness.create_map(
                 map_mode=mln.MapMode.CONTINUOUS, initial_extent=EXTENT
             )
-            result(self.map.set_style_json(RED_STYLE))
+            result(self.map.set_style(mln.JsonDocumentTextVariant(RED_STYLE)))
             options = mln.RenderAttachOptions(
                 driver=driver,
                 frame_wake=mln.Wake(self.frames.notify),
@@ -345,10 +345,7 @@ class BorrowedTexture(_Target):
                     logical_size=SIZE,
                     physical_width=width,
                     physical_height=height,
-                    textures=[
-                        mln.MetalBorrowedTexture(texture=info.metal_texture or 0)
-                        for info in infos
-                    ],
+                    textures=[info.metal_texture or 0 for info in infos],
                 )
             )
         elif self.backend == "vulkan":
@@ -373,10 +370,7 @@ class BorrowedTexture(_Target):
                     logical_size=SIZE,
                     physical_width=width,
                     physical_height=height,
-                    textures=[
-                        mln.OpenGlBorrowedTexture(texture=info.opengl_texture)
-                        for info in infos
-                    ],
+                    textures=[info.opengl_texture for info in infos],
                     target=infos[0].opengl_target,
                 )
             )
@@ -386,7 +380,7 @@ class BorrowedTexture(_Target):
         finally:
             # The map keeps the device, and the device its queue lock,
             # until the target detaches.
-            device.release()
+            device.dispose()
 
     def _serve(self, opengl: bool) -> None:
         try:
@@ -425,13 +419,21 @@ class BorrowedTexture(_Target):
         self, frame: mln.AcquiredFrameHandle, callback: Callable[[object], T]
     ) -> T:
         if self.backend == "metal":
-            view = frame.metal_texture()
+            kind = mln.AcquiredFrameTextureKind.METAL
         elif self.backend == "vulkan":
-            view = frame.vulkan_texture()
+            kind = mln.AcquiredFrameTextureKind.VULKAN
         else:
-            view = frame.open_gl_texture()
-        with view as texture:
-            return callback(texture)
+            kind = mln.AcquiredFrameTextureKind.OPEN_GL
+        with frame.texture(kind) as texture:
+            assert isinstance(
+                texture,
+                (
+                    mln.AcquiredFrameTextureMetalVariant,
+                    mln.AcquiredFrameTextureVulkanVariant,
+                    mln.AcquiredFrameTextureOpenGlVariant,
+                ),
+            )
+            return callback(texture.value)
 
     def stop_service(self) -> None:
         if self._service is not None:
@@ -501,13 +503,12 @@ def dots_registry(
 ) -> mln.RegistryHandle:
     """A registry of the `test.dots` geometry type, whose callback keeps the
     released builder reachable, so the two form a cycle."""
-    builder = mln.RegistryBuilderHandle.create()
+    builder = mln.RegistryBuilderHandle.create(True)
 
     def fetch(info: mln.PluginTileFetchInfo, request: mln.TileRequestHandle) -> None:
         assert builder.is_closed
         fetch_tile(info, request)
 
-    builder.register_builtins()
     builder.register_source_type(
         mln.PluginSourceTypeOptions(
             name="test.dots",
@@ -518,7 +519,7 @@ def dots_registry(
         mln.PluginSourceHandler(fetch_tile=fetch),
     )
     registry = builder.build()
-    builder.release()
+    builder.dispose()
     return registry
 
 
@@ -548,17 +549,21 @@ def test_a_plugin_source_type_draws_the_tiles_that_it_delivers() -> None:
     gc.collect()
     harness = Harness(mln.RuntimeOptions(registry=registry))
     # The runtime keeps its own reference to the registry.
-    registry.release()
+    registry.dispose()
     try:
         with Offscreen(harness) as target:
             assert target.map is not None
             result(
-                target.map.set_style_json(
-                    {
-                        "version": 8,
-                        "sources": {"dots": {"type": "test.dots", "size": 3}},
-                        "layers": [{"id": "dots", "type": "circle", "source": "dots"}],
-                    }
+                target.map.set_style(
+                    mln.JsonDocumentTextVariant(
+                        {
+                            "version": 8,
+                            "sources": {"dots": {"type": "test.dots", "size": 3}},
+                            "layers": [
+                                {"id": "dots", "type": "circle", "source": "dots"}
+                            ],
+                        }
+                    )
                 )
             )
             # The map asks for its tiles as it renders, and draws them once
@@ -625,7 +630,11 @@ def test_a_frame_view_holds_its_owners_until_its_scope_ends(
 
         def inspect(view: object) -> int:
             assert target.map is not None
-            for release in (lambda: frame.release(DONE), target.map.abandon_target):
+            map_handle = target.map
+            for release in (
+                lambda: frame.release(DONE),
+                lambda: map_handle.abandon_target(False),
+            ):
                 with pytest.raises(mln.MaplibreError) as raised:
                     release()
                 assert raised.value.status == mln.Status.BUSY

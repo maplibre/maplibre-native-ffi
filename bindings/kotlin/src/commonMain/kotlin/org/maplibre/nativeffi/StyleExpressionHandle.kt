@@ -32,10 +32,30 @@ private constructor(
   public val isClosed: Boolean
     get() = binding.isReleased
 
-  /** Calls [release], for the standard library's `use`. */
+  /** Calls [dispose], for the standard library's `use`. */
   public override fun close() {
-    release()
+    dispose()
   }
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and finalizers. It
+   * accepts a handle in any state, and waits only for work already in flight to finish, such as a
+   * map's render call on another thread or a GPU device saving its pipeline cache. A runtime
+   * finishes its teardown in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes in the background.
+   * Disposing of `null`, or of a handle that was released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `handleValue` isn't one that the library created.
+   */
+  public fun dispose(): Unit =
+    nativeClose(this, binding) { check(C.mln_handle_dispose(handle, diagnostic)) }
 
   /**
    * Evaluates a style expression and writes its result as JSON.
@@ -91,14 +111,6 @@ private constructor(
       check(C.mln_style_expression_get_info(handle, out, diagnostic))
       readStyleExpressionInfo(out)
     }
-
-  /**
-   * Releases a parsed style expression.
-   *
-   * See `mln_style_expression_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
-   */
-  public fun release(): Unit = nativeClose(this, binding) { C.mln_style_expression_release(handle) }
 
   override fun toString(): String =
     "StyleExpressionHandle(id=0x${binding.handle.toString(16)}, closed=$isClosed)"

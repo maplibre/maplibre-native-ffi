@@ -62,7 +62,7 @@ func await[T any](t *testing.T, future *Future[T]) T {
 	return value
 }
 
-func createMap(t *testing.T, runtime *RuntimeHandle, options MapOptions) *MapHandle {
+func createMap(t *testing.T, runtime *RuntimeHandle, options MapCreateOptions) *MapHandle {
 	t.Helper()
 	m, ready, err := runtime.CreateMap(options)
 	if err != nil {
@@ -91,8 +91,8 @@ func awaitFailure[T any](t *testing.T, future *Future[T]) *Error {
 
 // testMapOptions returns map options with every required member set: a 256
 // by 256 initial extent at scale factor 1.
-func testMapOptions() MapOptions {
-	return MapOptions{InitialExtent: LogicalExtent{Width: 256, Height: 256, ScaleFactor: 1}}
+func testMapOptions() MapCreateOptions {
+	return MapCreateOptions{InitialExtent: LogicalExtent{Width: 256, Height: 256, ScaleFactor: 1}}
 }
 
 type fixture struct {
@@ -109,7 +109,7 @@ func newFixture(t *testing.T) *fixture {
 }
 
 // newFixtureWith is newFixture with the map created from options.
-func newFixtureWith(t *testing.T, options MapOptions) *fixture {
+func newFixtureWith(t *testing.T, options MapCreateOptions) *fixture {
 	t.Helper()
 	f := newRuntimeFixture(t)
 	f.addMap(t, options)
@@ -118,7 +118,7 @@ func newFixtureWith(t *testing.T, options MapOptions) *fixture {
 
 // addMap creates the fixture's map from options, and releases it when the
 // test ends.
-func (f *fixture) addMap(t *testing.T, options MapOptions) {
+func (f *fixture) addMap(t *testing.T, options MapCreateOptions) {
 	t.Helper()
 	f.m = createMap(t, f.runtime, options)
 	// A test may already have released its fixture owner.
@@ -148,7 +148,7 @@ func newRuntimeFixtureWith(t *testing.T, options *RuntimeOptions) *fixture {
 	}
 	f.runtime = runtime
 	// A handler accepted before CreateMap receives the map's first events.
-	if err := runtime.Discarding().SetEventHandler(RuntimeEventHandler{Callback: func(events []RuntimeEvent) {
+	if err := runtime.Discarding().SetEventHandler(&RuntimeEventHandler{Callback: func(events []RuntimeEvent) {
 		for _, event := range events {
 			f.pendingEvents <- event
 		}
@@ -166,8 +166,8 @@ func newRuntimeFixtureWith(t *testing.T, options *RuntimeOptions) *fixture {
 }
 
 // denyingProvider fails every request, so no test reaches the network.
-func denyingProvider() ResourceProvider {
-	return ResourceProvider{Callback: func(_ ResourceRequestInfo, request *ResourceRequestHandle) {
+func denyingProvider() *ResourceProvider {
+	return &ResourceProvider{Callback: func(_ ResourceRequestInfo, request *ResourceRequestHandle) {
 		_ = request.Complete(ResourceResponse{
 			Status:       ResourceResponseStatusError,
 			ErrorReason:  ResourceErrorReasonNotFound,
@@ -181,7 +181,7 @@ func denyingProvider() ResourceProvider {
 func (f *fixture) serveStyle(t *testing.T, url string) {
 	t.Helper()
 	deny := denyingProvider().Callback
-	await(t, submitted(f.runtime.SetResourceProvider(ResourceProvider{Callback: func(request ResourceRequestInfo, handle *ResourceRequestHandle) {
+	await(t, submitted(f.runtime.SetResourceProvider(&ResourceProvider{Callback: func(request ResourceRequestInfo, handle *ResourceRequestHandle) {
 		if request.RequestedURL != url {
 			deny(request, handle)
 			return
@@ -213,9 +213,9 @@ func (f *fixture) serveLoopback(t *testing.T, bodies map[string]string) string {
 	}))
 	t.Cleanup(server.Close)
 	deny := denyingProvider().Callback
-	await(t, submitted(f.runtime.SetResourceProvider(ResourceProvider{Callback: func(request ResourceRequestInfo, handle *ResourceRequestHandle) {
+	await(t, submitted(f.runtime.SetResourceProvider(&ResourceProvider{Callback: func(request ResourceRequestInfo, handle *ResourceRequestHandle) {
 		if strings.HasPrefix(request.RequestedURL, server.URL+"/") {
-			_ = handle.PassThrough()
+			_ = handle.Complete(ResourceResponse{Status: ResourceResponseStatusPassThrough})
 			return
 		}
 		deny(request, handle)

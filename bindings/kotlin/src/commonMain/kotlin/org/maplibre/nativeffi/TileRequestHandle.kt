@@ -11,6 +11,8 @@ import org.maplibre.nativeffi.internal.memory.*
 /**
  * A tile fetch request that a plugin source answers.
  *
+ * Disposing of a request without an answer fails the tile load.
+ *
  * See `mln_tile_request` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
@@ -31,10 +33,30 @@ private constructor(
   public val isClosed: Boolean
     get() = binding.isReleased
 
-  /** Calls [release], for the standard library's `use`. */
+  /** Calls [dispose], for the standard library's `use`. */
   public override fun close() {
-    release()
+    dispose()
   }
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and finalizers. It
+   * accepts a handle in any state, and waits only for work already in flight to finish, such as a
+   * map's render call on another thread or a GPU device saving its pipeline cache. A runtime
+   * finishes its teardown in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes in the background.
+   * Disposing of `null`, or of a handle that was released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `handleValue` isn't one that the library created.
+   */
+  public fun dispose(): Unit =
+    nativeClose(this, binding) { check(C.mln_handle_dispose(handle, diagnostic)) }
 
   /**
    * Answers a plugin source tile request from any thread.
@@ -53,14 +75,6 @@ private constructor(
     nativeAnswer(this, binding) {
       check(C.mln_tile_request_deliver(handle, writePluginTileResponse(response), diagnostic))
     }
-
-  /**
-   * Releases a tile request without answering it, failing the tile load.
-   *
-   * See `mln_tile_request_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-   */
-  public fun release(): Unit = nativeClose(this, binding) { C.mln_tile_request_release(handle) }
 
   override fun toString(): String =
     "TileRequestHandle(id=0x${binding.handle.toString(16)}, closed=$isClosed)"

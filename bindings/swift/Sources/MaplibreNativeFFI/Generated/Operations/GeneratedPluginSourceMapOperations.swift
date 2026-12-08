@@ -4,79 +4,30 @@ internal import MaplibreNativeC
 import Foundation
 
 public extension MapHandle {
-  /// Clears all live and cached tiles of a plugin source so they load anew.
+  /// Makes a plugin source load tiles anew.
   ///
-  /// See `mln_map_clear_source_tiles` in the
+  /// `SourceTileSelection.all` clears every live and cached tile of the source,
+  /// so they load anew. A tile or region makes the source ask again for the
+  /// tiles it selects that the map still needs.
+  ///
+  /// See `mln_map_invalidate_source_tiles` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
   ///
   /// Errors:
   ///
   /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` is not a
-  ///   plugin source.
+  /// - `Status.invalidArgument` when the tile is out of range, the region is
+  ///   invalid, or the source named `sourceId` is not a plugin source.
   @discardableResult
-  func clearSourceTiles(_ bindingArg0: String) async throws
-    -> CommandCompletion
-  {
-    try await nativeCommand { raw, arena, completion, diagnostic in
-      mln_map_clear_source_tiles(
-        raw,
-        arena.view(bindingArg0),
-        completion,
-        diagnostic
-      )
-    }
-  }
-
-  /// Makes a plugin source ask again for the tiles intersecting `bounds` that
-  /// the map still needs.
-  ///
-  /// See `mln_map_invalidate_source_region` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when `bounds` is invalid or the source named
-  ///   `sourceId` is not a plugin source.
-  @discardableResult
-  func invalidateSourceRegion(
+  func invalidateSourceTiles(
     _ bindingArg0: String,
-    bounds bindingArg1: LatLngBounds
+    tiles bindingArg1: SourceTileSelection
   ) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
-      mln_map_invalidate_source_region(
+      try mln_map_invalidate_source_tiles(
         raw,
         arena.view(bindingArg0),
-        bindingArg1.nativeValue(),
-        completion,
-        diagnostic
-      )
-    }
-  }
-
-  /// Makes a plugin source ask for a tile again when the map needs it.
-  ///
-  /// `tileId` uses the source's configured `scheme`.
-  ///
-  /// See `mln_map_invalidate_source_tile` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when `tileId` is out of range or the source
-  ///   named `sourceId` is not a plugin source.
-  @discardableResult
-  func invalidateSourceTile(
-    _ bindingArg0: String,
-    tileId bindingArg1: CanonicalTileId
-  ) async throws -> CommandCompletion {
-    try await nativeCommand { raw, arena, completion, diagnostic in
-      mln_map_invalidate_source_tile(
-        raw,
-        arena.view(bindingArg0),
-        bindingArg1.nativeValue(),
+        arena.store(bindingArg1.nativeValue(arena: arena)),
         completion,
         diagnostic
       )
@@ -85,43 +36,19 @@ public extension MapHandle {
 }
 
 public extension MapHandleDiscarding {
-  func clearSourceTiles(_ bindingArg0: String) throws {
-    try owner
-      .nativeInvoke { raw, arena, diagnostic in mln_map_clear_source_tiles(
-        raw,
-        arena.view(bindingArg0),
-        nil,
-        diagnostic
-      ) }
-  }
-
-  func invalidateSourceRegion(
+  func invalidateSourceTiles(
     _ bindingArg0: String,
-    bounds bindingArg1: LatLngBounds
+    tiles bindingArg1: SourceTileSelection
   ) throws {
     try owner
       .nativeInvoke { raw, arena, diagnostic in
-        mln_map_invalidate_source_region(
+        try mln_map_invalidate_source_tiles(
           raw,
           arena.view(bindingArg0),
-          bindingArg1.nativeValue(),
+          arena.store(bindingArg1.nativeValue(arena: arena)),
           nil,
           diagnostic
         )
       }
-  }
-
-  func invalidateSourceTile(
-    _ bindingArg0: String,
-    tileId bindingArg1: CanonicalTileId
-  ) throws {
-    try owner
-      .nativeInvoke { raw, arena, diagnostic in mln_map_invalidate_source_tile(
-        raw,
-        arena.view(bindingArg0),
-        bindingArg1.nativeValue(),
-        nil,
-        diagnostic
-      ) }
   }
 }

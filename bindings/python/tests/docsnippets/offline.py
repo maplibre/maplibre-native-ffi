@@ -58,33 +58,39 @@ def offline() -> None:
 
     # #region download
     region = runtime.create_offline_region(
-        mln.OfflineRegionDefinitionTilePyramidVariant(
-            mln.OfflineTilePyramidRegionDefinition(
-                style_url="https://demotiles.maplibre.org/style.json",
-                bounds=mln.LatLngBounds(
+        mln.OfflineRegionDefinition(
+            style_url="https://demotiles.maplibre.org/style.json",
+            shape=mln.OfflineRegionDefinitionBoundsVariant(
+                mln.LatLngBounds(
                     southwest=mln.LatLng(
                         latitude=47.5, longitude=-122.5
                     ),
                     northeast=mln.LatLng(
                         latitude=47.8, longitude=-122.2
                     ),
-                ),
-                min_zoom=0,
-                max_zoom=6,
-                pixel_ratio=1,
-            )
+                )
+            ),
+            min_zoom=0,
+            max_zoom=6,
+            pixel_ratio=1,
         ),
         b"Seattle",
     ).result()
 
-    runtime.set_offline_region_download_state(
-        region.id, mln.OfflineRegionDownloadState.ACTIVE
+    runtime.update_offline_region(
+        region.id,
+        mln.OfflineRegionUpdate(
+            download_state=mln.OfflineRegionDownloadState.ACTIVE
+        ),
     ).result()
     # #endregion download
 
     # #region progress
-    runtime.set_offline_region_observed(
-        region.id, mln.RuntimeEventFlag.ALL_RUNTIME_EVENTS
+    runtime.update_offline_region(
+        region.id,
+        mln.OfflineRegionUpdate(
+            observed_events=mln.RuntimeEventFlag.ALL_RUNTIME_EVENTS
+        ),
     ).result()
     # #endregion progress
 
@@ -93,8 +99,11 @@ def offline() -> None:
         record_region(stored.id, stored.metadata)
 
     # Resume a download that stopped when the runtime was released.
-    runtime.set_offline_region_download_state(
-        region.id, mln.OfflineRegionDownloadState.ACTIVE
+    runtime.update_offline_region(
+        region.id,
+        mln.OfflineRegionUpdate(
+            download_state=mln.OfflineRegionDownloadState.ACTIVE
+        ),
     ).result()
 
     runtime.invalidate_offline_region(region.id).result()

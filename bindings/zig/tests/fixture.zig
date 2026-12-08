@@ -150,9 +150,9 @@ fn denyResource(_: ?*anyopaque, _: maplibre.ResourceRequestInfo, request: maplib
 
 pub const denying_provider = maplibre.ResourceProvider{ .callback = denyResource };
 
-/// Map options with every required member set: a 256 by 256 initial extent
-/// at scale factor 1.
-pub fn mapOptions() maplibre.MapOptions {
+/// Map creation options with every required member set: a 256 by 256 initial
+/// extent at scale factor 1.
+pub fn mapOptions() maplibre.MapCreateOptions {
     return .{ .initial_extent = .{ .width = 256, .height = 256, .scale_factor = 1.0 } };
 }
 
@@ -252,7 +252,7 @@ pub const Fixture = struct {
     /// Waits for a runtime command, which follows every submission to the
     /// runtime's worker accepted so far.
     pub fn fence(self: *Fixture) !void {
-        try expectCommitted(try self.runtime.clearResourceTransform(null));
+        try expectCommitted(try self.runtime.setResourceTransform(null, null));
     }
 
     pub fn setProvider(self: *Fixture, provider: maplibre.ResourceProvider) !void {
@@ -260,7 +260,7 @@ pub const Fixture = struct {
     }
 
     pub fn loadStyle(self: *Fixture) !void {
-        try expectCommitted(try self.map.setStyleJson(style_json, null));
+        try expectCommitted(try self.map.setStyle(.{ .text = style_json }, null));
         var loaded = try self.waitForEvent(.map_style_loaded);
         loaded.deinit();
     }
@@ -376,31 +376,24 @@ pub const Graphics = struct {
     }
 };
 
-/// The texture of an acquired frame on the build's backend.
-pub const FrameTexture = if (build_options.supports_metal)
-    maplibre.MetalTextureFrame
+/// The texture kind of an acquired frame on the build's backend.
+pub const frame_texture_kind: maplibre.AcquiredFrameTextureKind = if (build_options.supports_metal)
+    .metal
 else if (build_options.supports_vulkan)
-    maplibre.VulkanTextureFrame
+    .vulkan
 else
-    maplibre.OpenGlTextureFrame;
+    .open_gl;
 
-pub fn getFrameTexture(frame: maplibre.AcquiredFrame, context: anytype, comptime use: anytype) @TypeOf(getBackendTexture(frame, context, use, null)) {
-    return getBackendTexture(frame, context, use, null);
+pub fn getFrameTexture(frame: maplibre.AcquiredFrame, context: anytype, comptime use: anytype) @TypeOf(frame.getTexture(frame_texture_kind, context, use, null)) {
+    return frame.getTexture(frame_texture_kind, context, use, null);
 }
 
-const getBackendTexture = if (build_options.supports_metal)
-    maplibre.AcquiredFrame.getMetalTexture
-else if (build_options.supports_vulkan)
-    maplibre.AcquiredFrame.getVulkanTexture
-else
-    maplibre.AcquiredFrame.getOpenGlTexture;
-
 const BorrowedTexture = if (build_options.supports_metal)
-    maplibre.MetalBorrowedTexture
+    ?*anyopaque
 else if (build_options.supports_vulkan)
     maplibre.VulkanBorrowedTexture
 else
-    maplibre.OpenGlBorrowedTexture;
+    u32;
 
 /// An attached render target on a fixture's map, with the wakes that its waits
 /// block on. An offscreen target renders on a device of its own, of the backend
@@ -462,11 +455,11 @@ pub const TextureTarget = struct {
             texture.* = test_graphics.mln_test_graphics_texture_create(graphics.handle, width, height) orelse return Graphics.graphicsError();
             if (!test_graphics.mln_test_graphics_texture_get_info(texture.*.?, &info)) return Graphics.graphicsError();
             entry.* = if (build_options.supports_metal)
-                .{ .texture = info.metal_texture }
+                info.metal_texture
             else if (build_options.supports_vulkan)
                 .{ .image = info.vulkan_image, .image_view = info.vulkan_image_view }
             else
-                .{ .texture = info.opengl_texture };
+                info.opengl_texture;
         }
         self.device = try graphics.wrapDevice();
         const target: maplibre.RenderTarget = if (build_options.supports_metal)
@@ -526,7 +519,7 @@ pub const TextureTarget = struct {
     }
 
     fn destroyGraphics(self: *TextureTarget) void {
-        if (self.device) |*device| device.release();
+        if (self.device) |*device| device.deinit();
         self.device = null;
         for (&self.textures) |*texture| {
             test_graphics.mln_test_graphics_texture_destroy(texture.*);
@@ -537,7 +530,7 @@ pub const TextureTarget = struct {
     }
 
     fn abandon(self: *TextureTarget) void {
-        _ = self.map.abandonTarget(null) catch {};
+        _ = self.map.abandonTarget(false, null) catch {};
         if (self.caller_driven) self.map.serviceDriverWork(null) catch {};
         self.attached = false;
     }

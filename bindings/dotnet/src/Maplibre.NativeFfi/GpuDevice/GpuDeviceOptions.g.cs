@@ -71,7 +71,7 @@ public sealed record GpuDeviceOptions
 
     /// <summary>
     /// Your lock on a Vulkan device's queue, when you submit to the queue that
-    /// <c>GpuDeviceHandle.GetVulkanContext()</c> reports. Only a Vulkan device
+    /// <c>GpuDeviceHandle.GetNativeContext()</c> reports. Only a Vulkan device
     /// takes one.
     /// </summary>
     public QueueLock QueueLock { get; init; }

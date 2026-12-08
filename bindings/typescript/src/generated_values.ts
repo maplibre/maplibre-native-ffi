@@ -38,7 +38,86 @@ export interface AcquiredFrameInfo {
 }
 
 /**
+ * A texture of an acquired frame, as `AcquiredFrameHandle.withTexture()` gets
+ * it: one kind of texture, and its description.
+ *
+ * See `mln_acquired_frame_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export type AcquiredFrameTexture =
+  | { readonly kind: "metal"; readonly value: MetalTextureFrame }
+  | { readonly kind: "vulkan"; readonly value: VulkanTextureFrame }
+  | { readonly kind: "openGl"; readonly value: OpenGlTextureFrame }
+  | { readonly kind: "webGl"; readonly value: WebGlTextureFrame }
+  | { readonly kind: "d3d12"; readonly value: D3d12TextureFrame }
+  | { readonly kind: "ioSurface"; readonly value: IoSurfaceFrame }
+  | { readonly kind: "dmaBuf"; readonly value: DmaBufFrame }
+  | {
+      readonly kind: "androidHardwareBuffer";
+      readonly value: AndroidHardwareBufferFrame;
+    }
+  | {
+      readonly kind: "dxgiSharedTexture";
+      readonly value: DxgiSharedTextureFrame;
+    }
+  | { readonly kind: "opaqueFd"; readonly value: OpaqueFdFrame }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
+
+/**
+ * A kind of texture that an acquired frame can have, which says what
+ * `AcquiredFrameHandle.withTexture()` gets.
+ *
+ * A borrowed ring's frame has the texture of its device's backend. An exported
+ * ring's frame has the shared texture that `RenderCapabilities.exportKind`
+ * names, and on some devices also the texture of the device's backend, as each
+ * kind's struct says.
+ *
+ * See `mln_acquired_frame_texture_kind` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export const AcquiredFrameTextureKind = {
+  metal: 1,
+  vulkan: 2,
+  openGl: 3,
+  webGl: 4,
+  d3d12: 5,
+  /**
+   * An exported ring's IOSurface: `GpuExportKind.ioSurface`.
+   */
+  ioSurface: 6,
+  /**
+   * An exported ring's dmabuf: `GpuExportKind.dmaBuf`.
+   */
+  dmaBuf: 7,
+  /**
+   * An exported ring's Android hardware buffer:
+   * `GpuExportKind.androidHardwareBuffer`.
+   */
+  androidHardwareBuffer: 8,
+  /**
+   * An exported ring's DXGI shared texture: `GpuExportKind.dxgiSharedHandle`.
+   */
+  dxgiSharedTexture: 9,
+  /**
+   * An exported ring's memory, as an opaque file descriptor:
+   * `GpuExportKind.opaqueFd`.
+   */
+  opaqueFd: 10,
+} as const;
+/** One of the AcquiredFrameTextureKind values, or a value this binding does not know. */
+export type AcquiredFrameTextureKind =
+  | (typeof AcquiredFrameTextureKind)[keyof typeof AcquiredFrameTextureKind]
+  | (number & {});
+
+/**
  * The Android hardware buffer of an exported ring's acquired frame.
+ *
+ * A reference that you take with `AHardwareBuffer_acquire` keeps the buffer's
+ * memory, but not its contents.
  *
  * See `mln_android_hardware_buffer_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -99,38 +178,11 @@ export interface AnimationOptions {
   maxDurationMs?: number;
   easing?: UnitBezier;
   /**
-   * An ID that `MapHandle.cancelCameraTransitionsWithId()` cancels the change
-   * by. Several changes can share one.
+   * An ID that `MapHandle.cancelCameraTransitions()` cancels the change by.
+   * Several changes can share one.
    */
   transitionId?: bigint;
   endHandler?: CameraTransitionHandler;
-}
-
-/**
- * Limits on the camera, for `MapHandle.setBounds()`.
- *
- * See `mln_bound_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export interface BoundOptions {
-  /**
-   * The area that the camera's center stays within.
-   */
-  bounds?: LatLngBounds;
-  minZoom?: number;
-  maxZoom?: number;
-  /**
-   * The lowest pitch, in degrees.
-   */
-  minPitch?: number;
-  /**
-   * The highest pitch, in degrees.
-   */
-  maxPitch?: number;
-  /**
-   * Removes the area that limits the camera's center.
-   */
-  unbounded?: boolean;
 }
 
 /**
@@ -227,7 +279,7 @@ export function cameraToOptions(camera: Camera): CameraOptions {
 /**
  * All the limits on a map's camera.
  *
- * Its members mean the same as those of `BoundOptions`.
+ * Its members mean the same as those of `MapOptions`.
  *
  * See `mln_camera_bounds` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -351,6 +403,31 @@ export interface CameraDelta {
 }
 
 /**
+ * An area for a camera to fit, for `MapHandle.cameraForArea()` and
+ * `MapHandle.fitCamera()`.
+ *
+ * See `mln_camera_fit_area` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export type CameraFitArea =
+  | { readonly kind: "bounds"; readonly value: LatLngBounds }
+  | { readonly kind: "coordinates"; readonly value: CameraFitCoordinates }
+  | { readonly kind: "geometryJson"; readonly value: unknown };
+
+/**
+ * Coordinates that a camera fits around.
+ *
+ * See `mln_camera_fit_coordinates` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface CameraFitCoordinates {
+  /**
+   * At least one coordinate.
+   */
+  coordinates?: readonly LatLng[];
+}
+
+/**
  * Options for finding the camera that fits an area.
  *
  * The area fits inside the view inset by the camera's padding and by `margin`.
@@ -389,8 +466,7 @@ export interface CameraFitOptions {
 }
 
 /**
- * A camera change that fits an area, for `MapHandle.fitCameraToLatLngBounds()`
- * and the other fit commands.
+ * A camera change that fits an area, for `MapHandle.fitCamera()`.
  *
  * Animations of the padding, bearing, and pitch that `fit` doesn't set keep
  * running, unless the change's center stops them, as
@@ -502,11 +578,10 @@ export const CameraTransitionOutcome = {
    */
   completed: 0,
   /**
-   * `MapHandle.cancelCameraTransitions()`,
-   * `MapHandle.cancelCameraTransitionsWithId()`, a gesture that a gesture
-   * recognizer begins or cancels, `MapHandle.setFreeCameraOptions()`, or a
-   * resize that moved the camera back inside its bounds stopped the change. A
-   * command that fails before it moves the camera also reports this.
+   * `MapHandle.cancelCameraTransitions()`, a gesture that a gesture recognizer
+   * begins or cancels, `MapHandle.setFreeCameraOptions()`, or a resize that
+   * moved the camera back inside its bounds stopped the change. A command that
+   * fails before it moves the camera also reports this.
    */
   cancelled: 1,
   /**
@@ -604,6 +679,28 @@ export type ClipDepthRange =
   | (number & {});
 
 /**
+ * The features of a cluster to read, for `MapHandle.getClusterFeatures()`.
+ *
+ * See `mln_cluster_feature_selection` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+export type ClusterFeatureSelection =
+  | { readonly kind: "leaves"; readonly value: ClusterLeafPage }
+  | { readonly kind: "children" };
+
+/**
+ * A page of a cluster's points: it skips the first `offset` points and then
+ * holds up to `limit` of them, so a `limit` of 0 gives an empty page.
+ *
+ * See `mln_cluster_leaf_page` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+export interface ClusterLeafPage {
+  limit?: number;
+  offset?: number;
+}
+
+/**
  * How the map keeps the camera within the world or within its bounds.
  *
  * See `mln_constrain_mode` in the
@@ -620,7 +717,7 @@ export const ConstrainMode = {
    */
   widthAndHeight: 2,
   /**
-   * Keeps the whole view inside the bounds from `MapHandle.setBounds()`.
+   * Keeps the whole view inside the bounds from `MapHandle.setOptions()`.
    */
   screen: 3,
 } as const;
@@ -650,19 +747,6 @@ export interface CrsBounds {
 export interface CrsPoint {
   readonly x: number;
   readonly y: number;
-}
-
-/**
- * A D3D12 texture of a borrowed ring.
- *
- * See `mln_d3d12_borrowed_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-export interface D3d12BorrowedTexture {
-  /**
-   * Your `ID3D12Resource`.
-   */
-  resource: bigint;
 }
 
 /**
@@ -696,12 +780,18 @@ export interface D3d12BorrowedTexturesTarget {
   logicalSize: LogicalSize;
   physicalWidth: number;
   physicalHeight: number;
-  textures: readonly D3d12BorrowedTexture[];
+  /**
+   * Your `ID3D12Resource`s.
+   */
+  textures: readonly bigint[];
   /**
    * The textures' `D3D12_RESOURCE_STATES`.
    */
   state?: number;
-  depthTextures?: readonly D3d12BorrowedTexture[];
+  /**
+   * Your `ID3D12Resource`s of depth and stencil.
+   */
+  depthTextures?: readonly bigint[];
   /**
    * The depth textures' `D3D12_RESOURCE_STATES`.
    */
@@ -758,18 +848,19 @@ export interface D3d12CompositionTarget {
 }
 
 /**
- * Your D3D12 device and direct command queue, for `GpuDeviceHandle.wrap()`.
+ * A D3D12 device and direct command queue: yours, for `GpuDeviceHandle.wrap()`,
+ * or a device's, from `GpuDeviceHandle.getNativeContext()`.
  *
  * See `mln_d3d12_device_descriptor` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  */
 export interface D3d12DeviceDescriptor {
   /**
-   * Your `ID3D12Device`.
+   * The `ID3D12Device`.
    */
   device: bigint;
   /**
-   * Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
+   * The `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
    * which sessions on the device submit to. Submit your reads of a borrowed or
    * exported ring's textures to it for `GpuSyncKind.queueOrder`.
    */
@@ -777,7 +868,8 @@ export interface D3d12DeviceDescriptor {
 }
 
 /**
- * The D3D12 texture of an acquired frame.
+ * The D3D12 texture of an acquired frame: a borrowed ring's, or an exported
+ * ring's on a D3D12 device, which is the resource whose memory the ring shares.
  *
  * The depth members are set when the frame has a depth texture, as for
  * `MetalTextureFrame`. Otherwise they are zero.
@@ -859,6 +951,13 @@ export interface DmaBufFormat {
 /**
  * The dmabuf of an exported ring's acquired frame.
  *
+ * You can map a buffer with DRM_FORMAT_MOD_LINEAR, which has one plane, with
+ * `mmap`, and bracket your reads with DMA_BUF_IOCTL_SYNC.
+ *
+ * The session owns the planes' file descriptors, so don't close them. To keep
+ * the buffer after you release the frame, duplicate each file descriptor with
+ * `dup`. A duplicate keeps the buffer's memory, but not its contents.
+ *
  * See `mln_dma_buf_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
@@ -897,6 +996,13 @@ export interface DmaBufPlane {
 
 /**
  * The DXGI shared texture of an exported ring's acquired frame.
+ *
+ * Open the handle with `ID3D11Device1::OpenSharedResource1` or
+ * `ID3D12Device::OpenSharedHandle`. A texture that you open keeps its memory,
+ * but not its contents.
+ *
+ * The session owns the handle, so don't close it. To keep the handle after you
+ * release the frame, duplicate it with `DuplicateHandle`.
  *
  * See `mln_dxgi_shared_texture_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -960,7 +1066,7 @@ export interface EglContextDescriptor {
  * Each texture has the size in pixels of `logical_size` at the map's scale
  * factor. `MapHandle.resize()` gives the ring textures of the new size, and a
  * frame that you hold keeps its texture of the old size until you release or
- * discard it.
+ * dispose of it.
  *
  * The ring shares its textures in the first kind of `export_kinds` that the
  * device exports, in this order, and `RenderCapabilities.exportKind` reports
@@ -968,13 +1074,13 @@ export interface EglContextDescriptor {
  *
  * - `GpuExportKind.ioSurface`: IOSurfaces of the pixel format
  *   kCVPixelFormatType_32BGRA, which Metal names MTLPixelFormatBGRA8Unorm. Get
- *   each frame's surface with `AcquiredFrameHandle.withIoSurface()`.
+ *   each frame's surface as `AcquiredFrameTextureKind.ioSurface`.
  * - `GpuExportKind.androidHardwareBuffer`: hardware buffers of the format
  *   AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM, with the usage
  *   AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT,
  *   AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE, and the bits of
- *   `android_hardware_buffer_usage`. Get each frame's buffer with
- *   `AcquiredFrameHandle.withAndroidHardwareBuffer()`.
+ *   `android_hardware_buffer_usage`. Get each frame's buffer as
+ *   `AcquiredFrameTextureKind.androidHardwareBuffer`.
  * - `GpuExportKind.dxgiSharedHandle`: textures of the format
  *   DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
  *   resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
@@ -982,16 +1088,16 @@ export interface EglContextDescriptor {
  *   each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
  *   D3D12 device of the same adapter, which you pick with
  *   `GpuDeviceOptions.adapterLuid` on Vulkan and D3D12. Get each frame's
- *   texture with `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12
- *   device its resource with `AcquiredFrameHandle.withD3d12Texture()`.
+ *   texture as `AcquiredFrameTextureKind.dxgiSharedTexture`, and on a D3D12
+ *   device its resource as `AcquiredFrameTextureKind.d3d12`.
  * - `GpuExportKind.dmaBuf`: dmabufs of a format and modifier from
- *   `dma_buf_formats`. Get each frame's buffer with
- *   `AcquiredFrameHandle.withDmaBuf()`.
+ *   `dma_buf_formats`. Get each frame's buffer as
+ *   `AcquiredFrameTextureKind.dmaBuf`.
  * - `GpuExportKind.opaqueFd`: the memory of Vulkan images, which only a Vulkan
  *   device or an OpenGL context with GL_EXT_memory_object_fd on the same GPU
  *   and driver imports. To pick the GPU, create the device with
  *   `GpuDeviceOptions.adapterUuid` set to your context's GL_DEVICE_UUID_EXT.
- *   Get each frame's memory with `AcquiredFrameHandle.withOpaqueFd()`.
+ *   Get each frame's memory as `AcquiredFrameTextureKind.opaqueFd`.
  *
  * `GpuDeviceCapabilities.exportKinds` reports the kinds that a device exports.
  * Attach with `RenderDriverKind.coreWorker`. Without a device, the session
@@ -1253,37 +1359,6 @@ export interface FreeCameraOptions {
 }
 
 /**
- * Options for a GeoJSON
- * &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/#geojson).
- *
- * Zoom levels are whole numbers.
- *
- * See `mln_geo_json_source_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-export interface GeoJsonSourceOptions {
-  minZoom?: number;
-  maxZoom?: number;
-  tolerance?: number;
-  /**
-   * The last zoom level that has clusters, at most 30.
-   */
-  clusterMaxZoom?: number;
-  /**
-   * The `clusterProperties` object, or empty for none.
-   */
-  clusterProperties?: unknown;
-  buffer?: number;
-  clusterRadius?: number;
-  /**
-   * At most 4294967295 on a 32-bit target.
-   */
-  clusterMinPoints?: bigint;
-  lineMetrics?: boolean;
-  cluster?: boolean;
-}
-
-/**
  * The point that a gesture's zoom or rotation holds in place.
  *
  * See `mln_gesture_anchor` in the
@@ -1418,8 +1493,10 @@ export interface GestureConfirmTap {
  *
  * A continuous delta, such as a trackpad scroll or a platform pinch, applies at
  * once. A discrete one, such as a wheel detent or a key press, eases, and a
- * quick run of them merges into one ease that speeds up. During a pointer
- * gesture they join it, and a pointer that goes down takes over from them. The
+ * quick run of them merges into one ease that speeds up. Deltas are one gesture
+ * until they idle, or until `GestureInput & { kind: "deltaEnd" }` or
+ * `GestureInput & { kind: "deltaCancel" }` ends them. During a pointer gesture
+ * they join it, and a pointer that goes down takes over from them. The
  * recommended amounts are a third of a level per wheel detent, 1/300 of a level
  * per pixel of trackpad scrolling, and, for keys, 100 logical pixels of pan, a
  * level of zoom, 15 degrees of bearing, and 10 of pitch.
@@ -1671,7 +1748,8 @@ export type GestureInput =
   | { readonly kind: "deltaEnd"; readonly value: GestureDeltaEnd }
   | { readonly kind: "dragDecision"; readonly value: GestureDragDecision }
   | { readonly kind: "confirmTap"; readonly value: GestureConfirmTap }
-  | { readonly kind: "deltaCancel" };
+  | { readonly kind: "deltaCancel" }
+  | { readonly kind: "tick" };
 
 /**
  * Platform and accessibility metrics: slops, timeouts, and multi-touch
@@ -1748,7 +1826,7 @@ export const GestureMode = {
 export type GestureMode = number;
 
 /**
- * When a gesture recognizer next needs `GestureRecognizerHandle.tick()`.
+ * When a gesture recognizer next needs an `GestureInput & { kind: "tick" }`.
  *
  * See `mln_gesture_next_tick` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1968,7 +2046,7 @@ export const GesturePointerFlag = {
 export type GesturePointerFlag = number;
 
 /**
- * What an input or a tick did.
+ * What an input did.
  *
  * See `mln_gesture_result` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -2094,24 +2172,6 @@ export interface GpuDeviceCapabilities {
 }
 
 /**
- * The D3D12 objects of a device, as `GpuDeviceHandle.getD3d12Context()` reports
- * them.
- *
- * See `mln_gpu_device_d3d12_context_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- */
-export interface GpuDeviceD3d12ContextResult {
-  /**
-   * The `ID3D12Device`.
-   */
-  readonly device: bigint;
-  /**
-   * The direct `ID3D12CommandQueue` that sessions on the device submit to.
-   */
-  readonly commandQueue: bigint;
-}
-
-/**
  * Your GPU device or graphics context, for `GpuDeviceHandle.wrap()`: one kind
  * of device, and its descriptor.
  *
@@ -2124,8 +2184,23 @@ export type GpuDeviceDescriptor =
   | { readonly kind: "d3d12"; readonly value: D3d12DeviceDescriptor }
   | { readonly kind: "wgl"; readonly value: WglContextDescriptor }
   | { readonly kind: "egl"; readonly value: EglContextDescriptor }
-  | { readonly kind: "webGl"; readonly value: WebGlContextDescriptor }
-  | { readonly kind: "webGpu"; readonly value: WebGpuContextDescriptor };
+  | { readonly kind: "webGl"; readonly value: WebGlContextDescriptor };
+
+/**
+ * The native objects of a GPU device, as `GpuDeviceHandle.getNativeContext()`
+ * reports them: one kind of device, and its objects.
+ *
+ * See `mln_gpu_device_native_context` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+export type GpuDeviceNativeContext =
+  | { readonly kind: "vulkan"; readonly value: VulkanContextDescriptor }
+  | { readonly kind: "d3d12"; readonly value: D3d12DeviceDescriptor }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
 
 /**
  * Options for `GpuDeviceHandle.create()`.
@@ -2175,21 +2250,10 @@ export interface GpuDeviceOptions {
   openGlSingleContext?: boolean;
   /**
    * Your lock on a Vulkan device's queue, when you submit to the queue that
-   * `GpuDeviceHandle.getVulkanContext()` reports. Only a Vulkan device takes
+   * `GpuDeviceHandle.getNativeContext()` reports. Only a Vulkan device takes
    * one.
    */
   queueLock?: QueueLock;
-}
-
-/**
- * The Vulkan objects of a device, as `GpuDeviceHandle.getVulkanContext()`
- * reports them.
- *
- * See `mln_gpu_device_vulkan_context_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- */
-export interface GpuDeviceVulkanContextResult {
-  readonly context: VulkanContextDescriptor;
 }
 
 /**
@@ -2341,36 +2405,6 @@ export interface HttpHeader {
 }
 
 /**
- * Headers to add to the HTTP requests whose URL matches a pattern.
- *
- * See `mln_http_header_rule` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-export interface HttpHeaderRule {
-  /**
-   * The kinds of resource that the rule covers. Zero covers every kind.
-   */
-  kinds?: ResourceKindFlag;
-  flags?: UrlMatchFlag;
-  url?: string;
-  headers?: readonly HttpHeader[];
-}
-
-/**
- * Headers to add to HTTP requests, for
- * `RuntimeHandle.setHttpHeaderTransform()`.
- *
- * See `mln_http_header_transform` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-export interface HttpHeaderTransform {
-  /**
-   * The first rule that matches a request adds its headers, and no other.
-   */
-  rules?: readonly HttpHeaderRule[];
-}
-
-/**
  * The area of an image, in image pixels, that text fits inside.
  *
  * See `mln_image_content` in the
@@ -2381,6 +2415,28 @@ export interface ImageContent {
   top: number;
   right: number;
   bottom: number;
+}
+
+/**
+ * Changes to an image source, for `MapHandle.updateImageSource()`: its corners,
+ * and its image, from a URL or from pixels.
+ *
+ * See `mln_image_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface ImageSourceOptions {
+  /**
+   * The image's four corners, clockwise from the top left.
+   */
+  coordinates?: readonly LatLng[];
+  /**
+   * A URL that the source loads its image from.
+   */
+  url?: string;
+  /**
+   * The source's image, which the source shows instead of a URL's.
+   */
+  image?: PremultipliedRgba8Image;
 }
 
 /**
@@ -2397,6 +2453,11 @@ export interface ImageStretch {
 /**
  * The IOSurface of an exported ring's acquired frame.
  *
+ * For an API that takes a `CVPixelBuffer`, wrap the surface with
+ * `CVPixelBufferCreateWithIOSurface`. A reference that you take with
+ * `CFRetain`, or a pixel buffer that wraps the surface, keeps the surface's
+ * memory, but not its contents.
+ *
  * See `mln_io_surface_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
@@ -2406,6 +2467,17 @@ export interface IoSurfaceFrame {
    */
   readonly surface: bigint;
 }
+
+/**
+ * A JSON document, such as a style or GeoJSON data: a URL to load it from, or
+ * its text.
+ *
+ * See `mln_json_document` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export type JsonDocument =
+  | { readonly kind: "url"; readonly value: string }
+  | { readonly kind: "text"; readonly value: unknown };
 
 /**
  * A geographic coordinate, in degrees.
@@ -2427,6 +2499,23 @@ export interface LatLng {
 export interface LatLngBounds {
   southwest: LatLng;
   northeast: LatLng;
+}
+
+/**
+ * What this build of the library renders with.
+ *
+ * See `mln_library_capabilities` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+export interface LibraryCapabilities {
+  /**
+   * The render backends that this build draws with.
+   */
+  readonly renderBackends: RenderBackendFlag;
+  /**
+   * The OpenGL context platforms that this build's OpenGL devices use.
+   */
+  readonly openGlContextProviders: OpenGlContextProviderFlag;
 }
 
 /**
@@ -2538,57 +2627,12 @@ export interface LogicalSize {
 }
 
 /**
- * Why a map failed to load a style.
- *
- * See `mln_map_load_error` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-export const MapLoadError = {
-  unknown: 0,
-  /**
-   * The style document isn't a valid style.
-   */
-  styleParse: 1,
-  /**
-   * The style's request failed, such as with a 404 or a missing file.
-   */
-  styleLoad: 2,
-} as const;
-/** One of the MapLoadError values, or a value this binding does not know. */
-export type MapLoadError =
-  | (typeof MapLoadError)[keyof typeof MapLoadError]
-  | (number & {});
-
-/**
- * When a map renders.
- *
- * See `mln_map_mode` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export const MapMode = {
-  /**
-   * Renders whenever the map changes.
-   */
-  continuous: 0,
-  /**
-   * Renders only when `MapHandle.requestStillImage()` asks for an image.
-   */
-  static: 1,
-  /**
-   * Renders still images of single tiles, as `MapMode.static` does.
-   */
-  tile: 2,
-} as const;
-/** One of the MapMode values, or a value this binding does not know. */
-export type MapMode = (typeof MapMode)[keyof typeof MapMode] | (number & {});
-
-/**
  * Options for `RuntimeHandle.createMap()`.
  *
- * See `mln_map_options` in the
+ * See `mln_map_create_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-export interface MapOptions {
+export interface MapCreateOptions {
   /**
    * The map's first size, and its scale factor. The map renders at its scale
    * factor, and `MapHandle.resize()` changes both.
@@ -2653,6 +2697,144 @@ export interface MapOptions {
 }
 
 /**
+ * Why a map failed to load a style.
+ *
+ * See `mln_map_load_error` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+export const MapLoadError = {
+  unknown: 0,
+  /**
+   * The style document isn't a valid style.
+   */
+  styleParse: 1,
+  /**
+   * The style's request failed, such as with a 404 or a missing file.
+   */
+  styleLoad: 2,
+} as const;
+/** One of the MapLoadError values, or a value this binding does not know. */
+export type MapLoadError =
+  | (typeof MapLoadError)[keyof typeof MapLoadError]
+  | (number & {});
+
+/**
+ * When a map renders.
+ *
+ * See `mln_map_mode` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export const MapMode = {
+  /**
+   * Renders whenever the map changes.
+   */
+  continuous: 0,
+  /**
+   * Renders only when `MapHandle.requestStillImage()` asks for an image.
+   */
+  static: 1,
+  /**
+   * Renders still images of single tiles, as `MapMode.static` does.
+   */
+  tile: 2,
+} as const;
+/** One of the MapMode values, or a value this binding does not know. */
+export type MapMode = (typeof MapMode)[keyof typeof MapMode] | (number & {});
+
+/**
+ * Settings of a map, for `MapHandle.setOptions()`: how it orients, limits, and
+ * projects its view, which tiles it loads, which events it reports, and how its
+ * style's transitions run.
+ *
+ * The `lod_` members lower the level of detail away from the camera, so the map
+ * loads fewer tiles when the pitch is high.
+ *
+ * See `mln_map_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface MapOptions {
+  northOrientation?: NorthOrientation;
+  constrainMode?: ConstrainMode;
+  frustumOffset?: EdgeInsets;
+  /**
+   * Whether the camera's center stands on the terrain, in place of the center
+   * altitude it's given, the style's included. On by default.
+   */
+  centerClampedToGround?: boolean;
+  /**
+   * Whether drags and zooms on a globe turn the bearing to keep the planet's
+   * orientation, which lets a drag carry the camera over a pole. Off by
+   * default.
+   */
+  globeFreeBearing?: boolean;
+  /**
+   * How many zoom levels lower the map also loads tiles for, so it can show a
+   * coarse map while the current tiles load. 0 loads only the current tiles.
+   */
+  prefetchZoomDelta?: number;
+  /**
+   * The radius around the view point, in tiles, that keeps full detail.
+   */
+  lodMinRadius?: number;
+  /**
+   * Scales the distance to the view point. Above 1 lowers the detail.
+   */
+  lodScale?: number;
+  /**
+   * The pitch, in degrees, above which the map lowers the detail.
+   */
+  lodPitchThreshold?: number;
+  /**
+   * Zoom levels to add for picking the detail. Below 0 loads fewer tiles.
+   */
+  lodZoomShift?: number;
+  /**
+   * `TileLodMode.distance` ignores `lod_min_radius`.
+   */
+  lodMode?: TileLodMode;
+  /**
+   * The area that the camera's center stays within.
+   */
+  bounds?: LatLngBounds;
+  minZoom?: number;
+  maxZoom?: number;
+  /**
+   * The lowest pitch, in degrees.
+   */
+  minPitch?: number;
+  /**
+   * The highest pitch, in degrees.
+   */
+  maxPitch?: number;
+  /**
+   * Whether the map draws without perspective.
+   */
+  axonometric?: boolean;
+  xSkew?: number;
+  ySkew?: number;
+  /**
+   * The events that the map reports.
+   */
+  eventMask?: RuntimeEventFlag;
+  /**
+   * The share of a style transition's change that shows over the share of its
+   * duration. It starts as (0.65, 0, 0.35, 1), which eases in and out. A
+   * style's
+   * &#91;transition&#93;(https://maplibre.org/maplibre-style-spec/transition/)
+   * sets the duration and delay.
+   */
+  transitionEasing?: UnitBezier;
+  /**
+   * Whether symbols fade in and out as the map places them. On by default.
+   */
+  enablePlacementTransitions?: boolean;
+  /**
+   * Removes the area that limits the camera's center.
+   */
+  unbounded?: boolean;
+}
+
+/**
  * A projection's camera, as `MapProjectionHandle.getCamera()` reports it.
  *
  * See `mln_map_projection_camera_result` in the
@@ -2714,49 +2896,13 @@ export interface MapSnapshot {
    * Whether the map draws as a globe, alone or blending into Mercator.
    */
   readonly globeRendering: boolean;
-}
-
-/**
- * How the map picks the tiles to load.
- *
- * The `lod_` members lower the level of detail away from the camera, so the map
- * loads fewer tiles when the pitch is high.
- *
- * See `mln_map_tile_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export interface MapTileOptions {
-  /**
-   * How many zoom levels lower the map also loads tiles for, so it can show a
-   * coarse map while the current tiles load. 0 loads only the current tiles.
-   */
-  prefetchZoomDelta?: number;
-  /**
-   * The radius around the view point, in tiles, that keeps full detail.
-   */
-  lodMinRadius?: number;
-  /**
-   * Scales the distance to the view point. Above 1 lowers the detail.
-   */
-  lodScale?: number;
-  /**
-   * The pitch, in degrees, above which the map lowers the detail.
-   */
-  lodPitchThreshold?: number;
-  /**
-   * Zoom levels to add for picking the detail. Below 0 loads fewer tiles.
-   */
-  lodZoomShift?: number;
-  /**
-   * `TileLodMode.distance` ignores `lod_min_radius`.
-   */
-  lodMode?: TileLodMode;
+  readonly transitions: MapTransitionSettings;
 }
 
 /**
  * All the settings for how a map picks the tiles to load.
  *
- * Its members mean the same as those of `MapTileOptions`.
+ * Its members mean the same as those of `MapOptions`.
  *
  * See `mln_map_tile_settings` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2771,6 +2917,19 @@ export interface MapTileSettings {
   readonly lodPitchThreshold: number;
   readonly lodZoomShift: number;
   readonly lodMode: TileLodMode;
+}
+
+/**
+ * How a map runs its style's transitions.
+ *
+ * Its members mean the same as those of `MapOptions`.
+ *
+ * See `mln_map_transition_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface MapTransitionSettings {
+  readonly easing: UnitBezier;
+  readonly enablePlacementTransitions: boolean;
 }
 
 /**
@@ -2793,7 +2952,7 @@ export interface MapView {
 /**
  * A map's whole viewport.
  *
- * Its members mean the same as those of `MapViewportOptions`.
+ * Its members mean the same as those of `MapOptions`.
  *
  * See `mln_map_viewport` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2804,29 +2963,6 @@ export interface MapViewport {
   frustumOffset: EdgeInsets;
   centerClampedToGround: boolean;
   globeFreeBearing: boolean;
-}
-
-/**
- * How the map orients and constrains its view.
- *
- * See `mln_map_viewport_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export interface MapViewportOptions {
-  northOrientation?: NorthOrientation;
-  constrainMode?: ConstrainMode;
-  frustumOffset?: EdgeInsets;
-  /**
-   * Whether the camera's center stands on the terrain, in place of the center
-   * altitude it's given, the style's included. On by default.
-   */
-  centerClampedToGround?: boolean;
-  /**
-   * Whether drags and zooms on a globe turn the bearing to keep the planet's
-   * orientation, which lets a drag carry the camera over a pole. Off by
-   * default.
-   */
-  globeFreeBearing?: boolean;
 }
 
 /**
@@ -2843,19 +2979,6 @@ export interface Mat4 {
   readonly y: Vec4;
   readonly z: Vec4;
   readonly w: Vec4;
-}
-
-/**
- * A Metal texture of a borrowed ring.
- *
- * See `mln_metal_borrowed_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-export interface MetalBorrowedTexture {
-  /**
-   * Your `MTLTexture`.
-   */
-  texture: bigint;
 }
 
 /**
@@ -2883,8 +3006,14 @@ export interface MetalBorrowedTexturesTarget {
   logicalSize: LogicalSize;
   physicalWidth: number;
   physicalHeight: number;
-  textures: readonly MetalBorrowedTexture[];
-  depthTextures?: readonly MetalBorrowedTexture[];
+  /**
+   * Your `MTLTexture`s.
+   */
+  textures: readonly bigint[];
+  /**
+   * Your `MTLTexture`s of depth and stencil.
+   */
+  depthTextures?: readonly bigint[];
 }
 
 /**
@@ -2923,7 +3052,8 @@ export interface MetalLayerTarget {
 }
 
 /**
- * The Metal texture of an acquired frame.
+ * The Metal texture of an acquired frame: a borrowed ring's, or an exported
+ * ring's on a Metal device, which is the texture of the frame's IOSurface.
  *
  * The depth members are set when the frame has a depth texture: one of a
  * borrowed ring's `depth_textures`, or an exported ring's with
@@ -3100,6 +3230,22 @@ export type NetworkMode =
   | (number & {});
 
 /**
+ * Whether the library may use the network, and how it decides.
+ *
+ * See `mln_network_state` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+export interface NetworkState {
+  readonly mode: NetworkMode;
+  /**
+   * Whether the library may use the network now. In `NetworkMode.automatic`
+   * this follows the latest operating-system reachability observation while a
+   * runtime is alive, and is `NetworkStatus.online` otherwise.
+   */
+  readonly status: NetworkStatus;
+}
+
+/**
  * Whether the library may use the network.
  *
  * See `mln_network_status` in the
@@ -3133,43 +3279,32 @@ export type NorthOrientation =
   | (number & {});
 
 /**
- * An offline region that covers a GeoJSON geometry.
- *
- * The members other than `geometry` mean the same as those of
- * `OfflineTilePyramidRegionDefinition`.
- *
- * See `mln_offline_geometry_region_definition` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export interface OfflineGeometryRegionDefinition {
-  styleUrl: string;
-  geometry?: unknown;
-  minZoom: number;
-  maxZoom: number;
-  pixelRatio: number;
-  includeIdeographs: boolean;
-}
-
-/**
  * The area, zoom range, and style that an offline region covers.
  *
  * See `mln_offline_region_definition` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-export type OfflineRegionDefinition =
-  | {
-      readonly kind: "tilePyramid";
-      readonly value: OfflineTilePyramidRegionDefinition;
-    }
-  | {
-      readonly kind: "geometry";
-      readonly value: OfflineGeometryRegionDefinition;
-    }
-  | {
-      readonly kind: "unknown";
-      readonly tag: number;
-      readonly bytes: Uint8Array;
-    };
+export interface OfflineRegionDefinition {
+  /**
+   * The style whose resources the region holds. Maps use the region when they
+   * load the same style URL.
+   */
+  styleUrl: string;
+  minZoom: number;
+  /**
+   * INFINITY covers every zoom level that the style's sources have.
+   */
+  maxZoom: number;
+  /**
+   * The pixel ratio of the images to download, such as 2 for dense screens.
+   */
+  pixelRatio: number;
+  /**
+   * Whether the region holds the glyphs of CJK ideographs.
+   */
+  includeIdeographs: boolean;
+  shape: OfflineRegionShape;
+}
 
 /**
  * Whether an offline region is downloading.
@@ -3230,6 +3365,21 @@ export interface OfflineRegionInfo {
 }
 
 /**
+ * The area that an offline region covers.
+ *
+ * See `mln_offline_region_shape` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export type OfflineRegionShape =
+  | { readonly kind: "bounds"; readonly value: LatLngBounds }
+  | { readonly kind: "geometry"; readonly value: unknown }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
+
+/**
  * The download progress of an offline region.
  *
  * See `mln_offline_region_status` in the
@@ -3264,31 +3414,30 @@ export interface OfflineRegionStatus {
 }
 
 /**
- * An offline region that covers a rectangle of the map.
+ * Changes to an offline region, for `RuntimeHandle.updateOfflineRegion()`.
  *
- * See `mln_offline_tile_pyramid_region_definition` in the
+ * See `mln_offline_region_update` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-export interface OfflineTilePyramidRegionDefinition {
+export interface OfflineRegionUpdate {
   /**
-   * The style whose resources the region holds. Maps use the region when they
-   * load the same style URL.
+   * Bytes that replace the region's metadata.
    */
-  styleUrl: string;
-  bounds: LatLngBounds;
-  minZoom: number;
+  metadata?: Uint8Array;
   /**
-   * INFINITY covers every zoom level that the style's sources have.
+   * Starts or pauses the region's download. A download fetches the resources
+   * that the region lacks, and checks those that are stale with the server,
+   * keeping each stored copy until its refresh arrives. Setting the state that
+   * the download already has does nothing. A download stops when the runtime
+   * closes.
    */
-  maxZoom: number;
+  downloadState?: OfflineRegionDownloadState;
   /**
-   * The pixel ratio of the images to download, such as 2 for dense screens.
+   * The events that the runtime reports about the region's download, bits of
+   * `RuntimeEventFlag.allRuntimeEvents`. They replace the region's previous
+   * selection, and `RuntimeEventFlag.none` stops the region's events.
    */
-  pixelRatio: number;
-  /**
-   * Whether the region holds the glyphs of CJK ideographs.
-   */
-  includeIdeographs: boolean;
+  observedEvents?: RuntimeEventFlag;
 }
 
 /**
@@ -3345,6 +3494,10 @@ export interface OhosWindowTarget {
  * make its texture with the internal format that `DepthStencilFormatFlag` names
  * for `depth_format`.
  *
+ * The session owns the file descriptors, so don't close them. An import takes a
+ * descriptor, so import a duplicate from `dup`. Memory that you import keeps
+ * the image's memory, but not its contents.
+ *
  * See `mln_opaque_fd_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
@@ -3385,19 +3538,6 @@ export interface OpaqueFdFrame {
 }
 
 /**
- * An OpenGL texture of a borrowed ring.
- *
- * See `mln_open_gl_borrowed_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-export interface OpenGlBorrowedTexture {
-  /**
-   * Your texture name.
-   */
-  texture: number;
-}
-
-/**
  * A ring of your OpenGL textures to render into, on an OpenGL device that
  * `GpuDeviceHandle.wrap()` made from your context.
  *
@@ -3420,12 +3560,18 @@ export interface OpenGlBorrowedTexturesTarget {
   logicalSize: LogicalSize;
   physicalWidth: number;
   physicalHeight: number;
-  textures: readonly OpenGlBorrowedTexture[];
+  /**
+   * Your texture names.
+   */
+  textures: readonly number[];
   /**
    * The textures' target. It must be `GL_TEXTURE_2D`.
    */
   target: number;
-  depthTextures?: readonly OpenGlBorrowedTexture[];
+  /**
+   * Your texture names of depth and stencil.
+   */
+  depthTextures?: readonly number[];
 }
 
 /**
@@ -3448,7 +3594,7 @@ export type OpenGlClientApi =
  * An OpenGL context platform, as a bit in a set.
  *
  * See `mln_open_gl_context_provider_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
 export const OpenGlContextProviderFlag = {
   wgl: 1,
@@ -3478,7 +3624,14 @@ export interface OpenGlSurfaceTarget {
 }
 
 /**
- * The OpenGL texture of an acquired frame.
+ * The OpenGL texture of an acquired frame, in the device's share group: a
+ * borrowed ring's, or an exported ring's on an OpenGL device whose shared
+ * memory stays bound as an OpenGL texture while acquired (a dmabuf or Android
+ * hardware buffer).
+ *
+ * An exported ring's textures hold the frame upside down from OpenGL's rows,
+ * top row first, as the exported buffer's readers take it, so negate clip y to
+ * draw into them.
  *
  * The depth members are set when the frame has a depth texture, as for
  * `MetalTextureFrame`. Otherwise they are zero.
@@ -3656,9 +3809,9 @@ export interface PluginSourceTypeOptions {
    */
   tileSize?: number;
   /**
-   * Default tile row scheme (default `PluginTileScheme.xyz`).
+   * Default tile row scheme (default `StyleTileScheme.xyz`).
    */
-  scheme?: PluginTileScheme;
+  scheme?: StyleTileScheme;
   /**
    * Default geographic bounds covering this source's tiles.
    */
@@ -3796,22 +3949,6 @@ export type PluginTileResponse =
   | { readonly kind: "missing" };
 
 /**
- * Whether a plugin source counts tile rows from the north (XYZ) or the south
- * (TMS).
- *
- * See `mln_plugin_tile_scheme` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
- */
-export const PluginTileScheme = {
-  xyz: 0,
-  tms: 1,
-} as const;
-/** One of the PluginTileScheme values, or a value this binding does not know. */
-export type PluginTileScheme =
-  | (typeof PluginTileScheme)[keyof typeof PluginTileScheme]
-  | (number & {});
-
-/**
  * Cache timestamps for a delivered plugin source tile.
  *
  * See `mln_plugin_tile_times` in the
@@ -3883,17 +4020,6 @@ export interface PremultipliedRgba8Image {
 }
 
 /**
- * A point in the Web Mercator projection, in meters.
- *
- * See `mln_projected_meters` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export interface ProjectedMeters {
-  northing: number;
-  easting: number;
-}
-
-/**
  * A style's projection at one zoom: `from` turning into `to`.
  *
  * A zeroed definition is Mercator.
@@ -3914,7 +4040,7 @@ export interface ProjectionDefinition {
 /**
  * A map's whole projection mode.
  *
- * Its members mean the same as those of `ProjectionModeOptions`.
+ * Its members mean the same as those of `MapOptions`.
  *
  * See `mln_projection_mode` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -3923,21 +4049,6 @@ export interface ProjectionMode {
   axonometric: boolean;
   xSkew: number;
   ySkew: number;
-}
-
-/**
- * Settings that skew the map or draw it without perspective.
- *
- * See `mln_projection_mode_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export interface ProjectionModeOptions {
-  /**
-   * Whether the map draws without perspective.
-   */
-  axonometric?: boolean;
-  xSkew?: number;
-  ySkew?: number;
 }
 
 /**
@@ -4063,8 +4174,6 @@ export interface RenderAttachOptions {
   /**
    * The thread that runs the map's graphics work, which depends on the target:
    *
-   * - `RenderDriverKind.callerGraphicsThread` for a borrowed ring of WebGPU
-   *   textures.
    * - `RenderDriverKind.coreWorker` for an offscreen target, a window, a
    *   DirectComposition visual, or an exported ring.
    * - `RenderDriverKind.callerGraphicsThread` for a XAML `SwapChainPanel`, on
@@ -4113,13 +4222,13 @@ export interface RenderAttachOptions {
   /**
    * Whether an exported ring keeps the depth and stencil of each frame for you,
    * so that you can draw into the frame depth-tested against the map, as
-   * `FrameProjection` says. The getter of the device's API, such as
-   * `AcquiredFrameHandle.withVulkanTexture()`, gets a frame's depth texture on
-   * the device, and `AcquiredFrameHandle.withOpaqueFd()` shares it across APIs
-   * when `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
-   * depth costs memory bandwidth, most on tile-based GPUs. A borrowed ring
-   * keeps depth in the textures that you give it instead, a DXGI exported ring
-   * on OpenGL keeps none, and the other targets keep none, so an attach to them
+   * `FrameProjection` says. The texture of the device's API, such as
+   * `AcquiredFrameTextureKind.vulkan`, has a frame's depth texture on the
+   * device, and `AcquiredFrameTextureKind.opaqueFd` shares it across APIs when
+   * `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping depth
+   * costs memory bandwidth, most on tile-based GPUs. A borrowed ring keeps
+   * depth in the textures that you give it instead, a DXGI exported ring on
+   * OpenGL keeps none, and the other targets keep none, so an attach to them
    * with `keep_depth` fails with `Status.unsupported`.
    */
   keepDepth?: boolean;
@@ -4190,8 +4299,9 @@ export interface RenderCapabilities {
    */
   readonly consumerSyncKinds: GpuSyncKindFlag;
   /**
-   * How an exported ring shares its textures, which says which getter gets an
-   * acquired frame's texture, or `GpuExportKind.none` for another target.
+   * How an exported ring shares its textures, which says which
+   * `AcquiredFrameTextureKind` an acquired frame's shared texture has, or
+   * `GpuExportKind.none` for another target.
    */
   readonly exportKind: GpuExportKind;
 }
@@ -4416,10 +4526,6 @@ export type RenderTarget =
       readonly kind: "openGlBorrowedTextures";
       readonly value: OpenGlBorrowedTexturesTarget;
     }
-  | {
-      readonly kind: "webGpuBorrowedTextures";
-      readonly value: WebGpuBorrowedTexturesTarget;
-    }
   | { readonly kind: "exportedRing"; readonly value: ExportedRingTarget }
   | { readonly kind: "webCanvas"; readonly value: WebCanvasTarget }
   | {
@@ -4454,7 +4560,6 @@ export const RenderTargetKindFlag = {
   metalBorrowedTextures: 2048,
   vulkanBorrowedTextures: 4096,
   openGlBorrowedTextures: 8192,
-  webGpuBorrowedTextures: 16384,
   exportedRing: 32768,
   webCanvas: 65536,
   d3d12BorrowedTextures: 131072,
@@ -4705,14 +4810,9 @@ export interface ResourceRequestCancelHandler {
  */
 export interface ResourceRequestInfo {
   /**
-   * The URL as the style names it.
+   * The URL to load, before any resource transform. Routes match this URL.
    */
   readonly requestedUrl: string;
-  /**
-   * The URL to load, after the library expands any shorthand in `requested_url`
-   * and before any resource transform. Routes match this URL.
-   */
-  readonly resolvedUrl: string;
   readonly kind: ResourceKind;
   readonly loadingMethod: ResourceLoadingMethod;
   readonly priority: ResourcePriority;
@@ -4794,6 +4894,11 @@ export const ResourceResponseStatus = {
    * The earlier copy that the request's `prior_` fields describe is current.
    */
   notModified: 3,
+  /**
+   * Hands the request back to the library to load as usual. The response's
+   * other members don't matter.
+   */
+  passThrough: 4,
 } as const;
 /** One of the ResourceResponseStatus values, or a value this binding does not know. */
 export type ResourceResponseStatus =
@@ -4811,8 +4916,11 @@ export interface ResourceRoute {
    * The kinds of resource that the route covers. Zero covers every kind.
    */
   kinds?: ResourceKindFlag;
-  flags?: UrlMatchFlag;
-  url?: string;
+  /**
+   * The start of the URLs that the route covers, such as `app://`. The route
+   * covers a URL that begins with these exact bytes. Empty covers every URL.
+   */
+  urlPrefix?: string;
 }
 
 /**
@@ -4831,24 +4939,17 @@ export type ResourceStoragePolicy =
   | (number & {});
 
 /**
- * How to rewrite request URLs, for `RuntimeHandle.setResourceTransform()`.
- *
- * Set either `callback` or `rules`, not both.
+ * A resource transform, for `RuntimeHandle.setResourceTransform()`.
  *
  * See `mln_resource_transform` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
 export interface ResourceTransform {
-  callback?: (
+  callback: (
     kind: ResourceKind,
     url: string,
     request: ResourceTransformRequestHandle,
   ) => void;
-  /**
-   * The first rule that matches a request adds its parameters, and no other. A
-   * request that no rule matches keeps its URL.
-   */
-  rules?: readonly ResourceTransformRule[];
 }
 
 /**
@@ -4867,23 +4968,33 @@ export interface ResourceTransformError {
 }
 
 /**
- * Query parameters to add to the URLs of requests that match a pattern.
+ * The changes that a resource transform makes to a request, for
+ * `ResourceTransformRequestHandle.complete()`.
  *
- * The library adds the parameters, in order, at the end of the URL's query and
- * before any fragment. It keeps the parameters that the URL already has, even
- * one with the same name.
- *
- * See `mln_resource_transform_rule` in the
+ * See `mln_resource_transform_response` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
-export interface ResourceTransformRule {
+export interface ResourceTransformResponse {
   /**
-   * The kinds of resource that the rule covers. Zero covers every kind.
+   * The URL to load instead. Empty keeps the request's URL.
    */
-  kinds?: ResourceKindFlag;
-  flags?: UrlMatchFlag;
   url?: string;
-  parameters?: readonly UrlQueryParameter[];
+  /**
+   * Headers to add to the request when it goes out over HTTP.
+   *
+   * Header names ignore letter case, and a header named again replaces the one
+   * before. `Accept` and `User-Agent` replace the defaults the library sends
+   * for the request. A name can't be a header that the library or the platform
+   * manages: `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
+   * `If-Modified-Since`, `If-None-Match`, `Keep-Alive`, `Proxy-Authorization`,
+   * `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`, or
+   * `Upgrade`.
+   *
+   * A redirect to another origin drops these headers. In a browser, a request
+   * with added headers fails if the server redirects it, and a cross-origin one
+   * needs the server's CORS preflight to allow the headers.
+   */
+  headers?: readonly HttpHeader[];
 }
 
 /**
@@ -5160,7 +5271,7 @@ export interface RuntimeEventTileAction {
  * Only maps in `MapMode.continuous` raise
  * `RuntimeEventType.mapLoadingFinished`, `RuntimeEventType.mapIdle`, and the
  * render frame and render map events. Offline region events come only for the
- * regions and types that `RuntimeHandle.setOfflineRegionObserved()` selects.
+ * regions and types that an `OfflineRegionUpdate` selects.
  *
  * See `mln_runtime_event_type` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -5254,7 +5365,7 @@ export interface RuntimeOptions {
   registry?: RegistryHandle;
   /**
    * The `User-Agent` header of the runtime's HTTP requests outside the browser,
-   * when a header transform doesn't set its own. Empty uses the library's
+   * when the resource transform doesn't set its own. Empty uses the library's
    * default.
    */
   userAgent?: string;
@@ -5327,6 +5438,17 @@ export interface SourceFeatureQueryOptions {
    */
   filter?: unknown;
 }
+
+/**
+ * The tiles of a plugin source, for `MapHandle.invalidateSourceTiles()`.
+ *
+ * See `mln_source_tile_selection` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+export type SourceTileSelection =
+  | { readonly kind: "tile"; readonly value: CanonicalTileId }
+  | { readonly kind: "region"; readonly value: LatLngBounds }
+  | { readonly kind: "all" };
 
 /**
  * The result of a call or of asynchronous work.
@@ -5682,63 +5804,25 @@ export type StyleRasterDemEncoding =
   | (number & {});
 
 /**
- * A source in the map's style.
+ * Settings of a source that change while the style holds it, for
+ * `MapHandle.setStyleSourceOptions()`.
  *
- * See `mln_style_source_info` in the
+ * See `mln_style_source_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
  */
-export interface StyleSourceInfo {
-  readonly id: string;
-  readonly type: StyleSourceType;
-  readonly isVolatile: boolean;
-  readonly attribution: string;
-  readonly url: string;
+export interface StyleSourceOptions {
   /**
-   * The tiles that the style lists in the source itself, instead of at a URL.
+   * Keeps the source's tiles out of the persistent cache. The setting replaces
+   * the `volatile` member of the source's JSON.
    */
-  readonly tileJson?: StyleSourceTileInfo;
-  readonly bounds?: LatLngBounds;
-  readonly tileSize?: number;
-  readonly vectorEncoding?: StyleVectorTileEncoding;
-  readonly rasterEncoding?: StyleRasterDemEncoding;
+  isVolatile?: boolean;
   /**
-   * A GeoJSON source's options, with every field set.
+   * Makes a GeoJSON source build its tiles while the map renders, instead of in
+   * the background, so new data shows in the next frame. The setting replaces
+   * the `synchronousUpdate` member of the source's JSON.
    */
-  readonly geoJson?: GeoJsonSourceOptions;
+  synchronousTiling?: boolean;
 }
-
-/**
- * The tiles of a source, as the style lists them.
- *
- * See `mln_style_source_tile_info` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-export interface StyleSourceTileInfo {
-  readonly tileUrls: readonly string[];
-  readonly minZoom: number;
-  readonly maxZoom: number;
-  readonly scheme: StyleTileScheme;
-}
-
-/**
- * The type of a style source.
- *
- * See `mln_style_source_type` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-export const StyleSourceType = {
-  unknown: 0,
-  vector: 1,
-  raster: 2,
-  rasterDem: 3,
-  geoJson: 4,
-  image: 5,
-  video: 6,
-} as const;
-/** One of the StyleSourceType values, or a value this binding does not know. */
-export type StyleSourceType =
-  | (typeof StyleSourceType)[keyof typeof StyleSourceType]
-  | (number & {});
 
 /**
  * Whether a tileset counts tile rows from the north (XYZ) or the south (TMS).
@@ -5753,44 +5837,6 @@ export const StyleTileScheme = {
 /** One of the StyleTileScheme values, or a value this binding does not know. */
 export type StyleTileScheme =
   | (typeof StyleTileScheme)[keyof typeof StyleTileScheme]
-  | (number & {});
-
-/**
- * The default
- * &#91;transition&#93;(https://maplibre.org/maplibre-style-spec/transition/)
- * for changes to a style's paint properties.
- *
- * See `mln_style_transition_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-export interface StyleTransitionOptions {
-  durationMs?: number;
-  delayMs?: number;
-  /**
-   * Whether symbols fade in and out as the map places them.
-   */
-  enablePlacementTransitions?: boolean;
-  /**
-   * The share of the change that a transition shows over the share of its
-   * duration. Without it, transitions ease in and out with (0.65, 0, 0.35, 1).
-   * A style can't set it, so loading a style clears it.
-   */
-  easing?: UnitBezier;
-}
-
-/**
- * The format of vector tiles.
- *
- * See `mln_style_vector_tile_encoding` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-export const StyleVectorTileEncoding = {
-  mvt: 0,
-  mlt: 1,
-} as const;
-/** One of the StyleVectorTileEncoding values, or a value this binding does not know. */
-export type StyleVectorTileEncoding =
-  | (typeof StyleVectorTileEncoding)[keyof typeof StyleVectorTileEncoding]
   | (number & {});
 
 /**
@@ -5925,43 +5971,6 @@ export interface UnitBezier {
 }
 
 /**
- * How a URL pattern matches a request's URL.
- *
- * A pattern matches the whole URL, query included. Without flags, it matches
- * only the URL that equals it exactly.
- *
- * See `mln_url_match_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-export const UrlMatchFlag = {
-  /**
-   * The URL matches the pattern as a glob. `*` matches any characters except
-   * `/`, `**` matches any characters, and `?` matches one character except `/`.
-   * `\` makes the next character match only itself. For example,
-   * `https:// *.example.com/tiles/ **` matches every URL under `/tiles/` on each
-   * subdomain of `example.com`.
-   */
-  glob: 1,
-} as const;
-/** A bitwise OR of UrlMatchFlag flags. */
-export type UrlMatchFlag = number;
-
-/**
- * A query parameter that a resource transform rule adds to a URL.
- *
- * Pass `name` and `value` unencoded. The library percent-encodes every byte of
- * them except the letters, digits, `-`, `.`, `_`, and `~`, and adds them as
- * `name=value`.
- *
- * See `mln_url_query_parameter` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-export interface UrlQueryParameter {
-  name: string;
-  value?: string;
-}
-
-/**
  * A vector in three dimensions.
  *
  * See `mln_vec3` in the
@@ -6055,7 +6064,7 @@ export interface VulkanBorrowedTexturesTarget {
  * The Vulkan device and queue that a render session uses.
  *
  * Keep these objects alive until every session on the device detaches or is
- * released, or is abandoned, and you release the device.
+ * released, or is abandoned, and you dispose of the device.
  *
  * See `mln_vulkan_context_descriptor` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -6159,7 +6168,14 @@ export interface VulkanSurfaceTarget {
 }
 
 /**
- * The Vulkan image of an acquired frame.
+ * The Vulkan image of an acquired frame: a borrowed ring's, or an exported
+ * ring's on a Vulkan device, which is the image whose memory the ring shares.
+ *
+ * A borrowed ring's frame leaves its images with the queue family that its
+ * `VulkanImageOwner` names. An exported ring's frame releases them to
+ * VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for dmabufs on
+ * a device with VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL
+ * otherwise. Acquire them from that queue family.
  *
  * The depth members are set when the frame has a depth image, as for
  * `MetalTextureFrame`. Otherwise they are zero.
@@ -6309,19 +6325,6 @@ export interface WebCanvasTarget {
 }
 
 /**
- * A WebGL2 texture of a borrowed ring.
- *
- * See `mln_web_gl_borrowed_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-export interface WebGlBorrowedTexture {
-  /**
-   * Your `WebGLTexture`.
-   */
-  texture: number;
-}
-
-/**
  * A ring of your WebGL2 textures to render into, on an OpenGL device that
  * `GpuDeviceHandle.wrap()` made from your `WebGL2RenderingContext`.
  *
@@ -6344,8 +6347,14 @@ export interface WebGlBorrowedTexturesTarget {
   logicalSize: LogicalSize;
   physicalWidth: number;
   physicalHeight: number;
-  textures: readonly WebGlBorrowedTexture[];
-  depthTextures?: readonly WebGlBorrowedTexture[];
+  /**
+   * Your `WebGLTexture`s.
+   */
+  textures: readonly number[];
+  /**
+   * Your `WebGLTexture`s of depth and stencil.
+   */
+  depthTextures?: readonly number[];
 }
 
 /**
@@ -6383,105 +6392,6 @@ export interface WebGlTextureFrame {
    * The `WebGLTexture` that holds the frame's depth and stencil.
    */
   readonly depthTexture: number;
-}
-
-/**
- * A WebGPU texture of a borrowed ring.
- *
- * See `mln_web_gpu_borrowed_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-export interface WebGpuBorrowedTexture {
-  /**
-   * Your `GPUTexture`.
-   */
-  texture: number;
-}
-
-/**
- * A ring of your WebGPU textures to render into, on a WebGPU device that wraps
- * yours.
- *
- * `physical_width` and `physical_height` give the textures' size in pixels,
- * which is usually `logical_size` times the map's scale factor. Each texture
- * must be 2D with that size, `format`, one layer, one mip level, one sample,
- * and `GPUTextureUsage.RENDER_ATTACHMENT`. The ring holds up to
- * `TEXTURE_RING_MAX_DEPTH` distinct textures.
- *
- * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as `FrameProjection` says: one for each of `textures`, at the same
- * index, or none. Each frame clears the one at its slot, renders the map's
- * depth and stencil into it, and stores them. They must be 2D with the size of
- * `textures`, `depth_format`, one layer, one mip level, one sample, and
- * `GPUTextureUsage.RENDER_ATTACHMENT`.
- *
- * The ring renders on a device from `GpuDeviceHandle.wrap()` with
- * `GpuDeviceDescriptor & { kind: "webGpu" }`, which no build has yet: an attach
- * with it fails with `Status.unsupported`.
- *
- * See `mln_web_gpu_borrowed_textures_target` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-export interface WebGpuBorrowedTexturesTarget {
-  logicalSize: LogicalSize;
-  physicalWidth: number;
-  physicalHeight: number;
-  textures: readonly WebGpuBorrowedTexture[];
-  /**
-   * The textures' `GPUTextureFormat`, such as `rgba8unorm`.
-   */
-  format: string;
-  depthTextures?: readonly WebGpuBorrowedTexture[];
-  /**
-   * The depth textures' `GPUTextureFormat`, of
-   * `GpuDeviceCapabilities.depthStencilFormats`.
-   */
-  depthFormat?: string;
-}
-
-/**
- * The WebGPU device that a render session uses.
- *
- * See `mln_web_gpu_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- */
-export interface WebGpuContextDescriptor {
-  /**
-   * Your `GPUDevice`. Sessions submit to its `queue`.
-   */
-  device: number;
-}
-
-/**
- * The WebGPU texture of an acquired frame.
- *
- * The depth members are set when the frame has a depth texture, as for
- * `MetalTextureFrame`. Otherwise they are zero.
- *
- * See `mln_web_gpu_texture_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-export interface WebGpuTextureFrame {
-  /**
-   * The `GPUTexture`.
-   */
-  readonly texture: number;
-  /**
-   * The texture's `GPUDevice`.
-   */
-  readonly device: number;
-  /**
-   * The texture's `GPUTextureFormat`.
-   */
-  readonly format: string;
-  /**
-   * The `GPUTexture` that holds the frame's depth and stencil.
-   */
-  readonly depthTexture: number;
-  /**
-   * The depth texture's `GPUTextureFormat`.
-   */
-  readonly depthFormat: string;
 }
 
 /**
@@ -6571,7 +6481,7 @@ export const FRAME_DEMAND_TOKEN_PACED: bigint = 18446744073709551614n;
 export const FRAME_DEMAND_TOKEN_STILL_IMAGE: bigint = 18446744073709551615n;
 
 /**
- * The most events that one input or tick reports.
+ * The most events that one input reports.
  *
  * See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).

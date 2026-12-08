@@ -59,6 +59,57 @@ GType maplibre_native_ffi_error_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_ERROR (maplibre_native_ffi_error_get_type())
 
 /**
+ * MaplibreNativeFfiAcquiredFrameTextureKind:
+ * @MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_METAL:
+ * @MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_VULKAN:
+ * @MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_OPEN_GL:
+ * @MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_WEB_GL:
+ * @MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_D3D12:
+ * @MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_IO_SURFACE: An exported
+ *   ring's IOSurface: `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_IO_SURFACE`.
+ * @MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_DMA_BUF: An exported ring's
+ *   dmabuf: `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_DMA_BUF`.
+ * @MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER: An
+ *   exported ring's Android hardware buffer:
+ *   `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_ANDROID_HARDWARE_BUFFER`.
+ * @MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_DXGI_SHARED_TEXTURE: An
+ *   exported ring's DXGI shared texture:
+ *   `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_DXGI_SHARED_HANDLE`.
+ * @MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_OPAQUE_FD: An exported
+ *   ring's memory, as an opaque file descriptor:
+ *   `MAPLIBRE_NATIVE_FFI_GPU_EXPORT_KIND_OPAQUE_FD`.
+ *
+ * A kind of texture that an acquired frame can have, which says what
+ * `maplibre_native_ffi_acquired_frame_get_texture()` gets.
+ *
+ * A borrowed ring's frame has the texture of its device's backend. An exported
+ * ring's frame has the shared texture that
+ * `MaplibreNativeFfiRenderCapabilities.export_kind` names, and on some devices
+ * also the texture of the device's backend, as each kind's struct says.
+ *
+ * See `mln_acquired_frame_texture_kind` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_METAL = 1,
+  MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_VULKAN = 2,
+  MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_OPEN_GL = 3,
+  MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_WEB_GL = 4,
+  MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_D3D12 = 5,
+  MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_IO_SURFACE = 6,
+  MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_DMA_BUF = 7,
+  MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER = 8,
+  MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_DXGI_SHARED_TEXTURE = 9,
+  MAPLIBRE_NATIVE_FFI_ACQUIRED_FRAME_TEXTURE_KIND_OPAQUE_FD = 10,
+} MaplibreNativeFfiAcquiredFrameTextureKind;
+
+GType maplibre_native_ffi_acquired_frame_texture_kind_get_type(
+  void
+) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_ACQUIRED_FRAME_TEXTURE_KIND \
+  (maplibre_native_ffi_acquired_frame_texture_kind_get_type())
+
+/**
  * MaplibreNativeFfiCacheDatabaseOperation:
  * @MAPLIBRE_NATIVE_FFI_CACHE_DATABASE_OPERATION_CLEAR: Deletes the ambient
  *   cache's resources and frees the space they used. Offline regions keep their
@@ -172,9 +223,8 @@ GType maplibre_native_ffi_camera_change_source_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_CAMERA_TRANSITION_OUTCOME_COMPLETED: The camera finished
  *   the change.
  * @MAPLIBRE_NATIVE_FFI_CAMERA_TRANSITION_OUTCOME_CANCELLED:
- *   `maplibre_native_ffi_map_cancel_camera_transitions_async()`,
- *   `maplibre_native_ffi_map_cancel_camera_transitions_with_id_async()`, a
- *   gesture that a gesture recognizer begins or cancels,
+ *   `maplibre_native_ffi_map_cancel_camera_transitions_async()`, a gesture that
+ *   a gesture recognizer begins or cancels,
  *   `maplibre_native_ffi_map_set_free_camera_options_async()`, or a resize that
  *   moved the camera back inside its bounds stopped the change. A command that
  *   fails before it moves the camera also reports this.
@@ -260,7 +310,7 @@ GType maplibre_native_ffi_clip_depth_range_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_CONSTRAIN_MODE_WIDTH_AND_HEIGHT: Keeps the world filling
  *   the view in both directions.
  * @MAPLIBRE_NATIVE_FFI_CONSTRAIN_MODE_SCREEN: Keeps the whole view inside the
- *   bounds from `maplibre_native_ffi_map_set_bounds_async()`.
+ *   bounds from `maplibre_native_ffi_map_set_options_async()`.
  *
  * How the map keeps the camera within the world or within its bounds.
  *
@@ -470,8 +520,8 @@ GType maplibre_native_ffi_gesture_mode_get_type(void) G_GNUC_CONST;
  *   clock: when a press becomes a long press, a pending tap confirms as a
  *   single tap, or idle deltas end.
  *
- * When a gesture recognizer next needs
- * `maplibre_native_ffi_gesture_recognizer_tick()`.
+ * When a gesture recognizer next needs an
+ * `maplibre_native_ffi_gesture_input_new_tick`.
  *
  * See `mln_gesture_next_tick` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -924,7 +974,7 @@ GType maplibre_native_ffi_open_gl_client_api_get_type(void) G_GNUC_CONST;
  * An OpenGL context platform, as a bit in a set.
  *
  * See `mln_open_gl_context_provider_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
 typedef enum {
   MAPLIBRE_NATIVE_FFI_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL = 1,
@@ -956,26 +1006,6 @@ typedef enum {
 GType maplibre_native_ffi_plugin_tile_necessity_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_NECESSITY \
   (maplibre_native_ffi_plugin_tile_necessity_get_type())
-
-/**
- * MaplibreNativeFfiPluginTileScheme:
- * @MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_SCHEME_XYZ:
- * @MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_SCHEME_TMS:
- *
- * Whether a plugin source counts tile rows from the north (XYZ) or the south
- * (TMS).
- *
- * See `mln_plugin_tile_scheme` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_SCHEME_XYZ = 0,
-  MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_SCHEME_TMS = 1,
-} MaplibreNativeFfiPluginTileScheme;
-
-GType maplibre_native_ffi_plugin_tile_scheme_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_SCHEME \
-  (maplibre_native_ffi_plugin_tile_scheme_get_type())
 
 /**
  * MaplibreNativeFfiPointerKind:
@@ -1241,7 +1271,6 @@ GType maplibre_native_ffi_render_state_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_METAL_BORROWED_TEXTURES:
  * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_VULKAN_BORROWED_TEXTURES:
  * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_OPEN_GL_BORROWED_TEXTURES:
- * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_WEB_GPU_BORROWED_TEXTURES:
  * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_EXPORTED_RING:
  * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_WEB_CANVAS:
  * @MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_D3D12_BORROWED_TEXTURES:
@@ -1266,7 +1295,6 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_METAL_BORROWED_TEXTURES = 2048,
   MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_VULKAN_BORROWED_TEXTURES = 4096,
   MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_OPEN_GL_BORROWED_TEXTURES = 8192,
-  MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_WEB_GPU_BORROWED_TEXTURES = 16384,
   MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_EXPORTED_RING = 32768,
   MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_WEB_CANVAS = 65536,
   MAPLIBRE_NATIVE_FFI_RENDER_TARGET_KIND_FLAG_D3D12_BORROWED_TEXTURES = 131072,
@@ -1423,6 +1451,9 @@ GType maplibre_native_ffi_resource_priority_get_type(void) G_GNUC_CONST;
  *   and is empty.
  * @MAPLIBRE_NATIVE_FFI_RESOURCE_RESPONSE_STATUS_NOT_MODIFIED: The earlier copy
  *   that the request's `prior_` fields describe is current.
+ * @MAPLIBRE_NATIVE_FFI_RESOURCE_RESPONSE_STATUS_PASS_THROUGH: Hands the request
+ *   back to the library to load as usual. The response's other members don't
+ *   matter.
  *
  * The outcome of a resource request.
  *
@@ -1434,6 +1465,7 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_RESOURCE_RESPONSE_STATUS_ERROR = 1,
   MAPLIBRE_NATIVE_FFI_RESOURCE_RESPONSE_STATUS_NO_CONTENT = 2,
   MAPLIBRE_NATIVE_FFI_RESOURCE_RESPONSE_STATUS_NOT_MODIFIED = 3,
+  MAPLIBRE_NATIVE_FFI_RESOURCE_RESPONSE_STATUS_PASS_THROUGH = 4,
 } MaplibreNativeFfiResourceResponseStatus;
 
 GType maplibre_native_ffi_resource_response_status_get_type(void) G_GNUC_CONST;
@@ -1612,8 +1644,8 @@ GType maplibre_native_ffi_runtime_event_source_type_get_type(void) G_GNUC_CONST;
  * Only maps in `MAPLIBRE_NATIVE_FFI_MAP_MODE_CONTINUOUS` raise
  * `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_LOADING_FINISHED`,
  * `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_IDLE`, and the render frame and render
- * map events. Offline region events come only for the regions and types that
- * `maplibre_native_ffi_runtime_set_offline_region_observed_async()` selects.
+ * map events. Offline region events come only for the regions and types that an
+ * `MaplibreNativeFfiOfflineRegionUpdate` selects.
  *
  * See `mln_runtime_event_type` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -1749,35 +1781,6 @@ GType maplibre_native_ffi_style_raster_dem_encoding_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_style_raster_dem_encoding_get_type())
 
 /**
- * MaplibreNativeFfiStyleSourceType:
- * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_UNKNOWN:
- * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_VECTOR:
- * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_RASTER:
- * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_RASTER_DEM:
- * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_GEO_JSON:
- * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_IMAGE:
- * @MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_VIDEO:
- *
- * The type of a style source.
- *
- * See `mln_style_source_type` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_UNKNOWN = 0,
-  MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_VECTOR = 1,
-  MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_RASTER = 2,
-  MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_RASTER_DEM = 3,
-  MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_GEO_JSON = 4,
-  MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_IMAGE = 5,
-  MAPLIBRE_NATIVE_FFI_STYLE_SOURCE_TYPE_VIDEO = 6,
-} MaplibreNativeFfiStyleSourceType;
-
-GType maplibre_native_ffi_style_source_type_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_STYLE_SOURCE_TYPE \
-  (maplibre_native_ffi_style_source_type_get_type())
-
-/**
  * MaplibreNativeFfiStyleTileScheme:
  * @MAPLIBRE_NATIVE_FFI_STYLE_TILE_SCHEME_XYZ:
  * @MAPLIBRE_NATIVE_FFI_STYLE_TILE_SCHEME_TMS:
@@ -1795,27 +1798,6 @@ typedef enum {
 GType maplibre_native_ffi_style_tile_scheme_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_STYLE_TILE_SCHEME \
   (maplibre_native_ffi_style_tile_scheme_get_type())
-
-/**
- * MaplibreNativeFfiStyleVectorTileEncoding:
- * @MAPLIBRE_NATIVE_FFI_STYLE_VECTOR_TILE_ENCODING_MVT:
- * @MAPLIBRE_NATIVE_FFI_STYLE_VECTOR_TILE_ENCODING_MLT:
- *
- * The format of vector tiles.
- *
- * See `mln_style_vector_tile_encoding` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_STYLE_VECTOR_TILE_ENCODING_MVT = 0,
-  MAPLIBRE_NATIVE_FFI_STYLE_VECTOR_TILE_ENCODING_MLT = 1,
-} MaplibreNativeFfiStyleVectorTileEncoding;
-
-GType maplibre_native_ffi_style_vector_tile_encoding_get_type(
-  void
-) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_STYLE_VECTOR_TILE_ENCODING \
-  (maplibre_native_ffi_style_vector_tile_encoding_get_type())
 
 /**
  * MaplibreNativeFfiTerrainSkirtLength:
@@ -1891,30 +1873,6 @@ typedef enum {
 GType maplibre_native_ffi_tile_operation_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_TILE_OPERATION \
   (maplibre_native_ffi_tile_operation_get_type())
-
-/**
- * MaplibreNativeFfiUrlMatchFlag:
- * @MAPLIBRE_NATIVE_FFI_URL_MATCH_GLOB: The URL matches the pattern as a glob.
- *   `*` matches any characters except `/`, `**` matches any characters, and `?`
- *   matches one character except `/`. `\` makes the next character match only
- *   itself. For example, `https:// *.example.com/tiles/ **` matches every URL
- *   under `/tiles/` on each subdomain of `example.com`.
- *
- * How a URL pattern matches a request's URL.
- *
- * A pattern matches the whole URL, query included. Without flags, it matches
- * only the URL that equals it exactly.
- *
- * See `mln_url_match_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_URL_MATCH_GLOB = 1,
-} MaplibreNativeFfiUrlMatchFlag;
-
-GType maplibre_native_ffi_url_match_flag_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_URL_MATCH_FLAG \
-  (maplibre_native_ffi_url_match_flag_get_type())
 
 /**
  * MaplibreNativeFfiVulkanImageOwner:

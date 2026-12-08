@@ -44,13 +44,13 @@ def result[T](future: Future[T]) -> T:
     return future.result(timeout=TIMEOUT)
 
 
-def map_options(**fields: object) -> mln.MapOptions:
-    options = mln.MapOptions(initial_extent=mln.LogicalExtent(256, 256, 1.0))
+def map_options(**fields: object) -> mln.MapCreateOptions:
+    options = mln.MapCreateOptions(initial_extent=mln.LogicalExtent(256, 256, 1.0))
     return replace(options, **fields)
 
 
 def ready_map(
-    runtime: mln.RuntimeHandle, options: mln.MapOptions | None = None
+    runtime: mln.RuntimeHandle, options: mln.MapCreateOptions | None = None
 ) -> mln.MapHandle:
     map_handle = runtime.create_map(map_options() if options is None else options)
     result(map_handle.ready)
@@ -162,7 +162,7 @@ def release_if_live(owner: mln.MapHandle | mln.RuntimeHandle) -> None:
         if isinstance(owner, mln.MapHandle):
             owner.get_snapshot()
         else:
-            owner.discarding.clear_resource_transform()
+            owner.discarding.set_resource_transform()
     except mln.MaplibreError as error:
         if error.status == mln.Status.INVALID_STATE:
             return

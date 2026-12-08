@@ -6,6 +6,8 @@ package org.maplibre.nativeffi.docsnippets;
 import java.util.List;
 import java.util.concurrent.locks.Lock;
 import org.maplibre.nativeffi.AcquiredFrameHandle;
+import org.maplibre.nativeffi.AcquiredFrameTexture;
+import org.maplibre.nativeffi.AcquiredFrameTextureKind;
 import org.maplibre.nativeffi.Completion;
 import org.maplibre.nativeffi.GpuDeviceDescriptor;
 import org.maplibre.nativeffi.GpuDeviceHandle;
@@ -13,7 +15,6 @@ import org.maplibre.nativeffi.GpuSync;
 import org.maplibre.nativeffi.GpuSyncKind;
 import org.maplibre.nativeffi.LogicalSize;
 import org.maplibre.nativeffi.MapHandle;
-import org.maplibre.nativeffi.MaplibreNative;
 import org.maplibre.nativeffi.QueueLock;
 import org.maplibre.nativeffi.RenderAttachOptions;
 import org.maplibre.nativeffi.RenderDriverKind;
@@ -45,10 +46,13 @@ public class TextureTest {
     if (frame == null) return; // No new frame yet.
 
     // Sample the texture, and wait for those reads to finish.
-    MaplibreNative.withVulkanTexture(
-        frame,
+    frame.withTexture(
+        AcquiredFrameTextureKind.VULKAN,
         texture -> {
-          drawMap(texture.getImageView());
+          drawMap(
+              ((AcquiredFrameTexture.Vulkan) texture)
+                  .getValue()
+                  .getImageView());
           return null;
         });
 
@@ -112,7 +116,7 @@ public class TextureTest {
             device,
             options);
     // The map keeps the device until the target detaches.
-    device.release();
+    device.dispose();
     attach.join();
     // #endregion attach-borrowed
 

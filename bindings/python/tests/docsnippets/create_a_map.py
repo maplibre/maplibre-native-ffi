@@ -20,7 +20,7 @@ def create_a_map() -> None:
 
     # #region map
     map_handle = runtime.create_map(
-        mln.MapOptions(
+        mln.MapCreateOptions(
             initial_extent=mln.LogicalExtent(
                 width=800, height=600, scale_factor=2.0
             ),
@@ -31,8 +31,10 @@ def create_a_map() -> None:
     # #endregion map
 
     # #region style
-    map_handle.discarding.set_style_url(
-        "https://demotiles.maplibre.org/style.json"
+    map_handle.discarding.set_style(
+        mln.JsonDocumentUrlVariant(
+            "https://demotiles.maplibre.org/style.json"
+        )
     )
     # #endregion style
 

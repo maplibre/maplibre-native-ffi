@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.EMPTY_STYLE_JSON
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.RuntimeEventHandler
 import org.maplibre.nativeffi.awaitWithin
 import org.maplibre.nativeffi.runSuspendTest
@@ -73,7 +74,7 @@ class FutureCompletionTest {
           },
         )
         .awaitWithin("the event handler")
-      map.setStyleJson(EMPTY_STYLE_JSON).awaitWithin("the style command")
+      map.setStyle(JsonDocument.Text(EMPTY_STYLE_JSON)).awaitWithin("the style command")
       val (pendingWaits, completedWait) = outcomes.awaitWithin("an event")
       for (outcome in pendingWaits) assertIs<IllegalStateException>(outcome)
       assertNull(completedWait)

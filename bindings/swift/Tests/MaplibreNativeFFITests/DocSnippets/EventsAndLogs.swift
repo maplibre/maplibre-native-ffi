@@ -42,7 +42,7 @@ private func writeLog(_: LogSeverity, _: String) {}
   // #endregion handler
 
   // #region mask
-  let created = try runtime.createMap(options: MapOptions(
+  let created = try runtime.createMap(options: MapCreateOptions(
     initialExtent: LogicalExtent(
       width: 512,
       height: 512,

@@ -10,13 +10,13 @@ const support = @import("fixture.zig");
 // call left in it.
 test "a failed command returns its error and fills the wait's diagnostic" {
     var diagnostic: maplibre.Diagnostic = .{};
-    try testing.expectError(error.InvalidArgument, maplibre.projectedMetersForLatLng(.{ .latitude = std.math.inf(f64), .longitude = 0.0 }, &diagnostic));
+    try testing.expectError(error.InvalidArgument, maplibre.setNetworkMode(@fromBackingInt(900), &diagnostic));
     const stale = try testing.allocator.dupe(u8, diagnostic.message());
     defer testing.allocator.free(stale);
 
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
-    const committed = try (try fixture.map.setStyleJson(support.style_json, null)).await(null);
+    const committed = try (try fixture.map.setStyle(.{ .text = support.style_json }, null)).await(null);
     const removed = try fixture.map.removeStyleSource("missing", null);
     try testing.expectError(error.NotFound, removed.await(&diagnostic));
     try testing.expectEqual(.not_found, diagnostic.status);

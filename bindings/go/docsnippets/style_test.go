@@ -21,9 +21,9 @@ func drawImage(imageID string) maplibre.PremultipliedRgba8Image {
 // pixels holds 16 x 16 premultiplied RGBA pixels.
 func style(ctx context.Context, m *maplibre.MapHandle, pixels []byte) error {
 	// #region load
-	loaded, err := m.SetStyleURL(
-		"https://demotiles.maplibre.org/style.json",
-	)
+	loaded, err := m.SetStyle(maplibre.JSONDocumentURLVariant{
+		Value: "https://demotiles.maplibre.org/style.json",
+	})
 	if err != nil {
 		return err
 	}
@@ -53,12 +53,18 @@ func style(ctx context.Context, m *maplibre.MapHandle, pixels []byte) error {
 	// #endregion add
 
 	// #region geojson
-	err = m.Discarding().AddGeoJSONSource("points", nil, "")
+	err = m.Discarding().AddStyleSourceJSON("points", `{
+		"type": "geojson",
+		"data": {"type": "FeatureCollection", "features": []}
+	}`)
 	if err != nil {
 		return err
 	}
 	err = m.Discarding().SetGeoJSONSourceData(
-		"points", `{"type": "Point", "coordinates": [-122.4, 37.8]}`,
+		"points",
+		maplibre.JSONDocumentTextVariant{
+			Value: `{"type": "Point", "coordinates": [-122.4, 37.8]}`,
+		},
 	)
 	if err != nil {
 		return err
@@ -132,7 +138,7 @@ func styleEvents(runtime *maplibre.RuntimeHandle, m *maplibre.MapHandle) error {
 		}
 	}
 	err := runtime.Discarding().SetEventHandler(
-		maplibre.RuntimeEventHandler{Callback: handleEvents},
+		&maplibre.RuntimeEventHandler{Callback: handleEvents},
 	)
 	if err != nil {
 		return err

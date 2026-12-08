@@ -14,7 +14,7 @@ from ..semantic import (
     BoundApi,
     ValuePlan,
     conversion_doc,
-    empty_variant_name,
+    empty_variant_names,
     enum_member_prefix,
     required_callbacks,
 )
@@ -733,17 +733,19 @@ class Values:
         ]
         call = f"callback({', '.join(decoded)});"
         if owned:
-            owner, native = owner_names(owned[0].value.handle)
+            handle = owned[0].value.handle
+            owner, native = owner_names(handle)
+            cleanup = "dispose" if handle.dispose else "release"
             body = [
                 f"final owner = {owner}._({native}({identifier(owned[0].name)}));",
                 "if (callback == null) {",
-                "  owner.release();",
+                f"  owner.{cleanup}();",
                 "  return;",
                 "}",
                 "try {",
                 f"  {call}",
                 "} catch (_) {",
-                "  owner.release();",
+                f"  owner.{cleanup}();",
                 "  rethrow;",
                 "}",
             ]
@@ -1097,14 +1099,14 @@ class Values:
             reads.append(
                 f"    {tag} => {public}.{name}({self.copy(arm.value, 'source.' + union.name + '.' + arm.name)}),"
             )
-        if (empty := empty_variant_name(union.value)) is not None:
+        for empty, _, number in empty_variant_names(union.value):
             name = identifier(empty)
             variant = union_name(value, union) + pascal(empty)
             declarations.append(f"  const factory {public}.{name}() = {variant};")
             children.append(
                 f"final class {variant} extends {public} {{\n  const {variant}() : super._();\n  @override bool operator ==(Object other) => other is {variant};\n  @override int get hashCode => ({variant}).hashCode;\n}}"
             )
-            tag = str(union.value.empty_variant[1])
+            tag = str(number)
             writes.append(
                 f"    case {variant}():\n      result.ref.{union.presence.tag} = {tag};"
             )
@@ -1189,8 +1191,8 @@ class Values:
             read_cases.append(
                 f"      {tag} => {variant}({self.copy(arm.value, 'source.' + union.name + '.' + arm.name)}),"
             )
-        if (empty := empty_variant_name(union.value)) is not None:
-            tag = union.value.empty_variant[1]
+        for empty, _, number in empty_variant_names(union.value):
+            tag = number
             variant = payload + pascal(empty)
             declarations.append(
                 f"final class {variant} extends {payload} {{ const {variant}() : super._(); }}"

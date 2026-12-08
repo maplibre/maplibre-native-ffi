@@ -9,7 +9,7 @@ namespace Images {
 
 	public async void images (Runtime runtime) throws GLib.Error {
 		// #region map
-		var options = new MapOptions () {
+		var options = new MapCreateOptions () {
 			initial_extent = { width: 800, height: 600, scale_factor: 2.0 },
 			map_mode = MapMode.STATIC,
 		};
@@ -18,8 +18,8 @@ namespace Images {
 		// #endregion map
 
 		// #region style
-		map.set_style_url_async.begin (
-			"https://demotiles.maplibre.org/style.json"
+		map.set_style_async.begin (
+			new JsonDocument.url ("https://demotiles.maplibre.org/style.json")
 		);
 		// #endregion style
 
@@ -64,16 +64,24 @@ namespace Images {
 		Runtime runtime, uint8 z, uint32 x, uint32 y
 	) throws GLib.Error {
 		// #region tile
-		var options = new MapOptions () {
+		var options = new MapCreateOptions () {
 			initial_extent = { width: 512, height: 512, scale_factor: 1.0 },
 			map_mode = MapMode.TILE,
 		};
 		var map = runtime.create_map (options);
 		yield map.ready_async ();
 
+		double n = Math.exp2 (z);
+		double lon = (x + 0.5) / n * 360.0 - 180.0;
+		double lat = Math.atan (Math.sinh (Math.PI * (1.0 - 2.0 * (y + 0.5) / n)))
+			* 180.0 / Math.PI;
+		var camera = new CameraOptions () {
+			center = { latitude: lat, longitude: lon },
+			zoom = z,
+		};
 		var update = new CameraUpdate () {
 			mode = CameraUpdateMode.JUMP,
-			camera = Camera.for_tile ({ z, x, y }, { width: 512, height: 512 }),
+			camera = camera,
 		};
 		map.update_camera_async.begin (update);
 		// #endregion tile

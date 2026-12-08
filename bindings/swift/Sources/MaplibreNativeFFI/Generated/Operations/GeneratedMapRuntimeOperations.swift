@@ -16,7 +16,7 @@ public extension RuntimeHandle {
   ///
   /// - `Status.invalidArgument` when the `fallback_font_faces` of `options`
   ///   isn't an array of font files.
-  func createMap(options bindingArg0: MapOptions) throws -> MapHandle {
+  func createMap(options bindingArg0: MapCreateOptions) throws -> MapHandle {
     var value0: mln_map = 0
     return try nativeAttach { raw, arena, completion, diagnostic in
       try mln_runtime_create_map(
@@ -36,8 +36,8 @@ public extension RuntimeHandle {
   /// Creates an offline region in the runtime's cache file.
   ///
   /// `metadata` holds any bytes to store with the region, such as its name. The
-  /// region doesn't download until
-  /// `RuntimeHandle.setOfflineRegionDownloadState()` makes its download active.
+  /// region doesn't download until `RuntimeHandle.updateOfflineRegion()` makes
+  /// its download active.
   ///
   /// See `mln_runtime_create_offline_region` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -80,37 +80,6 @@ public extension RuntimeHandle {
         diagnostic
       )
     }
-  }
-
-  /// Reads the offline region `regionId`.
-  ///
-  /// The result is null when the cache file has no region with that ID.
-  ///
-  /// See `mln_runtime_get_offline_region` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
-  func getOfflineRegion(_ bindingArg0: Int64) async throws
-    -> OfflineRegionInfo?
-  {
-    try await nativeStart(convert: { result in
-      if result.pointee
-        .value_count ==
-        0
-      {
-        return nil
-      }; return try OfflineRegionInfo(raw: NativeCompletion.value(
-        result,
-        as: mln_offline_region_info.self
-      ))
-    }) { raw, _, completion, diagnostic in mln_runtime_get_offline_region(
-      raw,
-      bindingArg0,
-      completion,
-      diagnostic
-    ) }
   }
 
   /// Reads how long the resources of the offline region `regionId` stay usable.
@@ -247,84 +216,28 @@ public extension RuntimeHandle {
     }
   }
 
-  /// Starts or pauses the download of the offline region `regionId`.
+  /// Changes the offline region `regionId`, and reads it back.
   ///
-  /// A download fetches the resources that the region lacks, and checks those
-  /// that are stale with the server, keeping each stored copy until its refresh
-  /// arrives. Setting the state that the download already has does nothing. A
-  /// download stops when the runtime closes.
+  /// Settings that `update` doesn't set keep their current values.
   ///
-  /// See `mln_runtime_set_offline_region_download_state` in the
+  /// See `mln_runtime_update_offline_region` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
   /// - `Status.unsupported` in a browser, where the runtime has no cache file.
-  /// - `Status.notFound` when the cache file has no region `regionId`.
-  func setOfflineRegionDownloadState(
+  /// - `Status.notFound`, changing nothing, when the cache file has no region
+  ///   `regionId`.
+  func updateOfflineRegion(
     _ bindingArg0: Int64,
-    state bindingArg1: OfflineRegionDownloadState
-  ) async throws {
-    try await nativeUnit { raw, _, completion, diagnostic in
-      mln_runtime_set_offline_region_download_state(
-        raw,
-        bindingArg0,
-        mln_offline_region_download_state(rawValue: bindingArg1.rawValue),
-        completion,
-        diagnostic
-      )
-    }
-  }
-
-  /// Selects the events that the runtime reports about the download of the
-  /// offline region `regionId`.
-  ///
-  /// `events` holds bits of `RuntimeEventFlag.allRuntimeEvents` and replaces
-  /// the region's previous selection. `RuntimeEventFlag.none` stops the
-  /// region's events.
-  ///
-  /// See `mln_runtime_set_offline_region_observed` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
-  /// - `Status.notFound` when the cache file has no region `regionId`.
-  func setOfflineRegionObserved(
-    _ bindingArg0: Int64,
-    events bindingArg1: RuntimeEventFlag
-  ) async throws {
-    try await nativeUnit { raw, _, completion, diagnostic in
-      mln_runtime_set_offline_region_observed(
-        raw,
-        bindingArg0,
-        bindingArg1.rawValue,
-        completion,
-        diagnostic
-      )
-    }
-  }
-
-  /// Replaces the metadata of the offline region `regionId`.
-  ///
-  /// See `mln_runtime_update_offline_region_metadata` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
-  /// - `Status.notFound` when the cache file has no region `regionId`.
-  func updateOfflineRegionMetadata(
-    _ bindingArg0: Int64,
-    metadata bindingArg1: Data
+    update bindingArg1: OfflineRegionUpdate
   ) async throws -> OfflineRegionInfo {
     try await nativeStart(copying: { try OfflineRegionInfo(raw: $0)
     }) { raw, arena, completion, diagnostic in
-      try mln_runtime_update_offline_region_metadata(
+      try mln_runtime_update_offline_region(
         raw,
         bindingArg0,
-        arena.view(bindingArg1).data?.assumingMemoryBound(to: UInt8.self),
-        NativeInputArena.count(bindingArg1.count),
+        arena.store(bindingArg1.nativeValue(arena: arena)),
         completion,
         diagnostic
       )

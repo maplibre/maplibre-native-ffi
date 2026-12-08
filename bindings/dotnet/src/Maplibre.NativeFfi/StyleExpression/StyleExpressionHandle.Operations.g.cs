@@ -30,11 +30,8 @@ public sealed unsafe partial class StyleExpressionHandle
             Abandon
         );
 
-    private static mln_status Abandon(MlnStyleExpression live, mln_diagnostic* diagnostic)
-    {
-        NativeMethods.mln_style_expression_release(live);
-        return mln_status.MLN_STATUS_OK;
-    }
+    private static mln_status Abandon(MlnStyleExpression live, mln_diagnostic* diagnostic) =>
+        NativeMethods.mln_handle_dispose(live.Value, diagnostic);
 
     NativeHandleState<MlnStyleExpression> INativeOwner<MlnStyleExpression>.State => state;
     internal MlnStyleExpression NativeHandle => state.Handle;
@@ -54,9 +51,30 @@ public sealed unsafe partial class StyleExpressionHandle
     /// </summary>
     public override string ToString() => state.ToString();
 
-    void IDisposable.Dispose()
+    /// <summary>
+    /// Frees the object behind a handle of any kind.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it for handles that have no release function, and from
+    /// destructors and finalizers. It accepts a handle in any state, and waits
+    /// only for work already in flight to finish, such as a map's render call
+    /// on another thread or a GPU device saving its pipeline cache. A runtime
+    /// finishes its teardown in the background once its maps are released. A
+    /// map detaches or abandons any attached target, which ends the frames you
+    /// hold from it, and finishes in the background. Disposing of <c>null</c>,
+    /// or of a handle that was released or disposed of already, does
+    /// nothing.</para>
+    /// <para>See <c>mln_handle_dispose</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>handle</c>
+    /// isn't one that the library created.</description></item>
+    /// </list>
+    /// </remarks>
+    public void Dispose()
     {
-        state.Close();
+        state.Retire();
     }
 
     /// <summary>
@@ -163,17 +181,5 @@ public sealed unsafe partial class StyleExpressionHandle
         };
         Check(NativeMethods.mln_style_expression_get_info(NativeHandle, &outInfo, Diagnostic));
         return CopyStyleExpressionInfo(outInfo);
-    }
-
-    /// <summary>
-    /// Releases a parsed style expression.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_style_expression_release</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html">C API reference</see>.
-    /// </remarks>
-    public void Release()
-    {
-        state.Close();
     }
 }

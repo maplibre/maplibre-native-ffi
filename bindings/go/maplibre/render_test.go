@@ -92,15 +92,15 @@ func newGraphicsFixture(t *testing.T) *renderFixture {
 func (r *renderFixture) wrapDevice(t *testing.T, lock QueueLock) {
 	t.Helper()
 	if r.device != nil {
-		if err := r.device.Release(); err != nil {
-			t.Fatalf("GPUDeviceHandle.Release: %v", err)
+		if err := r.device.Dispose(); err != nil {
+			t.Fatalf("GPUDeviceHandle.Dispose: %v", err)
 		}
 	}
 	device, err := wrapDevice(r.graphics.Context, lock)
 	if err != nil {
 		t.Fatalf("wrapDevice: %v", err)
 	}
-	t.Cleanup(func() { _ = device.Release() })
+	t.Cleanup(func() { _ = device.Dispose() })
 	r.device = device
 }
 
@@ -117,7 +117,7 @@ func newOffscreenFixture(t *testing.T) *renderFixture {
 func newMapFixture(t *testing.T) *renderFixture {
 	t.Helper()
 	r := newMapFixtureOn(t, newRuntimeFixture(t), MapModeContinuous)
-	await(t, submitted(r.m.SetStyleJSON(backgroundStyle)))
+	await(t, submitted(r.m.SetStyle(JSONDocumentTextVariant{Value: backgroundStyle})))
 	return r
 }
 
@@ -330,11 +330,8 @@ func TestRenderedFrameReadsBackAsPixels(t *testing.T) {
 // in a runtime created with that registry. Its fetch callback owns each tile
 // request, and the response it delivers reaches the frame.
 func TestPluginSourceDeliversTilesToTheFrame(t *testing.T) {
-	builder, err := NewRegistryBuilder()
+	builder, err := NewRegistryBuilder(true)
 	if err != nil {
-		t.Fatal(err)
-	}
-	if err := builder.RegisterBuiltins(); err != nil {
 		t.Fatal(err)
 	}
 	failures := newFailureLog()
@@ -356,19 +353,19 @@ func TestPluginSourceDeliversTilesToTheFrame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := builder.Release(); err != nil {
+	if err := builder.Dispose(); err != nil {
 		t.Fatal(err)
 	}
 	f := newRuntimeFixtureWith(t, &RuntimeOptions{Registry: registry})
 	// The runtime keeps its own reference to the registry.
-	if err := registry.Release(); err != nil {
+	if err := registry.Dispose(); err != nil {
 		t.Fatal(err)
 	}
 
 	r := newMapFixtureOn(t, f, MapModeStatic)
 	const style = `{"version":8,"sources":{"data":{"type":"test-data"}},"layers":[` +
 		`{"id":"fill","type":"fill","source":"data","paint":{"fill-color":"#ff0000"}}]}`
-	await(t, submitted(r.m.SetStyleJSON(style)))
+	await(t, submitted(r.m.SetStyle(JSONDocumentTextVariant{Value: style})))
 	r.start(t, r.options())
 	r.attach(t)
 	image, err := r.m.RequestStillImage()

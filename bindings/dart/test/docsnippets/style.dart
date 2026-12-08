@@ -16,7 +16,11 @@ PremultipliedRgba8Image drawImage(String imageId) =>
 // pixels holds 16 x 16 premultiplied RGBA pixels.
 Future<void> style(MapHandle map, Uint8List pixels) async {
   // #region load
-  await map.setStyleUrl('https://demotiles.maplibre.org/style.json');
+  await map.setStyle(
+    const JsonDocument.url(
+      'https://demotiles.maplibre.org/style.json',
+    ),
+  );
   // #endregion load
 
   // #region add
@@ -35,11 +39,14 @@ Future<void> style(MapHandle map, Uint8List pixels) async {
   // #endregion add
 
   // #region geojson
-  map.discarding.addGeoJsonSource('points');
-  map.discarding.setGeoJsonSourceData('points', {
-    'type': 'Point',
-    'coordinates': [-122.4, 37.8],
-  });
+  map.discarding.addStyleSourceJson('points', {'type': 'geojson'});
+  map.discarding.setGeoJsonSourceData(
+    'points',
+    const JsonDocument.text({
+      'type': 'Point',
+      'coordinates': [-122.4, 37.8],
+    }),
+  );
   // #endregion geojson
 
   // #region set-property
@@ -91,7 +98,7 @@ void styleEvents(RuntimeHandle runtime, MapHandle map) {
   // #region missing-image
   // The handler runs in this isolate. The binding queues each call.
   runtime.discarding.setEventHandler(
-    RuntimeEventHandler(
+    handler: RuntimeEventHandler(
       callback: (events) {
         for (final event in events) {
           if (event.source != map.id) continue;

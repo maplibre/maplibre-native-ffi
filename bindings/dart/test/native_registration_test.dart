@@ -126,7 +126,7 @@ void main() {
     addTearDown(() => detachTarget(map));
     // The map keeps the device, and the device the lock, until the
     // target detaches.
-    device.release();
+    device.dispose();
     await within(attach, 'attachment');
     expect(releases.contexts, isEmpty);
     await within(map.detachTarget(), 'target detach');
@@ -159,7 +159,7 @@ void main() {
 
 /// A backend that this build lacks.
 RenderBackend _missingBackend() {
-  final supported = supportedRenderBackendMask();
+  final supported = getLibraryCapabilities().renderBackends;
   for (final (backend, flag) in [
     (RenderBackend.metal, RenderBackendFlag.metal),
     (RenderBackend.vulkan, RenderBackendFlag.vulkan),

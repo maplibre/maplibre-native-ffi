@@ -5,6 +5,8 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
+import org.maplibre.nativeffi.CameraFitArea
+import org.maplibre.nativeffi.CameraFitCoordinates
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.CameraUpdateMode
@@ -16,17 +18,18 @@ import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
 import org.maplibre.nativeffi.GestureTap
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.LogSeverityFlag
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.OfflineRegionDefinition
+import org.maplibre.nativeffi.OfflineRegionDefinitionShape
 import org.maplibre.nativeffi.PremultipliedRgba8Image
 import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.StyleExpressionHandle
 import org.maplibre.nativeffi.StyleExpressionInputs
 import org.maplibre.nativeffi.StyleImageOptions
-import org.maplibre.nativeffi.UrlMatchFlag
 import org.maplibre.nativeffi.assertFailsWithStatus
 import org.maplibre.nativeffi.awaitWithin
 import org.maplibre.nativeffi.internal.memory.NativeArena
@@ -60,17 +63,20 @@ class GeneratedShapesTest {
       try {
         val coordinates = listOf(LatLng(0.0, 0.0), LatLng(10.0, 20.0), LatLng(-12.0, -30.0))
         val points = projection.pixelsForLatLngs(coordinates)
-        assertEquals(coordinates.map(projection::pixelForLatLng), points)
-        assertEquals(points.map(projection::latLngForPixel), projection.latLngsForPixels(points))
+        assertEquals(coordinates.map { projection.pixelsForLatLngs(listOf(it)).single() }, points)
         assertEquals(
-          points.map(projection::latLngForPixelUnwrapped),
-          projection.latLngsForPixelsUnwrapped(points),
+          points.map { projection.latLngsForPixels(listOf(it), wrapped = true).single() },
+          projection.latLngsForPixels(points, wrapped = true),
+        )
+        assertEquals(
+          points.map { projection.latLngsForPixels(listOf(it), wrapped = false).single() },
+          projection.latLngsForPixels(points, wrapped = false),
         )
         assertEquals(emptyList(), projection.pixelsForLatLngs(emptyList()))
-        assertEquals(emptyList(), projection.latLngsForPixels(emptyList()))
-        assertEquals(emptyList(), projection.latLngsForPixelsUnwrapped(emptyList()))
+        assertEquals(emptyList(), projection.latLngsForPixels(emptyList(), wrapped = true))
+        assertEquals(emptyList(), projection.latLngsForPixels(emptyList(), wrapped = false))
       } finally {
-        projection.release()
+        projection.dispose()
       }
     }
   }
@@ -100,7 +106,8 @@ class GeneratedShapesTest {
   @Test
   fun submittingAnUnknownUnionVariantIsAnIllegalArgument() {
     NativeArena().use { arena ->
-      val definition = OfflineRegionDefinition.Unknown(900u, byteArrayOf())
+      val definition =
+        OfflineRegionDefinition(shape = OfflineRegionDefinitionShape.Unknown(900u, byteArrayOf()))
       assertFailsWith<IllegalArgumentException> { arena.writeOfflineRegionDefinition(definition) }
     }
   }
@@ -113,7 +120,9 @@ class GeneratedShapesTest {
     withMap {
       // Text crosses as a view with an explicit length, and native rejects an embedded NUL rather
       // than reading the text up to it.
-      assertFailsWithStatus(Status.INVALID_ARGUMENT) { map.setStyleUrl("custom://a\u0000b") }
+      assertFailsWithStatus(Status.INVALID_ARGUMENT) {
+        map.setStyle(JsonDocument.Url("custom://a\u0000b"))
+      }
       val withNul = FeatureStateSelector("source", featureId = FeatureId.StringValue("a\u0000b"))
       assertFailsWithStatus(Status.INVALID_ARGUMENT) {
         map.setFeatureState(withNul, """{"hover":true}""")
@@ -196,8 +205,15 @@ class GeneratedShapesTest {
         .updateCamera(CameraUpdate(camera = CameraOptions(center = LatLng(10.0, 20.0), zoom = 3.0)))
         .await()
       val coordinates = mutableListOf(LatLng(10.0, 20.0), LatLng(12.0, 21.0))
-      val expected = map.cameraForLatLngs(coordinates.toList(), null).awaitWithin("the camera fit")
-      val pending = map.cameraForLatLngs(coordinates, null)
+      val expected =
+        map
+          .cameraForArea(
+            CameraFitArea.Coordinates(CameraFitCoordinates(coordinates.toList())),
+            null,
+          )
+          .awaitWithin("the camera fit")
+      val pending =
+        map.cameraForArea(CameraFitArea.Coordinates(CameraFitCoordinates(coordinates)), null)
       coordinates.clear()
       assertEquals(expected, pending.awaitWithin("the copied camera fit"))
 
@@ -221,7 +237,7 @@ class GeneratedShapesTest {
       (FrameDemandFlag.FORCE or FrameDemandFlag.WAIT_FOR_UPDATE).toString(),
     )
     assertEquals("INFO | WARNING | ERROR", LogSeverityFlag.ALL.toString())
-    assertEquals("GLOB | 0x10", UrlMatchFlag(0x11u).toString())
+    assertEquals("FORCE | 0x10", FrameDemandFlag(0x11u).toString())
   }
 
   @Test

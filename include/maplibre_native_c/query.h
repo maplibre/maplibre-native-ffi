@@ -159,12 +159,46 @@ MLN_API mln_status mln_map_query_source_features(
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
+/** Which features of a cluster mln_map_get_cluster_features() reads. */
+typedef enum mln_cluster_feature_kind : uint32_t {
+  /**
+   * The clusters and points that the cluster splits into at the next zoom
+   * level.
+   */
+  MLN_CLUSTER_FEATURE_KIND_CHILDREN = 1,
+  /** The original point features in the cluster, a page at a time. */
+  MLN_CLUSTER_FEATURE_KIND_LEAVES = 2,
+} mln_cluster_feature_kind;
+
 /**
- * Reads the children of a cluster in a clustered GeoJSON source.
+ * A page of a cluster's points: it skips the first `offset` points and then
+ * holds up to `limit` of them, so a `limit` of 0 gives an empty page.
+ */
+typedef struct mln_cluster_leaf_page {
+  uint32_t limit;
+  uint32_t offset;
+} mln_cluster_leaf_page;
+
+/** The page of each kind of cluster features that has pages. */
+typedef union mln_cluster_feature_selection_data {
+  mln_cluster_leaf_page leaves
+    MLN_BINDING("variant=MLN_CLUSTER_FEATURE_KIND_LEAVES");
+} mln_cluster_feature_selection_data;
+
+/** The features of a cluster to read, for mln_map_get_cluster_features(). */
+typedef struct mln_cluster_feature_selection {
+  uint32_t size;
+  mln_cluster_feature_kind kind MLN_BINDING("required=true");
+  mln_cluster_feature_selection_data data
+    MLN_BINDING("tag=kind;empty_variant=MLN_CLUSTER_FEATURE_KIND_CHILDREN");
+} mln_cluster_feature_selection;
+
+/**
+ * Reads features of a cluster in a clustered GeoJSON source, as a GeoJSON
+ * feature collection.
  *
- * `cluster_id` is the "cluster_id" property of a cluster feature. The result
- * is a GeoJSON feature collection of the clusters and points that the cluster
- * splits into at the next zoom level.
+ * `cluster_id` is the "cluster_id" property of a cluster feature. `selection`
+ * picks the cluster's children or a page of its points.
  *
  * The query reads the source's data from the map's most recent render attempt,
  * so a change to the data shows once the map tries to render again.
@@ -181,32 +215,10 @@ MLN_API mln_status mln_map_query_source_features(
  *   clustering turned on.
  */
 MLN_BINDING("execution=query;result=mln_buffer_view;encoding=json")
-MLN_API mln_status mln_map_get_cluster_children(
+MLN_API mln_status mln_map_get_cluster_features(
   mln_map map, mln_buffer_view source_id, uint32_t cluster_id,
+  const mln_cluster_feature_selection* selection,
   const mln_completion* completion, mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Reads the points in a cluster of a clustered GeoJSON source.
- *
- * `cluster_id` is the "cluster_id" property of a cluster feature. The result is
- * a GeoJSON feature collection of the original point features. It skips the
- * first `offset` points and then holds up to `limit` of them, so a `limit` of 0
- * gives an empty collection.
- *
- * A cluster ID can go out of date as mln_map_get_cluster_children() describes.
- *
- * Completes with:
- * - MLN_STATUS_NOT_FOUND when the map's most recent render attempt had no
- *   source named `source_id`, or the source has no cluster `cluster_id`.
- * - MLN_STATUS_INVALID_ARGUMENT when the source isn't a GeoJSON source with
- *   clustering turned on.
- */
-MLN_BINDING("execution=query;result=mln_buffer_view;encoding=json")
-MLN_API mln_status mln_map_get_cluster_leaves(
-  mln_map map, mln_buffer_view source_id, uint32_t cluster_id, uint32_t limit,
-  uint32_t offset, const mln_completion* completion,
-  mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**
@@ -215,7 +227,7 @@ MLN_API mln_status mln_map_get_cluster_leaves(
  * `cluster_id` is the "cluster_id" property of a cluster feature. At the
  * result's zoom level, the cluster splits into two or more clusters or points.
  *
- * A cluster ID can go out of date as mln_map_get_cluster_children() describes.
+ * A cluster ID can go out of date as mln_map_get_cluster_features() describes.
  *
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the map's most recent render attempt had no

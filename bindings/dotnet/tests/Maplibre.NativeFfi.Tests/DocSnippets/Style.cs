@@ -18,8 +18,10 @@ internal static class Style
     )
     {
         // #region load
-        await map.SetStyleUrlAsync(
-            "https://demotiles.maplibre.org/style.json"
+        await map.SetStyleAsync(
+            new JsonDocument.Url(
+                "https://demotiles.maplibre.org/style.json"
+            )
         );
         // #endregion load
 
@@ -45,10 +47,15 @@ internal static class Style
         // #endregion add
 
         // #region geojson
-        map.Discarding.AddGeoJsonSource("points");
+        map.Discarding.AddStyleSourceJson(
+            "points",
+            """{"type":"geojson"}"""
+        );
         map.Discarding.SetGeoJsonSourceData(
             "points",
-            """{"type":"Point","coordinates":[-122.4,37.8]}"""
+            new JsonDocument.Text(
+                """{"type":"Point","coordinates":[-122.4,37.8]}"""
+            )
         );
         // #endregion geojson
 

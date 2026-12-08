@@ -38,15 +38,6 @@ typedef mln_completion_callbackFunction =
       Pointer<Void> user_data,
       Pointer<mln_completion_result> result,
     );
-typedef mln_http_header_transform_callback =
-    Pointer<NativeFunction<mln_http_header_transform_callbackFunction>>;
-typedef mln_http_header_transform_callbackFunction =
-    Int32 Function(
-      Pointer<Void> user_data,
-      Uint32 kind,
-      mln_buffer_view url,
-      Pointer<mln_http_header_transform_response> out_response,
-    );
 typedef mln_log_callback = Pointer<NativeFunction<mln_log_callbackFunction>>;
 typedef mln_log_callbackFunction =
     Void Function(
@@ -122,9 +113,28 @@ final class mln_acquired_frame_info extends Struct {
   external int slot;
 }
 
-final class mln_android_hardware_buffer_frame extends Struct {
+final class mln_acquired_frame_texture extends Struct {
   @Uint32()
   external int size;
+  @Uint32()
+  external int kind;
+  external mln_acquired_frame_texture_data data;
+}
+
+final class mln_acquired_frame_texture_data extends Union {
+  external mln_metal_texture_frame metal;
+  external mln_vulkan_texture_frame vulkan;
+  external mln_open_gl_texture_frame open_gl;
+  external mln_web_gl_texture_frame web_gl;
+  external mln_d3d12_texture_frame d3d12;
+  external mln_io_surface_frame io_surface;
+  external mln_dma_buf_frame dma_buf;
+  external mln_android_hardware_buffer_frame android_hardware_buffer;
+  external mln_dxgi_shared_texture_frame dxgi_shared_texture;
+  external mln_opaque_fd_frame opaque_fd;
+}
+
+final class mln_android_hardware_buffer_frame extends Struct {
   external Pointer<Void> buffer;
 }
 
@@ -148,22 +158,6 @@ final class mln_animation_options extends Struct {
   @Uint64()
   external int transition_id;
   external mln_camera_transition_handler end_handler;
-}
-
-final class mln_bound_options extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int fields;
-  external mln_lat_lng_bounds bounds;
-  @Double()
-  external double min_zoom;
-  @Double()
-  external double max_zoom;
-  @Double()
-  external double min_pitch;
-  @Double()
-  external double max_pitch;
 }
 
 final class mln_buffer_view extends Struct {
@@ -217,6 +211,26 @@ final class mln_camera_delta extends Struct {
   external double pitch;
   external mln_screen_point anchor;
   external mln_animation_options animation;
+}
+
+final class mln_camera_fit_area extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int kind;
+  external mln_camera_fit_area_data data;
+}
+
+final class mln_camera_fit_area_data extends Union {
+  external mln_lat_lng_bounds bounds;
+  external mln_camera_fit_coordinates coordinates;
+  external mln_buffer_view geometry_json;
+}
+
+final class mln_camera_fit_coordinates extends Struct {
+  external Pointer<mln_lat_lng> coordinates;
+  @Size()
+  external int coordinate_count;
 }
 
 final class mln_camera_fit_options extends Struct {
@@ -306,6 +320,25 @@ final class mln_canonical_tile_id extends Struct {
   external int y;
 }
 
+final class mln_cluster_feature_selection extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int kind;
+  external mln_cluster_feature_selection_data data;
+}
+
+final class mln_cluster_feature_selection_data extends Union {
+  external mln_cluster_leaf_page leaves;
+}
+
+final class mln_cluster_leaf_page extends Struct {
+  @Uint32()
+  external int limit;
+  @Uint32()
+  external int offset;
+}
+
 final class mln_completion extends Struct {
   @Uint32()
   external int size;
@@ -345,22 +378,18 @@ final class mln_crs_point extends Struct {
   external double y;
 }
 
-final class mln_d3d12_borrowed_texture extends Struct {
-  external Pointer<Void> resource;
-}
-
 final class mln_d3d12_borrowed_textures_target extends Struct {
   external mln_logical_size logical_size;
   @Uint32()
   external int physical_width;
   @Uint32()
   external int physical_height;
-  external Pointer<mln_d3d12_borrowed_texture> textures;
+  external Pointer<Pointer<Void>> textures;
   @Size()
   external int texture_count;
   @Uint32()
   external int state;
-  external Pointer<mln_d3d12_borrowed_texture> depth_textures;
+  external Pointer<Pointer<Void>> depth_textures;
   @Size()
   external int depth_texture_count;
   @Uint32()
@@ -380,8 +409,6 @@ final class mln_d3d12_device_descriptor extends Struct {
 }
 
 final class mln_d3d12_texture_frame extends Struct {
-  @Uint32()
-  external int size;
   external Pointer<Void> resource;
   external Pointer<Void> device;
   @Uint32()
@@ -418,8 +445,6 @@ final class mln_dma_buf_format extends Struct {
 
 final class mln_dma_buf_frame extends Struct {
   @Uint32()
-  external int size;
-  @Uint32()
   external int fourcc;
   @Uint64()
   external int modifier;
@@ -438,8 +463,6 @@ final class mln_dma_buf_plane extends Struct {
 }
 
 final class mln_dxgi_shared_texture_frame extends Struct {
-  @Uint32()
-  external int size;
   @Uint32()
   external int format;
   external Pointer<Void> handle;
@@ -558,32 +581,6 @@ final class mln_free_camera_options extends Struct {
   external int fields;
   external mln_vec3 position;
   external mln_quaternion orientation;
-}
-
-final class mln_geo_json_source_options extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int fields;
-  @Double()
-  external double min_zoom;
-  @Double()
-  external double max_zoom;
-  @Double()
-  external double tolerance;
-  @Double()
-  external double cluster_max_zoom;
-  external mln_buffer_view cluster_properties;
-  @Uint32()
-  external int buffer;
-  @Uint32()
-  external int cluster_radius;
-  @Uint64()
-  external int cluster_min_points;
-  @Bool()
-  external bool line_metrics;
-  @Bool()
-  external bool cluster;
 }
 
 final class mln_gesture_axes extends Struct {
@@ -903,13 +900,6 @@ final class mln_gpu_device_capabilities extends Struct {
   external int depth_export_kinds;
 }
 
-final class mln_gpu_device_d3d12_context_result extends Struct {
-  @Uint32()
-  external int size;
-  external Pointer<Void> device;
-  external Pointer<Void> command_queue;
-}
-
 final class mln_gpu_device_descriptor extends Struct {
   @Uint32()
   external int size;
@@ -925,7 +915,19 @@ final class mln_gpu_device_descriptor_data extends Union {
   external mln_wgl_context_descriptor wgl;
   external mln_egl_context_descriptor egl;
   external mln_web_gl_context_descriptor web_gl;
-  external mln_web_gpu_context_descriptor web_gpu;
+}
+
+final class mln_gpu_device_native_context extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int kind;
+  external mln_gpu_device_native_context_data data;
+}
+
+final class mln_gpu_device_native_context_data extends Union {
+  external mln_vulkan_context_descriptor vulkan;
+  external mln_d3d12_device_descriptor d3d12;
 }
 
 final class mln_gpu_device_options extends Struct {
@@ -946,12 +948,6 @@ final class mln_gpu_device_options extends Struct {
   external mln_queue_lock queue_lock;
 }
 
-final class mln_gpu_device_vulkan_context_result extends Struct {
-  @Uint32()
-  external int size;
-  external mln_vulkan_context_descriptor context;
-}
-
 final class mln_gpu_sync extends Struct {
   @Uint32()
   external int size;
@@ -968,36 +964,6 @@ final class mln_http_header extends Struct {
   external mln_buffer_view value;
 }
 
-final class mln_http_header_rule extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int kinds;
-  @Uint32()
-  external int flags;
-  external mln_buffer_view url;
-  external Pointer<mln_http_header> headers;
-  @Size()
-  external int header_count;
-}
-
-final class mln_http_header_transform extends Struct {
-  @Uint32()
-  external int size;
-  external mln_http_header_transform_callback callback;
-  external Pointer<Void> user_data;
-  external mln_user_data_release release_user_data;
-  external Pointer<mln_http_header_rule> rules;
-  @Size()
-  external int rule_count;
-}
-
-final class mln_http_header_transform_response extends Struct {
-  @Uint32()
-  external int size;
-  external Pointer<Void> context;
-}
-
 final class mln_image_content extends Struct {
   @Float()
   external double left;
@@ -1009,6 +975,18 @@ final class mln_image_content extends Struct {
   external double bottom;
 }
 
+final class mln_image_source_options extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int fields;
+  external Pointer<mln_lat_lng> coordinates;
+  @Size()
+  external int coordinate_count;
+  external mln_buffer_view url;
+  external mln_premultiplied_rgba8_image image;
+}
+
 final class mln_image_stretch extends Struct {
   @Float()
   external double from;
@@ -1017,9 +995,20 @@ final class mln_image_stretch extends Struct {
 }
 
 final class mln_io_surface_frame extends Struct {
+  external Pointer<Void> surface;
+}
+
+final class mln_json_document extends Struct {
   @Uint32()
   external int size;
-  external Pointer<Void> surface;
+  @Uint32()
+  external int kind;
+  external mln_json_document_data data;
+}
+
+final class mln_json_document_data extends Union {
+  external mln_buffer_view url;
+  external mln_buffer_view text;
 }
 
 final class mln_lat_lng extends Struct {
@@ -1032,6 +1021,15 @@ final class mln_lat_lng extends Struct {
 final class mln_lat_lng_bounds extends Struct {
   external mln_lat_lng southwest;
   external mln_lat_lng northeast;
+}
+
+final class mln_library_capabilities extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int render_backends;
+  @Uint32()
+  external int open_gl_context_providers;
 }
 
 final class mln_log_handler extends Struct {
@@ -1062,7 +1060,7 @@ final class mln_logical_size extends Struct {
   external int height;
 }
 
-final class mln_map_options extends Struct {
+final class mln_map_create_options extends Struct {
   @Uint32()
   external int size;
   @Uint32()
@@ -1084,6 +1082,54 @@ final class mln_map_options extends Struct {
   @Uint64()
   external int terrain_drape_memory_limit;
   external mln_buffer_view text_language;
+}
+
+final class mln_map_options extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int fields;
+  @Uint32()
+  external int north_orientation;
+  @Uint32()
+  external int constrain_mode;
+  external mln_edge_insets frustum_offset;
+  @Bool()
+  external bool center_clamped_to_ground;
+  @Bool()
+  external bool globe_free_bearing;
+  @Uint32()
+  external int prefetch_zoom_delta;
+  @Double()
+  external double lod_min_radius;
+  @Double()
+  external double lod_scale;
+  @Double()
+  external double lod_pitch_threshold;
+  @Double()
+  external double lod_zoom_shift;
+  @Uint32()
+  external int lod_mode;
+  external mln_lat_lng_bounds bounds;
+  @Double()
+  external double min_zoom;
+  @Double()
+  external double max_zoom;
+  @Double()
+  external double min_pitch;
+  @Double()
+  external double max_pitch;
+  @Bool()
+  external bool axonometric;
+  @Double()
+  external double x_skew;
+  @Double()
+  external double y_skew;
+  @Uint64()
+  external int event_mask;
+  external mln_unit_bezier transition_easing;
+  @Bool()
+  external bool enable_placement_transitions;
 }
 
 final class mln_map_projection_camera_result extends Struct {
@@ -1122,25 +1168,7 @@ final class mln_map_snapshot extends Struct {
   external mln_map_view view;
   @Bool()
   external bool globe_rendering;
-}
-
-final class mln_map_tile_options extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int fields;
-  @Uint32()
-  external int prefetch_zoom_delta;
-  @Double()
-  external double lod_min_radius;
-  @Double()
-  external double lod_scale;
-  @Double()
-  external double lod_pitch_threshold;
-  @Double()
-  external double lod_zoom_shift;
-  @Uint32()
-  external int lod_mode;
+  external mln_map_transition_settings transitions;
 }
 
 final class mln_map_tile_settings extends Struct {
@@ -1156,6 +1184,12 @@ final class mln_map_tile_settings extends Struct {
   external double lod_zoom_shift;
   @Uint32()
   external int lod_mode;
+}
+
+final class mln_map_transition_settings extends Struct {
+  external mln_unit_bezier easing;
+  @Bool()
+  external bool enable_placement_transitions;
 }
 
 final class mln_map_view extends Struct {
@@ -1180,31 +1214,11 @@ final class mln_map_viewport extends Struct {
   external bool globe_free_bearing;
 }
 
-final class mln_map_viewport_options extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int fields;
-  @Uint32()
-  external int north_orientation;
-  @Uint32()
-  external int constrain_mode;
-  external mln_edge_insets frustum_offset;
-  @Bool()
-  external bool center_clamped_to_ground;
-  @Bool()
-  external bool globe_free_bearing;
-}
-
 final class mln_mat4 extends Struct {
   external mln_vec4 x;
   external mln_vec4 y;
   external mln_vec4 z;
   external mln_vec4 w;
-}
-
-final class mln_metal_borrowed_texture extends Struct {
-  external Pointer<Void> texture;
 }
 
 final class mln_metal_borrowed_textures_target extends Struct {
@@ -1213,10 +1227,10 @@ final class mln_metal_borrowed_textures_target extends Struct {
   external int physical_width;
   @Uint32()
   external int physical_height;
-  external Pointer<mln_metal_borrowed_texture> textures;
+  external Pointer<Pointer<Void>> textures;
   @Size()
   external int texture_count;
-  external Pointer<mln_metal_borrowed_texture> depth_textures;
+  external Pointer<Pointer<Void>> depth_textures;
   @Size()
   external int depth_texture_count;
 }
@@ -1232,8 +1246,6 @@ final class mln_metal_layer_target extends Struct {
 }
 
 final class mln_metal_texture_frame extends Struct {
-  @Uint32()
-  external int size;
   external Pointer<Void> texture;
   external Pointer<Void> device;
   @Uint64()
@@ -1280,9 +1292,19 @@ final class mln_momentum_snap extends Struct {
   external double duration_ms;
 }
 
-final class mln_offline_geometry_region_definition extends Struct {
+final class mln_network_state extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int mode;
+  @Uint32()
+  external int status;
+}
+
+final class mln_offline_region_definition extends Struct {
+  @Uint32()
+  external int size;
   external mln_buffer_view style_url;
-  external mln_buffer_view geometry;
   @Double()
   external double min_zoom;
   @Double()
@@ -1291,19 +1313,9 @@ final class mln_offline_geometry_region_definition extends Struct {
   external double pixel_ratio;
   @Bool()
   external bool include_ideographs;
-}
-
-final class mln_offline_region_definition extends Struct {
-  @Uint32()
-  external int size;
   @Uint32()
   external int type;
-  external mln_offline_region_definition_data data;
-}
-
-final class mln_offline_region_definition_data extends Union {
-  external mln_offline_tile_pyramid_region_definition tile_pyramid;
-  external mln_offline_geometry_region_definition geometry;
+  external mln_offline_region_shape shape;
 }
 
 final class mln_offline_region_expiry extends Struct {
@@ -1328,6 +1340,11 @@ final class mln_offline_region_info extends Struct {
   external int metadata_size;
 }
 
+final class mln_offline_region_shape extends Union {
+  external mln_lat_lng_bounds bounds;
+  external mln_buffer_view geometry;
+}
+
 final class mln_offline_region_status extends Struct {
   @Uint32()
   external int download_state;
@@ -1349,17 +1366,18 @@ final class mln_offline_region_status extends Struct {
   external bool complete;
 }
 
-final class mln_offline_tile_pyramid_region_definition extends Struct {
-  external mln_buffer_view style_url;
-  external mln_lat_lng_bounds bounds;
-  @Double()
-  external double min_zoom;
-  @Double()
-  external double max_zoom;
-  @Float()
-  external double pixel_ratio;
-  @Bool()
-  external bool include_ideographs;
+final class mln_offline_region_update extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int fields;
+  external Pointer<Uint8> metadata;
+  @Size()
+  external int metadata_size;
+  @Uint32()
+  external int download_state;
+  @Uint64()
+  external int observed_events;
 }
 
 final class mln_offscreen_target extends Struct {
@@ -1372,8 +1390,6 @@ final class mln_ohos_window_target extends Struct {
 }
 
 final class mln_opaque_fd_frame extends Struct {
-  @Uint32()
-  external int size;
   @Int32()
   external int fd;
   @Uint64()
@@ -1392,23 +1408,18 @@ final class mln_opaque_fd_frame extends Struct {
   external int depth_format;
 }
 
-final class mln_open_gl_borrowed_texture extends Struct {
-  @Uint32()
-  external int texture;
-}
-
 final class mln_open_gl_borrowed_textures_target extends Struct {
   external mln_logical_size logical_size;
   @Uint32()
   external int physical_width;
   @Uint32()
   external int physical_height;
-  external Pointer<mln_open_gl_borrowed_texture> textures;
+  external Pointer<Uint32> textures;
   @Size()
   external int texture_count;
   @Uint32()
   external int target;
-  external Pointer<mln_open_gl_borrowed_texture> depth_textures;
+  external Pointer<Uint32> depth_textures;
   @Size()
   external int depth_texture_count;
 }
@@ -1419,8 +1430,6 @@ final class mln_open_gl_surface_target extends Struct {
 }
 
 final class mln_open_gl_texture_frame extends Struct {
-  @Uint32()
-  external int size;
   @Uint32()
   external int texture;
   @Uint32()
@@ -1598,13 +1607,6 @@ final class mln_premultiplied_rgba8_image extends Struct {
   external int byte_length;
 }
 
-final class mln_projected_meters extends Struct {
-  @Double()
-  external double northing;
-  @Double()
-  external double easting;
-}
-
 final class mln_projection_definition extends Struct {
   @Uint32()
   external int from;
@@ -1615,19 +1617,6 @@ final class mln_projection_definition extends Struct {
 }
 
 final class mln_projection_mode extends Struct {
-  @Bool()
-  external bool axonometric;
-  @Double()
-  external double x_skew;
-  @Double()
-  external double y_skew;
-}
-
-final class mln_projection_mode_options extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int fields;
   @Bool()
   external bool axonometric;
   @Double()
@@ -1766,7 +1755,6 @@ final class mln_render_target_data extends Union {
   external mln_metal_borrowed_textures_target metal_borrowed_textures;
   external mln_vulkan_borrowed_textures_target vulkan_borrowed_textures;
   external mln_open_gl_borrowed_textures_target open_gl_borrowed_textures;
-  external mln_web_gpu_borrowed_textures_target web_gpu_borrowed_textures;
   external mln_exported_ring_target exported_ring;
   external mln_web_canvas_target web_canvas;
   external mln_d3d12_borrowed_textures_target d3d12_borrowed_textures;
@@ -1856,7 +1844,6 @@ final class mln_resource_request_info extends Struct {
   @Uint32()
   external int fields;
   external mln_buffer_view requested_url;
-  external mln_buffer_view resolved_url;
   @Uint32()
   external int kind;
   @Uint32()
@@ -1909,9 +1896,7 @@ final class mln_resource_route extends Struct {
   external int size;
   @Uint32()
   external int kinds;
-  @Uint32()
-  external int flags;
-  external mln_buffer_view url;
+  external mln_buffer_view url_prefix;
 }
 
 final class mln_resource_transform extends Struct {
@@ -1922,9 +1907,6 @@ final class mln_resource_transform extends Struct {
   external mln_user_data_release release_user_data;
   @Uint64()
   external int queue;
-  external Pointer<mln_resource_transform_rule> rules;
-  @Size()
-  external int rule_count;
 }
 
 final class mln_resource_transform_error extends Struct {
@@ -1939,17 +1921,13 @@ final class mln_resource_transform_error extends Struct {
   external int retry_after_unix_ms;
 }
 
-final class mln_resource_transform_rule extends Struct {
+final class mln_resource_transform_response extends Struct {
   @Uint32()
   external int size;
-  @Uint32()
-  external int kinds;
-  @Uint32()
-  external int flags;
   external mln_buffer_view url;
-  external Pointer<mln_url_query_parameter> parameters;
+  external Pointer<mln_http_header> headers;
   @Size()
-  external int parameter_count;
+  external int header_count;
 }
 
 final class mln_runtime_event extends Struct {
@@ -2104,6 +2082,19 @@ final class mln_source_feature_query_options extends Struct {
   external mln_buffer_view filter;
 }
 
+final class mln_source_tile_selection extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int kind;
+  external mln_source_tile_selection_data data;
+}
+
+final class mln_source_tile_selection_data extends Union {
+  external mln_canonical_tile_id tile;
+  external mln_lat_lng_bounds region;
+}
+
 final class mln_style_expression_camera extends Struct {
   @Double()
   external double zoom;
@@ -2239,51 +2230,15 @@ final class mln_style_layer_info extends Struct {
   external int visibility;
 }
 
-final class mln_style_source_info extends Struct {
-  external mln_buffer_view id;
-  @Uint32()
-  external int type;
-  @Uint32()
-  external int fields;
-  @Bool()
-  external bool is_volatile;
-  external mln_buffer_view attribution;
-  external mln_buffer_view url;
-  external mln_style_source_tile_info tile_json;
-  external mln_lat_lng_bounds bounds;
-  @Uint32()
-  external int tile_size;
-  @Uint32()
-  external int vector_encoding;
-  @Uint32()
-  external int raster_encoding;
-  external mln_geo_json_source_options geo_json;
-}
-
-final class mln_style_source_tile_info extends Struct {
-  external Pointer<mln_buffer_view> tile_urls;
-  @Size()
-  external int tile_url_count;
-  @Double()
-  external double min_zoom;
-  @Double()
-  external double max_zoom;
-  @Uint32()
-  external int scheme;
-}
-
-final class mln_style_transition_options extends Struct {
+final class mln_style_source_options extends Struct {
   @Uint32()
   external int size;
   @Uint32()
   external int fields;
-  @Double()
-  external double duration_ms;
-  @Double()
-  external double delay_ms;
   @Bool()
-  external bool enable_placement_transitions;
-  external mln_unit_bezier easing;
+  external bool is_volatile;
+  @Bool()
+  external bool synchronous_tiling;
 }
 
 final class mln_texture_image_info extends Struct {
@@ -2324,11 +2279,6 @@ final class mln_unit_bezier extends Struct {
   external double x2;
   @Double()
   external double y2;
-}
-
-final class mln_url_query_parameter extends Struct {
-  external mln_buffer_view name;
-  external mln_buffer_view value;
 }
 
 final class mln_vec3 extends Struct {
@@ -2408,8 +2358,6 @@ final class mln_vulkan_surface_target extends Struct {
 }
 
 final class mln_vulkan_texture_frame extends Struct {
-  @Uint32()
-  external int size;
   @Uint64()
   external int image;
   @Uint64()
@@ -2450,21 +2398,16 @@ final class mln_web_canvas_target extends Struct {
   external mln_buffer_view format;
 }
 
-final class mln_web_gl_borrowed_texture extends Struct {
-  @Uint32()
-  external int texture;
-}
-
 final class mln_web_gl_borrowed_textures_target extends Struct {
   external mln_logical_size logical_size;
   @Uint32()
   external int physical_width;
   @Uint32()
   external int physical_height;
-  external Pointer<mln_web_gl_borrowed_texture> textures;
+  external Pointer<Uint32> textures;
   @Size()
   external int texture_count;
-  external Pointer<mln_web_gl_borrowed_texture> depth_textures;
+  external Pointer<Uint32> depth_textures;
   @Size()
   external int depth_texture_count;
 }
@@ -2476,52 +2419,11 @@ final class mln_web_gl_context_descriptor extends Struct {
 
 final class mln_web_gl_texture_frame extends Struct {
   @Uint32()
-  external int size;
-  @Uint32()
   external int texture;
   @Uint32()
   external int target;
   @Uint32()
   external int depth_texture;
-}
-
-final class mln_web_gpu_borrowed_texture extends Struct {
-  @Uint32()
-  external int texture;
-}
-
-final class mln_web_gpu_borrowed_textures_target extends Struct {
-  external mln_logical_size logical_size;
-  @Uint32()
-  external int physical_width;
-  @Uint32()
-  external int physical_height;
-  external Pointer<mln_web_gpu_borrowed_texture> textures;
-  @Size()
-  external int texture_count;
-  external mln_buffer_view format;
-  external Pointer<mln_web_gpu_borrowed_texture> depth_textures;
-  @Size()
-  external int depth_texture_count;
-  external mln_buffer_view depth_format;
-}
-
-final class mln_web_gpu_context_descriptor extends Struct {
-  @Uint32()
-  external int device;
-}
-
-final class mln_web_gpu_texture_frame extends Struct {
-  @Uint32()
-  external int size;
-  @Uint32()
-  external int texture;
-  @Uint32()
-  external int device;
-  external mln_buffer_view format;
-  @Uint32()
-  external int depth_texture;
-  external mln_buffer_view depth_format;
 }
 
 final class mln_wgl_context_descriptor extends Struct {
@@ -2542,6 +2444,18 @@ final class mln_xlib_window_target extends Struct {
   external int window;
 }
 
+// mln_acquired_frame_texture_kind
+const MLN_ACQUIRED_FRAME_TEXTURE_KIND_METAL = 1;
+const MLN_ACQUIRED_FRAME_TEXTURE_KIND_VULKAN = 2;
+const MLN_ACQUIRED_FRAME_TEXTURE_KIND_OPEN_GL = 3;
+const MLN_ACQUIRED_FRAME_TEXTURE_KIND_WEB_GL = 4;
+const MLN_ACQUIRED_FRAME_TEXTURE_KIND_D3D12 = 5;
+const MLN_ACQUIRED_FRAME_TEXTURE_KIND_IO_SURFACE = 6;
+const MLN_ACQUIRED_FRAME_TEXTURE_KIND_DMA_BUF = 7;
+const MLN_ACQUIRED_FRAME_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER = 8;
+const MLN_ACQUIRED_FRAME_TEXTURE_KIND_DXGI_SHARED_TEXTURE = 9;
+const MLN_ACQUIRED_FRAME_TEXTURE_KIND_OPAQUE_FD = 10;
+
 // mln_animation_option_field
 const MLN_ANIMATION_OPTION_DURATION = 1;
 const MLN_ANIMATION_OPTION_VELOCITY = 2;
@@ -2549,14 +2463,6 @@ const MLN_ANIMATION_OPTION_MIN_ZOOM = 4;
 const MLN_ANIMATION_OPTION_EASING = 8;
 const MLN_ANIMATION_OPTION_TRANSITION_ID = 16;
 const MLN_ANIMATION_OPTION_MAX_DURATION = 32;
-
-// mln_bound_option_field
-const MLN_BOUND_OPTION_BOUNDS = 1;
-const MLN_BOUND_OPTION_MIN_ZOOM = 2;
-const MLN_BOUND_OPTION_MAX_ZOOM = 4;
-const MLN_BOUND_OPTION_MIN_PITCH = 8;
-const MLN_BOUND_OPTION_MAX_PITCH = 16;
-const MLN_BOUND_OPTION_UNBOUNDED = 32;
 
 // mln_cache_database_operation
 const MLN_CACHE_DATABASE_OPERATION_CLEAR = 1;
@@ -2585,6 +2491,11 @@ const MLN_CAMERA_DELTA_SCALE = 2;
 const MLN_CAMERA_DELTA_BEARING = 4;
 const MLN_CAMERA_DELTA_PITCH = 8;
 const MLN_CAMERA_DELTA_ANCHOR = 16;
+
+// mln_camera_fit_area_kind
+const MLN_CAMERA_FIT_AREA_KIND_BOUNDS = 1;
+const MLN_CAMERA_FIT_AREA_KIND_COORDINATES = 2;
+const MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON = 3;
 
 // mln_camera_fit_option_field
 const MLN_CAMERA_FIT_OPTION_MARGIN = 1;
@@ -2618,6 +2529,10 @@ const MLN_CAMERA_UPDATE_MODE_FLY = 2;
 // mln_clip_depth_range
 const MLN_CLIP_DEPTH_RANGE_ZERO_TO_ONE = 1;
 const MLN_CLIP_DEPTH_RANGE_NEGATIVE_ONE_TO_ONE = 2;
+
+// mln_cluster_feature_kind
+const MLN_CLUSTER_FEATURE_KIND_CHILDREN = 1;
+const MLN_CLUSTER_FEATURE_KIND_LEAVES = 2;
 
 // mln_constrain_mode
 const MLN_CONSTRAIN_MODE_NONE = 0;
@@ -2653,17 +2568,6 @@ const MLN_FRAME_PACING_OPTION_VIEW = 2;
 // mln_free_camera_option_field
 const MLN_FREE_CAMERA_OPTION_POSITION = 1;
 const MLN_FREE_CAMERA_OPTION_ORIENTATION = 2;
-
-// mln_geo_json_source_option_field
-const MLN_GEO_JSON_SOURCE_OPTION_MIN_ZOOM = 1;
-const MLN_GEO_JSON_SOURCE_OPTION_MAX_ZOOM = 2;
-const MLN_GEO_JSON_SOURCE_OPTION_TOLERANCE = 4;
-const MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MAX_ZOOM = 8;
-const MLN_GEO_JSON_SOURCE_OPTION_BUFFER = 16;
-const MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_RADIUS = 32;
-const MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MIN_POINTS = 64;
-const MLN_GEO_JSON_SOURCE_OPTION_LINE_METRICS = 128;
-const MLN_GEO_JSON_SOURCE_OPTION_CLUSTER = 256;
 
 // mln_gesture_anchor
 const MLN_GESTURE_ANCHOR_FOCAL_POINT = 0;
@@ -2724,6 +2628,7 @@ const MLN_GESTURE_INPUT_DELTA_END = 7;
 const MLN_GESTURE_INPUT_DELTA_CANCEL = 8;
 const MLN_GESTURE_INPUT_DRAG_DECISION = 9;
 const MLN_GESTURE_INPUT_CONFIRM_TAP = 10;
+const MLN_GESTURE_INPUT_TICK = 11;
 
 // mln_gesture_metric_field
 const MLN_GESTURE_METRIC_TOUCH_SLOP = 1;
@@ -2782,7 +2687,6 @@ const MLN_GPU_DEVICE_KIND_D3D12 = 3;
 const MLN_GPU_DEVICE_KIND_WGL = 4;
 const MLN_GPU_DEVICE_KIND_EGL = 5;
 const MLN_GPU_DEVICE_KIND_WEB_GL = 6;
-const MLN_GPU_DEVICE_KIND_WEB_GPU = 7;
 
 // mln_gpu_device_option_field
 const MLN_GPU_DEVICE_OPTION_BACKEND = 1;
@@ -2825,6 +2729,15 @@ const MLN_GPU_SYNC_KIND_FLAG_SYNC_FD = 16;
 const MLN_GPU_SYNC_KIND_FLAG_METAL_SHARED_EVENT = 32;
 const MLN_GPU_SYNC_KIND_FLAG_D3D12_FENCE = 64;
 
+// mln_image_source_option_field
+const MLN_IMAGE_SOURCE_OPTION_COORDINATES = 1;
+const MLN_IMAGE_SOURCE_OPTION_URL = 2;
+const MLN_IMAGE_SOURCE_OPTION_IMAGE = 4;
+
+// mln_json_document_kind
+const MLN_JSON_DOCUMENT_KIND_URL = 1;
+const MLN_JSON_DOCUMENT_KIND_TEXT = 2;
+
 // mln_log_event
 const MLN_LOG_EVENT_GENERAL = 0;
 const MLN_LOG_EVENT_SETUP = 1;
@@ -2853,6 +2766,14 @@ const MLN_LOG_SEVERITY_FLAG_ERROR = 8;
 const MLN_LOG_SEVERITY_FLAG_DEFAULT = 6;
 const MLN_LOG_SEVERITY_FLAG_ALL = 14;
 
+// mln_map_create_option_field
+const MLN_MAP_CREATE_OPTION_EVENT_MASK = 1;
+const MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED = 2;
+const MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED = 4;
+const MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED = 8;
+const MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH = 16;
+const MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT = 32;
+
 // mln_map_load_error
 const MLN_MAP_LOAD_ERROR_UNKNOWN = 0;
 const MLN_MAP_LOAD_ERROR_STYLE_PARSE = 1;
@@ -2864,27 +2785,29 @@ const MLN_MAP_MODE_STATIC = 1;
 const MLN_MAP_MODE_TILE = 2;
 
 // mln_map_option_field
-const MLN_MAP_OPTION_EVENT_MASK = 1;
-const MLN_MAP_OPTION_TILE_CACHE_ENABLED = 2;
-const MLN_MAP_OPTION_SYSTEM_FONTS_ENABLED = 4;
-const MLN_MAP_OPTION_LOCAL_IDEOGRAPHS_ENABLED = 8;
-const MLN_MAP_OPTION_TERRAIN_SKIRT_LENGTH = 16;
-const MLN_MAP_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT = 32;
-
-// mln_map_tile_option_field
-const MLN_MAP_TILE_OPTION_PREFETCH_ZOOM_DELTA = 1;
-const MLN_MAP_TILE_OPTION_LOD_MIN_RADIUS = 2;
-const MLN_MAP_TILE_OPTION_LOD_SCALE = 4;
-const MLN_MAP_TILE_OPTION_LOD_PITCH_THRESHOLD = 8;
-const MLN_MAP_TILE_OPTION_LOD_ZOOM_SHIFT = 16;
-const MLN_MAP_TILE_OPTION_LOD_MODE = 32;
-
-// mln_map_viewport_option_field
-const MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION = 1;
-const MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE = 2;
-const MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET = 4;
-const MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND = 8;
-const MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING = 16;
+const MLN_MAP_OPTION_NORTH_ORIENTATION = 1;
+const MLN_MAP_OPTION_CONSTRAIN_MODE = 2;
+const MLN_MAP_OPTION_FRUSTUM_OFFSET = 4;
+const MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND = 8;
+const MLN_MAP_OPTION_GLOBE_FREE_BEARING = 16;
+const MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA = 32;
+const MLN_MAP_OPTION_LOD_MIN_RADIUS = 64;
+const MLN_MAP_OPTION_LOD_SCALE = 128;
+const MLN_MAP_OPTION_LOD_PITCH_THRESHOLD = 256;
+const MLN_MAP_OPTION_LOD_ZOOM_SHIFT = 512;
+const MLN_MAP_OPTION_LOD_MODE = 1024;
+const MLN_MAP_OPTION_BOUNDS = 2048;
+const MLN_MAP_OPTION_UNBOUNDED = 4096;
+const MLN_MAP_OPTION_MIN_ZOOM = 8192;
+const MLN_MAP_OPTION_MAX_ZOOM = 16384;
+const MLN_MAP_OPTION_MIN_PITCH = 32768;
+const MLN_MAP_OPTION_MAX_PITCH = 65536;
+const MLN_MAP_OPTION_AXONOMETRIC = 131072;
+const MLN_MAP_OPTION_X_SKEW = 262144;
+const MLN_MAP_OPTION_Y_SKEW = 524288;
+const MLN_MAP_OPTION_EVENT_MASK = 1048576;
+const MLN_MAP_OPTION_TRANSITION_EASING = 2097152;
+const MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 4194304;
 
 // mln_momentum_decay_field
 const MLN_MOMENTUM_DECAY_MODEL = 1;
@@ -2934,6 +2857,11 @@ const MLN_OFFLINE_REGION_DOWNLOAD_ACTIVE = 1;
 // mln_offline_region_expiry_field
 const MLN_OFFLINE_REGION_EXPIRY_STALE_AFTER = 1;
 const MLN_OFFLINE_REGION_EXPIRY_USABLE_OFFLINE_UNTIL = 2;
+
+// mln_offline_region_update_field
+const MLN_OFFLINE_REGION_UPDATE_METADATA = 1;
+const MLN_OFFLINE_REGION_UPDATE_DOWNLOAD_STATE = 2;
+const MLN_OFFLINE_REGION_UPDATE_OBSERVED_EVENTS = 4;
 
 // mln_open_gl_client_api
 const MLN_OPEN_GL_CLIENT_API_UNSPECIFIED = 0;
@@ -2986,10 +2914,6 @@ const MLN_PLUGIN_TILE_RESPONSE_EMPTY = 5;
 const MLN_PLUGIN_TILE_RESPONSE_MISSING = 6;
 const MLN_PLUGIN_TILE_RESPONSE_ERROR = 7;
 
-// mln_plugin_tile_scheme
-const MLN_PLUGIN_TILE_SCHEME_XYZ = 0;
-const MLN_PLUGIN_TILE_SCHEME_TMS = 1;
-
 // mln_plugin_tile_times_field
 const MLN_PLUGIN_TILE_TIMES_MODIFIED = 1;
 const MLN_PLUGIN_TILE_TIMES_EXPIRES = 2;
@@ -2998,11 +2922,6 @@ const MLN_PLUGIN_TILE_TIMES_EXPIRES = 2;
 const MLN_POINTER_KIND_MOUSE = 0;
 const MLN_POINTER_KIND_TOUCH = 1;
 const MLN_POINTER_KIND_PEN = 2;
-
-// mln_projection_mode_option_field
-const MLN_PROJECTION_MODE_OPTION_AXONOMETRIC = 1;
-const MLN_PROJECTION_MODE_OPTION_X_SKEW = 2;
-const MLN_PROJECTION_MODE_OPTION_Y_SKEW = 4;
 
 // mln_projection_type
 const MLN_PROJECTION_TYPE_MERCATOR = 0;
@@ -3068,7 +2987,6 @@ const MLN_RENDER_TARGET_KIND_OPEN_GL_SURFACE = 11;
 const MLN_RENDER_TARGET_KIND_METAL_BORROWED_TEXTURES = 12;
 const MLN_RENDER_TARGET_KIND_VULKAN_BORROWED_TEXTURES = 13;
 const MLN_RENDER_TARGET_KIND_OPEN_GL_BORROWED_TEXTURES = 14;
-const MLN_RENDER_TARGET_KIND_WEB_GPU_BORROWED_TEXTURES = 15;
 const MLN_RENDER_TARGET_KIND_EXPORTED_RING = 16;
 const MLN_RENDER_TARGET_KIND_WEB_CANVAS = 17;
 const MLN_RENDER_TARGET_KIND_D3D12_BORROWED_TEXTURES = 18;
@@ -3088,7 +3006,6 @@ const MLN_RENDER_TARGET_KIND_FLAG_OPEN_GL_SURFACE = 1024;
 const MLN_RENDER_TARGET_KIND_FLAG_METAL_BORROWED_TEXTURES = 2048;
 const MLN_RENDER_TARGET_KIND_FLAG_VULKAN_BORROWED_TEXTURES = 4096;
 const MLN_RENDER_TARGET_KIND_FLAG_OPEN_GL_BORROWED_TEXTURES = 8192;
-const MLN_RENDER_TARGET_KIND_FLAG_WEB_GPU_BORROWED_TEXTURES = 16384;
 const MLN_RENDER_TARGET_KIND_FLAG_EXPORTED_RING = 32768;
 const MLN_RENDER_TARGET_KIND_FLAG_WEB_CANVAS = 65536;
 const MLN_RENDER_TARGET_KIND_FLAG_D3D12_BORROWED_TEXTURES = 131072;
@@ -3157,6 +3074,7 @@ const MLN_RESOURCE_RESPONSE_STATUS_OK = 0;
 const MLN_RESOURCE_RESPONSE_STATUS_ERROR = 1;
 const MLN_RESOURCE_RESPONSE_STATUS_NO_CONTENT = 2;
 const MLN_RESOURCE_RESPONSE_STATUS_NOT_MODIFIED = 3;
+const MLN_RESOURCE_RESPONSE_STATUS_PASS_THROUGH = 4;
 
 // mln_resource_storage_policy
 const MLN_RESOURCE_STORAGE_POLICY_PERMANENT = 0;
@@ -3245,6 +3163,11 @@ const MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR = 24;
 // mln_source_feature_query_option_field
 const MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS = 1;
 
+// mln_source_tile_selection_kind
+const MLN_SOURCE_TILE_SELECTION_KIND_ALL = 1;
+const MLN_SOURCE_TILE_SELECTION_KIND_TILE = 2;
+const MLN_SOURCE_TILE_SELECTION_KIND_REGION = 3;
+
 // mln_status
 const MLN_STATUS_OK = 0;
 const MLN_STATUS_INVALID_ARGUMENT = -1;
@@ -3309,36 +3232,13 @@ const MLN_STYLE_LAYER_VISIBILITY_NONE = 1;
 const MLN_STYLE_RASTER_DEM_ENCODING_MAPBOX = 0;
 const MLN_STYLE_RASTER_DEM_ENCODING_TERRARIUM = 1;
 
-// mln_style_source_info_field
-const MLN_STYLE_SOURCE_INFO_TILE_JSON = 1;
-const MLN_STYLE_SOURCE_INFO_BOUNDS = 2;
-const MLN_STYLE_SOURCE_INFO_TILE_SIZE = 4;
-const MLN_STYLE_SOURCE_INFO_VECTOR_ENCODING = 8;
-const MLN_STYLE_SOURCE_INFO_RASTER_ENCODING = 16;
-const MLN_STYLE_SOURCE_INFO_GEO_JSON = 32;
-
-// mln_style_source_type
-const MLN_STYLE_SOURCE_TYPE_UNKNOWN = 0;
-const MLN_STYLE_SOURCE_TYPE_VECTOR = 1;
-const MLN_STYLE_SOURCE_TYPE_RASTER = 2;
-const MLN_STYLE_SOURCE_TYPE_RASTER_DEM = 3;
-const MLN_STYLE_SOURCE_TYPE_GEO_JSON = 4;
-const MLN_STYLE_SOURCE_TYPE_IMAGE = 5;
-const MLN_STYLE_SOURCE_TYPE_VIDEO = 6;
+// mln_style_source_option_field
+const MLN_STYLE_SOURCE_OPTION_VOLATILE = 1;
+const MLN_STYLE_SOURCE_OPTION_SYNCHRONOUS_TILING = 2;
 
 // mln_style_tile_scheme
 const MLN_STYLE_TILE_SCHEME_XYZ = 0;
 const MLN_STYLE_TILE_SCHEME_TMS = 1;
-
-// mln_style_transition_option_field
-const MLN_STYLE_TRANSITION_OPTION_DURATION = 1;
-const MLN_STYLE_TRANSITION_OPTION_DELAY = 2;
-const MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 4;
-const MLN_STYLE_TRANSITION_OPTION_EASING = 8;
-
-// mln_style_vector_tile_encoding
-const MLN_STYLE_VECTOR_TILE_ENCODING_MVT = 0;
-const MLN_STYLE_VECTOR_TILE_ENCODING_MLT = 1;
 
 // mln_terrain_skirt_length
 const MLN_TERRAIN_SKIRT_LENGTH_AUTO = 0;
@@ -3359,71 +3259,10 @@ const MLN_TILE_OPERATION_ERROR = 6;
 const MLN_TILE_OPERATION_CANCELLED = 7;
 const MLN_TILE_OPERATION_NULL = 8;
 
-// mln_url_match_flag
-const MLN_URL_MATCH_GLOB = 1;
-
 // mln_vulkan_image_owner
 const MLN_VULKAN_IMAGE_OWNER_GRAPHICS_QUEUE = 0;
 const MLN_VULKAN_IMAGE_OWNER_EXTERNAL = 1;
 const MLN_VULKAN_IMAGE_OWNER_FOREIGN = 2;
-
-@Native<Int32 Function(mln_acquired_frame, Pointer<mln_diagnostic>)>()
-external int mln_acquired_frame_discard(
-  int frame,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_acquired_frame,
-    Pointer<mln_android_hardware_buffer_frame>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_acquired_frame_get_android_hardware_buffer(
-  int frame,
-  Pointer<mln_android_hardware_buffer_frame> out_frame,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_acquired_frame,
-    Pointer<mln_d3d12_texture_frame>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_acquired_frame_get_d3d12_texture(
-  int frame,
-  Pointer<mln_d3d12_texture_frame> out_frame,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_acquired_frame,
-    Pointer<mln_dma_buf_frame>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_acquired_frame_get_dma_buf(
-  int frame,
-  Pointer<mln_dma_buf_frame> out_frame,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_acquired_frame,
-    Pointer<mln_dxgi_shared_texture_frame>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_acquired_frame_get_dxgi_shared_texture(
-  int frame,
-  Pointer<mln_dxgi_shared_texture_frame> out_frame,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
 
 @Native<
   Int32 Function(
@@ -3435,58 +3274,6 @@ external int mln_acquired_frame_get_dxgi_shared_texture(
 external int mln_acquired_frame_get_info(
   int frame,
   Pointer<mln_acquired_frame_info> out_info,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_acquired_frame,
-    Pointer<mln_io_surface_frame>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_acquired_frame_get_io_surface(
-  int frame,
-  Pointer<mln_io_surface_frame> out_frame,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_acquired_frame,
-    Pointer<mln_metal_texture_frame>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_acquired_frame_get_metal_texture(
-  int frame,
-  Pointer<mln_metal_texture_frame> out_frame,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_acquired_frame,
-    Pointer<mln_opaque_fd_frame>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_acquired_frame_get_opaque_fd(
-  int frame,
-  Pointer<mln_opaque_fd_frame> out_frame,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_acquired_frame,
-    Pointer<mln_open_gl_texture_frame>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_acquired_frame_get_open_gl_texture(
-  int frame,
-  Pointer<mln_open_gl_texture_frame> out_frame,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -3519,13 +3306,15 @@ external int mln_acquired_frame_get_result(
 @Native<
   Int32 Function(
     mln_acquired_frame,
-    Pointer<mln_vulkan_texture_frame>,
+    Uint32,
+    Pointer<mln_acquired_frame_texture>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_acquired_frame_get_vulkan_texture(
+external int mln_acquired_frame_get_texture(
   int frame,
-  Pointer<mln_vulkan_texture_frame> out_frame,
+  int kind,
+  Pointer<mln_acquired_frame_texture> out_texture,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -3580,19 +3369,6 @@ external int mln_binding_dart_wake_create(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
-@Native<
-  Int32 Function(
-    mln_map,
-    Pointer<mln_render_abandon_result>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_binding_map_abandon_target_at_exit(
-  int map,
-  Pointer<mln_render_abandon_result> out_result,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
 @Native<Void Function(Pointer<Void>)>()
 external void mln_binding_owner_finalize(Pointer<Void> token);
 
@@ -3604,21 +3380,6 @@ external void mln_binding_owner_token_destroy(Pointer<Void> token);
 
 @Native<Uint32 Function()>()
 external int mln_c_version();
-
-@Native<
-  Int32 Function(
-    mln_canonical_tile_id,
-    mln_logical_size,
-    Pointer<mln_camera_options>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_camera_for_tile(
-  mln_canonical_tile_id tile,
-  mln_logical_size logical_size,
-  Pointer<mln_camera_options> out_camera,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
 
 @Native<
   Int32 Function(
@@ -3638,9 +3399,6 @@ external int mln_delivery_queue_dispatch(
   int queue,
   Pointer<mln_diagnostic> out_diagnostic,
 );
-
-@Native<Void Function(mln_delivery_queue)>()
-external void mln_delivery_queue_release(int queue);
 
 @Native<
   Int32 Function(
@@ -3674,9 +3432,6 @@ external int mln_gesture_recognizer_handle(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
-@Native<Void Function(mln_gesture_recognizer)>()
-external void mln_gesture_recognizer_release(int recognizer);
-
 @Native<
   Int32 Function(
     mln_gesture_recognizer,
@@ -3687,21 +3442,6 @@ external void mln_gesture_recognizer_release(int recognizer);
 external int mln_gesture_recognizer_set_options(
   int recognizer,
   Pointer<mln_gesture_options> options,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_gesture_recognizer,
-    Double,
-    Pointer<mln_gesture_result>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_gesture_recognizer_tick(
-  int recognizer,
-  double time_ms,
-  Pointer<mln_gesture_result> out_result,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -3734,31 +3474,15 @@ external int mln_gpu_device_get_capabilities(
 @Native<
   Int32 Function(
     mln_gpu_device,
-    Pointer<mln_gpu_device_d3d12_context_result>,
+    Pointer<mln_gpu_device_native_context>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_gpu_device_get_d3d12_context(
+external int mln_gpu_device_get_native_context(
   int device,
-  Pointer<mln_gpu_device_d3d12_context_result> out_result,
+  Pointer<mln_gpu_device_native_context> out_context,
   Pointer<mln_diagnostic> out_diagnostic,
 );
-
-@Native<
-  Int32 Function(
-    mln_gpu_device,
-    Pointer<mln_gpu_device_vulkan_context_result>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_gpu_device_get_vulkan_context(
-  int device,
-  Pointer<mln_gpu_device_vulkan_context_result> out_result,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<Void Function(mln_gpu_device)>()
-external void mln_gpu_device_release(int device);
 
 @Native<
   Int32 Function(
@@ -3773,36 +3497,19 @@ external int mln_gpu_device_wrap(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
-@Native<
-  Int32 Function(
-    Pointer<mln_http_header_transform_response>,
-    mln_buffer_view,
-    mln_buffer_view,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_http_header_transform_response_set_header(
-  Pointer<mln_http_header_transform_response> response,
-  mln_buffer_view name,
-  mln_buffer_view value,
+@Native<Int32 Function(Uint64, Pointer<mln_diagnostic>)>()
+external int mln_handle_dispose(
+  int handle,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
 @Native<
-  Int32 Function(
-    mln_projected_meters,
-    Pointer<mln_lat_lng>,
-    Pointer<mln_diagnostic>,
-  )
+  Int32 Function(Pointer<mln_library_capabilities>, Pointer<mln_diagnostic>)
 >()
-external int mln_lat_lng_for_projected_meters(
-  mln_projected_meters meters,
-  Pointer<mln_lat_lng> out_coordinate,
+external int mln_library_get_capabilities(
+  Pointer<mln_library_capabilities> out_capabilities,
   Pointer<mln_diagnostic> out_diagnostic,
 );
-
-@Native<Int32 Function(Pointer<mln_diagnostic>)>()
-external int mln_log_clear_callback(Pointer<mln_diagnostic> out_diagnostic);
 
 @Native<Int32 Function(Uint32, Pointer<mln_diagnostic>)>()
 external int mln_log_set_async_severity_mask(
@@ -3818,28 +3525,15 @@ external int mln_log_set_callback(
 
 @Native<
   Int32 Function(
-    mln_logical_extent,
-    Pointer<Uint32>,
-    Pointer<Uint32>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_logical_extent_physical_size(
-  mln_logical_extent extent,
-  Pointer<Uint32> out_width,
-  Pointer<Uint32> out_height,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
     mln_map,
+    Bool,
     Pointer<mln_render_abandon_result>,
     Pointer<mln_diagnostic>,
   )
 >()
 external int mln_map_abandon_target(
   int map,
+  bool keep_graphics,
   Pointer<mln_render_abandon_result> out_result,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -3850,46 +3544,6 @@ external int mln_map_abandon_target(
 external int mln_map_acquire_frame(
   int map,
   Pointer<mln_acquired_frame> out_frame,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Pointer<mln_geo_json_source_options>,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_add_geo_json_source(
-  int map,
-  mln_buffer_view source_id,
-  Pointer<mln_geo_json_source_options> options,
-  mln_buffer_view attribution,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Pointer<mln_lat_lng>,
-    Size,
-    Pointer<mln_premultiplied_rgba8_image>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_add_image_source_image(
-  int map,
-  mln_buffer_view source_id,
-  Pointer<mln_lat_lng> coordinates,
-  int coordinate_count,
-  Pointer<mln_premultiplied_rgba8_image> image,
-  Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -3973,15 +3627,15 @@ external int mln_map_begin_command_group(
 @Native<
   Int32 Function(
     mln_map,
-    mln_buffer_view,
+    Pointer<mln_camera_fit_area>,
     Pointer<mln_camera_fit_options>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_camera_for_geometry(
+external int mln_map_camera_for_area(
   int map,
-  mln_buffer_view geometry,
+  Pointer<mln_camera_fit_area> area,
   Pointer<mln_camera_fit_options> fit_options,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
@@ -3990,59 +3644,14 @@ external int mln_map_camera_for_geometry(
 @Native<
   Int32 Function(
     mln_map,
-    mln_lat_lng_bounds,
-    Pointer<mln_camera_fit_options>,
+    Pointer<Uint64>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
->()
-external int mln_map_camera_for_lat_lng_bounds(
-  int map,
-  mln_lat_lng_bounds bounds,
-  Pointer<mln_camera_fit_options> fit_options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    Pointer<mln_lat_lng>,
-    Size,
-    Pointer<mln_camera_fit_options>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_camera_for_lat_lngs(
-  int map,
-  Pointer<mln_lat_lng> coordinates,
-  int coordinate_count,
-  Pointer<mln_camera_fit_options> fit_options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
 >()
 external int mln_map_cancel_camera_transitions(
   int map,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    Uint64,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_cancel_camera_transitions_with_id(
-  int map,
-  int transition_id,
+  Pointer<Uint64> transition_id,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -4052,21 +3661,6 @@ external int mln_map_cancel_camera_transitions_with_id(
 >()
 external int mln_map_clear_data(
   int map,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_clear_source_tiles(
-  int map,
-  mln_buffer_view source_id,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -4089,9 +3683,6 @@ external int mln_map_detach_target(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
-@Native<Int32 Function(mln_map, Pointer<mln_diagnostic>)>()
-external int mln_map_dispose(int map, Pointer<mln_diagnostic> out_diagnostic);
-
 @Native<
   Int32 Function(
     mln_map,
@@ -4110,24 +3701,6 @@ external int mln_map_drain_frame_results(
 @Native<
   Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
 >()
-external int mln_map_dump_debug_logs(
-  int map,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
->()
-external int mln_map_dump_render_debug_logs(
-  int map,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
->()
 external int mln_map_end_command_group(
   int map,
   Pointer<mln_completion> completion,
@@ -4137,51 +3710,15 @@ external int mln_map_end_command_group(
 @Native<
   Int32 Function(
     mln_map,
-    mln_buffer_view,
+    Pointer<mln_camera_fit_area>,
     Pointer<mln_camera_fit_update>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_fit_camera_to_geometry(
+external int mln_map_fit_camera(
   int map,
-  mln_buffer_view geometry,
-  Pointer<mln_camera_fit_update> update,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_lat_lng_bounds,
-    Pointer<mln_camera_fit_update>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_fit_camera_to_lat_lng_bounds(
-  int map,
-  mln_lat_lng_bounds bounds,
-  Pointer<mln_camera_fit_update> update,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    Pointer<mln_lat_lng>,
-    Size,
-    Pointer<mln_camera_fit_update>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_fit_camera_to_lat_lngs(
-  int map,
-  Pointer<mln_lat_lng> coordinates,
-  int coordinate_count,
+  Pointer<mln_camera_fit_area> area,
   Pointer<mln_camera_fit_update> update,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
@@ -4192,23 +3729,6 @@ external int mln_map_fit_camera_to_lat_lngs(
 >()
 external int mln_map_get_camera(
   int map,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Uint32,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_get_cluster_children(
-  int map,
-  mln_buffer_view source_id,
-  int cluster_id,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -4235,18 +3755,16 @@ external int mln_map_get_cluster_expansion_zoom(
     mln_map,
     mln_buffer_view,
     Uint32,
-    Uint32,
-    Uint32,
+    Pointer<mln_cluster_feature_selection>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_get_cluster_leaves(
+external int mln_map_get_cluster_features(
   int map,
   mln_buffer_view source_id,
   int cluster_id,
-  int limit,
-  int offset,
+  Pointer<mln_cluster_feature_selection> selection,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -4271,21 +3789,6 @@ external int mln_map_get_feature_state(
 >()
 external int mln_map_get_global_state(
   int map,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_get_image_source_coordinates(
-  int map,
-  mln_buffer_view source_id,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -4370,21 +3873,6 @@ external int mln_map_get_style_image(
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_get_style_layer(
-  int map,
-  mln_buffer_view layer_id,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
 external int mln_map_get_style_layer_json(
   int map,
   mln_buffer_view layer_id,
@@ -4432,18 +3920,9 @@ external int mln_map_get_style_root_property(
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_get_style_source(
+external int mln_map_get_style_source_json(
   int map,
   mln_buffer_view source_id,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
->()
-external int mln_map_get_style_transition_options(
-  int map,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -4478,32 +3957,15 @@ external int mln_map_invalidate_expression_functions(
   Int32 Function(
     mln_map,
     mln_buffer_view,
-    mln_lat_lng_bounds,
+    Pointer<mln_source_tile_selection>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_invalidate_source_region(
+external int mln_map_invalidate_source_tiles(
   int map,
   mln_buffer_view source_id,
-  mln_lat_lng_bounds bounds,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_canonical_tile_id,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_invalidate_source_tile(
-  int map,
-  mln_buffer_view source_id,
-  mln_canonical_tile_id tile_id,
+  Pointer<mln_source_tile_selection> tiles,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -4634,38 +4096,9 @@ external int mln_map_projection_is_location_occluded(
 @Native<
   Int32 Function(
     mln_map_projection,
-    mln_screen_point,
-    Pointer<mln_lat_lng>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_lat_lng_for_pixel(
-  int projection,
-  mln_screen_point point,
-  Pointer<mln_lat_lng> out_coordinate,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
-    mln_screen_point,
-    Pointer<mln_lat_lng>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_lat_lng_for_pixel_unwrapped(
-  int projection,
-  mln_screen_point point,
-  Pointer<mln_lat_lng> out_coordinate,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
     Pointer<mln_screen_point>,
     Size,
+    Bool,
     Pointer<mln_lat_lng>,
     Pointer<mln_diagnostic>,
   )
@@ -4674,39 +4107,8 @@ external int mln_map_projection_lat_lngs_for_pixels(
   int projection,
   Pointer<mln_screen_point> points,
   int point_count,
+  bool wrapped,
   Pointer<mln_lat_lng> out_coordinates,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
-    Pointer<mln_screen_point>,
-    Size,
-    Pointer<mln_lat_lng>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_lat_lngs_for_pixels_unwrapped(
-  int projection,
-  Pointer<mln_screen_point> points,
-  int point_count,
-  Pointer<mln_lat_lng> out_coordinates,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
-    mln_lat_lng,
-    Pointer<mln_screen_point>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_pixel_for_lat_lng(
-  int projection,
-  mln_lat_lng coordinate,
-  Pointer<mln_screen_point> out_point,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -4726,9 +4128,6 @@ external int mln_map_projection_pixels_for_lat_lngs(
   Pointer<mln_screen_point> out_points,
   Pointer<mln_diagnostic> out_diagnostic,
 );
-
-@Native<Void Function(mln_map_projection)>()
-external void mln_map_projection_release(int projection);
 
 @Native<
   Int32 Function(
@@ -4924,36 +4323,6 @@ external int mln_map_service_driver_work(
 @Native<
   Int32 Function(
     mln_map,
-    Pointer<mln_bound_options>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_bounds(
-  int map,
-  Pointer<mln_bound_options> options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    Uint64,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_event_mask(
-  int map,
-  int mask,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
     Pointer<mln_feature_state_selector>,
     mln_buffer_view,
     Pointer<mln_completion>,
@@ -5000,7 +4369,7 @@ external int mln_map_set_free_camera_options(
   Int32 Function(
     mln_map,
     mln_buffer_view,
-    mln_buffer_view,
+    Pointer<mln_json_document>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
@@ -5008,41 +4377,7 @@ external int mln_map_set_free_camera_options(
 external int mln_map_set_geo_json_source_data(
   int map,
   mln_buffer_view source_id,
-  mln_buffer_view data,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Bool,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_geo_json_source_synchronous_tiling(
-  int map,
-  mln_buffer_view source_id,
-  bool enabled,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_geo_json_source_url(
-  int map,
-  mln_buffer_view source_id,
-  mln_buffer_view url,
+  Pointer<mln_json_document> data,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5067,18 +4402,14 @@ external int mln_map_set_global_state_property(
 @Native<
   Int32 Function(
     mln_map,
-    mln_buffer_view,
-    Pointer<mln_lat_lng>,
-    Size,
+    Pointer<mln_map_options>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_set_image_source_coordinates(
+external int mln_map_set_options(
   int map,
-  mln_buffer_view source_id,
-  Pointer<mln_lat_lng> coordinates,
-  int coordinate_count,
+  Pointer<mln_map_options> options,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5086,48 +4417,14 @@ external int mln_map_set_image_source_coordinates(
 @Native<
   Int32 Function(
     mln_map,
-    mln_buffer_view,
-    Pointer<mln_premultiplied_rgba8_image>,
+    Pointer<mln_json_document>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_set_image_source_image(
+external int mln_map_set_style(
   int map,
-  mln_buffer_view source_id,
-  Pointer<mln_premultiplied_rgba8_image> image,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_image_source_url(
-  int map,
-  mln_buffer_view source_id,
-  mln_buffer_view url,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    Pointer<mln_projection_mode_options>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_projection_mode(
-  int map,
-  Pointer<mln_projection_mode_options> options,
+  Pointer<mln_json_document> style,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5147,21 +4444,6 @@ external int mln_map_set_style_image(
   mln_buffer_view image_id,
   Pointer<mln_premultiplied_rgba8_image> image,
   Pointer<mln_style_image_options> options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_style_json(
-  int map,
-  mln_buffer_view json,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5206,45 +4488,15 @@ external int mln_map_set_style_root_property(
   Int32 Function(
     mln_map,
     mln_buffer_view,
-    Bool,
+    Pointer<mln_style_source_options>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_map_set_style_source_volatile(
+external int mln_map_set_style_source_options(
   int map,
   mln_buffer_view source_id,
-  bool is_volatile,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    Pointer<mln_style_transition_options>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_style_transition_options(
-  int map,
-  Pointer<mln_style_transition_options> options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    mln_buffer_view,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_style_url(
-  int map,
-  mln_buffer_view url,
+  Pointer<mln_style_source_options> options,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5267,36 +4519,6 @@ external int mln_map_set_target(
 @Native<
   Int32 Function(
     mln_map,
-    Pointer<mln_map_tile_options>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_tile_options(
-  int map,
-  Pointer<mln_map_tile_options> options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    Pointer<mln_map_viewport_options>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_set_viewport_options(
-  int map,
-  Pointer<mln_map_viewport_options> options,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
     Pointer<mln_camera_update>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
@@ -5309,37 +4531,32 @@ external int mln_map_update_camera(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
-@Native<Int32 Function(Pointer<Uint32>, Pointer<mln_diagnostic>)>()
-external int mln_network_get_mode(
-  Pointer<Uint32> out_mode,
+@Native<
+  Int32 Function(
+    mln_map,
+    mln_buffer_view,
+    Pointer<mln_image_source_options>,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_update_image_source(
+  int map,
+  mln_buffer_view source_id,
+  Pointer<mln_image_source_options> options,
+  Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
-@Native<Int32 Function(Pointer<Uint32>, Pointer<mln_diagnostic>)>()
-external int mln_network_get_status(
-  Pointer<Uint32> out_status,
+@Native<Int32 Function(Pointer<mln_network_state>, Pointer<mln_diagnostic>)>()
+external int mln_network_get_state(
+  Pointer<mln_network_state> out_state,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
 @Native<Int32 Function(Uint32, Pointer<mln_diagnostic>)>()
 external int mln_network_set_mode(
   int mode,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<Uint32 Function()>()
-external int mln_open_gl_supported_context_provider_mask();
-
-@Native<
-  Int32 Function(
-    mln_lat_lng,
-    Pointer<mln_projected_meters>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_projected_meters_for_lat_lng(
-  mln_lat_lng coordinate,
-  Pointer<mln_projected_meters> out_meters,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -5357,9 +4574,10 @@ external int mln_registry_builder_build(
 );
 
 @Native<
-  Int32 Function(Pointer<mln_registry_builder>, Pointer<mln_diagnostic>)
+  Int32 Function(Bool, Pointer<mln_registry_builder>, Pointer<mln_diagnostic>)
 >()
 external int mln_registry_builder_create(
+  bool include_builtins,
   Pointer<mln_registry_builder> out_builder,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5377,12 +4595,6 @@ external int mln_registry_builder_load_plugin(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
-@Native<Int32 Function(mln_registry_builder, Pointer<mln_diagnostic>)>()
-external int mln_registry_builder_register_builtins(
-  int builder,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
 @Native<
   Int32 Function(
     mln_registry_builder,
@@ -5397,15 +4609,6 @@ external int mln_registry_builder_register_source_type(
   Pointer<mln_plugin_source_handler> handler,
   Pointer<mln_diagnostic> out_diagnostic,
 );
-
-@Native<Void Function(mln_registry_builder)>()
-external void mln_registry_builder_release(int builder);
-
-@Native<Void Function(mln_registry)>()
-external void mln_registry_release(int registry);
-
-@Native<Void Function(mln_render_frame_batch)>()
-external void mln_render_frame_batch_release(int batch);
 
 @Native<
   Int32 Function(
@@ -5429,15 +4632,6 @@ external int mln_resource_request_is_cancelled(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
-@Native<Int32 Function(mln_resource_request, Pointer<mln_diagnostic>)>()
-external int mln_resource_request_pass_through(
-  int handle,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<Void Function(mln_resource_request)>()
-external void mln_resource_request_release(int handle);
-
 @Native<
   Int32 Function(
     mln_resource_request,
@@ -5456,13 +4650,13 @@ external int mln_resource_request_set_cancel_callback(
 @Native<
   Int32 Function(
     mln_resource_transform_request,
-    mln_buffer_view,
+    Pointer<mln_resource_transform_response>,
     Pointer<mln_diagnostic>,
   )
 >()
 external int mln_resource_transform_request_complete(
   int request,
-  mln_buffer_view url,
+  Pointer<mln_resource_transform_response> response,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -5476,45 +4670,6 @@ external int mln_resource_transform_request_complete(
 external int mln_resource_transform_request_fail(
   int request,
   Pointer<mln_resource_transform_error> error,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<Void Function(mln_resource_transform_request)>()
-external void mln_resource_transform_request_release(int request);
-
-@Native<
-  Int32 Function(mln_runtime, Pointer<mln_completion>, Pointer<mln_diagnostic>)
->()
-external int mln_runtime_clear_event_handler(
-  int runtime,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(mln_runtime, Pointer<mln_completion>, Pointer<mln_diagnostic>)
->()
-external int mln_runtime_clear_http_header_transform(
-  int runtime,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(mln_runtime, Pointer<mln_completion>, Pointer<mln_diagnostic>)
->()
-external int mln_runtime_clear_resource_provider(
-  int runtime,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(mln_runtime, Pointer<mln_completion>, Pointer<mln_diagnostic>)
->()
-external int mln_runtime_clear_resource_transform(
-  int runtime,
-  Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -5534,7 +4689,7 @@ external int mln_runtime_create(
 @Native<
   Int32 Function(
     mln_runtime,
-    Pointer<mln_map_options>,
+    Pointer<mln_map_create_options>,
     Pointer<mln_map>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
@@ -5542,7 +4697,7 @@ external int mln_runtime_create(
 >()
 external int mln_runtime_create_map(
   int runtime,
-  Pointer<mln_map_options> options,
+  Pointer<mln_map_create_options> options,
   Pointer<mln_map> out_map,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
@@ -5576,27 +4731,6 @@ external int mln_runtime_create_offline_region(
   )
 >()
 external int mln_runtime_delete_offline_region(
-  int runtime,
-  int region_id,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<Int32 Function(mln_runtime, Pointer<mln_diagnostic>)>()
-external int mln_runtime_dispose(
-  int runtime,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_runtime,
-    Int64,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_runtime_get_offline_region(
   int runtime,
   int region_id,
   Pointer<mln_completion> completion,
@@ -5714,21 +4848,6 @@ external int mln_runtime_set_event_handler(
 @Native<
   Int32 Function(
     mln_runtime,
-    Pointer<mln_http_header_transform>,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_runtime_set_http_header_transform(
-  int runtime,
-  Pointer<mln_http_header_transform> transform,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_runtime,
     Uint64,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
@@ -5737,40 +4856,6 @@ external int mln_runtime_set_http_header_transform(
 external int mln_runtime_set_maximum_ambient_cache_size(
   int runtime,
   int size,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_runtime,
-    Int64,
-    Uint32,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_runtime_set_offline_region_download_state(
-  int runtime,
-  int region_id,
-  int state,
-  Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_runtime,
-    Int64,
-    Uint64,
-    Pointer<mln_completion>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_runtime_set_offline_region_observed(
-  int runtime,
-  int region_id,
-  int events,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5809,17 +4894,15 @@ external int mln_runtime_set_resource_transform(
   Int32 Function(
     mln_runtime,
     Int64,
-    Pointer<Uint8>,
-    Size,
+    Pointer<mln_offline_region_update>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
 >()
-external int mln_runtime_update_offline_region_metadata(
+external int mln_runtime_update_offline_region(
   int runtime,
   int region_id,
-  Pointer<Uint8> metadata,
-  int metadata_size,
+  Pointer<mln_offline_region_update> update,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5871,12 +4954,6 @@ external int mln_style_expression_get_info(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
-@Native<Void Function(mln_style_expression)>()
-external void mln_style_expression_release(int expression);
-
-@Native<Uint32 Function()>()
-external int mln_supported_render_backend_mask();
-
 @Native<
   Int32 Function(
     mln_tile_request,
@@ -5889,6 +4966,3 @@ external int mln_tile_request_deliver(
   Pointer<mln_plugin_tile_response> response,
   Pointer<mln_diagnostic> out_diagnostic,
 );
-
-@Native<Void Function(mln_tile_request)>()
-external void mln_tile_request_release(int request);

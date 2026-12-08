@@ -11,6 +11,12 @@ import org.maplibre.nativeffi.internal.memory.*
 /**
  * A rendered frame that the caller holds to read or show.
  *
+ * Give it back with `AcquiredFrameHandle.release()` once your GPU's reads are done. Disposing of it
+ * instead gives it up without saying when your GPU stops reading it, so the map never renders into
+ * its texture again, even when `MapHandle.setTarget()` gives it the texture again, until
+ * `MapHandle.releaseTarget()` releases the ring. A view that is open on the frame keeps the frame's
+ * sync objects in place until it ends.
+ *
  * See `mln_acquired_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
@@ -33,23 +39,9 @@ private constructor(
     get() = binding.isReleased
 
   /**
-   * Gives up an acquired frame without saying when your GPU stops reading it.
-   *
-   * Because your GPU may still read the frame's texture, the map never renders into that texture
-   * again, even when `MapHandle.setTarget()` gives it the texture again, until
-   * `MapHandle.releaseTarget()` releases the ring. A view that is open on the frame keeps the
-   * frame's sync objects in place until it ends.
-   *
-   * See `mln_acquired_frame_discard` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-   */
-  public fun discard(): Unit =
-    nativeClose(this, binding) { check(C.mln_acquired_frame_discard(handle, diagnostic)) }
-
-  /**
    * Reads the size, scale factor, and ring slot of an acquired frame's texture.
    *
-   * It succeeds until you release or discard the frame, whatever the session's state.
+   * It succeeds until you release or dispose of the frame, whatever the session's state.
    *
    * See `mln_acquired_frame_get_info` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -59,37 +51,6 @@ private constructor(
       val out = sized(w(32, 32, 24), w(8, 8, 4))
       check(C.mln_acquired_frame_get_info(handle, out, diagnostic))
       readAcquiredFrameInfo(out)
-    }
-
-  /**
-   * Gets the OpenGL texture of an acquired frame.
-   *
-   * It gets a borrowed ring's texture, or an exported ring's on an OpenGL device whose shared
-   * memory stays bound as an OpenGL texture while acquired (a dmabuf or Android hardware buffer),
-   * and the frame's depth texture with `RenderAttachOptions.keepDepth`, in the device's share
-   * group. An exported ring's textures hold the frame upside down from OpenGL's rows, top row
-   * first, as the exported buffer's readers take it, so negate clip y to draw into them. Wait for
-   * `AcquiredFrameHandle.withProducerSync()` before you use them.
-   *
-   * See `mln_acquired_frame_get_open_gl_texture` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.UNSUPPORTED` when the frame isn't of an OpenGL device, or for a DXGI exported ring on
-   *   Windows (read it with `AcquiredFrameHandle.withDxgiSharedTexture()` instead).
-   * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
-   */
-  public fun <T> withOpenGlTexture(block: (OpenGlTextureFrame) -> T): T =
-    nativeCall(this, binding) {
-      borrowView(
-        { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
-        { C.mln_acquired_frame_view_end(it) },
-      ) { scope ->
-        val out = sized(20, 4)
-        check(C.mln_acquired_frame_get_open_gl_texture(handle, out, diagnostic))
-        block(readOpenGlTextureFrame(out, scope))
-      }
     }
 
   /**
@@ -118,7 +79,7 @@ private constructor(
   /**
    * Reads the frame result of an acquired frame.
    *
-   * It succeeds until you release or discard the frame, whatever the map's render state.
+   * It succeeds until you release or dispose of the frame, whatever the map's render state.
    *
    * See `mln_acquired_frame_get_result` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -128,6 +89,35 @@ private constructor(
       val out = sized(w(432, 432, 404), w(8, 8, 4))
       check(C.mln_acquired_frame_get_result(handle, out, diagnostic))
       readRenderFrameResult(out)
+    }
+
+  /**
+   * Gets a texture of an acquired frame, of the kind `kind`.
+   *
+   * Wait for `AcquiredFrameHandle.withProducerSync()` before you use the texture. Once you release
+   * the frame with `AcquiredFrameHandle.release()`, the session may render into the texture again.
+   *
+   * See `mln_acquired_frame_get_texture` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` when the frame has no texture of `kind`.
+   * - `Status.TARGET_LOST` when the session failed, or you detached, abandoned, or disposed it.
+   */
+  public fun <T> withTexture(
+    kind: AcquiredFrameTextureKind,
+    block: (AcquiredFrameTexture) -> T,
+  ): T =
+    nativeCall(this, binding) {
+      borrowView(
+        { C.mln_acquired_frame_view_begin(handle, it, diagnostic) },
+        { C.mln_acquired_frame_view_end(it) },
+      ) { scope ->
+        val out = sized(w(64, 64, 60), w(8, 8, 4))
+        check(C.mln_acquired_frame_get_texture(handle, kind.rawValue.toInt(), out, diagnostic))
+        block(readAcquiredFrameTexture(out, scope))
+      }
     }
 
   /**
@@ -150,6 +140,26 @@ private constructor(
     nativeClose(this, binding) {
       check(C.mln_acquired_frame_release(handle, writeGpuSync(consumerCompletion), diagnostic))
     }
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and finalizers. It
+   * accepts a handle in any state, and waits only for work already in flight to finish, such as a
+   * map's render call on another thread or a GPU device saving its pipeline cache. A runtime
+   * finishes its teardown in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes in the background.
+   * Disposing of `null`, or of a handle that was released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `handleValue` isn't one that the library created.
+   */
+  public fun discard(): Unit =
+    nativeClose(this, binding) { check(C.mln_handle_dispose(handle, diagnostic)) }
 
   override fun toString(): String =
     "AcquiredFrameHandle(id=0x${binding.handle.toString(16)}, closed=$isClosed)"

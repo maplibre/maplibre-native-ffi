@@ -67,7 +67,7 @@ function tick(
   recognizer: GestureRecognizerHandle,
   timeMs: number,
 ): void {
-  scheduleTick(recognizer.tick(timeMs));
+  scheduleTick(recognizer.handle({ kind: "tick" }, timeMs));
 }
 // #endregion gesture
 
@@ -114,29 +114,35 @@ export async function camera(map: MapHandle): Promise<ScreenPoint> {
     southwest: { latitude: 45.8, longitude: 5.9 },
     northeast: { latitude: 47.8, longitude: 10.5 },
   };
-  map.discarding.fitCameraToLatLngBounds(bounds, {
-    mode: CameraUpdateMode.ease,
-    animation: { durationMs: 500 },
-  });
+  map.discarding.fitCamera(
+    { kind: "bounds", value: bounds },
+    {
+      mode: CameraUpdateMode.ease,
+      animation: { durationMs: 500 },
+    },
+  );
   // #endregion fit
 
   // #region limit
-  map.discarding.setBounds({ bounds, minZoom: 5, maxZoom: 16 });
+  map.discarding.setOptions({ bounds, minZoom: 5, maxZoom: 16 });
   // #endregion limit
 
   const recognizer = createRecognizer(map);
   pointerDown(recognizer, 1, { x: 100, y: 100 }, 0);
   pointerMove(recognizer, 1, { x: 112, y: 96 }, 16);
   tick(recognizer, 32);
-  recognizer.release();
+  recognizer.dispose();
 
   // #region convert
   const projection = map.projectionCreate();
 
-  const coordinate = projection.latLngForPixel({ x: 100, y: 200 });
-  const point = projection.pixelForLatLng(coordinate);
+  const [coordinate] = projection.latLngsForPixels(
+    [{ x: 100, y: 200 }],
+    true,
+  );
+  const [point] = projection.pixelsForLatLngs([coordinate!]);
 
-  projection.release();
+  projection.dispose();
   // #endregion convert
-  return point;
+  return point!;
 }

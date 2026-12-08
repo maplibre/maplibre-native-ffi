@@ -32,127 +32,6 @@ public struct CanonicalTileId: Equatable, Hashable, Sendable {
   }
 }
 
-/// Options for a GeoJSON
-/// \[source\](https://maplibre.org/maplibre-style-spec/sources/#geojson).
-///
-/// Zoom levels are whole numbers.
-///
-/// See `mln_geo_json_source_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-public struct GeoJsonSourceOptions: Equatable, Hashable, Sendable {
-  public var minZoom: Double?
-  public var maxZoom: Double?
-  public var tolerance: Double?
-  /// The last zoom level that has clusters, at most 30.
-  public var clusterMaxZoom: Double?
-  /// The `clusterProperties` object, or empty for none.
-  public var clusterProperties: String
-  public var buffer: UInt32?
-  public var clusterRadius: UInt32?
-  /// At most 4294967295 on a 32-bit target.
-  public var clusterMinPoints: UInt64?
-  public var lineMetrics: Bool?
-  public var cluster: Bool?
-  public init(
-    minZoom: Double? = nil,
-    maxZoom: Double? = nil,
-    tolerance: Double? = nil,
-    clusterMaxZoom: Double? = nil,
-    clusterProperties: String = "",
-    buffer: UInt32? = nil,
-    clusterRadius: UInt32? = nil,
-    clusterMinPoints: UInt64? = nil,
-    lineMetrics: Bool? = nil,
-    cluster: Bool? = nil
-  ) {
-    self.minZoom = minZoom
-    self.maxZoom = maxZoom
-    self.tolerance = tolerance
-    self.clusterMaxZoom = clusterMaxZoom
-    self.clusterProperties = clusterProperties
-    self.buffer = buffer
-    self.clusterRadius = clusterRadius
-    self.clusterMinPoints = clusterMinPoints
-    self.lineMetrics = lineMetrics
-    self.cluster = cluster
-  }
-
-  init(
-    raw: mln_geo_json_source_options,
-    recordBytes _: UnsafeRawBufferPointer? = nil
-  ) throws {
-    minZoom = raw.fields & MLN_GEO_JSON_SOURCE_OPTION_MIN_ZOOM
-      .rawValue != 0 ? raw.min_zoom : nil
-    maxZoom = raw.fields & MLN_GEO_JSON_SOURCE_OPTION_MAX_ZOOM
-      .rawValue != 0 ? raw.max_zoom : nil
-    tolerance = raw.fields & MLN_GEO_JSON_SOURCE_OPTION_TOLERANCE
-      .rawValue != 0 ? raw.tolerance : nil
-    clusterMaxZoom = raw.fields & MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MAX_ZOOM
-      .rawValue != 0 ? raw.cluster_max_zoom : nil
-    clusterProperties = try NativeString.copyUTF8(
-      data: raw.cluster_properties.data,
-      size: raw.cluster_properties.size
-    )
-    buffer = raw.fields & MLN_GEO_JSON_SOURCE_OPTION_BUFFER.rawValue != 0 ? raw
-      .buffer : nil
-    clusterRadius = raw.fields & MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_RADIUS
-      .rawValue != 0 ? raw.cluster_radius : nil
-    clusterMinPoints = raw
-      .fields & MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MIN_POINTS
-      .rawValue != 0 ? raw.cluster_min_points : nil
-    lineMetrics = raw.fields & MLN_GEO_JSON_SOURCE_OPTION_LINE_METRICS
-      .rawValue != 0 ? raw.line_metrics : nil
-    cluster = raw.fields & MLN_GEO_JSON_SOURCE_OPTION_CLUSTER
-      .rawValue != 0 ? raw.cluster : nil
-  }
-
-  func nativeValue(arena: NativeInputArena) throws
-    -> mln_geo_json_source_options
-  {
-    var raw = mln_geo_json_source_options()
-    raw.fields = 0
-    raw.size = UInt32(MemoryLayout<mln_geo_json_source_options>.size)
-    if let item = minZoom {
-      raw.fields |= MLN_GEO_JSON_SOURCE_OPTION_MIN_ZOOM.rawValue; raw
-        .min_zoom = item
-    }
-    if let item = maxZoom {
-      raw.fields |= MLN_GEO_JSON_SOURCE_OPTION_MAX_ZOOM.rawValue; raw
-        .max_zoom = item
-    }
-    if let item = tolerance {
-      raw.fields |= MLN_GEO_JSON_SOURCE_OPTION_TOLERANCE.rawValue; raw
-        .tolerance = item
-    }
-    if let item = clusterMaxZoom {
-      raw.fields |= MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MAX_ZOOM.rawValue; raw
-        .cluster_max_zoom = item
-    }
-    raw.cluster_properties = arena.view(clusterProperties)
-    if let item = buffer {
-      raw.fields |= MLN_GEO_JSON_SOURCE_OPTION_BUFFER.rawValue; raw
-        .buffer = item
-    }
-    if let item = clusterRadius {
-      raw.fields |= MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_RADIUS.rawValue; raw
-        .cluster_radius = item
-    }
-    if let item = clusterMinPoints {
-      raw.fields |= MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MIN_POINTS.rawValue; raw
-        .cluster_min_points = item
-    }
-    if let item = lineMetrics {
-      raw.fields |= MLN_GEO_JSON_SOURCE_OPTION_LINE_METRICS.rawValue; raw
-        .line_metrics = item
-    }
-    if let item = cluster {
-      raw.fields |= MLN_GEO_JSON_SOURCE_OPTION_CLUSTER.rawValue; raw
-        .cluster = item
-    }
-    return raw
-  }
-}
-
 /// The area of an image, in image pixels, that text fits inside.
 ///
 /// See `mln_image_content` in the
@@ -187,6 +66,49 @@ public struct ImageContent: Equatable, Hashable, Sendable {
     raw.top = top
     raw.right = right
     raw.bottom = bottom
+    return raw
+  }
+}
+
+/// Changes to an image source, for `MapHandle.updateImageSource()`: its
+/// corners, and its image, from a URL or from pixels.
+///
+/// See `mln_image_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct ImageSourceOptions: Equatable, Hashable, Sendable {
+  /// The image's four corners, clockwise from the top left.
+  public var coordinates: [LatLng]?
+  /// A URL that the source loads its image from.
+  public var url: String?
+  /// The source's image, which the source shows instead of a URL's.
+  public var image: PremultipliedRgba8Image?
+  public init(
+    coordinates: [LatLng]? = nil,
+    url: String? = nil,
+    image: PremultipliedRgba8Image? = nil
+  ) {
+    self.coordinates = coordinates
+    self.url = url
+    self.image = image
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_image_source_options {
+    var raw = mln_image_source_options()
+    raw.fields = 0
+    raw.size = UInt32(MemoryLayout<mln_image_source_options>.size)
+    if let item = coordinates {
+      raw.fields |= MLN_IMAGE_SOURCE_OPTION_COORDINATES.rawValue; raw
+        .coordinates = arena.array(item.map { $0.nativeValue() })
+    }
+    raw.coordinate_count = try NativeInputArena.count(coordinates?.count ?? 0)
+    if let item = url {
+      raw.fields |= MLN_IMAGE_SOURCE_OPTION_URL.rawValue; raw.url = arena
+        .view(item)
+    }
+    if let item = image {
+      raw.fields |= MLN_IMAGE_SOURCE_OPTION_IMAGE.rawValue; raw.image = try item
+        .nativeValue(arena: arena)
+    }
     return raw
   }
 }
@@ -536,144 +458,44 @@ public struct StyleRasterDemEncoding: RawRepresentable, CustomStringConvertible,
   }
 }
 
-/// A source in the map's style.
+/// Settings of a source that change while the style holds it, for
+/// `MapHandle.setStyleSourceOptions()`.
 ///
-/// See `mln_style_source_info` in the
+/// See `mln_style_source_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-public struct StyleSourceInfo: Equatable, Hashable, Sendable {
-  public var id: String
-  public var type: StyleSourceType
-  public var isVolatile: Bool
-  public var attribution: String
-  public var url: String
-  /// The tiles that the style lists in the source itself, instead of at a URL.
-  public var tileJson: StyleSourceTileInfo?
-  public var bounds: LatLngBounds?
-  public var tileSize: UInt32?
-  public var vectorEncoding: StyleVectorTileEncoding?
-  public var rasterEncoding: StyleRasterDemEncoding?
-  /// A GeoJSON source's options, with every field set.
-  public var geoJson: GeoJsonSourceOptions?
-  public init(
-    id: String = "",
-    type: StyleSourceType = .init(rawValue: 0),
-    isVolatile: Bool = false,
-    attribution: String = "",
-    url: String = "",
-    tileJson: StyleSourceTileInfo? = nil,
-    bounds: LatLngBounds? = nil,
-    tileSize: UInt32? = nil,
-    vectorEncoding: StyleVectorTileEncoding? = nil,
-    rasterEncoding: StyleRasterDemEncoding? = nil,
-    geoJson: GeoJsonSourceOptions? = nil
-  ) {
-    self.id = id
-    self.type = type
+public struct StyleSourceOptions: Equatable, Hashable, Sendable {
+  /// Keeps the source's tiles out of the persistent cache. The setting replaces
+  /// the `volatile` member of the source's JSON.
+  public var isVolatile: Bool?
+  /// Makes a GeoJSON source build its tiles while the map renders, instead of
+  /// in the background, so new data shows in the next frame. The setting
+  /// replaces the `synchronousUpdate` member of the source's JSON.
+  public var synchronousTiling: Bool?
+  public init(isVolatile: Bool? = nil, synchronousTiling: Bool? = nil) {
     self.isVolatile = isVolatile
-    self.attribution = attribution
-    self.url = url
-    self.tileJson = tileJson
-    self.bounds = bounds
-    self.tileSize = tileSize
-    self.vectorEncoding = vectorEncoding
-    self.rasterEncoding = rasterEncoding
-    self.geoJson = geoJson
+    self.synchronousTiling = synchronousTiling
   }
 
-  init(
-    raw: mln_style_source_info,
-    recordBytes _: UnsafeRawBufferPointer? = nil
-  ) throws {
-    id = try NativeString.copyUTF8(data: raw.id.data, size: raw.id.size)
-    type = StyleSourceType(rawValue: raw.type.rawValue)
-    isVolatile = raw.is_volatile
-    attribution = try NativeString.copyUTF8(
-      data: raw.attribution.data,
-      size: raw.attribution.size
-    )
-    url = try NativeString.copyUTF8(data: raw.url.data, size: raw.url.size)
-    tileJson = raw.fields & MLN_STYLE_SOURCE_INFO_TILE_JSON
-      .rawValue != 0 ? try StyleSourceTileInfo(raw: raw.tile_json) : nil
-    bounds = raw.fields & MLN_STYLE_SOURCE_INFO_BOUNDS
-      .rawValue != 0 ? LatLngBounds(raw: raw.bounds) : nil
-    tileSize = raw.fields & MLN_STYLE_SOURCE_INFO_TILE_SIZE.rawValue != 0 ? raw
-      .tile_size : nil
-    vectorEncoding = raw.fields & MLN_STYLE_SOURCE_INFO_VECTOR_ENCODING
-      .rawValue != 0 ?
-      StyleVectorTileEncoding(rawValue: raw.vector_encoding.rawValue) : nil
-    rasterEncoding = raw.fields & MLN_STYLE_SOURCE_INFO_RASTER_ENCODING
-      .rawValue != 0 ?
-      StyleRasterDemEncoding(rawValue: raw.raster_encoding.rawValue) : nil
-    geoJson = raw.fields & MLN_STYLE_SOURCE_INFO_GEO_JSON
-      .rawValue != 0 ? try GeoJsonSourceOptions(raw: raw.geo_json) : nil
-  }
-}
-
-/// The tiles of a source, as the style lists them.
-///
-/// See `mln_style_source_tile_info` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-public struct StyleSourceTileInfo: Equatable, Hashable, Sendable {
-  public var tileUrls: [String]
-  public var minZoom: Double
-  public var maxZoom: Double
-  public var scheme: StyleTileScheme
-  public init(
-    tileUrls: [String] = [],
-    minZoom: Double = 0,
-    maxZoom: Double = 0,
-    scheme: StyleTileScheme = .init(rawValue: 0)
-  ) {
-    self.tileUrls = tileUrls
-    self.minZoom = minZoom
-    self.maxZoom = maxZoom
-    self.scheme = scheme
+  init(raw: mln_style_source_options) {
+    isVolatile = raw.fields & MLN_STYLE_SOURCE_OPTION_VOLATILE
+      .rawValue != 0 ? raw.is_volatile : nil
+    synchronousTiling = raw.fields & MLN_STYLE_SOURCE_OPTION_SYNCHRONOUS_TILING
+      .rawValue != 0 ? raw.synchronous_tiling : nil
   }
 
-  init(
-    raw: mln_style_source_tile_info,
-    recordBytes _: UnsafeRawBufferPointer? = nil
-  ) throws {
-    tileUrls = try NativeInputArena.copyArray(
-      raw.tile_urls,
-      count: Int(raw.tile_url_count)
-    ).map { try NativeString.copyUTF8(data: $0.data, size: $0.size) }
-    minZoom = raw.min_zoom
-    maxZoom = raw.max_zoom
-    scheme = StyleTileScheme(rawValue: raw.scheme.rawValue)
-  }
-}
-
-/// The type of a style source.
-///
-/// See `mln_style_source_type` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-public struct StyleSourceType: RawRepresentable, CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  public static let unknown: StyleSourceType = .init(rawValue: 0)
-  public static let vector: StyleSourceType = .init(rawValue: 1)
-  public static let raster: StyleSourceType = .init(rawValue: 2)
-  public static let rasterDem: StyleSourceType = .init(rawValue: 3)
-  public static let geoJson: StyleSourceType = .init(rawValue: 4)
-  public static let image: StyleSourceType = .init(rawValue: 5)
-  public static let video: StyleSourceType = .init(rawValue: 6)
-  public var description: String {
-    switch rawValue {
-    case 0: return "unknown"
-    case 1: return "vector"
-    case 2: return "raster"
-    case 3: return "rasterDem"
-    case 4: return "geoJson"
-    case 5: return "image"
-    case 6: return "video"
-    default: return "StyleSourceType(\(rawValue))"
+  func nativeValue() -> mln_style_source_options {
+    var raw = mln_style_source_options()
+    raw.fields = 0
+    raw.size = UInt32(MemoryLayout<mln_style_source_options>.size)
+    if let item = isVolatile {
+      raw.fields |= MLN_STYLE_SOURCE_OPTION_VOLATILE.rawValue; raw
+        .is_volatile = item
     }
+    if let item = synchronousTiling {
+      raw.fields |= MLN_STYLE_SOURCE_OPTION_SYNCHRONOUS_TILING.rawValue; raw
+        .synchronous_tiling = item
+    }
+    return raw
   }
 }
 
@@ -696,93 +518,6 @@ public struct StyleTileScheme: RawRepresentable, CustomStringConvertible,
     case 0: return "xyz"
     case 1: return "tms"
     default: return "StyleTileScheme(\(rawValue))"
-    }
-  }
-}
-
-/// The default
-/// \[transition\](https://maplibre.org/maplibre-style-spec/transition/) for
-/// changes to a style's paint properties.
-///
-/// See `mln_style_transition_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-public struct StyleTransitionOptions: Equatable, Hashable, Sendable {
-  public var durationMs: Double?
-  public var delayMs: Double?
-  /// Whether symbols fade in and out as the map places them.
-  public var enablePlacementTransitions: Bool?
-  /// The share of the change that a transition shows over the share of its
-  /// duration. Without it, transitions ease in and out with (0.65, 0, 0.35, 1).
-  /// A style can't set it, so loading a style clears it.
-  public var easing: UnitBezier?
-  public init(
-    durationMs: Double? = nil,
-    delayMs: Double? = nil,
-    enablePlacementTransitions: Bool? = nil,
-    easing: UnitBezier? = nil
-  ) {
-    self.durationMs = durationMs
-    self.delayMs = delayMs
-    self.enablePlacementTransitions = enablePlacementTransitions
-    self.easing = easing
-  }
-
-  init(raw: mln_style_transition_options) {
-    durationMs = raw.fields & MLN_STYLE_TRANSITION_OPTION_DURATION
-      .rawValue != 0 ? raw.duration_ms : nil
-    delayMs = raw.fields & MLN_STYLE_TRANSITION_OPTION_DELAY.rawValue != 0 ? raw
-      .delay_ms : nil
-    enablePlacementTransitions = raw
-      .fields & MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS
-      .rawValue != 0 ? raw.enable_placement_transitions : nil
-    easing = raw.fields & MLN_STYLE_TRANSITION_OPTION_EASING
-      .rawValue != 0 ? UnitBezier(raw: raw.easing) : nil
-  }
-
-  func nativeValue() -> mln_style_transition_options {
-    var raw = mln_style_transition_options()
-    raw.fields = 0
-    raw.size = UInt32(MemoryLayout<mln_style_transition_options>.size)
-    if let item = durationMs {
-      raw.fields |= MLN_STYLE_TRANSITION_OPTION_DURATION.rawValue; raw
-        .duration_ms = item
-    }
-    if let item = delayMs {
-      raw.fields |= MLN_STYLE_TRANSITION_OPTION_DELAY.rawValue; raw
-        .delay_ms = item
-    }
-    if let item = enablePlacementTransitions {
-      raw.fields |= MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS
-        .rawValue; raw.enable_placement_transitions = item
-    }
-    if let item = easing {
-      raw.fields |= MLN_STYLE_TRANSITION_OPTION_EASING.rawValue; raw
-        .easing = item.nativeValue()
-    }
-    return raw
-  }
-}
-
-/// The format of vector tiles.
-///
-/// See `mln_style_vector_tile_encoding` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-public struct StyleVectorTileEncoding: RawRepresentable,
-  CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  public static let mvt: StyleVectorTileEncoding = .init(rawValue: 0)
-  public static let mlt: StyleVectorTileEncoding = .init(rawValue: 1)
-  public var description: String {
-    switch rawValue {
-    case 0: return "mvt"
-    case 1: return "mlt"
-    default: return "StyleVectorTileEncoding(\(rawValue))"
     }
   }
 }

@@ -55,7 +55,7 @@ public sealed class HandleLifecycleTests
             $"MapProjectionHandle(id={projectionId}, closed=false)",
             projection.ToString()
         );
-        projection.Release();
+        projection.Dispose();
         Assert.True(projection.IsClosed);
         Assert.Equal($"MapProjectionHandle(id={projectionId}, closed=true)", projection.ToString());
         ((IDisposable)projection).Dispose();
@@ -76,7 +76,7 @@ public sealed class HandleLifecycleTests
     public async Task AHandleIdNamesItsEventsAndOutlivesItsRelease()
     {
         await using var fixture = await NativeFixture.CreateAsync();
-        await fixture.Map.SetStyleJsonAsync(NativeFixture.EmptyStyle);
+        await fixture.Map.SetStyleAsync(new JsonDocument.Text(NativeFixture.EmptyStyle));
         var loaded = await fixture.WaitForMapEventAsync(RuntimeEventType.MapStyleLoaded);
         Assert.Equal(fixture.Map.Id, loaded.Source);
 
@@ -102,7 +102,7 @@ public sealed class HandleLifecycleTests
             error.Diagnostic,
             StringComparison.Ordinal
         );
-        await runtime.ClearResourceTransformAsync();
+        await runtime.SetResourceTransformAsync();
 
         await map.ReleaseAsync();
         await runtime.ReleaseAsync();
@@ -133,7 +133,7 @@ public sealed class HandleLifecycleTests
         Gc.Collect();
 
         Assert.True(runtime.IsAlive);
-        await map.SetStyleJsonAsync(NativeFixture.EmptyStyle);
+        await map.SetStyleAsync(new JsonDocument.Text(NativeFixture.EmptyStyle));
         await map.ReleaseAsync();
         await ((RuntimeHandle)runtime.Target!).ReleaseAsync();
     }

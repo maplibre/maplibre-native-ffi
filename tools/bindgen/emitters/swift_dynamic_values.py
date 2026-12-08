@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from ..semantic import empty_variant_absent, empty_variant_name, required_callbacks
+from ..semantic import empty_variant_absent, empty_variant_names, required_callbacks
 from .swift import TEXT_ENCODINGS, camel, doc, identifier
 
 
@@ -272,8 +272,8 @@ def decode(values, value, source, context="raw"):
             f"case {field.presence.variant}.rawValue: return .{identifier(camel(field.name))}({decode(values, field.value, source + '.' + identifier(field.name), context)})"
             for field in value.fields
         )
-        if (empty := empty_variant_name(value)) is not None:
-            cases += f" case {value.empty_variant[0]}.rawValue: return .{identifier(camel(empty))}"
+        for empty, constant, _ in empty_variant_names(value):
+            cases += f" case {constant}.rawValue: return .{identifier(camel(empty))}"
         field = next(
             field for field in parent.fields if field.value.native == value.native
         )
@@ -411,8 +411,10 @@ def union_cases(values, union):
         f"{doc(values.bound, f'{union.native}.{field.name}', '  ')}  case {identifier(camel(field.name))}({values.public(field.value)})"
         for field in union.fields
     ]
-    if (empty := empty_variant_name(union)) is not None:
-        lines.append(f"  case {identifier(camel(empty))}")
+    for empty, constant, _ in empty_variant_names(union):
+        lines.append(
+            f"{doc(values.bound, constant, '  ')}  case {identifier(camel(empty))}"
+        )
     # Only a union that native returns can hold a tag this binding does not know.
     if union.native in values.bound.returned:
         lines.append("  case unknown(UInt32, Data)")
@@ -429,9 +431,9 @@ def union_encode(values, record, field, selector):
         f"    case .{identifier(camel(member.name))}(let item): {tag} = {member.presence.variant}{tag_suffix}; {raw}.{identifier(member.name)} = {encode(values, member.value, 'item')}"
         for member in union.fields
     ]
-    if (empty := empty_variant_name(union)) is not None:
+    for empty, constant, _ in empty_variant_names(union):
         cases.append(
-            f"    case .{identifier(camel(empty))}: {tag} = {union.empty_variant[0]}{tag_suffix}"
+            f"    case .{identifier(camel(empty))}: {tag} = {constant}{tag_suffix}"
         )
     if union.native in values.bound.returned:
         cases.append(

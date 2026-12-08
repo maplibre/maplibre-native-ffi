@@ -2,17 +2,19 @@
 
 import type {
   AcquiredFrameInfo,
+  AcquiredFrameTexture,
+  AcquiredFrameTextureKind,
   AndroidHardwareBufferFrame,
-  BoundOptions,
   CacheDatabaseOperation,
   CameraDelta,
+  CameraFitArea,
   CameraFitOptions,
   CameraFitUpdate,
   CameraOptions,
   CameraQueryResult,
   CameraTransitionHandler,
   CameraUpdate,
-  CanonicalTileId,
+  ClusterFeatureSelection,
   D3d12TextureFrame,
   DmaBufFrame,
   DxgiSharedTextureFrame,
@@ -20,52 +22,46 @@ import type {
   FrameDemand,
   FramePacingOptions,
   FreeCameraOptions,
-  GeoJsonSourceOptions,
   GestureInput,
   GestureOptions,
   GestureResult,
   GpuDeviceCapabilities,
-  GpuDeviceD3d12ContextResult,
   GpuDeviceDescriptor,
+  GpuDeviceNativeContext,
   GpuDeviceOptions,
-  GpuDeviceVulkanContextResult,
   GpuSync,
-  HttpHeaderTransform,
+  ImageSourceOptions,
   IoSurfaceFrame,
+  JsonDocument,
   LatLng,
   LatLngBounds,
+  LibraryCapabilities,
   LogHandler,
   LogSeverityFlag,
   LogicalExtent,
-  LogicalSize,
+  MapCreateOptions,
   MapOptions,
   MapProjectionCameraResult,
   MapProjectionTerrainElevationResult,
   MapSnapshot,
-  MapTileOptions,
   MapView,
-  MapViewportOptions,
   MetalTextureFrame,
   NetworkMode,
-  NetworkStatus,
+  NetworkState,
   OfflineRegionDefinition,
-  OfflineRegionDownloadState,
   OfflineRegionExpiry,
   OfflineRegionInfo,
   OfflineRegionStatus,
+  OfflineRegionUpdate,
   OpaqueFdFrame,
-  OpenGlContextProviderFlag,
   OpenGlTextureFrame,
   PluginModule,
   PluginSourceHandler,
   PluginSourceTypeOptions,
   PluginTileResponse,
   PremultipliedRgba8Image,
-  ProjectedMeters,
-  ProjectionModeOptions,
   RenderAbandonResult,
   RenderAttachOptions,
-  RenderBackendFlag,
   RenderCapabilities,
   RenderFrameResult,
   RenderSnapshot,
@@ -78,25 +74,24 @@ import type {
   ResourceResponse,
   ResourceTransform,
   ResourceTransformError,
-  RuntimeEventFlag,
+  ResourceTransformResponse,
   RuntimeEventHandler,
   RuntimeOptions,
   ScreenPoint,
   SourceFeature,
   SourceFeatureQueryOptions,
+  SourceTileSelection,
   StyleExpressionInfo,
   StyleExpressionInputs,
   StyleExpressionOptions,
   StyleImageInfo,
   StyleImageOptions,
   StyleLayerInfo,
-  StyleSourceInfo,
-  StyleTransitionOptions,
+  StyleSourceOptions,
   TextureReadbackResult,
   VulkanTextureFrame,
   Wake,
   WebGlTextureFrame,
-  WebGpuTextureFrame,
 } from "./generated_values.ts";
 import { native } from "./internal/addon.ts";
 import {
@@ -140,64 +135,23 @@ export function cVersion(): number {
 }
 
 /**
- * Computes the camera that shows exactly one tile on a square map.
+ * Reads what this build of the library renders with.
  *
- * Jump a map in `MapMode.tile` to the camera to render `tile`, where
- * `logicalSize` is the map's size. The camera centers the tile, zooms until the
- * tile fills the map, and looks straight down with north up and no padding. The
- * map keeps its camera within its zoom limits, so for a deep tile, raise the
- * maximum zoom past the camera's with `MapHandle.setBounds()`.
- *
- * See `mln_camera_for_tile` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
- *
- * Errors:
- *
- * - `Status.invalidArgument` when `logicalSize` isn't square, or is wider than
- *   512 pixels. For denser tiles, raise the map's scale factor instead.
- * - `Status.invalidArgument` when `tile.x` or `tile.y` isn't less than 2 to the
- *   power `tile.z`, or when the tile can't fill the map at a zoom from 0 to
- *   25.5, as for tile 0/0/0 on a 256-pixel map.
+ * See `mln_library_get_capabilities` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
-export function cameraForTile(
-  tile: CanonicalTileId,
-  logicalSize: LogicalSize,
-): CameraOptions {
-  return native.mln_camera_for_tile(tile, logicalSize);
+export function getLibraryCapabilities(): LibraryCapabilities {
+  return native.mln_library_get_capabilities();
 }
 
 /**
- * Sends log messages to the platform's log again, instead of a callback.
+ * Reads whether the library may use the network, and how it decides.
  *
- * See `mln_log_clear_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-export function clearLogCallback(): void {
-  native.mln_log_clear_callback();
-}
-
-/**
- * Reads how the library decides whether it may use the network.
- *
- * See `mln_network_get_mode` in the
+ * See `mln_network_get_state` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
-export function getNetworkMode(): NetworkMode {
-  return native.mln_network_get_mode();
-}
-
-/**
- * Reads whether the library may currently use the network.
- *
- * In `NetworkMode.automatic` this reflects the latest operating-system
- * reachability observation while a runtime is alive, or `NetworkStatus.online`
- * otherwise.
- *
- * See `mln_network_get_status` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-export function getNetworkStatus(): NetworkStatus {
-  return native.mln_network_get_status();
+export function getNetworkState(): NetworkState {
+  return native.mln_network_get_state();
 }
 
 /**
@@ -216,57 +170,6 @@ export function initAndroid(jniEnv: bigint, context: bigint): void {
 }
 
 /**
- * Converts meters in the Web Mercator projection to a coordinate.
- *
- * See `mln_lat_lng_for_projected_meters` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- */
-export function latLngForProjectedMeters(meters: ProjectedMeters): LatLng {
-  return native.mln_lat_lng_for_projected_meters(meters);
-}
-
-/**
- * Computes the size in pixels of a target with a logical size and scale factor.
- *
- * This is the size at which the library draws a surface or exported target of
- * `extent`. A dimension is zero for a target too small to cover a pixel, which
- * the library draws no frames into.
- *
- * See `mln_logical_extent_physical_size` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- *
- * Errors:
- *
- * - `Status.invalidArgument` when the scaled size doesn't fit in `uint32_t`.
- */
-export function logicalExtentPhysicalSize(extent: LogicalExtent): {
-  readonly width: number;
-  readonly height: number;
-} {
-  return native.mln_logical_extent_physical_size(extent);
-}
-
-/**
- * Reports the OpenGL context platforms that this build of the library has.
- *
- * See `mln_open_gl_supported_context_provider_mask` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-export function openGlSupportedContextProviderMask(): OpenGlContextProviderFlag {
-  return native.mln_open_gl_supported_context_provider_mask();
-}
-
-/**
- * Converts a coordinate to meters in the Web Mercator projection.
- *
- * See `mln_projected_meters_for_lat_lng` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- */
-export function projectedMetersForLatLng(coordinate: LatLng): ProjectedMeters {
-  return native.mln_projected_meters_for_lat_lng(coordinate);
-}
-
-/**
  * Selects the severities that the library logs on a background thread.
  *
  * The library logs other severities on the thread that logged them. `mask`
@@ -282,7 +185,8 @@ export function setLogAsyncSeverityMask(mask: LogSeverityFlag): void {
 /**
  * Sends the log messages of every runtime in the process to a callback.
  *
- * The callback replaces the one set before.
+ * The callback replaces the one set before. A null `handler` removes the
+ * callback, and log messages go to the platform's log again.
  *
  * The callback runs asynchronously on the JavaScript thread that registered it,
  * after native queues the call.
@@ -290,7 +194,7 @@ export function setLogAsyncSeverityMask(mask: LogSeverityFlag): void {
  * See `mln_log_set_callback` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
  */
-export function setLogCallback(handler: LogHandler): void {
+export function setLogCallback(handler?: LogHandler): void {
   return withRegistrations((registrations) => {
     native.mln_log_set_callback(handler);
     registrations.commit();
@@ -310,16 +214,6 @@ export function setLogCallback(handler: LogHandler): void {
  */
 export function setNetworkMode(mode: NetworkMode): void {
   native.mln_network_set_mode(mode);
-}
-
-/**
- * Returns the render backends that this build of the library draws with.
- *
- * See `mln_supported_render_backend_mask` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
- */
-export function supportedRenderBackendMask(): RenderBackendFlag {
-  return native.mln_supported_render_backend_mask();
 }
 
 /**
@@ -363,6 +257,13 @@ export function webObjectRelease(object: number): void {
 /**
  * A rendered frame that the caller holds to read or show.
  *
+ * Give it back with `AcquiredFrameHandle.release()` once your GPU's reads are
+ * done. Disposing of it instead gives it up without saying when your GPU stops
+ * reading it, so the map never renders into its texture again, even when
+ * `MapHandle.setTarget()` gives it the texture again, until
+ * `MapHandle.releaseTarget()` releases the ring. A view that is open on the
+ * frame keeps the frame's sync objects in place until it ends.
+ *
  * See `mln_acquired_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
@@ -382,16 +283,24 @@ export class AcquiredFrameHandle extends Owner {
   }
 
   /**
-   * Gives up an acquired frame without saying when your GPU stops reading it.
+   * Frees the object behind a handle of any kind.
    *
-   * Because your GPU may still read the frame's texture, the map never renders
-   * into that texture again, even when `MapHandle.setTarget()` gives it the
-   * texture again, until `MapHandle.releaseTarget()` releases the ring. A view
-   * that is open on the frame keeps the frame's sync objects in place until it
-   * ends.
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
    *
-   * See `mln_acquired_frame_discard` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
    */
   discard(): void {
     closeSync(this, (handle, token) =>
@@ -402,8 +311,8 @@ export class AcquiredFrameHandle extends Owner {
   /**
    * Reads the size, scale factor, and ring slot of an acquired frame's texture.
    *
-   * It succeeds until you release or discard the frame, whatever the session's
-   * state.
+   * It succeeds until you release or dispose of the frame, whatever the
+   * session's state.
    *
    * See `mln_acquired_frame_get_info` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -415,7 +324,7 @@ export class AcquiredFrameHandle extends Owner {
   /**
    * Reads the frame result of an acquired frame.
    *
-   * It succeeds until you release or discard the frame, whatever the map's
+   * It succeeds until you release or dispose of the frame, whatever the map's
    * render state.
    *
    * See `mln_acquired_frame_get_result` in the
@@ -449,305 +358,6 @@ export class AcquiredFrameHandle extends Owner {
   }
 
   /**
-   * Gets the Android hardware buffer of an exported ring's acquired frame.
-   *
-   * Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
-   * buffer. Once you release or discard the frame, the session may render into
-   * the buffer again. A reference that you take with `AHardwareBuffer_acquire`
-   * keeps the buffer's memory, but not its contents.
-   *
-   * See `mln_acquired_frame_get_android_hardware_buffer` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the session's ring shares its textures in
-   *   another way.
-   * - `Status.targetLost` when the session failed, or you detached, abandoned,
-   *   or disposed it.
-   */
-  withAndroidHardwareBuffer<T>(
-    use: (view: ScopedAndroidHardwareBufferFrame) => T,
-  ): T {
-    return new ViewScope(
-      ADOPT,
-      this,
-      (handle) => native.mln_acquired_frame_view_begin(handle),
-      (scope) => native.mln_acquired_frame_view_end(scope),
-    ).use((scope) =>
-      use(
-        new ScopedAndroidHardwareBufferFrame(
-          ADOPT,
-          scope,
-          native.mln_acquired_frame_get_android_hardware_buffer(this.id),
-        ),
-      ),
-    );
-  }
-
-  /**
-   * Gets the D3D12 texture of an acquired frame.
-   *
-   * It gets a borrowed ring's texture, or an exported ring's on a D3D12 device:
-   * the resource whose memory the ring shares, and the frame's depth resource
-   * with `RenderAttachOptions.keepDepth`. Wait for
-   * `AcquiredFrameHandle.withProducerSync()` before you use them.
-   *
-   * See `mln_acquired_frame_get_d3d12_texture` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the frame isn't of a D3D12 device.
-   * - `Status.targetLost` when the session failed, or you detached, abandoned,
-   *   or disposed it.
-   */
-  withD3d12Texture<T>(use: (view: ScopedD3d12TextureFrame) => T): T {
-    return new ViewScope(
-      ADOPT,
-      this,
-      (handle) => native.mln_acquired_frame_view_begin(handle),
-      (scope) => native.mln_acquired_frame_view_end(scope),
-    ).use((scope) =>
-      use(
-        new ScopedD3d12TextureFrame(
-          ADOPT,
-          scope,
-          native.mln_acquired_frame_get_d3d12_texture(this.id),
-        ),
-      ),
-    );
-  }
-
-  /**
-   * Gets the dmabuf of an exported ring's acquired frame.
-   *
-   * Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
-   * buffer. Once you release or discard the frame, the session may render into
-   * the buffer again. You can map a buffer with DRM_FORMAT_MOD_LINEAR, which
-   * has one plane, with `mmap`, and bracket your reads with DMA_BUF_IOCTL_SYNC.
-   *
-   * The session owns the planes' file descriptors, so don't close them. To keep
-   * the buffer after you release the frame, duplicate each file descriptor with
-   * `dup`. A duplicate keeps the buffer's memory, but not its contents.
-   *
-   * See `mln_acquired_frame_get_dma_buf` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the session's ring shares its textures in
-   *   another way.
-   * - `Status.targetLost` when the session failed, or you detached, abandoned,
-   *   or disposed it.
-   */
-  withDmaBuf<T>(use: (view: ScopedDmaBufFrame) => T): T {
-    return new ViewScope(
-      ADOPT,
-      this,
-      (handle) => native.mln_acquired_frame_view_begin(handle),
-      (scope) => native.mln_acquired_frame_view_end(scope),
-    ).use((scope) =>
-      use(
-        new ScopedDmaBufFrame(
-          ADOPT,
-          scope,
-          native.mln_acquired_frame_get_dma_buf(this.id),
-        ),
-      ),
-    );
-  }
-
-  /**
-   * Gets the DXGI shared texture of an exported ring's acquired frame.
-   *
-   * Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
-   * texture. Once you release or discard the frame, the session may render into
-   * the texture again. Open the handle with
-   * `ID3D11Device1::OpenSharedResource1` or `ID3D12Device::OpenSharedHandle`. A
-   * texture that you open keeps its memory, but not its contents.
-   *
-   * The session owns the handle, so don't close it. To keep the handle after
-   * you release the frame, duplicate it with `DuplicateHandle`.
-   *
-   * See `mln_acquired_frame_get_dxgi_shared_texture` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the session's ring shares its textures in
-   *   another way.
-   * - `Status.targetLost` when the session failed, or you detached, abandoned,
-   *   or disposed it.
-   */
-  withDxgiSharedTexture<T>(use: (view: ScopedDxgiSharedTextureFrame) => T): T {
-    return new ViewScope(
-      ADOPT,
-      this,
-      (handle) => native.mln_acquired_frame_view_begin(handle),
-      (scope) => native.mln_acquired_frame_view_end(scope),
-    ).use((scope) =>
-      use(
-        new ScopedDxgiSharedTextureFrame(
-          ADOPT,
-          scope,
-          native.mln_acquired_frame_get_dxgi_shared_texture(this.id),
-        ),
-      ),
-    );
-  }
-
-  /**
-   * Gets the IOSurface of an exported ring's acquired frame.
-   *
-   * Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
-   * surface. Once you release or discard the frame, the session may render into
-   * the surface again. For an API that takes a `CVPixelBuffer`, wrap the
-   * surface with `CVPixelBufferCreateWithIOSurface`. A reference that you take
-   * with `CFRetain`, or a pixel buffer that wraps the surface, keeps the
-   * surface's memory, but not its contents.
-   *
-   * See `mln_acquired_frame_get_io_surface` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the session's ring shares its textures in
-   *   another way.
-   * - `Status.targetLost` when the session failed, or you detached, abandoned,
-   *   or disposed it.
-   */
-  withIoSurface<T>(use: (view: ScopedIoSurfaceFrame) => T): T {
-    return new ViewScope(
-      ADOPT,
-      this,
-      (handle) => native.mln_acquired_frame_view_begin(handle),
-      (scope) => native.mln_acquired_frame_view_end(scope),
-    ).use((scope) =>
-      use(
-        new ScopedIoSurfaceFrame(
-          ADOPT,
-          scope,
-          native.mln_acquired_frame_get_io_surface(this.id),
-        ),
-      ),
-    );
-  }
-
-  /**
-   * Gets the Metal texture of an acquired frame.
-   *
-   * It gets a borrowed ring's texture, or an exported ring's on a Metal device:
-   * the texture of the IOSurface that `AcquiredFrameHandle.withIoSurface()`
-   * gets, and the frame's depth texture with `RenderAttachOptions.keepDepth`.
-   * Wait for `AcquiredFrameHandle.withProducerSync()` before you use them.
-   *
-   * See `mln_acquired_frame_get_metal_texture` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the frame isn't of a Metal device.
-   * - `Status.targetLost` when the session failed, or you detached, abandoned,
-   *   or disposed it.
-   */
-  withMetalTexture<T>(use: (view: ScopedMetalTextureFrame) => T): T {
-    return new ViewScope(
-      ADOPT,
-      this,
-      (handle) => native.mln_acquired_frame_view_begin(handle),
-      (scope) => native.mln_acquired_frame_view_end(scope),
-    ).use((scope) =>
-      use(
-        new ScopedMetalTextureFrame(
-          ADOPT,
-          scope,
-          native.mln_acquired_frame_get_metal_texture(this.id),
-        ),
-      ),
-    );
-  }
-
-  /**
-   * Gets the memory of an exported ring's acquired frame, as an opaque file
-   * descriptor.
-   *
-   * Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
-   * image. Once you release or discard the frame, the session may render into
-   * the image again.
-   *
-   * The session owns the file descriptor, so don't close it. An import takes
-   * the descriptor, so import a duplicate from `dup`. Memory that you import
-   * keeps the image's memory, but not its contents.
-   *
-   * See `mln_acquired_frame_get_opaque_fd` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the session's ring shares its textures in
-   *   another way.
-   * - `Status.targetLost` when the session failed, or you detached, abandoned,
-   *   or disposed it.
-   */
-  withOpaqueFd<T>(use: (view: ScopedOpaqueFdFrame) => T): T {
-    return new ViewScope(
-      ADOPT,
-      this,
-      (handle) => native.mln_acquired_frame_view_begin(handle),
-      (scope) => native.mln_acquired_frame_view_end(scope),
-    ).use((scope) =>
-      use(
-        new ScopedOpaqueFdFrame(
-          ADOPT,
-          scope,
-          native.mln_acquired_frame_get_opaque_fd(this.id),
-        ),
-      ),
-    );
-  }
-
-  /**
-   * Gets the OpenGL texture of an acquired frame.
-   *
-   * It gets a borrowed ring's texture, or an exported ring's on an OpenGL
-   * device whose shared memory stays bound as an OpenGL texture while acquired
-   * (a dmabuf or Android hardware buffer), and the frame's depth texture with
-   * `RenderAttachOptions.keepDepth`, in the device's share group. An exported
-   * ring's textures hold the frame upside down from OpenGL's rows, top row
-   * first, as the exported buffer's readers take it, so negate clip y to draw
-   * into them. Wait for `AcquiredFrameHandle.withProducerSync()` before you use
-   * them.
-   *
-   * See `mln_acquired_frame_get_open_gl_texture` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the frame isn't of an OpenGL device, or for a
-   *   DXGI exported ring on Windows (read it with
-   *   `AcquiredFrameHandle.withDxgiSharedTexture()` instead).
-   * - `Status.targetLost` when the session failed, or you detached, abandoned,
-   *   or disposed it.
-   */
-  withOpenGlTexture<T>(use: (view: ScopedOpenGlTextureFrame) => T): T {
-    return new ViewScope(
-      ADOPT,
-      this,
-      (handle) => native.mln_acquired_frame_view_begin(handle),
-      (scope) => native.mln_acquired_frame_view_end(scope),
-    ).use((scope) =>
-      use(
-        new ScopedOpenGlTextureFrame(
-          ADOPT,
-          scope,
-          native.mln_acquired_frame_get_open_gl_texture(this.id),
-        ),
-      ),
-    );
-  }
-
-  /**
    * Reads what to wait for before you read an acquired frame's texture.
    *
    * See `mln_acquired_frame_get_producer_sync` in the
@@ -776,27 +386,25 @@ export class AcquiredFrameHandle extends Owner {
   }
 
   /**
-   * Gets the Vulkan image of an acquired frame.
+   * Gets a texture of an acquired frame, of the kind `kind`.
    *
-   * It gets a borrowed ring's image, or an exported ring's on a Vulkan device:
-   * the image whose memory the ring shares, and the frame's depth image with
-   * `RenderAttachOptions.keepDepth`. A borrowed ring's frame leaves them with
-   * the queue family that its `VulkanImageOwner` names. An exported ring's
-   * frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware
-   * buffers, and for dmabufs on a device with VK_EXT_queue_family_foreign, and
-   * to VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue family.
-   * Wait for `AcquiredFrameHandle.withProducerSync()` before you use them.
+   * Wait for `AcquiredFrameHandle.withProducerSync()` before you use the
+   * texture. Once you release the frame with `AcquiredFrameHandle.release()`,
+   * the session may render into the texture again.
    *
-   * See `mln_acquired_frame_get_vulkan_texture` in the
+   * See `mln_acquired_frame_get_texture` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
    *
    * Errors:
    *
-   * - `Status.unsupported` when the frame isn't of a Vulkan device.
+   * - `Status.unsupported` when the frame has no texture of `kind`.
    * - `Status.targetLost` when the session failed, or you detached, abandoned,
    *   or disposed it.
    */
-  withVulkanTexture<T>(use: (view: ScopedVulkanTextureFrame) => T): T {
+  withTexture<T>(
+    kind: AcquiredFrameTextureKind,
+    use: (view: ScopedAcquiredFrameTexture) => T,
+  ): T {
     return new ViewScope(
       ADOPT,
       this,
@@ -804,69 +412,9 @@ export class AcquiredFrameHandle extends Owner {
       (scope) => native.mln_acquired_frame_view_end(scope),
     ).use((scope) =>
       use(
-        new ScopedVulkanTextureFrame(
-          ADOPT,
+        scopeAcquiredFrameTexture(
           scope,
-          native.mln_acquired_frame_get_vulkan_texture(this.id),
-        ),
-      ),
-    );
-  }
-
-  /**
-   * Gets the WebGL2 texture of an acquired frame.
-   *
-   * See `mln_acquired_frame_get_web_gl_texture` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the frame isn't of a WebGL2 device.
-   * - `Status.targetLost` when the session failed, or you detached, abandoned,
-   *   or disposed it.
-   */
-  withWebGlTexture<T>(use: (view: ScopedWebGlTextureFrame) => T): T {
-    return new ViewScope(
-      ADOPT,
-      this,
-      (handle) => native.mln_acquired_frame_view_begin(handle),
-      (scope) => native.mln_acquired_frame_view_end(scope),
-    ).use((scope) =>
-      use(
-        new ScopedWebGlTextureFrame(
-          ADOPT,
-          scope,
-          native.mln_acquired_frame_get_web_gl_texture(this.id),
-        ),
-      ),
-    );
-  }
-
-  /**
-   * Gets the WebGPU texture of an acquired frame.
-   *
-   * See `mln_acquired_frame_get_web_gpu_texture` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` in every build: the library doesn't lend a WebGPU
-   *   session's texture.
-   * - `Status.targetLost` when the session failed, or you detached, abandoned,
-   *   or disposed it.
-   */
-  withWebGpuTexture<T>(use: (view: ScopedWebGpuTextureFrame) => T): T {
-    return new ViewScope(
-      ADOPT,
-      this,
-      (handle) => native.mln_acquired_frame_view_begin(handle),
-      (scope) => native.mln_acquired_frame_view_end(scope),
-    ).use((scope) =>
-      use(
-        new ScopedWebGpuTextureFrame(
-          ADOPT,
-          scope,
-          native.mln_acquired_frame_get_web_gpu_texture(this.id),
+          native.mln_acquired_frame_get_texture(this.id, kind),
         ),
       ),
     );
@@ -876,6 +424,8 @@ defineDisposers(AcquiredFrameHandle, undefined, undefined);
 
 /**
  * A gesture recognizer that moves a map's camera.
+ *
+ * A glide that it started keeps going after you dispose of it.
  *
  * See `mln_gesture_recognizer` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -890,15 +440,41 @@ export class GestureRecognizerHandle extends Owner {
     super(key, handle, "GestureRecognizerHandle", { registrations });
   }
   /**
-   * Calls `release()`, for `await using`.
+   * Calls `dispose()`, for `await using`.
    * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.asyncDispose]: () => Promise<void>;
   /**
-   * Calls `release()`, for `using`.
+   * Calls `dispose()`, for `using`.
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
+   */
+  dispose(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_gesture_recognizer_dispose(handle, token),
+    );
+  }
 
   /**
    * Handles one input at `timeMs`, in milliseconds on any clock that only goes
@@ -916,18 +492,6 @@ export class GestureRecognizerHandle extends Owner {
   }
 
   /**
-   * Releases a gesture recognizer. A glide it started keeps going.
-   *
-   * See `mln_gesture_recognizer_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-   */
-  release(): void {
-    closeSync(this, (handle, token) =>
-      native.mln_gesture_recognizer_release(handle, token),
-    );
-  }
-
-  /**
    * Changes the settings whose bits are set, from the next input on.
    *
    * See `mln_gesture_recognizer_set_options` in the
@@ -940,25 +504,14 @@ export class GestureRecognizerHandle extends Owner {
   setOptions(options: GestureOptions): void {
     native.mln_gesture_recognizer_set_options(this.id, options);
   }
-
-  /**
-   * Times long presses and single-tap confirmations, steps the eases of
-   * discrete deltas, ends deltas once they idle, and samples the camera for
-   * notches, at `timeMs` on the inputs' clock. Call it when the last result's
-   * `next_tick` says: on the next display frame, or at its time with a frame or
-   * a timer. A tick at any other time does no harm.
-   *
-   * See `mln_gesture_recognizer_tick` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-   */
-  tick(timeMs: number): GestureResult {
-    return native.mln_gesture_recognizer_tick(this.id, timeMs);
-  }
 }
-defineDisposers(GestureRecognizerHandle, "release", "release");
+defineDisposers(GestureRecognizerHandle, undefined, "dispose");
 
 /**
  * A GPU, and the queue that maps attached to it share.
+ *
+ * Render sessions on the device keep using it after you dispose of it, until
+ * they detach or their release finishes.
  *
  * See `mln_gpu_device` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -973,12 +526,12 @@ export class GpuDeviceHandle extends Owner {
     super(key, handle, "GpuDeviceHandle", { registrations });
   }
   /**
-   * Calls `release()`, for `await using`.
+   * Calls `dispose()`, for `await using`.
    * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.asyncDispose]: () => Promise<void>;
   /**
-   * Calls `release()`, for `using`.
+   * Calls `dispose()`, for `using`.
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
@@ -1017,9 +570,35 @@ export class GpuDeviceHandle extends Owner {
       return adopt(
         handle,
         () => new GpuDeviceHandle(ADOPT, handle, registrations),
-        (disposed) => native.mln_gpu_device_release(disposed, undefined),
+        (disposed) => native.mln_gpu_device_dispose(disposed, undefined),
       );
     });
+  }
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
+   */
+  dispose(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_gpu_device_dispose(handle, token),
+    );
   }
 
   /**
@@ -1036,55 +615,21 @@ export class GpuDeviceHandle extends Owner {
   }
 
   /**
-   * Gets the D3D12 device and direct command queue of a D3D12 device.
+   * Gets the native objects of a Vulkan or D3D12 device.
    *
-   * Use them to make the textures of a borrowed ring that sessions on the
-   * device render into, and to submit your reads of them, which the queue
-   * orders after the frames submitted before them.
+   * Use them to make the textures of a borrowed ring, or a surface, that
+   * sessions on the device render to.
    *
-   * See `mln_gpu_device_get_d3d12_context` in the
+   * See `mln_gpu_device_get_native_context` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
    *
    * Errors:
    *
-   * - `Status.unsupported` when the device doesn't render with D3D12.
+   * - `Status.unsupported` when the device renders with neither Vulkan nor
+   *   D3D12.
    */
-  getD3d12Context(): GpuDeviceD3d12ContextResult {
-    return native.mln_gpu_device_get_d3d12_context(this.id);
-  }
-
-  /**
-   * Gets the Vulkan instance, device, and graphics queue of a Vulkan device.
-   *
-   * Use them to make the images of a borrowed ring, or a surface, that sessions
-   * on the device render to. The sessions on the device share its graphics
-   * queue. To submit to the queue yourself, create the device with
-   * `GpuDeviceOptions.queueLock`.
-   *
-   * See `mln_gpu_device_get_vulkan_context` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` when the device doesn't render with Vulkan.
-   */
-  getVulkanContext(): GpuDeviceVulkanContextResult {
-    return native.mln_gpu_device_get_vulkan_context(this.id);
-  }
-
-  /**
-   * Releases a GPU device.
-   *
-   * Render sessions on the device keep using it until they detach, or their
-   * release finishes.
-   *
-   * See `mln_gpu_device_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-   */
-  release(): void {
-    closeSync(this, (handle, token) =>
-      native.mln_gpu_device_release(handle, token),
-    );
+  getNativeContext(): GpuDeviceNativeContext {
+    return native.mln_gpu_device_get_native_context(this.id);
   }
 
   /**
@@ -1109,11 +654,9 @@ export class GpuDeviceHandle extends Owner {
    *
    * - `Status.unsupported` when this build or platform lacks the descriptor's
    *   backend or OpenGL context provider, when a D3D12 device runs no shader
-   *   model 6.0, when its `command_queue` isn't a direct queue of `device`,
+   *   model 6.0, when its `command_queue` isn't a direct queue of `device`, or
    *   when the library can't load DXC (`dxcompiler.dll`) to compile D3D12
-   *   shaders, or for `GpuDeviceDescriptor & { kind: "webGpu" }` in every build
-   *   (the library's WebGPU can't wrap a `GPUDevice` yet:
-   *   https://github.com/maplibre/mln-rs/issues/263).
+   *   shaders.
    * - `Status.invalidArgument` when a D3D12 `device` or `command_queue` isn't
    *   of its interface.
    * - `Status.nativeError` when the library can't load a Vulkan device's
@@ -1125,12 +668,12 @@ export class GpuDeviceHandle extends Owner {
       return adopt(
         handle,
         () => new GpuDeviceHandle(ADOPT, handle, registrations),
-        (disposed) => native.mln_gpu_device_release(disposed, undefined),
+        (disposed) => native.mln_gpu_device_dispose(disposed, undefined),
       );
     });
   }
 }
-defineDisposers(GpuDeviceHandle, "release", "release");
+defineDisposers(GpuDeviceHandle, undefined, "dispose");
 
 /**
  * A map, with its style and camera.
@@ -1194,19 +737,22 @@ export class MapHandle extends Owner {
    * attach another target to the map.
    *
    * Abandon keeps OpenGL and WebGPU objects until the process exits, and
-   * reports how many it kept. Detach the target instead to free them.
+   * reports how many it kept. Detach the target instead to free them. With
+   * `keepGraphics`, abandon makes no graphics call and keeps every graphics
+   * object until the process exits, so you can call it after the graphics
+   * objects behind the target are gone, such as during your runtime's shutdown.
    *
-   * The map lets go of your graphics objects later when you call this on the
-   * thread that runs its graphics work: from a callback that rendering runs
-   * there, once the callback returns, and for a target driven by
-   * `RenderDriverKind.callerGraphicsThread`, at your next
-   * `MapHandle.serviceDriverWork()` for it.
+   * A call from another thread waits for a render call that a library thread is
+   * running for the map. A target driven by
+   * `RenderDriverKind.callerGraphicsThread` that you abandon from another
+   * thread keeps its graphics objects, as with `keepGraphics`, because only its
+   * graphics thread may free them.
    *
    * See `mln_map_abandon_target` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
    */
-  abandonTarget(): RenderAbandonResult {
-    return native.mln_map_abandon_target(this.id);
+  abandonTarget(keepGraphics: boolean): RenderAbandonResult {
+    return native.mln_map_abandon_target(this.id, keepGraphics);
   }
 
   /**
@@ -1242,75 +788,6 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Adds a GeoJSON source with no data.
-   *
-   * Give it data with `MapHandle.setGeoJsonSourceData()` or
-   * `MapHandle.setGeoJsonSourceUrl()`. Its options stay fixed for as long as
-   * the style holds it.
-   *
-   * `attribution` is the source's
-   * &#91;attribution&#93;(https://maplibre.org/maplibre-style-spec/sources/#attribution),
-   * or empty for none.
-   *
-   * See `mln_map_add_geo_json_source` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidArgument` when an option in `options` is out of range.
-   * - `Status.alreadyExists` when the style already has a source named
-   *   `sourceId`.
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  addGeoJsonSource(
-    sourceId: string,
-    options?: GeoJsonSourceOptions,
-    attribution?: string,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_add_geo_json_source(
-        this.id,
-        sourceId,
-        options,
-        attribution,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Adds an image source that shows `image`.
-   *
-   * `coordinates` are the image's four corners, clockwise from the top left.
-   *
-   * See `mln_map_add_image_source_image` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.alreadyExists` when the style already has a source named
-   *   `sourceId`.
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  addImageSourceImage(
-    sourceId: string,
-    coordinates: readonly LatLng[],
-    image: PremultipliedRgba8Image,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_add_image_source_image(
-        this.id,
-        sourceId,
-        coordinates,
-        image,
-        completion,
-      ),
-    );
-  }
-
-  /**
    * Adds a layer to the map's style.
    *
    * `layerJson` is a
@@ -1328,7 +805,7 @@ export class MapHandle extends Owner {
    * - `Status.alreadyExists` when the style already has a layer with the new
    *   layer's ID.
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
   addStyleLayerJson(
     layerJson: unknown,
@@ -1349,6 +826,8 @@ export class MapHandle extends Owner {
    *
    * `sourceJson` is a
    * &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
+   * An image source without a `url` shows nothing until
+   * `MapHandle.updateImageSource()` gives it an image or a URL.
    *
    * See `mln_map_add_style_source_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1358,7 +837,7 @@ export class MapHandle extends Owner {
    * - `Status.alreadyExists` when the style already has a source named
    *   `sourceId`.
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
   addStyleSourceJson(
     sourceId: string,
@@ -1470,41 +949,13 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Computes a camera that fits a GeoJSON geometry in the map's view.
-   *
-   * `geometry` is a GeoJSON geometry object with at least one coordinate, not a
-   * feature. The camera is as `MapHandle.cameraForLatLngBounds()` describes.
-   *
-   * See `mln_map_camera_for_geometry` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidArgument` when the padding and margin leave no room for
-   *   the area.
-   */
-  cameraForGeometry(
-    geometry: unknown,
-    fitOptions?: CameraFitOptions,
-  ): Promise<CameraOptions> {
-    return query<CameraOptions>((completion) =>
-      native.mln_map_camera_for_geometry(
-        this.id,
-        geometry,
-        fitOptions,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Computes a camera that fits `bounds` in the map's view.
+   * Computes a camera that fits `area` in the map's view.
    *
    * The camera sets the center, zoom, padding, bearing, and pitch, so moving to
    * it shows the view that it fits. Its zoom stays within the map's zoom
    * limits.
    *
-   * See `mln_map_camera_for_lat_lng_bounds` in the
+   * See `mln_map_camera_for_area` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    *
    * Errors:
@@ -1512,78 +963,29 @@ export class MapHandle extends Owner {
    * - `Status.invalidArgument` when the padding and margin leave no room for
    *   the area.
    */
-  cameraForLatLngBounds(
-    bounds: LatLngBounds,
+  cameraForArea(
+    area: CameraFitArea,
     fitOptions?: CameraFitOptions,
   ): Promise<CameraOptions> {
     return query<CameraOptions>((completion) =>
-      native.mln_map_camera_for_lat_lng_bounds(
-        this.id,
-        bounds,
-        fitOptions,
-        completion,
-      ),
+      native.mln_map_camera_for_area(this.id, area, fitOptions, completion),
     );
   }
 
   /**
-   * Computes a camera that fits `coordinates` in the map's view.
+   * Stops running camera animations where they are.
    *
-   * `coordinates` must not be empty. The camera is as
-   * `MapHandle.cameraForLatLngBounds()` describes.
-   *
-   * See `mln_map_camera_for_lat_lngs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidArgument` when the padding and margin leave no room for
-   *   the area.
-   */
-  cameraForLatLngs(
-    coordinates: readonly LatLng[],
-    fitOptions?: CameraFitOptions,
-  ): Promise<CameraOptions> {
-    return query<CameraOptions>((completion) =>
-      native.mln_map_camera_for_lat_lngs(
-        this.id,
-        coordinates,
-        fitOptions,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Stops every running camera animation where it is.
-   *
-   * The end handler of each stopped animation reports
+   * With a null `transitionId`, it stops every animation. Otherwise it stops
+   * the animations whose animation options set that transition ID, and the
+   * others keep running. The end handler of each stopped animation reports
    * `CameraTransitionOutcome.cancelled`.
    *
    * See `mln_map_cancel_camera_transitions` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    */
-  cancelCameraTransitions(): Promise<CommandCompletion> {
+  cancelCameraTransitions(transitionId?: bigint): Promise<CommandCompletion> {
     return command((completion) =>
-      native.mln_map_cancel_camera_transitions(this.id, completion),
-    );
-  }
-
-  /**
-   * Stops the running camera animations whose animation options set
-   * `transitionId`.
-   *
-   * Other animations keep running. The end handler of each stopped animation
-   * reports `CameraTransitionOutcome.cancelled`.
-   *
-   * See `mln_map_cancel_camera_transitions_with_id` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  cancelCameraTransitionsWithId(
-    transitionId: bigint,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_cancel_camera_transitions_with_id(
+      native.mln_map_cancel_camera_transitions(
         this.id,
         transitionId,
         completion,
@@ -1604,24 +1006,6 @@ export class MapHandle extends Owner {
    */
   clearData(): Promise<void> {
     return run((completion) => native.mln_map_clear_data(this.id, completion));
-  }
-
-  /**
-   * Clears all live and cached tiles of a plugin source so they load anew.
-   *
-   * See `mln_map_clear_source_tiles` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` is not a plugin
-   *   source.
-   */
-  clearSourceTiles(sourceId: string): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_clear_source_tiles(this.id, sourceId, completion),
-    );
   }
 
   /**
@@ -1648,8 +1032,8 @@ export class MapHandle extends Owner {
    * - `Status.targetLost` or `Status.nativeError`, as
    *   `RenderSnapshot.failureStatus` reports, when rendering has failed.
    * - `Status.invalidState` when the map has no attached target, or you
-   *   detached or abandoned it, or discarded a frame from every texture of its
-   *   ring.
+   *   detached or abandoned it, or disposed of a frame from every texture of
+   *   its ring.
    */
   demandFrame(demand: FrameDemand): void {
     native.mln_map_demand_frame(this.id, demand);
@@ -1677,15 +1061,24 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Releases the map in any state, and finishes in the background.
+   * Frees the object behind a handle of any kind.
    *
-   * Use it from destructors and finalizers. Otherwise, use
-   * `MapHandle.release()`. Any attached target is detached or abandoned, ending
-   * any held acquired frames. A map that was released or disposed already is
-   * left as it is.
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
    *
-   * See `mln_map_dispose` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
    */
   dispose(): void {
     closeSync(this, (handle, token) => native.mln_map_dispose(handle, token));
@@ -1705,34 +1098,6 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Logs debugging information about the map's style and sources.
-   *
-   * See `mln_map_dump_debug_logs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  dumpDebugLogs(): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_dump_debug_logs(this.id, completion),
-    );
-  }
-
-  /**
-   * Logs debugging information about the map's renderer.
-   *
-   * See `mln_map_dump_render_debug_logs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.targetLost` when the map loses its target before the work runs.
-   */
-  dumpRenderDebugLogs(): Promise<void> {
-    return run((completion) =>
-      native.mln_map_dump_render_debug_logs(this.id, completion),
-    );
-  }
-
-  /**
    * Ends the group that `MapHandle.beginCommandGroup()` began.
    *
    * See `mln_map_end_command_group` in the
@@ -1745,48 +1110,14 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Moves the camera to fit a GeoJSON geometry in the map's view, at once or
-   * with an animation.
-   *
-   * `geometry` is a GeoJSON geometry object with at least one coordinate, not a
-   * feature. The camera is the one that `MapHandle.cameraForGeometry()`
-   * computes after the commands sent before this one apply. The function
-   * finishes when the map applies the change, before an animation ends.
-   *
-   * See `mln_map_fit_camera_to_geometry` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidArgument` when the padding and margin leave no room for
-   *   the area. The camera doesn't move.
-   */
-  fitCameraToGeometry(
-    geometry: unknown,
-    update: CameraFitUpdate,
-  ): Promise<CommandCompletion> {
-    return withRegistrations((registrations) =>
-      command((completion) => {
-        native.mln_map_fit_camera_to_geometry(
-          this.id,
-          geometry,
-          update,
-          completion,
-        );
-        registrations.commit(rootsOf(this));
-      }),
-    );
-  }
-
-  /**
-   * Moves the camera to fit `bounds` in the map's view, at once or with an
+   * Moves the camera to fit `area` in the map's view, at once or with an
    * animation.
    *
-   * The camera is the one that `MapHandle.cameraForLatLngBounds()` computes
-   * after the commands sent before this one apply. The function finishes when
-   * the map applies the change, before an animation ends.
+   * The camera is the one that `MapHandle.cameraForArea()` computes after the
+   * commands sent before this one apply. The function finishes when the map
+   * applies the change, before an animation ends.
    *
-   * See `mln_map_fit_camera_to_lat_lng_bounds` in the
+   * See `mln_map_fit_camera` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    *
    * Errors:
@@ -1794,52 +1125,13 @@ export class MapHandle extends Owner {
    * - `Status.invalidArgument` when the padding and margin leave no room for
    *   the area. The camera doesn't move.
    */
-  fitCameraToLatLngBounds(
-    bounds: LatLngBounds,
+  fitCamera(
+    area: CameraFitArea,
     update: CameraFitUpdate,
   ): Promise<CommandCompletion> {
     return withRegistrations((registrations) =>
       command((completion) => {
-        native.mln_map_fit_camera_to_lat_lng_bounds(
-          this.id,
-          bounds,
-          update,
-          completion,
-        );
-        registrations.commit(rootsOf(this));
-      }),
-    );
-  }
-
-  /**
-   * Moves the camera to fit `coordinates` in the map's view, at once or with an
-   * animation.
-   *
-   * `coordinates` must not be empty. The camera is the one that
-   * `MapHandle.cameraForLatLngs()` computes after the commands sent before this
-   * one apply. The function finishes when the map applies the change, before an
-   * animation ends.
-   *
-   * See `mln_map_fit_camera_to_lat_lngs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidArgument` when the padding and margin leave no room for
-   *   the area. The camera doesn't move.
-   */
-  fitCameraToLatLngs(
-    coordinates: readonly LatLng[],
-    update: CameraFitUpdate,
-  ): Promise<CommandCompletion> {
-    return withRegistrations((registrations) =>
-      command((completion) => {
-        native.mln_map_fit_camera_to_lat_lngs(
-          this.id,
-          coordinates,
-          update,
-          completion,
-        );
+        native.mln_map_fit_camera(this.id, area, update, completion);
         registrations.commit(rootsOf(this));
       }),
     );
@@ -1864,7 +1156,7 @@ export class MapHandle extends Owner {
     return adopt(
       handle,
       () => new GestureRecognizerHandle(ADOPT, handle),
-      (disposed) => native.mln_gesture_recognizer_release(disposed, undefined),
+      (disposed) => native.mln_gesture_recognizer_dispose(disposed, undefined),
     );
   }
 
@@ -1884,42 +1176,6 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Reads the children of a cluster in a clustered GeoJSON source.
-   *
-   * `clusterId` is the "cluster_id" property of a cluster feature. The result
-   * is a GeoJSON feature collection of the clusters and points that the cluster
-   * splits into at the next zoom level.
-   *
-   * The query reads the source's data from the map's most recent render
-   * attempt, so a change to the data shows once the map tries to render again.
-   *
-   * A cluster ID belongs to one version of the source's data. After the data
-   * changes, feature queries can return IDs from the earlier version until the
-   * source's tiles reload, and such an ID completes with `Status.notFound` or
-   * names a different cluster. Query the features again for current IDs.
-   *
-   * See `mln_map_get_cluster_children` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the map's most recent render attempt had no source
-   *   named `sourceId`, or the source has no cluster `clusterId`.
-   * - `Status.invalidArgument` when the source isn't a GeoJSON source with
-   *   clustering turned on.
-   */
-  getClusterChildren(sourceId: string, clusterId: number): Promise<unknown> {
-    return query<unknown>((completion) =>
-      native.mln_map_get_cluster_children(
-        this.id,
-        sourceId,
-        clusterId,
-        completion,
-      ),
-    );
-  }
-
-  /**
    * Reads the zoom level at which a cluster of a clustered GeoJSON source
    * splits.
    *
@@ -1927,7 +1183,7 @@ export class MapHandle extends Owner {
    * result's zoom level, the cluster splits into two or more clusters or
    * points.
    *
-   * A cluster ID can go out of date as `MapHandle.getClusterChildren()`
+   * A cluster ID can go out of date as `MapHandle.getClusterFeatures()`
    * describes.
    *
    * See `mln_map_get_cluster_expansion_zoom` in the
@@ -1955,17 +1211,21 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Reads the points in a cluster of a clustered GeoJSON source.
+   * Reads features of a cluster in a clustered GeoJSON source, as a GeoJSON
+   * feature collection.
    *
-   * `clusterId` is the "cluster_id" property of a cluster feature. The result
-   * is a GeoJSON feature collection of the original point features. It skips
-   * the first `offset` points and then holds up to `limit` of them, so a
-   * `limit` of 0 gives an empty collection.
+   * `clusterId` is the "cluster_id" property of a cluster feature. `selection`
+   * picks the cluster's children or a page of its points.
    *
-   * A cluster ID can go out of date as `MapHandle.getClusterChildren()`
-   * describes.
+   * The query reads the source's data from the map's most recent render
+   * attempt, so a change to the data shows once the map tries to render again.
    *
-   * See `mln_map_get_cluster_leaves` in the
+   * A cluster ID belongs to one version of the source's data. After the data
+   * changes, feature queries can return IDs from the earlier version until the
+   * source's tiles reload, and such an ID completes with `Status.notFound` or
+   * names a different cluster. Query the features again for current IDs.
+   *
+   * See `mln_map_get_cluster_features` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
    *
    * Errors:
@@ -1975,19 +1235,17 @@ export class MapHandle extends Owner {
    * - `Status.invalidArgument` when the source isn't a GeoJSON source with
    *   clustering turned on.
    */
-  getClusterLeaves(
+  getClusterFeatures(
     sourceId: string,
     clusterId: number,
-    limit: number,
-    offset: number,
+    selection: ClusterFeatureSelection,
   ): Promise<unknown> {
     return query<unknown>((completion) =>
-      native.mln_map_get_cluster_leaves(
+      native.mln_map_get_cluster_features(
         this.id,
         sourceId,
         clusterId,
-        limit,
-        offset,
+        selection,
         completion,
       ),
     );
@@ -2018,28 +1276,6 @@ export class MapHandle extends Owner {
   getGlobalState(): Promise<unknown> {
     return query<unknown>((completion) =>
       native.mln_map_get_global_state(this.id, completion),
-    );
-  }
-
-  /**
-   * Reads the corners of an image source's image, clockwise from the top left.
-   *
-   * See `mln_map_get_image_source_coordinates` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't an image
-   *   source.
-   */
-  getImageSourceCoordinates(sourceId: string): Promise<readonly LatLng[]> {
-    return query<readonly LatLng[]>((completion) =>
-      native.mln_map_get_image_source_coordinates(
-        this.id,
-        sourceId,
-        completion,
-      ),
     );
   }
 
@@ -2128,20 +1364,6 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Reads a layer of the map's style.
-   *
-   * Completes with no value when the style has no layer named `layerId`.
-   *
-   * See `mln_map_get_style_layer` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  getStyleLayer(layerId: string): Promise<StyleLayerInfo | undefined> {
-    return query<StyleLayerInfo | undefined>((completion) =>
-      native.mln_map_get_style_layer(this.id, layerId, completion),
-    );
-  }
-
-  /**
    * Reads a layer of the map's style as a
    * &#91;layer&#93;(https://maplibre.org/maplibre-style-spec/layers/) object.
    *
@@ -2212,38 +1434,36 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Reads a source of the map's style.
+   * Reads a source of the map's style as a
+   * &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
    *
-   * A tile source with a `url` has an empty attribution until its TileJSON
-   * loads, which raises `RuntimeEventType.mapSourceChanged`.
+   * Adding the object back with `MapHandle.addStyleSourceJson()` adds the same
+   * source, except for data given through the API: the object's `data` is a
+   * GeoJSON source's URL or the GeoJSON that its JSON gave, and an empty
+   * feature collection once `MapHandle.setGeoJsonSourceData()` replaces them
+   * with JSON text. An image source's object has no `url` once
+   * `MapHandle.updateImageSource()` gives it an image.
+   *
+   * The object holds the settings that `MapHandle.setStyleSourceOptions()`
+   * changed. A tile source's `attribution` is its TileJSON's once that loads,
+   * which raises `RuntimeEventType.mapSourceChanged`, unless the source's JSON
+   * gives one.
    *
    * Completes with no value when the style has no source named `sourceId`.
    *
-   * See `mln_map_get_style_source` in the
+   * See `mln_map_get_style_source_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  getStyleSource(sourceId: string): Promise<StyleSourceInfo | undefined> {
-    return query<StyleSourceInfo | undefined>((completion) =>
-      native.mln_map_get_style_source(this.id, sourceId, completion),
-    );
-  }
-
-  /**
-   * Reads the default transition of the map's style.
-   *
-   * See `mln_map_get_style_transition_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  getStyleTransitionOptions(): Promise<StyleTransitionOptions> {
-    return query<StyleTransitionOptions>((completion) =>
-      native.mln_map_get_style_transition_options(this.id, completion),
+  getStyleSourceJson(sourceId: string): Promise<unknown> {
+    return query<unknown>((completion) =>
+      native.mln_map_get_style_source_json(this.id, sourceId, completion),
     );
   }
 
   /**
    * Reads the URL of the map's style.
    *
-   * The URL is empty when the style came from `MapHandle.setStyleJson()`.
+   * The URL is empty when the style came from JSON text.
    *
    * See `mln_map_get_style_url` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2279,55 +1499,30 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Makes a plugin source ask again for the tiles intersecting `bounds` that
-   * the map still needs.
+   * Makes a plugin source load tiles anew.
    *
-   * See `mln_map_invalidate_source_region` in the
+   * `SourceTileSelection & { kind: "all" }` clears every live and cached tile
+   * of the source, so they load anew. A tile or region makes the source ask
+   * again for the tiles it selects that the map still needs.
+   *
+   * See `mln_map_invalidate_source_tiles` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
    *
    * Errors:
    *
    * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when `bounds` is invalid or the source named
-   *   `sourceId` is not a plugin source.
+   * - `Status.invalidArgument` when the tile is out of range, the region is
+   *   invalid, or the source named `sourceId` is not a plugin source.
    */
-  invalidateSourceRegion(
+  invalidateSourceTiles(
     sourceId: string,
-    bounds: LatLngBounds,
+    tiles: SourceTileSelection,
   ): Promise<CommandCompletion> {
     return command((completion) =>
-      native.mln_map_invalidate_source_region(
+      native.mln_map_invalidate_source_tiles(
         this.id,
         sourceId,
-        bounds,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Makes a plugin source ask for a tile again when the map needs it.
-   *
-   * `tileId` uses the source's configured `scheme`.
-   *
-   * See `mln_map_invalidate_source_tile` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when `tileId` is out of range or the source
-   *   named `sourceId` is not a plugin source.
-   */
-  invalidateSourceTile(
-    sourceId: string,
-    tileId: CanonicalTileId,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_invalidate_source_tile(
-        this.id,
-        sourceId,
-        tileId,
+        tiles,
         completion,
       ),
     );
@@ -2362,13 +1557,15 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Lists the sources of the map's style.
+   * Lists the sources of the map's style as a JSON object, whose members are
+   * the sources' IDs and their source objects, as
+   * `MapHandle.getStyleSourceJson()` reports them, in the style's order.
    *
    * See `mln_map_list_style_sources` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  listStyleSources(): Promise<readonly StyleSourceInfo[]> {
-    return query<readonly StyleSourceInfo[]>((completion) =>
+  listStyleSources(): Promise<unknown> {
+    return query<unknown>((completion) =>
       native.mln_map_list_style_sources(this.id, completion),
     );
   }
@@ -2385,7 +1582,7 @@ export class MapHandle extends Owner {
    * - `Status.notFound` when the style has no layer named `layerId` or
    *   `beforeLayerId`.
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
   moveStyleLayer(
     layerId: string,
@@ -2425,7 +1622,7 @@ export class MapHandle extends Owner {
     return adopt(
       handle,
       () => new MapProjectionHandle(ADOPT, handle),
-      (disposed) => native.mln_map_projection_release(disposed, undefined),
+      (disposed) => native.mln_map_projection_dispose(disposed, undefined),
     );
   }
 
@@ -2529,7 +1726,7 @@ export class MapHandle extends Owner {
    * Errors:
    *
    * - `Status.invalidState` while you hold one of the map's acquired frames.
-   *   Release or discard them first.
+   *   Release or dispose of them first.
    */
   release(): Promise<void> {
     return closeAsync(this, (handle, token) =>
@@ -2559,7 +1756,7 @@ export class MapHandle extends Owner {
    * textures, and its waits for the consumer syncs that you released its frames
    * with, end there, so keep those syncs until then too. The map keeps nothing
    * of the released textures: a texture that a later target gives it again is a
-   * new one, even one that you discarded a frame of. For another target, the
+   * new one, even one that you disposed of a frame of. For another target, the
    * completion has no value.
    *
    * See `mln_map_release_target` in the
@@ -2604,7 +1801,7 @@ export class MapHandle extends Owner {
    *
    * - `Status.notFound` when the style has no image named `imageId`.
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
   removeStyleImage(imageId: string): Promise<CommandCompletion> {
     return command((completion) =>
@@ -2622,7 +1819,7 @@ export class MapHandle extends Owner {
    *
    * - `Status.notFound` when the style has no layer named `layerId`.
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
   removeStyleLayer(layerId: string): Promise<CommandCompletion> {
     return command((completion) =>
@@ -2640,7 +1837,7 @@ export class MapHandle extends Owner {
    *
    * - `Status.notFound` when the style has no source named `sourceId`.
    * - `Status.invalidState` when a layer still uses the source, or while the
-   *   style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   *   style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   removeStyleSource(sourceId: string): Promise<CommandCompletion> {
     return command((completion) =>
@@ -2722,7 +1919,7 @@ export class MapHandle extends Owner {
    * and scale factor. When a target is attached, you can call this once
    * `MapHandle.attachTarget()` returns; while the attach runs, the resize waits
    * for it to complete. An exported ring gets textures of the new size, while
-   * already-acquired frames keep their textures until you release or discard
+   * already-acquired frames keep their textures until you release or dispose of
    * them.
    *
    * See `mln_map_resize` in the
@@ -2767,39 +1964,6 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Limits the camera's center to an area, and its zoom and pitch to ranges.
-   *
-   * Limits that `options` doesn't set keep their current values. When the
-   * camera is outside the new limits, it moves inside them.
-   *
-   * See `mln_map_set_bounds` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidArgument`, changing nothing, when the minimum zoom would
-   *   be above the maximum zoom, the minimum pitch above the maximum pitch, or
-   *   the maximum zoom below the lowest zoom the map can show at its size.
-   */
-  setBounds(options: BoundOptions): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_bounds(this.id, options, completion),
-    );
-  }
-
-  /**
-   * Selects the events that the map reports.
-   *
-   * See `mln_map_set_event_mask` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   */
-  setEventMask(mask: RuntimeEventFlag): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_event_mask(this.id, mask, completion),
-    );
-  }
-
-  /**
    * Merges `state` into the state of a feature.
    *
    * `state` is a JSON object. Its keys replace the same keys in the feature's
@@ -2809,9 +1973,8 @@ export class MapHandle extends Owner {
    * or a style loads. `MapHandle.removeStyleSource()` removes the state of the
    * source's features, and a style that loads removes the state of every
    * source, so a later source with the same ID starts with no state. To set
-   * state for a new style's sources, wait until `MapHandle.setStyleUrl()` or
-   * `MapHandle.setStyleJson()` completes. The style load removes state set
-   * before then.
+   * state for a new style's sources, wait until `MapHandle.setStyle()`
+   * completes. The style load removes state set before then.
    *
    * See `mln_map_set_feature_state` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2892,103 +2055,48 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Replaces the data of a GeoJSON source.
+   * Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL
+   * that the source loads its data from.
    *
-   * `data` is a GeoJSON feature collection, feature, or geometry. The library
+   * GeoJSON text is a feature collection, feature, or geometry. The library
    * prepares it for the source with the source's options, off the threads that
    * the caller and the runtime use, and the command completes once the source
    * holds it. Later commands don't wait for it. While the source is still
    * preparing earlier data, only the newest data waits to follow it.
    *
-   * With synchronous tiling on, as
-   * `MapHandle.setGeoJsonSourceSynchronousTiling()` describes, the command
-   * prepares `data` before later commands run, so the data shows in the next
+   * With synchronous tiling on, as `StyleSourceOptions` describes, the command
+   * prepares the text before later commands run, so the data shows in the next
    * frame.
+   *
+   * A URL cancels the text that waits to follow the data being prepared.
    *
    * See `mln_map_set_geo_json_source_data` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
+   * - `Status.invalidArgument` when `data` has an unknown kind, or an empty URL
+   *   or text.
    * - `Status.notFound` when the style has no source named `sourceId`.
    * - `Status.invalidArgument` when the source named `sourceId` isn't a GeoJSON
-   *   source, when `data` isn't valid GeoJSON, or when the source clusters and
-   *   `data` isn't a feature collection of points. The source keeps its data.
-   * - `Status.cancelled` when newer data for the source replaces `data` while
-   *   it waits, or when the source's URL, its removal, a style load, or the
-   *   map's release replaces the source's data before `data` is ready.
+   *   source, when the text isn't valid GeoJSON, or when the source clusters
+   *   and the text isn't a feature collection of points. The source keeps its
+   *   data.
+   * - `Status.cancelled` when newer data for the source replaces the text while
+   *   it waits, or when a URL, the source's removal, a style load, or the map's
+   *   release replaces the source's data before the text is ready.
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
   setGeoJsonSourceData(
     sourceId: string,
-    data: unknown,
+    data: JsonDocument,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_set_geo_json_source_data(
         this.id,
         sourceId,
         data,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Sets whether a GeoJSON source builds its tiles while the map renders.
-   *
-   * Building tiles while the map renders, instead of in the background, makes
-   * new data show in the next frame. The setting replaces the
-   * `synchronousUpdate` member of the source's JSON, which defaults to false.
-   *
-   * See `mln_map_set_geo_json_source_synchronous_tiling` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a GeoJSON
-   *   source.
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  setGeoJsonSourceSynchronousTiling(
-    sourceId: string,
-    enabled: boolean,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_geo_json_source_synchronous_tiling(
-        this.id,
-        sourceId,
-        enabled,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Makes a GeoJSON source load its data from `url`.
-   *
-   * See `mln_map_set_geo_json_source_url` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't a GeoJSON
-   *   source.
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  setGeoJsonSourceUrl(
-    sourceId: string,
-    url: string,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_geo_json_source_url(
-        this.id,
-        sourceId,
-        url,
         completion,
       ),
     );
@@ -3005,7 +2113,7 @@ export class MapHandle extends Owner {
    * Errors:
    *
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
   setGlobalStateProperty(
     propertyName: string,
@@ -3022,97 +2130,58 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Moves the image of an image source.
+   * Changes the map's settings.
    *
-   * `coordinates` are the image's four corners, clockwise from the top left.
+   * Settings that `options` doesn't set keep their current values. They're the
+   * map's, so they stay when a style loads. When the camera is outside new
+   * limits, it moves inside them. `MapHandle.getSnapshot()` reads the settings
+   * back.
    *
-   * See `mln_map_set_image_source_coordinates` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * See `mln_map_set_options` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't an image
-   *   source.
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   * - `Status.invalidArgument`, changing nothing, when the minimum zoom would
+   *   be above the maximum zoom, the minimum pitch above the maximum pitch, or
+   *   the maximum zoom below the lowest zoom the map can show at its size with
+   *   the new settings.
    */
-  setImageSourceCoordinates(
-    sourceId: string,
-    coordinates: readonly LatLng[],
-  ): Promise<CommandCompletion> {
+  setOptions(options: MapOptions): Promise<CommandCompletion> {
     return command((completion) =>
-      native.mln_map_set_image_source_coordinates(
-        this.id,
-        sourceId,
-        coordinates,
-        completion,
-      ),
+      native.mln_map_set_options(this.id, options, completion),
     );
   }
 
   /**
-   * Replaces the image of an image source.
+   * Loads the map's style from `style`, a style document's URL or its JSON.
    *
-   * See `mln_map_set_image_source_image` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * The command completes once the style document has loaded and parsed. The
+   * style's sources, sprites, and glyphs then load in the background.
    *
-   * Errors:
+   * The map's style is loaded from the time a style document parses until the
+   * next call to this function. While the style isn't loaded, the commands that
+   * change it complete with `Status.invalidState`. To change a new map's style
+   * without a style document, first load an empty style, such as
+   * `{"version":8,"sources":{},"layers":[]}`.
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't an image
-   *   source.
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  setImageSourceImage(
-    sourceId: string,
-    image: PremultipliedRgba8Image,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_image_source_image(
-        this.id,
-        sourceId,
-        image,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Makes an image source load its image from `url`.
-   *
-   * See `mln_map_set_image_source_url` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * See `mln_map_set_style` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.notFound` when the style has no source named `sourceId`.
-   * - `Status.invalidArgument` when the source named `sourceId` isn't an image
-   *   source.
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   * - `Status.invalidArgument` when `style` has an unknown kind, or an empty
+   *   URL or text.
+   * - `Status.nativeError` when the style document at a URL fails to load or
+   *   isn't a valid style.
+   * - `Status.invalidArgument` when style JSON text isn't a valid style. The
+   *   map keeps its current style.
+   * - `Status.cancelled` when the map is released, or another call to this
+   *   function loads another style, before the style document parses.
    */
-  setImageSourceUrl(sourceId: string, url: string): Promise<CommandCompletion> {
+  setStyle(style: JsonDocument): Promise<CommandCompletion> {
     return command((completion) =>
-      native.mln_map_set_image_source_url(this.id, sourceId, url, completion),
-    );
-  }
-
-  /**
-   * Sets whether the map draws in perspective or axonometric projection, and
-   * how much it skews the view.
-   *
-   * Settings that `options` doesn't set keep their current values.
-   *
-   * See `mln_map_set_projection_mode` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  setProjectionMode(
-    options: ProjectionModeOptions,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_projection_mode(this.id, options, completion),
+      native.mln_map_set_style(this.id, style, completion),
     );
   }
 
@@ -3125,7 +2194,7 @@ export class MapHandle extends Owner {
    * Errors:
    *
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
   setStyleImage(
     imageId: string,
@@ -3140,27 +2209,6 @@ export class MapHandle extends Owner {
         options,
         completion,
       ),
-    );
-  }
-
-  /**
-   * Loads the map's style from `json`.
-   *
-   * The command completes once the style has parsed, and the map's style is
-   * then loaded, as `MapHandle.setStyleUrl()` describes. The style's sources,
-   * sprites, and glyphs load in the background.
-   *
-   * See `mln_map_set_style_json` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidArgument` when `json` isn't a valid style. The map keeps
-   *   its current style.
-   */
-  setStyleJson(json: unknown): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_style_json(this.id, json, completion),
     );
   }
 
@@ -3180,7 +2228,7 @@ export class MapHandle extends Owner {
    *
    * - `Status.notFound` when the style has no layer named `layerId`.
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
   setStyleLayerProperty(
     layerId: string,
@@ -3219,7 +2267,7 @@ export class MapHandle extends Owner {
    * - `Status.unsupported` when the library can't change the property while the
    *   style is loaded. Load a style that sets it instead.
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
   setStyleRootProperty(
     propertyName: string,
@@ -3236,79 +2284,30 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Sets whether a source is volatile.
+   * Changes the settings of a source that `options` sets, and keeps the others.
    *
-   * The map doesn't store the tiles of a volatile source in the persistent
-   * cache.
-   *
-   * See `mln_map_set_style_source_volatile` in the
+   * See `mln_map_set_style_source_options` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
    * - `Status.notFound` when the style has no source named `sourceId`.
+   * - `Status.invalidArgument` when `options` sets synchronous tiling and the
+   *   source isn't a GeoJSON source. The source keeps its settings.
    * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
+   *   `MapHandle.setStyle()` describes.
    */
-  setStyleSourceVolatile(
+  setStyleSourceOptions(
     sourceId: string,
-    isVolatile: boolean,
+    options: StyleSourceOptions,
   ): Promise<CommandCompletion> {
     return command((completion) =>
-      native.mln_map_set_style_source_volatile(
+      native.mln_map_set_style_source_options(
         this.id,
         sourceId,
-        isVolatile,
+        options,
         completion,
       ),
-    );
-  }
-
-  /**
-   * Sets the default transition of the map's style.
-   *
-   * See `mln_map_set_style_transition_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidState` while the style isn't loaded, as
-   *   `MapHandle.setStyleUrl()` describes.
-   */
-  setStyleTransitionOptions(
-    options: StyleTransitionOptions,
-  ): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_style_transition_options(this.id, options, completion),
-    );
-  }
-
-  /**
-   * Loads the map's style from `url`.
-   *
-   * The command completes once the style document has loaded and parsed. The
-   * style's sources, sprites, and glyphs then load in the background.
-   *
-   * The map's style is loaded from the time a style document parses until the
-   * next call to this function. While the style isn't loaded, the commands that
-   * change it complete with `Status.invalidState`. To change a new map's style
-   * without a style document, first load an empty style, such as
-   * `{"version":8,"sources":{},"layers":[]}`.
-   *
-   * See `mln_map_set_style_url` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.nativeError` when the style document fails to load or isn't a
-   *   valid style.
-   * - `Status.cancelled` when the map is released, or this function or
-   *   `MapHandle.setStyleJson()` loads another style, before the style document
-   *   parses.
-   */
-  setStyleUrl(url: string): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_style_url(this.id, url, completion),
     );
   }
 
@@ -3361,34 +2360,6 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Sets how the map chooses which tiles to load, and at what detail.
-   *
-   * Settings that `options` doesn't set keep their current values.
-   *
-   * See `mln_map_set_tile_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  setTileOptions(options: MapTileOptions): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_tile_options(this.id, options, completion),
-    );
-  }
-
-  /**
-   * Sets how the map orients and constrains its view.
-   *
-   * Settings that `options` doesn't set keep their current values.
-   *
-   * See `mln_map_set_viewport_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  setViewportOptions(options: MapViewportOptions): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_map_set_viewport_options(this.id, options, completion),
-    );
-  }
-
-  /**
    * Moves the camera, at once or with an animation.
    *
    * Camera fields that `update` doesn't set keep their values, and the update
@@ -3405,6 +2376,37 @@ export class MapHandle extends Owner {
         native.mln_map_update_camera(this.id, update, completion);
         registrations.commit(rootsOf(this));
       }),
+    );
+  }
+
+  /**
+   * Changes what `options` sets of an image source: its corners, and its image,
+   * from a URL or from pixels. The source keeps what `options` doesn't set.
+   *
+   * See `mln_map_update_image_source` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `options` sets both a URL and an image, an
+   *   empty URL, a number of corners other than four, or an invalid image.
+   * - `Status.notFound` when the style has no source named `sourceId`.
+   * - `Status.invalidArgument` when the source named `sourceId` isn't an image
+   *   source. The source keeps its corners and image.
+   * - `Status.invalidState` while the style isn't loaded, as
+   *   `MapHandle.setStyle()` describes.
+   */
+  updateImageSource(
+    sourceId: string,
+    options: ImageSourceOptions,
+  ): Promise<CommandCompletion> {
+    return command((completion) =>
+      native.mln_map_update_image_source(
+        this.id,
+        sourceId,
+        options,
+        completion,
+      ),
     );
   }
 }
@@ -3426,60 +2428,6 @@ export class MapHandleDiscarding {
   constructor(key: AdoptKey, owner: MapHandle) {
     checkKey(key);
     this.#owner = owner;
-  }
-
-  /**
-   * Adds a GeoJSON source with no data.
-   *
-   * Give it data with `MapHandle.setGeoJsonSourceData()` or
-   * `MapHandle.setGeoJsonSourceUrl()`. Its options stay fixed for as long as
-   * the style holds it.
-   *
-   * `attribution` is the source's
-   * &#91;attribution&#93;(https://maplibre.org/maplibre-style-spec/sources/#attribution),
-   * or empty for none.
-   *
-   * See `mln_map_add_geo_json_source` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidArgument` when an option in `options` is out of range.
-   */
-  addGeoJsonSource(
-    sourceId: string,
-    options?: GeoJsonSourceOptions,
-    attribution?: string,
-  ): void {
-    native.mln_map_add_geo_json_source(
-      this.#owner.id,
-      sourceId,
-      options,
-      attribution,
-      undefined,
-    );
-  }
-
-  /**
-   * Adds an image source that shows `image`.
-   *
-   * `coordinates` are the image's four corners, clockwise from the top left.
-   *
-   * See `mln_map_add_image_source_image` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  addImageSourceImage(
-    sourceId: string,
-    coordinates: readonly LatLng[],
-    image: PremultipliedRgba8Image,
-  ): void {
-    native.mln_map_add_image_source_image(
-      this.#owner.id,
-      sourceId,
-      coordinates,
-      image,
-      undefined,
-    );
   }
 
   /**
@@ -3507,6 +2455,8 @@ export class MapHandleDiscarding {
    *
    * `sourceJson` is a
    * &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
+   * An image source without a `url` shows nothing until
+   * `MapHandle.updateImageSource()` gives it an image or a URL.
    *
    * See `mln_map_add_style_source_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -3558,54 +2508,22 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Stops every running camera animation where it is.
+   * Stops running camera animations where they are.
    *
-   * The end handler of each stopped animation reports
+   * With a null `transitionId`, it stops every animation. Otherwise it stops
+   * the animations whose animation options set that transition ID, and the
+   * others keep running. The end handler of each stopped animation reports
    * `CameraTransitionOutcome.cancelled`.
    *
    * See `mln_map_cancel_camera_transitions` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    */
-  cancelCameraTransitions(): void {
-    native.mln_map_cancel_camera_transitions(this.#owner.id, undefined);
-  }
-
-  /**
-   * Stops the running camera animations whose animation options set
-   * `transitionId`.
-   *
-   * Other animations keep running. The end handler of each stopped animation
-   * reports `CameraTransitionOutcome.cancelled`.
-   *
-   * See `mln_map_cancel_camera_transitions_with_id` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  cancelCameraTransitionsWithId(transitionId: bigint): void {
-    native.mln_map_cancel_camera_transitions_with_id(
+  cancelCameraTransitions(transitionId?: bigint): void {
+    native.mln_map_cancel_camera_transitions(
       this.#owner.id,
       transitionId,
       undefined,
     );
-  }
-
-  /**
-   * Clears all live and cached tiles of a plugin source so they load anew.
-   *
-   * See `mln_map_clear_source_tiles` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-   */
-  clearSourceTiles(sourceId: string): void {
-    native.mln_map_clear_source_tiles(this.#owner.id, sourceId, undefined);
-  }
-
-  /**
-   * Logs debugging information about the map's style and sources.
-   *
-   * See `mln_map_dump_debug_logs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  dumpDebugLogs(): void {
-    native.mln_map_dump_debug_logs(this.#owner.id, undefined);
   }
 
   /**
@@ -3619,75 +2537,19 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Moves the camera to fit a GeoJSON geometry in the map's view, at once or
-   * with an animation.
-   *
-   * `geometry` is a GeoJSON geometry object with at least one coordinate, not a
-   * feature. The camera is the one that `MapHandle.cameraForGeometry()`
-   * computes after the commands sent before this one apply. The function
-   * finishes when the map applies the change, before an animation ends.
-   *
-   * See `mln_map_fit_camera_to_geometry` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  fitCameraToGeometry(geometry: unknown, update: CameraFitUpdate): void {
-    withRegistrations((registrations) => {
-      native.mln_map_fit_camera_to_geometry(
-        this.#owner.id,
-        geometry,
-        update,
-        undefined,
-      );
-      registrations.commit(rootsOf(this.#owner));
-    });
-  }
-
-  /**
-   * Moves the camera to fit `bounds` in the map's view, at once or with an
+   * Moves the camera to fit `area` in the map's view, at once or with an
    * animation.
    *
-   * The camera is the one that `MapHandle.cameraForLatLngBounds()` computes
-   * after the commands sent before this one apply. The function finishes when
-   * the map applies the change, before an animation ends.
+   * The camera is the one that `MapHandle.cameraForArea()` computes after the
+   * commands sent before this one apply. The function finishes when the map
+   * applies the change, before an animation ends.
    *
-   * See `mln_map_fit_camera_to_lat_lng_bounds` in the
+   * See `mln_map_fit_camera` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    */
-  fitCameraToLatLngBounds(bounds: LatLngBounds, update: CameraFitUpdate): void {
+  fitCamera(area: CameraFitArea, update: CameraFitUpdate): void {
     withRegistrations((registrations) => {
-      native.mln_map_fit_camera_to_lat_lng_bounds(
-        this.#owner.id,
-        bounds,
-        update,
-        undefined,
-      );
-      registrations.commit(rootsOf(this.#owner));
-    });
-  }
-
-  /**
-   * Moves the camera to fit `coordinates` in the map's view, at once or with an
-   * animation.
-   *
-   * `coordinates` must not be empty. The camera is the one that
-   * `MapHandle.cameraForLatLngs()` computes after the commands sent before this
-   * one apply. The function finishes when the map applies the change, before an
-   * animation ends.
-   *
-   * See `mln_map_fit_camera_to_lat_lngs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  fitCameraToLatLngs(
-    coordinates: readonly LatLng[],
-    update: CameraFitUpdate,
-  ): void {
-    withRegistrations((registrations) => {
-      native.mln_map_fit_camera_to_lat_lngs(
-        this.#owner.id,
-        coordinates,
-        update,
-        undefined,
-      );
+      native.mln_map_fit_camera(this.#owner.id, area, update, undefined);
       registrations.commit(rootsOf(this.#owner));
     });
   }
@@ -3713,34 +2575,20 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Makes a plugin source ask again for the tiles intersecting `bounds` that
-   * the map still needs.
+   * Makes a plugin source load tiles anew.
    *
-   * See `mln_map_invalidate_source_region` in the
+   * `SourceTileSelection & { kind: "all" }` clears every live and cached tile
+   * of the source, so they load anew. A tile or region makes the source ask
+   * again for the tiles it selects that the map still needs.
+   *
+   * See `mln_map_invalidate_source_tiles` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
    */
-  invalidateSourceRegion(sourceId: string, bounds: LatLngBounds): void {
-    native.mln_map_invalidate_source_region(
+  invalidateSourceTiles(sourceId: string, tiles: SourceTileSelection): void {
+    native.mln_map_invalidate_source_tiles(
       this.#owner.id,
       sourceId,
-      bounds,
-      undefined,
-    );
-  }
-
-  /**
-   * Makes a plugin source ask for a tile again when the map needs it.
-   *
-   * `tileId` uses the source's configured `scheme`.
-   *
-   * See `mln_map_invalidate_source_tile` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-   */
-  invalidateSourceTile(sourceId: string, tileId: CanonicalTileId): void {
-    native.mln_map_invalidate_source_tile(
-      this.#owner.id,
-      sourceId,
-      tileId,
+      tiles,
       undefined,
     );
   }
@@ -3819,7 +2667,7 @@ export class MapHandleDiscarding {
    * and scale factor. When a target is attached, you can call this once
    * `MapHandle.attachTarget()` returns; while the attach runs, the resize waits
    * for it to complete. An exported ring gets textures of the new size, while
-   * already-acquired frames keep their textures until you release or discard
+   * already-acquired frames keep their textures until you release or dispose of
    * them.
    *
    * See `mln_map_resize` in the
@@ -3837,29 +2685,6 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Limits the camera's center to an area, and its zoom and pitch to ranges.
-   *
-   * Limits that `options` doesn't set keep their current values. When the
-   * camera is outside the new limits, it moves inside them.
-   *
-   * See `mln_map_set_bounds` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  setBounds(options: BoundOptions): void {
-    native.mln_map_set_bounds(this.#owner.id, options, undefined);
-  }
-
-  /**
-   * Selects the events that the map reports.
-   *
-   * See `mln_map_set_event_mask` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   */
-  setEventMask(mask: RuntimeEventFlag): void {
-    native.mln_map_set_event_mask(this.#owner.id, mask, undefined);
-  }
-
-  /**
    * Merges `state` into the state of a feature.
    *
    * `state` is a JSON object. Its keys replace the same keys in the feature's
@@ -3869,9 +2694,8 @@ export class MapHandleDiscarding {
    * or a style loads. `MapHandle.removeStyleSource()` removes the state of the
    * source's features, and a style that loads removes the state of every
    * source, so a later source with the same ID starts with no state. To set
-   * state for a new style's sources, wait until `MapHandle.setStyleUrl()` or
-   * `MapHandle.setStyleJson()` completes. The style load removes state set
-   * before then.
+   * state for a new style's sources, wait until `MapHandle.setStyle()`
+   * completes. The style load removes state set before then.
    *
    * See `mln_map_set_feature_state` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -3900,61 +2724,34 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Replaces the data of a GeoJSON source.
+   * Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL
+   * that the source loads its data from.
    *
-   * `data` is a GeoJSON feature collection, feature, or geometry. The library
+   * GeoJSON text is a feature collection, feature, or geometry. The library
    * prepares it for the source with the source's options, off the threads that
    * the caller and the runtime use, and the command completes once the source
    * holds it. Later commands don't wait for it. While the source is still
    * preparing earlier data, only the newest data waits to follow it.
    *
-   * With synchronous tiling on, as
-   * `MapHandle.setGeoJsonSourceSynchronousTiling()` describes, the command
-   * prepares `data` before later commands run, so the data shows in the next
+   * With synchronous tiling on, as `StyleSourceOptions` describes, the command
+   * prepares the text before later commands run, so the data shows in the next
    * frame.
+   *
+   * A URL cancels the text that waits to follow the data being prepared.
    *
    * See `mln_map_set_geo_json_source_data` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `data` has an unknown kind, or an empty URL
+   *   or text.
    */
-  setGeoJsonSourceData(sourceId: string, data: unknown): void {
+  setGeoJsonSourceData(sourceId: string, data: JsonDocument): void {
     native.mln_map_set_geo_json_source_data(
       this.#owner.id,
       sourceId,
       data,
-      undefined,
-    );
-  }
-
-  /**
-   * Sets whether a GeoJSON source builds its tiles while the map renders.
-   *
-   * Building tiles while the map renders, instead of in the background, makes
-   * new data show in the next frame. The setting replaces the
-   * `synchronousUpdate` member of the source's JSON, which defaults to false.
-   *
-   * See `mln_map_set_geo_json_source_synchronous_tiling` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  setGeoJsonSourceSynchronousTiling(sourceId: string, enabled: boolean): void {
-    native.mln_map_set_geo_json_source_synchronous_tiling(
-      this.#owner.id,
-      sourceId,
-      enabled,
-      undefined,
-    );
-  }
-
-  /**
-   * Makes a GeoJSON source load its data from `url`.
-   *
-   * See `mln_map_set_geo_json_source_url` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  setGeoJsonSourceUrl(sourceId: string, url: string): void {
-    native.mln_map_set_geo_json_source_url(
-      this.#owner.id,
-      sourceId,
-      url,
       undefined,
     );
   }
@@ -3977,66 +2774,42 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Moves the image of an image source.
+   * Changes the map's settings.
    *
-   * `coordinates` are the image's four corners, clockwise from the top left.
+   * Settings that `options` doesn't set keep their current values. They're the
+   * map's, so they stay when a style loads. When the camera is outside new
+   * limits, it moves inside them. `MapHandle.getSnapshot()` reads the settings
+   * back.
    *
-   * See `mln_map_set_image_source_coordinates` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * See `mln_map_set_options` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    */
-  setImageSourceCoordinates(
-    sourceId: string,
-    coordinates: readonly LatLng[],
-  ): void {
-    native.mln_map_set_image_source_coordinates(
-      this.#owner.id,
-      sourceId,
-      coordinates,
-      undefined,
-    );
+  setOptions(options: MapOptions): void {
+    native.mln_map_set_options(this.#owner.id, options, undefined);
   }
 
   /**
-   * Replaces the image of an image source.
+   * Loads the map's style from `style`, a style document's URL or its JSON.
    *
-   * See `mln_map_set_image_source_image` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * The command completes once the style document has loaded and parsed. The
+   * style's sources, sprites, and glyphs then load in the background.
+   *
+   * The map's style is loaded from the time a style document parses until the
+   * next call to this function. While the style isn't loaded, the commands that
+   * change it complete with `Status.invalidState`. To change a new map's style
+   * without a style document, first load an empty style, such as
+   * `{"version":8,"sources":{},"layers":[]}`.
+   *
+   * See `mln_map_set_style` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `style` has an unknown kind, or an empty
+   *   URL or text.
    */
-  setImageSourceImage(sourceId: string, image: PremultipliedRgba8Image): void {
-    native.mln_map_set_image_source_image(
-      this.#owner.id,
-      sourceId,
-      image,
-      undefined,
-    );
-  }
-
-  /**
-   * Makes an image source load its image from `url`.
-   *
-   * See `mln_map_set_image_source_url` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  setImageSourceUrl(sourceId: string, url: string): void {
-    native.mln_map_set_image_source_url(
-      this.#owner.id,
-      sourceId,
-      url,
-      undefined,
-    );
-  }
-
-  /**
-   * Sets whether the map draws in perspective or axonometric projection, and
-   * how much it skews the view.
-   *
-   * Settings that `options` doesn't set keep their current values.
-   *
-   * See `mln_map_set_projection_mode` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  setProjectionMode(options: ProjectionModeOptions): void {
-    native.mln_map_set_projection_mode(this.#owner.id, options, undefined);
+  setStyle(style: JsonDocument): void {
+    native.mln_map_set_style(this.#owner.id, style, undefined);
   }
 
   /**
@@ -4057,20 +2830,6 @@ export class MapHandleDiscarding {
       options,
       undefined,
     );
-  }
-
-  /**
-   * Loads the map's style from `json`.
-   *
-   * The command completes once the style has parsed, and the map's style is
-   * then loaded, as `MapHandle.setStyleUrl()` describes. The style's sources,
-   * sprites, and glyphs load in the background.
-   *
-   * See `mln_map_set_style_json` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   */
-  setStyleJson(json: unknown): void {
-    native.mln_map_set_style_json(this.#owner.id, json, undefined);
   }
 
   /**
@@ -4123,78 +2882,18 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Sets whether a source is volatile.
+   * Changes the settings of a source that `options` sets, and keeps the others.
    *
-   * The map doesn't store the tiles of a volatile source in the persistent
-   * cache.
-   *
-   * See `mln_map_set_style_source_volatile` in the
+   * See `mln_map_set_style_source_options` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  setStyleSourceVolatile(sourceId: string, isVolatile: boolean): void {
-    native.mln_map_set_style_source_volatile(
+  setStyleSourceOptions(sourceId: string, options: StyleSourceOptions): void {
+    native.mln_map_set_style_source_options(
       this.#owner.id,
       sourceId,
-      isVolatile,
-      undefined,
-    );
-  }
-
-  /**
-   * Sets the default transition of the map's style.
-   *
-   * See `mln_map_set_style_transition_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  setStyleTransitionOptions(options: StyleTransitionOptions): void {
-    native.mln_map_set_style_transition_options(
-      this.#owner.id,
       options,
       undefined,
     );
-  }
-
-  /**
-   * Loads the map's style from `url`.
-   *
-   * The command completes once the style document has loaded and parsed. The
-   * style's sources, sprites, and glyphs then load in the background.
-   *
-   * The map's style is loaded from the time a style document parses until the
-   * next call to this function. While the style isn't loaded, the commands that
-   * change it complete with `Status.invalidState`. To change a new map's style
-   * without a style document, first load an empty style, such as
-   * `{"version":8,"sources":{},"layers":[]}`.
-   *
-   * See `mln_map_set_style_url` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   */
-  setStyleUrl(url: string): void {
-    native.mln_map_set_style_url(this.#owner.id, url, undefined);
-  }
-
-  /**
-   * Sets how the map chooses which tiles to load, and at what detail.
-   *
-   * Settings that `options` doesn't set keep their current values.
-   *
-   * See `mln_map_set_tile_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  setTileOptions(options: MapTileOptions): void {
-    native.mln_map_set_tile_options(this.#owner.id, options, undefined);
-  }
-
-  /**
-   * Sets how the map orients and constrains its view.
-   *
-   * Settings that `options` doesn't set keep their current values.
-   *
-   * See `mln_map_set_viewport_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  setViewportOptions(options: MapViewportOptions): void {
-    native.mln_map_set_viewport_options(this.#owner.id, options, undefined);
   }
 
   /**
@@ -4214,6 +2913,27 @@ export class MapHandleDiscarding {
       registrations.commit(rootsOf(this.#owner));
     });
   }
+
+  /**
+   * Changes what `options` sets of an image source: its corners, and its image,
+   * from a URL or from pixels. The source keeps what `options` doesn't set.
+   *
+   * See `mln_map_update_image_source` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `options` sets both a URL and an image, an
+   *   empty URL, a number of corners other than four, or an invalid image.
+   */
+  updateImageSource(sourceId: string, options: ImageSourceOptions): void {
+    native.mln_map_update_image_source(
+      this.#owner.id,
+      sourceId,
+      options,
+      undefined,
+    );
+  }
 }
 
 /**
@@ -4232,15 +2952,41 @@ export class MapProjectionHandle extends Owner {
     super(key, handle, "MapProjectionHandle", { registrations });
   }
   /**
-   * Calls `release()`, for `await using`.
+   * Calls `dispose()`, for `await using`.
    * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.asyncDispose]: () => Promise<void>;
   /**
-   * Calls `release()`, for `using`.
+   * Calls `dispose()`, for `using`.
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
+   */
+  dispose(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_map_projection_dispose(handle, token),
+    );
+  }
 
   /**
    * Reads the projection's camera.
@@ -4291,93 +3037,38 @@ export class MapProjectionHandle extends Owner {
   }
 
   /**
-   * Finds the coordinate at a screen point.
+   * Finds the coordinates at screen points.
    *
-   * The longitude stays between -180 and 180.
-   *
-   * See `mln_map_projection_lat_lng_for_pixel` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  latLngForPixel(point: ScreenPoint): LatLng {
-    return native.mln_map_projection_lat_lng_for_pixel(this.id, point);
-  }
-
-  /**
-   * Finds the coordinate at a screen point, without wrapping its longitude.
-   *
-   * The longitude can fall outside -180 to 180, to show which copy of the world
-   * the point is in.
-   *
-   * See `mln_map_projection_lat_lng_for_pixel_unwrapped` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  latLngForPixelUnwrapped(point: ScreenPoint): LatLng {
-    return native.mln_map_projection_lat_lng_for_pixel_unwrapped(
-      this.id,
-      point,
-    );
-  }
-
-  /**
-   * Finds the coordinates at several screen points, as
-   * `MapProjectionHandle.latLngForPixel()` does.
+   * When `wrapped` is true, each longitude stays between -180 and 180. When
+   * it's false, a longitude can fall outside that range, to show which copy of
+   * the world the point is in.
    *
    * See `mln_map_projection_lat_lngs_for_pixels` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
    */
-  latLngsForPixels(points: readonly ScreenPoint[]): readonly LatLng[] {
-    return native.mln_map_projection_lat_lngs_for_pixels(this.id, points);
-  }
-
-  /**
-   * Finds the coordinates at several screen points, as
-   * `MapProjectionHandle.latLngForPixelUnwrapped()` does.
-   *
-   * See `mln_map_projection_lat_lngs_for_pixels_unwrapped` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  latLngsForPixelsUnwrapped(points: readonly ScreenPoint[]): readonly LatLng[] {
-    return native.mln_map_projection_lat_lngs_for_pixels_unwrapped(
+  latLngsForPixels(
+    points: readonly ScreenPoint[],
+    wrapped: boolean,
+  ): readonly LatLng[] {
+    return native.mln_map_projection_lat_lngs_for_pixels(
       this.id,
       points,
+      wrapped,
     );
   }
 
   /**
-   * Finds the screen point of a coordinate.
+   * Finds the screen points of coordinates.
    *
-   * The point is in the copy of the world nearest the camera's center. On a
+   * Each point is in the copy of the world nearest the camera's center. On a
    * globe, a coordinate on the far side also gets a point;
    * `MapProjectionHandle.isLocationOccluded()` says whether the globe hides it.
-   *
-   * See `mln_map_projection_pixel_for_lat_lng` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  pixelForLatLng(coordinate: LatLng): ScreenPoint {
-    return native.mln_map_projection_pixel_for_lat_lng(this.id, coordinate);
-  }
-
-  /**
-   * Finds the screen points of several coordinates, as
-   * `MapProjectionHandle.pixelForLatLng()` does.
    *
    * See `mln_map_projection_pixels_for_lat_lngs` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
    */
   pixelsForLatLngs(coordinates: readonly LatLng[]): readonly ScreenPoint[] {
     return native.mln_map_projection_pixels_for_lat_lngs(this.id, coordinates);
-  }
-
-  /**
-   * Releases a projection.
-   *
-   * See `mln_map_projection_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  release(): void {
-    closeSync(this, (handle, token) =>
-      native.mln_map_projection_release(handle, token),
-    );
   }
 
   /**
@@ -4393,11 +3084,14 @@ export class MapProjectionHandle extends Owner {
     native.mln_map_projection_set_camera(this.id, camera);
   }
 }
-defineDisposers(MapProjectionHandle, "release", "release");
+defineDisposers(MapProjectionHandle, undefined, "dispose");
 
 /**
  * An immutable registry of layer types, source types, expression functions, and
  * projections.
+ *
+ * Runtimes created with the registry keep their own reference to it, and keep
+ * running after you dispose of it.
  *
  * See `mln_registry` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -4412,35 +3106,48 @@ export class RegistryHandle extends Owner {
     super(key, handle, "RegistryHandle", { registrations });
   }
   /**
-   * Calls `release()`, for `await using`.
+   * Calls `dispose()`, for `await using`.
    * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.asyncDispose]: () => Promise<void>;
   /**
-   * Calls `release()`, for `using`.
+   * Calls `dispose()`, for `using`.
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
 
   /**
-   * Releases a registry handle.
+   * Frees the object behind a handle of any kind.
    *
-   * Runtimes created with the registry keep their own reference to it and keep
-   * running after this call.
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
    *
-   * See `mln_registry_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
    */
-  release(): void {
+  dispose(): void {
     closeSync(this, (handle, token) =>
-      native.mln_registry_release(handle, token),
+      native.mln_registry_dispose(handle, token),
     );
   }
 }
-defineDisposers(RegistryHandle, "release", "release");
+defineDisposers(RegistryHandle, undefined, "dispose");
 
 /**
  * A builder that collects style and rendering registrations for a registry.
+ *
+ * Dispose of it even after `RegistryBuilderHandle.build()` succeeds.
  *
  * See `mln_registry_builder` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -4455,12 +3162,12 @@ export class RegistryBuilderHandle extends Owner {
     super(key, handle, "RegistryBuilderHandle", { registrations });
   }
   /**
-   * Calls `release()`, for `await using`.
+   * Calls `dispose()`, for `await using`.
    * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.asyncDispose]: () => Promise<void>;
   /**
-   * Calls `release()`, for `using`.
+   * Calls `dispose()`, for `using`.
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
@@ -4468,9 +3175,7 @@ export class RegistryBuilderHandle extends Owner {
   /**
    * Builds an immutable registry from `builder`.
    *
-   * On `Status.ok`, the builder's registrations move into the new registry. The
-   * `builder` handle remains valid until `RegistryBuilderHandle.release()`, and
-   * further mutations or build calls on it fail with `Status.invalidState`.
+   * On `Status.ok`, the builder's registrations move into the new registry.
    *
    * See `mln_registry_builder_build` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
@@ -4485,26 +3190,53 @@ export class RegistryBuilderHandle extends Owner {
     return adopt(
       handle,
       () => new RegistryHandle(ADOPT, handle),
-      (disposed) => native.mln_registry_release(disposed, undefined),
+      (disposed) => native.mln_registry_dispose(disposed, undefined),
     );
   }
 
   /**
-   * Creates an empty registry builder.
+   * Creates a registry builder.
    *
-   * Call `RegistryBuilderHandle.registerBuiltins()` to add the MapLibre Style
-   * Spec built-ins, load any plugins or register custom source types, and then
-   * call `RegistryBuilderHandle.build()`.
+   * With `includeBuiltins`, the builder starts with the MapLibre Style Spec's
+   * built-in layer types, source types, expression functions, and projections;
+   * otherwise it starts empty. Load any plugins or register custom source
+   * types, and then call `RegistryBuilderHandle.build()`.
    *
    * See `mln_registry_builder_create` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
    */
-  static create(): RegistryBuilderHandle {
-    const handle = native.mln_registry_builder_create();
+  static create(includeBuiltins: boolean): RegistryBuilderHandle {
+    const handle = native.mln_registry_builder_create(includeBuiltins);
     return adopt(
       handle,
       () => new RegistryBuilderHandle(ADOPT, handle),
-      (disposed) => native.mln_registry_builder_release(disposed, undefined),
+      (disposed) => native.mln_registry_builder_dispose(disposed, undefined),
+    );
+  }
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
+   */
+  dispose(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_registry_builder_dispose(handle, token),
     );
   }
 
@@ -4537,24 +3269,6 @@ export class RegistryBuilderHandle extends Owner {
   }
 
   /**
-   * Registers the MapLibre Style Spec built-in layer types, source types,
-   * expression functions, and projections.
-   *
-   * See `mln_registry_builder_register_builtins` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidState` if the builder has already been built, or a
-   *   plugin's entry function is still running on it.
-   * - `Status.alreadyExists` if built-ins were already registered or collide
-   *   with a type already added to the builder.
-   */
-  registerBuiltins(): void {
-    native.mln_registry_builder_register_builtins(this.id);
-  }
-
-  /**
    * Registers an asynchronous plugin source type on `builder`.
    *
    * Validation and duplicate-name checks run before any process-lifetime state
@@ -4584,25 +3298,14 @@ export class RegistryBuilderHandle extends Owner {
       registrations.commit();
     });
   }
-
-  /**
-   * Releases a registry builder.
-   *
-   * Call this even after `RegistryBuilderHandle.build()` succeeds.
-   *
-   * See `mln_registry_builder_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
-   */
-  release(): void {
-    closeSync(this, (handle, token) =>
-      native.mln_registry_builder_release(handle, token),
-    );
-  }
 }
-defineDisposers(RegistryBuilderHandle, "release", "release");
+defineDisposers(RegistryBuilderHandle, undefined, "dispose");
 
 /**
  * A resource load that a resource provider answers.
+ *
+ * Disposing of a request without an answer fails it with
+ * `ResourceErrorReason.other`.
  *
  * See `mln_resource_request` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -4617,21 +3320,18 @@ export class ResourceRequestHandle extends Owner {
     super(key, handle, "ResourceRequestHandle", { registrations });
   }
   /**
-   * Calls `release()`, for `await using`.
+   * Calls `dispose()`, for `await using`.
    * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.asyncDispose]: () => Promise<void>;
   /**
-   * Calls `release()`, for `using`.
+   * Calls `dispose()`, for `using`.
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
 
   /**
    * Answers a resource request.
-   *
-   * A failed answer fails the request with `ResourceErrorReason.other`, as
-   * `ResourceRequestHandle.release()` does.
    *
    * See `mln_resource_request_complete` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -4647,6 +3347,32 @@ export class ResourceRequestHandle extends Owner {
   }
 
   /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
+   */
+  dispose(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_resource_request_dispose(handle, token),
+    );
+  }
+
+  /**
    * Reads whether the library cancelled a resource request.
    *
    * See `mln_resource_request_is_cancelled` in the
@@ -4654,40 +3380,6 @@ export class ResourceRequestHandle extends Owner {
    */
   isCancelled(): boolean {
     return native.mln_resource_request_is_cancelled(this.id);
-  }
-
-  /**
-   * Hands a resource request back to the library to load as usual.
-   *
-   * A failed call fails the request with `ResourceErrorReason.other`, as
-   * `ResourceRequestHandle.release()` does.
-   *
-   * See `mln_resource_request_pass_through` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidState` when the library cancelled the request.
-   */
-  passThrough(): void {
-    answerSync(this, (handle, token) =>
-      native.mln_resource_request_pass_through(handle, token),
-    );
-  }
-
-  /**
-   * Releases a resource request.
-   *
-   * Releasing a request without an answer fails it with
-   * `ResourceErrorReason.other`.
-   *
-   * See `mln_resource_request_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  release(): void {
-    closeSync(this, (handle, token) =>
-      native.mln_resource_request_release(handle, token),
-    );
   }
 
   /**
@@ -4711,10 +3403,13 @@ export class ResourceRequestHandle extends Owner {
     });
   }
 }
-defineDisposers(ResourceRequestHandle, "release", "release");
+defineDisposers(ResourceRequestHandle, undefined, "dispose");
 
 /**
- * A URL rewrite that a resource transform answers with the URL to load.
+ * A network request that a resource transform answers with its changes.
+ *
+ * Disposing of a request without an answer fails it with
+ * `ResourceErrorReason.other`.
  *
  * See `mln_resource_transform_request` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -4729,29 +3424,53 @@ export class ResourceTransformRequestHandle extends Owner {
     super(key, handle, "ResourceTransformRequestHandle", { registrations });
   }
   /**
-   * Calls `release()`, for `await using`.
+   * Calls `dispose()`, for `await using`.
    * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.asyncDispose]: () => Promise<void>;
   /**
-   * Calls `release()`, for `using`.
+   * Calls `dispose()`, for `using`.
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
 
   /**
-   * Answers a resource transform request with the URL to load instead.
+   * Answers a resource transform request with the changes to make to it.
    *
-   * `url` must not be empty. A failed answer fails the request with
-   * `ResourceErrorReason.other`, as `ResourceTransformRequestHandle.release()`
-   * does.
+   * A null `response` sends the request as it is.
    *
    * See `mln_resource_transform_request_complete` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    */
-  complete(url: string): void {
+  complete(response?: ResourceTransformResponse): void {
     answerSync(this, (handle, token) =>
-      native.mln_resource_transform_request_complete(handle, token, url),
+      native.mln_resource_transform_request_complete(handle, token, response),
+    );
+  }
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
+   */
+  dispose(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_resource_transform_request_dispose(handle, token),
     );
   }
 
@@ -4760,8 +3479,6 @@ export class ResourceTransformRequestHandle extends Owner {
    *
    * The library retries a request that failed for a reason it retries, such as
    * `ResourceErrorReason.connection`, and the retry calls the transform again.
-   * When this call fails, the request fails with `ResourceErrorReason.other`,
-   * as `ResourceTransformRequestHandle.release()` does.
    *
    * See `mln_resource_transform_request_fail` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -4771,23 +3488,8 @@ export class ResourceTransformRequestHandle extends Owner {
       native.mln_resource_transform_request_fail(handle, token, error),
     );
   }
-
-  /**
-   * Releases a resource transform request.
-   *
-   * Releasing a request without an answer fails it with
-   * `ResourceErrorReason.other`.
-   *
-   * See `mln_resource_transform_request_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  release(): void {
-    closeSync(this, (handle, token) =>
-      native.mln_resource_transform_request_release(handle, token),
-    );
-  }
 }
-defineDisposers(ResourceTransformRequestHandle, "release", "release");
+defineDisposers(ResourceTransformRequestHandle, undefined, "dispose");
 
 /**
  * A runtime owns maps and the network and cache settings that they share.
@@ -4826,55 +3528,6 @@ export class RuntimeHandle extends Owner {
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
-
-  /**
-   * Stops sending the events of the runtime and its maps to a callback.
-   *
-   * See `mln_runtime_clear_event_handler` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  clearEventHandler(): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_runtime_clear_event_handler(this.id, completion),
-    );
-  }
-
-  /**
-   * Stops adding headers to the runtime's HTTP requests.
-   *
-   * See `mln_runtime_clear_http_header_transform` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  clearHttpHeaderTransform(): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_runtime_clear_http_header_transform(this.id, completion),
-    );
-  }
-
-  /**
-   * Removes the runtime's resource provider, so the library loads every request
-   * itself.
-   *
-   * See `mln_runtime_clear_resource_provider` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  clearResourceProvider(): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_runtime_clear_resource_provider(this.id, completion),
-    );
-  }
-
-  /**
-   * Stops rewriting the URLs of the runtime's network requests.
-   *
-   * See `mln_runtime_clear_resource_transform` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  clearResourceTransform(): Promise<CommandCompletion> {
-    return command((completion) =>
-      native.mln_runtime_clear_resource_transform(this.id, completion),
-    );
-  }
 
   /**
    * Creates a runtime.
@@ -4924,7 +3577,7 @@ export class RuntimeHandle extends Owner {
    * - `Status.invalidArgument` when the `fallback_font_faces` of `options`
    *   isn't an array of font files.
    */
-  createMap(options: MapOptions): MapHandle {
+  createMap(options: MapCreateOptions): MapHandle {
     return attach(
       (completion) =>
         native.mln_runtime_create_map(this.id, options, completion),
@@ -4941,8 +3594,8 @@ export class RuntimeHandle extends Owner {
    * Creates an offline region in the runtime's cache file.
    *
    * `metadata` holds any bytes to store with the region, such as its name. The
-   * region doesn't download until
-   * `RuntimeHandle.setOfflineRegionDownloadState()` makes its download active.
+   * region doesn't download until `RuntimeHandle.updateOfflineRegion()` makes
+   * its download active.
    *
    * See `mln_runtime_create_offline_region` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -4983,35 +3636,28 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Releases a runtime in any state, without waiting.
+   * Frees the object behind a handle of any kind.
    *
-   * The runtime finishes its teardown after its maps are released. A runtime
-   * that was released or disposed already is left as it is.
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
    *
-   * See `mln_runtime_dispose` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
    */
   dispose(): void {
     closeSync(this, (handle, token) =>
       native.mln_runtime_dispose(handle, token),
-    );
-  }
-
-  /**
-   * Reads the offline region `regionId`.
-   *
-   * The result is null when the cache file has no region with that ID.
-   *
-   * See `mln_runtime_get_offline_region` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` in a browser, where the runtime has no cache file.
-   */
-  getOfflineRegion(regionId: bigint): Promise<OfflineRegionInfo | undefined> {
-    return query<OfflineRegionInfo | undefined>((completion) =>
-      native.mln_runtime_get_offline_region(this.id, regionId, completion),
     );
   }
 
@@ -5177,41 +3823,16 @@ export class RuntimeHandle extends Owner {
   /**
    * Sends the events of the runtime and its maps to a callback.
    *
-   * The callback replaces the one set before.
+   * The callback replaces the one set before. A null `handler` stops sending
+   * events to a callback.
    *
    * See `mln_runtime_set_event_handler` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    */
-  setEventHandler(handler: RuntimeEventHandler): Promise<CommandCompletion> {
+  setEventHandler(handler?: RuntimeEventHandler): Promise<CommandCompletion> {
     return withRegistrations((registrations) =>
       command((completion) => {
         native.mln_runtime_set_event_handler(this.id, handler, completion);
-        registrations.commit(rootsOf(this));
-      }),
-    );
-  }
-
-  /**
-   * Adds headers to the runtime's HTTP requests.
-   *
-   * The transform replaces the one set before. A redirect to another origin
-   * drops its headers. In a browser, a request with added headers fails if the
-   * server redirects it, and a cross-origin one needs the server's CORS
-   * preflight to allow the headers.
-   *
-   * See `mln_runtime_set_http_header_transform` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  setHttpHeaderTransform(
-    transform: HttpHeaderTransform,
-  ): Promise<CommandCompletion> {
-    return withRegistrations((registrations) =>
-      command((completion) => {
-        native.mln_runtime_set_http_header_transform(
-          this.id,
-          transform,
-          completion,
-        );
         registrations.commit(rootsOf(this));
       }),
     );
@@ -5242,76 +3863,17 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Starts or pauses the download of the offline region `regionId`.
-   *
-   * A download fetches the resources that the region lacks, and checks those
-   * that are stale with the server, keeping each stored copy until its refresh
-   * arrives. Setting the state that the download already has does nothing. A
-   * download stops when the runtime closes.
-   *
-   * See `mln_runtime_set_offline_region_download_state` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` in a browser, where the runtime has no cache file.
-   * - `Status.notFound` when the cache file has no region `regionId`.
-   */
-  setOfflineRegionDownloadState(
-    regionId: bigint,
-    state: OfflineRegionDownloadState,
-  ): Promise<void> {
-    return run((completion) =>
-      native.mln_runtime_set_offline_region_download_state(
-        this.id,
-        regionId,
-        state,
-        completion,
-      ),
-    );
-  }
-
-  /**
-   * Selects the events that the runtime reports about the download of the
-   * offline region `regionId`.
-   *
-   * `events` holds bits of `RuntimeEventFlag.allRuntimeEvents` and replaces the
-   * region's previous selection. `RuntimeEventFlag.none` stops the region's
-   * events.
-   *
-   * See `mln_runtime_set_offline_region_observed` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.unsupported` in a browser, where the runtime has no cache file.
-   * - `Status.notFound` when the cache file has no region `regionId`.
-   */
-  setOfflineRegionObserved(
-    regionId: bigint,
-    events: RuntimeEventFlag,
-  ): Promise<void> {
-    return run((completion) =>
-      native.mln_runtime_set_offline_region_observed(
-        this.id,
-        regionId,
-        events,
-        completion,
-      ),
-    );
-  }
-
-  /**
    * Serves the runtime's network requests through a callback.
    *
    * The provider receives the network requests that its routes match, and the
    * library loads the rest as usual. A provider can serve URL schemes that the
-   * library can't load itself. The provider replaces the one set before.
+   * library can't load itself. The provider replaces the one set before. A null
+   * `provider` removes the provider, so the library loads every request itself.
    *
    * See `mln_runtime_set_resource_provider` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    */
-  setResourceProvider(provider: ResourceProvider): Promise<CommandCompletion> {
+  setResourceProvider(provider?: ResourceProvider): Promise<CommandCompletion> {
     return withRegistrations((registrations) =>
       command((completion) => {
         native.mln_runtime_set_resource_provider(this.id, provider, completion);
@@ -5321,15 +3883,18 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Rewrites the URLs of the runtime's network requests.
+   * Changes the runtime's network requests before the library sends them.
    *
-   * The transform replaces the one set before.
+   * The transform can rewrite a request's URL, add HTTP headers to it, or fail
+   * it. It replaces the one set before, whose unanswered requests still wait
+   * for their answers. A null `transform` stops changing the runtime's network
+   * requests.
    *
    * See `mln_runtime_set_resource_transform` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    */
   setResourceTransform(
-    transform: ResourceTransform,
+    transform?: ResourceTransform,
   ): Promise<CommandCompletion> {
     return withRegistrations((registrations) =>
       command((completion) => {
@@ -5344,25 +3909,28 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Replaces the metadata of the offline region `regionId`.
+   * Changes the offline region `regionId`, and reads it back.
    *
-   * See `mln_runtime_update_offline_region_metadata` in the
+   * Settings that `update` doesn't set keep their current values.
+   *
+   * See `mln_runtime_update_offline_region` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
    * - `Status.unsupported` in a browser, where the runtime has no cache file.
-   * - `Status.notFound` when the cache file has no region `regionId`.
+   * - `Status.notFound`, changing nothing, when the cache file has no region
+   *   `regionId`.
    */
-  updateOfflineRegionMetadata(
+  updateOfflineRegion(
     regionId: bigint,
-    metadata: Uint8Array,
+    update: OfflineRegionUpdate,
   ): Promise<OfflineRegionInfo> {
     return query<OfflineRegionInfo>((completion) =>
-      native.mln_runtime_update_offline_region_metadata(
+      native.mln_runtime_update_offline_region(
         this.id,
         regionId,
-        metadata,
+        update,
         completion,
       ),
     );
@@ -5389,79 +3957,17 @@ export class RuntimeHandleDiscarding {
   }
 
   /**
-   * Stops sending the events of the runtime and its maps to a callback.
-   *
-   * See `mln_runtime_clear_event_handler` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  clearEventHandler(): void {
-    native.mln_runtime_clear_event_handler(this.#owner.id, undefined);
-  }
-
-  /**
-   * Stops adding headers to the runtime's HTTP requests.
-   *
-   * See `mln_runtime_clear_http_header_transform` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  clearHttpHeaderTransform(): void {
-    native.mln_runtime_clear_http_header_transform(this.#owner.id, undefined);
-  }
-
-  /**
-   * Removes the runtime's resource provider, so the library loads every request
-   * itself.
-   *
-   * See `mln_runtime_clear_resource_provider` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  clearResourceProvider(): void {
-    native.mln_runtime_clear_resource_provider(this.#owner.id, undefined);
-  }
-
-  /**
-   * Stops rewriting the URLs of the runtime's network requests.
-   *
-   * See `mln_runtime_clear_resource_transform` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  clearResourceTransform(): void {
-    native.mln_runtime_clear_resource_transform(this.#owner.id, undefined);
-  }
-
-  /**
    * Sends the events of the runtime and its maps to a callback.
    *
-   * The callback replaces the one set before.
+   * The callback replaces the one set before. A null `handler` stops sending
+   * events to a callback.
    *
    * See `mln_runtime_set_event_handler` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    */
-  setEventHandler(handler: RuntimeEventHandler): void {
+  setEventHandler(handler?: RuntimeEventHandler): void {
     withRegistrations((registrations) => {
       native.mln_runtime_set_event_handler(this.#owner.id, handler, undefined);
-      registrations.commit(rootsOf(this.#owner));
-    });
-  }
-
-  /**
-   * Adds headers to the runtime's HTTP requests.
-   *
-   * The transform replaces the one set before. A redirect to another origin
-   * drops its headers. In a browser, a request with added headers fails if the
-   * server redirects it, and a cross-origin one needs the server's CORS
-   * preflight to allow the headers.
-   *
-   * See `mln_runtime_set_http_header_transform` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-   */
-  setHttpHeaderTransform(transform: HttpHeaderTransform): void {
-    withRegistrations((registrations) => {
-      native.mln_runtime_set_http_header_transform(
-        this.#owner.id,
-        transform,
-        undefined,
-      );
       registrations.commit(rootsOf(this.#owner));
     });
   }
@@ -5471,12 +3977,13 @@ export class RuntimeHandleDiscarding {
    *
    * The provider receives the network requests that its routes match, and the
    * library loads the rest as usual. A provider can serve URL schemes that the
-   * library can't load itself. The provider replaces the one set before.
+   * library can't load itself. The provider replaces the one set before. A null
+   * `provider` removes the provider, so the library loads every request itself.
    *
    * See `mln_runtime_set_resource_provider` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    */
-  setResourceProvider(provider: ResourceProvider): void {
+  setResourceProvider(provider?: ResourceProvider): void {
     withRegistrations((registrations) => {
       native.mln_runtime_set_resource_provider(
         this.#owner.id,
@@ -5488,14 +3995,17 @@ export class RuntimeHandleDiscarding {
   }
 
   /**
-   * Rewrites the URLs of the runtime's network requests.
+   * Changes the runtime's network requests before the library sends them.
    *
-   * The transform replaces the one set before.
+   * The transform can rewrite a request's URL, add HTTP headers to it, or fail
+   * it. It replaces the one set before, whose unanswered requests still wait
+   * for their answers. A null `transform` stops changing the runtime's network
+   * requests.
    *
    * See `mln_runtime_set_resource_transform` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
    */
-  setResourceTransform(transform: ResourceTransform): void {
+  setResourceTransform(transform?: ResourceTransform): void {
     withRegistrations((registrations) => {
       native.mln_runtime_set_resource_transform(
         this.#owner.id,
@@ -5523,12 +4033,12 @@ export class StyleExpressionHandle extends Owner {
     super(key, handle, "StyleExpressionHandle", { registrations });
   }
   /**
-   * Calls `release()`, for `await using`.
+   * Calls `dispose()`, for `await using`.
    * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.asyncDispose]: () => Promise<void>;
   /**
-   * Calls `release()`, for `using`.
+   * Calls `dispose()`, for `using`.
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
@@ -5554,7 +4064,33 @@ export class StyleExpressionHandle extends Owner {
     return adopt(
       handle,
       () => new StyleExpressionHandle(ADOPT, handle),
-      (disposed) => native.mln_style_expression_release(disposed, undefined),
+      (disposed) => native.mln_style_expression_dispose(disposed, undefined),
+    );
+  }
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
+   */
+  dispose(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_style_expression_dispose(handle, token),
     );
   }
 
@@ -5590,23 +4126,13 @@ export class StyleExpressionHandle extends Owner {
   getInfo(): StyleExpressionInfo {
     return native.mln_style_expression_get_info(this.id);
   }
-
-  /**
-   * Releases a parsed style expression.
-   *
-   * See `mln_style_expression_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
-   */
-  release(): void {
-    closeSync(this, (handle, token) =>
-      native.mln_style_expression_release(handle, token),
-    );
-  }
 }
-defineDisposers(StyleExpressionHandle, "release", "release");
+defineDisposers(StyleExpressionHandle, undefined, "dispose");
 
 /**
  * A tile fetch request that a plugin source answers.
+ *
+ * Disposing of a request without an answer fails the tile load.
  *
  * See `mln_tile_request` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -5621,12 +4147,12 @@ export class TileRequestHandle extends Owner {
     super(key, handle, "TileRequestHandle", { registrations });
   }
   /**
-   * Calls `release()`, for `await using`.
+   * Calls `dispose()`, for `await using`.
    * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.asyncDispose]: () => Promise<void>;
   /**
-   * Calls `release()`, for `using`.
+   * Calls `dispose()`, for `using`.
    * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
    */
   declare [Symbol.dispose]: () => void;
@@ -5652,22 +4178,124 @@ export class TileRequestHandle extends Owner {
   }
 
   /**
-   * Releases a tile request without answering it, failing the tile load.
+   * Frees the object behind a handle of any kind.
    *
-   * See `mln_tile_request_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+   * Use it for handles that have no release function, and from destructors and
+   * finalizers. It accepts a handle in any state, and waits only for work
+   * already in flight to finish, such as a map's render call on another thread
+   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+   * in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes
+   * in the background. Disposing of `undefined`, or of a handle that was
+   * released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
    */
-  release(): void {
+  dispose(): void {
     closeSync(this, (handle, token) =>
-      native.mln_tile_request_release(handle, token),
+      native.mln_tile_request_dispose(handle, token),
     );
   }
 }
-defineDisposers(TileRequestHandle, "release", "release");
+defineDisposers(TileRequestHandle, undefined, "dispose");
+
+/**
+ * A `AcquiredFrameTexture` whose native objects stay valid only while the
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export type ScopedAcquiredFrameTexture =
+  | { readonly kind: "metal"; readonly value: ScopedMetalTextureFrame }
+  | { readonly kind: "vulkan"; readonly value: ScopedVulkanTextureFrame }
+  | { readonly kind: "openGl"; readonly value: ScopedOpenGlTextureFrame }
+  | { readonly kind: "webGl"; readonly value: ScopedWebGlTextureFrame }
+  | { readonly kind: "d3d12"; readonly value: ScopedD3d12TextureFrame }
+  | { readonly kind: "ioSurface"; readonly value: ScopedIoSurfaceFrame }
+  | { readonly kind: "dmaBuf"; readonly value: ScopedDmaBufFrame }
+  | {
+      readonly kind: "androidHardwareBuffer";
+      readonly value: ScopedAndroidHardwareBufferFrame;
+    }
+  | {
+      readonly kind: "dxgiSharedTexture";
+      readonly value: ScopedDxgiSharedTextureFrame;
+    }
+  | { readonly kind: "opaqueFd"; readonly value: ScopedOpaqueFdFrame }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
+
+function scopeAcquiredFrameTexture(
+  scope: ViewScope,
+  value: AcquiredFrameTexture,
+): ScopedAcquiredFrameTexture {
+  switch (value.kind) {
+    case "metal":
+      return {
+        kind: "metal",
+        value: new ScopedMetalTextureFrame(ADOPT, scope, value.value),
+      };
+    case "vulkan":
+      return {
+        kind: "vulkan",
+        value: new ScopedVulkanTextureFrame(ADOPT, scope, value.value),
+      };
+    case "openGl":
+      return {
+        kind: "openGl",
+        value: new ScopedOpenGlTextureFrame(ADOPT, scope, value.value),
+      };
+    case "webGl":
+      return {
+        kind: "webGl",
+        value: new ScopedWebGlTextureFrame(ADOPT, scope, value.value),
+      };
+    case "d3d12":
+      return {
+        kind: "d3d12",
+        value: new ScopedD3d12TextureFrame(ADOPT, scope, value.value),
+      };
+    case "ioSurface":
+      return {
+        kind: "ioSurface",
+        value: new ScopedIoSurfaceFrame(ADOPT, scope, value.value),
+      };
+    case "dmaBuf":
+      return {
+        kind: "dmaBuf",
+        value: new ScopedDmaBufFrame(ADOPT, scope, value.value),
+      };
+    case "androidHardwareBuffer":
+      return {
+        kind: "androidHardwareBuffer",
+        value: new ScopedAndroidHardwareBufferFrame(ADOPT, scope, value.value),
+      };
+    case "dxgiSharedTexture":
+      return {
+        kind: "dxgiSharedTexture",
+        value: new ScopedDxgiSharedTextureFrame(ADOPT, scope, value.value),
+      };
+    case "opaqueFd":
+      return {
+        kind: "opaqueFd",
+        value: new ScopedOpaqueFdFrame(ADOPT, scope, value.value),
+      };
+    default:
+      return value;
+  }
+}
 
 /**
  * A `AndroidHardwareBufferFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withAndroidHardwareBuffer} runs. Its other members stay
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
  */
 export class ScopedAndroidHardwareBufferFrame {
@@ -5696,7 +4324,7 @@ export class ScopedAndroidHardwareBufferFrame {
 
 /**
  * A `D3d12TextureFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withD3d12Texture} runs. Its other members stay
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
  */
 export class ScopedD3d12TextureFrame {
@@ -5745,7 +4373,7 @@ export class ScopedD3d12TextureFrame {
 
 /**
  * A `DmaBufFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withDmaBuf} runs. Its other members stay
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
  */
 export class ScopedDmaBufFrame {
@@ -5778,7 +4406,7 @@ export class ScopedDmaBufFrame {
 
 /**
  * A `DxgiSharedTextureFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withDxgiSharedTexture} runs. Its other members stay
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
  */
 export class ScopedDxgiSharedTextureFrame {
@@ -5840,7 +4468,7 @@ export class ScopedGpuSync {
 
 /**
  * A `IoSurfaceFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withIoSurface} runs. Its other members stay
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
  */
 export class ScopedIoSurfaceFrame {
@@ -5865,7 +4493,7 @@ export class ScopedIoSurfaceFrame {
 
 /**
  * A `MetalTextureFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withMetalTexture} runs. Its other members stay
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
  */
 export class ScopedMetalTextureFrame {
@@ -5906,7 +4534,7 @@ export class ScopedMetalTextureFrame {
 
 /**
  * A `OpaqueFdFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withOpaqueFd} runs. Its other members stay
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
  */
 export class ScopedOpaqueFdFrame {
@@ -5959,7 +4587,7 @@ export class ScopedOpaqueFdFrame {
 
 /**
  * A `OpenGlTextureFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withOpenGlTexture} runs. Its other members stay
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
  */
 export class ScopedOpenGlTextureFrame {
@@ -5996,7 +4624,7 @@ export class ScopedOpenGlTextureFrame {
 
 /**
  * A `VulkanTextureFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withVulkanTexture} runs. Its other members stay
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
  */
 export class ScopedVulkanTextureFrame {
@@ -6053,7 +4681,7 @@ export class ScopedVulkanTextureFrame {
 
 /**
  * A `WebGlTextureFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withWebGlTexture} runs. Its other members stay
+ * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
  */
 export class ScopedWebGlTextureFrame {
@@ -6081,47 +4709,6 @@ export class ScopedWebGlTextureFrame {
 
   get depthTexture(): WebGlTextureFrame["depthTexture"] {
     return this.#scope.active(this.#value).depthTexture;
-  }
-}
-
-/**
- * A `WebGpuTextureFrame` whose native objects stay valid only while the
- * callback of {@link AcquiredFrameHandle.withWebGpuTexture} runs. Its other members stay
- * readable after the callback returns.
- */
-export class ScopedWebGpuTextureFrame {
-  readonly #value: WebGpuTextureFrame;
-  readonly #scope: ViewScope;
-
-  /**
-   * Created by the API, which passes a key that only it holds.
-   *
-   * @internal
-   */
-  constructor(key: AdoptKey, scope: ViewScope, value: WebGpuTextureFrame) {
-    checkKey(key);
-    this.#value = value;
-    this.#scope = scope;
-  }
-
-  get texture(): WebGpuTextureFrame["texture"] {
-    return this.#scope.active(this.#value).texture;
-  }
-
-  get device(): WebGpuTextureFrame["device"] {
-    return this.#scope.active(this.#value).device;
-  }
-
-  get format(): WebGpuTextureFrame["format"] {
-    return this.#scope.active(this.#value).format;
-  }
-
-  get depthTexture(): WebGpuTextureFrame["depthTexture"] {
-    return this.#scope.active(this.#value).depthTexture;
-  }
-
-  get depthFormat(): WebGpuTextureFrame["depthFormat"] {
-    return this.#scope.active(this.#value).depthFormat;
   }
 }
 
@@ -6163,13 +4750,13 @@ defineCallbacks([
     const owner = adopt(
       request as unknown as bigint,
       () => new TileRequestHandle(ADOPT, request as unknown as bigint),
-      (disposed) => native.mln_tile_request_release(disposed, undefined),
+      (disposed) => native.mln_tile_request_dispose(disposed, undefined),
     );
     try {
       const callback = (target as PluginSourceHandler).fetchTile;
       callback(info, owner);
     } catch (error) {
-      owner.release();
+      owner.dispose();
       throw error;
     }
   },
@@ -6181,13 +4768,13 @@ defineCallbacks([
     const owner = adopt(
       handleValue as unknown as bigint,
       () => new ResourceRequestHandle(ADOPT, handleValue as unknown as bigint),
-      (disposed) => native.mln_resource_request_release(disposed, undefined),
+      (disposed) => native.mln_resource_request_dispose(disposed, undefined),
     );
     try {
       const callback = (target as ResourceProvider).callback;
       callback(request, owner);
     } catch (error) {
-      owner.release();
+      owner.dispose();
       throw error;
     }
   },
@@ -6206,15 +4793,13 @@ defineCallbacks([
       () =>
         new ResourceTransformRequestHandle(ADOPT, request as unknown as bigint),
       (disposed) =>
-        native.mln_resource_transform_request_release(disposed, undefined),
+        native.mln_resource_transform_request_dispose(disposed, undefined),
     );
     try {
-      const callback = (target as ResourceTransform).callback as NonNullable<
-        ResourceTransform["callback"]
-      >;
+      const callback = (target as ResourceTransform).callback;
       callback(kind, url, owner);
     } catch (error) {
-      owner.release();
+      owner.dispose();
       throw error;
     }
   },

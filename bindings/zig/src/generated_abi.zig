@@ -13,11 +13,6 @@
 const std = @import("std");
 const c = @import("c.zig").raw;
 
-pub fn mln_camera_for_tile(a0: Param(c.mln_camera_for_tile, 0), a1: Param(c.mln_camera_for_tile, 1), a2: Param(c.mln_camera_for_tile, 2), a3: Param(c.mln_camera_for_tile, 3)) callconv(.c) Return(c.mln_camera_for_tile) {
-    const function = @extern(*const fn (Param(c.mln_camera_for_tile, 0), u64, Param(c.mln_camera_for_tile, 2), Param(c.mln_camera_for_tile, 3)) callconv(.c) Return(c.mln_camera_for_tile), .{ .name = "mln_camera_for_tile" });
-    return function(a0, word(a1), a2, a3);
-}
-
 fn Param(comptime function: anytype, comptime index: usize) type {
     return @typeInfo(@TypeOf(function)).@"fn".param_types[index].?;
 }

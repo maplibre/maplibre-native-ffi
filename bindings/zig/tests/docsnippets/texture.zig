@@ -4,9 +4,8 @@
 const std = @import("std");
 const maplibre = @import("maplibre_native_ffi");
 
-// Targets without Vulkan, such as Mac Catalyst, lack getVulkanTexture.
 comptime {
-    if (@TypeOf(maplibre.AcquiredFrame.getVulkanTexture) != void) _ = &renderToTexture;
+    _ = &renderToTexture;
 }
 
 var map: maplibre.Map = undefined;
@@ -20,8 +19,11 @@ fn lockQueue(_: ?*anyopaque) anyerror!void {}
 fn unlockQueue(_: ?*anyopaque) anyerror!void {}
 
 // The host's draw, which samples the frame's image view.
-fn drawMap(_: void, texture: maplibre.VulkanTextureFrame) void {
-    _ = texture.image_view;
+fn drawMap(_: void, texture: maplibre.AcquiredFrameTexture) void {
+    switch (texture) {
+        .vulkan => |vulkan| _ = vulkan.image_view,
+        else => {},
+    }
 }
 
 // The host's wait for the map's GPU work, as for a frame's producer sync.
@@ -37,7 +39,7 @@ fn drawFrame() !void {
     var frame = (try map.acquireFrame(null)) orelse return;
 
     // Sample the texture, and wait for those reads to finish.
-    try frame.getVulkanTexture({}, drawMap, null);
+    try frame.getTexture(.vulkan, {}, drawMap, null);
 
     try frame.release(.{ .kind = .cpu_complete }, null);
     // #endregion acquire
@@ -70,7 +72,7 @@ fn renderToTexture(
         },
     }, null);
     // The map keeps the device until the target detaches.
-    defer device.release();
+    defer device.deinit();
 
     // Your VkImage and VkImageView for each texture of the ring.
     const textures = [_]maplibre.VulkanBorrowedTexture{

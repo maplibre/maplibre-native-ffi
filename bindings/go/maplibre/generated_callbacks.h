@@ -27,10 +27,6 @@ void binding_mln_resource_request_cancel_handler_callback(
 void binding_mln_runtime_event_handler_callback(
   void* user_data, const mln_event_batch_view* events
 );
-mln_status binding_mln_http_header_transform_callback(
-  void* user_data, mln_resource_kind kind, mln_buffer_view url,
-  mln_http_header_transform_response* out_response
-);
 void binding_mln_resource_provider_callback(
   void* user_data, const mln_resource_request_info* request,
   mln_resource_request handle

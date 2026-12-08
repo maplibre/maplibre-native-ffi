@@ -38,31 +38,6 @@ public struct AndroidWindowTarget: Equatable, Hashable, Sendable {
   }
 }
 
-/// A D3D12 texture of a borrowed ring.
-///
-/// See `mln_d3d12_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct D3d12BorrowedTexture: Equatable, Hashable, Sendable {
-  /// Your `ID3D12Resource`.
-  public var resource: NativePointer
-  public init(resource: NativePointer) {
-    self.resource = resource
-  }
-
-  init(raw: mln_d3d12_borrowed_texture) {
-    resource = NativePointer(bitPattern: unsafeBitCast(
-      raw.resource,
-      to: UInt.self
-    ))
-  }
-
-  func nativeValue() -> mln_d3d12_borrowed_texture {
-    var raw = mln_d3d12_borrowed_texture()
-    raw.resource = resource.unsafeMutableRawPointer
-    return raw
-  }
-}
-
 /// A ring of your D3D12 textures to render into, on the D3D12 device that you
 /// attach on.
 ///
@@ -92,19 +67,21 @@ public struct D3d12BorrowedTexturesTarget: Equatable, Hashable, Sendable {
   public var logicalSize: LogicalSize
   public var physicalWidth: UInt32
   public var physicalHeight: UInt32
-  public var textures: [D3d12BorrowedTexture]
+  /// Your `ID3D12Resource`s.
+  public var textures: [NativePointer]
   /// The textures' `D3D12_RESOURCE_STATES`.
   public var state: UInt32
-  public var depthTextures: [D3d12BorrowedTexture]
+  /// Your `ID3D12Resource`s of depth and stencil.
+  public var depthTextures: [NativePointer]
   /// The depth textures' `D3D12_RESOURCE_STATES`.
   public var depthState: UInt32
   public init(
     logicalSize: LogicalSize,
     physicalWidth: UInt32,
     physicalHeight: UInt32,
-    textures: [D3d12BorrowedTexture],
+    textures: [NativePointer],
     state: UInt32 = 0,
-    depthTextures: [D3d12BorrowedTexture] = [],
+    depthTextures: [NativePointer] = [],
     depthState: UInt32 = 0
   ) {
     self.logicalSize = logicalSize
@@ -123,10 +100,11 @@ public struct D3d12BorrowedTexturesTarget: Equatable, Hashable, Sendable {
     raw.logical_size = logicalSize.nativeValue()
     raw.physical_width = physicalWidth
     raw.physical_height = physicalHeight
-    raw.textures = arena.array(textures.map { $0.nativeValue() })
+    raw.textures = arena.array(textures.map { $0.unsafeMutableRawPointer })
     raw.texture_count = try NativeInputArena.count(textures.count)
     raw.state = state
-    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
+    raw.depth_textures = arena
+      .array(depthTextures.map { $0.unsafeMutableRawPointer })
     raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
     raw.depth_state = depthState
     return raw
@@ -262,7 +240,7 @@ public struct DmaBufFormat: Equatable, Hashable, Sendable {
 /// Each texture has the size in pixels of `logical_size` at the map's scale
 /// factor. `MapHandle.resize()` gives the ring textures of the new size, and a
 /// frame that you hold keeps its texture of the old size until you release or
-/// discard it.
+/// dispose of it.
 ///
 /// The ring shares its textures in the first kind of `export_kinds` that the
 /// device exports, in this order, and `RenderCapabilities.exportKind` reports
@@ -270,13 +248,13 @@ public struct DmaBufFormat: Equatable, Hashable, Sendable {
 ///
 /// - `GpuExportKind.ioSurface`: IOSurfaces of the pixel format
 ///   kCVPixelFormatType_32BGRA, which Metal names MTLPixelFormatBGRA8Unorm. Get
-///   each frame's surface with `AcquiredFrameHandle.withIoSurface()`.
+///   each frame's surface as `AcquiredFrameTextureKind.ioSurface`.
 /// - `GpuExportKind.androidHardwareBuffer`: hardware buffers of the format
 ///   AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM, with the usage
 ///   AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT,
 ///   AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE, and the bits of
-///   `android_hardware_buffer_usage`. Get each frame's buffer with
-///   `AcquiredFrameHandle.withAndroidHardwareBuffer()`.
+///   `android_hardware_buffer_usage`. Get each frame's buffer as
+///   `AcquiredFrameTextureKind.androidHardwareBuffer`.
 /// - `GpuExportKind.dxgiSharedHandle`: textures of the format
 ///   DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
 ///   resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
@@ -284,16 +262,16 @@ public struct DmaBufFormat: Equatable, Hashable, Sendable {
 ///   each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
 ///   D3D12 device of the same adapter, which you pick with
 ///   `GpuDeviceOptions.adapterLuid` on Vulkan and D3D12. Get each frame's
-///   texture with `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12
-///   device its resource with `AcquiredFrameHandle.withD3d12Texture()`.
+///   texture as `AcquiredFrameTextureKind.dxgiSharedTexture`, and on a D3D12
+///   device its resource as `AcquiredFrameTextureKind.d3d12`.
 /// - `GpuExportKind.dmaBuf`: dmabufs of a format and modifier from
-///   `dma_buf_formats`. Get each frame's buffer with
-///   `AcquiredFrameHandle.withDmaBuf()`.
+///   `dma_buf_formats`. Get each frame's buffer as
+///   `AcquiredFrameTextureKind.dmaBuf`.
 /// - `GpuExportKind.opaqueFd`: the memory of Vulkan images, which only a Vulkan
 ///   device or an OpenGL context with GL_EXT_memory_object_fd on the same GPU
 ///   and driver imports. To pick the GPU, create the device with
 ///   `GpuDeviceOptions.adapterUuid` set to your context's GL_DEVICE_UUID_EXT.
-///   Get each frame's memory with `AcquiredFrameHandle.withOpaqueFd()`.
+///   Get each frame's memory as `AcquiredFrameTextureKind.opaqueFd`.
 ///
 /// `GpuDeviceCapabilities.exportKinds` reports the kinds that a device exports.
 /// Attach with `RenderDriverKind.coreWorker`. Without a device, the session
@@ -625,31 +603,6 @@ public struct GpuSyncKindFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
   public static let d3d12Fence: GpuSyncKindFlag = .init(rawValue: 64)
 }
 
-/// A Metal texture of a borrowed ring.
-///
-/// See `mln_metal_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct MetalBorrowedTexture: Equatable, Hashable, Sendable {
-  /// Your `MTLTexture`.
-  public var texture: NativePointer
-  public init(texture: NativePointer) {
-    self.texture = texture
-  }
-
-  init(raw: mln_metal_borrowed_texture) {
-    texture = NativePointer(bitPattern: unsafeBitCast(
-      raw.texture,
-      to: UInt.self
-    ))
-  }
-
-  func nativeValue() -> mln_metal_borrowed_texture {
-    var raw = mln_metal_borrowed_texture()
-    raw.texture = texture.unsafeMutableRawPointer
-    return raw
-  }
-}
-
 /// A ring of your Metal textures to render into, on the Metal device that you
 /// attach on.
 ///
@@ -673,14 +626,16 @@ public struct MetalBorrowedTexturesTarget: Equatable, Hashable, Sendable {
   public var logicalSize: LogicalSize
   public var physicalWidth: UInt32
   public var physicalHeight: UInt32
-  public var textures: [MetalBorrowedTexture]
-  public var depthTextures: [MetalBorrowedTexture]
+  /// Your `MTLTexture`s.
+  public var textures: [NativePointer]
+  /// Your `MTLTexture`s of depth and stencil.
+  public var depthTextures: [NativePointer]
   public init(
     logicalSize: LogicalSize,
     physicalWidth: UInt32,
     physicalHeight: UInt32,
-    textures: [MetalBorrowedTexture],
-    depthTextures: [MetalBorrowedTexture] = []
+    textures: [NativePointer],
+    depthTextures: [NativePointer] = []
   ) {
     self.logicalSize = logicalSize
     self.physicalWidth = physicalWidth
@@ -696,9 +651,10 @@ public struct MetalBorrowedTexturesTarget: Equatable, Hashable, Sendable {
     raw.logical_size = logicalSize.nativeValue()
     raw.physical_width = physicalWidth
     raw.physical_height = physicalHeight
-    raw.textures = arena.array(textures.map { $0.nativeValue() })
+    raw.textures = arena.array(textures.map { $0.unsafeMutableRawPointer })
     raw.texture_count = try NativeInputArena.count(textures.count)
-    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
+    raw.depth_textures = arena
+      .array(depthTextures.map { $0.unsafeMutableRawPointer })
     raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
     return raw
   }
@@ -785,28 +741,6 @@ public struct OhosWindowTarget: Equatable, Hashable, Sendable {
   }
 }
 
-/// An OpenGL texture of a borrowed ring.
-///
-/// See `mln_open_gl_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct OpenGlBorrowedTexture: Equatable, Hashable, Sendable {
-  /// Your texture name.
-  public var texture: UInt32
-  public init(texture: UInt32) {
-    self.texture = texture
-  }
-
-  init(raw: mln_open_gl_borrowed_texture) {
-    texture = raw.texture
-  }
-
-  func nativeValue() -> mln_open_gl_borrowed_texture {
-    var raw = mln_open_gl_borrowed_texture()
-    raw.texture = texture
-    return raw
-  }
-}
-
 /// A ring of your OpenGL textures to render into, on an OpenGL device that
 /// `GpuDeviceHandle.wrap()` made from your context.
 ///
@@ -828,17 +762,19 @@ public struct OpenGlBorrowedTexturesTarget: Equatable, Hashable, Sendable {
   public var logicalSize: LogicalSize
   public var physicalWidth: UInt32
   public var physicalHeight: UInt32
-  public var textures: [OpenGlBorrowedTexture]
+  /// Your texture names.
+  public var textures: [UInt32]
   /// The textures' target. It must be `GL_TEXTURE_2D`.
   public var target: UInt32
-  public var depthTextures: [OpenGlBorrowedTexture]
+  /// Your texture names of depth and stencil.
+  public var depthTextures: [UInt32]
   public init(
     logicalSize: LogicalSize,
     physicalWidth: UInt32,
     physicalHeight: UInt32,
-    textures: [OpenGlBorrowedTexture],
+    textures: [UInt32],
     target: UInt32,
-    depthTextures: [OpenGlBorrowedTexture] = []
+    depthTextures: [UInt32] = []
   ) {
     self.logicalSize = logicalSize
     self.physicalWidth = physicalWidth
@@ -855,10 +791,10 @@ public struct OpenGlBorrowedTexturesTarget: Equatable, Hashable, Sendable {
     raw.logical_size = logicalSize.nativeValue()
     raw.physical_width = physicalWidth
     raw.physical_height = physicalHeight
-    raw.textures = arena.array(textures.map { $0.nativeValue() })
+    raw.textures = arena.array(textures.map { $0 })
     raw.texture_count = try NativeInputArena.count(textures.count)
     raw.target = target
-    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
+    raw.depth_textures = arena.array(depthTextures.map { $0 })
     raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
     return raw
   }
@@ -887,23 +823,6 @@ public struct OpenGlClientApi: RawRepresentable, CustomStringConvertible,
     default: return "OpenGlClientApi(\(rawValue))"
     }
   }
-}
-
-/// An OpenGL context platform, as a bit in a set.
-///
-/// See `mln_open_gl_context_provider_flag` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct OpenGlContextProviderFlag: OptionSet, NativeOpenValue, Equatable,
-  Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  public static let wgl: OpenGlContextProviderFlag = .init(rawValue: 1)
-  public static let egl: OpenGlContextProviderFlag = .init(rawValue: 2)
-  public static let webGl: OpenGlContextProviderFlag = .init(rawValue: 4)
 }
 
 /// Your OpenGL surface to present to, with the context that
@@ -1052,8 +971,6 @@ public struct RenderAbandonResult: Equatable, Hashable, Sendable {
 public struct RenderAttachOptions: Sendable {
   /// The thread that runs the map's graphics work, which depends on the target:
   ///
-  /// - `RenderDriverKind.callerGraphicsThread` for a borrowed ring of WebGPU
-  ///   textures.
   /// - `RenderDriverKind.coreWorker` for an offscreen target, a window, a
   ///   DirectComposition visual, or an exported ring.
   /// - `RenderDriverKind.callerGraphicsThread` for a XAML `SwapChainPanel`, on
@@ -1092,10 +1009,10 @@ public struct RenderAttachOptions: Sendable {
   public var driverWorkWake: Wake
   /// Whether an exported ring keeps the depth and stencil of each frame for
   /// you, so that you can draw into the frame depth-tested against the map, as
-  /// `FrameProjection` says. The getter of the device's API, such as
-  /// `AcquiredFrameHandle.withVulkanTexture()`, gets a frame's depth texture on
-  /// the device, and `AcquiredFrameHandle.withOpaqueFd()` shares it across APIs
-  /// when `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
+  /// `FrameProjection` says. The texture of the device's API, such as
+  /// `AcquiredFrameTextureKind.vulkan`, has a frame's depth texture on the
+  /// device, and `AcquiredFrameTextureKind.opaqueFd` shares it across APIs when
+  /// `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
   /// depth costs memory bandwidth, most on tile-based GPUs. A borrowed ring
   /// keeps depth in the textures that you give it instead, a DXGI exported ring
   /// on OpenGL keeps none, and the other targets keep none, so an attach to
@@ -1147,8 +1064,9 @@ public struct RenderCapabilities: Equatable, Hashable, Sendable {
   /// The kinds of `GpuSync` that `AcquiredFrameHandle.release()` accepts. They
   /// depend on the target and on what the device supports.
   public var consumerSyncKinds: GpuSyncKindFlag
-  /// How an exported ring shares its textures, which says which getter gets an
-  /// acquired frame's texture, or `GpuExportKind.none` for another target.
+  /// How an exported ring shares its textures, which says which
+  /// `AcquiredFrameTextureKind` an acquired frame's shared texture has, or
+  /// `GpuExportKind.none` for another target.
   public var exportKind: GpuExportKind
   public init(
     driver: RenderDriverKind = .init(rawValue: 0),
@@ -1425,7 +1343,6 @@ public enum RenderTarget: Equatable, Hashable, Sendable {
   case metalBorrowedTextures(MetalBorrowedTexturesTarget)
   case vulkanBorrowedTextures(VulkanBorrowedTexturesTarget)
   case openGlBorrowedTextures(OpenGlBorrowedTexturesTarget)
-  case webGpuBorrowedTextures(WebGpuBorrowedTexturesTarget)
   case exportedRing(ExportedRingTarget)
   case webCanvas(WebCanvasTarget)
   case d3d12BorrowedTextures(D3d12BorrowedTexturesTarget)
@@ -1470,9 +1387,6 @@ public enum RenderTarget: Equatable, Hashable, Sendable {
     case let .openGlBorrowedTextures(item): raw
       .kind = MLN_RENDER_TARGET_KIND_OPEN_GL_BORROWED_TEXTURES; raw.data
       .open_gl_borrowed_textures = try item.nativeValue(arena: arena)
-    case let .webGpuBorrowedTextures(item): raw
-      .kind = MLN_RENDER_TARGET_KIND_WEB_GPU_BORROWED_TEXTURES; raw.data
-      .web_gpu_borrowed_textures = try item.nativeValue(arena: arena)
     case let .exportedRing(item): raw
       .kind = MLN_RENDER_TARGET_KIND_EXPORTED_RING; raw.data
       .exported_ring = try item.nativeValue(arena: arena)
@@ -1519,8 +1433,6 @@ public struct RenderTargetKindFlag: OptionSet, NativeOpenValue, Equatable,
     .init(rawValue: 4096)
   public static let openGlBorrowedTextures: RenderTargetKindFlag =
     .init(rawValue: 8192)
-  public static let webGpuBorrowedTextures: RenderTargetKindFlag =
-    .init(rawValue: 16384)
   public static let exportedRing: RenderTargetKindFlag = .init(rawValue: 32768)
   public static let webCanvas: RenderTargetKindFlag = .init(rawValue: 65536)
   public static let d3d12BorrowedTextures: RenderTargetKindFlag =
@@ -1787,28 +1699,6 @@ public struct WebCanvasTarget: Equatable, Hashable, Sendable {
   }
 }
 
-/// A WebGL2 texture of a borrowed ring.
-///
-/// See `mln_web_gl_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct WebGlBorrowedTexture: Equatable, Hashable, Sendable {
-  /// Your `WebGLTexture`.
-  public var texture: UInt32
-  public init(texture: UInt32) {
-    self.texture = texture
-  }
-
-  init(raw: mln_web_gl_borrowed_texture) {
-    texture = raw.texture
-  }
-
-  func nativeValue() -> mln_web_gl_borrowed_texture {
-    var raw = mln_web_gl_borrowed_texture()
-    raw.texture = texture
-    return raw
-  }
-}
-
 /// A ring of your WebGL2 textures to render into, on an OpenGL device that
 /// `GpuDeviceHandle.wrap()` made from your `WebGL2RenderingContext`.
 ///
@@ -1830,14 +1720,16 @@ public struct WebGlBorrowedTexturesTarget: Equatable, Hashable, Sendable {
   public var logicalSize: LogicalSize
   public var physicalWidth: UInt32
   public var physicalHeight: UInt32
-  public var textures: [WebGlBorrowedTexture]
-  public var depthTextures: [WebGlBorrowedTexture]
+  /// Your `WebGLTexture`s.
+  public var textures: [UInt32]
+  /// Your `WebGLTexture`s of depth and stencil.
+  public var depthTextures: [UInt32]
   public init(
     logicalSize: LogicalSize,
     physicalWidth: UInt32,
     physicalHeight: UInt32,
-    textures: [WebGlBorrowedTexture],
-    depthTextures: [WebGlBorrowedTexture] = []
+    textures: [UInt32],
+    depthTextures: [UInt32] = []
   ) {
     self.logicalSize = logicalSize
     self.physicalWidth = physicalWidth
@@ -1853,100 +1745,10 @@ public struct WebGlBorrowedTexturesTarget: Equatable, Hashable, Sendable {
     raw.logical_size = logicalSize.nativeValue()
     raw.physical_width = physicalWidth
     raw.physical_height = physicalHeight
-    raw.textures = arena.array(textures.map { $0.nativeValue() })
+    raw.textures = arena.array(textures.map { $0 })
     raw.texture_count = try NativeInputArena.count(textures.count)
-    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
+    raw.depth_textures = arena.array(depthTextures.map { $0 })
     raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
-    return raw
-  }
-}
-
-/// A WebGPU texture of a borrowed ring.
-///
-/// See `mln_web_gpu_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct WebGpuBorrowedTexture: Equatable, Hashable, Sendable {
-  /// Your `GPUTexture`.
-  public var texture: UInt32
-  public init(texture: UInt32) {
-    self.texture = texture
-  }
-
-  init(raw: mln_web_gpu_borrowed_texture) {
-    texture = raw.texture
-  }
-
-  func nativeValue() -> mln_web_gpu_borrowed_texture {
-    var raw = mln_web_gpu_borrowed_texture()
-    raw.texture = texture
-    return raw
-  }
-}
-
-/// A ring of your WebGPU textures to render into, on a WebGPU device that wraps
-/// yours.
-///
-/// `physical_width` and `physical_height` give the textures' size in pixels,
-/// which is usually `logical_size` times the map's scale factor. Each texture
-/// must be 2D with that size, `format`, one layer, one mip level, one sample,
-/// and `GPUTextureUsage.RENDER_ATTACHMENT`. The ring holds up to
-/// `textureRingMaxDepth` distinct textures.
-///
-/// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
-/// index, or none. Each frame clears the one at its slot, renders the map's
-/// depth and stencil into it, and stores them. They must be 2D with the size of
-/// `textures`, `depth_format`, one layer, one mip level, one sample, and
-/// `GPUTextureUsage.RENDER_ATTACHMENT`.
-///
-/// The ring renders on a device from `GpuDeviceHandle.wrap()` with
-/// `GpuDeviceDescriptor.webGpu`, which no build has yet: an attach with it
-/// fails with `Status.unsupported`.
-///
-/// See `mln_web_gpu_borrowed_textures_target` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-public struct WebGpuBorrowedTexturesTarget: Equatable, Hashable, Sendable {
-  public var logicalSize: LogicalSize
-  public var physicalWidth: UInt32
-  public var physicalHeight: UInt32
-  public var textures: [WebGpuBorrowedTexture]
-  /// The textures' `GPUTextureFormat`, such as `rgba8unorm`.
-  public var format: String
-  public var depthTextures: [WebGpuBorrowedTexture]
-  /// The depth textures' `GPUTextureFormat`, of
-  /// `GpuDeviceCapabilities.depthStencilFormats`.
-  public var depthFormat: String
-  public init(
-    logicalSize: LogicalSize,
-    physicalWidth: UInt32,
-    physicalHeight: UInt32,
-    textures: [WebGpuBorrowedTexture],
-    format: String,
-    depthTextures: [WebGpuBorrowedTexture] = [],
-    depthFormat: String = ""
-  ) {
-    self.logicalSize = logicalSize
-    self.physicalWidth = physicalWidth
-    self.physicalHeight = physicalHeight
-    self.textures = textures
-    self.format = format
-    self.depthTextures = depthTextures
-    self.depthFormat = depthFormat
-  }
-
-  func nativeValue(arena: NativeInputArena) throws
-    -> mln_web_gpu_borrowed_textures_target
-  {
-    var raw = mln_web_gpu_borrowed_textures_target()
-    raw.logical_size = logicalSize.nativeValue()
-    raw.physical_width = physicalWidth
-    raw.physical_height = physicalHeight
-    raw.textures = arena.array(textures.map { $0.nativeValue() })
-    raw.texture_count = try NativeInputArena.count(textures.count)
-    raw.format = arena.view(format)
-    raw.depth_textures = arena.array(depthTextures.map { $0.nativeValue() })
-    raw.depth_texture_count = try NativeInputArena.count(depthTextures.count)
-    raw.depth_format = arena.view(depthFormat)
     return raw
   }
 }

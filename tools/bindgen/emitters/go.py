@@ -6,6 +6,7 @@ from tools.bindgen import docs
 from tools.bindgen.compiler import compile_api, served
 from tools.bindgen.model import Lowered, ModelError, Unsupported
 from tools.bindgen.protocol import COMPLETION_RESULT
+from tools.bindgen.semantic import empty_variant_absent
 
 # The build constraint that selects each platform the module builds for. An
 # OpenHarmony build is a GOOS=linux build, and GOOS=android satisfies linux.
@@ -173,6 +174,12 @@ def _symbols(bound) -> docs.Symbol:
     def flag(value, mask_flag) -> str | None:
         return f"{public(value.native)}.{name(mask_flag.member)}"
 
+    def empty_variant(value, stem: str) -> str | None:
+        if empty_variant_absent(value):
+            return "nil"
+        typ = type_(value.native)
+        return f"{typ}{name(stem)}Variant" if typ else None
+
     return docs.resolver(
         bound,
         type=type_,
@@ -181,6 +188,7 @@ def _symbols(bound) -> docs.Symbol:
         field=field,
         flag=flag,
         define=constant_name,
+        empty_variant=empty_variant,
         null="nil",
         extra={
             f"{COMPLETION_RESULT}.{member}": f"CommandCompletion.{name(member)}"
@@ -289,8 +297,15 @@ def _lower(api):
             raise ModelError(
                 [f"{native}: automatic ownership requires an unconditional disposer"]
             )
-        function = bound.source.functions_by_name[disposer]
-        dispose = native_call(function, f"C.{native}(raw)", diagnostic="nil")
+        assert handle.cleanup_function is not None
+        function = bound.source.functions_by_name[handle.cleanup_function]
+        raw_arg = (
+            f"C.{native}(raw)"
+            if function.parameters
+            and function.parameters[0].type.declaration in bound.handles
+            else f"C.{function.parameters[0].type.spelling.removeprefix('const ')}(raw)"
+        )
+        dispose = native_call(function, raw_arg, diagnostic="nil")
         borrow = (
             f'func borrow{owner}(raw uint64) *{owner} {{ return &{owner}{{bindingBorrow(raw, "{owner}")}} }}\n'
             if native in bound.borrowed_handles

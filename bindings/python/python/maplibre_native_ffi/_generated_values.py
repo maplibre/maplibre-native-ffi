@@ -28,9 +28,10 @@ class UnknownVariant:
         return self.tag
 
 
-def _copy_variant(raw, variants, empty=None, unit=None):
+def _copy_variant(raw, variants, empty=None):
     if raw["kind"] is None:
-        if raw["tag"] == empty:
+        if empty is not None and raw["tag"] in empty:
+            unit = empty[raw["tag"]]
             return None if unit is None else unit()
         return UnknownVariant(raw["tag"])
     return variants[raw["kind"]]._from_native(raw["value"])
@@ -52,6 +53,106 @@ def _bytes(value):
     return (
         value if value is None or type(value) is bytes else memoryview(value).tobytes()
     )
+
+
+@dataclass(frozen=True, slots=True)
+class AcquiredFrameTextureMetalVariant:
+    value: MetalTextureFrame
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(MetalTextureFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class AcquiredFrameTextureVulkanVariant:
+    value: VulkanTextureFrame
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(VulkanTextureFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class AcquiredFrameTextureOpenGlVariant:
+    value: OpenGlTextureFrame
+    _tag = 3
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(OpenGlTextureFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class AcquiredFrameTextureWebGlVariant:
+    value: WebGlTextureFrame
+    _tag = 4
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(WebGlTextureFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class AcquiredFrameTextureD3d12Variant:
+    value: D3d12TextureFrame
+    _tag = 5
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(D3d12TextureFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class AcquiredFrameTextureIoSurfaceVariant:
+    value: IoSurfaceFrame
+    _tag = 6
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(IoSurfaceFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class AcquiredFrameTextureDmaBufVariant:
+    value: DmaBufFrame
+    _tag = 7
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(DmaBufFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class AcquiredFrameTextureAndroidHardwareBufferVariant:
+    value: AndroidHardwareBufferFrame
+    _tag = 8
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(AndroidHardwareBufferFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class AcquiredFrameTextureDxgiSharedTextureVariant:
+    value: DxgiSharedTextureFrame
+    _tag = 9
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(DxgiSharedTextureFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class AcquiredFrameTextureOpaqueFdVariant:
+    value: OpaqueFdFrame
+    _tag = 10
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(OpaqueFdFrame._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,6 +255,18 @@ class GestureInputDeltaCancelVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class GestureInputTickVariant:
+    """Time passing, with no other input: times long presses and single-tap
+    confirmations, steps the eases of discrete deltas, ends deltas once they
+    idle, and samples the camera for notches. Send it when the last result's
+    `next_tick` says: on the next display frame, or at its time with a frame
+    or a timer. A tick at any other time does no harm.
+    """
+
+    _tag = 11
+
+
+@dataclass(frozen=True, slots=True)
 class GestureEventTapVariant:
     value: GestureTap
     _tag = 1
@@ -224,6 +337,36 @@ class GestureEventDragPendingVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class GpuDeviceNativeContextVulkanVariant:
+    """The Vulkan instance, device, and graphics queue. The sessions on the
+    device share the queue. To submit to it yourself, create the device with
+    `GpuDeviceOptions.queue_lock`.
+    """
+
+    value: VulkanContextDescriptor
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(VulkanContextDescriptor._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuDeviceNativeContextD3d12Variant:
+    """The D3D12 device and the direct command queue that sessions on the device
+    submit to, which orders your reads after the frames submitted before
+    them.
+    """
+
+    value: D3d12DeviceDescriptor
+    _tag = 3
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(D3d12DeviceDescriptor._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
 class GpuDeviceDescriptorVulkanVariant:
     value: VulkanDeviceDescriptor
     _tag = 1
@@ -281,16 +424,6 @@ class GpuDeviceDescriptorWebGlVariant:
     @classmethod
     def _from_native(cls, raw):
         return cls(WebGlContextDescriptor._from_native(raw))
-
-
-@dataclass(frozen=True, slots=True)
-class GpuDeviceDescriptorWebGpuVariant:
-    value: WebGpuContextDescriptor
-    _tag = 7
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(WebGpuContextDescriptor._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -414,16 +547,6 @@ class RenderTargetOpenGlBorrowedTexturesVariant:
 
 
 @dataclass(frozen=True, slots=True)
-class RenderTargetWebGpuBorrowedTexturesVariant:
-    value: WebGpuBorrowedTexturesTarget
-    _tag = 15
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(WebGpuBorrowedTexturesTarget._from_native(raw))
-
-
-@dataclass(frozen=True, slots=True)
 class RenderTargetExportedRingVariant:
     value: ExportedRingTarget
     _tag = 16
@@ -474,6 +597,57 @@ class RenderTargetWebGlBorrowedTexturesVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class CameraFitAreaBoundsVariant:
+    value: LatLngBounds
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(LatLngBounds._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class CameraFitAreaCoordinatesVariant:
+    value: CameraFitCoordinates
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(CameraFitCoordinates._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class CameraFitAreaGeometryJsonVariant:
+    """A GeoJSON geometry object with at least one coordinate, not a feature."""
+
+    value: Any
+    _tag = 3
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(raw)
+
+
+@dataclass(frozen=True, slots=True)
+class ClusterFeatureSelectionLeavesVariant:
+    value: ClusterLeafPage
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(ClusterLeafPage._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class ClusterFeatureSelectionChildrenVariant:
+    """The clusters and points that the cluster splits into at the next zoom
+    level.
+    """
+
+    _tag = 1
+
+
+@dataclass(frozen=True, slots=True)
 class FeatureIdStringValueVariant:
     value: str
     _tag = 1
@@ -516,6 +690,33 @@ class FeatureIdDoubleValueVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class SourceTileSelectionTileVariant:
+    value: CanonicalTileId
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(CanonicalTileId._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class SourceTileSelectionRegionVariant:
+    value: LatLngBounds
+    _tag = 3
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(LatLngBounds._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class SourceTileSelectionAllVariant:
+    """Every live and cached tile of the source."""
+
+    _tag = 1
+
+
+@dataclass(frozen=True, slots=True)
 class RenderedQueryGeometryPointVariant:
     value: ScreenPoint
     _tag = 1
@@ -543,6 +744,26 @@ class RenderedQueryGeometryLineStringVariant:
     @classmethod
     def _from_native(cls, raw):
         return cls(ScreenLineString._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class JsonDocumentUrlVariant:
+    value: str
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(raw)
+
+
+@dataclass(frozen=True, slots=True)
+class JsonDocumentTextVariant:
+    value: Any
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(raw)
 
 
 @dataclass(frozen=True, slots=True)
@@ -601,23 +822,25 @@ class PluginSourceTypeOptionsRasterVariant:
 
 
 @dataclass(frozen=True, slots=True)
-class OfflineRegionDefinitionTilePyramidVariant:
-    value: OfflineTilePyramidRegionDefinition
+class OfflineRegionDefinitionBoundsVariant:
+    value: LatLngBounds
     _tag = 1
 
     @classmethod
     def _from_native(cls, raw):
-        return cls(OfflineTilePyramidRegionDefinition._from_native(raw))
+        return cls(LatLngBounds._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
 class OfflineRegionDefinitionGeometryVariant:
-    value: OfflineGeometryRegionDefinition
+    """A GeoJSON geometry object with at least one coordinate."""
+
+    value: Any
     _tag = 2
 
     @classmethod
     def _from_native(cls, raw):
-        return cls(OfflineGeometryRegionDefinition._from_native(raw))
+        return cls(raw)
 
 
 @dataclass(frozen=True, slots=True)
@@ -785,6 +1008,31 @@ class PluginTileResponseMissingVariant:
     """No tile at this ID; allows the map to fall back to ancestor tiles."""
 
     _tag = 6
+
+
+class AcquiredFrameTextureKind(UnknownIntEnum):
+    """A kind of texture that an acquired frame can have, which says what
+    `AcquiredFrameHandle.texture()` gets.
+
+    A borrowed ring's frame has the texture of its device's backend. An
+    exported ring's frame has the shared texture that
+    `RenderCapabilities.export_kind` names, and on some devices also the
+    texture of the device's backend, as each kind's struct says.
+
+    See `mln_acquired_frame_texture_kind` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    METAL = 1
+    VULKAN = 2
+    OPEN_GL = 3
+    WEB_GL = 4
+    D3D12 = 5
+    IO_SURFACE = 6
+    DMA_BUF = 7
+    ANDROID_HARDWARE_BUFFER = 8
+    DXGI_SHARED_TEXTURE = 9
+    OPAQUE_FD = 10
 
 
 class CacheDatabaseOperation(UnknownIntEnum):
@@ -989,7 +1237,7 @@ class GestureMode(IntFlag):
 
 
 class GestureNextTick(UnknownIntEnum):
-    """When a gesture recognizer next needs `GestureRecognizerHandle.tick()`.
+    """When a gesture recognizer next needs an `GestureInputTickVariant`.
 
     See `mln_gesture_next_tick` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1227,7 +1475,7 @@ class OpenGlContextProviderFlag(IntFlag):
     """An OpenGL context platform, as a bit in a set.
 
     See `mln_open_gl_context_provider_flag` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
     """
 
     WGL = 1
@@ -1244,18 +1492,6 @@ class PluginTileNecessity(UnknownIntEnum):
 
     REQUIRED = 0
     OPTIONAL = 1
-
-
-class PluginTileScheme(UnknownIntEnum):
-    """Whether a plugin source counts tile rows from the north (XYZ) or the
-    south (TMS).
-
-    See `mln_plugin_tile_scheme` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-    """
-
-    XYZ = 0
-    TMS = 1
 
 
 class PointerKind(UnknownIntEnum):
@@ -1406,7 +1642,6 @@ class RenderTargetKindFlag(IntFlag):
     METAL_BORROWED_TEXTURES = 2048
     VULKAN_BORROWED_TEXTURES = 4096
     OPEN_GL_BORROWED_TEXTURES = 8192
-    WEB_GPU_BORROWED_TEXTURES = 16384
     EXPORTED_RING = 32768
     WEB_CANVAS = 65536
     D3D12_BORROWED_TEXTURES = 131072
@@ -1499,6 +1734,7 @@ class ResourceResponseStatus(UnknownIntEnum):
     ERROR = 1
     NO_CONTENT = 2
     NOT_MODIFIED = 3
+    PASS_THROUGH = 4
 
 
 class ResourceStoragePolicy(UnknownIntEnum):
@@ -1577,8 +1813,7 @@ class RuntimeEventType(UnknownIntEnum):
     Only maps in `MapMode.CONTINUOUS` raise
     `RuntimeEventType.MAP_LOADING_FINISHED`, `RuntimeEventType.MAP_IDLE`, and
     the render frame and render map events. Offline region events come only
-    for the regions and types that
-    `RuntimeHandle.set_offline_region_observed()` selects.
+    for the regions and types that an `OfflineRegionUpdate` selects.
 
     See `mln_runtime_event_type` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -1685,22 +1920,6 @@ class StyleRasterDemEncoding(UnknownIntEnum):
     TERRARIUM = 1
 
 
-class StyleSourceType(UnknownIntEnum):
-    """The type of a style source.
-
-    See `mln_style_source_type` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    """
-
-    UNKNOWN = 0
-    VECTOR = 1
-    RASTER = 2
-    RASTER_DEM = 3
-    GEO_JSON = 4
-    IMAGE = 5
-    VIDEO = 6
-
-
 class StyleTileScheme(UnknownIntEnum):
     """Whether a tileset counts tile rows from the north (XYZ) or the south
     (TMS).
@@ -1711,17 +1930,6 @@ class StyleTileScheme(UnknownIntEnum):
 
     XYZ = 0
     TMS = 1
-
-
-class StyleVectorTileEncoding(UnknownIntEnum):
-    """The format of vector tiles.
-
-    See `mln_style_vector_tile_encoding` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    """
-
-    MVT = 0
-    MLT = 1
 
 
 class TerrainSkirtLength(UnknownIntEnum):
@@ -1762,19 +1970,6 @@ class TileOperation(UnknownIntEnum):
     ERROR = 6
     CANCELLED = 7
     NULL = 8
-
-
-class UrlMatchFlag(IntFlag):
-    """How a URL pattern matches a request's URL.
-
-    A pattern matches the whole URL, query included. Without flags, it
-    matches only the URL that equals it exactly.
-
-    See `mln_url_match_flag` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-    """
-
-    GLOB = 1
 
 
 class VulkanImageOwner(UnknownIntEnum):
@@ -1825,9 +2020,33 @@ class AcquiredFrameInfo:
         )
 
 
+type AcquiredFrameTexture = (
+    AcquiredFrameTextureMetalVariant
+    | AcquiredFrameTextureVulkanVariant
+    | AcquiredFrameTextureOpenGlVariant
+    | AcquiredFrameTextureWebGlVariant
+    | AcquiredFrameTextureD3d12Variant
+    | AcquiredFrameTextureIoSurfaceVariant
+    | AcquiredFrameTextureDmaBufVariant
+    | AcquiredFrameTextureAndroidHardwareBufferVariant
+    | AcquiredFrameTextureDxgiSharedTextureVariant
+    | AcquiredFrameTextureOpaqueFdVariant
+    | UnknownVariant
+)
+"""A texture of an acquired frame, as `AcquiredFrameHandle.texture()` gets it:
+one kind of texture, and its description.
+
+See `mln_acquired_frame_texture` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+"""
+
+
 @dataclass(frozen=True, slots=True)
 class AndroidHardwareBufferFrame:
     """The Android hardware buffer of an exported ring's acquired frame.
+
+    A reference that you take with `AHardwareBuffer_acquire` keeps the
+    buffer's memory, but not its contents.
 
     See `mln_android_hardware_buffer_frame` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -1899,8 +2118,8 @@ class AnimationOptions:
     easing: UnitBezier | None = None
 
     transition_id: int | None = None
-    """An ID that `MapHandle.cancel_camera_transitions_with_id()` cancels the
-    change by. Several changes can share one.
+    """An ID that `MapHandle.cancel_camera_transitions()` cancels the change by.
+    Several changes can share one.
     """
 
     end_handler: CameraTransitionHandler = field(
@@ -1917,41 +2136,6 @@ class AnimationOptions:
             easing=_maybe(UnitBezier._from_native, raw["easing"]),
             transition_id=raw["transition_id"],
             end_handler=CameraTransitionHandler(),
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class BoundOptions:
-    """Limits on the camera, for `MapHandle.set_bounds()`.
-
-    See `mln_bound_options` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-    """
-
-    bounds: LatLngBounds | None = None
-    """The area that the camera's center stays within."""
-
-    min_zoom: float | None = None
-
-    max_zoom: float | None = None
-
-    min_pitch: float | None = None
-    """The lowest pitch, in degrees."""
-
-    max_pitch: float | None = None
-    """The highest pitch, in degrees."""
-
-    unbounded: bool = False
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            bounds=_maybe(LatLngBounds._from_native, raw["bounds"]),
-            min_zoom=raw["min_zoom"],
-            max_zoom=raw["max_zoom"],
-            min_pitch=raw["min_pitch"],
-            max_pitch=raw["max_pitch"],
-            unbounded=raw["unbounded"],
         )
 
 
@@ -2021,7 +2205,7 @@ class Camera:
 class CameraBounds:
     """All the limits on a map's camera.
 
-    Its members mean the same as those of `BoundOptions`.
+    Its members mean the same as those of `MapOptions`.
 
     See `mln_camera_bounds` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2097,6 +2281,40 @@ class CameraDelta:
         )
 
 
+type CameraFitArea = (
+    CameraFitAreaBoundsVariant
+    | CameraFitAreaCoordinatesVariant
+    | CameraFitAreaGeometryJsonVariant
+)
+"""An area for a camera to fit, for `MapHandle.camera_for_area()` and
+`MapHandle.fit_camera()`.
+
+See `mln_camera_fit_area` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class CameraFitCoordinates:
+    """Coordinates that a camera fits around.
+
+    See `mln_camera_fit_coordinates` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+    """
+
+    coordinates: Sequence[LatLng] = ()
+    """At least one coordinate."""
+
+    def __post_init__(self):
+        object.__setattr__(self, "coordinates", _sequence(self.coordinates))
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            coordinates=tuple(LatLng._from_native(item) for item in raw["coordinates"])
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class CameraFitOptions:
     """Options for finding the camera that fits an area.
@@ -2146,8 +2364,7 @@ class CameraFitOptions:
 
 @dataclass(frozen=True, slots=True)
 class CameraFitUpdate:
-    """A camera change that fits an area, for
-    `MapHandle.fit_camera_to_lat_lng_bounds()` and the other fit commands.
+    """A camera change that fits an area, for `MapHandle.fit_camera()`.
 
     Animations of the padding, bearing, and pitch that `fit` doesn't set keep
     running, unless the change's center stops them, as
@@ -2333,6 +2550,34 @@ class CanonicalTileId:
         return cls(z=raw["z"], x=raw["x"], y=raw["y"])
 
 
+type ClusterFeatureSelection = (
+    ClusterFeatureSelectionLeavesVariant | ClusterFeatureSelectionChildrenVariant
+)
+"""The features of a cluster to read, for `MapHandle.get_cluster_features()`.
+
+See `mln_cluster_feature_selection` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class ClusterLeafPage:
+    """A page of a cluster's points: it skips the first `offset` points and then
+    holds up to `limit` of them, so a `limit` of 0 gives an empty page.
+
+    See `mln_cluster_leaf_page` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+    """
+
+    limit: int = 0
+
+    offset: int = 0
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(limit=raw["limit"], offset=raw["offset"])
+
+
 @dataclass(frozen=True, slots=True)
 class CrsBounds:
     """An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
@@ -2371,22 +2616,6 @@ class CrsPoint:
 
 
 @dataclass(frozen=True, slots=True)
-class D3d12BorrowedTexture:
-    """A D3D12 texture of a borrowed ring.
-
-    See `mln_d3d12_borrowed_texture` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-    """
-
-    resource: int
-    """Your `ID3D12Resource`."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(resource=raw["resource"])
-
-
-@dataclass(frozen=True, slots=True)
 class D3d12BorrowedTexturesTarget:
     """A ring of your D3D12 textures to render into, on the D3D12 device that
     you attach on.
@@ -2422,12 +2651,14 @@ class D3d12BorrowedTexturesTarget:
 
     physical_height: int
 
-    textures: Sequence[D3d12BorrowedTexture]
+    textures: Sequence[int]
+    """Your `ID3D12Resource`s."""
 
     state: int = 0
     """The textures' `D3D12_RESOURCE_STATES`."""
 
-    depth_textures: Sequence[D3d12BorrowedTexture] = ()
+    depth_textures: Sequence[int] = ()
+    """Your `ID3D12Resource`s of depth and stencil."""
 
     depth_state: int = 0
     """The depth textures' `D3D12_RESOURCE_STATES`."""
@@ -2442,14 +2673,9 @@ class D3d12BorrowedTexturesTarget:
             logical_size=LogicalSize._from_native(raw["logical_size"]),
             physical_width=raw["physical_width"],
             physical_height=raw["physical_height"],
-            textures=tuple(
-                D3d12BorrowedTexture._from_native(item) for item in raw["textures"]
-            ),
+            textures=tuple(item for item in raw["textures"]),
             state=raw["state"],
-            depth_textures=tuple(
-                D3d12BorrowedTexture._from_native(item)
-                for item in raw["depth_textures"]
-            ),
+            depth_textures=tuple(item for item in raw["depth_textures"]),
             depth_state=raw["depth_state"],
         )
 
@@ -2492,19 +2718,21 @@ class D3d12CompositionTarget:
 
 @dataclass(frozen=True, slots=True)
 class D3d12DeviceDescriptor:
-    """Your D3D12 device and direct command queue, for `GpuDeviceHandle.wrap()`.
+    """A D3D12 device and direct command queue: yours, for
+    `GpuDeviceHandle.wrap()`, or a device's, from
+    `GpuDeviceHandle.get_native_context()`.
 
     See `mln_d3d12_device_descriptor` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
     """
 
     device: int
-    """Your `ID3D12Device`."""
+    """The `ID3D12Device`."""
 
     command_queue: int
-    """Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on
-    `device`, which sessions on the device submit to. Submit your reads of a
-    borrowed or exported ring's textures to it for `GpuSyncKind.QUEUE_ORDER`.
+    """The `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
+    which sessions on the device submit to. Submit your reads of a borrowed
+    or exported ring's textures to it for `GpuSyncKind.QUEUE_ORDER`.
     """
 
     @classmethod
@@ -2514,7 +2742,9 @@ class D3d12DeviceDescriptor:
 
 @dataclass(frozen=True, slots=True)
 class D3d12TextureFrame:
-    """The D3D12 texture of an acquired frame.
+    """The D3D12 texture of an acquired frame: a borrowed ring's, or an exported
+    ring's on a D3D12 device, which is the resource whose memory the ring
+    shares.
 
     The depth members are set when the frame has a depth texture, as for
     `MetalTextureFrame`. Otherwise they are zero.
@@ -2580,6 +2810,14 @@ class DmaBufFormat:
 class DmaBufFrame:
     """The dmabuf of an exported ring's acquired frame.
 
+    You can map a buffer with DRM_FORMAT_MOD_LINEAR, which has one plane,
+    with `mmap`, and bracket your reads with DMA_BUF_IOCTL_SYNC.
+
+    The session owns the planes' file descriptors, so don't close them. To
+    keep the buffer after you release the frame, duplicate each file
+    descriptor with `dup`. A duplicate keeps the buffer's memory, but not its
+    contents.
+
     See `mln_dma_buf_frame` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
@@ -2630,6 +2868,13 @@ class DmaBufPlane:
 @dataclass(frozen=True, slots=True)
 class DxgiSharedTextureFrame:
     """The DXGI shared texture of an exported ring's acquired frame.
+
+    Open the handle with `ID3D11Device1::OpenSharedResource1` or
+    `ID3D12Device::OpenSharedHandle`. A texture that you open keeps its
+    memory, but not its contents.
+
+    The session owns the handle, so don't close it. To keep the handle after
+    you release the frame, duplicate it with `DuplicateHandle`.
 
     See `mln_dxgi_shared_texture_frame` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -2710,7 +2955,7 @@ class ExportedRingTarget:
     Each texture has the size in pixels of `logical_size` at the map's scale
     factor. `MapHandle.resize()` gives the ring textures of the new size, and
     a frame that you hold keeps its texture of the old size until you release
-    or discard it.
+    or dispose of it.
 
     The ring shares its textures in the first kind of `export_kinds` that the
     device exports, in this order, and `RenderCapabilities.export_kind`
@@ -2718,13 +2963,13 @@ class ExportedRingTarget:
 
     - `GpuExportKind.IO_SURFACE`: IOSurfaces of the pixel format
       kCVPixelFormatType_32BGRA, which Metal names MTLPixelFormatBGRA8Unorm.
-      Get each frame's surface with `AcquiredFrameHandle.io_surface()`.
+      Get each frame's surface as `AcquiredFrameTextureKind.IO_SURFACE`.
     - `GpuExportKind.ANDROID_HARDWARE_BUFFER`: hardware buffers of the format
       AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM, with the usage
       AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT,
       AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE, and the bits of
-      `android_hardware_buffer_usage`. Get each frame's buffer with
-      `AcquiredFrameHandle.android_hardware_buffer()`.
+      `android_hardware_buffer_usage`. Get each frame's buffer as
+      `AcquiredFrameTextureKind.ANDROID_HARDWARE_BUFFER`.
     - `GpuExportKind.DXGI_SHARED_HANDLE`: textures of the format
       DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
       resources and render targets: D3D11 textures on a Vulkan or OpenGL
@@ -2732,18 +2977,17 @@ class ExportedRingTarget:
       device, which each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open
       them on a D3D11 or D3D12 device of the same adapter, which you pick
       with `GpuDeviceOptions.adapter_luid` on Vulkan and D3D12. Get each
-      frame's texture with `AcquiredFrameHandle.dxgi_shared_texture()`, and
-      on a D3D12 device its resource with
-      `AcquiredFrameHandle.d3d12_texture()`.
+      frame's texture as `AcquiredFrameTextureKind.DXGI_SHARED_TEXTURE`, and
+      on a D3D12 device its resource as `AcquiredFrameTextureKind.D3D12`.
     - `GpuExportKind.DMA_BUF`: dmabufs of a format and modifier from
-      `dma_buf_formats`. Get each frame's buffer with
-      `AcquiredFrameHandle.dma_buf()`.
+      `dma_buf_formats`. Get each frame's buffer as
+      `AcquiredFrameTextureKind.DMA_BUF`.
     - `GpuExportKind.OPAQUE_FD`: the memory of Vulkan images, which only a
       Vulkan device or an OpenGL context with GL_EXT_memory_object_fd on the
       same GPU and driver imports. To pick the GPU, create the device with
       `GpuDeviceOptions.adapter_uuid` set to your context's
-      GL_DEVICE_UUID_EXT. Get each frame's memory with
-      `AcquiredFrameHandle.opaque_fd()`.
+      GL_DEVICE_UUID_EXT. Get each frame's memory as
+      `AcquiredFrameTextureKind.OPAQUE_FD`.
 
     `GpuDeviceCapabilities.export_kinds` reports the kinds that a device
     exports. Attach with `RenderDriverKind.CORE_WORKER`. Without a device,
@@ -2863,7 +3107,6 @@ class FeatureStateSelector:
                         "int_value": FeatureIdIntValueVariant,
                         "double_value": FeatureIdDoubleValueVariant,
                     },
-                    None,
                 )
             ),
             state_key=raw["state_key"],
@@ -3059,56 +3302,6 @@ class FreeCameraOptions:
 
 
 @dataclass(frozen=True, slots=True)
-class GeoJsonSourceOptions:
-    """Options for a GeoJSON
-    \\[source\\](https://maplibre.org/maplibre-style-spec/sources/#geojson).
-
-    Zoom levels are whole numbers.
-
-    See `mln_geo_json_source_options` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    """
-
-    min_zoom: float | None = None
-
-    max_zoom: float | None = None
-
-    tolerance: float | None = None
-
-    cluster_max_zoom: float | None = None
-    """The last zoom level that has clusters, at most 30."""
-
-    cluster_properties: Any = None
-    """The `clusterProperties` object, or empty for none."""
-
-    buffer: int | None = None
-
-    cluster_radius: int | None = None
-
-    cluster_min_points: int | None = None
-    """At most 4294967295 on a 32-bit target."""
-
-    line_metrics: bool | None = None
-
-    cluster: bool | None = None
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            min_zoom=raw["min_zoom"],
-            max_zoom=raw["max_zoom"],
-            tolerance=raw["tolerance"],
-            cluster_max_zoom=raw["cluster_max_zoom"],
-            cluster_properties=raw["cluster_properties"],
-            buffer=raw["buffer"],
-            cluster_radius=raw["cluster_radius"],
-            cluster_min_points=raw["cluster_min_points"],
-            line_metrics=raw["line_metrics"],
-            cluster=raw["cluster"],
-        )
-
-
-@dataclass(frozen=True, slots=True)
 class GestureAxes:
     """Camera-level rules for each part of the camera.
 
@@ -3272,11 +3465,13 @@ class GestureDelta:
     A continuous delta, such as a trackpad scroll or a platform pinch,
     applies at once. A discrete one, such as a wheel detent or a key press,
     eases, and a quick run of them merges into one ease that speeds up.
-    During a pointer gesture they join it, and a pointer that goes down takes
-    over from them. The recommended amounts are a third of a level per wheel
-    detent, 1/300 of a level per pixel of trackpad scrolling, and, for keys,
-    100 logical pixels of pan, a level of zoom, 15 degrees of bearing, and 10
-    of pitch.
+    Deltas are one gesture until they idle, or until
+    `GestureInputDeltaEndVariant` or `GestureInputDeltaCancelVariant` ends
+    them. During a pointer gesture they join it, and a pointer that goes down
+    takes over from them. The recommended amounts are a third of a level per
+    wheel detent, 1/300 of a level per pixel of trackpad scrolling, and, for
+    keys, 100 logical pixels of pan, a level of zoom, 15 degrees of bearing,
+    and 10 of pitch.
 
     See `mln_gesture_delta` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -3525,6 +3720,7 @@ type GestureInput = (
     | GestureInputDragDecisionVariant
     | GestureInputConfirmTapVariant
     | GestureInputDeltaCancelVariant
+    | GestureInputTickVariant
 )
 """One input, in logical pixels from the map's top-left corner.
 
@@ -3817,7 +4013,7 @@ class GesturePointerDown:
 
 @dataclass(frozen=True, slots=True)
 class GestureResult:
-    """What an input or a tick did.
+    """What an input did.
 
     See `mln_gesture_result` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -3870,7 +4066,6 @@ class GestureResult:
                         "single_tap": GestureEventSingleTapVariant,
                         "drag_pending": GestureEventDragPendingVariant,
                     },
-                    None,
                 )
                 for item in raw["events"]
             ),
@@ -3996,26 +4191,6 @@ class GpuDeviceCapabilities:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class GpuDeviceD3d12ContextResult:
-    """The D3D12 objects of a device, as `GpuDeviceHandle.get_d3d12_context()`
-    reports them.
-
-    See `mln_gpu_device_d3d12_context_result` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-    """
-
-    device: int
-    """The `ID3D12Device`."""
-
-    command_queue: int
-    """The direct `ID3D12CommandQueue` that sessions on the device submit to."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(device=raw["device"], command_queue=raw["command_queue"])
-
-
 type GpuDeviceDescriptor = (
     GpuDeviceDescriptorVulkanVariant
     | GpuDeviceDescriptorMetalVariant
@@ -4023,12 +4198,23 @@ type GpuDeviceDescriptor = (
     | GpuDeviceDescriptorWglVariant
     | GpuDeviceDescriptorEglVariant
     | GpuDeviceDescriptorWebGlVariant
-    | GpuDeviceDescriptorWebGpuVariant
 )
 """Your GPU device or graphics context, for `GpuDeviceHandle.wrap()`: one kind
 of device, and its descriptor.
 
 See `mln_gpu_device_descriptor` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+"""
+
+type GpuDeviceNativeContext = (
+    GpuDeviceNativeContextVulkanVariant
+    | GpuDeviceNativeContextD3d12Variant
+    | UnknownVariant
+)
+"""The native objects of a GPU device, as `GpuDeviceHandle.get_native_context()`
+reports them: one kind of device, and its objects.
+
+See `mln_gpu_device_native_context` in the
 [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 """
 
@@ -4084,7 +4270,7 @@ class GpuDeviceOptions:
 
     queue_lock: QueueLock | NativeQueueLock = field(default_factory=lambda: QueueLock())
     """Your lock on a Vulkan device's queue, when you submit to the queue that
-    `GpuDeviceHandle.get_vulkan_context()` reports. Only a Vulkan device
+    `GpuDeviceHandle.get_native_context()` reports. Only a Vulkan device
     takes one.
     """
 
@@ -4103,22 +4289,6 @@ class GpuDeviceOptions:
             open_gl_single_context=raw["open_gl_single_context"],
             queue_lock=QueueLock(),
         )
-
-
-@dataclass(frozen=True, slots=True)
-class GpuDeviceVulkanContextResult:
-    """The Vulkan objects of a device, as `GpuDeviceHandle.get_vulkan_context()`
-    reports them.
-
-    See `mln_gpu_device_vulkan_context_result` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-    """
-
-    context: VulkanContextDescriptor
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(context=VulkanContextDescriptor._from_native(raw["context"]))
 
 
 @dataclass(frozen=True, slots=True)
@@ -4161,52 +4331,6 @@ class HttpHeader:
 
 
 @dataclass(frozen=True, slots=True)
-class HttpHeaderRule:
-    """Headers to add to the HTTP requests whose URL matches a pattern.
-
-    See `mln_http_header_rule` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-    """
-
-    kinds: ResourceKindFlag = field(default_factory=lambda: ResourceKindFlag(0))
-    """The kinds of resource that the rule covers. Zero covers every kind."""
-
-    flags: UrlMatchFlag = field(default_factory=lambda: UrlMatchFlag(0))
-
-    url: str = ""
-
-    headers: Sequence[HttpHeader] = ()
-
-    def __post_init__(self):
-        object.__setattr__(self, "headers", _sequence(self.headers))
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            kinds=ResourceKindFlag(raw["kinds"]),
-            flags=UrlMatchFlag(raw["flags"]),
-            url=raw["url"],
-            headers=tuple(HttpHeader._from_native(item) for item in raw["headers"]),
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class HttpHeaderTransform:
-    """Headers to add to HTTP requests, for
-    `RuntimeHandle.set_http_header_transform()`.
-
-    See `mln_http_header_transform` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-    """
-
-    rules: Sequence[HttpHeaderRule] = ()
-    """The first rule that matches a request adds its headers, and no other."""
-
-    def __post_init__(self):
-        object.__setattr__(self, "rules", _sequence(self.rules))
-
-
-@dataclass(frozen=True, slots=True)
 class ImageContent:
     """The area of an image, in image pixels, that text fits inside.
 
@@ -4226,6 +4350,38 @@ class ImageContent:
     def _from_native(cls, raw):
         return cls(
             left=raw["left"], top=raw["top"], right=raw["right"], bottom=raw["bottom"]
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ImageSourceOptions:
+    """Changes to an image source, for `MapHandle.update_image_source()`: its
+    corners, and its image, from a URL or from pixels.
+
+    See `mln_image_source_options` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    coordinates: Sequence[LatLng] | None = None
+    """The image's four corners, clockwise from the top left."""
+
+    url: str | None = None
+    """A URL that the source loads its image from."""
+
+    image: PremultipliedRgba8Image | None = None
+    """The source's image, which the source shows instead of a URL's."""
+
+    def __post_init__(self):
+        object.__setattr__(self, "coordinates", _sequence(self.coordinates))
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            coordinates=None
+            if raw["coordinates"] is None
+            else (tuple(LatLng._from_native(item) for item in raw["coordinates"])),
+            url=raw["url"],
+            image=_maybe(PremultipliedRgba8Image._from_native, raw["image"]),
         )
 
 
@@ -4250,6 +4406,11 @@ class ImageStretch:
 class IoSurfaceFrame:
     """The IOSurface of an exported ring's acquired frame.
 
+    For an API that takes a `CVPixelBuffer`, wrap the surface with
+    `CVPixelBufferCreateWithIOSurface`. A reference that you take with
+    `CFRetain`, or a pixel buffer that wraps the surface, keeps the surface's
+    memory, but not its contents.
+
     See `mln_io_surface_frame` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
@@ -4260,6 +4421,15 @@ class IoSurfaceFrame:
     @classmethod
     def _from_native(cls, raw):
         return cls(surface=raw["surface"])
+
+
+type JsonDocument = JsonDocumentUrlVariant | JsonDocumentTextVariant
+"""A JSON document, such as a style or GeoJSON data: a URL to load it from, or
+its text.
+
+See `mln_json_document` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -4296,6 +4466,30 @@ class LatLngBounds:
         return cls(
             southwest=LatLng._from_native(raw["southwest"]),
             northeast=LatLng._from_native(raw["northeast"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class LibraryCapabilities:
+    """What this build of the library renders with.
+
+    See `mln_library_capabilities` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+    """
+
+    render_backends: RenderBackendFlag
+    """The render backends that this build draws with."""
+
+    open_gl_context_providers: OpenGlContextProviderFlag
+    """The OpenGL context platforms that this build's OpenGL devices use."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            render_backends=RenderBackendFlag(raw["render_backends"]),
+            open_gl_context_providers=OpenGlContextProviderFlag(
+                raw["open_gl_context_providers"]
+            ),
         )
 
 
@@ -4363,10 +4557,10 @@ class LogicalSize:
 
 
 @dataclass(frozen=True, slots=True)
-class MapOptions:
+class MapCreateOptions:
     """Options for `RuntimeHandle.create_map()`.
 
-    See `mln_map_options` in the
+    See `mln_map_create_options` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     """
 
@@ -4450,6 +4644,121 @@ class MapOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class MapOptions:
+    """Settings of a map, for `MapHandle.set_options()`: how it orients, limits,
+    and projects its view, which tiles it loads, which events it reports, and
+    how its style's transitions run.
+
+    The `lod_` members lower the level of detail away from the camera, so the
+    map loads fewer tiles when the pitch is high.
+
+    See `mln_map_options` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+    """
+
+    north_orientation: NorthOrientation | None = None
+
+    constrain_mode: ConstrainMode | None = None
+
+    frustum_offset: EdgeInsets | None = None
+
+    center_clamped_to_ground: bool | None = None
+    """Whether the camera's center stands on the terrain, in place of the center
+    altitude it's given, the style's included. On by default.
+    """
+
+    globe_free_bearing: bool | None = None
+    """Whether drags and zooms on a globe turn the bearing to keep the planet's
+    orientation, which lets a drag carry the camera over a pole. Off by
+    default.
+    """
+
+    prefetch_zoom_delta: int | None = None
+    """How many zoom levels lower the map also loads tiles for, so it can show a
+    coarse map while the current tiles load. 0 loads only the current tiles.
+    """
+
+    lod_min_radius: float | None = None
+    """The radius around the view point, in tiles, that keeps full detail."""
+
+    lod_scale: float | None = None
+    """Scales the distance to the view point. Above 1 lowers the detail."""
+
+    lod_pitch_threshold: float | None = None
+    """The pitch, in degrees, above which the map lowers the detail."""
+
+    lod_zoom_shift: float | None = None
+    """Zoom levels to add for picking the detail. Below 0 loads fewer tiles."""
+
+    lod_mode: TileLodMode | None = None
+    """`TileLodMode.DISTANCE` ignores `lod_min_radius`."""
+
+    bounds: LatLngBounds | None = None
+    """The area that the camera's center stays within."""
+
+    min_zoom: float | None = None
+
+    max_zoom: float | None = None
+
+    min_pitch: float | None = None
+    """The lowest pitch, in degrees."""
+
+    max_pitch: float | None = None
+    """The highest pitch, in degrees."""
+
+    axonometric: bool | None = None
+    """Whether the map draws without perspective."""
+
+    x_skew: float | None = None
+
+    y_skew: float | None = None
+
+    event_mask: RuntimeEventFlag | None = None
+    """The events that the map reports."""
+
+    transition_easing: UnitBezier | None = None
+    """The share of a style transition's change that shows over the share of its
+    duration. It starts as (0.65, 0, 0.35, 1), which eases in and out. A
+    style's
+    \\[transition\\](https://maplibre.org/maplibre-style-spec/transition/) sets
+    the duration and delay.
+    """
+
+    enable_placement_transitions: bool | None = None
+    """Whether symbols fade in and out as the map places them. On by default."""
+
+    unbounded: bool = False
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            north_orientation=_maybe(NorthOrientation, raw["north_orientation"]),
+            constrain_mode=_maybe(ConstrainMode, raw["constrain_mode"]),
+            frustum_offset=_maybe(EdgeInsets._from_native, raw["frustum_offset"]),
+            center_clamped_to_ground=raw["center_clamped_to_ground"],
+            globe_free_bearing=raw["globe_free_bearing"],
+            prefetch_zoom_delta=raw["prefetch_zoom_delta"],
+            lod_min_radius=raw["lod_min_radius"],
+            lod_scale=raw["lod_scale"],
+            lod_pitch_threshold=raw["lod_pitch_threshold"],
+            lod_zoom_shift=raw["lod_zoom_shift"],
+            lod_mode=_maybe(TileLodMode, raw["lod_mode"]),
+            bounds=_maybe(LatLngBounds._from_native, raw["bounds"]),
+            min_zoom=raw["min_zoom"],
+            max_zoom=raw["max_zoom"],
+            min_pitch=raw["min_pitch"],
+            max_pitch=raw["max_pitch"],
+            axonometric=raw["axonometric"],
+            x_skew=raw["x_skew"],
+            y_skew=raw["y_skew"],
+            event_mask=_maybe(RuntimeEventFlag, raw["event_mask"]),
+            transition_easing=_maybe(UnitBezier._from_native, raw["transition_easing"]),
+            enable_placement_transitions=raw["enable_placement_transitions"],
+            unbounded=raw["unbounded"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class MapProjectionCameraResult:
     """A projection's camera, as `MapProjectionHandle.get_camera()` reports it.
 
@@ -4524,6 +4833,8 @@ class MapSnapshot:
     globe_rendering: bool
     """Whether the map draws as a globe, alone or blending into Mercator."""
 
+    transitions: MapTransitionSettings
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
@@ -4538,49 +4849,7 @@ class MapSnapshot:
             free_camera=FreeCamera._from_native(raw["free_camera"]),
             view=MapView._from_native(raw["view"]),
             globe_rendering=raw["globe_rendering"],
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class MapTileOptions:
-    """How the map picks the tiles to load.
-
-    The `lod_` members lower the level of detail away from the camera, so the
-    map loads fewer tiles when the pitch is high.
-
-    See `mln_map_tile_options` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-    """
-
-    prefetch_zoom_delta: int | None = None
-    """How many zoom levels lower the map also loads tiles for, so it can show a
-    coarse map while the current tiles load. 0 loads only the current tiles.
-    """
-
-    lod_min_radius: float | None = None
-    """The radius around the view point, in tiles, that keeps full detail."""
-
-    lod_scale: float | None = None
-    """Scales the distance to the view point. Above 1 lowers the detail."""
-
-    lod_pitch_threshold: float | None = None
-    """The pitch, in degrees, above which the map lowers the detail."""
-
-    lod_zoom_shift: float | None = None
-    """Zoom levels to add for picking the detail. Below 0 loads fewer tiles."""
-
-    lod_mode: TileLodMode | None = None
-    """`TileLodMode.DISTANCE` ignores `lod_min_radius`."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            prefetch_zoom_delta=raw["prefetch_zoom_delta"],
-            lod_min_radius=raw["lod_min_radius"],
-            lod_scale=raw["lod_scale"],
-            lod_pitch_threshold=raw["lod_pitch_threshold"],
-            lod_zoom_shift=raw["lod_zoom_shift"],
-            lod_mode=_maybe(TileLodMode, raw["lod_mode"]),
+            transitions=MapTransitionSettings._from_native(raw["transitions"]),
         )
 
 
@@ -4588,7 +4857,7 @@ class MapTileOptions:
 class MapTileSettings:
     """All the settings for how a map picks the tiles to load.
 
-    Its members mean the same as those of `MapTileOptions`.
+    Its members mean the same as those of `MapOptions`.
 
     See `mln_map_tile_settings` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -4616,6 +4885,28 @@ class MapTileSettings:
             lod_pitch_threshold=raw["lod_pitch_threshold"],
             lod_zoom_shift=raw["lod_zoom_shift"],
             lod_mode=TileLodMode(raw["lod_mode"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MapTransitionSettings:
+    """How a map runs its style's transitions.
+
+    Its members mean the same as those of `MapOptions`.
+
+    See `mln_map_transition_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+    """
+
+    easing: UnitBezier
+
+    enable_placement_transitions: bool
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            easing=UnitBezier._from_native(raw["easing"]),
+            enable_placement_transitions=raw["enable_placement_transitions"],
         )
 
 
@@ -4655,7 +4946,7 @@ class MapView:
 class MapViewport:
     """A map's whole viewport.
 
-    Its members mean the same as those of `MapViewportOptions`.
+    Its members mean the same as those of `MapOptions`.
 
     See `mln_map_viewport` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -4677,42 +4968,6 @@ class MapViewport:
             north_orientation=NorthOrientation(raw["north_orientation"]),
             constrain_mode=ConstrainMode(raw["constrain_mode"]),
             frustum_offset=EdgeInsets._from_native(raw["frustum_offset"]),
-            center_clamped_to_ground=raw["center_clamped_to_ground"],
-            globe_free_bearing=raw["globe_free_bearing"],
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class MapViewportOptions:
-    """How the map orients and constrains its view.
-
-    See `mln_map_viewport_options` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-    """
-
-    north_orientation: NorthOrientation | None = None
-
-    constrain_mode: ConstrainMode | None = None
-
-    frustum_offset: EdgeInsets | None = None
-
-    center_clamped_to_ground: bool | None = None
-    """Whether the camera's center stands on the terrain, in place of the center
-    altitude it's given, the style's included. On by default.
-    """
-
-    globe_free_bearing: bool | None = None
-    """Whether drags and zooms on a globe turn the bearing to keep the planet's
-    orientation, which lets a drag carry the camera over a pole. Off by
-    default.
-    """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            north_orientation=_maybe(NorthOrientation, raw["north_orientation"]),
-            constrain_mode=_maybe(ConstrainMode, raw["constrain_mode"]),
-            frustum_offset=_maybe(EdgeInsets._from_native, raw["frustum_offset"]),
             center_clamped_to_ground=raw["center_clamped_to_ground"],
             globe_free_bearing=raw["globe_free_bearing"],
         )
@@ -4748,22 +5003,6 @@ class Mat4:
 
 
 @dataclass(frozen=True, slots=True)
-class MetalBorrowedTexture:
-    """A Metal texture of a borrowed ring.
-
-    See `mln_metal_borrowed_texture` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-    """
-
-    texture: int
-    """Your `MTLTexture`."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(texture=raw["texture"])
-
-
-@dataclass(frozen=True, slots=True)
 class MetalBorrowedTexturesTarget:
     """A ring of your Metal textures to render into, on the Metal device that
     you attach on.
@@ -4793,9 +5032,11 @@ class MetalBorrowedTexturesTarget:
 
     physical_height: int
 
-    textures: Sequence[MetalBorrowedTexture]
+    textures: Sequence[int]
+    """Your `MTLTexture`s."""
 
-    depth_textures: Sequence[MetalBorrowedTexture] = ()
+    depth_textures: Sequence[int] = ()
+    """Your `MTLTexture`s of depth and stencil."""
 
     def __post_init__(self):
         object.__setattr__(self, "textures", _sequence(self.textures))
@@ -4807,13 +5048,8 @@ class MetalBorrowedTexturesTarget:
             logical_size=LogicalSize._from_native(raw["logical_size"]),
             physical_width=raw["physical_width"],
             physical_height=raw["physical_height"],
-            textures=tuple(
-                MetalBorrowedTexture._from_native(item) for item in raw["textures"]
-            ),
-            depth_textures=tuple(
-                MetalBorrowedTexture._from_native(item)
-                for item in raw["depth_textures"]
-            ),
+            textures=tuple(item for item in raw["textures"]),
+            depth_textures=tuple(item for item in raw["depth_textures"]),
         )
 
 
@@ -4864,7 +5100,8 @@ class MetalLayerTarget:
 
 @dataclass(frozen=True, slots=True)
 class MetalTextureFrame:
-    """The Metal texture of an acquired frame.
+    """The Metal texture of an acquired frame: a borrowed ring's, or an exported
+    ring's on a Metal device, which is the texture of the frame's IOSurface.
 
     The depth members are set when the frame has a depth texture: one of a
     borrowed ring's `depth_textures`, or an exported ring's with
@@ -5005,50 +5242,72 @@ class MomentumSnap:
 
 
 @dataclass(frozen=True, slots=True)
-class OfflineGeometryRegionDefinition:
-    """An offline region that covers a GeoJSON geometry.
+class NetworkState:
+    """Whether the library may use the network, and how it decides.
 
-    The members other than `geometry` mean the same as those of
-    `OfflineTilePyramidRegionDefinition`.
+    See `mln_network_state` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+    """
 
-    See `mln_offline_geometry_region_definition` in the
+    mode: NetworkMode
+
+    status: NetworkStatus
+    """Whether the library may use the network now. In `NetworkMode.AUTOMATIC`
+    this follows the latest operating-system reachability observation while a
+    runtime is alive, and is `NetworkStatus.ONLINE` otherwise.
+    """
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(mode=NetworkMode(raw["mode"]), status=NetworkStatus(raw["status"]))
+
+
+@dataclass(frozen=True, slots=True)
+class OfflineRegionDefinition:
+    """The area, zoom range, and style that an offline region covers.
+
+    See `mln_offline_region_definition` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     """
 
-    geometry: Any
+    shape: (
+        OfflineRegionDefinitionBoundsVariant
+        | OfflineRegionDefinitionGeometryVariant
+        | UnknownVariant
+    )
 
     style_url: str = ""
+    """The style whose resources the region holds. Maps use the region when they
+    load the same style URL.
+    """
 
     min_zoom: float = 0.0
 
     max_zoom: float = 0.0
+    """INFINITY covers every zoom level that the style's sources have."""
 
     pixel_ratio: float = 0.0
+    """The pixel ratio of the images to download, such as 2 for dense screens."""
 
     include_ideographs: bool = False
+    """Whether the region holds the glyphs of CJK ideographs."""
 
     @classmethod
     def _from_native(cls, raw):
         return cls(
             style_url=raw["style_url"],
-            geometry=raw["geometry"],
             min_zoom=raw["min_zoom"],
             max_zoom=raw["max_zoom"],
             pixel_ratio=raw["pixel_ratio"],
             include_ideographs=raw["include_ideographs"],
+            shape=_copy_variant(
+                raw["shape"],
+                {
+                    "bounds": OfflineRegionDefinitionBoundsVariant,
+                    "geometry": OfflineRegionDefinitionGeometryVariant,
+                },
+            ),
         )
-
-
-type OfflineRegionDefinition = (
-    OfflineRegionDefinitionTilePyramidVariant
-    | OfflineRegionDefinitionGeometryVariant
-    | UnknownVariant
-)
-"""The area, zoom range, and style that an offline region covers.
-
-See `mln_offline_region_definition` in the
-[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -5107,14 +5366,7 @@ class OfflineRegionInfo:
     def _from_native(cls, raw):
         return cls(
             id=raw["id"],
-            definition=_copy_variant(
-                raw["definition"],
-                {
-                    "tile_pyramid": OfflineRegionDefinitionTilePyramidVariant,
-                    "geometry": OfflineRegionDefinitionGeometryVariant,
-                },
-                None,
-            ),
+            definition=OfflineRegionDefinition._from_native(raw["definition"]),
             metadata=raw["metadata"],
         )
 
@@ -5170,40 +5422,40 @@ class OfflineRegionStatus:
 
 
 @dataclass(frozen=True, slots=True)
-class OfflineTilePyramidRegionDefinition:
-    """An offline region that covers a rectangle of the map.
+class OfflineRegionUpdate:
+    """Changes to an offline region, for
+    `RuntimeHandle.update_offline_region()`.
 
-    See `mln_offline_tile_pyramid_region_definition` in the
+    See `mln_offline_region_update` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     """
 
-    style_url: str = ""
-    """The style whose resources the region holds. Maps use the region when they
-    load the same style URL.
+    metadata: Buffer | None = None
+    """Bytes that replace the region's metadata."""
+
+    download_state: OfflineRegionDownloadState | None = None
+    """Starts or pauses the region's download. A download fetches the resources
+    that the region lacks, and checks those that are stale with the server,
+    keeping each stored copy until its refresh arrives. Setting the state
+    that the download already has does nothing. A download stops when the
+    runtime closes.
     """
 
-    bounds: LatLngBounds = field(default_factory=lambda: LatLngBounds())
+    observed_events: RuntimeEventFlag | None = None
+    """The events that the runtime reports about the region's download, bits of
+    `RuntimeEventFlag.ALL_RUNTIME_EVENTS`. They replace the region's previous
+    selection, and `RuntimeEventFlag.NONE` stops the region's events.
+    """
 
-    min_zoom: float = 0.0
-
-    max_zoom: float = 0.0
-    """INFINITY covers every zoom level that the style's sources have."""
-
-    pixel_ratio: float = 0.0
-    """The pixel ratio of the images to download, such as 2 for dense screens."""
-
-    include_ideographs: bool = False
-    """Whether the region holds the glyphs of CJK ideographs."""
+    def __post_init__(self):
+        object.__setattr__(self, "metadata", _bytes(self.metadata))
 
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            style_url=raw["style_url"],
-            bounds=LatLngBounds._from_native(raw["bounds"]),
-            min_zoom=raw["min_zoom"],
-            max_zoom=raw["max_zoom"],
-            pixel_ratio=raw["pixel_ratio"],
-            include_ideographs=raw["include_ideographs"],
+            metadata=raw["metadata"],
+            download_state=_maybe(OfflineRegionDownloadState, raw["download_state"]),
+            observed_events=_maybe(RuntimeEventFlag, raw["observed_events"]),
         )
 
 
@@ -5275,6 +5527,10 @@ class OpaqueFdFrame:
     VK_QUEUE_FAMILY_EXTERNAL. In OpenGL, make its texture with the internal
     format that `DepthStencilFormatFlag` names for `depth_format`.
 
+    The session owns the file descriptors, so don't close them. An import
+    takes a descriptor, so import a duplicate from `dup`. Memory that you
+    import keeps the image's memory, but not its contents.
+
     See `mln_opaque_fd_frame` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
@@ -5320,22 +5576,6 @@ class OpaqueFdFrame:
 
 
 @dataclass(frozen=True, slots=True)
-class OpenGlBorrowedTexture:
-    """An OpenGL texture of a borrowed ring.
-
-    See `mln_open_gl_borrowed_texture` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-    """
-
-    texture: int
-    """Your texture name."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(texture=raw["texture"])
-
-
-@dataclass(frozen=True, slots=True)
 class OpenGlBorrowedTexturesTarget:
     """A ring of your OpenGL textures to render into, on an OpenGL device that
     `GpuDeviceHandle.wrap()` made from your context.
@@ -5362,12 +5602,14 @@ class OpenGlBorrowedTexturesTarget:
 
     physical_height: int
 
-    textures: Sequence[OpenGlBorrowedTexture]
+    textures: Sequence[int]
+    """Your texture names."""
 
     target: int
     """The textures' target. It must be `GL_TEXTURE_2D`."""
 
-    depth_textures: Sequence[OpenGlBorrowedTexture] = ()
+    depth_textures: Sequence[int] = ()
+    """Your texture names of depth and stencil."""
 
     def __post_init__(self):
         object.__setattr__(self, "textures", _sequence(self.textures))
@@ -5379,14 +5621,9 @@ class OpenGlBorrowedTexturesTarget:
             logical_size=LogicalSize._from_native(raw["logical_size"]),
             physical_width=raw["physical_width"],
             physical_height=raw["physical_height"],
-            textures=tuple(
-                OpenGlBorrowedTexture._from_native(item) for item in raw["textures"]
-            ),
+            textures=tuple(item for item in raw["textures"]),
             target=raw["target"],
-            depth_textures=tuple(
-                OpenGlBorrowedTexture._from_native(item)
-                for item in raw["depth_textures"]
-            ),
+            depth_textures=tuple(item for item in raw["depth_textures"]),
         )
 
 
@@ -5419,7 +5656,14 @@ class OpenGlSurfaceTarget:
 
 @dataclass(frozen=True, slots=True)
 class OpenGlTextureFrame:
-    """The OpenGL texture of an acquired frame.
+    """The OpenGL texture of an acquired frame, in the device's share group: a
+    borrowed ring's, or an exported ring's on an OpenGL device whose shared
+    memory stays bound as an OpenGL texture while acquired (a dmabuf or
+    Android hardware buffer).
+
+    An exported ring's textures hold the frame upside down from OpenGL's
+    rows, top row first, as the exported buffer's readers take it, so negate
+    clip y to draw into them.
 
     The depth members are set when the frame has a depth texture, as for
     `MetalTextureFrame`. Otherwise they are zero.
@@ -5587,7 +5831,7 @@ class PluginSourceHandler:
         try:
             return callback(PluginTileFetchInfo._from_native(info), request)
         except BaseException:
-            request.release()
+            request.dispose()
             raise
 
     def _invoke_cancel_tile(self, info):
@@ -5632,8 +5876,8 @@ class PluginSourceTypeOptions:
     512).
     """
 
-    scheme: PluginTileScheme | None = None
-    """Default tile row scheme (default `PluginTileScheme.XYZ`)."""
+    scheme: StyleTileScheme | None = None
+    """Default tile row scheme (default `StyleTileScheme.XYZ`)."""
 
     bounds: LatLngBounds | None = None
     """Default geographic bounds covering this source's tiles."""
@@ -5656,13 +5900,12 @@ class PluginSourceTypeOptions:
                     "geometry": PluginSourceTypeOptionsGeometryVariant,
                     "raster_dem": PluginSourceTypeOptionsRasterDemVariant,
                 },
-                2,
-                PluginSourceTypeOptionsRasterVariant,
+                {2: PluginSourceTypeOptionsRasterVariant},
             ),
             min_zoom=raw["min_zoom"],
             max_zoom=raw["max_zoom"],
             tile_size=raw["tile_size"],
-            scheme=_maybe(PluginTileScheme, raw["scheme"]),
+            scheme=_maybe(StyleTileScheme, raw["scheme"]),
             bounds=_maybe(LatLngBounds._from_native, raw["bounds"]),
             attribution=raw["attribution"],
             fetches_optional=raw["fetches_optional"],
@@ -5886,23 +6129,6 @@ class PremultipliedRgba8Image:
 
 
 @dataclass(frozen=True, slots=True)
-class ProjectedMeters:
-    """A point in the Web Mercator projection, in meters.
-
-    See `mln_projected_meters` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-    """
-
-    northing: float = 0.0
-
-    easting: float = 0.0
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(northing=raw["northing"], easting=raw["easting"])
-
-
-@dataclass(frozen=True, slots=True)
 class ProjectionDefinition:
     """A style's projection at one zoom: `from` turning into `to`.
 
@@ -5934,7 +6160,7 @@ class ProjectionDefinition:
 class ProjectionMode:
     """A map's whole projection mode.
 
-    Its members mean the same as those of `ProjectionModeOptions`.
+    Its members mean the same as those of `MapOptions`.
 
     See `mln_projection_mode` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -5945,28 +6171,6 @@ class ProjectionMode:
     x_skew: float = 0.0
 
     y_skew: float = 0.0
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            axonometric=raw["axonometric"], x_skew=raw["x_skew"], y_skew=raw["y_skew"]
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class ProjectionModeOptions:
-    """Settings that skew the map or draw it without perspective.
-
-    See `mln_projection_mode_options` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-    """
-
-    axonometric: bool | None = None
-    """Whether the map draws without perspective."""
-
-    x_skew: float | None = None
-
-    y_skew: float | None = None
 
     @classmethod
     def _from_native(cls, raw):
@@ -6086,8 +6290,6 @@ class RenderAttachOptions:
     """The thread that runs the map's graphics work, which depends on the
     target:
 
-    - `RenderDriverKind.CALLER_GRAPHICS_THREAD` for a borrowed ring of WebGPU
-      textures.
     - `RenderDriverKind.CORE_WORKER` for an offscreen target, a window, a
       DirectComposition visual, or an exported ring.
     - `RenderDriverKind.CALLER_GRAPHICS_THREAD` for a XAML `SwapChainPanel`,
@@ -6139,9 +6341,9 @@ class RenderAttachOptions:
     keep_depth: bool = False
     """Whether an exported ring keeps the depth and stencil of each frame for
     you, so that you can draw into the frame depth-tested against the map, as
-    `FrameProjection` says. The getter of the device's API, such as
-    `AcquiredFrameHandle.vulkan_texture()`, gets a frame's depth texture on
-    the device, and `AcquiredFrameHandle.opaque_fd()` shares it across APIs
+    `FrameProjection` says. The texture of the device's API, such as
+    `AcquiredFrameTextureKind.VULKAN`, has a frame's depth texture on the
+    device, and `AcquiredFrameTextureKind.OPAQUE_FD` shares it across APIs
     when `GpuDeviceCapabilities.depth_export_kinds` has the ring's kind.
     Keeping depth costs memory bandwidth, most on tile-based GPUs. A borrowed
     ring keeps depth in the textures that you give it instead, a DXGI
@@ -6185,8 +6387,9 @@ class RenderCapabilities:
     """
 
     export_kind: GpuExportKind
-    """How an exported ring shares its textures, which says which getter gets an
-    acquired frame's texture, or `GpuExportKind.NONE` for another target.
+    """How an exported ring shares its textures, which says which
+    `AcquiredFrameTextureKind` an acquired frame's shared texture has, or
+    `GpuExportKind.NONE` for another target.
     """
 
     @classmethod
@@ -6315,7 +6518,6 @@ type RenderTarget = (
     | RenderTargetMetalBorrowedTexturesVariant
     | RenderTargetVulkanBorrowedTexturesVariant
     | RenderTargetOpenGlBorrowedTexturesVariant
-    | RenderTargetWebGpuBorrowedTexturesVariant
     | RenderTargetExportedRingVariant
     | RenderTargetWebCanvasVariant
     | RenderTargetD3d12BorrowedTexturesVariant
@@ -6471,7 +6673,7 @@ class ResourceProvider:
         try:
             return callback(ResourceRequestInfo._from_native(request), handle)
         except BaseException:
-            handle.release()
+            handle.dispose()
             raise
 
 
@@ -6519,12 +6721,7 @@ class ResourceRequestInfo:
     """
 
     requested_url: str
-    """The URL as the style names it."""
-
-    resolved_url: str
-    """The URL to load, after the library expands any shorthand in
-    `requested_url` and before any resource transform. Routes match this URL.
-    """
+    """The URL to load, before any resource transform. Routes match this URL."""
 
     kind: ResourceKind
 
@@ -6552,7 +6749,6 @@ class ResourceRequestInfo:
     def _from_native(cls, raw):
         return cls(
             requested_url=raw["requested_url"],
-            resolved_url=raw["resolved_url"],
             kind=ResourceKind(raw["kind"]),
             loading_method=ResourceLoadingMethod(raw["loading_method"]),
             priority=ResourcePriority(raw["priority"]),
@@ -6637,47 +6833,33 @@ class ResourceRoute:
     kinds: ResourceKindFlag = field(default_factory=lambda: ResourceKindFlag(0))
     """The kinds of resource that the route covers. Zero covers every kind."""
 
-    flags: UrlMatchFlag = field(default_factory=lambda: UrlMatchFlag(0))
-
-    url: str = ""
+    url_prefix: str = ""
+    """The start of the URLs that the route covers, such as `app://`. The route
+    covers a URL that begins with these exact bytes. Empty covers every URL.
+    """
 
     @classmethod
     def _from_native(cls, raw):
-        return cls(
-            kinds=ResourceKindFlag(raw["kinds"]),
-            flags=UrlMatchFlag(raw["flags"]),
-            url=raw["url"],
-        )
+        return cls(kinds=ResourceKindFlag(raw["kinds"]), url_prefix=raw["url_prefix"])
 
 
 @dataclass(frozen=True, slots=True)
 class ResourceTransform:
-    """How to rewrite request URLs, for
-    `RuntimeHandle.set_resource_transform()`.
-
-    Set either `callback` or `rules`, not both.
+    """A resource transform, for `RuntimeHandle.set_resource_transform()`.
 
     See `mln_resource_transform` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
     """
 
-    callback: ResourceTransformCallback | None = None
-    rules: Sequence[ResourceTransformRule] = ()
-    """The first rule that matches a request adds its parameters, and no other.
-    A request that no rule matches keeps its URL.
-    """
-
-    def __post_init__(self):
-        object.__setattr__(self, "rules", _sequence(self.rules))
+    callback: ResourceTransformCallback
 
     def _invoke_callback(self, kind, url, request):
         callback = self.callback
-        assert callback is not None
         request = _adopt_value(request, "ResourceTransformRequestHandle")
         try:
             return callback(ResourceKind(kind), url, request)
         except BaseException:
-            request.release()
+            request.dispose()
             raise
 
 
@@ -6706,38 +6888,41 @@ class ResourceTransformError:
 
 
 @dataclass(frozen=True, slots=True)
-class ResourceTransformRule:
-    """Query parameters to add to the URLs of requests that match a pattern.
+class ResourceTransformResponse:
+    """The changes that a resource transform makes to a request, for
+    `ResourceTransformRequestHandle.complete()`.
 
-    The library adds the parameters, in order, at the end of the URL's query
-    and before any fragment. It keeps the parameters that the URL already
-    has, even one with the same name.
-
-    See `mln_resource_transform_rule` in the
+    See `mln_resource_transform_response` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
     """
 
-    kinds: ResourceKindFlag = field(default_factory=lambda: ResourceKindFlag(0))
-    """The kinds of resource that the rule covers. Zero covers every kind."""
-
-    flags: UrlMatchFlag = field(default_factory=lambda: UrlMatchFlag(0))
-
     url: str = ""
+    """The URL to load instead. Empty keeps the request's URL."""
 
-    parameters: Sequence[UrlQueryParameter] = ()
+    headers: Sequence[HttpHeader] = ()
+    """Headers to add to the request when it goes out over HTTP.
+
+    Header names ignore letter case, and a header named again replaces the
+    one before. `Accept` and `User-Agent` replace the defaults the library
+    sends for the request. A name can't be a header that the library or the
+    platform manages: `Accept-Encoding`, `Connection`, `Content-Length`,
+    `Host`, `If-Modified-Since`, `If-None-Match`, `Keep-Alive`,
+    `Proxy-Authorization`, `Proxy-Connection`, `Range`, `TE`, `Trailer`,
+    `Transfer-Encoding`, or `Upgrade`.
+
+    A redirect to another origin drops these headers. In a browser, a request
+    with added headers fails if the server redirects it, and a cross-origin
+    one needs the server's CORS preflight to allow the headers.
+    """
 
     def __post_init__(self):
-        object.__setattr__(self, "parameters", _sequence(self.parameters))
+        object.__setattr__(self, "headers", _sequence(self.headers))
 
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            kinds=ResourceKindFlag(raw["kinds"]),
-            flags=UrlMatchFlag(raw["flags"]),
             url=raw["url"],
-            parameters=tuple(
-                UrlQueryParameter._from_native(item) for item in raw["parameters"]
-            ),
+            headers=tuple(HttpHeader._from_native(item) for item in raw["headers"]),
         )
 
 
@@ -6801,7 +6986,7 @@ class RuntimeEvent:
                     "glyphs": RuntimeEventGlyphsVariant,
                     "sprite": RuntimeEventSpriteVariant,
                 },
-                0,
+                {0: None},
             ),
         )
 
@@ -7057,7 +7242,7 @@ class RuntimeOptions:
 
     user_agent: str = ""
     """The `User-Agent` header of the runtime's HTTP requests outside the
-    browser, when a header transform doesn't set its own. Empty uses the
+    browser, when the resource transform doesn't set its own. Empty uses the
     library's default.
     """
 
@@ -7167,6 +7352,18 @@ class SourceFeatureQueryOptions:
             else (tuple(item for item in raw["source_layer_ids"])),
             filter=raw["filter"],
         )
+
+
+type SourceTileSelection = (
+    SourceTileSelectionTileVariant
+    | SourceTileSelectionRegionVariant
+    | SourceTileSelectionAllVariant
+)
+"""The tiles of a plugin source, for `MapHandle.invalidate_source_tiles()`.
+
+See `mln_source_tile_selection` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -7502,110 +7699,29 @@ class StyleLayerInfo:
 
 
 @dataclass(frozen=True, slots=True)
-class StyleSourceInfo:
-    """A source in the map's style.
+class StyleSourceOptions:
+    """Settings of a source that change while the style holds it, for
+    `MapHandle.set_style_source_options()`.
 
-    See `mln_style_source_info` in the
+    See `mln_style_source_options` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
     """
 
-    id: str
-
-    type: StyleSourceType
-
-    is_volatile: bool
-
-    attribution: str
-
-    url: str
-
-    tile_json: StyleSourceTileInfo | None
-    """The tiles that the style lists in the source itself, instead of at a URL."""
-
-    bounds: LatLngBounds | None
-
-    tile_size: int | None
-
-    vector_encoding: StyleVectorTileEncoding | None
-
-    raster_encoding: StyleRasterDemEncoding | None
-
-    geo_json: GeoJsonSourceOptions | None
-    """A GeoJSON source's options, with every field set."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            id=raw["id"],
-            type=StyleSourceType(raw["type"]),
-            is_volatile=raw["is_volatile"],
-            attribution=raw["attribution"],
-            url=raw["url"],
-            tile_json=_maybe(StyleSourceTileInfo._from_native, raw["tile_json"]),
-            bounds=_maybe(LatLngBounds._from_native, raw["bounds"]),
-            tile_size=raw["tile_size"],
-            vector_encoding=_maybe(StyleVectorTileEncoding, raw["vector_encoding"]),
-            raster_encoding=_maybe(StyleRasterDemEncoding, raw["raster_encoding"]),
-            geo_json=_maybe(GeoJsonSourceOptions._from_native, raw["geo_json"]),
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class StyleSourceTileInfo:
-    """The tiles of a source, as the style lists them.
-
-    See `mln_style_source_tile_info` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    is_volatile: bool | None = None
+    """Keeps the source's tiles out of the persistent cache. The setting
+    replaces the `volatile` member of the source's JSON.
     """
 
-    tile_urls: tuple[str, ...]
-
-    min_zoom: float
-
-    max_zoom: float
-
-    scheme: StyleTileScheme
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            tile_urls=tuple(item for item in raw["tile_urls"]),
-            min_zoom=raw["min_zoom"],
-            max_zoom=raw["max_zoom"],
-            scheme=StyleTileScheme(raw["scheme"]),
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class StyleTransitionOptions:
-    """The default
-    \\[transition\\](https://maplibre.org/maplibre-style-spec/transition/) for
-    changes to a style's paint properties.
-
-    See `mln_style_transition_options` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-    """
-
-    duration_ms: float | None = None
-
-    delay_ms: float | None = None
-
-    enable_placement_transitions: bool | None = None
-    """Whether symbols fade in and out as the map places them."""
-
-    easing: UnitBezier | None = None
-    """The share of the change that a transition shows over the share of its
-    duration. Without it, transitions ease in and out with (0.65, 0, 0.35,
-    1). A style can't set it, so loading a style clears it.
+    synchronous_tiling: bool | None = None
+    """Makes a GeoJSON source build its tiles while the map renders, instead of
+    in the background, so new data shows in the next frame. The setting
+    replaces the `synchronousUpdate` member of the source's JSON.
     """
 
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            duration_ms=raw["duration_ms"],
-            delay_ms=raw["delay_ms"],
-            enable_placement_transitions=raw["enable_placement_transitions"],
-            easing=_maybe(UnitBezier._from_native, raw["easing"]),
+            is_volatile=raw["is_volatile"], synchronous_tiling=raw["synchronous_tiling"]
         )
 
 
@@ -7713,27 +7829,6 @@ class UnitBezier:
     @classmethod
     def _from_native(cls, raw):
         return cls(x1=raw["x1"], y1=raw["y1"], x2=raw["x2"], y2=raw["y2"])
-
-
-@dataclass(frozen=True, slots=True)
-class UrlQueryParameter:
-    """A query parameter that a resource transform rule adds to a URL.
-
-    Pass `name` and `value` unencoded. The library percent-encodes every byte
-    of them except the letters, digits, `-`, `.`, `_`, and `~`, and adds them
-    as `name=value`.
-
-    See `mln_url_query_parameter` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-    """
-
-    name: str
-
-    value: str = ""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(name=raw["name"], value=raw["value"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -7875,7 +7970,7 @@ class VulkanContextDescriptor:
     """The Vulkan device and queue that a render session uses.
 
     Keep these objects alive until every session on the device detaches or is
-    released, or is abandoned, and you release the device.
+    released, or is abandoned, and you dispose of the device.
 
     See `mln_vulkan_context_descriptor` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -7980,7 +8075,15 @@ class VulkanSurfaceTarget:
 
 @dataclass(frozen=True, slots=True)
 class VulkanTextureFrame:
-    """The Vulkan image of an acquired frame.
+    """The Vulkan image of an acquired frame: a borrowed ring's, or an exported
+    ring's on a Vulkan device, which is the image whose memory the ring
+    shares.
+
+    A borrowed ring's frame leaves its images with the queue family that its
+    `VulkanImageOwner` names. An exported ring's frame releases them to
+    VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for dmabufs
+    on a device with VK_EXT_queue_family_foreign, and to
+    VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue family.
 
     The depth members are set when the frame has a depth image, as for
     `MetalTextureFrame`. Otherwise they are zero.
@@ -8163,22 +8266,6 @@ class WebCanvasTarget:
 
 
 @dataclass(frozen=True, slots=True)
-class WebGlBorrowedTexture:
-    """A WebGL2 texture of a borrowed ring.
-
-    See `mln_web_gl_borrowed_texture` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-    """
-
-    texture: int
-    """Your `WebGLTexture`."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(texture=raw["texture"])
-
-
-@dataclass(frozen=True, slots=True)
 class WebGlBorrowedTexturesTarget:
     """A ring of your WebGL2 textures to render into, on an OpenGL device that
     `GpuDeviceHandle.wrap()` made from your `WebGL2RenderingContext`.
@@ -8206,9 +8293,11 @@ class WebGlBorrowedTexturesTarget:
 
     physical_height: int
 
-    textures: Sequence[WebGlBorrowedTexture]
+    textures: Sequence[int]
+    """Your `WebGLTexture`s."""
 
-    depth_textures: Sequence[WebGlBorrowedTexture] = ()
+    depth_textures: Sequence[int] = ()
+    """Your `WebGLTexture`s of depth and stencil."""
 
     def __post_init__(self):
         object.__setattr__(self, "textures", _sequence(self.textures))
@@ -8220,13 +8309,8 @@ class WebGlBorrowedTexturesTarget:
             logical_size=LogicalSize._from_native(raw["logical_size"]),
             physical_width=raw["physical_width"],
             physical_height=raw["physical_height"],
-            textures=tuple(
-                WebGlBorrowedTexture._from_native(item) for item in raw["textures"]
-            ),
-            depth_textures=tuple(
-                WebGlBorrowedTexture._from_native(item)
-                for item in raw["depth_textures"]
-            ),
+            textures=tuple(item for item in raw["textures"]),
+            depth_textures=tuple(item for item in raw["depth_textures"]),
         )
 
 
@@ -8247,101 +8331,32 @@ class WebGlContextDescriptor:
 
 
 @dataclass(frozen=True, slots=True)
-class WebGpuBorrowedTexture:
-    """A WebGPU texture of a borrowed ring.
+class WebGlTextureFrame:
+    """The WebGL2 texture of an acquired frame.
 
-    See `mln_web_gpu_borrowed_texture` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+    The depth member is set when the frame has a depth texture: one of a
+    borrowed ring's `depth_textures`. Otherwise it is 0.
+
+    See `mln_web_gl_texture_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
     """
 
     texture: int
-    """Your `GPUTexture`."""
+    """The `WebGLTexture`."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(texture=raw["texture"])
+    target: int
+    """The texture's target (`GL_TEXTURE_2D`)."""
 
-
-@dataclass(frozen=True, slots=True)
-class WebGpuBorrowedTexturesTarget:
-    """A ring of your WebGPU textures to render into, on a WebGPU device that
-    wraps yours.
-
-    `physical_width` and `physical_height` give the textures' size in pixels,
-    which is usually `logical_size` times the map's scale factor. Each
-    texture must be 2D with that size, `format`, one layer, one mip level,
-    one sample, and `GPUTextureUsage.RENDER_ATTACHMENT`. The ring holds up to
-    `TEXTURE_RING_MAX_DEPTH` distinct textures.
-
-    Give the ring `depth_textures` to draw into each frame depth-tested
-    against the map, as `FrameProjection` says: one for each of `textures`,
-    at the same index, or none. Each frame clears the one at its slot,
-    renders the map's depth and stencil into it, and stores them. They must
-    be 2D with the size of `textures`, `depth_format`, one layer, one mip
-    level, one sample, and `GPUTextureUsage.RENDER_ATTACHMENT`.
-
-    The ring renders on a device from `GpuDeviceHandle.wrap()` with
-    `GpuDeviceDescriptorWebGpuVariant`, which no build has yet: an attach
-    with it fails with `Status.UNSUPPORTED`.
-
-    See `mln_web_gpu_borrowed_textures_target` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-    """
-
-    logical_size: LogicalSize
-
-    physical_width: int
-
-    physical_height: int
-
-    textures: Sequence[WebGpuBorrowedTexture]
-
-    format: str
-    """The textures' `GPUTextureFormat`, such as `rgba8unorm`."""
-
-    depth_textures: Sequence[WebGpuBorrowedTexture] = ()
-
-    depth_format: str = ""
-    """The depth textures' `GPUTextureFormat`, of
-    `GpuDeviceCapabilities.depth_stencil_formats`.
-    """
-
-    def __post_init__(self):
-        object.__setattr__(self, "textures", _sequence(self.textures))
-        object.__setattr__(self, "depth_textures", _sequence(self.depth_textures))
+    depth_texture: int
+    """The `WebGLTexture` that holds the frame's depth and stencil."""
 
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            physical_width=raw["physical_width"],
-            physical_height=raw["physical_height"],
-            textures=tuple(
-                WebGpuBorrowedTexture._from_native(item) for item in raw["textures"]
-            ),
-            format=raw["format"],
-            depth_textures=tuple(
-                WebGpuBorrowedTexture._from_native(item)
-                for item in raw["depth_textures"]
-            ),
-            depth_format=raw["depth_format"],
+            texture=raw["texture"],
+            target=raw["target"],
+            depth_texture=raw["depth_texture"],
         )
-
-
-@dataclass(frozen=True, slots=True)
-class WebGpuContextDescriptor:
-    """The WebGPU device that a render session uses.
-
-    See `mln_web_gpu_context_descriptor` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-    """
-
-    device: int
-    """Your `GPUDevice`. Sessions submit to its `queue`."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(device=raw["device"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -8461,7 +8476,7 @@ class PluginSourceFetchTileCallback(Protocol):
     """Asks a plugin source to load a tile.
 
     Answer `request` now or later from any thread with
-    `TileRequestHandle.deliver()`. Releasing `request` without an answer
+    `TileRequestHandle.deliver()`. Disposing of `request` without an answer
     fails the tile load.
 
     See `mln_plugin_source_fetch_tile_callback` in the
@@ -8476,10 +8491,9 @@ class PluginSourceFetchTileCallback(Protocol):
 class ResourceProviderCallback(Protocol):
     """Serves a network request in place of the library.
 
-    Answer with `ResourceRequestHandle.complete()`, or hand the request back
-    to the library with `ResourceRequestHandle.pass_through()`. Either can
-    come now or later, from any thread. A request released without an answer
-    fails.
+    Answer with `ResourceRequestHandle.complete()`, now or later, from any
+    thread. `ResourceResponseStatus.PASS_THROUGH` hands the request back to
+    the library. A request disposed of without an answer fails.
 
     See `mln_resource_provider_callback` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -8494,7 +8508,7 @@ class ResourceRequestCancelCallback(Protocol):
     """Reports that the library no longer needs a resource request.
 
     The request no longer accepts an answer, so stop working on it and
-    release it.
+    dispose of it.
 
     See `mln_resource_request_cancel_callback` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -8504,13 +8518,17 @@ class ResourceRequestCancelCallback(Protocol):
 
 
 class ResourceTransformCallback(Protocol):
-    """Rewrites the URL of a network request before the library sends it.
+    """Changes a network request before the library sends it.
 
     The request waits until you answer with
     `ResourceTransformRequestHandle.complete()` or
-    `ResourceTransformRequestHandle.fail()`. To keep `url`, complete with it.
-    Releasing `request` without an answer fails the request. You can answer
-    now or later, from any thread.
+    `ResourceTransformRequestHandle.fail()`. Disposing of `request` without
+    an answer fails the request. You can answer now or later, from any
+    thread.
+
+    The library calls the transform before every attempt to send a request:
+    the first, each retry, and each check of a cached copy with its server.
+    `url` is the request's URL before any transform, every time.
 
     See `mln_resource_transform_callback` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -8572,7 +8590,7 @@ See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
 """
 
 GESTURE_RESULT_EVENT_CAPACITY: Final[int] = 4
-"""The most events that one input or tick reports.
+"""The most events that one input reports.
 
 See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).

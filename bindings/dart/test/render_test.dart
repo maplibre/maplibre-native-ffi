@@ -71,7 +71,7 @@ void main() {
       await within(attach, 'attachment');
 
       await within(map.release(), 'map release');
-      device.release();
+      device.dispose();
     },
   );
 
@@ -100,8 +100,7 @@ void main() {
 
   test('a plugin source type draws the tiles that it delivers', () async {
     final fetches = <PluginTileFetchInfo>[];
-    final builder = RegistryBuilderHandle.create();
-    builder.registerBuiltins();
+    final builder = RegistryBuilderHandle.create(true);
     builder.registerSourceType(
       const PluginSourceTypeOptions(
         name: 'test.dots',
@@ -135,7 +134,7 @@ void main() {
       ),
     );
     final registry = builder.build();
-    builder.release();
+    builder.dispose();
     final map = await openRenderMap({
       'version': 8,
       'sources': {
@@ -146,7 +145,7 @@ void main() {
       ],
     }, options: RuntimeOptions(registry: registry));
     // The runtime keeps its own reference to the registry.
-    registry.release();
+    registry.dispose();
     final worker = await WorkerTarget.attach(map);
     // The map asks for its tiles as it renders, and draws them once they
     // arrive.
@@ -201,7 +200,7 @@ void main() {
           ),
         );
         expect(
-          map.abandonTarget,
+          () => map.abandonTarget(false),
           throwsA(
             isA<MaplibreException>().having(
               (error) => error.status,
@@ -244,7 +243,8 @@ _FrameView _openFrameView(
 ) {
   if (backendUnderTest == RenderBackend.metal) {
     late _FrameView escaped;
-    frame.withMetalTexture((view) {
+    frame.withTexture(AcquiredFrameTextureKind.metal, (texture) {
+      final view = (texture as ScopedAcquiredFrameTextureMetal).value;
       escaped = (
         format: () => view.pixelFormat,
         texture: () => view.texture.address,
@@ -255,7 +255,8 @@ _FrameView _openFrameView(
   }
   if (backendUnderTest == RenderBackend.vulkan) {
     late _FrameView escaped;
-    frame.withVulkanTexture((view) {
+    frame.withTexture(AcquiredFrameTextureKind.vulkan, (texture) {
+      final view = (texture as ScopedAcquiredFrameTextureVulkan).value;
       escaped = (format: () => view.format, texture: () => view.image);
       inside(escaped);
     });

@@ -54,7 +54,9 @@ func attachBorrowedTexture(
 }
 
 func withFrameView(frame *AcquiredFrameHandle, use func(frameView) error) error {
-	return frame.WithVulkanTexture(func(view VulkanTextureFrameView) error { return use(view) })
+	return frame.WithTexture(AcquiredFrameTextureKindVulkan, func(view AcquiredFrameTextureView) error {
+		return use(view.(AcquiredFrameTextureViewVulkanVariant).Value)
+	})
 }
 
 func plainValue(view frameView) uint64 {

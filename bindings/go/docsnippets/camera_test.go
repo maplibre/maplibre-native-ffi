@@ -59,7 +59,7 @@ func pointerMove(
 func tick(
 	recognizer *maplibre.GestureRecognizerHandle, timeMs float64,
 ) error {
-	result, err := recognizer.Tick(timeMs)
+	result, err := recognizer.Handle(maplibre.GestureInputTickVariant{}, timeMs)
 	if err != nil {
 		return err
 	}
@@ -130,17 +130,20 @@ func camera(ctx context.Context, m *maplibre.MapHandle) error {
 		Southwest: maplibre.LatLng{Latitude: 45.8, Longitude: 5.9},
 		Northeast: maplibre.LatLng{Latitude: 47.8, Longitude: 10.5},
 	}
-	err = m.Discarding().FitCameraToLatLngBounds(bounds, maplibre.CameraFitUpdate{
-		Mode:      maplibre.CameraUpdateModeEase,
-		Animation: maplibre.AnimationOptions{DurationMs: new(500.0)},
-	})
+	err = m.Discarding().FitCamera(
+		maplibre.CameraFitAreaBoundsVariant{Value: bounds},
+		maplibre.CameraFitUpdate{
+			Mode:      maplibre.CameraUpdateModeEase,
+			Animation: maplibre.AnimationOptions{DurationMs: new(500.0)},
+		},
+	)
 	if err != nil {
 		return err
 	}
 	// #endregion fit
 
 	// #region limit
-	err = m.Discarding().SetBounds(maplibre.BoundOptions{
+	err = m.Discarding().SetOptions(maplibre.MapOptions{
 		Bounds:  &bounds,
 		MinZoom: new(5.0),
 		MaxZoom: new(16.0),
@@ -158,7 +161,7 @@ func camera(ctx context.Context, m *maplibre.MapHandle) error {
 		pointerDown(recognizer, 1, maplibre.ScreenPoint{X: 100, Y: 100}, 0),
 		pointerMove(recognizer, 1, maplibre.ScreenPoint{X: 112, Y: 96}, 16),
 		tick(recognizer, 32),
-		recognizer.Release(),
+		recognizer.Dispose(),
 	)
 	if err != nil {
 		return err
@@ -169,20 +172,20 @@ func camera(ctx context.Context, m *maplibre.MapHandle) error {
 	if err != nil {
 		return err
 	}
-	defer projection.Release()
+	defer projection.Dispose()
 
-	coordinate, err := projection.LatLngForPixel(
-		maplibre.ScreenPoint{X: 100, Y: 200},
+	coordinates, err := projection.LatLngsForPixels(
+		[]maplibre.ScreenPoint{{X: 100, Y: 200}}, true,
 	)
 	if err != nil {
 		return err
 	}
-	point, err := projection.PixelForLatLng(coordinate)
+	points, err := projection.PixelsForLatLngs(coordinates)
 	if err != nil {
 		return err
 	}
 	// #endregion convert
-	_ = point
+	_ = points
 	return nil
 }
 

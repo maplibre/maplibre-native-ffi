@@ -5,13 +5,13 @@
 import {
   AwaitableWake,
   FrameDemandFlag,
+  getLibraryCapabilities,
   type GpuDeviceDescriptor,
   GpuDeviceHandle,
   type LogicalExtent,
   type LogicalSize,
   type MapHandle,
   OpenGlContextProviderFlag,
-  openGlSupportedContextProviderMask,
   RenderBackend,
   RenderBackendFlag,
   RenderDriverKind,
@@ -20,7 +20,6 @@ import {
   type RenderFrameResult,
   RenderResult,
   type RenderTarget,
-  supportedRenderBackendMask,
 } from "../../src/index.ts";
 import {
   bounded,
@@ -125,13 +124,14 @@ function testBackend(): Backend {
   if (flag === undefined) {
     throw new Error(`${named} is no render backend`);
   }
-  if ((supportedRenderBackendMask() & flag) === 0) {
+  const library = getLibraryCapabilities();
+  if ((library.renderBackends & flag) === 0) {
     throw new Error(`the library lacks the ${named} backend under test`);
   }
   if (named !== "opengl") {
     return named as Backend;
   }
-  const providers = openGlSupportedContextProviderMask();
+  const providers = library.openGlContextProviders;
   if ((providers & OpenGlContextProviderFlag.wgl) !== 0) {
     return "wgl";
   }
@@ -213,7 +213,7 @@ function wrapDevice(
   const current = backend();
   let descriptor: GpuDeviceDescriptor;
   if (current === "webgpu") {
-    descriptor = { kind: "webGpu", value: { device: context.webGpuDevice } };
+    throw new Error("WebGPU does not support wrapped GPU devices");
   } else if (current === "metal") {
     descriptor = { kind: "metal", value: { device: context.metalDevice } };
   } else if (current === "vulkan") {
@@ -255,7 +255,7 @@ function wrapDevice(
     };
   }
   const device = GpuDeviceHandle.wrap(descriptor);
-  teardown(() => device.release());
+  teardown(() => device.dispose());
   return device;
 }
 
@@ -281,18 +281,11 @@ function attachBorrowedTexture(
   let target: RenderTarget;
   const current = backend();
   if (current === "webgpu") {
-    target = {
-      kind: "webGpuBorrowedTextures",
-      value: {
-        ...ring,
-        textures: [{ texture: texture.webGpuTexture }],
-        format: "rgba8unorm",
-      },
-    };
+    throw new Error("WebGPU does not support borrowed texture targets");
   } else if (current === "metal") {
     target = {
       kind: "metalBorrowedTextures",
-      value: { ...ring, textures: [{ texture: texture.metalTexture }] },
+      value: { ...ring, textures: [texture.metalTexture] },
     };
   } else if (current === "vulkan") {
     target = {
@@ -311,7 +304,7 @@ function attachBorrowedTexture(
       kind: "openGlBorrowedTextures",
       value: {
         ...ring,
-        textures: [{ texture: texture.openGlTexture }],
+        textures: [texture.openGlTexture],
         target: texture.openGlTarget,
       },
     };
@@ -357,7 +350,7 @@ function attachOwn(
   try {
     return map.attachTarget(target, device, options);
   } finally {
-    device.release();
+    device.dispose();
   }
 }
 
@@ -397,7 +390,7 @@ export function attachVulkanTarget(
   });
   // The map keeps the device, and the device the queue lock, until the target
   // detaches.
-  device.release();
+  device.dispose();
   teardown(() => abandonTarget(map));
   return attaching;
 }
@@ -480,7 +473,7 @@ export class NativeProbe implements ProbeAddresses {
  */
 function abandonTarget(map: MapHandle, serviced = false): void {
   try {
-    map.abandonTarget();
+    map.abandonTarget(false);
   } catch {
     // Native code reports what the map has already given up.
   }

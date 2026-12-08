@@ -52,29 +52,29 @@ private func offline() async throws {
 
   // #region download
   let region = try await runtime.createOfflineRegion(
-    definition: .tilePyramid(OfflineTilePyramidRegionDefinition(
+    definition: OfflineRegionDefinition(
       styleUrl: "https://demotiles.maplibre.org/style.json",
-      bounds: LatLngBounds(
-        southwest: LatLng(latitude: 47.5, longitude: -122.5),
-        northeast: LatLng(latitude: 47.8, longitude: -122.2)
-      ),
       minZoom: 0,
       maxZoom: 6,
-      pixelRatio: 1
-    )),
+      pixelRatio: 1,
+      shape: .bounds(LatLngBounds(
+        southwest: LatLng(latitude: 47.5, longitude: -122.5),
+        northeast: LatLng(latitude: 47.8, longitude: -122.2)
+      ))
+    ),
     metadata: Data("Seattle".utf8)
   )
 
-  try await runtime.setOfflineRegionDownloadState(
+  _ = try await runtime.updateOfflineRegion(
     region.id,
-    state: .active
+    update: OfflineRegionUpdate(downloadState: .active)
   )
   // #endregion download
 
   // #region progress
-  try await runtime.setOfflineRegionObserved(
+  _ = try await runtime.updateOfflineRegion(
     region.id,
-    events: .allRuntimeEvents
+    update: OfflineRegionUpdate(observedEvents: .allRuntimeEvents)
   )
   // #endregion progress
 
@@ -84,9 +84,9 @@ private func offline() async throws {
   }
 
   // Resume a download that stopped when the runtime was released.
-  try await runtime.setOfflineRegionDownloadState(
+  _ = try await runtime.updateOfflineRegion(
     region.id,
-    state: .active
+    update: OfflineRegionUpdate(downloadState: .active)
   )
 
   try await runtime.invalidateOfflineRegion(region.id)

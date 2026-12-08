@@ -11,11 +11,12 @@ const {
   CameraUpdate,
   CameraUpdateMode,
   FeatureId,
+  JsonDocument,
   LatLng,
   LogicalExtent,
   Map,
+  MapCreateOptions,
   MapMode,
-  MapOptions,
   Runtime,
   RuntimeEventFlag,
   RuntimeEventHandler,
@@ -23,13 +24,13 @@ const {
 } = MaplibreNativeFfi;
 
 for (const [type, methods] of [
-  [Runtime, ["release", "set_event_handler", "clear_event_handler"]],
+  [Runtime, ["release", "set_event_handler"]],
   [
     Map,
     [
       "ready",
       "release",
-      "set_style_json",
+      "set_style",
       "update_camera",
       "get_camera",
       "list_style_layers",
@@ -48,7 +49,7 @@ function check(condition, message) {
 async function run() {
   const runtime = Runtime.create(null);
   // An option object takes its members as construction properties.
-  const options = new MapOptions({
+  const options = new MapCreateOptions({
     initial_extent: new LogicalExtent({
       width: 64,
       height: 64,
@@ -80,8 +81,10 @@ async function run() {
     });
     runtime.set_event_handler_async(handler);
   });
-  await map.set_style_json_async(
-    '{"version":8,"sources":{},"layers":[{"id":"land","type":"background"}]}',
+  await map.set_style_async(
+    JsonDocument.new_text(
+      '{"version":8,"sources":{},"layers":[{"id":"land","type":"background"}]}',
+    ),
   );
   await loaded;
 
@@ -106,7 +109,7 @@ async function run() {
   const id = FeatureId.new_uint_value(7);
   check(id.is_uint_value() && id.get_uint_value() === 7, "a union variant");
 
-  await runtime.clear_event_handler_async();
+  await runtime.set_event_handler_async(null);
   await map.release_async();
   try {
     await map.release_async();

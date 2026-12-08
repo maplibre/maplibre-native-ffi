@@ -25,7 +25,7 @@ def consumed(plan, owner, values):
         )
     from .swift import checked, doc, member_doc, native_call
 
-    documented = member_doc(values.bound, function.name)
+    documented = member_doc(values.bound, plan.name)
     if len(plan.inputs) != 1 or not plan.release:
         from .swift import identifier
         from .swift_dynamic_values import encode
@@ -45,7 +45,7 @@ def consumed(plan, owner, values):
         consume = "answer" if plan.answers else "closeOnce"
         return (
             f"""public extension {owner} {{
-{doc(values.bound, function.name, "  ")}  func {name}({", ".join(declarations)}) throws {{
+{doc(values.bound, plan.name, "  ")}  func {name}({", ".join(declarations)}) throws {{
     let arena = NativeInputArena()
     defer {{ withExtendedLifetime(arena) {{}} }}
     try handle.{consume} {{ live in
@@ -148,7 +148,7 @@ def owner_declarations(bound):
     for handle in public_handles(bound):
         owner = owner_name(handle)
         raw = "Native" + owner
-        cleanup = handle.cleanup or handle.release
+        cleanup = handle.cleanup_function
         function = bound.source.functions_by_name[cleanup]
         # Abandoned disposal has no caller to report a diagnostic to.
         arguments = disposer_arguments(function, "raw")

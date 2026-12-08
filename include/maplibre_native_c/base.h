@@ -98,6 +98,27 @@ typedef enum MLN_BINDING("kind=bitmask") mln_render_backend_flag : uint32_t {
 /** A set of mln_render_backend_flag bits. */
 typedef uint32_t mln_render_backend_flags;
 
+/** An OpenGL context platform, as a bit in a set. */
+typedef enum MLN_BINDING(
+  "kind=bitmask"
+) mln_open_gl_context_provider_flag : uint32_t {
+  MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL = 1u << 0u,
+  MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_EGL = 1u << 1u,
+  MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WEB_GL = 1u << 2u,
+} mln_open_gl_context_provider_flag;
+
+/** A set of mln_open_gl_context_provider_flag bits. */
+typedef uint32_t mln_open_gl_context_provider_flags;
+
+/** What this build of the library renders with. */
+typedef struct mln_library_capabilities {
+  uint32_t size;
+  /** The render backends that this build draws with. */
+  mln_render_backend_flags render_backends;
+  /** The OpenGL context platforms that this build's OpenGL devices use. */
+  mln_open_gl_context_provider_flags open_gl_context_providers;
+} mln_library_capabilities;
+
 /** A render backend. */
 typedef enum mln_render_backend : uint32_t {
   MLN_RENDER_BACKEND_METAL = 1u,
@@ -119,79 +140,126 @@ typedef enum mln_render_backend : uint32_t {
 
 /** A runtime owns maps and the network and cache settings that they share. */
 typedef uint64_t mln_runtime MLN_BINDING(
-  "kind=handle;release=mln_runtime_release;"
-  "dispose=mln_runtime_dispose"
+  "kind=handle;release=mln_runtime_release;dispose=mln_handle_dispose"
 );
 /** A map, with its style and camera. */
 typedef uint64_t mln_map MLN_BINDING(
   "kind=handle;release=mln_map_release;parent=mln_runtime;"
-  "dispose=mln_map_dispose"
+  "dispose=mln_handle_dispose"
 );
-/** A gesture recognizer that moves a map's camera. */
-typedef uint64_t mln_gesture_recognizer MLN_BINDING(
-  "kind=handle;release=mln_gesture_recognizer_release;"
-  "dispose=mln_gesture_recognizer_release"
-);
+/**
+ * A gesture recognizer that moves a map's camera.
+ *
+ * A glide that it started keeps going after you dispose of it.
+ */
+typedef uint64_t mln_gesture_recognizer
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
 /** A parsed style expression. */
-typedef uint64_t mln_style_expression MLN_BINDING(
-  "kind=handle;release=mln_style_expression_release;"
-  "dispose=mln_style_expression_release"
-);
-/** A GPU, and the queue that maps attached to it share. */
-typedef uint64_t mln_gpu_device MLN_BINDING(
-  "kind=handle;release=mln_gpu_device_release;"
-  "dispose=mln_gpu_device_release"
-);
+typedef uint64_t mln_style_expression
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
+/**
+ * A GPU, and the queue that maps attached to it share.
+ *
+ * Render sessions on the device keep using it after you dispose of it, until
+ * they detach or their release finishes.
+ *
+ * Lifetimes:
+ * The library destroys a device of its own once you dispose of it and no
+ * session uses it. Destroy the Vulkan objects that you created with its
+ * context, such as images, before then. A device that wraps yours releases its
+ * queue lock then.
+ */
+typedef uint64_t mln_gpu_device
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
 /** A camera view for converting between screen points and coordinates. */
-typedef uint64_t mln_map_projection MLN_BINDING(
-  "kind=handle;release=mln_map_projection_release;"
-  "dispose=mln_map_projection_release"
-);
-/** A resource load that a resource provider answers. */
-typedef uint64_t mln_resource_request MLN_BINDING(
-  "kind=handle;release=mln_resource_request_release;"
-  "dispose=mln_resource_request_release"
-);
-/** A URL rewrite that a resource transform answers with the URL to load. */
-typedef uint64_t mln_resource_transform_request MLN_BINDING(
-  "kind=handle;release=mln_resource_transform_request_release;"
-  "dispose=mln_resource_transform_request_release"
-);
-/** A rendered frame that the caller holds to read or show. */
+typedef uint64_t mln_map_projection
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
+/**
+ * A resource load that a resource provider answers.
+ *
+ * Disposing of a request without an answer fails it with
+ * MLN_RESOURCE_ERROR_REASON_OTHER.
+ */
+typedef uint64_t mln_resource_request
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
+/**
+ * A network request that a resource transform answers with its changes.
+ *
+ * Disposing of a request without an answer fails it with
+ * MLN_RESOURCE_ERROR_REASON_OTHER.
+ */
+typedef uint64_t mln_resource_transform_request
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
+/**
+ * A rendered frame that the caller holds to read or show.
+ *
+ * Give it back with mln_acquired_frame_release() once your GPU's reads are
+ * done. Disposing of it instead gives it up without saying when your GPU stops
+ * reading it, so the map never renders into its texture again, even when
+ * mln_map_set_target() gives it the texture again, until
+ * mln_map_release_target() releases the ring. A view that is open on the frame
+ * keeps the frame's sync objects in place until it ends.
+ */
 typedef uint64_t mln_acquired_frame MLN_BINDING(
   "kind=handle;release=mln_acquired_frame_release;parent=mln_map;"
-  "discard=mln_acquired_frame_discard;"
+  "discard=mln_handle_dispose;"
   "view_begin=mln_acquired_frame_view_begin;"
   "view_end=mln_acquired_frame_view_end"
 );
 /** The frame results that mln_map_drain_frame_results() took. */
-typedef uint64_t mln_render_frame_batch MLN_BINDING(
-  "kind=handle;release=mln_render_frame_batch_release;"
-  "dispose=mln_render_frame_batch_release"
-);
-/** A queue that holds callback calls until the caller dispatches them. */
-typedef uint64_t mln_delivery_queue MLN_BINDING(
-  "kind=handle;release=mln_delivery_queue_release;"
-  "dispose=mln_delivery_queue_release"
-);
-/** A builder that collects style and rendering registrations for a registry. */
-typedef uint64_t mln_registry_builder MLN_BINDING(
-  "kind=handle;release=mln_registry_builder_release;"
-  "dispose=mln_registry_builder_release"
-);
+typedef uint64_t mln_render_frame_batch
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
+/**
+ * A queue that holds callback calls until the caller dispatches them.
+ *
+ * Once you dispose of it, the calls in it, and any that registrations would
+ * add later, never run.
+ */
+typedef uint64_t mln_delivery_queue
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
+/**
+ * A builder that collects style and rendering registrations for a registry.
+ *
+ * Dispose of it even after mln_registry_builder_build() succeeds.
+ */
+typedef uint64_t mln_registry_builder
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
 /**
  * An immutable registry of layer types, source types, expression functions,
  * and projections.
+ *
+ * Runtimes created with the registry keep their own reference to it, and keep
+ * running after you dispose of it.
  */
-typedef uint64_t mln_registry MLN_BINDING(
-  "kind=handle;release=mln_registry_release;"
-  "dispose=mln_registry_release"
-);
-/** A tile fetch request that a plugin source answers. */
-typedef uint64_t mln_tile_request MLN_BINDING(
-  "kind=handle;release=mln_tile_request_release;"
-  "dispose=mln_tile_request_release"
-);
+typedef uint64_t mln_registry
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
+/**
+ * A tile fetch request that a plugin source answers.
+ *
+ * Disposing of a request without an answer fails the tile load.
+ */
+typedef uint64_t mln_tile_request
+  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
+
+/**
+ * Frees the object behind a handle of any kind.
+ *
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work
+ * already in flight to finish, such as a map's render call on another thread
+ * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+ * in the background once its maps are released. A map detaches or abandons
+ * any attached target, which ends the frames you hold from it, and finishes
+ * in the background. Disposing of MLN_HANDLE_NULL, or of a handle that was
+ * released or disposed of already, does nothing.
+ *
+ * Returns:
+ * - MLN_STATUS_INVALID_ARGUMENT when `handle` isn't one that the library
+ *   created.
+ */
+MLN_API mln_status mln_handle_dispose(
+  uint64_t handle, mln_diagnostic* out_diagnostic
+) MLN_NOEXCEPT;
 
 /**
  * A range of bytes, such as UTF-8 text.
@@ -229,9 +297,11 @@ typedef void (*mln_user_data_release)(void* user_data);
  */
 MLN_API uint32_t mln_c_version(void) MLN_NOEXCEPT;
 
-/** Returns the render backends that this build of the library draws with. */
-MLN_API mln_render_backend_flags
-mln_supported_render_backend_mask(void) MLN_NOEXCEPT;
+/** Reads what this build of the library renders with. */
+MLN_API mln_status mln_library_get_capabilities(
+  mln_library_capabilities* out_capabilities MLN_BINDING("direction=out"),
+  mln_diagnostic* out_diagnostic
+) MLN_NOEXCEPT;
 
 // Helpers for C callers. Each binding has its own, so the generator skips
 // these.

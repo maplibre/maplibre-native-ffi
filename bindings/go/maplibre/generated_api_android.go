@@ -11,34 +11,6 @@ package maplibre
 import "C"
 import "unsafe"
 
-// WithAndroidHardwareBuffer gets the Android hardware buffer of an exported
-// ring's acquired frame.
-//
-// Wait for AcquiredFrameHandle.WithProducerSync() before you read the buffer.
-// Once you release or discard the frame, the session may render into the buffer
-// again. A reference that you take with AHardwareBuffer_acquire keeps the
-// buffer's memory, but not its contents.
-//
-// See mln_acquired_frame_get_android_hardware_buffer in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
-//
-// Errors:
-//   - StatusUnsupported when the session's ring shares its textures in another
-//     way.
-//   - StatusTargetLost when the session failed, or you detached, abandoned, or
-//     disposed it.
-func (receiver *AcquiredFrameHandle) WithAndroidHardwareBuffer(callback func(AndroidHardwareBufferFrameView) error) error {
-	var outFrame C.mln_android_hardware_buffer_frame
-	outFrame.size = C.uint32_t(unsafe.Sizeof(outFrame))
-	return bindingWithView(bindingOwned(receiver.owner()), callback, func(raw uint64, token *unsafe.Pointer, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_acquired_frame_view_begin(C.mln_acquired_frame(raw), token, diagnostic))
-	}, func(token unsafe.Pointer) { C.mln_acquired_frame_view_end(token) }, func(raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_acquired_frame_get_android_hardware_buffer(C.mln_acquired_frame(raw), &outFrame, diagnostic))
-	}, func(scope *bindingScope) AndroidHardwareBufferFrameView {
-		return AndroidHardwareBufferFrameView{value: copyAndroidHardwareBufferFrame(outFrame), scope: scope}
-	})
-}
-
 // InitAndroid gives the library the Java VM and the app context that it needs
 // on Android.
 //

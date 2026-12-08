@@ -31,9 +31,9 @@ func attachBorrowedTexture(
 	m *MapHandle, device *GPUDeviceHandle, size LogicalSize, textures []*testsupport.Texture,
 	options RenderAttachOptions,
 ) (*Future[struct{}], error) {
-	ring := make([]OpenGLBorrowedTexture, len(textures))
+	ring := make([]uint32, len(textures))
 	for index, texture := range textures {
-		ring[index] = OpenGLBorrowedTexture{Texture: texture.Info.OpenGLTexture}
+		ring[index] = texture.Info.OpenGLTexture
 	}
 	info := textures[0].Info
 	return m.AttachTarget(RenderTargetOpenGLBorrowedTexturesVariant{Value: OpenGLBorrowedTexturesTarget{
@@ -46,7 +46,9 @@ func attachBorrowedTexture(
 }
 
 func withFrameView(frame *AcquiredFrameHandle, use func(frameView) error) error {
-	return frame.WithOpenGLTexture(func(view OpenGLTextureFrameView) error { return use(view) })
+	return frame.WithTexture(AcquiredFrameTextureKindOpenGL, func(view AcquiredFrameTextureView) error {
+		return use(view.(AcquiredFrameTextureViewOpenGLVariant).Value)
+	})
 }
 
 func plainValue(view frameView) uint64 {

@@ -18,12 +18,24 @@
     }
   }
 
-  public extension MetalBorrowedTexture {
-    /// One texture of a borrowed ring. Native doesn't retain it, so the host
-    /// keeps it alive until a target replacement replaces it, a detach
-    /// completes, or an abandon returns.
-    init(texture: any MTLTexture) {
-      self.init(texture: NativePointer(retaining: texture))
+  public extension MetalBorrowedTexturesTarget {
+    /// A borrowed ring of `MTLTexture`s. Native doesn't retain the textures, so
+    /// the host keeps them alive until a target replacement replaces them, a
+    /// detach completes, or an abandon returns.
+    init(
+      logicalSize: LogicalSize,
+      physicalWidth: UInt32,
+      physicalHeight: UInt32,
+      textures: [any MTLTexture],
+      depthTextures: [any MTLTexture] = []
+    ) {
+      self.init(
+        logicalSize: logicalSize,
+        physicalWidth: physicalWidth,
+        physicalHeight: physicalHeight,
+        textures: textures.map { NativePointer(retaining: $0) },
+        depthTextures: depthTextures.map { NativePointer(retaining: $0) }
+      )
     }
   }
 

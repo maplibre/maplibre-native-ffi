@@ -13,7 +13,7 @@ import re
 from tools.bindgen import async_hosts, docs
 from tools.bindgen.compiler import compile_api, served
 from tools.bindgen.model import Api, Lowered
-from tools.bindgen.names import camel
+from tools.bindgen.names import camel, pascal
 from tools.bindgen.protocol import COMPLETION_RESULT, c_version
 from tools.bindgen.semantic import BoundApi, DeliverySupport, OperationPlan
 
@@ -249,6 +249,10 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         typ = type_(value.native)
         return f"{typ}.{values.flag_name(value, mask_flag)}" if typ else None
 
+    def empty_variant(value, stem: str) -> str | None:
+        typ = type_(value.native)
+        return f"{typ}.{pascal(stem)}" if typ else None
+
     return docs.resolver(
         bound,
         type=type_,
@@ -257,6 +261,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         field=field,
         flag=flag,
         define=constant_name,
+        empty_variant=empty_variant,
         null="null",
         extra={
             **HANDWRITTEN,
@@ -312,23 +317,23 @@ def lowered(api: Api | BoundApi):
     for plan in (plan for plans in groups.values() for plan in plans):
         function = plan.function
         if placement(plan) and plan.scoped_receiver:
-            unsupported[function.name] = (
+            unsupported[plan.name] = (
                 f"{function.location}: an operation that serves only some "
                 "platforms takes no scoped response"
             )
             continue
         values.jvm_placement = java_placement(plan)
         try:
-            bodies[function.name] = operation(plan, values, native)
+            bodies[plan.name] = operation(plan, values, native)
         except Unsupported as error:
-            bodies.pop(function.name, None)
-            unsupported[function.name] = f"{function.location}: {error}"
+            bodies.pop(plan.name, None)
+            unsupported[plan.name] = f"{function.location}: {error}"
         finally:
             values.jvm_placement = True
     for handwritten in HANDWRITTEN:
         bodies.pop(handwritten, None)
-    functions = [plan.function for plan in bound.operations if plan.name in bodies]
-    return functions, unsupported, bodies, values, native
+    plans = [plan for plan in bound.operations if plan.name in bodies]
+    return plans, unsupported, bodies, values, native
 
 
 def callback_owner(bound, receiver):
@@ -384,7 +389,7 @@ def platform_extension(source: str, receiver: str, method: str) -> str:
 def delivery_functions(bound):
     """The delivery queue functions that a host thread's runtime drains with."""
     return {
-        plan.name: plan.function
+        plan.function.name: plan.function
         for plan in bound.runtime_operations
         if isinstance(plan.support, DeliverySupport)
     }
@@ -406,17 +411,16 @@ def companion(bound, plan) -> str:
 
 def lower(api: Api | BoundApi) -> Lowered:
     bound = compile_api(api, TARGETS)
-    functions, unsupported, rendered, values, native = lowered(bound)
+    plans, unsupported, rendered, values, native = lowered(bound)
     platform_extensions: dict[str, list[str]] = {}
     groups: dict[str | None, list[OperationPlan]] = {}
     # The common factories of each handle, which its owner's companion declares.
     factories: dict[str, list[str]] = {}
     # The methods of each callback response, by its C struct name.
     responses: dict[str, list[str]] = {}
-    for function in functions:
-        if function.name not in rendered:
+    for plan in plans:
+        if plan.name not in rendered:
             continue
-        plan = bound.operations_by_name[function.name]
         if plan.scoped_receiver:
             response = next(
                 p.value for p in plan.inputs if p.name == plan.scoped_receiver
@@ -441,10 +445,10 @@ def lower(api: Api | BoundApi) -> Lowered:
     # The members that each handle's owner declares, and the declarations that
     # follow it.
     members: dict[str, tuple[list[str], str]] = {}
-    for receiver, plans in groups.items():
+    for receiver, group in groups.items():
         family = value_name(receiver) if receiver else None
         class_name = owner_name(bound.handles[receiver]) if receiver else None
-        for plan in plans:
+        for plan in group:
             if (sets := placement(plan)) is None:
                 continue
             method = method_name(plan)
@@ -474,8 +478,8 @@ def lower(api: Api | BoundApi) -> Lowered:
                 )
             for name in sets:
                 platform_extensions.setdefault(name, []).extend(extensions)
-        gated = [plan for plan in plans if placement(plan)]
-        common = [plan for plan in plans if not placement(plan)]
+        gated = [plan for plan in group if placement(plan)]
+        common = [plan for plan in group if not placement(plan)]
         if not receiver:
             outputs[f"{COMMON}/GeneratedGlobals.kt"] = (
                 "// Generated from the C headers by tools/bindgen. Do not edit.\n"
@@ -570,7 +574,7 @@ def lower(api: Api | BoundApi) -> Lowered:
     outputs.update(
         kotlin_owners.generate_owners(
             bound,
-            [bound.operations_by_name[f.name] for f in functions],
+            plans,
             factories,
             members,
             OPERATION_IMPORTS + SYNTHETIC_IMPORT,
@@ -623,5 +627,5 @@ def lower(api: Api | BoundApi) -> Lowered:
             for path, source in outputs.items()
         },
         unsupported,
-        [function.name for function in functions],
+        [plan.name for plan in plans],
     )

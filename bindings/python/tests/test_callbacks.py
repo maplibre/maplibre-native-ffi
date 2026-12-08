@@ -37,7 +37,7 @@ def test_a_camera_end_handler_survives_a_collection_and_still_runs(
     del update
     gc.collect()
     # Cancelling the transition runs the handler before the command completes.
-    result(map_handle.cancel_camera_transitions_with_id(3))
+    result(map_handle.cancel_camera_transitions(3))
     assert ended.is_set()
 
 
@@ -53,7 +53,7 @@ def test_an_exception_in_a_callback_is_reported_and_contained(
         raise RuntimeError("provider failed")
 
     harness.routes["custom://raises.json"] = fail
-    map_handle.set_style_url("custom://raises.json")
+    map_handle.set_style(mln.JsonDocumentUrlVariant("custom://raises.json"))
     # Native fails the request when the callback raises.
     harness.wait_event(mln.RuntimeEventType.MAP_LOADING_FAILED)
 
@@ -75,7 +75,7 @@ def test_a_provider_can_answer_a_request_later_from_another_thread(
         provided.set()
 
     harness.routes["custom://later.json"] = defer
-    map_handle.set_style_url("custom://later.json")
+    map_handle.set_style(mln.JsonDocumentUrlVariant("custom://later.json"))
     assert provided.wait(TIMEOUT)
     handle = handles.pop()
     assert handle.is_cancelled() is False
@@ -106,7 +106,7 @@ def test_a_refused_answer_retires_its_request(
         provided.set()
 
     harness.routes["custom://refused.json"] = defer
-    map_handle.set_style_url("custom://refused.json")
+    map_handle.set_style(mln.JsonDocumentUrlVariant("custom://refused.json"))
     assert provided.wait(TIMEOUT)
     handle = handles.pop()
     # The response fails to convert before native sees the answer, which still
@@ -128,25 +128,29 @@ def test_a_transform_request_is_answered_from_another_thread_after_its_callback(
         kind: mln.ResourceKind, url: str, request: mln.ResourceTransformRequestHandle
     ) -> None:
         if url != style:
-            request.release()
+            request.dispose()
             return
         received.append(request)
         taken.set()
 
     # The provider passes the style through to the online source, which waits
     # for the transform's answer.
-    harness.routes[style] = lambda request, handle: handle.pass_through()
+    harness.routes[style] = lambda request, handle: handle.complete(
+        mln.ResourceResponse(status=mln.ResourceResponseStatus.PASS_THROUGH)
+    )
     result(
         harness.runtime.set_resource_transform(
             mln.ResourceTransform(callback=transform)
         )
     )
-    map_handle.set_style_url(style)
+    map_handle.set_style(mln.JsonDocumentUrlVariant(style))
     assert taken.wait(TIMEOUT)
     request = received[0]
 
     def answer() -> None:
-        request.complete("unsupported://rewritten.json")
+        request.complete(
+            mln.ResourceTransformResponse(url="unsupported://rewritten.json")
+        )
 
     worker = threading.Thread(target=answer)
     worker.start()
@@ -156,10 +160,10 @@ def test_a_transform_request_is_answered_from_another_thread_after_its_callback(
     with pytest.raises(
         mln.MaplibreError, check=lambda error: error.status == mln.Status.INVALID_STATE
     ):
-        request.complete("unsupported://again.json")
+        request.complete(mln.ResourceTransformResponse(url="unsupported://again.json"))
     # The online source cannot load the rewritten scheme.
     harness.wait_event(mln.RuntimeEventType.MAP_LOADING_FAILED)
-    result(harness.runtime.clear_resource_transform())
+    result(harness.runtime.set_resource_transform())
 
 
 def test_a_log_callback_survives_a_collection_and_still_runs(
@@ -169,10 +173,10 @@ def test_a_log_callback_survives_a_collection_and_still_runs(
     try:
         mln.set_log_callback(mln.LogHandler(lambda *_: logged.set()))
         gc.collect()
-        map_handle.set_style_json([])
+        map_handle.set_style(mln.JsonDocumentTextVariant([]))
         assert logged.wait(TIMEOUT)
     finally:
-        mln.clear_log_callback()
+        mln.set_log_callback()
 
 
 def test_a_providers_routes_decide_which_requests_reach_it(
@@ -190,22 +194,18 @@ def test_a_providers_routes_decide_which_requests_reach_it(
         harness.runtime.set_resource_provider(
             mln.ResourceProvider(
                 callback=provide,
-                routes=[
-                    mln.ResourceRoute(
-                        flags=mln.UrlMatchFlag.GLOB, url="custom://routed/**"
-                    )
-                ],
+                routes=[mln.ResourceRoute(url_prefix="custom://routed/")],
             )
         )
     )
 
     # A style outside the routes passes through to native, which serves no
     # such scheme.
-    map_handle.set_style_url("custom://elsewhere/style.json")
+    map_handle.set_style(mln.JsonDocumentUrlVariant("custom://elsewhere/style.json"))
     harness.wait_event(mln.RuntimeEventType.MAP_LOADING_FAILED)
     assert seen == []
 
-    map_handle.set_style_url("custom://routed/style.json")
+    map_handle.set_style(mln.JsonDocumentUrlVariant("custom://routed/style.json"))
     harness.wait_event(mln.RuntimeEventType.MAP_STYLE_LOADED)
     assert seen == ["custom://routed/style.json"]
 
@@ -240,13 +240,13 @@ def test_callbacks_and_completions_run_on_the_dispatcher_thread(
     harness.routes["custom://dispatched.json"] = provide
     try:
         mln.set_log_callback(mln.LogHandler(log))
-        map_handle.set_style_url("custom://dispatched.json")
+        map_handle.set_style(mln.JsonDocumentUrlVariant("custom://dispatched.json"))
         harness.wait_event(mln.RuntimeEventType.MAP_STYLE_LOADED)
         result(submitted[0])
-        map_handle.set_style_json([])
+        map_handle.set_style(mln.JsonDocumentTextVariant([]))
         assert logged.wait(TIMEOUT)
     finally:
-        mln.clear_log_callback()
+        mln.set_log_callback()
 
     assert set(threads) == {"provider", "log", "completion"}
     ((ident, dispatcher),) = set(threads.values())
@@ -281,7 +281,7 @@ def test_waiting_for_a_pending_future_in_a_callback_raises(
             answered.set()
 
     harness.routes["custom://waits.json"] = provide
-    map_handle.set_style_url("custom://waits.json")
+    map_handle.set_style(mln.JsonDocumentUrlVariant("custom://waits.json"))
     assert answered.wait(TIMEOUT)
 
     completed, result_error, exception_error, pending = outcomes

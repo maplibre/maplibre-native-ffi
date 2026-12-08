@@ -60,15 +60,14 @@ test "a plugin source answers the tile requests that its type receives" {
         }
     };
     var probe = Probe{};
-    var builder = try maplibre.RegistryBuilder.create(null);
-    defer builder.release();
-    try builder.registerBuiltins(null);
+    var builder = try maplibre.RegistryBuilder.create(true, null);
+    defer builder.deinit();
     try builder.registerSourceType(.{
         .name = "test-geometry",
         .kind_options = .{ .geometry = .{} },
     }, .init(&probe, Probe.fetchTile, null, null), null);
     var registry = try builder.build(null);
-    defer registry.release();
+    defer registry.deinit();
 
     const fixture = try support.Fixture.create(.{ .extent = extent, .registry = registry });
     defer fixture.destroy();
@@ -118,12 +117,12 @@ test "a scoped frame view holds its frame until the scope returns" {
     try testing.expectEqual(extent.width, info.width);
     try testing.expectEqual(extent.height, info.height);
     const has_texture = try support.getFrameTexture(frame, {}, struct {
-        fn use(_: void, view: support.FrameTexture) bool {
-            return switch (support.FrameTexture) {
-                maplibre.MetalTextureFrame => view.texture != null,
-                maplibre.VulkanTextureFrame => view.image != 0,
-                maplibre.OpenGlTextureFrame => view.texture != 0,
-                else => unreachable,
+        fn use(_: void, view: maplibre.AcquiredFrameTexture) bool {
+            return switch (view) {
+                .metal => |metal| metal.texture != null,
+                .vulkan => |vulkan| vulkan.image != 0,
+                .open_gl => |open_gl| open_gl.texture != 0,
+                else => false,
             };
         }
     }.use);
@@ -138,7 +137,7 @@ test "a scoped frame view holds its frame until the scope returns" {
             var diagnostic: maplibre.Diagnostic = .{};
             try testing.expectError(error.Busy, self.frame.release(.{ .kind = .cpu_complete }, &diagnostic));
             try testing.expectEqual(.busy, diagnostic.status);
-            try testing.expectError(error.Busy, self.map.abandonTarget(null));
+            try testing.expectError(error.Busy, self.map.abandonTarget(false, null));
             try self.sibling.discard(null);
             try self.frame.getProducerSync({}, struct {
                 fn use(_: void, _: maplibre.GpuSync) anyerror!void {}

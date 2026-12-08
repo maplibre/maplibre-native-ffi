@@ -402,11 +402,15 @@ def drained(plan: OperationPlan, values: Values, method: Method) -> str:
     public, result = returned(plan, values, method)
     batch = plan.drain.batch.value.unwrapped.handle
     assert batch is not None
-    release = values.bound.source.functions_by_name[batch.release]
-    if release.diagnostic or release.return_type.kind != "void":
-        raise Unsupported("a drained batch needs a void release")
+    cleanup = batch.cleanup_function
+    if not cleanup:
+        raise Unsupported("a drained batch needs a cleanup function")
+    release = values.bound.source.functions_by_name[cleanup]
+    if release.return_type.kind != "void" and not batch.dispose_function:
+        raise Unsupported("a drained batch needs a void release or dispose")
+    cleanup_args = ["batch", "nullptr"] if release.diagnostic else ["batch"]
     result = (
-        f"_drain({method.drained}.value, (batch) {{ {native_call(release, ['batch'])}; }}, "
+        f"_drain({method.drained}.value, (batch) {{ raw.{release.name}({', '.join(cleanup_args)}); }}, "
         f"() => {result})"
     )
     body = immediate(plan, method, result)
@@ -416,17 +420,23 @@ def drained(plan: OperationPlan, values: Values, method: Method) -> str:
 def scoped_view(plan: OperationPlan, method: Method, public: str, body: list[str]):
     """A `with` method that holds the owner's view scope open while its
     callback reads the copied record, whose pointers stay valid only then."""
-    if method.signature or plan.absence:
-        raise Unsupported("a borrowed view takes no inputs and is always present")
+    if plan.absence:
+        raise Unsupported("a borrowed view is always present")
+    if any(parameter.startswith("{") for parameter in method.signature):
+        raise Unsupported("a borrowed view requires positional inputs")
     assert plan.view is not None
     name = method.name
     reader = "_" + name
     owner = plan.view.owner
+    params = ", ".join([*method.signature, f"T Function(Scoped{public} view) use"])
+    reader_args = ", ".join(
+        parameter.rsplit(" ", 1)[-1] for parameter in method.signature
+    )
     return (
-        f"  T {view_method(name)}<T>(T Function(Scoped{public} view) use) => "
+        f"  T {view_method(name)}<T>({params}) => "
         f"_NativeViewScope(_state, raw.{owner.view_begin}, raw.{owner.view_end})"
-        f".use((scope) => use(Scoped{public}._(scope, {reader}())));\n\n"
-        f"  {public} {reader}() {method_body(body)}\n"
+        f".use((scope) => use(Scoped{public}._(scope, {reader}({reader_args}))));\n\n"
+        f"  {public} {reader}({method.parameters}) {method_body(body)}\n"
     )
 
 
@@ -537,9 +547,9 @@ def adopt_owner(owned, expression, function, values):
     result = f"{public}._({arguments})"
     if values.bound.operations_by_name[function.name].registrations:
         result = f"({result}.._state.retain(registrations))"
-    if not owned.handle.cleanup:
+    if not owned.handle.cleanup_function:
         raise Unsupported("owned adoption requires a native disposer")
-    dispose = values.bound.source.functions_by_name[owned.handle.cleanup]
+    dispose = values.bound.source.functions_by_name[owned.handle.cleanup_function]
     cleanup = native_call(dispose, disposer_arguments(dispose, "handle"))
     if dispose.return_type.kind != "void":
         cleanup = f"_check({cleanup})"

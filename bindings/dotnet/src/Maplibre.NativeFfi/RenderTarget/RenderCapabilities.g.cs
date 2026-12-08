@@ -21,8 +21,9 @@ namespace Maplibre.NativeFfi;
 /// accepts. They depend on the target and on what the device supports.
 /// </param>
 /// <param name="ExportKind">
-/// How an exported ring shares its textures, which says which getter gets an
-/// acquired frame's texture, or <c>GpuExportKind.None</c> for another target.
+/// How an exported ring shares its textures, which says which
+/// <c>AcquiredFrameTextureKind</c> an acquired frame's shared texture has, or
+/// <c>GpuExportKind.None</c> for another target.
 /// </param>
 public readonly partial record struct RenderCapabilities(
     RenderDriverKind Driver,

@@ -47,8 +47,6 @@ public abstract record RenderTarget
 
     public sealed record OpenGlBorrowedTextures(OpenGlBorrowedTexturesTarget Value) : RenderTarget;
 
-    public sealed record WebGpuBorrowedTextures(WebGpuBorrowedTexturesTarget Value) : RenderTarget;
-
     public sealed record ExportedRing(ExportedRingTarget Value) : RenderTarget;
 
     public sealed record WebCanvas(WebCanvasTarget Value) : RenderTarget;

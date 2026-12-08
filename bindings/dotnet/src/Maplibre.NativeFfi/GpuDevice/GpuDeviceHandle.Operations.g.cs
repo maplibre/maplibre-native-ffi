@@ -9,8 +9,10 @@ namespace Maplibre.NativeFfi;
 /// A GPU, and the queue that maps attached to it share.
 /// </summary>
 /// <remarks>
-/// See <c>mln_gpu_device</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.
+/// <para>Render sessions on the device keep using it after you dispose of it,
+/// until they detach or their release finishes.</para>
+/// <para>See <c>mln_gpu_device</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
 /// </remarks>
 public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<MlnGpuDevice>
 {
@@ -24,11 +26,8 @@ public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<M
     internal static GpuDeviceHandle Adopt(MlnGpuDevice handle) =>
         NativeHandleState<MlnGpuDevice>.Adopt(handle, () => new GpuDeviceHandle(handle), Abandon);
 
-    private static mln_status Abandon(MlnGpuDevice live, mln_diagnostic* diagnostic)
-    {
-        NativeMethods.mln_gpu_device_release(live);
-        return mln_status.MLN_STATUS_OK;
-    }
+    private static mln_status Abandon(MlnGpuDevice live, mln_diagnostic* diagnostic) =>
+        NativeMethods.mln_handle_dispose(live.Value, diagnostic);
 
     NativeHandleState<MlnGpuDevice> INativeOwner<MlnGpuDevice>.State => state;
     internal MlnGpuDevice NativeHandle => state.Handle;
@@ -48,9 +47,30 @@ public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<M
     /// </summary>
     public override string ToString() => state.ToString();
 
-    void IDisposable.Dispose()
+    /// <summary>
+    /// Frees the object behind a handle of any kind.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it for handles that have no release function, and from
+    /// destructors and finalizers. It accepts a handle in any state, and waits
+    /// only for work already in flight to finish, such as a map's render call
+    /// on another thread or a GPU device saving its pipeline cache. A runtime
+    /// finishes its teardown in the background once its maps are released. A
+    /// map detaches or abandons any attached target, which ends the frames you
+    /// hold from it, and finishes in the background. Disposing of <c>null</c>,
+    /// or of a handle that was released or disposed of already, does
+    /// nothing.</para>
+    /// <para>See <c>mln_handle_dispose</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>handle</c>
+    /// isn't one that the library created.</description></item>
+    /// </list>
+    /// </remarks>
+    public void Dispose()
     {
-        state.Close();
+        state.Retire();
     }
 
     /// <summary>
@@ -132,77 +152,34 @@ public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<M
     }
 
     /// <summary>
-    /// Gets the D3D12 device and direct command queue of a D3D12 device.
+    /// Gets the native objects of a Vulkan or D3D12 device.
     /// </summary>
     /// <remarks>
-    /// <para>Use them to make the textures of a borrowed ring that sessions on
-    /// the device render into, and to submit your reads of them, which the
-    /// queue orders after the frames submitted before them.</para>
-    /// <para>See <c>mln_gpu_device_get_d3d12_context</c> in the <see
+    /// <para>Use them to make the textures of a borrowed ring, or a surface,
+    /// that sessions on the device render to.</para>
+    /// <para>See <c>mln_gpu_device_get_native_context</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.Unsupported</c> when the device doesn't
-    /// render with D3D12.</description></item>
-    /// </list>
-    /// </remarks>
-    [global::System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    public GpuDeviceD3d12ContextResult GetD3d12Context()
-    {
-        using var call = Enter(this);
-        var outResult = new mln_gpu_device_d3d12_context_result
-        {
-            size = (uint)sizeof(mln_gpu_device_d3d12_context_result),
-        };
-        Check(NativeMethods.mln_gpu_device_get_d3d12_context(NativeHandle, &outResult, Diagnostic));
-        return CopyGpuDeviceD3d12ContextResult(outResult);
-    }
-
-    /// <summary>
-    /// Gets the Vulkan instance, device, and graphics queue of a Vulkan device.
-    /// </summary>
-    /// <remarks>
-    /// <para>Use them to make the images of a borrowed ring, or a surface, that
-    /// sessions on the device render to. The sessions on the device share its
-    /// graphics queue. To submit to the queue yourself, create the device with
-    /// <c>GpuDeviceOptions.QueueLock</c>.</para>
-    /// <para>See <c>mln_gpu_device_get_vulkan_context</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.Unsupported</c> when the device doesn't
-    /// render with Vulkan.</description></item>
+    /// <item><description><c>Status.Unsupported</c> when the device renders
+    /// with neither Vulkan nor D3D12.</description></item>
     /// </list>
     /// </remarks>
     [global::System.Runtime.Versioning.SupportedOSPlatform("android")]
     [global::System.Runtime.Versioning.SupportedOSPlatform("linux")]
     [global::System.Runtime.Versioning.SupportedOSPlatform("macos")]
     [global::System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    public GpuDeviceVulkanContextResult GetVulkanContext()
+    public GpuDeviceNativeContext GetNativeContext()
     {
         using var call = Enter(this);
-        var outResult = new mln_gpu_device_vulkan_context_result
+        var outContext = new mln_gpu_device_native_context
         {
-            size = (uint)sizeof(mln_gpu_device_vulkan_context_result),
+            size = (uint)sizeof(mln_gpu_device_native_context),
         };
         Check(
-            NativeMethods.mln_gpu_device_get_vulkan_context(NativeHandle, &outResult, Diagnostic)
+            NativeMethods.mln_gpu_device_get_native_context(NativeHandle, &outContext, Diagnostic)
         );
-        return CopyGpuDeviceVulkanContextResult(outResult);
-    }
-
-    /// <summary>
-    /// Releases a GPU device.
-    /// </summary>
-    /// <remarks>
-    /// <para>Render sessions on the device keep using it until they detach, or
-    /// their release finishes.</para>
-    /// <para>See <c>mln_gpu_device_release</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public void Release()
-    {
-        state.Close();
+        return CopyGpuDeviceNativeContext(outContext);
     }
 
     /// <summary>
@@ -229,11 +206,8 @@ public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<M
     /// <item><description><c>Status.Unsupported</c> when this build or platform
     /// lacks the descriptor's backend or OpenGL context provider, when a D3D12
     /// device runs no shader model 6.0, when its <c>command_queue</c> isn't a
-    /// direct queue of <c>device</c>, when the library can't load DXC
-    /// (<c>dxcompiler.dll</c>) to compile D3D12 shaders, or for
-    /// <c>GpuDeviceDescriptor.WebGpu</c> in every build (the library's WebGPU
-    /// can't wrap a <c>GPUDevice</c> yet:
-    /// https://github.com/maplibre/mln-rs/issues/263).</description></item>
+    /// direct queue of <c>device</c>, or when the library can't load DXC
+    /// (<c>dxcompiler.dll</c>) to compile D3D12 shaders.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when a D3D12
     /// <c>device</c> or <c>command_queue</c> isn't of its
     /// interface.</description></item>

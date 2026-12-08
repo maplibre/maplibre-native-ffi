@@ -24,7 +24,7 @@ func createAMap(ctx context.Context) error {
 	// #endregion runtime
 
 	// #region map
-	m, created, err := runtime.CreateMap(maplibre.MapOptions{
+	m, created, err := runtime.CreateMap(maplibre.MapCreateOptions{
 		InitialExtent: maplibre.LogicalExtent{
 			Width: 800, Height: 600, ScaleFactor: 2,
 		},
@@ -39,9 +39,9 @@ func createAMap(ctx context.Context) error {
 	// #endregion map
 
 	// #region style
-	err = m.Discarding().SetStyleURL(
-		"https://demotiles.maplibre.org/style.json",
-	)
+	err = m.Discarding().SetStyle(maplibre.JSONDocumentURLVariant{
+		Value: "https://demotiles.maplibre.org/style.json",
+	})
 	if err != nil {
 		return err
 	}

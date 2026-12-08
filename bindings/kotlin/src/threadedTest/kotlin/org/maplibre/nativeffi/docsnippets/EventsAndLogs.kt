@@ -6,8 +6,8 @@ package org.maplibre.nativeffi.docsnippets
 import org.maplibre.nativeffi.LogHandler
 import org.maplibre.nativeffi.LogSeverity
 import org.maplibre.nativeffi.LogicalExtent
+import org.maplibre.nativeffi.MapCreateOptions
 import org.maplibre.nativeffi.MapHandle
-import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.RuntimeEvent
 import org.maplibre.nativeffi.RuntimeEventFlag
 import org.maplibre.nativeffi.RuntimeEventHandler
@@ -49,7 +49,7 @@ private suspend fun eventsAndLogs(runtime: RuntimeHandle) {
   // #region mask
   val created =
     runtime.createMap(
-      MapOptions(
+      MapCreateOptions(
         initialExtent =
           LogicalExtent(
             width = 512u,

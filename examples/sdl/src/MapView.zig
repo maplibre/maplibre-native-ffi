@@ -96,13 +96,13 @@ pub fn init(self: *MapView, window: *c.SDL_Window, wake: *const fn () void) !voi
             .pitch = 55,
         },
     }, &diagnostic);
-    try self.map.discarding().setStyleUrl(style_url, &diagnostic);
+    try self.map.discarding().setStyle(.{ .url = style_url }, &diagnostic);
 
     if (!library_paced) try self.pacer.init(window, wake);
     errdefer if (!library_paced) self.pacer.deinit();
     const attached = try self.attach(&diagnostic);
     errdefer {
-        _ = self.map.abandonTarget(null) catch {};
+        _ = self.map.abandonTarget(false, null) catch {};
         if (builtin.os.tag == .macos) c.SDL_Metal_DestroyView(self.metal_view);
     }
     try attached.await(&diagnostic);

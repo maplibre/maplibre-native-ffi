@@ -18,8 +18,10 @@ from tools.bindgen.names import camel, pascal, type_name
 from tools.bindgen.protocol import COMPLETION_RESULT
 from tools.bindgen.semantic import (
     BoundApi,
+    DisposeSupport,
     HandlePlan,
     OperationPlan,
+    empty_variant_names,
     public_stem,
 )
 
@@ -150,6 +152,11 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         return None
 
     def operation(plan: OperationPlan) -> str | None:
+        if isinstance(plan.support, DisposeSupport):
+            handle = plan.support.handle
+            if handle.scoped_dispose and handle.scoped_dispose != handle.release:
+                return f"{owner_name(handle)}.Dispose"
+            return None
         name = method_name(plan, bound)
         if plan.name not in supported or name is None:
             return None
@@ -179,6 +186,10 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         typ = type_(value.native)
         return f"{typ}.{values.flag_name(mask_flag)}" if typ else None
 
+    def empty_variant(value, stem: str) -> str | None:
+        typ = type_(value.native)
+        return f"{typ}.{pascal(stem)}" if typ else None
+
     return docs.resolver(
         bound,
         type=type_,
@@ -187,6 +198,7 @@ def _symbols(bound: BoundApi) -> docs.Symbol:
         field=field,
         flag=flag,
         define=lambda constant: f"MaplibreNative.{constant_name(constant)}",
+        empty_variant=empty_variant,
         null="null",
         extra={
             f"{COMPLETION_RESULT}.{name}": f"CommandCompletion.{pascal(name)}"
@@ -307,6 +319,10 @@ def method(signature: str, body: list[str]) -> str:
 def receiver_native(plan: OperationPlan) -> str:
     """The C type of the handle or response that an operation is a method of,
     or empty for a static method."""
+    if plan.receiver:
+        planned = next((p for p in plan.inputs if p.name == plan.receiver), None)
+        if planned is not None:
+            return planned.value.unwrapped.native
     parameter = next(
         (
             parameter
@@ -337,15 +353,14 @@ def operation_owner(plan: OperationPlan, bound: BoundApi) -> str:
 def method_name(plan: OperationPlan, bound: BoundApi, *, discard=False) -> str:
     """The .NET name of an operation's method. A discarding command keeps the
     name without `Async`."""
-    function = plan.function
     handle = bound.handles.get(receiver_native(plan))
     name = pascal(plan.member)
-    if handle and function.name in {handle.discard, handle.dispose}:
+    if handle and plan.name in {handle.discard, handle.dispose}:
         return name
     if (
         plan.consumes
         and handle
-        and function.name == handle.release
+        and plan.name == handle.release
         and handle.release_inputs
     ) or (plan.answers and handle):
         return name
@@ -397,32 +412,36 @@ def lower(api: Api | BoundApi) -> Lowered:
                 raise Unsupported("support operation requires its generated owner")
             owner, emitted, used_records = emit_operation(plan, bound)
         except Unsupported as error:
-            unsupported[function.name] = f"{function.location}: {error}"
+            unsupported[plan.name] = f"{function.location}: {error}"
             continue
         if owner == "MaplibreNative":
             directory = directory_for(function.location.path)
             globals_by_directory[directory].append(
-                doc(bound, function.name, "    ") + supported_platforms(plan) + emitted
+                doc(bound, plan.name, "    ") + supported_platforms(plan) + emitted
             )
             records[owner].update(used_records)
-            supported.append(function.name)
+            supported.append(plan.name)
             continue
         if emitted:
             methods[owner].append(
-                doc(bound, function.name, "    ") + supported_platforms(plan) + emitted
+                doc(bound, plan.name, "    ") + supported_platforms(plan) + emitted
             )
         if plan.receiver and plan.completion and plan.completion.discardable:
             _, discarded, _ = emit_operation(plan, bound, discard=True)
             discards[owner].append(supported_platforms(plan) + discarded)
         records[owner].update(used_records)
-        supported.append(function.name)
+        supported.append(plan.name)
         owner_headers.setdefault(owner, function.location.path)
+        for output_owner in plan.owned_outputs:
+            owner_headers.setdefault(
+                owners[output_owner.handle.native], function.location.path
+            )
     files = {}
     files.update(dotnet_native.generate(bound))
     created_handles = {
         handle.native
         for plan in bound.operations
-        if plan.function.name in supported
+        if plan.name in supported
         for handle in (
             [
                 owner.handle
@@ -449,9 +468,10 @@ def lower(api: Api | BoundApi) -> Lowered:
         parent = f"{owners[handle.parent]} parent, " if handle.parent else ""
         argument = "parent, " if handle.parent else ""
         release = next(
-            plan for plan in bound.operations if plan.function.name == handle.release
+            (plan for plan in bound.operations if plan.name == handle.release),
+            None,
         )
-        asynchronous_release = bool(release.completion)
+        asynchronous_release = bool(release and release.completion)
         if (
             asynchronous_release
             and not handle.release_inputs
@@ -462,25 +482,30 @@ def lower(api: Api | BoundApi) -> Lowered:
         extra = ", Task completion" if immediate_completion else ""
         extra_argument = ", completion" if immediate_completion else ""
         adopt_extra = ", Task completion" if immediate_completion else ""
-        cleanup = handle.cleanup or handle.release
+        cleanup = handle.cleanup_function
+        assert cleanup is not None
         cleanup_function = api.functions_by_name[cleanup]
+        cleanup_arg = (
+            "live.Value"
+            if cleanup_function.parameters
+            and type_name(cleanup_function.parameters[0].type) not in bound.handles
+            else "live"
+        )
         # Abandon disposes a handle that no owner can release any more.
-        cleanup_arguments = disposer_arguments(cleanup_function, "live")
+        cleanup_arguments = disposer_arguments(cleanup_function, cleanup_arg)
         abandon = (
             f"=> {native_call(cleanup_function, cleanup_arguments, 'diagnostic')};"
             if cleanup_function.diagnostic
             else f"{{ NativeMethods.{cleanup}({cleanup_arguments}); return mln_status.MLN_STATUS_OK; }}"
         )
-        destroy = (
-            "StartRelease"
-            if asynchronous_release
-            else f"static (live, diagnostic) => {native_call(release.function, 'live', 'diagnostic')}"
-        )
-        if handle.release_inputs or (
-            not asynchronous_release
-            and type_name(release.function.return_type) == "void"
-        ):
+        if release is None:
             destroy = "Abandon"
+        elif asynchronous_release:
+            destroy = "StartRelease"
+        elif handle.release_inputs or type_name(release.function.return_type) == "void":
+            destroy = "Abandon"
+        else:
+            destroy = f"static (live, diagnostic) => {native_call(release.function, 'live', 'diagnostic')}"
         fields = [f"private readonly NativeHandleState<{native_type}> state;"]
         if asynchronous_release:
             fields.append("private volatile Task teardown = Task.CompletedTask;")
@@ -553,7 +578,13 @@ def lower(api: Api | BoundApi) -> Lowered:
     values = Values(bound)
     enum_names = declared_enums(bound, values)
     declared_owners = {
-        owner_name(handle): api.functions_by_name[handle.release].location.path
+        owner_name(handle): (
+            api.functions_by_name[handle.release].location.path
+            if handle.release
+            else owner_headers.get(
+                owner_name(handle), api.typedefs_by_name[handle.native].location.path
+            )
+        )
         for handle in bound.handles.values()
     } | {
         public_type(value.native): api.records_by_name[value.native].location.path
@@ -561,7 +592,7 @@ def lower(api: Api | BoundApi) -> Lowered:
         if value.response
     }
     owner_directories = {
-        owner: directory_for(declared_owners.get(owner, owner_headers[owner]))
+        owner: directory_for(declared_owners.get(owner) or owner_headers[owner])
         for owner in methods
     }
     files["GlobalUsings.g.cs"] = (
@@ -613,7 +644,7 @@ def lower(api: Api | BoundApi) -> Lowered:
         scoped_owners = {
             owners[native]
             for native in created_handles
-            if bound.handles[native].scoped_release is not None
+            if bound.handles[native].scoped_dispose is not None
         }
         interfaces = [
             *(["IDisposable"] if owner in scoped_owners else []),
@@ -730,13 +761,18 @@ def lower(api: Api | BoundApi) -> Lowered:
     views = {
         output.value.element.native
         for operation in bound.operations
-        if operation.function.name in supported and operation.view
+        if operation.name in supported and operation.view
         for output in operation.outputs
         if output.value.element
     }
-    for native in sorted(views):
-        value = values.record(native)
+    emitted_views: set[str] = set()
+
+    def emit_record_view(native: str) -> str:
         name = public_type(native)
+        if native in emitted_views:
+            return name
+        emitted_views.add(native)
+        value = values.record(native)
         directory = directory_for(api.records_by_name[native].location.path)
         # The scope guards only what the view's owner lends; a copy of any
         # other member stays readable after the scope ends.
@@ -752,6 +788,74 @@ def lower(api: Api | BoundApi) -> Lowered:
             f"    internal {name}View({name} value, NativeViewScope scope) {{ this.value = value; this.scope = scope; }}\n"
             + properties
             + "}\n"
+        )
+        return name
+
+    for native in sorted(views):
+        value = values.record(native)
+        if value.union_member is None:
+            emit_record_view(native)
+            continue
+        if native in emitted_views:
+            continue
+        emitted_views.add(native)
+        name = public_type(native)
+        directory = directory_for(api.records_by_name[native].location.path)
+        union = value.union_member.value
+        arms, variants = [], []
+        for variant in union.fields:
+            variant_name = pascal(variant.name)
+            has_scoped = variant.value.kind == "record" and any(
+                field.scoped for field in values.fields(variant.value)
+            )
+            if has_scoped:
+                nested = emit_record_view(variant.value.native) + "View"
+                arms.append(
+                    f"        {name}.{variant_name} variant => new {variant_name}(new {nested}(variant.Value, scope)),"
+                )
+            else:
+                nested = values.public_type(variant.value)
+                arms.append(
+                    f"        {name}.{variant_name} variant => new {variant_name}(variant.Value),"
+                )
+            variants.append(
+                f"    public sealed class {variant_name} : {name}View\n"
+                "    {\n"
+                f"        internal {variant_name}({nested} value) => Value = value;\n"
+                f"        public {nested} Value {{ get; }}\n"
+                "    }\n"
+            )
+        for empty, _, _ in empty_variant_names(union):
+            empty_name = pascal(empty)
+            arms.append(f"        {name}.{empty_name} => new {empty_name}(),")
+            variants.append(
+                f"    public sealed class {empty_name} : {name}View\n"
+                "    {\n"
+                f"        internal {empty_name}() {{ }}\n"
+                "    }\n"
+            )
+        if native in bound.returned:
+            tag_type = values.unknown_tag_type(
+                next(field.value for field in value.fields if field.name == union.tag)
+            )
+            arms.append(f"        {name}.Unknown variant => new Unknown(variant),")
+            variants.append(
+                f"    public sealed class Unknown : {name}View\n"
+                "    {\n"
+                f"        private readonly {name}.Unknown value;\n"
+                f"        internal Unknown({name}.Unknown value) => this.value = value;\n"
+                f"        public {tag_type} Tag => value.Tag;\n"
+                "        public byte[] PayloadBytes => value.PayloadBytes;\n"
+                "    }\n"
+            )
+        arms.append(
+            '        _ => throw new InvalidOperationException("Unsupported native union variant."),'
+        )
+        files[f"{directory}/{name}View.g.cs"] = (
+            HEADER + f"namespace {NAMESPACE};\n\npublic abstract class {name}View\n{{\n"
+            f"    private {name}View() {{ }}\n\n"
+            f"    internal static {name}View From({name} value, NativeViewScope scope) => value switch\n"
+            "    {\n" + "\n".join(arms) + "\n    };\n\n" + "\n".join(variants) + "}\n"
         )
     return Lowered(
         {f"{DIRECTORY}/{path}": source for path, source in files.items()},

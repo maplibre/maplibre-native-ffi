@@ -3,16 +3,16 @@
 package org.maplibre.nativeffi.docsnippets;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.util.List;
 import org.junit.Test;
 import org.maplibre.nativeffi.CanonicalTileId;
 import org.maplibre.nativeffi.HttpHeader;
-import org.maplibre.nativeffi.HttpHeaderRule;
-import org.maplibre.nativeffi.HttpHeaderTransform;
+import org.maplibre.nativeffi.JsonDocument;
 import org.maplibre.nativeffi.LogicalExtent;
+import org.maplibre.nativeffi.MapCreateOptions;
 import org.maplibre.nativeffi.MapHandle;
-import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.MaplibreNative;
 import org.maplibre.nativeffi.NetworkMode;
 import org.maplibre.nativeffi.PluginGeometrySourceOptions;
@@ -31,12 +31,9 @@ import org.maplibre.nativeffi.ResourceResponse;
 import org.maplibre.nativeffi.ResourceResponseStatus;
 import org.maplibre.nativeffi.ResourceRoute;
 import org.maplibre.nativeffi.ResourceTransform;
-import org.maplibre.nativeffi.ResourceTransformRule;
+import org.maplibre.nativeffi.ResourceTransformResponse;
 import org.maplibre.nativeffi.RuntimeHandle;
 import org.maplibre.nativeffi.RuntimeOptions;
-import org.maplibre.nativeffi.StyleSourceInfo;
-import org.maplibre.nativeffi.UrlMatchFlag;
-import org.maplibre.nativeffi.UrlQueryParameter;
 
 public class NetworkTest {
   private String withApiKey(String url) {
@@ -72,8 +69,8 @@ public class NetworkTest {
 
   private RuntimeHandle networkPluginSource() {
     // #region plugin-source
-    RegistryBuilderHandle builder = RegistryBuilderHandle.create();
-    builder.registerBuiltins();
+    RegistryBuilderHandle builder =
+        RegistryBuilderHandle.create(true);
     builder.registerSourceType(
         PluginSourceTypeOptions.of(
             "app-data",
@@ -88,65 +85,52 @@ public class NetworkTest {
                             .withJson(
                                 geojsonForTile(info.getTileId()))))));
     RegistryHandle registry = builder.build();
-    builder.release();
+    builder.dispose();
 
     RuntimeHandle runtime =
         RuntimeHandle.create(
             RuntimeOptions.of().withRegistry(registry));
     // The runtime keeps its own reference to the registry.
-    registry.release();
+    registry.dispose();
     // #endregion plugin-source
     return runtime;
   }
 
   private void network(RuntimeHandle runtime) {
     // #region headers
-    HttpHeaderRule authorization =
-        HttpHeaderRule.of()
-            .withFlags(UrlMatchFlag.GLOB)
-            .withUrl("https://tiles.example.com/**")
-            .withHeaders(
-                List.of(
-                    HttpHeader.of("Authorization")
-                        .withValue("Bearer my-token")));
-    runtime
-        .getDiscarding()
-        .setHttpHeaderTransform(
-            HttpHeaderTransform.of()
-                .withRules(List.of(authorization)));
-    // #endregion headers
-
-    // #region query-rules
-    ResourceTransformRule apiKey =
-        ResourceTransformRule.of()
-            .withFlags(UrlMatchFlag.GLOB)
-            .withUrl("https://tiles.example.com/**")
-            .withParameters(
-                List.of(
-                    UrlQueryParameter.of("key")
-                        .withValue("my-api-key")));
     runtime
         .getDiscarding()
         .setResourceTransform(
-            ResourceTransform.of().withRules(List.of(apiKey)));
-    // #endregion query-rules
+            new ResourceTransform(
+                (kind, url, request) -> {
+                  List<HttpHeader> headers =
+                      url.startsWith("https://tiles.example.com/")
+                          ? List.of(
+                              HttpHeader.of("Authorization")
+                                  .withValue("Bearer my-token"))
+                          : List.of();
+                  request.complete(
+                      ResourceTransformResponse.of()
+                          .withHeaders(headers));
+                }));
+    // #endregion headers
 
     // #region rewrite
     runtime
         .getDiscarding()
         .setResourceTransform(
-            ResourceTransform.of()
-                .withCallback(
-                    (kind, url, request) ->
-                        request.complete(withApiKey(url))));
+            new ResourceTransform(
+                (kind, url, request) ->
+                    request.complete(
+                        ResourceTransformResponse.of()
+                            .withUrl(withApiKey(url)))));
     // #endregion rewrite
 
     // #region provider
     ResourceRoute tiles =
         ResourceRoute.of()
             .withKinds(ResourceKindFlag.TILE)
-            .withFlags(UrlMatchFlag.GLOB)
-            .withUrl("app://tiles/**");
+            .withUrlPrefix("app://tiles/");
     runtime
         .getDiscarding()
         .setResourceProvider(
@@ -167,14 +151,16 @@ public class NetworkTest {
     try (SnippetFixture fixture = SnippetFixture.withMap()) {
       fixture
           .map
-          .setStyleJson(SnippetFixture.EMPTY_STYLE_JSON)
+          .setStyle(
+              new JsonDocument.Text(SnippetFixture.EMPTY_STYLE_JSON))
           .join();
       // The map loads nothing, so the provider that replaces the
       // test's own never sends a request to the network.
       network(fixture.runtime);
 
       assertEquals(
-          NetworkMode.AUTOMATIC, MaplibreNative.getNetworkMode());
+          NetworkMode.AUTOMATIC,
+          MaplibreNative.getNetworkState().getMode());
     }
   }
 
@@ -185,21 +171,19 @@ public class NetworkTest {
       SnippetFixture.keepOffTheNetwork(runtime);
       MapHandle map =
           runtime.createMap(
-              MapOptions.of(LogicalExtent.of(64, 64, 1.0)));
+              MapCreateOptions.of(LogicalExtent.of(64, 64, 1.0)));
       try {
         map.getReady().join();
         // The style parses the source only when the runtime's
         // registry has its type.
-        map.setStyleJson(
-                "{\"version\":8,\"sources\":{\"points\":"
-                    + "{\"type\":\"app-data\"}},\"layers\":[]}")
+        map.setStyle(
+                new JsonDocument.Text(
+                    "{\"version\":8,\"sources\":{\"points\":"
+                        + "{\"type\":\"app-data\"}},\"layers\":[]}"))
             .join();
 
-        assertEquals(
-            List.of("points"),
-            map.listStyleSources().join().stream()
-                .map(StyleSourceInfo::getId)
-                .toList());
+        assertTrue(
+            map.listStyleSources().join().contains("\"points\""));
       } finally {
         map.release().join();
       }

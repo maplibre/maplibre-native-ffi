@@ -10,11 +10,12 @@ import org.junit.Test;
 import org.maplibre.nativeffi.CameraOptions;
 import org.maplibre.nativeffi.CameraUpdate;
 import org.maplibre.nativeffi.CameraUpdateMode;
+import org.maplibre.nativeffi.JsonDocument;
 import org.maplibre.nativeffi.LogicalExtent;
 import org.maplibre.nativeffi.LogicalSize;
+import org.maplibre.nativeffi.MapCreateOptions;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapMode;
-import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.MaplibreException;
 import org.maplibre.nativeffi.OffscreenTarget;
 import org.maplibre.nativeffi.RenderAttachOptions;
@@ -49,14 +50,16 @@ public class CreateAMapTest {
     // #region map
     MapHandle map =
         runtime.createMap(
-            MapOptions.of(LogicalExtent.of(800, 600, 2.0))
+            MapCreateOptions.of(LogicalExtent.of(800, 600, 2.0))
                 .withMapMode(MapMode.CONTINUOUS));
     map.getReady().join();
     // #endregion map
 
     // #region style
     map.getDiscarding()
-        .setStyleUrl("https://demotiles.maplibre.org/style.json");
+        .setStyle(
+            new JsonDocument.Url(
+                "https://demotiles.maplibre.org/style.json"));
     // #endregion style
 
     CameraUpdate update =

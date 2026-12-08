@@ -16,8 +16,8 @@ typedef struct mln_render_abandon_result {
 void* mln_binding_owner_token_create(uint64_t handle);
 void mln_binding_owner_token_destroy(void* token);
 void mln_binding_owner_finalize(void* token);
-mln_status mln_binding_map_abandon_target_at_exit(
-  mln_map map, mln_render_abandon_result* out_result,
+mln_status mln_map_abandon_target(
+  mln_map map, bool keep_graphics, mln_render_abandon_result* out_result,
   mln_diagnostic* out_diagnostic
 );
 

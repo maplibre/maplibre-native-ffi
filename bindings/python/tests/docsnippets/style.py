@@ -13,8 +13,10 @@ def draw_image(image_id: str) -> mln.PremultipliedRgba8Image:
 # pixels holds 16 x 16 premultiplied RGBA pixels.
 def style(map_handle: mln.MapHandle, pixels: bytes) -> None:
     # #region load
-    map_handle.set_style_url(
-        "https://demotiles.maplibre.org/style.json"
+    map_handle.set_style(
+        mln.JsonDocumentUrlVariant(
+            "https://demotiles.maplibre.org/style.json"
+        )
     ).result()
     # #endregion load
 
@@ -36,9 +38,14 @@ def style(map_handle: mln.MapHandle, pixels: bytes) -> None:
     # #endregion add
 
     # #region geojson
-    map_handle.discarding.add_geo_json_source("points")
+    map_handle.discarding.add_style_source_json(
+        "points", {"type": "geojson"}
+    )
     map_handle.discarding.set_geo_json_source_data(
-        "points", {"type": "Point", "coordinates": [-122.4, 37.8]}
+        "points",
+        mln.JsonDocumentTextVariant(
+            {"type": "Point", "coordinates": [-122.4, 37.8]}
+        ),
     )
     # #endregion geojson
 

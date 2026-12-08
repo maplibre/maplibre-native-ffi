@@ -1,42 +1,6 @@
 // Generated from the C headers by tools/bindgen. Do not edit.
 part of 'runtime.dart';
 
-AndroidHardwareBufferFrame _readAndroidHardwareBufferFrame(
-  raw.mln_android_hardware_buffer_frame source,
-) => AndroidHardwareBufferFrame(buffer: NativePointer(source.buffer.address));
-
-D3d12TextureFrame _readD3d12TextureFrame(raw.mln_d3d12_texture_frame source) =>
-    D3d12TextureFrame(
-      resource: NativePointer(source.resource.address),
-      device: NativePointer(source.device.address),
-      format: source.format,
-      state: source.state,
-      depthResource: NativePointer(source.depth_resource.address),
-      depthFormat: source.depth_format,
-      depthState: source.depth_state,
-    );
-
-DmaBufPlane _readDmaBufPlane(raw.mln_dma_buf_plane source) =>
-    DmaBufPlane(fd: source.fd, offset: source.offset, stride: source.stride);
-
-DmaBufFrame _readDmaBufFrame(raw.mln_dma_buf_frame source) => DmaBufFrame(
-  fourcc: source.fourcc,
-  modifier: source.modifier,
-  planes: List<DmaBufPlane>.unmodifiable(
-    List.generate(
-      source.plane_count,
-      (index) => _readDmaBufPlane(source.planes[index]),
-    ),
-  ),
-);
-
-DxgiSharedTextureFrame _readDxgiSharedTextureFrame(
-  raw.mln_dxgi_shared_texture_frame source,
-) => DxgiSharedTextureFrame(
-  format: source.format,
-  handle: NativePointer(source.handle.address),
-);
-
 AcquiredFrameInfo _readAcquiredFrameInfo(raw.mln_acquired_frame_info source) =>
     AcquiredFrameInfo(
       width: source.width,
@@ -44,39 +8,6 @@ AcquiredFrameInfo _readAcquiredFrameInfo(raw.mln_acquired_frame_info source) =>
       scaleFactor: source.scale_factor,
       slot: source.slot,
     );
-
-IoSurfaceFrame _readIoSurfaceFrame(raw.mln_io_surface_frame source) =>
-    IoSurfaceFrame(surface: NativePointer(source.surface.address));
-
-MetalTextureFrame _readMetalTextureFrame(raw.mln_metal_texture_frame source) =>
-    MetalTextureFrame(
-      texture: NativePointer(source.texture.address),
-      device: NativePointer(source.device.address),
-      pixelFormat: source.pixel_format,
-      depthTexture: NativePointer(source.depth_texture.address),
-      depthPixelFormat: source.depth_pixel_format,
-    );
-
-OpaqueFdFrame _readOpaqueFdFrame(raw.mln_opaque_fd_frame source) =>
-    OpaqueFdFrame(
-      fd: source.fd,
-      allocationSize: source.allocation_size,
-      dedicated: source.dedicated,
-      format: source.format,
-      depthFd: source.depth_fd,
-      depthAllocationSize: source.depth_allocation_size,
-      depthDedicated: source.depth_dedicated,
-      depthFormat: source.depth_format,
-    );
-
-OpenGlTextureFrame _readOpenGlTextureFrame(
-  raw.mln_open_gl_texture_frame source,
-) => OpenGlTextureFrame(
-  texture: source.texture,
-  target: source.target,
-  depthTexture: source.depth_texture,
-  depthInternalFormat: source.depth_internal_format,
-);
 
 Pointer<raw.mln_gpu_sync> _writeGpuSync(
   GpuSync value,
@@ -389,6 +320,15 @@ RenderFrameResult _readRenderFrameResult(raw.mln_render_frame_result source) =>
       mode: RenderMode.fromRawValue(source.mode),
     );
 
+MetalTextureFrame _readMetalTextureFrame(raw.mln_metal_texture_frame source) =>
+    MetalTextureFrame(
+      texture: NativePointer(source.texture.address),
+      device: NativePointer(source.device.address),
+      pixelFormat: source.pixel_format,
+      depthTexture: NativePointer(source.depth_texture.address),
+      depthPixelFormat: source.depth_pixel_format,
+    );
+
 VulkanTextureFrame _readVulkanTextureFrame(
   raw.mln_vulkan_texture_frame source,
 ) => VulkanTextureFrame(
@@ -403,31 +343,110 @@ VulkanTextureFrame _readVulkanTextureFrame(
   depthLayout: source.depth_layout,
 );
 
-Pointer<raw.mln_canonical_tile_id> _writeCanonicalTileId(
-  CanonicalTileId value,
-  Allocator arena, {
-  Pointer<raw.mln_canonical_tile_id>? into,
-}) {
-  final result = into ?? arena<raw.mln_canonical_tile_id>();
-  result.ref.z = _nativeInteger(value.z, 0, 4294967295);
-  result.ref.x = _nativeInteger(value.x, 0, 4294967295);
-  result.ref.y = _nativeInteger(value.y, 0, 4294967295);
-  return result;
-}
+OpenGlTextureFrame _readOpenGlTextureFrame(
+  raw.mln_open_gl_texture_frame source,
+) => OpenGlTextureFrame(
+  texture: source.texture,
+  target: source.target,
+  depthTexture: source.depth_texture,
+  depthInternalFormat: source.depth_internal_format,
+);
 
-CanonicalTileId _readCanonicalTileId(raw.mln_canonical_tile_id source) =>
-    CanonicalTileId(z: source.z, x: source.x, y: source.y);
+WebGlTextureFrame _readWebGlTextureFrame(raw.mln_web_gl_texture_frame source) =>
+    WebGlTextureFrame(
+      texture: source.texture,
+      target: source.target,
+      depthTexture: source.depth_texture,
+    );
 
-Pointer<raw.mln_logical_size> _writeLogicalSize(
-  LogicalSize value,
-  Allocator arena, {
-  Pointer<raw.mln_logical_size>? into,
-}) {
-  final result = into ?? arena<raw.mln_logical_size>();
-  result.ref.width = _nativeInteger(value.width, 0, 4294967295);
-  result.ref.height = _nativeInteger(value.height, 0, 4294967295);
-  return result;
-}
+D3d12TextureFrame _readD3d12TextureFrame(raw.mln_d3d12_texture_frame source) =>
+    D3d12TextureFrame(
+      resource: NativePointer(source.resource.address),
+      device: NativePointer(source.device.address),
+      format: source.format,
+      state: source.state,
+      depthResource: NativePointer(source.depth_resource.address),
+      depthFormat: source.depth_format,
+      depthState: source.depth_state,
+    );
+
+IoSurfaceFrame _readIoSurfaceFrame(raw.mln_io_surface_frame source) =>
+    IoSurfaceFrame(surface: NativePointer(source.surface.address));
+
+DmaBufPlane _readDmaBufPlane(raw.mln_dma_buf_plane source) =>
+    DmaBufPlane(fd: source.fd, offset: source.offset, stride: source.stride);
+
+DmaBufFrame _readDmaBufFrame(raw.mln_dma_buf_frame source) => DmaBufFrame(
+  fourcc: source.fourcc,
+  modifier: source.modifier,
+  planes: List<DmaBufPlane>.unmodifiable(
+    List.generate(
+      source.plane_count,
+      (index) => _readDmaBufPlane(source.planes[index]),
+    ),
+  ),
+);
+
+AndroidHardwareBufferFrame _readAndroidHardwareBufferFrame(
+  raw.mln_android_hardware_buffer_frame source,
+) => AndroidHardwareBufferFrame(buffer: NativePointer(source.buffer.address));
+
+DxgiSharedTextureFrame _readDxgiSharedTextureFrame(
+  raw.mln_dxgi_shared_texture_frame source,
+) => DxgiSharedTextureFrame(
+  format: source.format,
+  handle: NativePointer(source.handle.address),
+);
+
+OpaqueFdFrame _readOpaqueFdFrame(raw.mln_opaque_fd_frame source) =>
+    OpaqueFdFrame(
+      fd: source.fd,
+      allocationSize: source.allocation_size,
+      dedicated: source.dedicated,
+      format: source.format,
+      depthFd: source.depth_fd,
+      depthAllocationSize: source.depth_allocation_size,
+      depthDedicated: source.depth_dedicated,
+      depthFormat: source.depth_format,
+    );
+
+AcquiredFrameTexture _readAcquiredFrameTexture(
+  raw.mln_acquired_frame_texture source, {
+  Uint8List Function()? rawRecord,
+}) => switch (source.kind) {
+  1 => AcquiredFrameTexture.metal(_readMetalTextureFrame(source.data.metal)),
+  2 => AcquiredFrameTexture.vulkan(_readVulkanTextureFrame(source.data.vulkan)),
+  3 => AcquiredFrameTexture.openGl(
+    _readOpenGlTextureFrame(source.data.open_gl),
+  ),
+  4 => AcquiredFrameTexture.webGl(_readWebGlTextureFrame(source.data.web_gl)),
+  5 => AcquiredFrameTexture.d3d12(_readD3d12TextureFrame(source.data.d3d12)),
+  6 => AcquiredFrameTexture.ioSurface(
+    _readIoSurfaceFrame(source.data.io_surface),
+  ),
+  7 => AcquiredFrameTexture.dmaBuf(_readDmaBufFrame(source.data.dma_buf)),
+  8 => AcquiredFrameTexture.androidHardwareBuffer(
+    _readAndroidHardwareBufferFrame(source.data.android_hardware_buffer),
+  ),
+  9 => AcquiredFrameTexture.dxgiSharedTexture(
+    _readDxgiSharedTextureFrame(source.data.dxgi_shared_texture),
+  ),
+  10 => AcquiredFrameTexture.opaqueFd(
+    _readOpaqueFdFrame(source.data.opaque_fd),
+  ),
+  final tag => AcquiredFrameTextureUnknown(
+    tag,
+    rawRecord?.call() ??
+        withNativeArena((arena) {
+          final copy = arena<raw.mln_acquired_frame_texture>()..ref = source;
+          return Uint8List.fromList(
+            copy.cast<Uint8>().asTypedList(
+              sizeOf<raw.mln_acquired_frame_texture>(),
+            ),
+          );
+        }),
+  ),
+};
 
 Pointer<raw.mln_unit_bezier> _writeUnitBezier(
   UnitBezier value,
@@ -970,6 +989,8 @@ Pointer<raw.mln_gesture_input> _writeGestureInput(
       ).ref;
     case GestureInputDeltaCancel():
       result.ref.type = 8;
+    case GestureInputTick():
+      result.ref.type = 11;
   }
   return result;
 }
@@ -1119,13 +1140,6 @@ GpuDeviceCapabilities _readGpuDeviceCapabilities(
   depthExportKinds: GpuExportKindFlag.fromRawValue(source.depth_export_kinds),
 );
 
-GpuDeviceD3d12ContextResult _readGpuDeviceD3d12ContextResult(
-  raw.mln_gpu_device_d3d12_context_result source,
-) => GpuDeviceD3d12ContextResult(
-  device: NativePointer(source.device.address),
-  commandQueue: NativePointer(source.command_queue.address),
-);
-
 Pointer<raw.mln_vulkan_context_descriptor> _writeVulkanContextDescriptor(
   VulkanContextDescriptor value,
   Allocator arena, {
@@ -1168,11 +1182,49 @@ VulkanContextDescriptor _readVulkanContextDescriptor(
   getDeviceProcAddr: NativePointer(source.get_device_proc_addr.address),
 );
 
-GpuDeviceVulkanContextResult _readGpuDeviceVulkanContextResult(
-  raw.mln_gpu_device_vulkan_context_result source,
-) => GpuDeviceVulkanContextResult(
-  context: _readVulkanContextDescriptor(source.context),
+Pointer<raw.mln_d3d12_device_descriptor> _writeD3d12DeviceDescriptor(
+  D3d12DeviceDescriptor value,
+  Allocator arena, {
+  Pointer<raw.mln_d3d12_device_descriptor>? into,
+}) {
+  final result = into ?? arena<raw.mln_d3d12_device_descriptor>();
+  result.ref.device = Pointer<Void>.fromAddress(value.device.address).cast();
+  result.ref.command_queue = Pointer<Void>.fromAddress(
+    value.commandQueue.address,
+  ).cast();
+  return result;
+}
+
+D3d12DeviceDescriptor _readD3d12DeviceDescriptor(
+  raw.mln_d3d12_device_descriptor source,
+) => D3d12DeviceDescriptor(
+  device: NativePointer(source.device.address),
+  commandQueue: NativePointer(source.command_queue.address),
 );
+
+GpuDeviceNativeContext _readGpuDeviceNativeContext(
+  raw.mln_gpu_device_native_context source, {
+  Uint8List Function()? rawRecord,
+}) => switch (source.kind) {
+  1 => GpuDeviceNativeContext.vulkan(
+    _readVulkanContextDescriptor(source.data.vulkan),
+  ),
+  3 => GpuDeviceNativeContext.d3d12(
+    _readD3d12DeviceDescriptor(source.data.d3d12),
+  ),
+  final tag => GpuDeviceNativeContextUnknown(
+    tag,
+    rawRecord?.call() ??
+        withNativeArena((arena) {
+          final copy = arena<raw.mln_gpu_device_native_context>()..ref = source;
+          return Uint8List.fromList(
+            copy.cast<Uint8>().asTypedList(
+              sizeOf<raw.mln_gpu_device_native_context>(),
+            ),
+          );
+        }),
+  ),
+};
 
 Pointer<raw.mln_vulkan_device_descriptor> _writeVulkanDeviceDescriptor(
   VulkanDeviceDescriptor value,
@@ -1206,19 +1258,6 @@ Pointer<raw.mln_metal_device_descriptor> _writeMetalDeviceDescriptor(
   Pointer<raw.mln_metal_device_descriptor>? into,
 }) {
   final result = into ?? arena<raw.mln_metal_device_descriptor>();
-  result.ref.device = Pointer<Void>.fromAddress(value.device.address).cast();
-  result.ref.command_queue = Pointer<Void>.fromAddress(
-    value.commandQueue.address,
-  ).cast();
-  return result;
-}
-
-Pointer<raw.mln_d3d12_device_descriptor> _writeD3d12DeviceDescriptor(
-  D3d12DeviceDescriptor value,
-  Allocator arena, {
-  Pointer<raw.mln_d3d12_device_descriptor>? into,
-}) {
-  final result = into ?? arena<raw.mln_d3d12_device_descriptor>();
   result.ref.device = Pointer<Void>.fromAddress(value.device.address).cast();
   result.ref.command_queue = Pointer<Void>.fromAddress(
     value.commandQueue.address,
@@ -1271,16 +1310,6 @@ Pointer<raw.mln_web_gl_context_descriptor> _writeWebGlContextDescriptor(
   return result;
 }
 
-Pointer<raw.mln_web_gpu_context_descriptor> _writeWebGpuContextDescriptor(
-  WebGpuContextDescriptor value,
-  Allocator arena, {
-  Pointer<raw.mln_web_gpu_context_descriptor>? into,
-}) {
-  final result = into ?? arena<raw.mln_web_gpu_context_descriptor>();
-  result.ref.device = _nativeInteger(value.device, 0, 4294967295);
-  return result;
-}
-
 Pointer<raw.mln_gpu_device_descriptor> _writeGpuDeviceDescriptor(
   GpuDeviceDescriptor value,
   Allocator arena,
@@ -1321,29 +1350,18 @@ Pointer<raw.mln_gpu_device_descriptor> _writeGpuDeviceDescriptor(
         value.value,
         arena,
       ).ref;
-    case GpuDeviceDescriptorWebGpu():
-      result.ref.kind = 7;
-      result.ref.data.web_gpu = _writeWebGpuContextDescriptor(
-        value.value,
-        arena,
-      ).ref;
   }
   return result;
 }
 
-Pointer<raw.mln_projected_meters> _writeProjectedMeters(
-  ProjectedMeters value,
-  Allocator arena, {
-  Pointer<raw.mln_projected_meters>? into,
-}) {
-  final result = into ?? arena<raw.mln_projected_meters>();
-  result.ref.northing = value.northing;
-  result.ref.easting = value.easting;
-  return result;
-}
-
-ProjectedMeters _readProjectedMeters(raw.mln_projected_meters source) =>
-    ProjectedMeters(northing: source.northing, easting: source.easting);
+LibraryCapabilities _readLibraryCapabilities(
+  raw.mln_library_capabilities source,
+) => LibraryCapabilities(
+  renderBackends: RenderBackendFlag.fromRawValue(source.render_backends),
+  openGlContextProviders: OpenGlContextProviderFlag.fromRawValue(
+    source.open_gl_context_providers,
+  ),
+);
 
 final raw.mln_log_callback _deliverLogCallback = isolateCallable(
   NativeCallable<raw.mln_log_callbackFunction>.isolateLocal((
@@ -1397,114 +1415,6 @@ RenderAbandonResult _readRenderAbandonResult(
   disposition: RenderAbandonDisposition.fromRawValue(source.disposition),
   quarantinedResourceCount: source.quarantined_resource_count,
 );
-
-Pointer<raw.mln_geo_json_source_options> _writeGeoJsonSourceOptions(
-  GeoJsonSourceOptions value,
-  Allocator arena, {
-  Pointer<raw.mln_geo_json_source_options>? into,
-}) {
-  final result = into ?? arena<raw.mln_geo_json_source_options>();
-  result.ref.size = sizeOf<raw.mln_geo_json_source_options>();
-  if (value.minZoom != null) {
-    result.ref.fields |= raw.MLN_GEO_JSON_SOURCE_OPTION_MIN_ZOOM;
-    result.ref.min_zoom = value.minZoom!;
-  }
-  if (value.maxZoom != null) {
-    result.ref.fields |= raw.MLN_GEO_JSON_SOURCE_OPTION_MAX_ZOOM;
-    result.ref.max_zoom = value.maxZoom!;
-  }
-  if (value.tolerance != null) {
-    result.ref.fields |= raw.MLN_GEO_JSON_SOURCE_OPTION_TOLERANCE;
-    result.ref.tolerance = value.tolerance!;
-  }
-  if (value.clusterMaxZoom != null) {
-    result.ref.fields |= raw.MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MAX_ZOOM;
-    result.ref.cluster_max_zoom = value.clusterMaxZoom!;
-  }
-  result.ref.cluster_properties = _nativeJsonView(
-    value.clusterProperties,
-    arena,
-    member: true,
-  );
-  if (value.buffer != null) {
-    result.ref.fields |= raw.MLN_GEO_JSON_SOURCE_OPTION_BUFFER;
-    result.ref.buffer = _nativeInteger(value.buffer!, 0, 4294967295);
-  }
-  if (value.clusterRadius != null) {
-    result.ref.fields |= raw.MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_RADIUS;
-    result.ref.cluster_radius = _nativeInteger(
-      value.clusterRadius!,
-      0,
-      4294967295,
-    );
-  }
-  if (value.clusterMinPoints != null) {
-    result.ref.fields |= raw.MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MIN_POINTS;
-    result.ref.cluster_min_points = value.clusterMinPoints!;
-  }
-  if (value.lineMetrics != null) {
-    result.ref.fields |= raw.MLN_GEO_JSON_SOURCE_OPTION_LINE_METRICS;
-    result.ref.line_metrics = value.lineMetrics!;
-  }
-  if (value.cluster != null) {
-    result.ref.fields |= raw.MLN_GEO_JSON_SOURCE_OPTION_CLUSTER;
-    result.ref.cluster = value.cluster!;
-  }
-  return result;
-}
-
-GeoJsonSourceOptions _readGeoJsonSourceOptions(
-  raw.mln_geo_json_source_options source,
-) => GeoJsonSourceOptions(
-  minZoom: (source.fields & raw.MLN_GEO_JSON_SOURCE_OPTION_MIN_ZOOM) != 0
-      ? source.min_zoom
-      : null,
-  maxZoom: (source.fields & raw.MLN_GEO_JSON_SOURCE_OPTION_MAX_ZOOM) != 0
-      ? source.max_zoom
-      : null,
-  tolerance: (source.fields & raw.MLN_GEO_JSON_SOURCE_OPTION_TOLERANCE) != 0
-      ? source.tolerance
-      : null,
-  clusterMaxZoom:
-      (source.fields & raw.MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MAX_ZOOM) != 0
-      ? source.cluster_max_zoom
-      : null,
-  clusterProperties: _decodeJsonView(source.cluster_properties),
-  buffer: (source.fields & raw.MLN_GEO_JSON_SOURCE_OPTION_BUFFER) != 0
-      ? source.buffer
-      : null,
-  clusterRadius:
-      (source.fields & raw.MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_RADIUS) != 0
-      ? source.cluster_radius
-      : null,
-  clusterMinPoints:
-      (source.fields & raw.MLN_GEO_JSON_SOURCE_OPTION_CLUSTER_MIN_POINTS) != 0
-      ? source.cluster_min_points
-      : null,
-  lineMetrics:
-      (source.fields & raw.MLN_GEO_JSON_SOURCE_OPTION_LINE_METRICS) != 0
-      ? source.line_metrics
-      : null,
-  cluster: (source.fields & raw.MLN_GEO_JSON_SOURCE_OPTION_CLUSTER) != 0
-      ? source.cluster
-      : null,
-);
-
-Pointer<raw.mln_premultiplied_rgba8_image> _writePremultipliedRgba8Image(
-  PremultipliedRgba8Image value,
-  Allocator arena, {
-  Pointer<raw.mln_premultiplied_rgba8_image>? into,
-}) {
-  final result = into ?? arena<raw.mln_premultiplied_rgba8_image>();
-  result.ref.size = sizeOf<raw.mln_premultiplied_rgba8_image>();
-  result.ref.width = _nativeInteger(value.width, 0, 4294967295);
-  result.ref.height = _nativeInteger(value.height, 0, 4294967295);
-  result.ref.stride = _nativeInteger(value.stride, 0, 4294967295);
-  final bytespixels = nativeBufferView(value.pixels, arena);
-  result.ref.pixels = bytespixels.data.cast();
-  result.ref.byte_length = bytespixels.size;
-  return result;
-}
 
 CameraTransitionEnd _readCameraTransitionEnd(
   raw.mln_camera_transition_end source,
@@ -1633,6 +1543,17 @@ Pointer<raw.mln_camera_delta> _writeCameraDelta(
   return result;
 }
 
+Pointer<raw.mln_logical_size> _writeLogicalSize(
+  LogicalSize value,
+  Allocator arena, {
+  Pointer<raw.mln_logical_size>? into,
+}) {
+  final result = into ?? arena<raw.mln_logical_size>();
+  result.ref.width = _nativeInteger(value.width, 0, 4294967295);
+  result.ref.height = _nativeInteger(value.height, 0, 4294967295);
+  return result;
+}
+
 Pointer<raw.mln_offscreen_target> _writeOffscreenTarget(
   OffscreenTarget value,
   Allocator arena, {
@@ -1733,16 +1654,6 @@ Pointer<raw.mln_open_gl_surface_target> _writeOpenGlSurfaceTarget(
   return result;
 }
 
-Pointer<raw.mln_metal_borrowed_texture> _writeMetalBorrowedTexture(
-  MetalBorrowedTexture value,
-  Allocator arena, {
-  Pointer<raw.mln_metal_borrowed_texture>? into,
-}) {
-  final result = into ?? arena<raw.mln_metal_borrowed_texture>();
-  result.ref.texture = Pointer<Void>.fromAddress(value.texture.address).cast();
-  return result;
-}
-
 Pointer<raw.mln_metal_borrowed_textures_target>
 _writeMetalBorrowedTexturesTarget(
   MetalBorrowedTexturesTarget value,
@@ -1761,27 +1672,23 @@ _writeMetalBorrowedTexturesTarget(
     0,
     4294967295,
   );
-  result.ref.textures = arena<raw.mln_metal_borrowed_texture>(
+  result.ref.textures = arena<Pointer<Void>>(
     value.textures.isEmpty ? 1 : value.textures.length,
   );
   result.ref.texture_count = value.textures.length;
   for (var index = 0; index < value.textures.length; index++) {
-    _writeMetalBorrowedTexture(
-      value.textures[index],
-      arena,
-      into: result.ref.textures + index,
-    );
+    result.ref.textures[index] = Pointer<Void>.fromAddress(
+      value.textures[index].address,
+    ).cast();
   }
-  result.ref.depth_textures = arena<raw.mln_metal_borrowed_texture>(
+  result.ref.depth_textures = arena<Pointer<Void>>(
     value.depthTextures.isEmpty ? 1 : value.depthTextures.length,
   );
   result.ref.depth_texture_count = value.depthTextures.length;
   for (var index = 0; index < value.depthTextures.length; index++) {
-    _writeMetalBorrowedTexture(
-      value.depthTextures[index],
-      arena,
-      into: result.ref.depth_textures + index,
-    );
+    result.ref.depth_textures[index] = Pointer<Void>.fromAddress(
+      value.depthTextures[index].address,
+    ).cast();
   }
   return result;
 }
@@ -1849,16 +1756,6 @@ _writeVulkanBorrowedTexturesTarget(
   return result;
 }
 
-Pointer<raw.mln_open_gl_borrowed_texture> _writeOpenGlBorrowedTexture(
-  OpenGlBorrowedTexture value,
-  Allocator arena, {
-  Pointer<raw.mln_open_gl_borrowed_texture>? into,
-}) {
-  final result = into ?? arena<raw.mln_open_gl_borrowed_texture>();
-  result.ref.texture = _nativeInteger(value.texture, 0, 4294967295);
-  return result;
-}
-
 Pointer<raw.mln_open_gl_borrowed_textures_target>
 _writeOpenGlBorrowedTexturesTarget(
   OpenGlBorrowedTexturesTarget value,
@@ -1877,84 +1774,29 @@ _writeOpenGlBorrowedTexturesTarget(
     0,
     4294967295,
   );
-  result.ref.textures = arena<raw.mln_open_gl_borrowed_texture>(
+  result.ref.textures = arena<Uint32>(
     value.textures.isEmpty ? 1 : value.textures.length,
   );
   result.ref.texture_count = value.textures.length;
   for (var index = 0; index < value.textures.length; index++) {
-    _writeOpenGlBorrowedTexture(
+    result.ref.textures[index] = _nativeInteger(
       value.textures[index],
-      arena,
-      into: result.ref.textures + index,
+      0,
+      4294967295,
     );
   }
   result.ref.target = _nativeInteger(value.target, 0, 4294967295);
-  result.ref.depth_textures = arena<raw.mln_open_gl_borrowed_texture>(
+  result.ref.depth_textures = arena<Uint32>(
     value.depthTextures.isEmpty ? 1 : value.depthTextures.length,
   );
   result.ref.depth_texture_count = value.depthTextures.length;
   for (var index = 0; index < value.depthTextures.length; index++) {
-    _writeOpenGlBorrowedTexture(
+    result.ref.depth_textures[index] = _nativeInteger(
       value.depthTextures[index],
-      arena,
-      into: result.ref.depth_textures + index,
+      0,
+      4294967295,
     );
   }
-  return result;
-}
-
-Pointer<raw.mln_web_gpu_borrowed_texture> _writeWebGpuBorrowedTexture(
-  WebGpuBorrowedTexture value,
-  Allocator arena, {
-  Pointer<raw.mln_web_gpu_borrowed_texture>? into,
-}) {
-  final result = into ?? arena<raw.mln_web_gpu_borrowed_texture>();
-  result.ref.texture = _nativeInteger(value.texture, 0, 4294967295);
-  return result;
-}
-
-Pointer<raw.mln_web_gpu_borrowed_textures_target>
-_writeWebGpuBorrowedTexturesTarget(
-  WebGpuBorrowedTexturesTarget value,
-  Allocator arena, {
-  Pointer<raw.mln_web_gpu_borrowed_textures_target>? into,
-}) {
-  final result = into ?? arena<raw.mln_web_gpu_borrowed_textures_target>();
-  result.ref.logical_size = _writeLogicalSize(value.logicalSize, arena).ref;
-  result.ref.physical_width = _nativeInteger(
-    value.physicalWidth,
-    0,
-    4294967295,
-  );
-  result.ref.physical_height = _nativeInteger(
-    value.physicalHeight,
-    0,
-    4294967295,
-  );
-  result.ref.textures = arena<raw.mln_web_gpu_borrowed_texture>(
-    value.textures.isEmpty ? 1 : value.textures.length,
-  );
-  result.ref.texture_count = value.textures.length;
-  for (var index = 0; index < value.textures.length; index++) {
-    _writeWebGpuBorrowedTexture(
-      value.textures[index],
-      arena,
-      into: result.ref.textures + index,
-    );
-  }
-  result.ref.format = nativeStringView(value.format, arena).value;
-  result.ref.depth_textures = arena<raw.mln_web_gpu_borrowed_texture>(
-    value.depthTextures.isEmpty ? 1 : value.depthTextures.length,
-  );
-  result.ref.depth_texture_count = value.depthTextures.length;
-  for (var index = 0; index < value.depthTextures.length; index++) {
-    _writeWebGpuBorrowedTexture(
-      value.depthTextures[index],
-      arena,
-      into: result.ref.depth_textures + index,
-    );
-  }
-  result.ref.depth_format = nativeStringView(value.depthFormat, arena).value;
   return result;
 }
 
@@ -2005,18 +1847,6 @@ Pointer<raw.mln_web_canvas_target> _writeWebCanvasTarget(
   return result;
 }
 
-Pointer<raw.mln_d3d12_borrowed_texture> _writeD3d12BorrowedTexture(
-  D3d12BorrowedTexture value,
-  Allocator arena, {
-  Pointer<raw.mln_d3d12_borrowed_texture>? into,
-}) {
-  final result = into ?? arena<raw.mln_d3d12_borrowed_texture>();
-  result.ref.resource = Pointer<Void>.fromAddress(
-    value.resource.address,
-  ).cast();
-  return result;
-}
-
 Pointer<raw.mln_d3d12_borrowed_textures_target>
 _writeD3d12BorrowedTexturesTarget(
   D3d12BorrowedTexturesTarget value,
@@ -2035,28 +1865,24 @@ _writeD3d12BorrowedTexturesTarget(
     0,
     4294967295,
   );
-  result.ref.textures = arena<raw.mln_d3d12_borrowed_texture>(
+  result.ref.textures = arena<Pointer<Void>>(
     value.textures.isEmpty ? 1 : value.textures.length,
   );
   result.ref.texture_count = value.textures.length;
   for (var index = 0; index < value.textures.length; index++) {
-    _writeD3d12BorrowedTexture(
-      value.textures[index],
-      arena,
-      into: result.ref.textures + index,
-    );
+    result.ref.textures[index] = Pointer<Void>.fromAddress(
+      value.textures[index].address,
+    ).cast();
   }
   result.ref.state = _nativeInteger(value.state, 0, 4294967295);
-  result.ref.depth_textures = arena<raw.mln_d3d12_borrowed_texture>(
+  result.ref.depth_textures = arena<Pointer<Void>>(
     value.depthTextures.isEmpty ? 1 : value.depthTextures.length,
   );
   result.ref.depth_texture_count = value.depthTextures.length;
   for (var index = 0; index < value.depthTextures.length; index++) {
-    _writeD3d12BorrowedTexture(
-      value.depthTextures[index],
-      arena,
-      into: result.ref.depth_textures + index,
-    );
+    result.ref.depth_textures[index] = Pointer<Void>.fromAddress(
+      value.depthTextures[index].address,
+    ).cast();
   }
   result.ref.depth_state = _nativeInteger(value.depthState, 0, 4294967295);
   return result;
@@ -2071,16 +1897,6 @@ Pointer<raw.mln_d3d12_composition_target> _writeD3d12CompositionTarget(
   result.ref.logical_size = _writeLogicalSize(value.logicalSize, arena).ref;
   result.ref.kind = value.kind.rawValue;
   result.ref.object = Pointer<Void>.fromAddress(value.object.address).cast();
-  return result;
-}
-
-Pointer<raw.mln_web_gl_borrowed_texture> _writeWebGlBorrowedTexture(
-  WebGlBorrowedTexture value,
-  Allocator arena, {
-  Pointer<raw.mln_web_gl_borrowed_texture>? into,
-}) {
-  final result = into ?? arena<raw.mln_web_gl_borrowed_texture>();
-  result.ref.texture = _nativeInteger(value.texture, 0, 4294967295);
   return result;
 }
 
@@ -2102,26 +1918,26 @@ _writeWebGlBorrowedTexturesTarget(
     0,
     4294967295,
   );
-  result.ref.textures = arena<raw.mln_web_gl_borrowed_texture>(
+  result.ref.textures = arena<Uint32>(
     value.textures.isEmpty ? 1 : value.textures.length,
   );
   result.ref.texture_count = value.textures.length;
   for (var index = 0; index < value.textures.length; index++) {
-    _writeWebGlBorrowedTexture(
+    result.ref.textures[index] = _nativeInteger(
       value.textures[index],
-      arena,
-      into: result.ref.textures + index,
+      0,
+      4294967295,
     );
   }
-  result.ref.depth_textures = arena<raw.mln_web_gl_borrowed_texture>(
+  result.ref.depth_textures = arena<Uint32>(
     value.depthTextures.isEmpty ? 1 : value.depthTextures.length,
   );
   result.ref.depth_texture_count = value.depthTextures.length;
   for (var index = 0; index < value.depthTextures.length; index++) {
-    _writeWebGlBorrowedTexture(
+    result.ref.depth_textures[index] = _nativeInteger(
       value.depthTextures[index],
-      arena,
-      into: result.ref.depth_textures + index,
+      0,
+      4294967295,
     );
   }
   return result;
@@ -2198,10 +2014,6 @@ Pointer<raw.mln_render_target> _writeRenderTarget(
       result.ref.kind = 14;
       result.ref.data.open_gl_borrowed_textures =
           _writeOpenGlBorrowedTexturesTarget(value.value, arena).ref;
-    case RenderTargetWebGpuBorrowedTextures():
-      result.ref.kind = 15;
-      result.ref.data.web_gpu_borrowed_textures =
-          _writeWebGpuBorrowedTexturesTarget(value.value, arena).ref;
     case RenderTargetExportedRing():
       result.ref.kind = 16;
       result.ref.data.exported_ring = _writeExportedRingTarget(
@@ -2309,6 +2121,66 @@ Pointer<raw.mln_render_attach_options> _writeRenderAttachOptions(
   return result;
 }
 
+Pointer<raw.mln_lat_lng_bounds> _writeLatLngBounds(
+  LatLngBounds value,
+  Allocator arena, {
+  Pointer<raw.mln_lat_lng_bounds>? into,
+}) {
+  final result = into ?? arena<raw.mln_lat_lng_bounds>();
+  result.ref.southwest = _writeLatLng(value.southwest, arena).ref;
+  result.ref.northeast = _writeLatLng(value.northeast, arena).ref;
+  return result;
+}
+
+LatLngBounds _readLatLngBounds(raw.mln_lat_lng_bounds source) => LatLngBounds(
+  southwest: _readLatLng(source.southwest),
+  northeast: _readLatLng(source.northeast),
+);
+
+Pointer<raw.mln_camera_fit_coordinates> _writeCameraFitCoordinates(
+  CameraFitCoordinates value,
+  Allocator arena, {
+  Pointer<raw.mln_camera_fit_coordinates>? into,
+}) {
+  final result = into ?? arena<raw.mln_camera_fit_coordinates>();
+  result.ref.coordinates = arena<raw.mln_lat_lng>(
+    value.coordinates.isEmpty ? 1 : value.coordinates.length,
+  );
+  result.ref.coordinate_count = value.coordinates.length;
+  for (var index = 0; index < value.coordinates.length; index++) {
+    _writeLatLng(
+      value.coordinates[index],
+      arena,
+      into: result.ref.coordinates + index,
+    );
+  }
+  return result;
+}
+
+Pointer<raw.mln_camera_fit_area> _writeCameraFitArea(
+  CameraFitArea value,
+  Allocator arena, {
+  Pointer<raw.mln_camera_fit_area>? into,
+}) {
+  final result = into ?? arena<raw.mln_camera_fit_area>();
+  result.ref.size = sizeOf<raw.mln_camera_fit_area>();
+  switch (value) {
+    case CameraFitAreaBounds():
+      result.ref.kind = 1;
+      result.ref.data.bounds = _writeLatLngBounds(value.value, arena).ref;
+    case CameraFitAreaCoordinates():
+      result.ref.kind = 2;
+      result.ref.data.coordinates = _writeCameraFitCoordinates(
+        value.value,
+        arena,
+      ).ref;
+    case CameraFitAreaGeometryJson():
+      result.ref.kind = 3;
+      result.ref.data.geometry_json = _nativeJsonView(value.value, arena);
+  }
+  return result;
+}
+
 Pointer<raw.mln_camera_fit_options> _writeCameraFitOptions(
   CameraFitOptions value,
   Allocator arena, {
@@ -2338,22 +2210,6 @@ Pointer<raw.mln_camera_fit_options> _writeCameraFitOptions(
   }
   return result;
 }
-
-Pointer<raw.mln_lat_lng_bounds> _writeLatLngBounds(
-  LatLngBounds value,
-  Allocator arena, {
-  Pointer<raw.mln_lat_lng_bounds>? into,
-}) {
-  final result = into ?? arena<raw.mln_lat_lng_bounds>();
-  result.ref.southwest = _writeLatLng(value.southwest, arena).ref;
-  result.ref.northeast = _writeLatLng(value.northeast, arena).ref;
-  return result;
-}
-
-LatLngBounds _readLatLngBounds(raw.mln_lat_lng_bounds source) => LatLngBounds(
-  southwest: _readLatLng(source.southwest),
-  northeast: _readLatLng(source.northeast),
-);
 
 Pointer<raw.mln_frame_demand> _writeFrameDemand(
   FrameDemand value,
@@ -2408,6 +2264,34 @@ CameraQueryResult _readCameraQueryResult(raw.mln_camera_query_result source) =>
       generation: source.generation,
       camera: _readCamera(source.camera),
     );
+
+Pointer<raw.mln_cluster_leaf_page> _writeClusterLeafPage(
+  ClusterLeafPage value,
+  Allocator arena, {
+  Pointer<raw.mln_cluster_leaf_page>? into,
+}) {
+  final result = into ?? arena<raw.mln_cluster_leaf_page>();
+  result.ref.limit = _nativeInteger(value.limit, 0, 4294967295);
+  result.ref.offset = _nativeInteger(value.offset, 0, 4294967295);
+  return result;
+}
+
+Pointer<raw.mln_cluster_feature_selection> _writeClusterFeatureSelection(
+  ClusterFeatureSelection value,
+  Allocator arena, {
+  Pointer<raw.mln_cluster_feature_selection>? into,
+}) {
+  final result = into ?? arena<raw.mln_cluster_feature_selection>();
+  result.ref.size = sizeOf<raw.mln_cluster_feature_selection>();
+  switch (value) {
+    case ClusterFeatureSelectionLeaves():
+      result.ref.kind = 2;
+      result.ref.data.leaves = _writeClusterLeafPage(value.value, arena).ref;
+    case ClusterFeatureSelectionChildren():
+      result.ref.kind = 1;
+  }
+  return result;
+}
 
 Pointer<raw.mln_feature_id> _writeFeatureId(
   FeatureId value,
@@ -2530,6 +2414,13 @@ FreeCamera _readFreeCamera(raw.mln_free_camera source) => FreeCamera(
   orientation: _readQuaternion(source.orientation),
 );
 
+MapTransitionSettings _readMapTransitionSettings(
+  raw.mln_map_transition_settings source,
+) => MapTransitionSettings(
+  easing: _readUnitBezier(source.easing),
+  enablePlacementTransitions: source.enable_placement_transitions,
+);
+
 MapSnapshot _readMapSnapshot(raw.mln_map_snapshot source) => MapSnapshot(
   generation: source.generation,
   fullyLoaded: source.fully_loaded,
@@ -2542,6 +2433,7 @@ MapSnapshot _readMapSnapshot(raw.mln_map_snapshot source) => MapSnapshot(
   freeCamera: _readFreeCamera(source.free_camera),
   view: _readMapView(source.view),
   globeRendering: source.globe_rendering,
+  transitions: _readMapTransitionSettings(source.transitions),
 );
 
 Pointer<raw.mln_image_stretch> _writeImageStretch(
@@ -2610,6 +2502,41 @@ StyleImageInfo _readStyleImageInfo(
   keepUnused: source.keep_unused,
 );
 
+Pointer<raw.mln_canonical_tile_id> _writeCanonicalTileId(
+  CanonicalTileId value,
+  Allocator arena, {
+  Pointer<raw.mln_canonical_tile_id>? into,
+}) {
+  final result = into ?? arena<raw.mln_canonical_tile_id>();
+  result.ref.z = _nativeInteger(value.z, 0, 4294967295);
+  result.ref.x = _nativeInteger(value.x, 0, 4294967295);
+  result.ref.y = _nativeInteger(value.y, 0, 4294967295);
+  return result;
+}
+
+CanonicalTileId _readCanonicalTileId(raw.mln_canonical_tile_id source) =>
+    CanonicalTileId(z: source.z, x: source.x, y: source.y);
+
+Pointer<raw.mln_source_tile_selection> _writeSourceTileSelection(
+  SourceTileSelection value,
+  Allocator arena, {
+  Pointer<raw.mln_source_tile_selection>? into,
+}) {
+  final result = into ?? arena<raw.mln_source_tile_selection>();
+  result.ref.size = sizeOf<raw.mln_source_tile_selection>();
+  switch (value) {
+    case SourceTileSelectionTile():
+      result.ref.kind = 2;
+      result.ref.data.tile = _writeCanonicalTileId(value.value, arena).ref;
+    case SourceTileSelectionRegion():
+      result.ref.kind = 3;
+      result.ref.data.region = _writeLatLngBounds(value.value, arena).ref;
+    case SourceTileSelectionAll():
+      result.ref.kind = 1;
+  }
+  return result;
+}
+
 StyleLayerInfo _readStyleLayerInfo(raw.mln_style_layer_info source) =>
     StyleLayerInfo(
       id: utf8.decode(_copyBufferView(source.id)),
@@ -2620,96 +2547,6 @@ StyleLayerInfo _readStyleLayerInfo(raw.mln_style_layer_info source) =>
       maxZoom: source.max_zoom,
       visibility: StyleLayerVisibility.fromRawValue(source.visibility),
     );
-
-StyleSourceTileInfo _readStyleSourceTileInfo(
-  raw.mln_style_source_tile_info source,
-) => StyleSourceTileInfo(
-  tileUrls: List<String>.unmodifiable(
-    List.generate(
-      source.tile_url_count,
-      (index) => utf8.decode(_copyBufferView(source.tile_urls[index])),
-    ),
-  ),
-  minZoom: source.min_zoom,
-  maxZoom: source.max_zoom,
-  scheme: StyleTileScheme.fromRawValue(source.scheme),
-);
-
-StyleSourceInfo _readStyleSourceInfo(raw.mln_style_source_info source) =>
-    StyleSourceInfo(
-      id: utf8.decode(_copyBufferView(source.id)),
-      type: StyleSourceType.fromRawValue(source.type),
-      isVolatile: source.is_volatile,
-      attribution: utf8.decode(_copyBufferView(source.attribution)),
-      url: utf8.decode(_copyBufferView(source.url)),
-      tileJson: (source.fields & raw.MLN_STYLE_SOURCE_INFO_TILE_JSON) != 0
-          ? _readStyleSourceTileInfo(source.tile_json)
-          : null,
-      bounds: (source.fields & raw.MLN_STYLE_SOURCE_INFO_BOUNDS) != 0
-          ? _readLatLngBounds(source.bounds)
-          : null,
-      tileSize: (source.fields & raw.MLN_STYLE_SOURCE_INFO_TILE_SIZE) != 0
-          ? source.tile_size
-          : null,
-      vectorEncoding:
-          (source.fields & raw.MLN_STYLE_SOURCE_INFO_VECTOR_ENCODING) != 0
-          ? StyleVectorTileEncoding.fromRawValue(source.vector_encoding)
-          : null,
-      rasterEncoding:
-          (source.fields & raw.MLN_STYLE_SOURCE_INFO_RASTER_ENCODING) != 0
-          ? StyleRasterDemEncoding.fromRawValue(source.raster_encoding)
-          : null,
-      geoJson: (source.fields & raw.MLN_STYLE_SOURCE_INFO_GEO_JSON) != 0
-          ? _readGeoJsonSourceOptions(source.geo_json)
-          : null,
-    );
-
-Pointer<raw.mln_style_transition_options> _writeStyleTransitionOptions(
-  StyleTransitionOptions value,
-  Allocator arena, {
-  Pointer<raw.mln_style_transition_options>? into,
-}) {
-  final result = into ?? arena<raw.mln_style_transition_options>();
-  result.ref.size = sizeOf<raw.mln_style_transition_options>();
-  if (value.durationMs != null) {
-    result.ref.fields |= raw.MLN_STYLE_TRANSITION_OPTION_DURATION;
-    result.ref.duration_ms = value.durationMs!;
-  }
-  if (value.delayMs != null) {
-    result.ref.fields |= raw.MLN_STYLE_TRANSITION_OPTION_DELAY;
-    result.ref.delay_ms = value.delayMs!;
-  }
-  if (value.enablePlacementTransitions != null) {
-    result.ref.fields |=
-        raw.MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS;
-    result.ref.enable_placement_transitions = value.enablePlacementTransitions!;
-  }
-  if (value.easing != null) {
-    result.ref.fields |= raw.MLN_STYLE_TRANSITION_OPTION_EASING;
-    result.ref.easing = _writeUnitBezier(value.easing!, arena).ref;
-  }
-  return result;
-}
-
-StyleTransitionOptions _readStyleTransitionOptions(
-  raw.mln_style_transition_options source,
-) => StyleTransitionOptions(
-  durationMs: (source.fields & raw.MLN_STYLE_TRANSITION_OPTION_DURATION) != 0
-      ? source.duration_ms
-      : null,
-  delayMs: (source.fields & raw.MLN_STYLE_TRANSITION_OPTION_DELAY) != 0
-      ? source.delay_ms
-      : null,
-  enablePlacementTransitions:
-      (source.fields &
-              raw.MLN_STYLE_TRANSITION_OPTION_ENABLE_PLACEMENT_TRANSITIONS) !=
-          0
-      ? source.enable_placement_transitions
-      : null,
-  easing: (source.fields & raw.MLN_STYLE_TRANSITION_OPTION_EASING) != 0
-      ? _readUnitBezier(source.easing)
-      : null,
-);
 
 MapProjectionCameraResult _readMapProjectionCameraResult(
   raw.mln_map_projection_camera_result source,
@@ -2845,39 +2682,6 @@ TextureReadbackResult _readTextureReadbackResult(
   info: _readTextureImageInfo(source.info),
 );
 
-Pointer<raw.mln_bound_options> _writeBoundOptions(
-  BoundOptions value,
-  Allocator arena, {
-  Pointer<raw.mln_bound_options>? into,
-}) {
-  final result = into ?? arena<raw.mln_bound_options>();
-  result.ref.size = sizeOf<raw.mln_bound_options>();
-  if (value.unbounded) {
-    result.ref.fields |= raw.MLN_BOUND_OPTION_UNBOUNDED;
-  }
-  if (value.bounds != null) {
-    result.ref.fields |= raw.MLN_BOUND_OPTION_BOUNDS;
-    result.ref.bounds = _writeLatLngBounds(value.bounds!, arena).ref;
-  }
-  if (value.minZoom != null) {
-    result.ref.fields |= raw.MLN_BOUND_OPTION_MIN_ZOOM;
-    result.ref.min_zoom = value.minZoom!;
-  }
-  if (value.maxZoom != null) {
-    result.ref.fields |= raw.MLN_BOUND_OPTION_MAX_ZOOM;
-    result.ref.max_zoom = value.maxZoom!;
-  }
-  if (value.minPitch != null) {
-    result.ref.fields |= raw.MLN_BOUND_OPTION_MIN_PITCH;
-    result.ref.min_pitch = value.minPitch!;
-  }
-  if (value.maxPitch != null) {
-    result.ref.fields |= raw.MLN_BOUND_OPTION_MAX_PITCH;
-    result.ref.max_pitch = value.maxPitch!;
-  }
-  return result;
-}
-
 Pointer<raw.mln_frame_pacing_options> _writeFramePacingOptions(
   FramePacingOptions value,
   Allocator arena, {
@@ -2918,25 +2722,148 @@ Pointer<raw.mln_free_camera_options> _writeFreeCameraOptions(
   return result;
 }
 
-Pointer<raw.mln_projection_mode_options> _writeProjectionModeOptions(
-  ProjectionModeOptions value,
+Pointer<raw.mln_json_document> _writeJsonDocument(
+  JsonDocument value,
   Allocator arena, {
-  Pointer<raw.mln_projection_mode_options>? into,
+  Pointer<raw.mln_json_document>? into,
 }) {
-  final result = into ?? arena<raw.mln_projection_mode_options>();
-  result.ref.size = sizeOf<raw.mln_projection_mode_options>();
+  final result = into ?? arena<raw.mln_json_document>();
+  result.ref.size = sizeOf<raw.mln_json_document>();
+  switch (value) {
+    case JsonDocumentUrl():
+      result.ref.kind = 1;
+      result.ref.data.url = nativeStringView(value.value, arena).value;
+    case JsonDocumentText():
+      result.ref.kind = 2;
+      result.ref.data.text = _nativeJsonView(value.value, arena);
+  }
+  return result;
+}
+
+Pointer<raw.mln_map_options> _writeMapOptions(
+  MapOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_map_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_map_options>();
+  result.ref.size = sizeOf<raw.mln_map_options>();
+  if (value.unbounded) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_UNBOUNDED;
+  }
+  if (value.northOrientation != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_NORTH_ORIENTATION;
+    result.ref.north_orientation = value.northOrientation!.rawValue;
+  }
+  if (value.constrainMode != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_CONSTRAIN_MODE;
+    result.ref.constrain_mode = value.constrainMode!.rawValue;
+  }
+  if (value.frustumOffset != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_FRUSTUM_OFFSET;
+    result.ref.frustum_offset = _writeEdgeInsets(
+      value.frustumOffset!,
+      arena,
+    ).ref;
+  }
+  if (value.centerClampedToGround != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND;
+    result.ref.center_clamped_to_ground = value.centerClampedToGround!;
+  }
+  if (value.globeFreeBearing != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_GLOBE_FREE_BEARING;
+    result.ref.globe_free_bearing = value.globeFreeBearing!;
+  }
+  if (value.prefetchZoomDelta != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA;
+    result.ref.prefetch_zoom_delta = _nativeInteger(
+      value.prefetchZoomDelta!,
+      0,
+      4294967295,
+    );
+  }
+  if (value.lodMinRadius != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_LOD_MIN_RADIUS;
+    result.ref.lod_min_radius = value.lodMinRadius!;
+  }
+  if (value.lodScale != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_LOD_SCALE;
+    result.ref.lod_scale = value.lodScale!;
+  }
+  if (value.lodPitchThreshold != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_LOD_PITCH_THRESHOLD;
+    result.ref.lod_pitch_threshold = value.lodPitchThreshold!;
+  }
+  if (value.lodZoomShift != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_LOD_ZOOM_SHIFT;
+    result.ref.lod_zoom_shift = value.lodZoomShift!;
+  }
+  if (value.lodMode != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_LOD_MODE;
+    result.ref.lod_mode = value.lodMode!.rawValue;
+  }
+  if (value.bounds != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_BOUNDS;
+    result.ref.bounds = _writeLatLngBounds(value.bounds!, arena).ref;
+  }
+  if (value.minZoom != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_MIN_ZOOM;
+    result.ref.min_zoom = value.minZoom!;
+  }
+  if (value.maxZoom != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_MAX_ZOOM;
+    result.ref.max_zoom = value.maxZoom!;
+  }
+  if (value.minPitch != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_MIN_PITCH;
+    result.ref.min_pitch = value.minPitch!;
+  }
+  if (value.maxPitch != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_MAX_PITCH;
+    result.ref.max_pitch = value.maxPitch!;
+  }
   if (value.axonometric != null) {
-    result.ref.fields |= raw.MLN_PROJECTION_MODE_OPTION_AXONOMETRIC;
+    result.ref.fields |= raw.MLN_MAP_OPTION_AXONOMETRIC;
     result.ref.axonometric = value.axonometric!;
   }
   if (value.xSkew != null) {
-    result.ref.fields |= raw.MLN_PROJECTION_MODE_OPTION_X_SKEW;
+    result.ref.fields |= raw.MLN_MAP_OPTION_X_SKEW;
     result.ref.x_skew = value.xSkew!;
   }
   if (value.ySkew != null) {
-    result.ref.fields |= raw.MLN_PROJECTION_MODE_OPTION_Y_SKEW;
+    result.ref.fields |= raw.MLN_MAP_OPTION_Y_SKEW;
     result.ref.y_skew = value.ySkew!;
   }
+  if (value.eventMask != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_EVENT_MASK;
+    result.ref.event_mask = value.eventMask!.rawValue;
+  }
+  if (value.transitionEasing != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_TRANSITION_EASING;
+    result.ref.transition_easing = _writeUnitBezier(
+      value.transitionEasing!,
+      arena,
+    ).ref;
+  }
+  if (value.enablePlacementTransitions != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS;
+    result.ref.enable_placement_transitions = value.enablePlacementTransitions!;
+  }
+  return result;
+}
+
+Pointer<raw.mln_premultiplied_rgba8_image> _writePremultipliedRgba8Image(
+  PremultipliedRgba8Image value,
+  Allocator arena, {
+  Pointer<raw.mln_premultiplied_rgba8_image>? into,
+}) {
+  final result = into ?? arena<raw.mln_premultiplied_rgba8_image>();
+  result.ref.size = sizeOf<raw.mln_premultiplied_rgba8_image>();
+  result.ref.width = _nativeInteger(value.width, 0, 4294967295);
+  result.ref.height = _nativeInteger(value.height, 0, 4294967295);
+  result.ref.stride = _nativeInteger(value.stride, 0, 4294967295);
+  final bytespixels = nativeBufferView(value.pixels, arena);
+  result.ref.pixels = bytespixels.data.cast();
+  result.ref.byte_length = bytespixels.size;
   return result;
 }
 
@@ -3002,73 +2929,20 @@ Pointer<raw.mln_style_image_options> _writeStyleImageOptions(
   return result;
 }
 
-Pointer<raw.mln_map_tile_options> _writeMapTileOptions(
-  MapTileOptions value,
+Pointer<raw.mln_style_source_options> _writeStyleSourceOptions(
+  StyleSourceOptions value,
   Allocator arena, {
-  Pointer<raw.mln_map_tile_options>? into,
+  Pointer<raw.mln_style_source_options>? into,
 }) {
-  final result = into ?? arena<raw.mln_map_tile_options>();
-  result.ref.size = sizeOf<raw.mln_map_tile_options>();
-  if (value.prefetchZoomDelta != null) {
-    result.ref.fields |= raw.MLN_MAP_TILE_OPTION_PREFETCH_ZOOM_DELTA;
-    result.ref.prefetch_zoom_delta = _nativeInteger(
-      value.prefetchZoomDelta!,
-      0,
-      4294967295,
-    );
+  final result = into ?? arena<raw.mln_style_source_options>();
+  result.ref.size = sizeOf<raw.mln_style_source_options>();
+  if (value.isVolatile != null) {
+    result.ref.fields |= raw.MLN_STYLE_SOURCE_OPTION_VOLATILE;
+    result.ref.is_volatile = value.isVolatile!;
   }
-  if (value.lodMinRadius != null) {
-    result.ref.fields |= raw.MLN_MAP_TILE_OPTION_LOD_MIN_RADIUS;
-    result.ref.lod_min_radius = value.lodMinRadius!;
-  }
-  if (value.lodScale != null) {
-    result.ref.fields |= raw.MLN_MAP_TILE_OPTION_LOD_SCALE;
-    result.ref.lod_scale = value.lodScale!;
-  }
-  if (value.lodPitchThreshold != null) {
-    result.ref.fields |= raw.MLN_MAP_TILE_OPTION_LOD_PITCH_THRESHOLD;
-    result.ref.lod_pitch_threshold = value.lodPitchThreshold!;
-  }
-  if (value.lodZoomShift != null) {
-    result.ref.fields |= raw.MLN_MAP_TILE_OPTION_LOD_ZOOM_SHIFT;
-    result.ref.lod_zoom_shift = value.lodZoomShift!;
-  }
-  if (value.lodMode != null) {
-    result.ref.fields |= raw.MLN_MAP_TILE_OPTION_LOD_MODE;
-    result.ref.lod_mode = value.lodMode!.rawValue;
-  }
-  return result;
-}
-
-Pointer<raw.mln_map_viewport_options> _writeMapViewportOptions(
-  MapViewportOptions value,
-  Allocator arena, {
-  Pointer<raw.mln_map_viewport_options>? into,
-}) {
-  final result = into ?? arena<raw.mln_map_viewport_options>();
-  result.ref.size = sizeOf<raw.mln_map_viewport_options>();
-  if (value.northOrientation != null) {
-    result.ref.fields |= raw.MLN_MAP_VIEWPORT_OPTION_NORTH_ORIENTATION;
-    result.ref.north_orientation = value.northOrientation!.rawValue;
-  }
-  if (value.constrainMode != null) {
-    result.ref.fields |= raw.MLN_MAP_VIEWPORT_OPTION_CONSTRAIN_MODE;
-    result.ref.constrain_mode = value.constrainMode!.rawValue;
-  }
-  if (value.frustumOffset != null) {
-    result.ref.fields |= raw.MLN_MAP_VIEWPORT_OPTION_FRUSTUM_OFFSET;
-    result.ref.frustum_offset = _writeEdgeInsets(
-      value.frustumOffset!,
-      arena,
-    ).ref;
-  }
-  if (value.centerClampedToGround != null) {
-    result.ref.fields |= raw.MLN_MAP_VIEWPORT_OPTION_CENTER_CLAMPED_TO_GROUND;
-    result.ref.center_clamped_to_ground = value.centerClampedToGround!;
-  }
-  if (value.globeFreeBearing != null) {
-    result.ref.fields |= raw.MLN_MAP_VIEWPORT_OPTION_GLOBE_FREE_BEARING;
-    result.ref.globe_free_bearing = value.globeFreeBearing!;
+  if (value.synchronousTiling != null) {
+    result.ref.fields |= raw.MLN_STYLE_SOURCE_OPTION_SYNCHRONOUS_TILING;
+    result.ref.synchronous_tiling = value.synchronousTiling!;
   }
   return result;
 }
@@ -3090,6 +2964,43 @@ Pointer<raw.mln_camera_update> _writeCameraUpdate(
   ).ref;
   return result;
 }
+
+Pointer<raw.mln_image_source_options> _writeImageSourceOptions(
+  ImageSourceOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_image_source_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_image_source_options>();
+  result.ref.size = sizeOf<raw.mln_image_source_options>();
+  if (value.coordinates != null) {
+    result.ref.fields |= raw.MLN_IMAGE_SOURCE_OPTION_COORDINATES;
+    result.ref.coordinates = arena<raw.mln_lat_lng>(
+      value.coordinates!.isEmpty ? 1 : value.coordinates!.length,
+    );
+    result.ref.coordinate_count = value.coordinates!.length;
+    for (var index = 0; index < value.coordinates!.length; index++) {
+      _writeLatLng(
+        value.coordinates![index],
+        arena,
+        into: result.ref.coordinates + index,
+      );
+    }
+  }
+  if (value.url != null) {
+    result.ref.fields |= raw.MLN_IMAGE_SOURCE_OPTION_URL;
+    result.ref.url = nativeStringView(value.url!, arena).value;
+  }
+  if (value.image != null) {
+    result.ref.fields |= raw.MLN_IMAGE_SOURCE_OPTION_IMAGE;
+    result.ref.image = _writePremultipliedRgba8Image(value.image!, arena).ref;
+  }
+  return result;
+}
+
+NetworkState _readNetworkState(raw.mln_network_state source) => NetworkState(
+  mode: NetworkMode.fromRawValue(source.mode),
+  status: NetworkStatus.fromRawValue(source.status),
+);
 
 Pointer<raw.mln_plugin_library_path_module> _writePluginLibraryPathModule(
   PluginLibraryPathModule value,
@@ -3285,13 +3196,13 @@ _deliverPluginSourceFetchTileCallback = isolateCallable(
       (callback) {
         final owner = TileRequestHandle._(_NativeTileRequest(request));
         if (callback == null) {
-          owner.release();
+          owner.dispose();
           return;
         }
         try {
           callback(_readPluginTileFetchInfo(info.ref), owner);
         } catch (_) {
-          owner.release();
+          owner.dispose();
           rethrow;
         }
       },
@@ -3429,6 +3340,39 @@ _prepareResourceRequestCancelHandler(
   }
 }
 
+Pointer<raw.mln_http_header> _writeHttpHeader(
+  HttpHeader value,
+  Allocator arena, {
+  Pointer<raw.mln_http_header>? into,
+}) {
+  final result = into ?? arena<raw.mln_http_header>();
+  result.ref.name = nativeStringView(value.name, arena).value;
+  result.ref.value = nativeStringView(value.value, arena).value;
+  return result;
+}
+
+Pointer<raw.mln_resource_transform_response> _writeResourceTransformResponse(
+  ResourceTransformResponse value,
+  Allocator arena, {
+  Pointer<raw.mln_resource_transform_response>? into,
+}) {
+  final result = into ?? arena<raw.mln_resource_transform_response>();
+  result.ref.size = sizeOf<raw.mln_resource_transform_response>();
+  result.ref.url = nativeStringView(value.url, arena).value;
+  result.ref.headers = arena<raw.mln_http_header>(
+    value.headers.isEmpty ? 1 : value.headers.length,
+  );
+  result.ref.header_count = value.headers.length;
+  for (var index = 0; index < value.headers.length; index++) {
+    _writeHttpHeader(
+      value.headers[index],
+      arena,
+      into: result.ref.headers + index,
+    );
+  }
+  return result;
+}
+
 Pointer<raw.mln_resource_transform_error> _writeResourceTransformError(
   ResourceTransformError value,
   Allocator arena, {
@@ -3459,24 +3403,24 @@ Pointer<raw.mln_runtime_options> _writeRuntimeOptions(
   return result;
 }
 
-Pointer<raw.mln_map_options> _writeMapOptions(
-  MapOptions value,
+Pointer<raw.mln_map_create_options> _writeMapCreateOptions(
+  MapCreateOptions value,
   Allocator arena, {
-  Pointer<raw.mln_map_options>? into,
+  Pointer<raw.mln_map_create_options>? into,
 }) {
-  final result = into ?? arena<raw.mln_map_options>();
-  result.ref.size = sizeOf<raw.mln_map_options>();
+  final result = into ?? arena<raw.mln_map_create_options>();
+  result.ref.size = sizeOf<raw.mln_map_create_options>();
   result.ref.initial_extent = _writeLogicalExtent(
     value.initialExtent,
     arena,
   ).ref;
   result.ref.map_mode = value.mapMode.rawValue;
   if (value.eventMask != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_EVENT_MASK;
+    result.ref.fields |= raw.MLN_MAP_CREATE_OPTION_EVENT_MASK;
     result.ref.event_mask = value.eventMask!.rawValue;
   }
   if (value.tileCacheEnabled != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_TILE_CACHE_ENABLED;
+    result.ref.fields |= raw.MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED;
     result.ref.tile_cache_enabled = value.tileCacheEnabled!;
   }
   result.ref.fallback_font_faces = nativeStringView(
@@ -3484,79 +3428,24 @@ Pointer<raw.mln_map_options> _writeMapOptions(
     arena,
   ).value;
   if (value.systemFontsEnabled != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_SYSTEM_FONTS_ENABLED;
+    result.ref.fields |= raw.MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED;
     result.ref.system_fonts_enabled = value.systemFontsEnabled!;
   }
   if (value.localIdeographsEnabled != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_LOCAL_IDEOGRAPHS_ENABLED;
+    result.ref.fields |= raw.MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED;
     result.ref.local_ideographs_enabled = value.localIdeographsEnabled!;
   }
   if (value.terrainSkirtLength != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_TERRAIN_SKIRT_LENGTH;
+    result.ref.fields |= raw.MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH;
     result.ref.terrain_skirt_length = value.terrainSkirtLength!.rawValue;
   }
   if (value.terrainDrapeMemoryLimit != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT;
+    result.ref.fields |= raw.MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT;
     result.ref.terrain_drape_memory_limit = value.terrainDrapeMemoryLimit!;
   }
   result.ref.text_language = nativeStringView(value.textLanguage, arena).value;
   return result;
 }
-
-Pointer<raw.mln_offline_tile_pyramid_region_definition>
-_writeOfflineTilePyramidRegionDefinition(
-  OfflineTilePyramidRegionDefinition value,
-  Allocator arena, {
-  Pointer<raw.mln_offline_tile_pyramid_region_definition>? into,
-}) {
-  final result =
-      into ?? arena<raw.mln_offline_tile_pyramid_region_definition>();
-  result.ref.style_url = nativeStringView(value.styleUrl, arena).value;
-  result.ref.bounds = _writeLatLngBounds(value.bounds, arena).ref;
-  result.ref.min_zoom = value.minZoom;
-  result.ref.max_zoom = value.maxZoom;
-  result.ref.pixel_ratio = value.pixelRatio;
-  result.ref.include_ideographs = value.includeIdeographs;
-  return result;
-}
-
-OfflineTilePyramidRegionDefinition _readOfflineTilePyramidRegionDefinition(
-  raw.mln_offline_tile_pyramid_region_definition source,
-) => OfflineTilePyramidRegionDefinition(
-  styleUrl: utf8.decode(_copyBufferView(source.style_url)),
-  bounds: _readLatLngBounds(source.bounds),
-  minZoom: source.min_zoom,
-  maxZoom: source.max_zoom,
-  pixelRatio: source.pixel_ratio,
-  includeIdeographs: source.include_ideographs,
-);
-
-Pointer<raw.mln_offline_geometry_region_definition>
-_writeOfflineGeometryRegionDefinition(
-  OfflineGeometryRegionDefinition value,
-  Allocator arena, {
-  Pointer<raw.mln_offline_geometry_region_definition>? into,
-}) {
-  final result = into ?? arena<raw.mln_offline_geometry_region_definition>();
-  result.ref.style_url = nativeStringView(value.styleUrl, arena).value;
-  result.ref.geometry = _nativeJsonView(value.geometry, arena, member: true);
-  result.ref.min_zoom = value.minZoom;
-  result.ref.max_zoom = value.maxZoom;
-  result.ref.pixel_ratio = value.pixelRatio;
-  result.ref.include_ideographs = value.includeIdeographs;
-  return result;
-}
-
-OfflineGeometryRegionDefinition _readOfflineGeometryRegionDefinition(
-  raw.mln_offline_geometry_region_definition source,
-) => OfflineGeometryRegionDefinition(
-  styleUrl: utf8.decode(_copyBufferView(source.style_url)),
-  geometry: _decodeJsonView(source.geometry),
-  minZoom: source.min_zoom,
-  maxZoom: source.max_zoom,
-  pixelRatio: source.pixel_ratio,
-  includeIdeographs: source.include_ideographs,
-);
 
 Pointer<raw.mln_offline_region_definition> _writeOfflineRegionDefinition(
   OfflineRegionDefinition value,
@@ -3565,20 +3454,19 @@ Pointer<raw.mln_offline_region_definition> _writeOfflineRegionDefinition(
 }) {
   final result = into ?? arena<raw.mln_offline_region_definition>();
   result.ref.size = sizeOf<raw.mln_offline_region_definition>();
-  switch (value) {
-    case OfflineRegionDefinitionTilePyramid():
+  result.ref.style_url = nativeStringView(value.styleUrl, arena).value;
+  result.ref.min_zoom = value.minZoom;
+  result.ref.max_zoom = value.maxZoom;
+  result.ref.pixel_ratio = value.pixelRatio;
+  result.ref.include_ideographs = value.includeIdeographs;
+  switch (value.shape) {
+    case OfflineRegionDefinitionShapeBounds(:final value):
       result.ref.type = 1;
-      result.ref.data.tile_pyramid = _writeOfflineTilePyramidRegionDefinition(
-        value.value,
-        arena,
-      ).ref;
-    case OfflineRegionDefinitionGeometry():
+      result.ref.shape.bounds = _writeLatLngBounds(value, arena).ref;
+    case OfflineRegionDefinitionShapeGeometry(:final value):
       result.ref.type = 2;
-      result.ref.data.geometry = _writeOfflineGeometryRegionDefinition(
-        value.value,
-        arena,
-      ).ref;
-    case OfflineRegionDefinitionUnknown():
+      result.ref.shape.geometry = _nativeJsonView(value, arena);
+    case OfflineRegionDefinitionShapeUnknown():
       throwInvalidArgument('unknown native union variant cannot be submitted');
   }
   return result;
@@ -3587,26 +3475,34 @@ Pointer<raw.mln_offline_region_definition> _writeOfflineRegionDefinition(
 OfflineRegionDefinition _readOfflineRegionDefinition(
   raw.mln_offline_region_definition source, {
   Uint8List Function()? rawRecord,
-}) => switch (source.type) {
-  1 => OfflineRegionDefinition.tilePyramid(
-    _readOfflineTilePyramidRegionDefinition(source.data.tile_pyramid),
-  ),
-  2 => OfflineRegionDefinition.geometry(
-    _readOfflineGeometryRegionDefinition(source.data.geometry),
-  ),
-  final tag => OfflineRegionDefinitionUnknown(
-    tag,
-    rawRecord?.call() ??
-        withNativeArena((arena) {
-          final copy = arena<raw.mln_offline_region_definition>()..ref = source;
-          return Uint8List.fromList(
-            copy.cast<Uint8>().asTypedList(
-              sizeOf<raw.mln_offline_region_definition>(),
-            ),
-          );
-        }),
-  ),
-};
+}) => OfflineRegionDefinition(
+  styleUrl: utf8.decode(_copyBufferView(source.style_url)),
+  minZoom: source.min_zoom,
+  maxZoom: source.max_zoom,
+  pixelRatio: source.pixel_ratio,
+  includeIdeographs: source.include_ideographs,
+  shape: switch (source.type) {
+    1 => OfflineRegionDefinitionShapeBounds(
+      _readLatLngBounds(source.shape.bounds),
+    ),
+    2 => OfflineRegionDefinitionShapeGeometry(
+      _decodeJsonView(source.shape.geometry),
+    ),
+    final tag => OfflineRegionDefinitionShapeUnknown(
+      tag,
+      rawRecord?.call() ??
+          withNativeArena((arena) {
+            final copy = arena<raw.mln_offline_region_definition>()
+              ..ref = source;
+            return Uint8List.fromList(
+              copy.cast<Uint8>().asTypedList(
+                sizeOf<raw.mln_offline_region_definition>(),
+              ),
+            );
+          }),
+    ),
+  },
+);
 
 OfflineRegionInfo _readOfflineRegionInfo(raw.mln_offline_region_info source) =>
     OfflineRegionInfo(
@@ -3861,66 +3757,6 @@ _NativeRegistration<raw.mln_runtime_event_handler> _prepareRuntimeEventHandler(
   }
 }
 
-Pointer<raw.mln_http_header> _writeHttpHeader(
-  HttpHeader value,
-  Allocator arena, {
-  Pointer<raw.mln_http_header>? into,
-}) {
-  final result = into ?? arena<raw.mln_http_header>();
-  result.ref.name = nativeStringView(value.name, arena).value;
-  result.ref.value = nativeStringView(value.value, arena).value;
-  return result;
-}
-
-Pointer<raw.mln_http_header_rule> _writeHttpHeaderRule(
-  HttpHeaderRule value,
-  Allocator arena, {
-  Pointer<raw.mln_http_header_rule>? into,
-}) {
-  final result = into ?? arena<raw.mln_http_header_rule>();
-  result.ref.size = sizeOf<raw.mln_http_header_rule>();
-  result.ref.kinds = value.kinds.rawValue;
-  result.ref.flags = value.flags.rawValue;
-  result.ref.url = nativeStringView(value.url, arena).value;
-  result.ref.headers = arena<raw.mln_http_header>(
-    value.headers.isEmpty ? 1 : value.headers.length,
-  );
-  result.ref.header_count = value.headers.length;
-  for (var index = 0; index < value.headers.length; index++) {
-    _writeHttpHeader(
-      value.headers[index],
-      arena,
-      into: result.ref.headers + index,
-    );
-  }
-  return result;
-}
-
-_NativeRegistration<raw.mln_http_header_transform> _prepareHttpHeaderTransform(
-  HttpHeaderTransform value,
-) {
-  final arena = Arena();
-  try {
-    final result = arena<raw.mln_http_header_transform>();
-    result.ref.size = sizeOf<raw.mln_http_header_transform>();
-    result.ref.rules = arena<raw.mln_http_header_rule>(
-      value.rules.isEmpty ? 1 : value.rules.length,
-    );
-    result.ref.rule_count = value.rules.length;
-    for (var index = 0; index < value.rules.length; index++) {
-      _writeHttpHeaderRule(
-        value.rules[index],
-        arena,
-        into: result.ref.rules + index,
-      );
-    }
-    return _NativeRegistration(result, () {}, arena.releaseAll);
-  } catch (_) {
-    arena.releaseAll();
-    rethrow;
-  }
-}
-
 ResourceRange _readResourceRange(raw.mln_resource_range source) =>
     ResourceRange(start: source.start, end: source.end);
 
@@ -3928,7 +3764,6 @@ ResourceRequestInfo _readResourceRequestInfo(
   raw.mln_resource_request_info source,
 ) => ResourceRequestInfo(
   requestedUrl: utf8.decode(_copyBufferView(source.requested_url)),
-  resolvedUrl: utf8.decode(_copyBufferView(source.resolved_url)),
   kind: ResourceKind.fromRawValue(source.kind),
   loadingMethod: ResourceLoadingMethod.fromRawValue(source.loading_method),
   priority: ResourcePriority.fromRawValue(source.priority),
@@ -3966,13 +3801,13 @@ final raw.mln_resource_provider_callback _deliverResourceProviderCallback =
               _NativeResourceRequest(handle),
             );
             if (callback == null) {
-              owner.release();
+              owner.dispose();
               return;
             }
             try {
               callback(_readResourceRequestInfo(request.ref), owner);
             } catch (_) {
-              owner.release();
+              owner.dispose();
               rethrow;
             }
           },
@@ -3988,8 +3823,7 @@ Pointer<raw.mln_resource_route> _writeResourceRoute(
   final result = into ?? arena<raw.mln_resource_route>();
   result.ref.size = sizeOf<raw.mln_resource_route>();
   result.ref.kinds = value.kinds.rawValue;
-  result.ref.flags = value.flags.rawValue;
-  result.ref.url = nativeStringView(value.url, arena).value;
+  result.ref.url_prefix = nativeStringView(value.urlPrefix, arena).value;
   return result;
 }
 
@@ -4044,7 +3878,7 @@ final raw.mln_resource_transform_callback _deliverResourceTransformCallback =
               _NativeResourceTransformRequest(request),
             );
             if (callback == null) {
-              owner.release();
+              owner.dispose();
               return;
             }
             try {
@@ -4054,48 +3888,13 @@ final raw.mln_resource_transform_callback _deliverResourceTransformCallback =
                 owner,
               );
             } catch (_) {
-              owner.release();
+              owner.dispose();
               rethrow;
             }
           },
         );
       }),
     );
-
-Pointer<raw.mln_url_query_parameter> _writeUrlQueryParameter(
-  UrlQueryParameter value,
-  Allocator arena, {
-  Pointer<raw.mln_url_query_parameter>? into,
-}) {
-  final result = into ?? arena<raw.mln_url_query_parameter>();
-  result.ref.name = nativeStringView(value.name, arena).value;
-  result.ref.value = nativeStringView(value.value, arena).value;
-  return result;
-}
-
-Pointer<raw.mln_resource_transform_rule> _writeResourceTransformRule(
-  ResourceTransformRule value,
-  Allocator arena, {
-  Pointer<raw.mln_resource_transform_rule>? into,
-}) {
-  final result = into ?? arena<raw.mln_resource_transform_rule>();
-  result.ref.size = sizeOf<raw.mln_resource_transform_rule>();
-  result.ref.kinds = value.kinds.rawValue;
-  result.ref.flags = value.flags.rawValue;
-  result.ref.url = nativeStringView(value.url, arena).value;
-  result.ref.parameters = arena<raw.mln_url_query_parameter>(
-    value.parameters.isEmpty ? 1 : value.parameters.length,
-  );
-  result.ref.parameter_count = value.parameters.length;
-  for (var index = 0; index < value.parameters.length; index++) {
-    _writeUrlQueryParameter(
-      value.parameters[index],
-      arena,
-      into: result.ref.parameters + index,
-    );
-  }
-  return result;
-}
 
 _NativeRegistration<raw.mln_resource_transform> _prepareResourceTransform(
   ResourceTransform value,
@@ -4106,22 +3905,8 @@ _NativeRegistration<raw.mln_resource_transform> _prepareResourceTransform(
   try {
     final result = arena<raw.mln_resource_transform>();
     result.ref.size = sizeOf<raw.mln_resource_transform>();
-    result.ref.rules = arena<raw.mln_resource_transform_rule>(
-      value.rules.isEmpty ? 1 : value.rules.length,
-    );
-    result.ref.rule_count = value.rules.length;
-    for (var index = 0; index < value.rules.length; index++) {
-      _writeResourceTransformRule(
-        value.rules[index],
-        arena,
-        into: result.ref.rules + index,
-      );
-    }
-    if (value.callback == null) {
-      return _NativeRegistration(result, () {}, arena.releaseAll);
-    }
     final registered = registration = roots.registerQueued({
-      #mln_resource_transform_callback: value.callback!,
+      #mln_resource_transform_callback: value.callback,
     });
     result.ref.callback = _deliverResourceTransformCallback;
     result.ref.queue = isolateDeliveryQueue.handle;
@@ -4133,6 +3918,30 @@ _NativeRegistration<raw.mln_resource_transform> _prepareResourceTransform(
     arena.releaseAll();
     rethrow;
   }
+}
+
+Pointer<raw.mln_offline_region_update> _writeOfflineRegionUpdate(
+  OfflineRegionUpdate value,
+  Allocator arena, {
+  Pointer<raw.mln_offline_region_update>? into,
+}) {
+  final result = into ?? arena<raw.mln_offline_region_update>();
+  result.ref.size = sizeOf<raw.mln_offline_region_update>();
+  if (value.metadata != null) {
+    result.ref.fields |= raw.MLN_OFFLINE_REGION_UPDATE_METADATA;
+    final bytesmetadata = nativeBufferView(value.metadata!, arena);
+    result.ref.metadata = bytesmetadata.data.cast();
+    result.ref.metadata_size = bytesmetadata.size;
+  }
+  if (value.downloadState != null) {
+    result.ref.fields |= raw.MLN_OFFLINE_REGION_UPDATE_DOWNLOAD_STATE;
+    result.ref.download_state = value.downloadState!.rawValue;
+  }
+  if (value.observedEvents != null) {
+    result.ref.fields |= raw.MLN_OFFLINE_REGION_UPDATE_OBSERVED_EVENTS;
+    result.ref.observed_events = value.observedEvents!.rawValue;
+  }
+  return result;
 }
 
 Pointer<raw.mln_style_expression_type> _writeStyleExpressionType(
@@ -4343,10 +4152,6 @@ final _resultGpuSync = _CompletionValue(
   sizeOf<raw.mln_gpu_sync>(),
   (element) => _readGpuSync(element.cast<raw.mln_gpu_sync>().ref),
 );
-final _resultLatLng = _CompletionValue(
-  sizeOf<raw.mln_lat_lng>(),
-  (element) => _readLatLng(element.cast<raw.mln_lat_lng>().ref),
-);
 final _resultLatLngBounds = _CompletionValue(
   sizeOf<raw.mln_lat_lng_bounds>(),
   (element) => _readLatLngBounds(element.cast<raw.mln_lat_lng_bounds>().ref),
@@ -4396,17 +4201,6 @@ final _resultStyleLayerInfo = _CompletionValue(
   (element) =>
       _readStyleLayerInfo(element.cast<raw.mln_style_layer_info>().ref),
 );
-final _resultStyleSourceInfo = _CompletionValue(
-  sizeOf<raw.mln_style_source_info>(),
-  (element) =>
-      _readStyleSourceInfo(element.cast<raw.mln_style_source_info>().ref),
-);
-final _resultStyleTransitionOptions = _CompletionValue(
-  sizeOf<raw.mln_style_transition_options>(),
-  (element) => _readStyleTransitionOptions(
-    element.cast<raw.mln_style_transition_options>().ref,
-  ),
-);
 final _resultTextureReadbackResult = _CompletionValue(
   sizeOf<raw.mln_texture_readback_result>(),
   (element) => _readTextureReadbackResult(
@@ -4450,67 +4244,17 @@ int cVersion() {
   return nativeResult;
 }
 
-/// Computes the camera that shows exactly one tile on a square map.
+/// Reads what this build of the library renders with.
 ///
-/// Jump a map in `MapMode.tile` to the camera to render `tile`, where
-/// `logicalSize` is the map's size. The camera centers the tile, zooms until
-/// the tile fills the map, and looks straight down with north up and no
-/// padding. The map keeps its camera within its zoom limits, so for a deep
-/// tile, raise the maximum zoom past the camera's with
-/// `MapHandle.setBounds()`.
-///
-/// See `mln_camera_for_tile` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-///
-/// Errors:
-///
-/// - `Status.invalidArgument` when `logicalSize` isn't square, or is wider
-///   than 512 pixels. For denser tiles, raise the map's scale factor instead.
-/// - `Status.invalidArgument` when `tile.x` or `tile.y` isn't less than 2 to
-///   the power `tile.z`, or when the tile can't fill the map at a zoom from 0
-///   to 25.5, as for tile 0/0/0 on a 256-pixel map.
-CameraOptions cameraForTile(CanonicalTileId tile, LogicalSize logicalSize) =>
-    withNativeArena((arena) {
-      ensureAbiVersion();
-      final outCamera = arena<raw.mln_camera_options>();
-      outCamera.ref.size = sizeOf<raw.mln_camera_options>();
-      _check(
-        raw.mln_camera_for_tile(
-          _writeCanonicalTileId(tile, arena).ref,
-          _writeLogicalSize(logicalSize, arena).ref,
-          outCamera,
-          nativeDiagnostic,
-        ),
-      );
-      return _readCameraOptions(outCamera.ref);
-    });
-
-/// Converts meters in the Web Mercator projection to a coordinate.
-///
-/// See `mln_lat_lng_for_projected_meters` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-LatLng latLngForProjectedMeters(ProjectedMeters meters) =>
-    withNativeArena((arena) {
-      ensureAbiVersion();
-      final outCoordinate = arena<raw.mln_lat_lng>();
-      _check(
-        raw.mln_lat_lng_for_projected_meters(
-          _writeProjectedMeters(meters, arena).ref,
-          outCoordinate,
-          nativeDiagnostic,
-        ),
-      );
-      return _readLatLng(outCoordinate.ref);
-    });
-
-/// Sends log messages to the platform's log again, instead of a callback.
-///
-/// See `mln_log_clear_callback` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-void clearLogCallback() {
+/// See `mln_library_get_capabilities` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+LibraryCapabilities getLibraryCapabilities() => withNativeArena((arena) {
   ensureAbiVersion();
-  return _check(raw.mln_log_clear_callback(nativeDiagnostic));
-}
+  final outCapabilities = arena<raw.mln_library_capabilities>();
+  outCapabilities.ref.size = sizeOf<raw.mln_library_capabilities>();
+  _check(raw.mln_library_get_capabilities(outCapabilities, nativeDiagnostic));
+  return _readLibraryCapabilities(outCapabilities.ref);
+});
 
 /// Selects the severities that the library logs on a background thread.
 ///
@@ -4528,79 +4272,41 @@ void setLogAsyncSeverityMask(LogSeverityFlag mask) {
 
 /// Sends the log messages of every runtime in the process to a callback.
 ///
-/// The callback replaces the one set before.
+/// The callback replaces the one set before. A null `handler` removes the
+/// callback, and log messages go to the platform's log again.
 ///
 /// The callback runs asynchronously in the isolate and zone that registered
 /// it, after native queues the call.
 ///
 /// See `mln_log_set_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-void setLogCallback(LogHandler handler) {
+void setLogCallback({LogHandler? handler}) {
   ensureAbiVersion();
   final registrations = _NativeRegistrations(_globalCallbackRoots);
   _check(
     registrations.run(
       () => raw.mln_log_set_callback(
-        registrations.add(_prepareLogHandler(handler, registrations.roots)),
+        handler == null
+            ? nullptr
+            : registrations.add(
+                _prepareLogHandler(handler, registrations.roots),
+              ),
         nativeDiagnostic,
       ),
     ),
   );
 }
 
-/// Computes the size in pixels of a target with a logical size and scale
-/// factor.
+/// Reads whether the library may use the network, and how it decides.
 ///
-/// This is the size at which the library draws a surface or exported target
-/// of `extent`. A dimension is zero for a target too small to cover a pixel,
-/// which the library draws no frames into.
-///
-/// See `mln_logical_extent_physical_size` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-///
-/// Errors:
-///
-/// - `Status.invalidArgument` when the scaled size doesn't fit in `uint32_t`.
-(int, int) logicalExtentPhysicalSize(LogicalExtent extent) =>
-    withNativeArena((arena) {
-      ensureAbiVersion();
-      final outWidth = arena<Uint32>();
-      final outHeight = arena<Uint32>();
-      _check(
-        raw.mln_logical_extent_physical_size(
-          _writeLogicalExtent(extent, arena).ref,
-          outWidth,
-          outHeight,
-          nativeDiagnostic,
-        ),
-      );
-      return (outWidth.value, outHeight.value);
-    });
-
-/// Reads how the library decides whether it may use the network.
-///
-/// See `mln_network_get_mode` in the
+/// See `mln_network_get_state` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-NetworkMode getNetworkMode() => withNativeArena((arena) {
+NetworkState getNetworkState() => withNativeArena((arena) {
   ensureAbiVersion();
-  final outMode = arena<Uint32>();
-  _check(raw.mln_network_get_mode(outMode, nativeDiagnostic));
-  return NetworkMode.fromRawValue(outMode.value);
-});
-
-/// Reads whether the library may currently use the network.
-///
-/// In `NetworkMode.automatic` this reflects the latest operating-system
-/// reachability observation while a runtime is alive, or
-/// `NetworkStatus.online` otherwise.
-///
-/// See `mln_network_get_status` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-NetworkStatus getNetworkStatus() => withNativeArena((arena) {
-  ensureAbiVersion();
-  final outStatus = arena<Uint32>();
-  _check(raw.mln_network_get_status(outStatus, nativeDiagnostic));
-  return NetworkStatus.fromRawValue(outStatus.value);
+  final outState = arena<raw.mln_network_state>();
+  outState.ref.size = sizeOf<raw.mln_network_state>();
+  _check(raw.mln_network_get_state(outState, nativeDiagnostic));
+  return _readNetworkState(outState.ref);
 });
 
 /// Sets how the library decides whether it may use the network.
@@ -4617,50 +4323,19 @@ void setNetworkMode(NetworkMode mode) {
   return _check(raw.mln_network_set_mode(mode.rawValue, nativeDiagnostic));
 }
 
-/// Reports the OpenGL context platforms that this build of the library has.
-///
-/// See `mln_open_gl_supported_context_provider_mask` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-OpenGlContextProviderFlag openGlSupportedContextProviderMask() {
-  ensureAbiVersion();
-  final nativeResult = raw.mln_open_gl_supported_context_provider_mask();
-  return OpenGlContextProviderFlag.fromRawValue(nativeResult);
-}
-
-/// Converts a coordinate to meters in the Web Mercator projection.
-///
-/// See `mln_projected_meters_for_lat_lng` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-ProjectedMeters projectedMetersForLatLng(LatLng coordinate) =>
-    withNativeArena((arena) {
-      ensureAbiVersion();
-      final outMeters = arena<raw.mln_projected_meters>();
-      _check(
-        raw.mln_projected_meters_for_lat_lng(
-          _writeLatLng(coordinate, arena).ref,
-          outMeters,
-          nativeDiagnostic,
-        ),
-      );
-      return _readProjectedMeters(outMeters.ref);
-    });
-
-/// Returns the render backends that this build of the library draws with.
-///
-/// See `mln_supported_render_backend_mask` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-RenderBackendFlag supportedRenderBackendMask() {
-  ensureAbiVersion();
-  final nativeResult = raw.mln_supported_render_backend_mask();
-  return RenderBackendFlag.fromRawValue(nativeResult);
-}
-
 /// Issued native handle id.
 extension type const _NativeAcquiredFrame(int raw) implements NativeHandle {}
 
 /// Owner of one native handle.
 ///
 /// A rendered frame that the caller holds to read or show.
+///
+/// Give it back with `AcquiredFrameHandle.release()` once your GPU's reads are
+/// done. Disposing of it instead gives it up without saying when your GPU stops
+/// reading it, so the map never renders into its texture again, even when
+/// `MapHandle.setTarget()` gives it the texture again, until
+/// `MapHandle.releaseTarget()` releases the ring. A view that is open on the
+/// frame keeps the frame's sync objects in place until it ends.
 ///
 /// See `mln_acquired_frame` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -4681,194 +4356,11 @@ final class AcquiredFrameHandle implements Finalizable {
   String toString() =>
       'AcquiredFrameHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
 
-  /// Gives up an acquired frame without saying when your GPU stops reading it.
-  ///
-  /// Because your GPU may still read the frame's texture, the map never renders
-  /// into that texture again, even when `MapHandle.setTarget()` gives it the
-  /// texture again, until `MapHandle.releaseTarget()` releases the ring. A view
-  /// that is open on the frame keeps the frame's sync objects in place until it
-  /// ends.
-  ///
-  /// See `mln_acquired_frame_discard` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-  void discard() => _state.close(
-    (handle) => raw.mln_acquired_frame_discard(handle.raw, nativeDiagnostic),
-  );
-
-  /// Gets the Android hardware buffer of an exported ring's acquired frame.
-  ///
-  /// Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
-  /// buffer. Once you release or discard the frame, the session may render into
-  /// the buffer again. A reference that you take with `AHardwareBuffer_acquire`
-  /// keeps the buffer's memory, but not its contents.
-  ///
-  /// See `mln_acquired_frame_get_android_hardware_buffer` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when the session's ring shares its textures in
-  ///   another way.
-  /// - `Status.targetLost` when the session failed, or you detached, abandoned,
-  ///   or disposed it.
-  T withAndroidHardwareBuffer<T>(
-    T Function(ScopedAndroidHardwareBufferFrame view) use,
-  ) =>
-      _NativeViewScope(
-        _state,
-        raw.mln_acquired_frame_view_begin,
-        raw.mln_acquired_frame_view_end,
-      ).use(
-        (scope) => use(
-          ScopedAndroidHardwareBufferFrame._(
-            scope,
-            _getAndroidHardwareBuffer(),
-          ),
-        ),
-      );
-
-  AndroidHardwareBufferFrame _getAndroidHardwareBuffer() =>
-      withNativeArena((arena) {
-        final outFrame = arena<raw.mln_android_hardware_buffer_frame>();
-        outFrame.ref.size = sizeOf<raw.mln_android_hardware_buffer_frame>();
-        _check(
-          raw.mln_acquired_frame_get_android_hardware_buffer(
-            _handle.raw,
-            outFrame,
-            nativeDiagnostic,
-          ),
-        );
-        return _readAndroidHardwareBufferFrame(outFrame.ref);
-      });
-
-  /// Gets the D3D12 texture of an acquired frame.
-  ///
-  /// It gets a borrowed ring's texture, or an exported ring's on a D3D12
-  /// device: the resource whose memory the ring shares, and the frame's depth
-  /// resource with `RenderAttachOptions.keepDepth`. Wait for
-  /// `AcquiredFrameHandle.withProducerSync()` before you use them.
-  ///
-  /// See `mln_acquired_frame_get_d3d12_texture` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when the frame isn't of a D3D12 device.
-  /// - `Status.targetLost` when the session failed, or you detached, abandoned,
-  ///   or disposed it.
-  T withD3d12Texture<T>(T Function(ScopedD3d12TextureFrame view) use) =>
-      _NativeViewScope(
-        _state,
-        raw.mln_acquired_frame_view_begin,
-        raw.mln_acquired_frame_view_end,
-      ).use(
-        (scope) => use(ScopedD3d12TextureFrame._(scope, _getD3d12Texture())),
-      );
-
-  D3d12TextureFrame _getD3d12Texture() => withNativeArena((arena) {
-    final outFrame = arena<raw.mln_d3d12_texture_frame>();
-    outFrame.ref.size = sizeOf<raw.mln_d3d12_texture_frame>();
-    _check(
-      raw.mln_acquired_frame_get_d3d12_texture(
-        _handle.raw,
-        outFrame,
-        nativeDiagnostic,
-      ),
-    );
-    return _readD3d12TextureFrame(outFrame.ref);
-  });
-
-  /// Gets the dmabuf of an exported ring's acquired frame.
-  ///
-  /// Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
-  /// buffer. Once you release or discard the frame, the session may render into
-  /// the buffer again. You can map a buffer with DRM_FORMAT_MOD_LINEAR, which
-  /// has one plane, with `mmap`, and bracket your reads with
-  /// DMA_BUF_IOCTL_SYNC.
-  ///
-  /// The session owns the planes' file descriptors, so don't close them. To
-  /// keep the buffer after you release the frame, duplicate each file
-  /// descriptor with `dup`. A duplicate keeps the buffer's memory, but not its
-  /// contents.
-  ///
-  /// See `mln_acquired_frame_get_dma_buf` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when the session's ring shares its textures in
-  ///   another way.
-  /// - `Status.targetLost` when the session failed, or you detached, abandoned,
-  ///   or disposed it.
-  T withDmaBuf<T>(T Function(ScopedDmaBufFrame view) use) => _NativeViewScope(
-    _state,
-    raw.mln_acquired_frame_view_begin,
-    raw.mln_acquired_frame_view_end,
-  ).use((scope) => use(ScopedDmaBufFrame._(scope, _getDmaBuf())));
-
-  DmaBufFrame _getDmaBuf() => withNativeArena((arena) {
-    final outFrame = arena<raw.mln_dma_buf_frame>();
-    outFrame.ref.size = sizeOf<raw.mln_dma_buf_frame>();
-    _check(
-      raw.mln_acquired_frame_get_dma_buf(
-        _handle.raw,
-        outFrame,
-        nativeDiagnostic,
-      ),
-    );
-    return _readDmaBufFrame(outFrame.ref);
-  });
-
-  /// Gets the DXGI shared texture of an exported ring's acquired frame.
-  ///
-  /// Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
-  /// texture. Once you release or discard the frame, the session may render
-  /// into the texture again. Open the handle with
-  /// `ID3D11Device1::OpenSharedResource1` or `ID3D12Device::OpenSharedHandle`.
-  /// A texture that you open keeps its memory, but not its contents.
-  ///
-  /// The session owns the handle, so don't close it. To keep the handle after
-  /// you release the frame, duplicate it with `DuplicateHandle`.
-  ///
-  /// See `mln_acquired_frame_get_dxgi_shared_texture` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when the session's ring shares its textures in
-  ///   another way.
-  /// - `Status.targetLost` when the session failed, or you detached, abandoned,
-  ///   or disposed it.
-  T withDxgiSharedTexture<T>(
-    T Function(ScopedDxgiSharedTextureFrame view) use,
-  ) =>
-      _NativeViewScope(
-        _state,
-        raw.mln_acquired_frame_view_begin,
-        raw.mln_acquired_frame_view_end,
-      ).use(
-        (scope) =>
-            use(ScopedDxgiSharedTextureFrame._(scope, _getDxgiSharedTexture())),
-      );
-
-  DxgiSharedTextureFrame _getDxgiSharedTexture() => withNativeArena((arena) {
-    final outFrame = arena<raw.mln_dxgi_shared_texture_frame>();
-    outFrame.ref.size = sizeOf<raw.mln_dxgi_shared_texture_frame>();
-    _check(
-      raw.mln_acquired_frame_get_dxgi_shared_texture(
-        _handle.raw,
-        outFrame,
-        nativeDiagnostic,
-      ),
-    );
-    return _readDxgiSharedTextureFrame(outFrame.ref);
-  });
-
   /// Reads the size, scale factor, and ring slot of an acquired frame's
   /// texture.
   ///
-  /// It succeeds until you release or discard the frame, whatever the session's
-  /// state.
+  /// It succeeds until you release or dispose of the frame, whatever the
+  /// session's state.
   ///
   /// See `mln_acquired_frame_get_info` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -4879,165 +4371,6 @@ final class AcquiredFrameHandle implements Finalizable {
       raw.mln_acquired_frame_get_info(_handle.raw, outInfo, nativeDiagnostic),
     );
     return _readAcquiredFrameInfo(outInfo.ref);
-  });
-
-  /// Gets the IOSurface of an exported ring's acquired frame.
-  ///
-  /// Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
-  /// surface. Once you release or discard the frame, the session may render
-  /// into the surface again. For an API that takes a `CVPixelBuffer`, wrap the
-  /// surface with `CVPixelBufferCreateWithIOSurface`. A reference that you take
-  /// with `CFRetain`, or a pixel buffer that wraps the surface, keeps the
-  /// surface's memory, but not its contents.
-  ///
-  /// See `mln_acquired_frame_get_io_surface` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when the session's ring shares its textures in
-  ///   another way.
-  /// - `Status.targetLost` when the session failed, or you detached, abandoned,
-  ///   or disposed it.
-  T withIoSurface<T>(T Function(ScopedIoSurfaceFrame view) use) =>
-      _NativeViewScope(
-        _state,
-        raw.mln_acquired_frame_view_begin,
-        raw.mln_acquired_frame_view_end,
-      ).use((scope) => use(ScopedIoSurfaceFrame._(scope, _getIoSurface())));
-
-  IoSurfaceFrame _getIoSurface() => withNativeArena((arena) {
-    final outFrame = arena<raw.mln_io_surface_frame>();
-    outFrame.ref.size = sizeOf<raw.mln_io_surface_frame>();
-    _check(
-      raw.mln_acquired_frame_get_io_surface(
-        _handle.raw,
-        outFrame,
-        nativeDiagnostic,
-      ),
-    );
-    return _readIoSurfaceFrame(outFrame.ref);
-  });
-
-  /// Gets the Metal texture of an acquired frame.
-  ///
-  /// It gets a borrowed ring's texture, or an exported ring's on a Metal
-  /// device: the texture of the IOSurface that
-  /// `AcquiredFrameHandle.withIoSurface()` gets, and the frame's depth texture
-  /// with `RenderAttachOptions.keepDepth`. Wait for
-  /// `AcquiredFrameHandle.withProducerSync()` before you use them.
-  ///
-  /// See `mln_acquired_frame_get_metal_texture` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when the frame isn't of a Metal device.
-  /// - `Status.targetLost` when the session failed, or you detached, abandoned,
-  ///   or disposed it.
-  T withMetalTexture<T>(T Function(ScopedMetalTextureFrame view) use) =>
-      _NativeViewScope(
-        _state,
-        raw.mln_acquired_frame_view_begin,
-        raw.mln_acquired_frame_view_end,
-      ).use(
-        (scope) => use(ScopedMetalTextureFrame._(scope, _getMetalTexture())),
-      );
-
-  MetalTextureFrame _getMetalTexture() => withNativeArena((arena) {
-    final outFrame = arena<raw.mln_metal_texture_frame>();
-    outFrame.ref.size = sizeOf<raw.mln_metal_texture_frame>();
-    _check(
-      raw.mln_acquired_frame_get_metal_texture(
-        _handle.raw,
-        outFrame,
-        nativeDiagnostic,
-      ),
-    );
-    return _readMetalTextureFrame(outFrame.ref);
-  });
-
-  /// Gets the memory of an exported ring's acquired frame, as an opaque file
-  /// descriptor.
-  ///
-  /// Wait for `AcquiredFrameHandle.withProducerSync()` before you read the
-  /// image. Once you release or discard the frame, the session may render into
-  /// the image again.
-  ///
-  /// The session owns the file descriptor, so don't close it. An import takes
-  /// the descriptor, so import a duplicate from `dup`. Memory that you import
-  /// keeps the image's memory, but not its contents.
-  ///
-  /// See `mln_acquired_frame_get_opaque_fd` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when the session's ring shares its textures in
-  ///   another way.
-  /// - `Status.targetLost` when the session failed, or you detached, abandoned,
-  ///   or disposed it.
-  T withOpaqueFd<T>(T Function(ScopedOpaqueFdFrame view) use) =>
-      _NativeViewScope(
-        _state,
-        raw.mln_acquired_frame_view_begin,
-        raw.mln_acquired_frame_view_end,
-      ).use((scope) => use(ScopedOpaqueFdFrame._(scope, _getOpaqueFd())));
-
-  OpaqueFdFrame _getOpaqueFd() => withNativeArena((arena) {
-    final outFrame = arena<raw.mln_opaque_fd_frame>();
-    outFrame.ref.size = sizeOf<raw.mln_opaque_fd_frame>();
-    _check(
-      raw.mln_acquired_frame_get_opaque_fd(
-        _handle.raw,
-        outFrame,
-        nativeDiagnostic,
-      ),
-    );
-    return _readOpaqueFdFrame(outFrame.ref);
-  });
-
-  /// Gets the OpenGL texture of an acquired frame.
-  ///
-  /// It gets a borrowed ring's texture, or an exported ring's on an OpenGL
-  /// device whose shared memory stays bound as an OpenGL texture while acquired
-  /// (a dmabuf or Android hardware buffer), and the frame's depth texture with
-  /// `RenderAttachOptions.keepDepth`, in the device's share group. An exported
-  /// ring's textures hold the frame upside down from OpenGL's rows, top row
-  /// first, as the exported buffer's readers take it, so negate clip y to draw
-  /// into them. Wait for `AcquiredFrameHandle.withProducerSync()` before you
-  /// use them.
-  ///
-  /// See `mln_acquired_frame_get_open_gl_texture` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when the frame isn't of an OpenGL device, or for a
-  ///   DXGI exported ring on Windows (read it with
-  ///   `AcquiredFrameHandle.withDxgiSharedTexture()` instead).
-  /// - `Status.targetLost` when the session failed, or you detached, abandoned,
-  ///   or disposed it.
-  T withOpenGlTexture<T>(T Function(ScopedOpenGlTextureFrame view) use) =>
-      _NativeViewScope(
-        _state,
-        raw.mln_acquired_frame_view_begin,
-        raw.mln_acquired_frame_view_end,
-      ).use(
-        (scope) => use(ScopedOpenGlTextureFrame._(scope, _getOpenGlTexture())),
-      );
-
-  OpenGlTextureFrame _getOpenGlTexture() => withNativeArena((arena) {
-    final outFrame = arena<raw.mln_open_gl_texture_frame>();
-    outFrame.ref.size = sizeOf<raw.mln_open_gl_texture_frame>();
-    _check(
-      raw.mln_acquired_frame_get_open_gl_texture(
-        _handle.raw,
-        outFrame,
-        nativeDiagnostic,
-      ),
-    );
-    return _readOpenGlTextureFrame(outFrame.ref);
   });
 
   /// Reads what to wait for before you read an acquired frame's texture.
@@ -5070,7 +4403,7 @@ final class AcquiredFrameHandle implements Finalizable {
 
   /// Reads the frame result of an acquired frame.
   ///
-  /// It succeeds until you release or discard the frame, whatever the map's
+  /// It succeeds until you release or dispose of the frame, whatever the map's
   /// render state.
   ///
   /// See `mln_acquired_frame_get_result` in the
@@ -5088,47 +4421,43 @@ final class AcquiredFrameHandle implements Finalizable {
     return _readRenderFrameResult(outResult.ref);
   });
 
-  /// Gets the Vulkan image of an acquired frame.
+  /// Gets a texture of an acquired frame, of the kind `kind`.
   ///
-  /// It gets a borrowed ring's image, or an exported ring's on a Vulkan device:
-  /// the image whose memory the ring shares, and the frame's depth image with
-  /// `RenderAttachOptions.keepDepth`. A borrowed ring's frame leaves them with
-  /// the queue family that its `VulkanImageOwner` names. An exported ring's
-  /// frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware
-  /// buffers, and for dmabufs on a device with VK_EXT_queue_family_foreign, and
-  /// to VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue
-  /// family. Wait for `AcquiredFrameHandle.withProducerSync()` before you use
-  /// them.
+  /// Wait for `AcquiredFrameHandle.withProducerSync()` before you use the
+  /// texture. Once you release the frame with `AcquiredFrameHandle.release()`,
+  /// the session may render into the texture again.
   ///
-  /// See `mln_acquired_frame_get_vulkan_texture` in the
+  /// See `mln_acquired_frame_get_texture` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.unsupported` when the frame isn't of a Vulkan device.
+  /// - `Status.unsupported` when the frame has no texture of `kind`.
   /// - `Status.targetLost` when the session failed, or you detached, abandoned,
   ///   or disposed it.
-  T withVulkanTexture<T>(T Function(ScopedVulkanTextureFrame view) use) =>
-      _NativeViewScope(
-        _state,
-        raw.mln_acquired_frame_view_begin,
-        raw.mln_acquired_frame_view_end,
-      ).use(
-        (scope) => use(ScopedVulkanTextureFrame._(scope, _getVulkanTexture())),
-      );
+  T withTexture<T>(
+    AcquiredFrameTextureKind kind,
+    T Function(ScopedAcquiredFrameTexture view) use,
+  ) => _NativeViewScope(
+    _state,
+    raw.mln_acquired_frame_view_begin,
+    raw.mln_acquired_frame_view_end,
+  ).use((scope) => use(ScopedAcquiredFrameTexture._(scope, _getTexture(kind))));
 
-  VulkanTextureFrame _getVulkanTexture() => withNativeArena((arena) {
-    final outFrame = arena<raw.mln_vulkan_texture_frame>();
-    outFrame.ref.size = sizeOf<raw.mln_vulkan_texture_frame>();
-    _check(
-      raw.mln_acquired_frame_get_vulkan_texture(
-        _handle.raw,
-        outFrame,
-        nativeDiagnostic,
-      ),
-    );
-    return _readVulkanTextureFrame(outFrame.ref);
-  });
+  AcquiredFrameTexture _getTexture(AcquiredFrameTextureKind kind) =>
+      withNativeArena((arena) {
+        final outTexture = arena<raw.mln_acquired_frame_texture>();
+        outTexture.ref.size = sizeOf<raw.mln_acquired_frame_texture>();
+        _check(
+          raw.mln_acquired_frame_get_texture(
+            _handle.raw,
+            kind.rawValue,
+            outTexture,
+            nativeDiagnostic,
+          ),
+        );
+        return _readAcquiredFrameTexture(outTexture.ref);
+      });
 
   /// Gives an acquired frame back to the map once you're done reading it.
   ///
@@ -5154,6 +4483,28 @@ final class AcquiredFrameHandle implements Finalizable {
       ),
     ),
   );
+
+  /// Frees the object behind a handle of any kind.
+  ///
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void discard() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
 }
 
 /// Issued native handle id.
@@ -5163,6 +4514,8 @@ extension type const _NativeGestureRecognizer(int raw)
 /// Owner of one native handle.
 ///
 /// A gesture recognizer that moves a map's camera.
+///
+/// A glide that it started keeps going after you dispose of it.
 ///
 /// See `mln_gesture_recognizer` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -5208,15 +4561,6 @@ final class GestureRecognizerHandle implements Finalizable {
         return _readGestureResult(outResult.ref);
       });
 
-  /// Releases a gesture recognizer. A glide it started keeps going.
-  ///
-  /// See `mln_gesture_recognizer_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-  void release() => _state.close((handle) {
-    raw.mln_gesture_recognizer_release(handle.raw);
-    return nativeStatusOk;
-  });
-
   /// Changes the settings whose bits are set, from the next input on.
   ///
   /// See `mln_gesture_recognizer_set_options` in the
@@ -5235,27 +4579,27 @@ final class GestureRecognizerHandle implements Finalizable {
     );
   });
 
-  /// Times long presses and single-tap confirmations, steps the eases of
-  /// discrete deltas, ends deltas once they idle, and samples the camera for
-  /// notches, at `timeMs` on the inputs' clock. Call it when the last result's
-  /// `next_tick` says: on the next display frame, or at its time with a frame
-  /// or a timer. A tick at any other time does no harm.
+  /// Frees the object behind a handle of any kind.
   ///
-  /// See `mln_gesture_recognizer_tick` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-  GestureResult tick(double timeMs) => withNativeArena((arena) {
-    final outResult = arena<raw.mln_gesture_result>();
-    outResult.ref.size = sizeOf<raw.mln_gesture_result>();
-    _check(
-      raw.mln_gesture_recognizer_tick(
-        _handle.raw,
-        timeMs,
-        outResult,
-        nativeDiagnostic,
-      ),
-    );
-    return _readGestureResult(outResult.ref);
-  });
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
 }
 
 /// Issued native handle id.
@@ -5264,6 +4608,9 @@ extension type const _NativeGpuDevice(int raw) implements NativeHandle {}
 /// Owner of one native handle.
 ///
 /// A GPU, and the queue that maps attached to it share.
+///
+/// Render sessions on the device keep using it after you dispose of it, until
+/// they detach or their release finishes.
 ///
 /// See `mln_gpu_device` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -5332,7 +4679,7 @@ final class GpuDeviceHandle implements Finalizable {
               (GpuDeviceHandle._(_NativeGpuDevice(outDevice.value))
                 .._state.retain(registrations)),
           (handle) {
-            raw.mln_gpu_device_release(handle);
+            _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
           },
         );
       });
@@ -5357,67 +4704,29 @@ final class GpuDeviceHandle implements Finalizable {
     return _readGpuDeviceCapabilities(outCapabilities.ref);
   });
 
-  /// Gets the D3D12 device and direct command queue of a D3D12 device.
+  /// Gets the native objects of a Vulkan or D3D12 device.
   ///
-  /// Use them to make the textures of a borrowed ring that sessions on the
-  /// device render into, and to submit your reads of them, which the queue
-  /// orders after the frames submitted before them.
+  /// Use them to make the textures of a borrowed ring, or a surface, that
+  /// sessions on the device render to.
   ///
-  /// See `mln_gpu_device_get_d3d12_context` in the
+  /// See `mln_gpu_device_get_native_context` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.unsupported` when the device doesn't render with D3D12.
-  GpuDeviceD3d12ContextResult getD3d12Context() => withNativeArena((arena) {
-    final outResult = arena<raw.mln_gpu_device_d3d12_context_result>();
-    outResult.ref.size = sizeOf<raw.mln_gpu_device_d3d12_context_result>();
+  /// - `Status.unsupported` when the device renders with neither Vulkan nor
+  ///   D3D12.
+  GpuDeviceNativeContext getNativeContext() => withNativeArena((arena) {
+    final outContext = arena<raw.mln_gpu_device_native_context>();
+    outContext.ref.size = sizeOf<raw.mln_gpu_device_native_context>();
     _check(
-      raw.mln_gpu_device_get_d3d12_context(
+      raw.mln_gpu_device_get_native_context(
         _handle.raw,
-        outResult,
+        outContext,
         nativeDiagnostic,
       ),
     );
-    return _readGpuDeviceD3d12ContextResult(outResult.ref);
-  });
-
-  /// Gets the Vulkan instance, device, and graphics queue of a Vulkan device.
-  ///
-  /// Use them to make the images of a borrowed ring, or a surface, that
-  /// sessions on the device render to. The sessions on the device share its
-  /// graphics queue. To submit to the queue yourself, create the device with
-  /// `GpuDeviceOptions.queueLock`.
-  ///
-  /// See `mln_gpu_device_get_vulkan_context` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` when the device doesn't render with Vulkan.
-  GpuDeviceVulkanContextResult getVulkanContext() => withNativeArena((arena) {
-    final outResult = arena<raw.mln_gpu_device_vulkan_context_result>();
-    outResult.ref.size = sizeOf<raw.mln_gpu_device_vulkan_context_result>();
-    _check(
-      raw.mln_gpu_device_get_vulkan_context(
-        _handle.raw,
-        outResult,
-        nativeDiagnostic,
-      ),
-    );
-    return _readGpuDeviceVulkanContextResult(outResult.ref);
-  });
-
-  /// Releases a GPU device.
-  ///
-  /// Render sessions on the device keep using it until they detach, or their
-  /// release finishes.
-  ///
-  /// See `mln_gpu_device_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-  void release() => _state.close((handle) {
-    raw.mln_gpu_device_release(handle.raw);
-    return nativeStatusOk;
+    return _readGpuDeviceNativeContext(outContext.ref);
   });
 
   /// Wraps your GPU device or graphics context, so that sessions render on it.
@@ -5441,11 +4750,9 @@ final class GpuDeviceHandle implements Finalizable {
   ///
   /// - `Status.unsupported` when this build or platform lacks the descriptor's
   ///   backend or OpenGL context provider, when a D3D12 device runs no shader
-  ///   model 6.0, when its `command_queue` isn't a direct queue of `device`,
+  ///   model 6.0, when its `command_queue` isn't a direct queue of `device`, or
   ///   when the library can't load DXC (`dxcompiler.dll`) to compile D3D12
-  ///   shaders, or for `GpuDeviceDescriptorWebGpu` in every build (the
-  ///   library's WebGPU can't wrap a `GPUDevice` yet:
-  ///   https://github.com/maplibre/mln-rs/issues/263).
+  ///   shaders.
   /// - `Status.invalidArgument` when a D3D12 `device` or `command_queue` isn't
   ///   of its interface.
   /// - `Status.nativeError` when the library can't load a Vulkan device's
@@ -5470,52 +4777,37 @@ final class GpuDeviceHandle implements Finalizable {
               (GpuDeviceHandle._(_NativeGpuDevice(outDevice.value))
                 .._state.retain(registrations)),
           (handle) {
-            raw.mln_gpu_device_release(handle);
+            _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
           },
         );
       });
+
+  /// Frees the object behind a handle of any kind.
+  ///
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
 }
 
 extension type MapHandleDiscarding._(MapHandle _owner) {
   _NativeMap get _handle => _owner._handle;
   _CallbackRoots get _callbackRoots => _owner._callbackRoots;
-  void addGeoJsonSource(
-    String sourceId, {
-    GeoJsonSourceOptions? options,
-    String? attribution,
-  }) => _discard(
-    (arena, completion) => raw.mln_map_add_geo_json_source(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      options == null ? nullptr : _writeGeoJsonSourceOptions(options, arena),
-      attribution == null
-          ? arena<raw.mln_buffer_view>().ref
-          : nativeStringView(attribution, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void addImageSourceImage(
-    String sourceId,
-    List<LatLng> coordinates,
-    PremultipliedRgba8Image image,
-  ) => _discard((arena, completion) {
-    final nativecoordinates = arena<raw.mln_lat_lng>(
-      coordinates.isEmpty ? 1 : coordinates.length,
-    );
-    for (var index = 0; index < coordinates.length; index++) {
-      _writeLatLng(coordinates[index], arena, into: nativecoordinates + index);
-    }
-    return raw.mln_map_add_image_source_image(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      nativecoordinates,
-      coordinates.length,
-      _writePremultipliedRgba8Image(image, arena),
-      completion,
-      nativeDiagnostic,
-    );
-  });
   void addStyleLayerJson(Object? layerJson, {String? beforeLayerId}) =>
       _discard(
         (arena, completion) => raw.mln_map_add_style_layer_json(
@@ -5555,32 +4847,19 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void cancelCameraTransitions() => _discard(
+  void cancelCameraTransitions({int? transitionId}) => _discard(
     (arena, completion) => raw.mln_map_cancel_camera_transitions(
       _handle.raw,
+      transitionId == null
+          ? nullptr
+          : (() {
+              final storage = arena<Uint64>();
+              storage.value = transitionId;
+              return storage;
+            })(),
       completion,
       nativeDiagnostic,
     ),
-  );
-  void cancelCameraTransitionsWithId(int transitionId) => _discard(
-    (arena, completion) => raw.mln_map_cancel_camera_transitions_with_id(
-      _handle.raw,
-      transitionId,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void clearSourceTiles(String sourceId) => _discard(
-    (arena, completion) => raw.mln_map_clear_source_tiles(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void dumpDebugLogs() => _discard(
-    (arena, completion) =>
-        raw.mln_map_dump_debug_logs(_handle.raw, completion, nativeDiagnostic),
   );
   void endCommandGroup() => _discard(
     (arena, completion) => raw.mln_map_end_command_group(
@@ -5589,50 +4868,13 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void fitCameraToGeometry(Object? geometry, CameraFitUpdate update) =>
+  void fitCamera(CameraFitArea area, CameraFitUpdate update) =>
       _discard((arena, completion) {
         final registrations = _NativeRegistrations(_callbackRoots);
         return registrations.run(
-          () => raw.mln_map_fit_camera_to_geometry(
+          () => raw.mln_map_fit_camera(
             _handle.raw,
-            _nativeJsonView(geometry, arena),
-            _writeCameraFitUpdate(update, arena, registrations),
-            completion,
-            nativeDiagnostic,
-          ),
-        );
-      });
-  void fitCameraToLatLngBounds(LatLngBounds bounds, CameraFitUpdate update) =>
-      _discard((arena, completion) {
-        final registrations = _NativeRegistrations(_callbackRoots);
-        return registrations.run(
-          () => raw.mln_map_fit_camera_to_lat_lng_bounds(
-            _handle.raw,
-            _writeLatLngBounds(bounds, arena).ref,
-            _writeCameraFitUpdate(update, arena, registrations),
-            completion,
-            nativeDiagnostic,
-          ),
-        );
-      });
-  void fitCameraToLatLngs(List<LatLng> coordinates, CameraFitUpdate update) =>
-      _discard((arena, completion) {
-        final nativecoordinates = arena<raw.mln_lat_lng>(
-          coordinates.isEmpty ? 1 : coordinates.length,
-        );
-        for (var index = 0; index < coordinates.length; index++) {
-          _writeLatLng(
-            coordinates[index],
-            arena,
-            into: nativecoordinates + index,
-          );
-        }
-        final registrations = _NativeRegistrations(_callbackRoots);
-        return registrations.run(
-          () => raw.mln_map_fit_camera_to_lat_lngs(
-            _handle.raw,
-            nativecoordinates,
-            coordinates.length,
+            _writeCameraFitArea(area, arena),
             _writeCameraFitUpdate(update, arena, registrations),
             completion,
             nativeDiagnostic,
@@ -5658,21 +4900,12 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
           nativeDiagnostic,
         );
       });
-  void invalidateSourceRegion(String sourceId, LatLngBounds bounds) => _discard(
-    (arena, completion) => raw.mln_map_invalidate_source_region(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeLatLngBounds(bounds, arena).ref,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void invalidateSourceTile(String sourceId, CanonicalTileId tileId) =>
+  void invalidateSourceTiles(String sourceId, SourceTileSelection tiles) =>
       _discard(
-        (arena, completion) => raw.mln_map_invalidate_source_tile(
+        (arena, completion) => raw.mln_map_invalidate_source_tiles(
           _handle.raw,
           nativeStringView(sourceId, arena).value,
-          _writeCanonicalTileId(tileId, arena).ref,
+          _writeSourceTileSelection(tiles, arena),
           completion,
           nativeDiagnostic,
         ),
@@ -5732,22 +4965,6 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void setBounds(BoundOptions options) => _discard(
-    (arena, completion) => raw.mln_map_set_bounds(
-      _handle.raw,
-      _writeBoundOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setEventMask(RuntimeEventFlag mask) => _discard(
-    (arena, completion) => raw.mln_map_set_event_mask(
-      _handle.raw,
-      mask.rawValue,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
   void setFeatureState(FeatureStateSelector selector, Object? state) =>
       _discard(
         (arena, completion) => raw.mln_map_set_feature_state(
@@ -5766,31 +4983,11 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void setGeoJsonSourceData(String sourceId, Object? data) => _discard(
+  void setGeoJsonSourceData(String sourceId, JsonDocument data) => _discard(
     (arena, completion) => raw.mln_map_set_geo_json_source_data(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
-      _nativeJsonView(data, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setGeoJsonSourceSynchronousTiling(String sourceId, bool enabled) =>
-      _discard(
-        (arena, completion) =>
-            raw.mln_map_set_geo_json_source_synchronous_tiling(
-              _handle.raw,
-              nativeStringView(sourceId, arena).value,
-              enabled,
-              completion,
-              nativeDiagnostic,
-            ),
-      );
-  void setGeoJsonSourceUrl(String sourceId, String url) => _discard(
-    (arena, completion) => raw.mln_map_set_geo_json_source_url(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      nativeStringView(url, arena).value,
+      _writeJsonDocument(data, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -5804,50 +5001,18 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void setImageSourceCoordinates(String sourceId, List<LatLng> coordinates) =>
-      _discard((arena, completion) {
-        final nativecoordinates = arena<raw.mln_lat_lng>(
-          coordinates.isEmpty ? 1 : coordinates.length,
-        );
-        for (var index = 0; index < coordinates.length; index++) {
-          _writeLatLng(
-            coordinates[index],
-            arena,
-            into: nativecoordinates + index,
-          );
-        }
-        return raw.mln_map_set_image_source_coordinates(
-          _handle.raw,
-          nativeStringView(sourceId, arena).value,
-          nativecoordinates,
-          coordinates.length,
-          completion,
-          nativeDiagnostic,
-        );
-      });
-  void setImageSourceImage(String sourceId, PremultipliedRgba8Image image) =>
-      _discard(
-        (arena, completion) => raw.mln_map_set_image_source_image(
-          _handle.raw,
-          nativeStringView(sourceId, arena).value,
-          _writePremultipliedRgba8Image(image, arena),
-          completion,
-          nativeDiagnostic,
-        ),
-      );
-  void setImageSourceUrl(String sourceId, String url) => _discard(
-    (arena, completion) => raw.mln_map_set_image_source_url(
+  void setOptions(MapOptions options) => _discard(
+    (arena, completion) => raw.mln_map_set_options(
       _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      nativeStringView(url, arena).value,
+      _writeMapOptions(options, arena),
       completion,
       nativeDiagnostic,
     ),
   );
-  void setProjectionMode(ProjectionModeOptions options) => _discard(
-    (arena, completion) => raw.mln_map_set_projection_mode(
+  void setStyle(JsonDocument style) => _discard(
+    (arena, completion) => raw.mln_map_set_style(
       _handle.raw,
-      _writeProjectionModeOptions(options, arena),
+      _writeJsonDocument(style, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -5862,14 +5027,6 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeStringView(imageId, arena).value,
       _writePremultipliedRgba8Image(image, arena),
       options == null ? nullptr : _writeStyleImageOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setStyleJson(Object? json) => _discard(
-    (arena, completion) => raw.mln_map_set_style_json(
-      _handle.raw,
-      _nativeJsonView(json, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -5897,47 +5054,16 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void setStyleSourceVolatile(String sourceId, bool isVolatile) => _discard(
-    (arena, completion) => raw.mln_map_set_style_source_volatile(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      isVolatile,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setStyleTransitionOptions(StyleTransitionOptions options) => _discard(
-    (arena, completion) => raw.mln_map_set_style_transition_options(
-      _handle.raw,
-      _writeStyleTransitionOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setStyleUrl(String url) => _discard(
-    (arena, completion) => raw.mln_map_set_style_url(
-      _handle.raw,
-      nativeStringView(url, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setTileOptions(MapTileOptions options) => _discard(
-    (arena, completion) => raw.mln_map_set_tile_options(
-      _handle.raw,
-      _writeMapTileOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setViewportOptions(MapViewportOptions options) => _discard(
-    (arena, completion) => raw.mln_map_set_viewport_options(
-      _handle.raw,
-      _writeMapViewportOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
+  void setStyleSourceOptions(String sourceId, StyleSourceOptions options) =>
+      _discard(
+        (arena, completion) => raw.mln_map_set_style_source_options(
+          _handle.raw,
+          nativeStringView(sourceId, arena).value,
+          _writeStyleSourceOptions(options, arena),
+          completion,
+          nativeDiagnostic,
+        ),
+      );
   void updateCamera(CameraUpdate update) => _discard((arena, completion) {
     final registrations = _NativeRegistrations(_callbackRoots);
     return registrations.run(
@@ -5949,6 +5075,16 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       ),
     );
   });
+  void updateImageSource(String sourceId, ImageSourceOptions options) =>
+      _discard(
+        (arena, completion) => raw.mln_map_update_image_source(
+          _handle.raw,
+          nativeStringView(sourceId, arena).value,
+          _writeImageSourceOptions(options, arena),
+          completion,
+          nativeDiagnostic,
+        ),
+      );
 }
 
 /// Issued native handle id.
@@ -6019,10 +5155,32 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
             _NativeGestureRecognizer(outRecognizer.value),
           ),
           (handle) {
-            raw.mln_gesture_recognizer_release(handle);
+            _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
           },
         );
       });
+
+  /// Frees the object behind a handle of any kind.
+  ///
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
 
   /// Stops rendering right away, without running pending graphics work.
   ///
@@ -6033,24 +5191,34 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// can attach another target to the map.
   ///
   /// Abandon keeps OpenGL and WebGPU objects until the process exits, and
-  /// reports how many it kept. Detach the target instead to free them.
+  /// reports how many it kept. Detach the target instead to free them. With
+  /// `keepGraphics`, abandon makes no graphics call and keeps every graphics
+  /// object until the process exits, so you can call it after the graphics
+  /// objects behind the target are gone, such as during your runtime's
+  /// shutdown.
   ///
-  /// The map lets go of your graphics objects later when you call this on the
-  /// thread that runs its graphics work: from a callback that rendering runs
-  /// there, once the callback returns, and for a target driven by
-  /// `RenderDriverKind.callerGraphicsThread`, at your next
-  /// `mln_map_service_driver_work()` for it.
+  /// A call from another thread waits for a render call that a library thread
+  /// is running for the map. A target driven by
+  /// `RenderDriverKind.callerGraphicsThread` that you abandon from another
+  /// thread keeps its graphics objects, as with `keepGraphics`, because only
+  /// its graphics thread may free them.
   ///
   /// See `mln_map_abandon_target` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-  RenderAbandonResult abandonTarget() => withNativeArena((arena) {
-    final outResult = arena<raw.mln_render_abandon_result>();
-    outResult.ref.size = sizeOf<raw.mln_render_abandon_result>();
-    _check(
-      raw.mln_map_abandon_target(_handle.raw, outResult, nativeDiagnostic),
-    );
-    return _readRenderAbandonResult(outResult.ref);
-  });
+  RenderAbandonResult abandonTarget(bool keepGraphics) =>
+      withNativeArena((arena) {
+        final outResult = arena<raw.mln_render_abandon_result>();
+        outResult.ref.size = sizeOf<raw.mln_render_abandon_result>();
+        _check(
+          raw.mln_map_abandon_target(
+            _handle.raw,
+            keepGraphics,
+            outResult,
+            nativeDiagnostic,
+          ),
+        );
+        return _readRenderAbandonResult(outResult.ref);
+      });
 
   /// Takes the newest rendered frame from the map's texture ring, if one is
   /// ready.
@@ -6081,80 +5249,8 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
       outFrame.value,
       () => AcquiredFrameHandle._(this, _NativeAcquiredFrame(outFrame.value)),
       (handle) {
-        _check(raw.mln_acquired_frame_discard(handle, nativeDiagnostic));
+        _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
       },
-    );
-  });
-
-  /// Adds a GeoJSON source with no data.
-  ///
-  /// Give it data with `MapHandle.setGeoJsonSourceData()` or
-  /// `MapHandle.setGeoJsonSourceUrl()`. Its options stay fixed for as long as
-  /// the style holds it.
-  ///
-  /// `attribution` is the source's
-  /// \[attribution\](https://maplibre.org/maplibre-style-spec/sources/#attribution),
-  /// or empty for none.
-  ///
-  /// See `mln_map_add_geo_json_source` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidArgument` when an option in `options` is out of range.
-  /// - `Status.alreadyExists` when the style already has a source named
-  ///   `sourceId`.
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> addGeoJsonSource(
-    String sourceId, {
-    GeoJsonSourceOptions? options,
-    String? attribution,
-  }) => _command(
-    (arena, completion) => raw.mln_map_add_geo_json_source(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      options == null ? nullptr : _writeGeoJsonSourceOptions(options, arena),
-      attribution == null
-          ? arena<raw.mln_buffer_view>().ref
-          : nativeStringView(attribution, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Adds an image source that shows `image`.
-  ///
-  /// `coordinates` are the image's four corners, clockwise from the top left.
-  ///
-  /// See `mln_map_add_image_source_image` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.alreadyExists` when the style already has a source named
-  ///   `sourceId`.
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> addImageSourceImage(
-    String sourceId,
-    List<LatLng> coordinates,
-    PremultipliedRgba8Image image,
-  ) => _command((arena, completion) {
-    final nativecoordinates = arena<raw.mln_lat_lng>(
-      coordinates.isEmpty ? 1 : coordinates.length,
-    );
-    for (var index = 0; index < coordinates.length; index++) {
-      _writeLatLng(coordinates[index], arena, into: nativecoordinates + index);
-    }
-    return raw.mln_map_add_image_source_image(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      nativecoordinates,
-      coordinates.length,
-      _writePremultipliedRgba8Image(image, arena),
-      completion,
-      nativeDiagnostic,
     );
   });
 
@@ -6175,7 +5271,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// - `Status.alreadyExists` when the style already has a layer with the new
   ///   layer's ID.
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
+  ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> addStyleLayerJson(
     Object? layerJson, {
     String? beforeLayerId,
@@ -6194,7 +5290,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Adds a source to the map's style.
   ///
   /// `sourceJson` is a
-  /// \[source\](https://maplibre.org/maplibre-style-spec/sources/) object.
+  /// \[source\](https://maplibre.org/maplibre-style-spec/sources/) object. An
+  /// image source without a `url` shows nothing until
+  /// `MapHandle.updateImageSource()` gives it an image or a URL.
   ///
   /// See `mln_map_add_style_source_json` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -6204,7 +5302,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// - `Status.alreadyExists` when the style already has a source named
   ///   `sourceId`.
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
+  ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> addStyleSourceJson(
     String sourceId,
     Object? sourceJson,
@@ -6312,119 +5410,53 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Computes a camera that fits a GeoJSON geometry in the map's view.
-  ///
-  /// `geometry` is a GeoJSON geometry object with at least one coordinate, not
-  /// a feature. The camera is as `MapHandle.cameraForLatLngBounds()` describes.
-  ///
-  /// See `mln_map_camera_for_geometry` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidArgument` when the padding and margin leave no room for
-  ///   the area.
-  Future<CameraOptions> cameraForGeometry(
-    Object? geometry, {
-    CameraFitOptions? fitOptions,
-  }) => _query(
-    _resultCameraOptions,
-    (arena, completion) => raw.mln_map_camera_for_geometry(
-      _handle.raw,
-      _nativeJsonView(geometry, arena),
-      fitOptions == null ? nullptr : _writeCameraFitOptions(fitOptions, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Computes a camera that fits `bounds` in the map's view.
+  /// Computes a camera that fits `area` in the map's view.
   ///
   /// The camera sets the center, zoom, padding, bearing, and pitch, so moving
   /// to it shows the view that it fits. Its zoom stays within the map's zoom
   /// limits.
   ///
-  /// See `mln_map_camera_for_lat_lng_bounds` in the
+  /// See `mln_map_camera_for_area` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
   ///
   /// Errors:
   ///
   /// - `Status.invalidArgument` when the padding and margin leave no room for
   ///   the area.
-  Future<CameraOptions> cameraForLatLngBounds(
-    LatLngBounds bounds, {
+  Future<CameraOptions> cameraForArea(
+    CameraFitArea area, {
     CameraFitOptions? fitOptions,
   }) => _query(
     _resultCameraOptions,
-    (arena, completion) => raw.mln_map_camera_for_lat_lng_bounds(
+    (arena, completion) => raw.mln_map_camera_for_area(
       _handle.raw,
-      _writeLatLngBounds(bounds, arena).ref,
+      _writeCameraFitArea(area, arena),
       fitOptions == null ? nullptr : _writeCameraFitOptions(fitOptions, arena),
       completion,
       nativeDiagnostic,
     ),
   );
 
-  /// Computes a camera that fits `coordinates` in the map's view.
+  /// Stops running camera animations where they are.
   ///
-  /// `coordinates` must not be empty. The camera is as
-  /// `MapHandle.cameraForLatLngBounds()` describes.
-  ///
-  /// See `mln_map_camera_for_lat_lngs` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidArgument` when the padding and margin leave no room for
-  ///   the area.
-  Future<CameraOptions> cameraForLatLngs(
-    List<LatLng> coordinates, {
-    CameraFitOptions? fitOptions,
-  }) => _query(_resultCameraOptions, (arena, completion) {
-    final nativecoordinates = arena<raw.mln_lat_lng>(
-      coordinates.isEmpty ? 1 : coordinates.length,
-    );
-    for (var index = 0; index < coordinates.length; index++) {
-      _writeLatLng(coordinates[index], arena, into: nativecoordinates + index);
-    }
-    return raw.mln_map_camera_for_lat_lngs(
-      _handle.raw,
-      nativecoordinates,
-      coordinates.length,
-      fitOptions == null ? nullptr : _writeCameraFitOptions(fitOptions, arena),
-      completion,
-      nativeDiagnostic,
-    );
-  });
-
-  /// Stops every running camera animation where it is.
-  ///
-  /// The end handler of each stopped animation reports
+  /// With a null `transitionId`, it stops every animation. Otherwise it stops
+  /// the animations whose animation options set that transition ID, and the
+  /// others keep running. The end handler of each stopped animation reports
   /// `CameraTransitionOutcome.cancelled`.
   ///
   /// See `mln_map_cancel_camera_transitions` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  Future<CommandCompletion> cancelCameraTransitions() => _command(
-    (arena, completion) => raw.mln_map_cancel_camera_transitions(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Stops the running camera animations whose animation options set
-  /// `transitionId`.
-  ///
-  /// Other animations keep running. The end handler of each stopped animation
-  /// reports `CameraTransitionOutcome.cancelled`.
-  ///
-  /// See `mln_map_cancel_camera_transitions_with_id` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  Future<CommandCompletion> cancelCameraTransitionsWithId(int transitionId) =>
+  Future<CommandCompletion> cancelCameraTransitions({int? transitionId}) =>
       _command(
-        (arena, completion) => raw.mln_map_cancel_camera_transitions_with_id(
+        (arena, completion) => raw.mln_map_cancel_camera_transitions(
           _handle.raw,
-          transitionId,
+          transitionId == null
+              ? nullptr
+              : (() {
+                  final storage = arena<Uint64>();
+                  storage.value = transitionId;
+                  return storage;
+                })(),
           completion,
           nativeDiagnostic,
         ),
@@ -6442,25 +5474,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   Future<void> clearData() => _run(
     (arena, completion) =>
         raw.mln_map_clear_data(_handle.raw, completion, nativeDiagnostic),
-  );
-
-  /// Clears all live and cached tiles of a plugin source so they load anew.
-  ///
-  /// See `mln_map_clear_source_tiles` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` is not a
-  ///   plugin source.
-  Future<CommandCompletion> clearSourceTiles(String sourceId) => _command(
-    (arena, completion) => raw.mln_map_clear_source_tiles(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
   );
 
   /// Asks the map to render a frame.
@@ -6486,8 +5499,8 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// - `Status.targetLost` or `Status.nativeError`, as
   ///   `RenderSnapshot.failureStatus` reports, when rendering has failed.
   /// - `Status.invalidState` when the map has no attached target, or you
-  ///   detached or abandoned it, or discarded a frame from every texture of its
-  ///   ring.
+  ///   detached or abandoned it, or disposed of a frame from every texture of
+  ///   its ring.
   void demandFrame(FrameDemand demand) => withNativeArena((arena) {
     _check(
       raw.mln_map_demand_frame(
@@ -6517,19 +5530,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         raw.mln_map_detach_target(_handle.raw, completion, nativeDiagnostic),
   );
 
-  /// Releases the map in any state, and finishes in the background.
-  ///
-  /// Use it from destructors and finalizers. Otherwise, use
-  /// `MapHandle.release()`. Any attached target is detached or abandoned,
-  /// ending any held acquired frames. A map that was released or disposed
-  /// already is left as it is.
-  ///
-  /// See `mln_map_dispose` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  void dispose() => _state.close(
-    (handle) => raw.mln_map_dispose(handle.raw, nativeDiagnostic),
-  );
-
   /// Takes the frame results that the map has queued.
   ///
   /// When no result is queued, it succeeds and writes the null handle and an
@@ -6553,34 +5553,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
       return const [];
     }
     return _drain(outBatch.value, (batch) {
-      raw.mln_render_frame_batch_release(batch);
+      raw.mln_handle_dispose(batch, nullptr);
     }, () => _readRenderFrameBatchView(outView.ref));
   });
-
-  /// Logs debugging information about the map's style and sources.
-  ///
-  /// See `mln_map_dump_debug_logs` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  Future<CommandCompletion> dumpDebugLogs() => _command(
-    (arena, completion) =>
-        raw.mln_map_dump_debug_logs(_handle.raw, completion, nativeDiagnostic),
-  );
-
-  /// Logs debugging information about the map's renderer.
-  ///
-  /// See `mln_map_dump_render_debug_logs` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.targetLost` when the map loses its target before the work runs.
-  Future<void> dumpRenderDebugLogs() => _run(
-    (arena, completion) => raw.mln_map_dump_render_debug_logs(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
 
   /// Ends the group that `MapHandle.beginCommandGroup()` began.
   ///
@@ -6594,98 +5569,29 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Moves the camera to fit a GeoJSON geometry in the map's view, at once or
-  /// with an animation.
-  ///
-  /// `geometry` is a GeoJSON geometry object with at least one coordinate, not
-  /// a feature. The camera is the one that `MapHandle.cameraForGeometry()`
-  /// computes after the commands sent before this one apply. The function
-  /// finishes when the map applies the change, before an animation ends.
-  ///
-  /// See `mln_map_fit_camera_to_geometry` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidArgument` when the padding and margin leave no room for
-  ///   the area. The camera doesn't move.
-  Future<CommandCompletion> fitCameraToGeometry(
-    Object? geometry,
-    CameraFitUpdate update,
-  ) => _command((arena, completion) {
-    final registrations = _NativeRegistrations(_callbackRoots);
-    return registrations.run(
-      () => raw.mln_map_fit_camera_to_geometry(
-        _handle.raw,
-        _nativeJsonView(geometry, arena),
-        _writeCameraFitUpdate(update, arena, registrations),
-        completion,
-        nativeDiagnostic,
-      ),
-    );
-  });
-
-  /// Moves the camera to fit `bounds` in the map's view, at once or with an
+  /// Moves the camera to fit `area` in the map's view, at once or with an
   /// animation.
   ///
-  /// The camera is the one that `MapHandle.cameraForLatLngBounds()` computes
-  /// after the commands sent before this one apply. The function finishes when
-  /// the map applies the change, before an animation ends.
+  /// The camera is the one that `MapHandle.cameraForArea()` computes after the
+  /// commands sent before this one apply. The function finishes when the map
+  /// applies the change, before an animation ends.
   ///
-  /// See `mln_map_fit_camera_to_lat_lng_bounds` in the
+  /// See `mln_map_fit_camera` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
   ///
   /// Errors:
   ///
   /// - `Status.invalidArgument` when the padding and margin leave no room for
   ///   the area. The camera doesn't move.
-  Future<CommandCompletion> fitCameraToLatLngBounds(
-    LatLngBounds bounds,
+  Future<CommandCompletion> fitCamera(
+    CameraFitArea area,
     CameraFitUpdate update,
   ) => _command((arena, completion) {
     final registrations = _NativeRegistrations(_callbackRoots);
     return registrations.run(
-      () => raw.mln_map_fit_camera_to_lat_lng_bounds(
+      () => raw.mln_map_fit_camera(
         _handle.raw,
-        _writeLatLngBounds(bounds, arena).ref,
-        _writeCameraFitUpdate(update, arena, registrations),
-        completion,
-        nativeDiagnostic,
-      ),
-    );
-  });
-
-  /// Moves the camera to fit `coordinates` in the map's view, at once or with
-  /// an animation.
-  ///
-  /// `coordinates` must not be empty. The camera is the one that
-  /// `MapHandle.cameraForLatLngs()` computes after the commands sent before
-  /// this one apply. The function finishes when the map applies the change,
-  /// before an animation ends.
-  ///
-  /// See `mln_map_fit_camera_to_lat_lngs` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidArgument` when the padding and margin leave no room for
-  ///   the area. The camera doesn't move.
-  Future<CommandCompletion> fitCameraToLatLngs(
-    List<LatLng> coordinates,
-    CameraFitUpdate update,
-  ) => _command((arena, completion) {
-    final nativecoordinates = arena<raw.mln_lat_lng>(
-      coordinates.isEmpty ? 1 : coordinates.length,
-    );
-    for (var index = 0; index < coordinates.length; index++) {
-      _writeLatLng(coordinates[index], arena, into: nativecoordinates + index);
-    }
-    final registrations = _NativeRegistrations(_callbackRoots);
-    return registrations.run(
-      () => raw.mln_map_fit_camera_to_lat_lngs(
-        _handle.raw,
-        nativecoordinates,
-        coordinates.length,
+        _writeCameraFitArea(area, arena),
         _writeCameraFitUpdate(update, arena, registrations),
         completion,
         nativeDiagnostic,
@@ -6706,40 +5612,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         raw.mln_map_get_camera(_handle.raw, completion, nativeDiagnostic),
   );
 
-  /// Reads the children of a cluster in a clustered GeoJSON source.
-  ///
-  /// `clusterId` is the "cluster_id" property of a cluster feature. The result
-  /// is a GeoJSON feature collection of the clusters and points that the
-  /// cluster splits into at the next zoom level.
-  ///
-  /// The query reads the source's data from the map's most recent render
-  /// attempt, so a change to the data shows once the map tries to render again.
-  ///
-  /// A cluster ID belongs to one version of the source's data. After the data
-  /// changes, feature queries can return IDs from the earlier version until the
-  /// source's tiles reload, and such an ID completes with `Status.notFound` or
-  /// names a different cluster. Query the features again for current IDs.
-  ///
-  /// See `mln_map_get_cluster_children` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the map's most recent render attempt had no
-  ///   source named `sourceId`, or the source has no cluster `clusterId`.
-  /// - `Status.invalidArgument` when the source isn't a GeoJSON source with
-  ///   clustering turned on.
-  Future<Object?> getClusterChildren(String sourceId, int clusterId) => _query(
-    _resultObjectOrNull,
-    (arena, completion) => raw.mln_map_get_cluster_children(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _nativeInteger(clusterId, 0, 4294967295),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
   /// Reads the zoom level at which a cluster of a clustered GeoJSON source
   /// splits.
   ///
@@ -6747,7 +5619,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// result's zoom level, the cluster splits into two or more clusters or
   /// points.
   ///
-  /// A cluster ID can go out of date as `MapHandle.getClusterChildren()`
+  /// A cluster ID can go out of date as `MapHandle.getClusterFeatures()`
   /// describes.
   ///
   /// See `mln_map_get_cluster_expansion_zoom` in the
@@ -6770,17 +5642,21 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Reads the points in a cluster of a clustered GeoJSON source.
+  /// Reads features of a cluster in a clustered GeoJSON source, as a GeoJSON
+  /// feature collection.
   ///
-  /// `clusterId` is the "cluster_id" property of a cluster feature. The result
-  /// is a GeoJSON feature collection of the original point features. It skips
-  /// the first `offset` points and then holds up to `limit` of them, so a
-  /// `limit` of 0 gives an empty collection.
+  /// `clusterId` is the "cluster_id" property of a cluster feature. `selection`
+  /// picks the cluster's children or a page of its points.
   ///
-  /// A cluster ID can go out of date as `MapHandle.getClusterChildren()`
-  /// describes.
+  /// The query reads the source's data from the map's most recent render
+  /// attempt, so a change to the data shows once the map tries to render again.
   ///
-  /// See `mln_map_get_cluster_leaves` in the
+  /// A cluster ID belongs to one version of the source's data. After the data
+  /// changes, feature queries can return IDs from the earlier version until the
+  /// source's tiles reload, and such an ID completes with `Status.notFound` or
+  /// names a different cluster. Query the features again for current IDs.
+  ///
+  /// See `mln_map_get_cluster_features` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
   ///
   /// Errors:
@@ -6789,19 +5665,17 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///   source named `sourceId`, or the source has no cluster `clusterId`.
   /// - `Status.invalidArgument` when the source isn't a GeoJSON source with
   ///   clustering turned on.
-  Future<Object?> getClusterLeaves(
+  Future<Object?> getClusterFeatures(
     String sourceId,
     int clusterId,
-    int limit,
-    int offset,
+    ClusterFeatureSelection selection,
   ) => _query(
     _resultObjectOrNull,
-    (arena, completion) => raw.mln_map_get_cluster_leaves(
+    (arena, completion) => raw.mln_map_get_cluster_features(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
       _nativeInteger(clusterId, 0, 4294967295),
-      _nativeInteger(limit, 0, 4294967295),
-      _nativeInteger(offset, 0, 4294967295),
+      _writeClusterFeatureSelection(selection, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -6833,26 +5707,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     _resultObjectOrNull,
     (arena, completion) =>
         raw.mln_map_get_global_state(_handle.raw, completion, nativeDiagnostic),
-  );
-
-  /// Reads the corners of an image source's image, clockwise from the top left.
-  ///
-  /// See `mln_map_get_image_source_coordinates` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
-  ///   source.
-  Future<List<LatLng>> getImageSourceCoordinates(String sourceId) => _queryList(
-    _resultLatLng,
-    (arena, completion) => raw.mln_map_get_image_source_coordinates(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
   );
 
   /// Reads the JSON of the style that the map loaded.
@@ -6972,22 +5826,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Reads a layer of the map's style.
-  ///
-  /// Completes with no value when the style has no layer named `layerId`.
-  ///
-  /// See `mln_map_get_style_layer` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  Future<StyleLayerInfo?> getStyleLayer(String layerId) => _queryOptional(
-    _resultStyleLayerInfo,
-    (arena, completion) => raw.mln_map_get_style_layer(
-      _handle.raw,
-      nativeStringView(layerId, arena).value,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
   /// Reads a layer of the map's style as a
   /// \[layer\](https://maplibre.org/maplibre-style-spec/layers/) object.
   ///
@@ -7057,18 +5895,28 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Reads a source of the map's style.
+  /// Reads a source of the map's style as a
+  /// \[source\](https://maplibre.org/maplibre-style-spec/sources/) object.
   ///
-  /// A tile source with a `url` has an empty attribution until its TileJSON
-  /// loads, which raises `RuntimeEventType.mapSourceChanged`.
+  /// Adding the object back with `MapHandle.addStyleSourceJson()` adds the same
+  /// source, except for data given through the API: the object's `data` is a
+  /// GeoJSON source's URL or the GeoJSON that its JSON gave, and an empty
+  /// feature collection once `MapHandle.setGeoJsonSourceData()` replaces them
+  /// with JSON text. An image source's object has no `url` once
+  /// `MapHandle.updateImageSource()` gives it an image.
+  ///
+  /// The object holds the settings that `MapHandle.setStyleSourceOptions()`
+  /// changed. A tile source's `attribution` is its TileJSON's once that loads,
+  /// which raises `RuntimeEventType.mapSourceChanged`, unless the source's JSON
+  /// gives one.
   ///
   /// Completes with no value when the style has no source named `sourceId`.
   ///
-  /// See `mln_map_get_style_source` in the
+  /// See `mln_map_get_style_source_json` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  Future<StyleSourceInfo?> getStyleSource(String sourceId) => _queryOptional(
-    _resultStyleSourceInfo,
-    (arena, completion) => raw.mln_map_get_style_source(
+  Future<Object?> getStyleSourceJson(String sourceId) => _queryOptional(
+    _resultObjectOrNull,
+    (arena, completion) => raw.mln_map_get_style_source_json(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
       completion,
@@ -7076,22 +5924,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Reads the default transition of the map's style.
-  ///
-  /// See `mln_map_get_style_transition_options` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  Future<StyleTransitionOptions> getStyleTransitionOptions() => _query(
-    _resultStyleTransitionOptions,
-    (arena, completion) => raw.mln_map_get_style_transition_options(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
   /// Reads the URL of the map's style.
   ///
-  /// The URL is empty when the style came from `MapHandle.setStyleJson()`.
+  /// The URL is empty when the style came from JSON text.
   ///
   /// See `mln_map_get_style_url` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -7132,50 +5967,28 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     );
   });
 
-  /// Makes a plugin source ask again for the tiles intersecting `bounds` that
-  /// the map still needs.
+  /// Makes a plugin source load tiles anew.
   ///
-  /// See `mln_map_invalidate_source_region` in the
+  /// `SourceTileSelectionAll` clears every live and cached tile of the source,
+  /// so they load anew. A tile or region makes the source ask again for the
+  /// tiles it selects that the map still needs.
+  ///
+  /// See `mln_map_invalidate_source_tiles` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
   ///
   /// Errors:
   ///
   /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when `bounds` is invalid or the source named
-  ///   `sourceId` is not a plugin source.
-  Future<CommandCompletion> invalidateSourceRegion(
+  /// - `Status.invalidArgument` when the tile is out of range, the region is
+  ///   invalid, or the source named `sourceId` is not a plugin source.
+  Future<CommandCompletion> invalidateSourceTiles(
     String sourceId,
-    LatLngBounds bounds,
+    SourceTileSelection tiles,
   ) => _command(
-    (arena, completion) => raw.mln_map_invalidate_source_region(
+    (arena, completion) => raw.mln_map_invalidate_source_tiles(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
-      _writeLatLngBounds(bounds, arena).ref,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Makes a plugin source ask for a tile again when the map needs it.
-  ///
-  /// `tileId` uses the source's configured `scheme`.
-  ///
-  /// See `mln_map_invalidate_source_tile` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when `tileId` is out of range or the source
-  ///   named `sourceId` is not a plugin source.
-  Future<CommandCompletion> invalidateSourceTile(
-    String sourceId,
-    CanonicalTileId tileId,
-  ) => _command(
-    (arena, completion) => raw.mln_map_invalidate_source_tile(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writeCanonicalTileId(tileId, arena).ref,
+      _writeSourceTileSelection(tiles, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -7212,12 +6025,14 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Lists the sources of the map's style.
+  /// Lists the sources of the map's style as a JSON object, whose members are
+  /// the sources' IDs and their source objects, as
+  /// `MapHandle.getStyleSourceJson()` reports them, in the style's order.
   ///
   /// See `mln_map_list_style_sources` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  Future<List<StyleSourceInfo>> listStyleSources() => _queryList(
-    _resultStyleSourceInfo,
+  Future<Object?> listStyleSources() => _query(
+    _resultObjectOrNull,
     (arena, completion) => raw.mln_map_list_style_sources(
       _handle.raw,
       completion,
@@ -7236,7 +6051,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// - `Status.notFound` when the style has no layer named `layerId` or
   ///   `beforeLayerId`.
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
+  ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> moveStyleLayer(
     String layerId, {
     String? beforeLayerId,
@@ -7285,7 +6100,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
           () =>
               MapProjectionHandle._(_NativeMapProjection(outProjection.value)),
           (handle) {
-            raw.mln_map_projection_release(handle);
+            _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
           },
         );
       });
@@ -7387,7 +6202,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Errors:
   ///
   /// - `Status.invalidState` while you hold one of the map's acquired frames.
-  ///   Release or discard them first.
+  ///   Release or dispose of them first.
   Future<void> release() => _state.closeAsync(
     (handle) => _submit(
       (arena, completion) =>
@@ -7414,7 +6229,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// work on the textures, and its waits for the consumer syncs that you
   /// released its frames with, end there, so keep those syncs until then too.
   /// The map keeps nothing of the released textures: a texture that a later
-  /// target gives it again is a new one, even one that you discarded a frame
+  /// target gives it again is a new one, even one that you disposed of a frame
   /// of. For another target, the completion has no value.
   ///
   /// See `mln_map_release_target` in the
@@ -7457,7 +6272,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// - `Status.notFound` when the style has no image named `imageId`.
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
+  ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> removeStyleImage(String imageId) => _command(
     (arena, completion) => raw.mln_map_remove_style_image(
       _handle.raw,
@@ -7476,7 +6291,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// - `Status.notFound` when the style has no layer named `layerId`.
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
+  ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> removeStyleLayer(String layerId) => _command(
     (arena, completion) => raw.mln_map_remove_style_layer(
       _handle.raw,
@@ -7495,7 +6310,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// - `Status.notFound` when the style has no source named `sourceId`.
   /// - `Status.invalidState` when a layer still uses the source, or while the
-  ///   style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+  ///   style isn't loaded, as `MapHandle.setStyle()` describes.
   Future<CommandCompletion> removeStyleSource(String sourceId) => _command(
     (arena, completion) => raw.mln_map_remove_style_source(
       _handle.raw,
@@ -7574,7 +6389,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// `MapHandle.attachTarget()` returns; while the attach runs, the resize
   /// waits for it to complete. An exported ring gets textures of the new size,
   /// while already-acquired frames keep their textures until you release or
-  /// discard them.
+  /// dispose of them.
   ///
   /// See `mln_map_resize` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -7596,41 +6411,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Limits the camera's center to an area, and its zoom and pitch to ranges.
-  ///
-  /// Limits that `options` doesn't set keep their current values. When the
-  /// camera is outside the new limits, it moves inside them.
-  ///
-  /// See `mln_map_set_bounds` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidArgument`, changing nothing, when the minimum zoom would
-  ///   be above the maximum zoom, the minimum pitch above the maximum pitch, or
-  ///   the maximum zoom below the lowest zoom the map can show at its size.
-  Future<CommandCompletion> setBounds(BoundOptions options) => _command(
-    (arena, completion) => raw.mln_map_set_bounds(
-      _handle.raw,
-      _writeBoundOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Selects the events that the map reports.
-  ///
-  /// See `mln_map_set_event_mask` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  Future<CommandCompletion> setEventMask(RuntimeEventFlag mask) => _command(
-    (arena, completion) => raw.mln_map_set_event_mask(
-      _handle.raw,
-      mask.rawValue,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
   /// Merges `state` into the state of a feature.
   ///
   /// `state` is a JSON object. Its keys replace the same keys in the feature's
@@ -7640,9 +6420,8 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// or a style loads. `MapHandle.removeStyleSource()` removes the state of the
   /// source's features, and a style that loads removes the state of every
   /// source, so a later source with the same ID starts with no state. To set
-  /// state for a new style's sources, wait until `MapHandle.setStyleUrl()` or
-  /// `MapHandle.setStyleJson()` completes. The style load removes state set
-  /// before then.
+  /// state for a new style's sources, wait until `MapHandle.setStyle()`
+  /// completes. The style load removes state set before then.
   ///
   /// See `mln_map_set_feature_state` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -7733,98 +6512,50 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         ),
       );
 
-  /// Replaces the data of a GeoJSON source.
+  /// Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL
+  /// that the source loads its data from.
   ///
-  /// `data` is a GeoJSON feature collection, feature, or geometry. The library
+  /// GeoJSON text is a feature collection, feature, or geometry. The library
   /// prepares it for the source with the source's options, off the threads that
   /// the caller and the runtime use, and the command completes once the source
   /// holds it. Later commands don't wait for it. While the source is still
   /// preparing earlier data, only the newest data waits to follow it.
   ///
-  /// With synchronous tiling on, as
-  /// `MapHandle.setGeoJsonSourceSynchronousTiling()` describes, the command
-  /// prepares `data` before later commands run, so the data shows in the next
+  /// With synchronous tiling on, as `StyleSourceOptions` describes, the command
+  /// prepares the text before later commands run, so the data shows in the next
   /// frame.
+  ///
+  /// A URL cancels the text that waits to follow the data being prepared.
   ///
   /// See `mln_map_set_geo_json_source_data` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
   ///
   /// Errors:
   ///
+  /// - `Status.invalidArgument` when `data` has an unknown kind, or an empty
+  ///   URL or text.
   /// - `Status.notFound` when the style has no source named `sourceId`.
   /// - `Status.invalidArgument` when the source named `sourceId` isn't a
-  ///   GeoJSON source, when `data` isn't valid GeoJSON, or when the source
-  ///   clusters and `data` isn't a feature collection of points. The source
+  ///   GeoJSON source, when the text isn't valid GeoJSON, or when the source
+  ///   clusters and the text isn't a feature collection of points. The source
   ///   keeps its data.
-  /// - `Status.cancelled` when newer data for the source replaces `data` while
-  ///   it waits, or when the source's URL, its removal, a style load, or the
-  ///   map's release replaces the source's data before `data` is ready.
+  /// - `Status.cancelled` when newer data for the source replaces the text
+  ///   while it waits, or when a URL, the source's removal, a style load, or
+  ///   the map's release replaces the source's data before the text is ready.
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
+  ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> setGeoJsonSourceData(
     String sourceId,
-    Object? data,
+    JsonDocument data,
   ) => _command(
     (arena, completion) => raw.mln_map_set_geo_json_source_data(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
-      _nativeJsonView(data, arena),
+      _writeJsonDocument(data, arena),
       completion,
       nativeDiagnostic,
     ),
   );
-
-  /// Sets whether a GeoJSON source builds its tiles while the map renders.
-  ///
-  /// Building tiles while the map renders, instead of in the background, makes
-  /// new data show in the next frame. The setting replaces the
-  /// `synchronousUpdate` member of the source's JSON, which defaults to false.
-  ///
-  /// See `mln_map_set_geo_json_source_synchronous_tiling` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a
-  ///   GeoJSON source.
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> setGeoJsonSourceSynchronousTiling(
-    String sourceId,
-    bool enabled,
-  ) => _command(
-    (arena, completion) => raw.mln_map_set_geo_json_source_synchronous_tiling(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      enabled,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Makes a GeoJSON source load its data from `url`.
-  ///
-  /// See `mln_map_set_geo_json_source_url` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't a
-  ///   GeoJSON source.
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> setGeoJsonSourceUrl(String sourceId, String url) =>
-      _command(
-        (arena, completion) => raw.mln_map_set_geo_json_source_url(
-          _handle.raw,
-          nativeStringView(sourceId, arena).value,
-          nativeStringView(url, arena).value,
-          completion,
-          nativeDiagnostic,
-        ),
-      );
 
   /// Sets a value that the style's `global-state`
   /// \[expressions\](https://maplibre.org/maplibre-style-spec/expressions/)
@@ -7836,7 +6567,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Errors:
   ///
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
+  ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> setGlobalStateProperty(
     String propertyName,
     Object? value,
@@ -7850,104 +6581,63 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Moves the image of an image source.
+  /// Changes the map's settings.
   ///
-  /// `coordinates` are the image's four corners, clockwise from the top left.
+  /// Settings that `options` doesn't set keep their current values. They're the
+  /// map's, so they stay when a style loads. When the camera is outside new
+  /// limits, it moves inside them. `MapHandle.getSnapshot()` reads the settings
+  /// back.
   ///
-  /// See `mln_map_set_image_source_coordinates` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
-  ///   source.
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> setImageSourceCoordinates(
-    String sourceId,
-    List<LatLng> coordinates,
-  ) => _command((arena, completion) {
-    final nativecoordinates = arena<raw.mln_lat_lng>(
-      coordinates.isEmpty ? 1 : coordinates.length,
-    );
-    for (var index = 0; index < coordinates.length; index++) {
-      _writeLatLng(coordinates[index], arena, into: nativecoordinates + index);
-    }
-    return raw.mln_map_set_image_source_coordinates(
-      _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      nativecoordinates,
-      coordinates.length,
-      completion,
-      nativeDiagnostic,
-    );
-  });
-
-  /// Replaces the image of an image source.
-  ///
-  /// See `mln_map_set_image_source_image` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  /// See `mln_map_set_options` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
-  ///   source.
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> setImageSourceImage(
-    String sourceId,
-    PremultipliedRgba8Image image,
-  ) => _command(
-    (arena, completion) => raw.mln_map_set_image_source_image(
+  /// - `Status.invalidArgument`, changing nothing, when the minimum zoom would
+  ///   be above the maximum zoom, the minimum pitch above the maximum pitch, or
+  ///   the maximum zoom below the lowest zoom the map can show at its size with
+  ///   the new settings.
+  Future<CommandCompletion> setOptions(MapOptions options) => _command(
+    (arena, completion) => raw.mln_map_set_options(
       _handle.raw,
-      nativeStringView(sourceId, arena).value,
-      _writePremultipliedRgba8Image(image, arena),
+      _writeMapOptions(options, arena),
       completion,
       nativeDiagnostic,
     ),
   );
 
-  /// Makes an image source load its image from `url`.
+  /// Loads the map's style from `style`, a style document's URL or its JSON.
   ///
-  /// See `mln_map_set_image_source_url` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  /// The command completes once the style document has loaded and parsed. The
+  /// style's sources, sprites, and glyphs then load in the background.
+  ///
+  /// The map's style is loaded from the time a style document parses until the
+  /// next call to this function. While the style isn't loaded, the commands
+  /// that change it complete with `Status.invalidState`. To change a new map's
+  /// style without a style document, first load an empty style, such as
+  /// `{"version":8,"sources":{},"layers":[]}`.
+  ///
+  /// See `mln_map_set_style` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.notFound` when the style has no source named `sourceId`.
-  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
-  ///   source.
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> setImageSourceUrl(String sourceId, String url) =>
-      _command(
-        (arena, completion) => raw.mln_map_set_image_source_url(
-          _handle.raw,
-          nativeStringView(sourceId, arena).value,
-          nativeStringView(url, arena).value,
-          completion,
-          nativeDiagnostic,
-        ),
-      );
-
-  /// Sets whether the map draws in perspective or axonometric projection, and
-  /// how much it skews the view.
-  ///
-  /// Settings that `options` doesn't set keep their current values.
-  ///
-  /// See `mln_map_set_projection_mode` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  Future<CommandCompletion> setProjectionMode(ProjectionModeOptions options) =>
-      _command(
-        (arena, completion) => raw.mln_map_set_projection_mode(
-          _handle.raw,
-          _writeProjectionModeOptions(options, arena),
-          completion,
-          nativeDiagnostic,
-        ),
-      );
+  /// - `Status.invalidArgument` when `style` has an unknown kind, or an empty
+  ///   URL or text.
+  /// - `Status.nativeError` when the style document at a URL fails to load or
+  ///   isn't a valid style.
+  /// - `Status.invalidArgument` when style JSON text isn't a valid style. The
+  ///   map keeps its current style.
+  /// - `Status.cancelled` when the map is released, or another call to this
+  ///   function loads another style, before the style document parses.
+  Future<CommandCompletion> setStyle(JsonDocument style) => _command(
+    (arena, completion) => raw.mln_map_set_style(
+      _handle.raw,
+      _writeJsonDocument(style, arena),
+      completion,
+      nativeDiagnostic,
+    ),
+  );
 
   /// Adds an image to the map's style, or replaces the image named `imageId`.
   ///
@@ -7957,7 +6647,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Errors:
   ///
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
+  ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> setStyleImage(
     String imageId,
     PremultipliedRgba8Image image, {
@@ -7968,28 +6658,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
       nativeStringView(imageId, arena).value,
       _writePremultipliedRgba8Image(image, arena),
       options == null ? nullptr : _writeStyleImageOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Loads the map's style from `json`.
-  ///
-  /// The command completes once the style has parsed, and the map's style is
-  /// then loaded, as `MapHandle.setStyleUrl()` describes. The style's sources,
-  /// sprites, and glyphs load in the background.
-  ///
-  /// See `mln_map_set_style_json` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidArgument` when `json` isn't a valid style. The map keeps
-  ///   its current style.
-  Future<CommandCompletion> setStyleJson(Object? json) => _command(
-    (arena, completion) => raw.mln_map_set_style_json(
-      _handle.raw,
-      _nativeJsonView(json, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -8010,7 +6678,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// - `Status.notFound` when the style has no layer named `layerId`.
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
+  ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> setStyleLayerProperty(
     String layerId,
     String propertyName,
@@ -8045,7 +6713,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// - `Status.unsupported` when the library can't change the property while
   ///   the style is loaded. Load a style that sets it instead.
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
+  ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> setStyleRootProperty(
     String propertyName,
     Object? value,
@@ -8059,77 +6727,27 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Sets whether a source is volatile.
+  /// Changes the settings of a source that `options` sets, and keeps the
+  /// others.
   ///
-  /// The map doesn't store the tiles of a volatile source in the persistent
-  /// cache.
-  ///
-  /// See `mln_map_set_style_source_volatile` in the
+  /// See `mln_map_set_style_source_options` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
   ///
   /// Errors:
   ///
   /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when `options` sets synchronous tiling and the
+  ///   source isn't a GeoJSON source. The source keeps its settings.
   /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> setStyleSourceVolatile(
+  ///   `MapHandle.setStyle()` describes.
+  Future<CommandCompletion> setStyleSourceOptions(
     String sourceId,
-    bool isVolatile,
+    StyleSourceOptions options,
   ) => _command(
-    (arena, completion) => raw.mln_map_set_style_source_volatile(
+    (arena, completion) => raw.mln_map_set_style_source_options(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
-      isVolatile,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Sets the default transition of the map's style.
-  ///
-  /// See `mln_map_set_style_transition_options` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidState` while the style isn't loaded, as
-  ///   `MapHandle.setStyleUrl()` describes.
-  Future<CommandCompletion> setStyleTransitionOptions(
-    StyleTransitionOptions options,
-  ) => _command(
-    (arena, completion) => raw.mln_map_set_style_transition_options(
-      _handle.raw,
-      _writeStyleTransitionOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Loads the map's style from `url`.
-  ///
-  /// The command completes once the style document has loaded and parsed. The
-  /// style's sources, sprites, and glyphs then load in the background.
-  ///
-  /// The map's style is loaded from the time a style document parses until the
-  /// next call to this function. While the style isn't loaded, the commands
-  /// that change it complete with `Status.invalidState`. To change a new map's
-  /// style without a style document, first load an empty style, such as
-  /// `{"version":8,"sources":{},"layers":[]}`.
-  ///
-  /// See `mln_map_set_style_url` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.nativeError` when the style document fails to load or isn't a
-  ///   valid style.
-  /// - `Status.cancelled` when the map is released, or this function or
-  ///   `MapHandle.setStyleJson()` loads another style, before the style
-  ///   document parses.
-  Future<CommandCompletion> setStyleUrl(String url) => _command(
-    (arena, completion) => raw.mln_map_set_style_url(
-      _handle.raw,
-      nativeStringView(url, arena).value,
+      _writeStyleSourceOptions(options, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -8186,37 +6804,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Sets how the map chooses which tiles to load, and at what detail.
-  ///
-  /// Settings that `options` doesn't set keep their current values.
-  ///
-  /// See `mln_map_set_tile_options` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  Future<CommandCompletion> setTileOptions(MapTileOptions options) => _command(
-    (arena, completion) => raw.mln_map_set_tile_options(
-      _handle.raw,
-      _writeMapTileOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Sets how the map orients and constrains its view.
-  ///
-  /// Settings that `options` doesn't set keep their current values.
-  ///
-  /// See `mln_map_set_viewport_options` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-  Future<CommandCompletion> setViewportOptions(MapViewportOptions options) =>
-      _command(
-        (arena, completion) => raw.mln_map_set_viewport_options(
-          _handle.raw,
-          _writeMapViewportOptions(options, arena),
-          completion,
-          nativeDiagnostic,
-        ),
-      );
-
   /// Moves the camera, at once or with an animation.
   ///
   /// Camera fields that `update` doesn't set keep their values, and the update
@@ -8239,6 +6826,35 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
           ),
         );
       });
+
+  /// Changes what `options` sets of an image source: its corners, and its
+  /// image, from a URL or from pixels. The source keeps what `options` doesn't
+  /// set.
+  ///
+  /// See `mln_map_update_image_source` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `options` sets both a URL and an image, an
+  ///   empty URL, a number of corners other than four, or an invalid image.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't an image
+  ///   source. The source keeps its corners and image.
+  /// - `Status.invalidState` while the style isn't loaded, as
+  ///   `MapHandle.setStyle()` describes.
+  Future<CommandCompletion> updateImageSource(
+    String sourceId,
+    ImageSourceOptions options,
+  ) => _command(
+    (arena, completion) => raw.mln_map_update_image_source(
+      _handle.raw,
+      nativeStringView(sourceId, arena).value,
+      _writeImageSourceOptions(options, arena),
+      completion,
+      nativeDiagnostic,
+    ),
+  );
 }
 
 /// Issued native handle id.
@@ -8266,6 +6882,28 @@ final class MapProjectionHandle implements Finalizable {
   @override
   String toString() =>
       'MapProjectionHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
+
+  /// Frees the object behind a handle of any kind.
+  ///
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
 
   /// Reads the projection's camera.
   ///
@@ -8347,51 +6985,15 @@ final class MapProjectionHandle implements Finalizable {
     return outOccluded.value;
   });
 
-  /// Finds the coordinate at a screen point.
+  /// Finds the coordinates at screen points.
   ///
-  /// The longitude stays between -180 and 180.
-  ///
-  /// See `mln_map_projection_lat_lng_for_pixel` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  LatLng latLngForPixel(ScreenPoint point) => withNativeArena((arena) {
-    final outCoordinate = arena<raw.mln_lat_lng>();
-    _check(
-      raw.mln_map_projection_lat_lng_for_pixel(
-        _handle.raw,
-        _writeScreenPoint(point, arena).ref,
-        outCoordinate,
-        nativeDiagnostic,
-      ),
-    );
-    return _readLatLng(outCoordinate.ref);
-  });
-
-  /// Finds the coordinate at a screen point, without wrapping its longitude.
-  ///
-  /// The longitude can fall outside -180 to 180, to show which copy of the
-  /// world the point is in.
-  ///
-  /// See `mln_map_projection_lat_lng_for_pixel_unwrapped` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  LatLng latLngForPixelUnwrapped(ScreenPoint point) => withNativeArena((arena) {
-    final outCoordinate = arena<raw.mln_lat_lng>();
-    _check(
-      raw.mln_map_projection_lat_lng_for_pixel_unwrapped(
-        _handle.raw,
-        _writeScreenPoint(point, arena).ref,
-        outCoordinate,
-        nativeDiagnostic,
-      ),
-    );
-    return _readLatLng(outCoordinate.ref);
-  });
-
-  /// Finds the coordinates at several screen points, as
-  /// `MapProjectionHandle.latLngForPixel()` does.
+  /// When `wrapped` is true, each longitude stays between -180 and 180. When
+  /// it's false, a longitude can fall outside that range, to show which copy of
+  /// the world the point is in.
   ///
   /// See `mln_map_projection_lat_lngs_for_pixels` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  List<LatLng> latLngsForPixels(List<ScreenPoint> points) =>
+  List<LatLng> latLngsForPixels(List<ScreenPoint> points, bool wrapped) =>
       withNativeArena((arena) {
         final nativepoints = arena<raw.mln_screen_point>(
           points.isEmpty ? 1 : points.length,
@@ -8407,6 +7009,7 @@ final class MapProjectionHandle implements Finalizable {
             _handle.raw,
             nativepoints,
             points.length,
+            wrapped,
             outCoordinates,
             nativeDiagnostic,
           ),
@@ -8419,63 +7022,12 @@ final class MapProjectionHandle implements Finalizable {
         );
       });
 
-  /// Finds the coordinates at several screen points, as
-  /// `MapProjectionHandle.latLngForPixelUnwrapped()` does.
+  /// Finds the screen points of coordinates.
   ///
-  /// See `mln_map_projection_lat_lngs_for_pixels_unwrapped` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  List<LatLng> latLngsForPixelsUnwrapped(List<ScreenPoint> points) =>
-      withNativeArena((arena) {
-        final nativepoints = arena<raw.mln_screen_point>(
-          points.isEmpty ? 1 : points.length,
-        );
-        for (var index = 0; index < points.length; index++) {
-          _writeScreenPoint(points[index], arena, into: nativepoints + index);
-        }
-        final outCoordinates = arena<raw.mln_lat_lng>(
-          points.isEmpty ? 1 : points.length,
-        );
-        _check(
-          raw.mln_map_projection_lat_lngs_for_pixels_unwrapped(
-            _handle.raw,
-            nativepoints,
-            points.length,
-            outCoordinates,
-            nativeDiagnostic,
-          ),
-        );
-        return List<LatLng>.unmodifiable(
-          List.generate(
-            points.length,
-            (index) => _readLatLng(outCoordinates[index]),
-          ),
-        );
-      });
-
-  /// Finds the screen point of a coordinate.
-  ///
-  /// The point is in the copy of the world nearest the camera's center. On a
+  /// Each point is in the copy of the world nearest the camera's center. On a
   /// globe, a coordinate on the far side also gets a point;
   /// `MapProjectionHandle.isLocationOccluded()` says whether the globe hides
   /// it.
-  ///
-  /// See `mln_map_projection_pixel_for_lat_lng` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  ScreenPoint pixelForLatLng(LatLng coordinate) => withNativeArena((arena) {
-    final outPoint = arena<raw.mln_screen_point>();
-    _check(
-      raw.mln_map_projection_pixel_for_lat_lng(
-        _handle.raw,
-        _writeLatLng(coordinate, arena).ref,
-        outPoint,
-        nativeDiagnostic,
-      ),
-    );
-    return _readScreenPoint(outPoint.ref);
-  });
-
-  /// Finds the screen points of several coordinates, as
-  /// `MapProjectionHandle.pixelForLatLng()` does.
   ///
   /// See `mln_map_projection_pixels_for_lat_lngs` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -8511,15 +7063,6 @@ final class MapProjectionHandle implements Finalizable {
         );
       });
 
-  /// Releases a projection.
-  ///
-  /// See `mln_map_projection_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  void release() => _state.close((handle) {
-    raw.mln_map_projection_release(handle.raw);
-    return nativeStatusOk;
-  });
-
   /// Moves the projection's camera, without changing the map.
   ///
   /// Camera fields that `camera` doesn't set keep their values. The style
@@ -8546,6 +7089,9 @@ extension type const _NativeRegistry(int raw) implements NativeHandle {}
 /// An immutable registry of layer types, source types, expression functions,
 /// and projections.
 ///
+/// Runtimes created with the registry keep their own reference to it, and keep
+/// running after you dispose of it.
+///
 /// See `mln_registry` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
 final class RegistryHandle implements Finalizable {
@@ -8566,17 +7112,27 @@ final class RegistryHandle implements Finalizable {
   String toString() =>
       'RegistryHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
 
-  /// Releases a registry handle.
+  /// Frees the object behind a handle of any kind.
   ///
-  /// Runtimes created with the registry keep their own reference to it and keep
-  /// running after this call.
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
   ///
-  /// See `mln_registry_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
-  void release() => _state.close((handle) {
-    raw.mln_registry_release(handle.raw);
-    return nativeStatusOk;
-  });
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
 }
 
 /// Issued native handle id.
@@ -8585,6 +7141,8 @@ extension type const _NativeRegistryBuilder(int raw) implements NativeHandle {}
 /// Owner of one native handle.
 ///
 /// A builder that collects style and rendering registrations for a registry.
+///
+/// Dispose of it even after `RegistryBuilderHandle.build()` succeeds.
 ///
 /// See `mln_registry_builder` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -8605,12 +7163,31 @@ final class RegistryBuilderHandle implements Finalizable {
   String toString() =>
       'RegistryBuilderHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
 
+  /// Frees the object behind a handle of any kind.
+  ///
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
+
   /// Builds an immutable registry from `builder`.
   ///
   /// On `Status.ok`, the builder's registrations move into the new registry.
-  /// The `builder` handle remains valid until
-  /// `RegistryBuilderHandle.release()`, and further mutations or build calls on
-  /// it fail with `Status.invalidState`.
   ///
   /// See `mln_registry_builder_build` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
@@ -8632,31 +7209,40 @@ final class RegistryBuilderHandle implements Finalizable {
       outRegistry.value,
       () => RegistryHandle._(_NativeRegistry(outRegistry.value)),
       (handle) {
-        raw.mln_registry_release(handle);
+        _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
       },
     );
   });
 
-  /// Creates an empty registry builder.
+  /// Creates a registry builder.
   ///
-  /// Call `RegistryBuilderHandle.registerBuiltins()` to add the MapLibre Style
-  /// Spec built-ins, load any plugins or register custom source types, and then
-  /// call `RegistryBuilderHandle.build()`.
+  /// With `includeBuiltins`, the builder starts with the MapLibre Style Spec's
+  /// built-in layer types, source types, expression functions, and projections;
+  /// otherwise it starts empty. Load any plugins or register custom source
+  /// types, and then call `RegistryBuilderHandle.build()`.
   ///
   /// See `mln_registry_builder_create` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
-  static RegistryBuilderHandle create() => withNativeArena((arena) {
-    ensureAbiVersion();
-    final outBuilder = arena<Uint64>();
-    _check(raw.mln_registry_builder_create(outBuilder, nativeDiagnostic));
-    return _adoptOwned(
-      outBuilder.value,
-      () => RegistryBuilderHandle._(_NativeRegistryBuilder(outBuilder.value)),
-      (handle) {
-        raw.mln_registry_builder_release(handle);
-      },
-    );
-  });
+  static RegistryBuilderHandle create(bool includeBuiltins) =>
+      withNativeArena((arena) {
+        ensureAbiVersion();
+        final outBuilder = arena<Uint64>();
+        _check(
+          raw.mln_registry_builder_create(
+            includeBuiltins,
+            outBuilder,
+            nativeDiagnostic,
+          ),
+        );
+        return _adoptOwned(
+          outBuilder.value,
+          () =>
+              RegistryBuilderHandle._(_NativeRegistryBuilder(outBuilder.value)),
+          (handle) {
+            _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
+          },
+        );
+      });
 
   /// Loads a compiled plugin module into `builder`.
   ///
@@ -8691,22 +7277,6 @@ final class RegistryBuilderHandle implements Finalizable {
     );
   });
 
-  /// Registers the MapLibre Style Spec built-in layer types, source types,
-  /// expression functions, and projections.
-  ///
-  /// See `mln_registry_builder_register_builtins` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidState` if the builder has already been built, or a
-  ///   plugin's entry function is still running on it.
-  /// - `Status.alreadyExists` if built-ins were already registered or collide
-  ///   with a type already added to the builder.
-  void registerBuiltins() => _check(
-    raw.mln_registry_builder_register_builtins(_handle.raw, nativeDiagnostic),
-  );
-
   /// Registers an asynchronous plugin source type on `builder`.
   ///
   /// Validation and duplicate-name checks run before any process-lifetime state
@@ -8740,17 +7310,6 @@ final class RegistryBuilderHandle implements Finalizable {
       ),
     );
   });
-
-  /// Releases a registry builder.
-  ///
-  /// Call this even after `RegistryBuilderHandle.build()` succeeds.
-  ///
-  /// See `mln_registry_builder_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
-  void release() => _state.close((handle) {
-    raw.mln_registry_builder_release(handle.raw);
-    return nativeStatusOk;
-  });
 }
 
 /// Issued native handle id.
@@ -8759,6 +7318,9 @@ extension type const _NativeResourceRequest(int raw) implements NativeHandle {}
 /// Owner of one native handle.
 ///
 /// A resource load that a resource provider answers.
+///
+/// Disposing of a request without an answer fails it with
+/// `ResourceErrorReason.other`.
 ///
 /// See `mln_resource_request` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -8782,10 +7344,29 @@ final class ResourceRequestHandle implements Finalizable, _CallbackRootOwner {
   String toString() =>
       'ResourceRequestHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
 
-  /// Answers a resource request.
+  /// Frees the object behind a handle of any kind.
   ///
-  /// A failed answer fails the request with `ResourceErrorReason.other`, as
-  /// `ResourceRequestHandle.release()` does.
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
+
+  /// Answers a resource request.
   ///
   /// See `mln_resource_request_complete` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -8817,34 +7398,6 @@ final class ResourceRequestHandle implements Finalizable, _CallbackRootOwner {
       ),
     );
     return outCancelled.value;
-  });
-
-  /// Hands a resource request back to the library to load as usual.
-  ///
-  /// A failed call fails the request with `ResourceErrorReason.other`, as
-  /// `ResourceRequestHandle.release()` does.
-  ///
-  /// See `mln_resource_request_pass_through` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidState` when the library cancelled the request.
-  void passThrough() => _state.answer(
-    (handle) =>
-        raw.mln_resource_request_pass_through(handle.raw, nativeDiagnostic),
-  );
-
-  /// Releases a resource request.
-  ///
-  /// Releasing a request without an answer fails it with
-  /// `ResourceErrorReason.other`.
-  ///
-  /// See `mln_resource_request_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  void release() => _state.close((handle) {
-    raw.mln_resource_request_release(handle.raw);
-    return nativeStatusOk;
   });
 
   /// Calls a callback when the library cancels a resource request.
@@ -8885,7 +7438,10 @@ extension type const _NativeResourceTransformRequest(int raw)
 
 /// Owner of one native handle.
 ///
-/// A URL rewrite that a resource transform answers with the URL to load.
+/// A network request that a resource transform answers with its changes.
+///
+/// Disposing of a request without an answer fails it with
+/// `ResourceErrorReason.other`.
 ///
 /// See `mln_resource_transform_request` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -8907,19 +7463,41 @@ final class ResourceTransformRequestHandle implements Finalizable {
   String toString() =>
       'ResourceTransformRequestHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
 
-  /// Answers a resource transform request with the URL to load instead.
+  /// Frees the object behind a handle of any kind.
   ///
-  /// `url` must not be empty. A failed answer fails the request with
-  /// `ResourceErrorReason.other`, as `ResourceTransformRequestHandle.release()`
-  /// does.
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
+
+  /// Answers a resource transform request with the changes to make to it.
+  ///
+  /// A null `response` sends the request as it is.
   ///
   /// See `mln_resource_transform_request_complete` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  void complete(String url) => _state.answer(
+  void complete({ResourceTransformResponse? response}) => _state.answer(
     (handle) => withNativeArena(
       (arena) => raw.mln_resource_transform_request_complete(
         handle.raw,
-        nativeStringView(url, arena).value,
+        response == null
+            ? nullptr
+            : _writeResourceTransformResponse(response, arena),
         nativeDiagnostic,
       ),
     ),
@@ -8929,8 +7507,6 @@ final class ResourceTransformRequestHandle implements Finalizable {
   ///
   /// The library retries a request that failed for a reason it retries, such as
   /// `ResourceErrorReason.connection`, and the retry calls the transform again.
-  /// When this call fails, the request fails with `ResourceErrorReason.other`,
-  /// as `ResourceTransformRequestHandle.release()` does.
   ///
   /// See `mln_resource_transform_request_fail` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -8943,100 +7519,54 @@ final class ResourceTransformRequestHandle implements Finalizable {
       ),
     ),
   );
-
-  /// Releases a resource transform request.
-  ///
-  /// Releasing a request without an answer fails it with
-  /// `ResourceErrorReason.other`.
-  ///
-  /// See `mln_resource_transform_request_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  void release() => _state.close((handle) {
-    raw.mln_resource_transform_request_release(handle.raw);
-    return nativeStatusOk;
-  });
 }
 
 extension type RuntimeHandleDiscarding._(RuntimeHandle _owner) {
   _NativeRuntime get _handle => _owner._handle;
   _CallbackRoots get _callbackRoots => _owner._callbackRoots;
-  void clearEventHandler() => _discard(
-    (arena, completion) => raw.mln_runtime_clear_event_handler(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void clearHttpHeaderTransform() => _discard(
-    (arena, completion) => raw.mln_runtime_clear_http_header_transform(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void clearResourceProvider() => _discard(
-    (arena, completion) => raw.mln_runtime_clear_resource_provider(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void clearResourceTransform() => _discard(
-    (arena, completion) => raw.mln_runtime_clear_resource_transform(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-  void setEventHandler(RuntimeEventHandler handler) =>
+  void setEventHandler({RuntimeEventHandler? handler}) =>
       _discard((arena, completion) {
         final registrations = _NativeRegistrations(_callbackRoots);
         return registrations.run(
           () => raw.mln_runtime_set_event_handler(
             _handle.raw,
-            registrations.add(
-              _prepareRuntimeEventHandler(handler, registrations.roots),
-            ),
+            handler == null
+                ? nullptr
+                : registrations.add(
+                    _prepareRuntimeEventHandler(handler, registrations.roots),
+                  ),
             completion,
             nativeDiagnostic,
           ),
         );
       });
-  void setHttpHeaderTransform(HttpHeaderTransform transform) =>
-      _discard((arena, completion) {
-        final registrations = _NativeRegistrations(_callbackRoots);
-        return registrations.run(
-          () => raw.mln_runtime_set_http_header_transform(
-            _handle.raw,
-            registrations.add(_prepareHttpHeaderTransform(transform)),
-            completion,
-            nativeDiagnostic,
-          ),
-        );
-      });
-  void setResourceProvider(ResourceProvider provider) =>
+  void setResourceProvider({ResourceProvider? provider}) =>
       _discard((arena, completion) {
         final registrations = _NativeRegistrations(_callbackRoots);
         return registrations.run(
           () => raw.mln_runtime_set_resource_provider(
             _handle.raw,
-            registrations.add(
-              _prepareResourceProvider(provider, registrations.roots),
-            ),
+            provider == null
+                ? nullptr
+                : registrations.add(
+                    _prepareResourceProvider(provider, registrations.roots),
+                  ),
             completion,
             nativeDiagnostic,
           ),
         );
       });
-  void setResourceTransform(ResourceTransform transform) =>
+  void setResourceTransform({ResourceTransform? transform}) =>
       _discard((arena, completion) {
         final registrations = _NativeRegistrations(_callbackRoots);
         return registrations.run(
           () => raw.mln_runtime_set_resource_transform(
             _handle.raw,
-            registrations.add(
-              _prepareResourceTransform(transform, registrations.roots),
-            ),
+            transform == null
+                ? nullptr
+                : registrations.add(
+                    _prepareResourceTransform(transform, registrations.roots),
+                  ),
             completion,
             nativeDiagnostic,
           ),
@@ -9077,53 +7607,26 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   String toString() =>
       'RuntimeHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
 
-  /// Stops sending the events of the runtime and its maps to a callback.
+  /// Frees the object behind a handle of any kind.
   ///
-  /// See `mln_runtime_clear_event_handler` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  Future<CommandCompletion> clearEventHandler() => _command(
-    (arena, completion) => raw.mln_runtime_clear_event_handler(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Stops adding headers to the runtime's HTTP requests.
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
   ///
-  /// See `mln_runtime_clear_http_header_transform` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  Future<CommandCompletion> clearHttpHeaderTransform() => _command(
-    (arena, completion) => raw.mln_runtime_clear_http_header_transform(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Removes the runtime's resource provider, so the library loads every
-  /// request itself.
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
   ///
-  /// See `mln_runtime_clear_resource_provider` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  Future<CommandCompletion> clearResourceProvider() => _command(
-    (arena, completion) => raw.mln_runtime_clear_resource_provider(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Stops rewriting the URLs of the runtime's network requests.
+  /// Errors:
   ///
-  /// See `mln_runtime_clear_resource_transform` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  Future<CommandCompletion> clearResourceTransform() => _command(
-    (arena, completion) => raw.mln_runtime_clear_resource_transform(
-      _handle.raw,
-      completion,
-      nativeDiagnostic,
-    ),
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
   );
 
   /// Creates a runtime.
@@ -9165,7 +7668,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
           outRuntime.value,
           () => RuntimeHandle._(_NativeRuntime(outRuntime.value)),
           (handle) {
-            _check(raw.mln_runtime_dispose(handle, nativeDiagnostic));
+            _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
           },
         );
       });
@@ -9182,10 +7685,10 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// - `Status.invalidArgument` when the `fallback_font_faces` of `options`
   ///   isn't an array of font files.
-  MapHandle createMap(MapOptions options) => _attach(
+  MapHandle createMap(MapCreateOptions options) => _attach(
     (arena, completion, outMap) => raw.mln_runtime_create_map(
       _handle.raw,
-      _writeMapOptions(options, arena),
+      _writeMapCreateOptions(options, arena),
       outMap,
       completion,
       nativeDiagnostic,
@@ -9194,7 +7697,7 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
       handle,
       () => MapHandle._(this, _NativeMap(handle), ready),
       (handle) {
-        _check(raw.mln_map_dispose(handle, nativeDiagnostic));
+        _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
       },
     ),
   );
@@ -9202,8 +7705,8 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   /// Creates an offline region in the runtime's cache file.
   ///
   /// `metadata` holds any bytes to store with the region, such as its name. The
-  /// region doesn't download until
-  /// `RuntimeHandle.setOfflineRegionDownloadState()` makes its download active.
+  /// region doesn't download until `RuntimeHandle.updateOfflineRegion()` makes
+  /// its download active.
   ///
   /// See `mln_runtime_create_offline_region` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -9237,37 +7740,6 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
   /// - `Status.notFound` when the cache file has no region `regionId`.
   Future<void> deleteOfflineRegion(int regionId) => _run(
     (arena, completion) => raw.mln_runtime_delete_offline_region(
-      _handle.raw,
-      regionId,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Releases a runtime in any state, without waiting.
-  ///
-  /// The runtime finishes its teardown after its maps are released. A runtime
-  /// that was released or disposed already is left as it is.
-  ///
-  /// See `mln_runtime_dispose` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  void dispose() => _state.close(
-    (handle) => raw.mln_runtime_dispose(handle.raw, nativeDiagnostic),
-  );
-
-  /// Reads the offline region `regionId`.
-  ///
-  /// The result is null when the cache file has no region with that ID.
-  ///
-  /// See `mln_runtime_get_offline_region` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
-  Future<OfflineRegionInfo?> getOfflineRegion(int regionId) => _queryOptional(
-    _resultOfflineRegionInfo,
-    (arena, completion) => raw.mln_runtime_get_offline_region(
       _handle.raw,
       regionId,
       completion,
@@ -9423,47 +7895,27 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
 
   /// Sends the events of the runtime and its maps to a callback.
   ///
-  /// The callback replaces the one set before.
+  /// The callback replaces the one set before. A null `handler` stops sending
+  /// events to a callback.
   ///
   /// See `mln_runtime_set_event_handler` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  Future<CommandCompletion> setEventHandler(RuntimeEventHandler handler) =>
+  Future<CommandCompletion> setEventHandler({RuntimeEventHandler? handler}) =>
       _command((arena, completion) {
         final registrations = _NativeRegistrations(_callbackRoots);
         return registrations.run(
           () => raw.mln_runtime_set_event_handler(
             _handle.raw,
-            registrations.add(
-              _prepareRuntimeEventHandler(handler, registrations.roots),
-            ),
+            handler == null
+                ? nullptr
+                : registrations.add(
+                    _prepareRuntimeEventHandler(handler, registrations.roots),
+                  ),
             completion,
             nativeDiagnostic,
           ),
         );
       });
-
-  /// Adds headers to the runtime's HTTP requests.
-  ///
-  /// The transform replaces the one set before. A redirect to another origin
-  /// drops its headers. In a browser, a request with added headers fails if the
-  /// server redirects it, and a cross-origin one needs the server's CORS
-  /// preflight to allow the headers.
-  ///
-  /// See `mln_runtime_set_http_header_transform` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  Future<CommandCompletion> setHttpHeaderTransform(
-    HttpHeaderTransform transform,
-  ) => _command((arena, completion) {
-    final registrations = _NativeRegistrations(_callbackRoots);
-    return registrations.run(
-      () => raw.mln_runtime_set_http_header_transform(
-        _handle.raw,
-        registrations.add(_prepareHttpHeaderTransform(transform)),
-        completion,
-        nativeDiagnostic,
-      ),
-    );
-  });
 
   /// Limits the size of the runtime's ambient cache.
   ///
@@ -9486,127 +7938,85 @@ final class RuntimeHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Starts or pauses the download of the offline region `regionId`.
-  ///
-  /// A download fetches the resources that the region lacks, and checks those
-  /// that are stale with the server, keeping each stored copy until its refresh
-  /// arrives. Setting the state that the download already has does nothing. A
-  /// download stops when the runtime closes.
-  ///
-  /// See `mln_runtime_set_offline_region_download_state` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
-  /// - `Status.notFound` when the cache file has no region `regionId`.
-  Future<void> setOfflineRegionDownloadState(
-    int regionId,
-    OfflineRegionDownloadState state,
-  ) => _run(
-    (arena, completion) => raw.mln_runtime_set_offline_region_download_state(
-      _handle.raw,
-      regionId,
-      state.rawValue,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
-  /// Selects the events that the runtime reports about the download of the
-  /// offline region `regionId`.
-  ///
-  /// `events` holds bits of `RuntimeEventFlag.allRuntimeEvents` and replaces
-  /// the region's previous selection. `RuntimeEventFlag.none` stops the
-  /// region's events.
-  ///
-  /// See `mln_runtime_set_offline_region_observed` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.unsupported` in a browser, where the runtime has no cache file.
-  /// - `Status.notFound` when the cache file has no region `regionId`.
-  Future<void> setOfflineRegionObserved(
-    int regionId,
-    RuntimeEventFlag events,
-  ) => _run(
-    (arena, completion) => raw.mln_runtime_set_offline_region_observed(
-      _handle.raw,
-      regionId,
-      events.rawValue,
-      completion,
-      nativeDiagnostic,
-    ),
-  );
-
   /// Serves the runtime's network requests through a callback.
   ///
   /// The provider receives the network requests that its routes match, and the
   /// library loads the rest as usual. A provider can serve URL schemes that the
-  /// library can't load itself. The provider replaces the one set before.
+  /// library can't load itself. The provider replaces the one set before. A
+  /// null `provider` removes the provider, so the library loads every request
+  /// itself.
   ///
   /// See `mln_runtime_set_resource_provider` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  Future<CommandCompletion> setResourceProvider(ResourceProvider provider) =>
+  Future<CommandCompletion> setResourceProvider({ResourceProvider? provider}) =>
       _command((arena, completion) {
         final registrations = _NativeRegistrations(_callbackRoots);
         return registrations.run(
           () => raw.mln_runtime_set_resource_provider(
             _handle.raw,
-            registrations.add(
-              _prepareResourceProvider(provider, registrations.roots),
-            ),
+            provider == null
+                ? nullptr
+                : registrations.add(
+                    _prepareResourceProvider(provider, registrations.roots),
+                  ),
             completion,
             nativeDiagnostic,
           ),
         );
       });
 
-  /// Rewrites the URLs of the runtime's network requests.
+  /// Changes the runtime's network requests before the library sends them.
   ///
-  /// The transform replaces the one set before.
+  /// The transform can rewrite a request's URL, add HTTP headers to it, or fail
+  /// it. It replaces the one set before, whose unanswered requests still wait
+  /// for their answers. A null `transform` stops changing the runtime's network
+  /// requests.
   ///
   /// See `mln_runtime_set_resource_transform` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-  Future<CommandCompletion> setResourceTransform(ResourceTransform transform) =>
-      _command((arena, completion) {
-        final registrations = _NativeRegistrations(_callbackRoots);
-        return registrations.run(
-          () => raw.mln_runtime_set_resource_transform(
-            _handle.raw,
-            registrations.add(
-              _prepareResourceTransform(transform, registrations.roots),
-            ),
-            completion,
-            nativeDiagnostic,
-          ),
-        );
-      });
+  Future<CommandCompletion> setResourceTransform({
+    ResourceTransform? transform,
+  }) => _command((arena, completion) {
+    final registrations = _NativeRegistrations(_callbackRoots);
+    return registrations.run(
+      () => raw.mln_runtime_set_resource_transform(
+        _handle.raw,
+        transform == null
+            ? nullptr
+            : registrations.add(
+                _prepareResourceTransform(transform, registrations.roots),
+              ),
+        completion,
+        nativeDiagnostic,
+      ),
+    );
+  });
 
-  /// Replaces the metadata of the offline region `regionId`.
+  /// Changes the offline region `regionId`, and reads it back.
   ///
-  /// See `mln_runtime_update_offline_region_metadata` in the
+  /// Settings that `update` doesn't set keep their current values.
+  ///
+  /// See `mln_runtime_update_offline_region` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   ///
   /// Errors:
   ///
   /// - `Status.unsupported` in a browser, where the runtime has no cache file.
-  /// - `Status.notFound` when the cache file has no region `regionId`.
-  Future<OfflineRegionInfo> updateOfflineRegionMetadata(
+  /// - `Status.notFound`, changing nothing, when the cache file has no region
+  ///   `regionId`.
+  Future<OfflineRegionInfo> updateOfflineRegion(
     int regionId,
-    Uint8List metadata,
-  ) => _query(_resultOfflineRegionInfo, (arena, completion) {
-    final bytesmetadata = nativeBufferView(metadata, arena);
-    return raw.mln_runtime_update_offline_region_metadata(
+    OfflineRegionUpdate update,
+  ) => _query(
+    _resultOfflineRegionInfo,
+    (arena, completion) => raw.mln_runtime_update_offline_region(
       _handle.raw,
       regionId,
-      bytesmetadata.data.cast(),
-      bytesmetadata.size,
+      _writeOfflineRegionUpdate(update, arena),
       completion,
       nativeDiagnostic,
-    );
-  });
+    ),
+  );
 }
 
 /// Issued native handle id.
@@ -9634,6 +8044,28 @@ final class StyleExpressionHandle implements Finalizable {
   @override
   String toString() =>
       'StyleExpressionHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
+
+  /// Frees the object behind a handle of any kind.
+  ///
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
 
   /// Parses a style
   /// \[expression\](https://maplibre.org/maplibre-style-spec/expressions/) to
@@ -9667,7 +8099,7 @@ final class StyleExpressionHandle implements Finalizable {
       () =>
           StyleExpressionHandle._(_NativeStyleExpression(outExpression.value)),
       (handle) {
-        raw.mln_style_expression_release(handle);
+        _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
       },
     );
   });
@@ -9723,15 +8155,6 @@ final class StyleExpressionHandle implements Finalizable {
     );
     return _readStyleExpressionInfo(outInfo.ref);
   });
-
-  /// Releases a parsed style expression.
-  ///
-  /// See `mln_style_expression_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
-  void release() => _state.close((handle) {
-    raw.mln_style_expression_release(handle.raw);
-    return nativeStatusOk;
-  });
 }
 
 /// Issued native handle id.
@@ -9740,6 +8163,8 @@ extension type const _NativeTileRequest(int raw) implements NativeHandle {}
 /// Owner of one native handle.
 ///
 /// A tile fetch request that a plugin source answers.
+///
+/// Disposing of a request without an answer fails the tile load.
 ///
 /// See `mln_tile_request` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -9760,6 +8185,28 @@ final class TileRequestHandle implements Finalizable {
   @override
   String toString() =>
       'TileRequestHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
+
+  /// Frees the object behind a handle of any kind.
+  ///
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
 
   /// Answers a plugin source tile request from any thread.
   ///
@@ -9782,33 +8229,95 @@ final class TileRequestHandle implements Finalizable {
       ),
     ),
   );
-
-  /// Releases a tile request without answering it, failing the tile load.
-  ///
-  /// See `mln_tile_request_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-  void release() => _state.close((handle) {
-    raw.mln_tile_request_release(handle.raw);
-    return nativeStatusOk;
-  });
 }
 
-/// A `AndroidHardwareBufferFrame` whose native objects are readable only while the
-/// callback of `AcquiredFrameHandle.withAndroidHardwareBuffer` runs. Its
+/// A `GpuSync` whose native objects are readable only while the
+/// callback of `AcquiredFrameHandle.withProducerSync` runs. Its
 /// other members stay readable after the callback returns.
-final class ScopedAndroidHardwareBufferFrame {
-  ScopedAndroidHardwareBufferFrame._(this._scope, this._value);
-  final AndroidHardwareBufferFrame _value;
+final class ScopedGpuSync {
+  ScopedGpuSync._(this._scope, this._value);
+  final GpuSync _value;
   final _NativeViewScope _scope;
-  ScopedNativePointer get buffer => ScopedNativePointer(
-    _value.buffer.address,
+  GpuSyncKind get kind => _value.kind;
+  int get handle => _scope.active(_value).handle;
+  int get value => _value.value;
+}
+
+/// A `MetalTextureFrame` whose native objects are readable only while the
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedMetalTextureFrame {
+  ScopedMetalTextureFrame._(this._scope, this._value);
+  final MetalTextureFrame _value;
+  final _NativeViewScope _scope;
+  ScopedNativePointer get texture => ScopedNativePointer(
+    _value.texture.address,
     checkValid: _scope.checkActive,
-    debugName: 'AndroidHardwareBufferFrame.buffer',
+    debugName: 'MetalTextureFrame.texture',
   );
+  ScopedNativePointer get device => ScopedNativePointer(
+    _value.device.address,
+    checkValid: _scope.checkActive,
+    debugName: 'MetalTextureFrame.device',
+  );
+  int get pixelFormat => _value.pixelFormat;
+  ScopedNativePointer get depthTexture => ScopedNativePointer(
+    _value.depthTexture.address,
+    checkValid: _scope.checkActive,
+    debugName: 'MetalTextureFrame.depthTexture',
+  );
+  int get depthPixelFormat => _value.depthPixelFormat;
+}
+
+/// A `VulkanTextureFrame` whose native objects are readable only while the
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedVulkanTextureFrame {
+  ScopedVulkanTextureFrame._(this._scope, this._value);
+  final VulkanTextureFrame _value;
+  final _NativeViewScope _scope;
+  int get image => _scope.active(_value).image;
+  int get imageView => _scope.active(_value).imageView;
+  ScopedNativePointer get device => ScopedNativePointer(
+    _value.device.address,
+    checkValid: _scope.checkActive,
+    debugName: 'VulkanTextureFrame.device',
+  );
+  int get format => _value.format;
+  int get layout => _value.layout;
+  int get depthImage => _scope.active(_value).depthImage;
+  int get depthImageView => _scope.active(_value).depthImageView;
+  int get depthFormat => _value.depthFormat;
+  int get depthLayout => _value.depthLayout;
+}
+
+/// A `OpenGlTextureFrame` whose native objects are readable only while the
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedOpenGlTextureFrame {
+  ScopedOpenGlTextureFrame._(this._scope, this._value);
+  final OpenGlTextureFrame _value;
+  final _NativeViewScope _scope;
+  int get texture => _scope.active(_value).texture;
+  int get target => _value.target;
+  int get depthTexture => _scope.active(_value).depthTexture;
+  int get depthInternalFormat => _value.depthInternalFormat;
+}
+
+/// A `WebGlTextureFrame` whose native objects are readable only while the
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedWebGlTextureFrame {
+  ScopedWebGlTextureFrame._(this._scope, this._value);
+  final WebGlTextureFrame _value;
+  final _NativeViewScope _scope;
+  int get texture => _scope.active(_value).texture;
+  int get target => _value.target;
+  int get depthTexture => _scope.active(_value).depthTexture;
 }
 
 /// A `D3d12TextureFrame` whose native objects are readable only while the
-/// callback of `AcquiredFrameHandle.withD3d12Texture` runs. Its
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
 /// other members stay readable after the callback returns.
 final class ScopedD3d12TextureFrame {
   ScopedD3d12TextureFrame._(this._scope, this._value);
@@ -9835,8 +8344,22 @@ final class ScopedD3d12TextureFrame {
   int get depthState => _value.depthState;
 }
 
+/// A `IoSurfaceFrame` whose native objects are readable only while the
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedIoSurfaceFrame {
+  ScopedIoSurfaceFrame._(this._scope, this._value);
+  final IoSurfaceFrame _value;
+  final _NativeViewScope _scope;
+  ScopedNativePointer get surface => ScopedNativePointer(
+    _value.surface.address,
+    checkValid: _scope.checkActive,
+    debugName: 'IoSurfaceFrame.surface',
+  );
+}
+
 /// A `DmaBufFrame` whose native objects are readable only while the
-/// callback of `AcquiredFrameHandle.withDmaBuf` runs. Its
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
 /// other members stay readable after the callback returns.
 final class ScopedDmaBufFrame {
   ScopedDmaBufFrame._(this._scope, this._value);
@@ -9847,8 +8370,22 @@ final class ScopedDmaBufFrame {
   List<DmaBufPlane> get planes => _scope.active(_value).planes;
 }
 
+/// A `AndroidHardwareBufferFrame` whose native objects are readable only while the
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedAndroidHardwareBufferFrame {
+  ScopedAndroidHardwareBufferFrame._(this._scope, this._value);
+  final AndroidHardwareBufferFrame _value;
+  final _NativeViewScope _scope;
+  ScopedNativePointer get buffer => ScopedNativePointer(
+    _value.buffer.address,
+    checkValid: _scope.checkActive,
+    debugName: 'AndroidHardwareBufferFrame.buffer',
+  );
+}
+
 /// A `DxgiSharedTextureFrame` whose native objects are readable only while the
-/// callback of `AcquiredFrameHandle.withDxgiSharedTexture` runs. Its
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
 /// other members stay readable after the callback returns.
 final class ScopedDxgiSharedTextureFrame {
   ScopedDxgiSharedTextureFrame._(this._scope, this._value);
@@ -9862,48 +8399,8 @@ final class ScopedDxgiSharedTextureFrame {
   );
 }
 
-/// A `IoSurfaceFrame` whose native objects are readable only while the
-/// callback of `AcquiredFrameHandle.withIoSurface` runs. Its
-/// other members stay readable after the callback returns.
-final class ScopedIoSurfaceFrame {
-  ScopedIoSurfaceFrame._(this._scope, this._value);
-  final IoSurfaceFrame _value;
-  final _NativeViewScope _scope;
-  ScopedNativePointer get surface => ScopedNativePointer(
-    _value.surface.address,
-    checkValid: _scope.checkActive,
-    debugName: 'IoSurfaceFrame.surface',
-  );
-}
-
-/// A `MetalTextureFrame` whose native objects are readable only while the
-/// callback of `AcquiredFrameHandle.withMetalTexture` runs. Its
-/// other members stay readable after the callback returns.
-final class ScopedMetalTextureFrame {
-  ScopedMetalTextureFrame._(this._scope, this._value);
-  final MetalTextureFrame _value;
-  final _NativeViewScope _scope;
-  ScopedNativePointer get texture => ScopedNativePointer(
-    _value.texture.address,
-    checkValid: _scope.checkActive,
-    debugName: 'MetalTextureFrame.texture',
-  );
-  ScopedNativePointer get device => ScopedNativePointer(
-    _value.device.address,
-    checkValid: _scope.checkActive,
-    debugName: 'MetalTextureFrame.device',
-  );
-  int get pixelFormat => _value.pixelFormat;
-  ScopedNativePointer get depthTexture => ScopedNativePointer(
-    _value.depthTexture.address,
-    checkValid: _scope.checkActive,
-    debugName: 'MetalTextureFrame.depthTexture',
-  );
-  int get depthPixelFormat => _value.depthPixelFormat;
-}
-
 /// A `OpaqueFdFrame` whose native objects are readable only while the
-/// callback of `AcquiredFrameHandle.withOpaqueFd` runs. Its
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
 /// other members stay readable after the callback returns.
 final class ScopedOpaqueFdFrame {
   ScopedOpaqueFdFrame._(this._scope, this._value);
@@ -9919,49 +8416,119 @@ final class ScopedOpaqueFdFrame {
   int get depthFormat => _value.depthFormat;
 }
 
-/// A `OpenGlTextureFrame` whose native objects are readable only while the
-/// callback of `AcquiredFrameHandle.withOpenGlTexture` runs. Its
+/// A `AcquiredFrameTexture` whose native objects are readable only while the
+/// callback of `AcquiredFrameHandle.withTexture` runs. Its
 /// other members stay readable after the callback returns.
-final class ScopedOpenGlTextureFrame {
-  ScopedOpenGlTextureFrame._(this._scope, this._value);
-  final OpenGlTextureFrame _value;
-  final _NativeViewScope _scope;
-  int get texture => _scope.active(_value).texture;
-  int get target => _value.target;
-  int get depthTexture => _scope.active(_value).depthTexture;
-  int get depthInternalFormat => _value.depthInternalFormat;
+sealed class ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTexture._base();
+  factory ScopedAcquiredFrameTexture._(
+    _NativeViewScope scope,
+    AcquiredFrameTexture value,
+  ) => switch (value) {
+    AcquiredFrameTextureMetal(:final value) =>
+      ScopedAcquiredFrameTextureMetal._(
+        ScopedMetalTextureFrame._(scope, value),
+      ),
+    AcquiredFrameTextureVulkan(:final value) =>
+      ScopedAcquiredFrameTextureVulkan._(
+        ScopedVulkanTextureFrame._(scope, value),
+      ),
+    AcquiredFrameTextureOpenGl(:final value) =>
+      ScopedAcquiredFrameTextureOpenGl._(
+        ScopedOpenGlTextureFrame._(scope, value),
+      ),
+    AcquiredFrameTextureWebGl(:final value) =>
+      ScopedAcquiredFrameTextureWebGl._(
+        ScopedWebGlTextureFrame._(scope, value),
+      ),
+    AcquiredFrameTextureD3d12(:final value) =>
+      ScopedAcquiredFrameTextureD3d12._(
+        ScopedD3d12TextureFrame._(scope, value),
+      ),
+    AcquiredFrameTextureIoSurface(:final value) =>
+      ScopedAcquiredFrameTextureIoSurface._(
+        ScopedIoSurfaceFrame._(scope, value),
+      ),
+    AcquiredFrameTextureDmaBuf(:final value) =>
+      ScopedAcquiredFrameTextureDmaBuf._(ScopedDmaBufFrame._(scope, value)),
+    AcquiredFrameTextureAndroidHardwareBuffer(:final value) =>
+      ScopedAcquiredFrameTextureAndroidHardwareBuffer._(
+        ScopedAndroidHardwareBufferFrame._(scope, value),
+      ),
+    AcquiredFrameTextureDxgiSharedTexture(:final value) =>
+      ScopedAcquiredFrameTextureDxgiSharedTexture._(
+        ScopedDxgiSharedTextureFrame._(scope, value),
+      ),
+    AcquiredFrameTextureOpaqueFd(:final value) =>
+      ScopedAcquiredFrameTextureOpaqueFd._(ScopedOpaqueFdFrame._(scope, value)),
+    AcquiredFrameTextureUnknown(:final tag, :final rawRecord) =>
+      ScopedAcquiredFrameTextureUnknown._(tag, rawRecord),
+  };
 }
 
-/// A `GpuSync` whose native objects are readable only while the
-/// callback of `AcquiredFrameHandle.withProducerSync` runs. Its
-/// other members stay readable after the callback returns.
-final class ScopedGpuSync {
-  ScopedGpuSync._(this._scope, this._value);
-  final GpuSync _value;
-  final _NativeViewScope _scope;
-  GpuSyncKind get kind => _value.kind;
-  int get handle => _scope.active(_value).handle;
-  int get value => _value.value;
+final class ScopedAcquiredFrameTextureMetal extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureMetal._(this.value) : super._base();
+  final ScopedMetalTextureFrame value;
 }
 
-/// A `VulkanTextureFrame` whose native objects are readable only while the
-/// callback of `AcquiredFrameHandle.withVulkanTexture` runs. Its
-/// other members stay readable after the callback returns.
-final class ScopedVulkanTextureFrame {
-  ScopedVulkanTextureFrame._(this._scope, this._value);
-  final VulkanTextureFrame _value;
-  final _NativeViewScope _scope;
-  int get image => _scope.active(_value).image;
-  int get imageView => _scope.active(_value).imageView;
-  ScopedNativePointer get device => ScopedNativePointer(
-    _value.device.address,
-    checkValid: _scope.checkActive,
-    debugName: 'VulkanTextureFrame.device',
-  );
-  int get format => _value.format;
-  int get layout => _value.layout;
-  int get depthImage => _scope.active(_value).depthImage;
-  int get depthImageView => _scope.active(_value).depthImageView;
-  int get depthFormat => _value.depthFormat;
-  int get depthLayout => _value.depthLayout;
+final class ScopedAcquiredFrameTextureVulkan
+    extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureVulkan._(this.value) : super._base();
+  final ScopedVulkanTextureFrame value;
+}
+
+final class ScopedAcquiredFrameTextureOpenGl
+    extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureOpenGl._(this.value) : super._base();
+  final ScopedOpenGlTextureFrame value;
+}
+
+final class ScopedAcquiredFrameTextureWebGl extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureWebGl._(this.value) : super._base();
+  final ScopedWebGlTextureFrame value;
+}
+
+final class ScopedAcquiredFrameTextureD3d12 extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureD3d12._(this.value) : super._base();
+  final ScopedD3d12TextureFrame value;
+}
+
+final class ScopedAcquiredFrameTextureIoSurface
+    extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureIoSurface._(this.value) : super._base();
+  final ScopedIoSurfaceFrame value;
+}
+
+final class ScopedAcquiredFrameTextureDmaBuf
+    extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureDmaBuf._(this.value) : super._base();
+  final ScopedDmaBufFrame value;
+}
+
+final class ScopedAcquiredFrameTextureAndroidHardwareBuffer
+    extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureAndroidHardwareBuffer._(this.value)
+    : super._base();
+  final ScopedAndroidHardwareBufferFrame value;
+}
+
+final class ScopedAcquiredFrameTextureDxgiSharedTexture
+    extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureDxgiSharedTexture._(this.value)
+    : super._base();
+  final ScopedDxgiSharedTextureFrame value;
+}
+
+final class ScopedAcquiredFrameTextureOpaqueFd
+    extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureOpaqueFd._(this.value) : super._base();
+  final ScopedOpaqueFdFrame value;
+}
+
+final class ScopedAcquiredFrameTextureUnknown
+    extends ScopedAcquiredFrameTexture {
+  const ScopedAcquiredFrameTextureUnknown._(this.tag, this.rawRecord)
+    : super._base();
+  final int tag;
+  final Uint8List rawRecord;
 }

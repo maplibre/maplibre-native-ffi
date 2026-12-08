@@ -8,7 +8,7 @@ import Testing
   try await withMapFixture { fixture in
     let native = await expectMaplibreError(.invalidArgument) {
       try fixture.map.discarding
-        .setEventMask(RuntimeEventFlag(rawValue: 1 << 63))
+        .setOptions(MapOptions(eventMask: RuntimeEventFlag(rawValue: 1 << 63)))
     }
     #expect(native?.diagnostic.isEmpty == false)
     #expect(native?.description

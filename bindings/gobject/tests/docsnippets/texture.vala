@@ -28,8 +28,8 @@ namespace Texture {
 		}
 
 		// Sample the texture, and wait for those reads to finish.
-		var texture = frame.get_vulkan_texture ();
-		draw_map (texture.get_image_view ());
+		var texture = frame.get_texture (AcquiredFrameTextureKind.VULKAN);
+		draw_map (texture.get_vulkan ().get_image_view ());
 
 		frame.release ({ kind: GpuSyncKind.CPU_COMPLETE });
 		// #endregion acquire
@@ -90,7 +90,7 @@ namespace Texture {
 		yield map.attach_target_async (
 			new RenderTarget.vulkan_borrowed_textures (ring), device, options
 		);
-		device.release ();
+		device.dispose ();
 		// #endregion attach-borrowed
 
 		// #region resize-borrowed

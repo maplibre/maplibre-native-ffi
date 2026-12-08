@@ -2,8 +2,8 @@
 // browser bundle uses in place of test/support/host-capabilities.ts.
 
 import {
+  getLibraryCapabilities,
   RenderBackendFlag,
-  supportedRenderBackendMask,
 } from "../../src/browser.ts";
 import { native } from "../../src/internal/addon.ts";
 import { WebObject } from "../../src/internal/web_objects.ts";
@@ -250,7 +250,7 @@ export const capabilities: Capabilities = {
   testGraphics: () => testGraphics,
   // A browser module carries one backend, which the suite tests.
   testBackend: () =>
-    (supportedRenderBackendMask() & RenderBackendFlag.webGpu) !== 0
+    (getLibraryCapabilities().renderBackends & RenderBackendFlag.webGpu) !== 0
       ? "webgpu"
       : "opengl",
   webCanvas,

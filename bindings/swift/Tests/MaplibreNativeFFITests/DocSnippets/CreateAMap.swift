@@ -16,7 +16,7 @@ private func createAMap() async throws {
   // #endregion runtime
 
   // #region map
-  let map = try runtime.createMap(options: MapOptions(
+  let map = try runtime.createMap(options: MapCreateOptions(
     initialExtent: LogicalExtent(
       width: 800,
       height: 600,
@@ -29,7 +29,7 @@ private func createAMap() async throws {
 
   // #region style
   try map.discarding
-    .setStyleUrl("https://demotiles.maplibre.org/style.json")
+    .setStyle(.url("https://demotiles.maplibre.org/style.json"))
   // #endregion style
 
   let update = CameraUpdate(

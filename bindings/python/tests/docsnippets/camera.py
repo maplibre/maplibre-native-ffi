@@ -62,7 +62,9 @@ def pointer_move(
 def tick(
     recognizer: mln.GestureRecognizerHandle, time_ms: float
 ) -> None:
-    schedule_tick(recognizer.tick(time_ms))
+    schedule_tick(
+        recognizer.handle(mln.GestureInputTickVariant(), time_ms)
+    )
 
 
 # #endregion gesture
@@ -118,8 +120,8 @@ def camera(map_handle: mln.MapHandle) -> None:
         southwest=mln.LatLng(latitude=45.8, longitude=5.9),
         northeast=mln.LatLng(latitude=47.8, longitude=10.5),
     )
-    map_handle.discarding.fit_camera_to_lat_lng_bounds(
-        bounds,
+    map_handle.discarding.fit_camera(
+        mln.CameraFitAreaBoundsVariant(bounds),
         mln.CameraFitUpdate(
             mode=mln.CameraUpdateMode.EASE,
             animation=mln.AnimationOptions(duration_ms=500),
@@ -128,8 +130,8 @@ def camera(map_handle: mln.MapHandle) -> None:
     # #endregion fit
 
     # #region limit
-    map_handle.discarding.set_bounds(
-        mln.BoundOptions(bounds=bounds, min_zoom=5, max_zoom=16)
+    map_handle.discarding.set_options(
+        mln.MapOptions(bounds=bounds, min_zoom=5, max_zoom=16)
     )
     # #endregion limit
 
@@ -140,9 +142,9 @@ def camera(map_handle: mln.MapHandle) -> None:
 
     # #region convert
     with map_handle.projection_create() as projection:
-        coordinate = projection.lat_lng_for_pixel(
-            mln.ScreenPoint(x=100, y=200)
+        (coordinate,) = projection.lat_lngs_for_pixels(
+            [mln.ScreenPoint(x=100, y=200)], True
         )
-        point = projection.pixel_for_lat_lng(coordinate)
+        (point,) = projection.pixels_for_lat_lngs([coordinate])
     # #endregion convert
     del point

@@ -395,14 +395,16 @@ def operation(plan, values, native, *, discard=False):
     arguments = call_arguments(plan, values) + ["completion"]
     body = encodings(plan) + native.checked(plan.function, arguments)
     types = [typ for _, typ in params]
-    # Java can't read an unsigned value that a Completion boxes, so it calls a
-    # twin that decodes the signed value instead.
-    twin = (
+    # Java can't read an unsigned value that a Completion boxes, or pass a
+    # boxed unsigned parameter, so it calls a twin that uses the signed type.
+    result_twin = (
         not discard
         and result is not None
         and values.java
         and java.unsigned(result_type)
     )
+    param_twin = values.java and any(java.boxed(typ) for typ in types)
+    twin = result_twin or param_twin
     annotation = "@JvmSynthetic " if twin else values.jvm_name(method, types)
     head = f"  {annotation}public fun {method}({declaration(params)}): Completion<{result_type}> ="
     owners = "owner, binding" if discard else receiver_arguments(plan)
@@ -419,7 +421,7 @@ def operation(plan, values, native, *, discard=False):
             f"nativeSubmit({owners}, {completion_decode(result, values)}{callbacks})"
         )
     source = f"{head} {helper} {{ {body} }}\n"
-    if twin:
+    if result_twin:
         if not any(java.unsigned(typ) for typ in types):
             # The twin would take the Kotlin form's JVM name.
             raise ValueError(
@@ -439,6 +441,14 @@ def operation(plan, values, native, *, discard=False):
             f'  @PublishedApi @JvmName("{method}") internal fun {method}ForJava({declaration(signed)}): '
             f"Completion<{java.signed(result_type)}> = "
             f"nativeSubmit({owners}, {decode}{callbacks}) {{ {body} }}\n"
+        )
+    elif param_twin:
+        signed = [(local, java.signed(typ)) for local, typ in params]
+        forwarded = ", ".join(java.to_kotlin(local, typ) for local, typ in params)
+        returns = "Unit" if discard else f"Completion<{result_type}>"
+        source += (
+            f'  @PublishedApi @JvmName("{method}") internal fun {method}ForJava({declaration(signed)}): '
+            f"{returns} = {method}({forwarded})\n"
         )
     return source
 
@@ -559,10 +569,15 @@ def drain(plan, values, native):
     allocation, decoded = output_storage(result, values)
     storage = {batch.name: "batch", view.name: "out"}
     arguments = call_arguments(plan, values) + [storage[p.name] for p in plan.outputs]
-    function = values.bound.source.functions_by_name[handle.release]
-    if function.diagnostic or function.return_type.kind != "void":
-        raise Unsupported("a drained batch needs a void release")
-    release = native.call(function, ["it"])
+    cleanup = handle.cleanup_function
+    assert cleanup is not None
+    function = values.bound.source.functions_by_name[cleanup]
+    if function.diagnostic:
+        release = native.call(function, ["it", "0L"])
+    elif function.return_type.kind == "void":
+        release = native.call(function, ["it"])
+    else:
+        raise Unsupported("a drained batch needs a void or diagnostic-nullable release")
     body = (
         f"val batch = {values.storage(slot)}; val out = {allocation}; "
         f"if ({native.published(plan, arguments, 'batch')}) "
@@ -691,20 +706,25 @@ def lifecycle(plan, values, native):
 
 
 def view(plan, values, native):
-    values.views.add(plan.outputs[0].value.element.native)
-    method, _params, _inputs, result, result_type = signature(plan, values)
+    values.mark_view(plan.outputs[0].value.element)
+    method, params, _inputs, result, result_type = signature(plan, values)
     method = public_method(plan)
     functions = values.bound.source.functions_by_name
     allocation, _decoded = output_storage(result, values)
     begin = native.status(functions[plan.view.begin], ["handle", "it"])
     end = native.checked(functions[plan.view.end], ["it"])
-    read = native.checked(plan.function, ["handle", "out"])
+    arguments = call_arguments(plan, values) + ["out"]
+    read = native.checked(plan.function, arguments)
     decoded = values.decode(result, "out", "scope")
+    parameters = declaration(params)
+    block_param = f"block: ({result_type}) -> T"
+    signature_params = f"{parameters}, {block_param}" if parameters else block_param
+    annotation = values.jvm_name(method, [typ for _, typ in params])
     # Native refuses to release the owner while the view is open.
     return (
-        f"  public fun <T> {method}(block: ({result_type}) -> T): T = "
+        f"  {annotation}public fun <T> {method}({signature_params}): T = "
         f"nativeCall({receiver_arguments(plan)}) {{ "
-        f"borrowView({{ {begin} }}, {{ {end} }}) {{ scope -> "
+        f"{encodings(plan)}borrowView({{ {begin} }}, {{ {end} }}) {{ scope -> "
         f"val out = {allocation}; {read}; block({decoded}) }} }}\n"
     )
 
@@ -713,11 +733,16 @@ def owner_disposal(bound, native):
     """The any-thread disposal of every public handle, for leak cleanup."""
     lines = []
     for handle in bound.public_handles.values():
-        if not handle.cleanup or handle.cleanup in bound.source.runtime_exports:
+        cleanup = handle.cleanup_function
+        if (
+            not handle.cleanup
+            or not cleanup
+            or handle.cleanup in bound.source.runtime_exports
+        ):
             continue
         method = name(handle.native)
         method = method[0].lower() + method[1:]
-        function = bound.source.functions_by_name[handle.cleanup]
+        function = bound.source.functions_by_name[cleanup]
         arguments = disposer_arguments(function, "handle")
         call = (
             native.call(function, arguments)

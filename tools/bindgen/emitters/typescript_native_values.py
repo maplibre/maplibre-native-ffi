@@ -53,6 +53,27 @@ class NativeValues:
         self.functions.update(other.functions)
         self.callbacks |= other.callbacks
 
+    def storage_ctype(self, element: ValuePlan) -> str:
+        """A mutable C type that holds one element of `element` in temporary storage."""
+        if element.kind == "native_pointer":
+            if element.ctype.pointee and element.ctype.pointee.kind == "void":
+                return "const void*" if element.ctype.pointee.const else "void*"
+            return element.ctype.declaration or element.ctype.spelling.removeprefix(
+                "const "
+            ).removesuffix(" const")
+        return element.native.removeprefix("const ").removesuffix(" const")
+
+    def list_stem(self, element: ValuePlan) -> str:
+        if element.kind == "native_pointer" and (
+            element.ctype.pointee and element.ctype.pointee.kind == "void"
+        ):
+            return (
+                "const_native_pointer"
+                if element.ctype.pointee.const
+                else "native_pointer"
+            )
+        return stem(self.storage_ctype(element))
+
     def init(self, value: ValuePlan, target: str) -> list[str]:
         """Statements that start a C record at its default: zero, with the size
         of the record and of each sized record that it embeds."""
@@ -82,8 +103,9 @@ class NativeValues:
         if value.kind in {"scalar", "enum", "native_pointer"}:
             scalar = self.values.carrier(value)
             if value.kind == "native_pointer":
+                ctype = self.storage_ctype(value)
                 return [
-                    f"{{ uint64_t number = 0; if (!mln_ts_read_u64(call, {js}, &number, {path})) {fail}; {target} = ({value.ctype.spelling})(uintptr_t)number; }}"
+                    f"{{ uint64_t number = 0; if (!mln_ts_read_u64(call, {js}, &number, {path})) {fail}; {target} = ({ctype})(uintptr_t)number; }}"
                 ]
             if scalar.kind == "bool":
                 return [
@@ -197,8 +219,8 @@ class NativeValues:
 
     def list_writer(self, element: ValuePlan) -> str:
         """Reads a JavaScript array into C storage that lives for the call."""
-        ctype = element.native
-        name = f"mln_ts_write_list_{stem(ctype)}"
+        ctype = self.storage_ctype(element)
+        name = f"mln_ts_write_list_{self.list_stem(element)}"
         if name in self.functions:
             return name
         prototype = f"bool {name}(mln_ts_call* call, napi_value value, size_t maximum, {ctype}** out, size_t* out_count, const char* path)"
@@ -240,9 +262,10 @@ class NativeValues:
     ) -> list[str]:
         element = value.element
         assert element is not None
+        ctype = self.storage_ctype(element)
         return [
             "{",
-            f"  {element.native}* items = NULL;",
+            f"  {ctype}* items = NULL;",
             "  size_t count = 0;",
             f"  if (!{self.list_writer(element)}(call, {js}, {self.count_maximum(count_value)}, &items, &count, {path})) {fail};",
             f"  {target} = items;",
@@ -476,10 +499,10 @@ class NativeValues:
             lines.append("  if (!received) {")
             for parameter in owned:
                 handle = self.values.argument_handle(parameter)
-                cleanup = self.bound.source.functions_by_name[handle.cleanup]
+                cleanup = self.bound.source.functions_by_name[handle.cleanup_function]
                 extra = len(cleanup.parameters) - 1 + bool(cleanup.diagnostic)
                 release = ", ".join([parameter.name, *["NULL"] * extra])
-                lines.append(f"    {cleanup.name}({release});")
+                lines.append(f"    (void){cleanup.name}({release});")
             lines.append("  }")
         else:
             lines.append("  (void)received;")
@@ -568,12 +591,12 @@ class NativeValues:
 
     def items_reader(self, element: ValuePlan) -> str:
         """Converts `count` contiguous C elements to a JavaScript array."""
-        ctype = element.native
-        name = f"mln_ts_read_items_{stem(ctype)}"
+        ctype = self.storage_ctype(element)
+        name = f"mln_ts_read_items_{self.list_stem(element)}"
         if name in self.functions:
             return name
         prototype = (
-            f"napi_value {name}(napi_env env, const {ctype}* items, size_t count)"
+            f"napi_value {name}(napi_env env, {ctype} const* items, size_t count)"
         )
         self.functions[name] = (prototype, "")
         lines = [
@@ -694,7 +717,7 @@ class NativeValues:
         value = field.value
         element = value.element
         assert element is not None
-        ctype = element.native
+        ctype = self.storage_ctype(element)
         prototype = f"napi_value {name}(napi_env env, const {record.native}* source)"
         stride = (
             f"(size_t)source->{value.stride}" if value.stride else f"sizeof({ctype})"
@@ -724,7 +747,7 @@ class NativeValues:
             "  napi_value result = mln_ts_array(env, count);",
             "  if (result == NULL) return NULL;",
             "  for (size_t index = 0; index < count; index++) {",
-            f"    const {ctype}* item = (const {ctype}*)((const char*)source->{field.name} + index * stride);",
+            f"    {ctype} const* item = ({ctype} const*)((const char*)source->{field.name} + index * stride);",
             f"    napi_value element = {convert};",
             "    if (element == NULL) return NULL;",
         ]

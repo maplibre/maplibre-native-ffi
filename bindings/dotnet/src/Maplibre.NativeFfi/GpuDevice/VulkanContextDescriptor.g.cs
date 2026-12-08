@@ -7,7 +7,7 @@ namespace Maplibre.NativeFfi;
 /// </summary>
 /// <remarks>
 /// <para>Keep these objects alive until every session on the device detaches or
-/// is released, or is abandoned, and you release the device.</para>
+/// is released, or is abandoned, and you dispose of the device.</para>
 /// <para>See <c>mln_vulkan_context_descriptor</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html">C API reference</see>.</para>
 /// </remarks>

@@ -15,9 +15,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "base.h"           // IWYU pragma: export
-#include "render_target.h"  // IWYU pragma: export
-#include "wake.h"           // IWYU pragma: export
+#include "base.h"  // IWYU pragma: export
+#include "wake.h"  // IWYU pragma: export
 
 #ifdef __cplusplus
 extern "C" {
@@ -44,32 +43,14 @@ MLN_API void mln_binding_owner_token_destroy(
 /**
  * Disposes the token's native owner and releases the token on any thread.
  *
- * A map's retirement keeps its attached target's graphics resources until
- * process exit and makes no graphics call after the one in flight. Other
- * behavior follows mln_map_dispose(). An acquired frame is discarded, as
- * mln_acquired_frame_discard() does. A disposal that fails is logged as an
+ * Disposes of the owner as mln_handle_dispose() does, except that a map keeps
+ * its attached target's graphics resources until process exit and makes no
+ * graphics call after the one in flight. A disposal that fails is logged as an
  * MLN_LOG_SEVERITY_ERROR record in MLN_LOG_EVENT_GENERAL that names the handle
  * and status.
  */
 MLN_API void mln_binding_owner_finalize(
   void* token MLN_BINDING("kind=context")
-) MLN_NOEXCEPT;
-
-/**
- * Abandons a map's attached render target during a host runtime's shutdown,
- * keeping its graphics objects.
- *
- * Follows mln_map_abandon_target(), including its wait for an in-flight
- * core-worker driver call, but makes no graphics call and keeps every graphics
- * object until process exit. The host may call this after its runtime's
- * shutdown has destroyed the graphics objects behind the target.
- *
- * Returns the statuses that mln_map_abandon_target() returns.
- */
-MLN_API mln_status mln_binding_map_abandon_target_at_exit(
-  mln_map map,
-  mln_render_abandon_result* out_result MLN_BINDING("direction=out"),
-  mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**

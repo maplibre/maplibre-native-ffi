@@ -59,9 +59,9 @@ void mln_doc_events_handler(mln_runtime runtime) {
   // #endregion handler
 
   // #region mask
-  mln_map_options map_options = {
-    .size = sizeof(mln_map_options),
-    .fields = MLN_MAP_OPTION_EVENT_MASK,
+  mln_map_create_options map_options = {
+    .size = sizeof(mln_map_create_options),
+    .fields = MLN_MAP_CREATE_OPTION_EVENT_MASK,
     .initial_extent =
       {.width = 512, .height = 512, .scale_factor = 1.0},
     .event_mask = MLN_RUNTIME_EVENT_FLAG_MAP_STYLE_LOADED |

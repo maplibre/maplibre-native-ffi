@@ -11,7 +11,7 @@ const runtime = RuntimeHandle.create();
 const events = await listen(runtime);
 const map = runtime.createMap(mapOptions);
 await map.ready;
-await map.setStyleJson(backgroundStyle());
+await map.setStyle({ kind: "text", value: backgroundStyle() });
 await events.awaitEventType(RuntimeEventType.mapStyleLoaded, map.id);
 await map.release();
 await runtime.release();

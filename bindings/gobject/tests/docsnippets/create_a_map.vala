@@ -18,7 +18,7 @@ namespace CreateAMap {
 		// #endregion runtime
 
 		// #region map
-		var options = new MapOptions () {
+		var options = new MapCreateOptions () {
 			initial_extent = { width: 800, height: 600, scale_factor: 2.0 },
 			map_mode = MapMode.CONTINUOUS,
 		};
@@ -28,8 +28,8 @@ namespace CreateAMap {
 		// #endregion map
 
 		// #region style
-		map.set_style_url_async.begin (
-			"https://demotiles.maplibre.org/style.json"
+		map.set_style_async.begin (
+			new JsonDocument.url ("https://demotiles.maplibre.org/style.json")
 		);
 		// #endregion style
 

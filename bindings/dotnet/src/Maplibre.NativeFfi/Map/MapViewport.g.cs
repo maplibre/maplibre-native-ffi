@@ -6,8 +6,7 @@ namespace Maplibre.NativeFfi;
 /// A map's whole viewport.
 /// </summary>
 /// <remarks>
-/// <para>Its members mean the same as those of
-/// <c>MapViewportOptions</c>.</para>
+/// <para>Its members mean the same as those of <c>MapOptions</c>.</para>
 /// <para>See <c>mln_map_viewport</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
 /// </remarks>

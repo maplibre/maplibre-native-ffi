@@ -80,6 +80,26 @@ private constructor(
     }
 
   /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and finalizers. It
+   * accepts a handle in any state, and waits only for work already in flight to finish, such as a
+   * map's render call on another thread or a GPU device saving its pipeline cache. A runtime
+   * finishes its teardown in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes in the background.
+   * Disposing of `null`, or of a handle that was released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `handleValue` isn't one that the library created.
+   */
+  public fun dispose(): Unit =
+    nativeClose(this, binding) { check(C.mln_handle_dispose(handle, diagnostic)) }
+
+  /**
    * Stops rendering right away, without running pending graphics work.
    *
    * Use it when the target's graphics objects are going away and a detach can't finish first.
@@ -88,20 +108,22 @@ private constructor(
    * graphics objects, and you can attach another target to the map.
    *
    * Abandon keeps OpenGL and WebGPU objects until the process exits, and reports how many it kept.
-   * Detach the target instead to free them.
+   * Detach the target instead to free them. With `keepGraphics`, abandon makes no graphics call and
+   * keeps every graphics object until the process exits, so you can call it after the graphics
+   * objects behind the target are gone, such as during your runtime's shutdown.
    *
-   * The map lets go of your graphics objects later when you call this on the thread that runs its
-   * graphics work: from a callback that rendering runs there, once the callback returns, and for a
-   * target driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD`, at your next
-   * `MapHandle.serviceDriverWork()` for it.
+   * A call from another thread waits for a render call that a library thread is running for the
+   * map. A target driven by `RenderDriverKind.CALLER_GRAPHICS_THREAD` that you abandon from another
+   * thread keeps its graphics objects, as with `keepGraphics`, because only its graphics thread may
+   * free them.
    *
    * See `mln_map_abandon_target` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
    */
-  public fun abandonTarget(): RenderAbandonResult =
+  public fun abandonTarget(keepGraphics: Boolean): RenderAbandonResult =
     nativeCall(this, binding) {
       val out = sized(16, 4)
-      check(C.mln_map_abandon_target(handle, out, diagnostic))
+      check(C.mln_map_abandon_target(handle, keepGraphics, out, diagnostic))
       readRenderAbandonResult(out)
     }
 
@@ -134,75 +156,6 @@ private constructor(
     }
 
   /**
-   * Adds a GeoJSON source with no data.
-   *
-   * Give it data with `MapHandle.setGeoJsonSourceData()` or `MapHandle.setGeoJsonSourceUrl()`. Its
-   * options stay fixed for as long as the style holds it.
-   *
-   * `attribution` is the source's
-   * &#91;attribution&#93;(https://maplibre.org/maplibre-style-spec/sources/#attribution), or empty
-   * for none.
-   *
-   * See `mln_map_add_geo_json_source` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_ARGUMENT` when an option in `options` is out of range.
-   * - `Status.ALREADY_EXISTS` when the style already has a source named `sourceId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun addGeoJsonSource(
-    sourceId: String,
-    options: GeoJsonSourceOptions? = null,
-    attribution: String? = null,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_add_geo_json_source(
-          handle,
-          view(sourceId),
-          options?.let { writeGeoJsonSourceOptions(it) } ?: 0L,
-          view(attribution),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Adds an image source that shows `image`.
-   *
-   * `coordinates` are the image's four corners, clockwise from the top left.
-   *
-   * See `mln_map_add_image_source_image` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.ALREADY_EXISTS` when the style already has a source named `sourceId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun addImageSourceImage(
-    sourceId: String,
-    coordinates: List<LatLng>,
-    image: PremultipliedRgba8Image,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_add_image_source_image(
-          handle,
-          view(sourceId),
-          array(coordinates, 16, w(8, 8, 4)) { at, item -> putLatLng(at, item) },
-          coordinates.size.toLong(),
-          writePremultipliedRgba8Image(image),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
    * Adds a layer to the map's style.
    *
    * `layerJson` is a &#91;layer&#93;(https://maplibre.org/maplibre-style-spec/layers/) object. The
@@ -217,7 +170,7 @@ private constructor(
    * - `Status.NOT_FOUND` when the style has no layer named `beforeLayerId`, or no source with the
    *   ID that the layer uses.
    * - `Status.ALREADY_EXISTS` when the style already has a layer with the new layer's ID.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun addStyleLayerJson(
     layerJson: String,
@@ -239,6 +192,8 @@ private constructor(
    * Adds a source to the map's style.
    *
    * `sourceJson` is a &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
+   * An image source without a `url` shows nothing until `MapHandle.updateImageSource()` gives it an
+   * image or a URL.
    *
    * See `mln_map_add_style_source_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -246,7 +201,7 @@ private constructor(
    * Errors:
    *
    * - `Status.ALREADY_EXISTS` when the style already has a source named `sourceId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun addStyleSourceJson(
     sourceId: String,
@@ -346,56 +301,27 @@ private constructor(
     }
 
   /**
-   * Computes a camera that fits a GeoJSON geometry in the map's view.
-   *
-   * `geometry` is a GeoJSON geometry object with at least one coordinate, not a feature. The camera
-   * is as `MapHandle.cameraForLatLngBounds()` describes.
-   *
-   * See `mln_map_camera_for_geometry` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area.
-   */
-  public fun cameraForGeometry(
-    geometry: String,
-    fitOptions: CameraFitOptions? = null,
-  ): Completion<CameraOptions> =
-    nativeSubmit(this, binding, { result -> readCameraOptions(CompletionBridge.value(result)) }) {
-      check(
-        C.mln_map_camera_for_geometry(
-          handle,
-          view(geometry),
-          fitOptions?.let { writeCameraFitOptions(it) } ?: 0L,
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Computes a camera that fits `bounds` in the map's view.
+   * Computes a camera that fits `area` in the map's view.
    *
    * The camera sets the center, zoom, padding, bearing, and pitch, so moving to it shows the view
    * that it fits. Its zoom stays within the map's zoom limits.
    *
-   * See `mln_map_camera_for_lat_lng_bounds` in the
+   * See `mln_map_camera_for_area` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    *
    * Errors:
    *
    * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area.
    */
-  public fun cameraForLatLngBounds(
-    bounds: LatLngBounds,
+  public fun cameraForArea(
+    area: CameraFitArea,
     fitOptions: CameraFitOptions? = null,
   ): Completion<CameraOptions> =
     nativeSubmit(this, binding, { result -> readCameraOptions(CompletionBridge.value(result)) }) {
       check(
-        C.mln_map_camera_for_lat_lng_bounds(
+        C.mln_map_camera_for_area(
           handle,
-          writeLatLngBounds(bounds),
+          writeCameraFitArea(area),
           fitOptions?.let { writeCameraFitOptions(it) } ?: 0L,
           completion,
           diagnostic,
@@ -404,69 +330,33 @@ private constructor(
     }
 
   /**
-   * Computes a camera that fits `coordinates` in the map's view.
+   * Stops running camera animations where they are.
    *
-   * `coordinates` must not be empty. The camera is as `MapHandle.cameraForLatLngBounds()`
-   * describes.
-   *
-   * See `mln_map_camera_for_lat_lngs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area.
-   */
-  public fun cameraForLatLngs(
-    coordinates: List<LatLng>,
-    fitOptions: CameraFitOptions? = null,
-  ): Completion<CameraOptions> =
-    nativeSubmit(this, binding, { result -> readCameraOptions(CompletionBridge.value(result)) }) {
-      check(
-        C.mln_map_camera_for_lat_lngs(
-          handle,
-          array(coordinates, 16, w(8, 8, 4)) { at, item -> putLatLng(at, item) },
-          coordinates.size.toLong(),
-          fitOptions?.let { writeCameraFitOptions(it) } ?: 0L,
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Stops every running camera animation where it is.
-   *
-   * The end handler of each stopped animation reports `CameraTransitionOutcome.CANCELLED`.
+   * With a null `transitionId`, it stops every animation. Otherwise it stops the animations whose
+   * animation options set that transition ID, and the others keep running. The end handler of each
+   * stopped animation reports `CameraTransitionOutcome.CANCELLED`.
    *
    * See `mln_map_cancel_camera_transitions` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    */
-  public fun cancelCameraTransitions(): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_map_cancel_camera_transitions(handle, completion, diagnostic))
-    }
-
-  /**
-   * Stops the running camera animations whose animation options set `transitionId`.
-   *
-   * Other animations keep running. The end handler of each stopped animation reports
-   * `CameraTransitionOutcome.CANCELLED`.
-   *
-   * See `mln_map_cancel_camera_transitions_with_id` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  @JvmName("cancelCameraTransitionsWithId")
-  public fun cancelCameraTransitionsWithId(transitionId: ULong): Completion<CommandCompletion> =
+  @JvmSynthetic
+  public fun cancelCameraTransitions(transitionId: ULong? = null): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
-        C.mln_map_cancel_camera_transitions_with_id(
+        C.mln_map_cancel_camera_transitions(
           handle,
-          transitionId.toLong(),
+          transitionId?.let { allocate(8, w(8, 8, 4)).also { slot -> writeU64(slot, it) } } ?: 0L,
           completion,
           diagnostic,
         ),
       )
     }
+
+  @PublishedApi
+  @JvmName("cancelCameraTransitions")
+  internal fun cancelCameraTransitionsForJava(
+    transitionId: Long? = null,
+  ): Completion<CommandCompletion> = cancelCameraTransitions(transitionId?.toULong())
 
   /**
    * Clears the data that the map's renderer holds, such as loaded tiles, and draws the map again.
@@ -480,22 +370,6 @@ private constructor(
    */
   public fun clearData(): Completion<Unit> =
     nativeUnit(this, binding) { check(C.mln_map_clear_data(handle, completion, diagnostic)) }
-
-  /**
-   * Clears all live and cached tiles of a plugin source so they load anew.
-   *
-   * See `mln_map_clear_source_tiles` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` is not a plugin source.
-   */
-  public fun clearSourceTiles(sourceId: String): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_map_clear_source_tiles(handle, view(sourceId), completion, diagnostic))
-    }
 
   /**
    * Asks the map to render a frame.
@@ -519,7 +393,7 @@ private constructor(
    * - `Status.TARGET_LOST` or `Status.NATIVE_ERROR`, as `RenderSnapshot.failureStatus` reports,
    *   when rendering has failed.
    * - `Status.INVALID_STATE` when the map has no attached target, or you detached or abandoned it,
-   *   or discarded a frame from every texture of its ring.
+   *   or disposed of a frame from every texture of its ring.
    */
   public fun demandFrame(demand: FrameDemand): Unit =
     nativeCall(this, binding) {
@@ -544,19 +418,6 @@ private constructor(
     nativeUnit(this, binding) { check(C.mln_map_detach_target(handle, completion, diagnostic)) }
 
   /**
-   * Releases the map in any state, and finishes in the background.
-   *
-   * Use it from destructors and finalizers. Otherwise, use `MapHandle.release()`. Any attached
-   * target is detached or abandoned, ending any held acquired frames. A map that was released or
-   * disposed already is left as it is.
-   *
-   * See `mln_map_dispose` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   */
-  public fun dispose(): Unit =
-    nativeClose(this, binding) { check(C.mln_map_dispose(handle, diagnostic)) }
-
-  /**
    * Takes the frame results that the map has queued.
    *
    * When no result is queued, it succeeds and writes the null handle and an empty view.
@@ -569,34 +430,8 @@ private constructor(
       val batch = allocate(8, w(8, 8, 4))
       val out = sized(w(16, 24), w(4, 8))
       if (published(C.mln_map_drain_frame_results(handle, batch, out, diagnostic), batch))
-        drain(batch, { C.mln_render_frame_batch_release(it) }) { readRenderFrameBatchView(out) }
+        drain(batch, { C.mln_handle_dispose(it, 0L) }) { readRenderFrameBatchView(out) }
       else emptyList()
-    }
-
-  /**
-   * Logs debugging information about the map's style and sources.
-   *
-   * See `mln_map_dump_debug_logs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  public fun dumpDebugLogs(): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_map_dump_debug_logs(handle, completion, diagnostic))
-    }
-
-  /**
-   * Logs debugging information about the map's renderer.
-   *
-   * See `mln_map_dump_render_debug_logs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.TARGET_LOST` when the map loses its target before the work runs.
-   */
-  public fun dumpRenderDebugLogs(): Completion<Unit> =
-    nativeUnit(this, binding) {
-      check(C.mln_map_dump_render_debug_logs(handle, completion, diagnostic))
     }
 
   /**
@@ -611,13 +446,13 @@ private constructor(
     }
 
   /**
-   * Moves the camera to fit a GeoJSON geometry in the map's view, at once or with an animation.
+   * Moves the camera to fit `area` in the map's view, at once or with an animation.
    *
-   * `geometry` is a GeoJSON geometry object with at least one coordinate, not a feature. The camera
-   * is the one that `MapHandle.cameraForGeometry()` computes after the commands sent before this
-   * one apply. The function finishes when the map applies the change, before an animation ends.
+   * The camera is the one that `MapHandle.cameraForArea()` computes after the commands sent before
+   * this one apply. The function finishes when the map applies the change, before an animation
+   * ends.
    *
-   * See `mln_map_fit_camera_to_geometry` in the
+   * See `mln_map_fit_camera` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    *
    * Errors:
@@ -625,78 +460,15 @@ private constructor(
    * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area. The camera
    *   doesn't move.
    */
-  public fun fitCameraToGeometry(
-    geometry: String,
+  public fun fitCamera(
+    area: CameraFitArea,
     update: CameraFitUpdate,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding, bindingCallbacks) {
       check(
-        C.mln_map_fit_camera_to_geometry(
+        C.mln_map_fit_camera(
           handle,
-          view(geometry),
-          writeCameraFitUpdate(update),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Moves the camera to fit `bounds` in the map's view, at once or with an animation.
-   *
-   * The camera is the one that `MapHandle.cameraForLatLngBounds()` computes after the commands sent
-   * before this one apply. The function finishes when the map applies the change, before an
-   * animation ends.
-   *
-   * See `mln_map_fit_camera_to_lat_lng_bounds` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area. The camera
-   *   doesn't move.
-   */
-  public fun fitCameraToLatLngBounds(
-    bounds: LatLngBounds,
-    update: CameraFitUpdate,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding, bindingCallbacks) {
-      check(
-        C.mln_map_fit_camera_to_lat_lng_bounds(
-          handle,
-          writeLatLngBounds(bounds),
-          writeCameraFitUpdate(update),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Moves the camera to fit `coordinates` in the map's view, at once or with an animation.
-   *
-   * `coordinates` must not be empty. The camera is the one that `MapHandle.cameraForLatLngs()`
-   * computes after the commands sent before this one apply. The function finishes when the map
-   * applies the change, before an animation ends.
-   *
-   * See `mln_map_fit_camera_to_lat_lngs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_ARGUMENT` when the padding and margin leave no room for the area. The camera
-   *   doesn't move.
-   */
-  public fun fitCameraToLatLngs(
-    coordinates: List<LatLng>,
-    update: CameraFitUpdate,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding, bindingCallbacks) {
-      check(
-        C.mln_map_fit_camera_to_lat_lngs(
-          handle,
-          array(coordinates, 16, w(8, 8, 4)) { at, item -> putLatLng(at, item) },
-          coordinates.size.toLong(),
+          writeCameraFitArea(area),
           writeCameraFitUpdate(update),
           completion,
           diagnostic,
@@ -722,49 +494,12 @@ private constructor(
     }
 
   /**
-   * Reads the children of a cluster in a clustered GeoJSON source.
-   *
-   * `clusterId` is the "cluster_id" property of a cluster feature. The result is a GeoJSON feature
-   * collection of the clusters and points that the cluster splits into at the next zoom level.
-   *
-   * The query reads the source's data from the map's most recent render attempt, so a change to the
-   * data shows once the map tries to render again.
-   *
-   * A cluster ID belongs to one version of the source's data. After the data changes, feature
-   * queries can return IDs from the earlier version until the source's tiles reload, and such an ID
-   * completes with `Status.NOT_FOUND` or names a different cluster. Query the features again for
-   * current IDs.
-   *
-   * See `mln_map_get_cluster_children` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the map's most recent render attempt had no source named `sourceId`,
-   *   or the source has no cluster `clusterId`.
-   * - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source with clustering turned on.
-   */
-  @JvmName("getClusterChildren")
-  public fun getClusterChildren(sourceId: String, clusterId: UInt): Completion<String> =
-    nativeSubmit(this, binding, { result -> readViewString(CompletionBridge.value(result)) }) {
-      check(
-        C.mln_map_get_cluster_children(
-          handle,
-          view(sourceId),
-          clusterId.toInt(),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
    * Reads the zoom level at which a cluster of a clustered GeoJSON source splits.
    *
    * `clusterId` is the "cluster_id" property of a cluster feature. At the result's zoom level, the
    * cluster splits into two or more clusters or points.
    *
-   * A cluster ID can go out of date as `MapHandle.getClusterChildren()` describes.
+   * A cluster ID can go out of date as `MapHandle.getClusterFeatures()` describes.
    *
    * See `mln_map_get_cluster_expansion_zoom` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
@@ -805,15 +540,20 @@ private constructor(
     }
 
   /**
-   * Reads the points in a cluster of a clustered GeoJSON source.
+   * Reads features of a cluster in a clustered GeoJSON source, as a GeoJSON feature collection.
    *
-   * `clusterId` is the "cluster_id" property of a cluster feature. The result is a GeoJSON feature
-   * collection of the original point features. It skips the first `offset` points and then holds up
-   * to `limit` of them, so a `limit` of 0 gives an empty collection.
+   * `clusterId` is the "cluster_id" property of a cluster feature. `selection` picks the cluster's
+   * children or a page of its points.
    *
-   * A cluster ID can go out of date as `MapHandle.getClusterChildren()` describes.
+   * The query reads the source's data from the map's most recent render attempt, so a change to the
+   * data shows once the map tries to render again.
    *
-   * See `mln_map_get_cluster_leaves` in the
+   * A cluster ID belongs to one version of the source's data. After the data changes, feature
+   * queries can return IDs from the earlier version until the source's tiles reload, and such an ID
+   * completes with `Status.NOT_FOUND` or names a different cluster. Query the features again for
+   * current IDs.
+   *
+   * See `mln_map_get_cluster_features` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
    *
    * Errors:
@@ -822,21 +562,19 @@ private constructor(
    *   or the source has no cluster `clusterId`.
    * - `Status.INVALID_ARGUMENT` when the source isn't a GeoJSON source with clustering turned on.
    */
-  @JvmName("getClusterLeaves")
-  public fun getClusterLeaves(
+  @JvmName("getClusterFeatures")
+  public fun getClusterFeatures(
     sourceId: String,
     clusterId: UInt,
-    limit: UInt,
-    offset: UInt,
+    selection: ClusterFeatureSelection,
   ): Completion<String> =
     nativeSubmit(this, binding, { result -> readViewString(CompletionBridge.value(result)) }) {
       check(
-        C.mln_map_get_cluster_leaves(
+        C.mln_map_get_cluster_features(
           handle,
           view(sourceId),
           clusterId.toInt(),
-          limit.toInt(),
-          offset.toInt(),
+          writeClusterFeatureSelection(selection),
           completion,
           diagnostic,
         ),
@@ -873,35 +611,6 @@ private constructor(
   public fun getGlobalState(): Completion<String> =
     nativeSubmit(this, binding, { result -> readViewString(CompletionBridge.value(result)) }) {
       check(C.mln_map_get_global_state(handle, completion, diagnostic))
-    }
-
-  /**
-   * Reads the corners of an image source's image, clockwise from the top left.
-   *
-   * See `mln_map_get_image_source_coordinates` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't an image source.
-   */
-  public fun getImageSourceCoordinates(sourceId: String): Completion<List<LatLng>> =
-    nativeSubmit(
-      this,
-      binding,
-      { result ->
-        readStrided(
-          CompletionBridge.valuePointer(result),
-          CompletionBridge.valueCount(result),
-          CompletionBridge.valueSize(result),
-          16,
-        ) {
-          readLatLng(it)
-        }
-      },
-    ) {
-      check(C.mln_map_get_image_source_coordinates(handle, view(sourceId), completion, diagnostic))
     }
 
   /**
@@ -988,7 +697,7 @@ private constructor(
    */
   public fun getSnapshot(): MapSnapshot =
     nativeCall(this, binding) {
-      val out = sized(w(432, 432, 396), w(8, 8, 4))
+      val out = sized(w(472, 472, 432), w(8, 8, 4))
       check(C.mln_map_get_snapshot(handle, out, diagnostic))
       readMapSnapshot(out)
     }
@@ -1011,26 +720,6 @@ private constructor(
       },
     ) {
       check(C.mln_map_get_style_image(handle, view(imageId), completion, diagnostic))
-    }
-
-  /**
-   * Reads a layer of the map's style.
-   *
-   * Completes with no value when the style has no layer named `layerId`.
-   *
-   * See `mln_map_get_style_layer` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  public fun getStyleLayer(layerId: String): Completion<StyleLayerInfo?> =
-    nativeSubmit(
-      this,
-      binding,
-      { result ->
-        if (CompletionBridge.valueCount(result) == 0uL) null
-        else readStyleLayerInfo(CompletionBridge.value(result))
-      },
-    ) {
-      check(C.mln_map_get_style_layer(handle, view(layerId), completion, diagnostic))
     }
 
   /**
@@ -1120,47 +809,40 @@ private constructor(
     }
 
   /**
-   * Reads a source of the map's style.
+   * Reads a source of the map's style as a
+   * &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
    *
-   * A tile source with a `url` has an empty attribution until its TileJSON loads, which raises
-   * `RuntimeEventType.MAP_SOURCE_CHANGED`.
+   * Adding the object back with `MapHandle.addStyleSourceJson()` adds the same source, except for
+   * data given through the API: the object's `data` is a GeoJSON source's URL or the GeoJSON that
+   * its JSON gave, and an empty feature collection once `MapHandle.setGeoJsonSourceData()` replaces
+   * them with JSON text. An image source's object has no `url` once `MapHandle.updateImageSource()`
+   * gives it an image.
+   *
+   * The object holds the settings that `MapHandle.setStyleSourceOptions()` changed. A tile source's
+   * `attribution` is its TileJSON's once that loads, which raises
+   * `RuntimeEventType.MAP_SOURCE_CHANGED`, unless the source's JSON gives one.
    *
    * Completes with no value when the style has no source named `sourceId`.
    *
-   * See `mln_map_get_style_source` in the
+   * See `mln_map_get_style_source_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  public fun getStyleSource(sourceId: String): Completion<StyleSourceInfo?> =
+  public fun getStyleSourceJson(sourceId: String): Completion<String?> =
     nativeSubmit(
       this,
       binding,
       { result ->
         if (CompletionBridge.valueCount(result) == 0uL) null
-        else readStyleSourceInfo(CompletionBridge.value(result))
+        else readViewString(CompletionBridge.value(result))
       },
     ) {
-      check(C.mln_map_get_style_source(handle, view(sourceId), completion, diagnostic))
-    }
-
-  /**
-   * Reads the default transition of the map's style.
-   *
-   * See `mln_map_get_style_transition_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   */
-  public fun getStyleTransitionOptions(): Completion<StyleTransitionOptions> =
-    nativeSubmit(
-      this,
-      binding,
-      { result -> readStyleTransitionOptions(CompletionBridge.value(result)) },
-    ) {
-      check(C.mln_map_get_style_transition_options(handle, completion, diagnostic))
+      check(C.mln_map_get_style_source_json(handle, view(sourceId), completion, diagnostic))
     }
 
   /**
    * Reads the URL of the map's style.
    *
-   * The URL is empty when the style came from `MapHandle.setStyleJson()`.
+   * The URL is empty when the style came from JSON text.
    *
    * See `mln_map_get_style_url` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -1199,57 +881,30 @@ private constructor(
     }
 
   /**
-   * Makes a plugin source ask again for the tiles intersecting `bounds` that the map still needs.
+   * Makes a plugin source load tiles anew.
    *
-   * See `mln_map_invalidate_source_region` in the
+   * `SourceTileSelection.All` clears every live and cached tile of the source, so they load anew. A
+   * tile or region makes the source ask again for the tiles it selects that the map still needs.
+   *
+   * See `mln_map_invalidate_source_tiles` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
    *
    * Errors:
    *
    * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when `bounds` is invalid or the source named `sourceId` is not a
-   *   plugin source.
+   * - `Status.INVALID_ARGUMENT` when the tile is out of range, the region is invalid, or the source
+   *   named `sourceId` is not a plugin source.
    */
-  public fun invalidateSourceRegion(
+  public fun invalidateSourceTiles(
     sourceId: String,
-    bounds: LatLngBounds,
+    tiles: SourceTileSelection,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
-        C.mln_map_invalidate_source_region(
+        C.mln_map_invalidate_source_tiles(
           handle,
           view(sourceId),
-          writeLatLngBounds(bounds),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Makes a plugin source ask for a tile again when the map needs it.
-   *
-   * `tileId` uses the source's configured `scheme`.
-   *
-   * See `mln_map_invalidate_source_tile` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when `tileId` is out of range or the source named `sourceId` is not
-   *   a plugin source.
-   */
-  public fun invalidateSourceTile(
-    sourceId: String,
-    tileId: CanonicalTileId,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_invalidate_source_tile(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
+          writeSourceTileSelection(tiles),
           completion,
           diagnostic,
         ),
@@ -1302,26 +957,14 @@ private constructor(
     }
 
   /**
-   * Lists the sources of the map's style.
+   * Lists the sources of the map's style as a JSON object, whose members are the sources' IDs and
+   * their source objects, as `MapHandle.getStyleSourceJson()` reports them, in the style's order.
    *
    * See `mln_map_list_style_sources` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  public fun listStyleSources(): Completion<List<StyleSourceInfo>> =
-    nativeSubmit(
-      this,
-      binding,
-      { result ->
-        readStrided(
-          CompletionBridge.valuePointer(result),
-          CompletionBridge.valueCount(result),
-          CompletionBridge.valueSize(result),
-          w(192, 232, 176),
-        ) {
-          readStyleSourceInfo(it)
-        }
-      },
-    ) {
+  public fun listStyleSources(): Completion<String> =
+    nativeSubmit(this, binding, { result -> readViewString(CompletionBridge.value(result)) }) {
       check(C.mln_map_list_style_sources(handle, completion, diagnostic))
     }
 
@@ -1335,7 +978,7 @@ private constructor(
    * Errors:
    *
    * - `Status.NOT_FOUND` when the style has no layer named `layerId` or `beforeLayerId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun moveStyleLayer(
     layerId: String,
@@ -1505,7 +1148,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_STATE` while you hold one of the map's acquired frames. Release or discard
+   * - `Status.INVALID_STATE` while you hold one of the map's acquired frames. Release or dispose of
    *   them first.
    */
   public override fun release(): Completion<Unit> =
@@ -1527,8 +1170,8 @@ private constructor(
    * work that you submit to the queue after the completion has finished. The map's GPU work on the
    * textures, and its waits for the consumer syncs that you released its frames with, end there, so
    * keep those syncs until then too. The map keeps nothing of the released textures: a texture that
-   * a later target gives it again is a new one, even one that you discarded a frame of. For another
-   * target, the completion has no value.
+   * a later target gives it again is a new one, even one that you disposed of a frame of. For
+   * another target, the completion has no value.
    *
    * See `mln_map_release_target` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -1580,7 +1223,7 @@ private constructor(
    * Errors:
    *
    * - `Status.NOT_FOUND` when the style has no image named `imageId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun removeStyleImage(imageId: String): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
@@ -1596,7 +1239,7 @@ private constructor(
    * Errors:
    *
    * - `Status.NOT_FOUND` when the style has no layer named `layerId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun removeStyleLayer(layerId: String): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
@@ -1613,7 +1256,7 @@ private constructor(
    *
    * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
    * - `Status.INVALID_STATE` when a layer still uses the source, or while the style isn't loaded,
-   *   as `MapHandle.setStyleUrl()` describes.
+   *   as `MapHandle.setStyle()` describes.
    */
   public fun removeStyleSource(sourceId: String): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
@@ -1684,7 +1327,7 @@ private constructor(
    * The map keeps its loaded tiles, and draws its next frame at the new size and scale factor. When
    * a target is attached, you can call this once `MapHandle.attachTarget()` returns; while the
    * attach runs, the resize waits for it to complete. An exported ring gets textures of the new
-   * size, while already-acquired frames keep their textures until you release or discard them.
+   * size, while already-acquired frames keep their textures until you release or dispose of them.
    *
    * See `mln_map_resize` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -1722,37 +1365,6 @@ private constructor(
     nativeCall(this, binding) { check(C.mln_map_service_driver_work(handle, diagnostic)) }
 
   /**
-   * Limits the camera's center to an area, and its zoom and pitch to ranges.
-   *
-   * Limits that `options` doesn't set keep their current values. When the camera is outside the new
-   * limits, it moves inside them.
-   *
-   * See `mln_map_set_bounds` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_ARGUMENT`, changing nothing, when the minimum zoom would be above the maximum
-   *   zoom, the minimum pitch above the maximum pitch, or the maximum zoom below the lowest zoom
-   *   the map can show at its size.
-   */
-  public fun setBounds(options: BoundOptions): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_map_set_bounds(handle, writeBoundOptions(options), completion, diagnostic))
-    }
-
-  /**
-   * Selects the events that the map reports.
-   *
-   * See `mln_map_set_event_mask` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   */
-  public fun setEventMask(mask: RuntimeEventFlag): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_map_set_event_mask(handle, mask.rawValue.toLong(), completion, diagnostic))
-    }
-
-  /**
    * Merges `state` into the state of a feature.
    *
    * `state` is a JSON object. Its keys replace the same keys in the feature's state, and the other
@@ -1761,8 +1373,8 @@ private constructor(
    * The map keeps the state until it is removed, its source leaves the style, or a style loads.
    * `MapHandle.removeStyleSource()` removes the state of the source's features, and a style that
    * loads removes the state of every source, so a later source with the same ID starts with no
-   * state. To set state for a new style's sources, wait until `MapHandle.setStyleUrl()` or
-   * `MapHandle.setStyleJson()` completes. The style load removes state set before then.
+   * state. To set state for a new style's sources, wait until `MapHandle.setStyle()` completes. The
+   * style load removes state set before then.
    *
    * See `mln_map_set_feature_state` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -1857,94 +1469,44 @@ private constructor(
     }
 
   /**
-   * Replaces the data of a GeoJSON source.
+   * Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL that the source loads
+   * its data from.
    *
-   * `data` is a GeoJSON feature collection, feature, or geometry. The library prepares it for the
+   * GeoJSON text is a feature collection, feature, or geometry. The library prepares it for the
    * source with the source's options, off the threads that the caller and the runtime use, and the
    * command completes once the source holds it. Later commands don't wait for it. While the source
    * is still preparing earlier data, only the newest data waits to follow it.
    *
-   * With synchronous tiling on, as `MapHandle.setGeoJsonSourceSynchronousTiling()` describes, the
-   * command prepares `data` before later commands run, so the data shows in the next frame.
+   * With synchronous tiling on, as `StyleSourceOptions` describes, the command prepares the text
+   * before later commands run, so the data shows in the next frame.
+   *
+   * A URL cancels the text that waits to follow the data being prepared.
    *
    * See `mln_map_set_geo_json_source_data` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
+   * - `Status.INVALID_ARGUMENT` when `data` has an unknown kind, or an empty URL or text.
    * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a GeoJSON source, when
-   *   `data` isn't valid GeoJSON, or when the source clusters and `data` isn't a feature collection
+   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a GeoJSON source, when the
+   *   text isn't valid GeoJSON, or when the source clusters and the text isn't a feature collection
    *   of points. The source keeps its data.
-   * - `Status.CANCELLED` when newer data for the source replaces `data` while it waits, or when the
-   *   source's URL, its removal, a style load, or the map's release replaces the source's data
-   *   before `data` is ready.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.CANCELLED` when newer data for the source replaces the text while it waits, or when a
+   *   URL, the source's removal, a style load, or the map's release replaces the source's data
+   *   before the text is ready.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
-  public fun setGeoJsonSourceData(sourceId: String, data: String): Completion<CommandCompletion> =
+  public fun setGeoJsonSourceData(
+    sourceId: String,
+    data: JsonDocument,
+  ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_set_geo_json_source_data(
           handle,
           view(sourceId),
-          view(data),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Sets whether a GeoJSON source builds its tiles while the map renders.
-   *
-   * Building tiles while the map renders, instead of in the background, makes new data show in the
-   * next frame. The setting replaces the `synchronousUpdate` member of the source's JSON, which
-   * defaults to false.
-   *
-   * See `mln_map_set_geo_json_source_synchronous_tiling` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a GeoJSON source.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun setGeoJsonSourceSynchronousTiling(
-    sourceId: String,
-    enabled: Boolean,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_geo_json_source_synchronous_tiling(
-          handle,
-          view(sourceId),
-          enabled,
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Makes a GeoJSON source load its data from `url`.
-   *
-   * See `mln_map_set_geo_json_source_url` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a GeoJSON source.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun setGeoJsonSourceUrl(sourceId: String, url: String): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_geo_json_source_url(
-          handle,
-          view(sourceId),
-          view(url),
+          writeJsonDocument(data),
           completion,
           diagnostic,
         ),
@@ -1960,7 +1522,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun setGlobalStateProperty(
     propertyName: String,
@@ -1979,102 +1541,52 @@ private constructor(
     }
 
   /**
-   * Moves the image of an image source.
+   * Changes the map's settings.
    *
-   * `coordinates` are the image's four corners, clockwise from the top left.
+   * Settings that `options` doesn't set keep their current values. They're the map's, so they stay
+   * when a style loads. When the camera is outside new limits, it moves inside them.
+   * `MapHandle.getSnapshot()` reads the settings back.
    *
-   * See `mln_map_set_image_source_coordinates` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't an image source.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun setImageSourceCoordinates(
-    sourceId: String,
-    coordinates: List<LatLng>,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_image_source_coordinates(
-          handle,
-          view(sourceId),
-          array(coordinates, 16, w(8, 8, 4)) { at, item -> putLatLng(at, item) },
-          coordinates.size.toLong(),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Replaces the image of an image source.
-   *
-   * See `mln_map_set_image_source_image` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * See `mln_map_set_options` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't an image source.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_ARGUMENT`, changing nothing, when the minimum zoom would be above the maximum
+   *   zoom, the minimum pitch above the maximum pitch, or the maximum zoom below the lowest zoom
+   *   the map can show at its size with the new settings.
    */
-  public fun setImageSourceImage(
-    sourceId: String,
-    image: PremultipliedRgba8Image,
-  ): Completion<CommandCompletion> =
+  public fun setOptions(options: MapOptions): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_image_source_image(
-          handle,
-          view(sourceId),
-          writePremultipliedRgba8Image(image),
-          completion,
-          diagnostic,
-        ),
-      )
+      check(C.mln_map_set_options(handle, writeMapOptions(options), completion, diagnostic))
     }
 
   /**
-   * Makes an image source load its image from `url`.
+   * Loads the map's style from `style`, a style document's URL or its JSON.
    *
-   * See `mln_map_set_image_source_url` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   * The command completes once the style document has loaded and parsed. The style's sources,
+   * sprites, and glyphs then load in the background.
+   *
+   * The map's style is loaded from the time a style document parses until the next call to this
+   * function. While the style isn't loaded, the commands that change it complete with
+   * `Status.INVALID_STATE`. To change a new map's style without a style document, first load an
+   * empty style, such as `{"version":8,"sources":{},"layers":[]}`.
+   *
+   * See `mln_map_set_style` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    *
    * Errors:
    *
-   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't an image source.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_ARGUMENT` when `style` has an unknown kind, or an empty URL or text.
+   * - `Status.NATIVE_ERROR` when the style document at a URL fails to load or isn't a valid style.
+   * - `Status.INVALID_ARGUMENT` when style JSON text isn't a valid style. The map keeps its current
+   *   style.
+   * - `Status.CANCELLED` when the map is released, or another call to this function loads another
+   *   style, before the style document parses.
    */
-  public fun setImageSourceUrl(sourceId: String, url: String): Completion<CommandCompletion> =
+  public fun setStyle(style: JsonDocument): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_image_source_url(handle, view(sourceId), view(url), completion, diagnostic),
-      )
-    }
-
-  /**
-   * Sets whether the map draws in perspective or axonometric projection, and how much it skews the
-   * view.
-   *
-   * Settings that `options` doesn't set keep their current values.
-   *
-   * See `mln_map_set_projection_mode` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  public fun setProjectionMode(options: ProjectionModeOptions): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_projection_mode(
-          handle,
-          writeProjectionModeOptions(options),
-          completion,
-          diagnostic,
-        ),
-      )
+      check(C.mln_map_set_style(handle, writeJsonDocument(style), completion, diagnostic))
     }
 
   /**
@@ -2085,7 +1597,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun setStyleImage(
     imageId: String,
@@ -2106,25 +1618,6 @@ private constructor(
     }
 
   /**
-   * Loads the map's style from `json`.
-   *
-   * The command completes once the style has parsed, and the map's style is then loaded, as
-   * `MapHandle.setStyleUrl()` describes. The style's sources, sprites, and glyphs load in the
-   * background.
-   *
-   * See `mln_map_set_style_json` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_ARGUMENT` when `json` isn't a valid style. The map keeps its current style.
-   */
-  public fun setStyleJson(json: String): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_map_set_style_json(handle, view(json), completion, diagnostic))
-    }
-
-  /**
    * Sets a property of a layer in the map's style.
    *
    * `propertyName` is one of the layer's layout or paint
@@ -2138,7 +1631,7 @@ private constructor(
    * Errors:
    *
    * - `Status.NOT_FOUND` when the style has no layer named `layerId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun setStyleLayerProperty(
     layerId: String,
@@ -2175,7 +1668,7 @@ private constructor(
    *   `layers`, or when `value` isn't a valid value for it.
    * - `Status.UNSUPPORTED` when the library can't change the property while the style is loaded.
    *   Load a style that sets it instead.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun setStyleRootProperty(
     propertyName: String,
@@ -2194,81 +1687,32 @@ private constructor(
     }
 
   /**
-   * Sets whether a source is volatile.
+   * Changes the settings of a source that `options` sets, and keeps the others.
    *
-   * The map doesn't store the tiles of a volatile source in the persistent cache.
-   *
-   * See `mln_map_set_style_source_volatile` in the
+   * See `mln_map_set_style_source_options` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
    * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
+   * - `Status.INVALID_ARGUMENT` when `options` sets synchronous tiling and the source isn't a
+   *   GeoJSON source. The source keeps its settings.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
-  public fun setStyleSourceVolatile(
+  public fun setStyleSourceOptions(
     sourceId: String,
-    isVolatile: Boolean,
+    options: StyleSourceOptions,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
-        C.mln_map_set_style_source_volatile(
+        C.mln_map_set_style_source_options(
           handle,
           view(sourceId),
-          isVolatile,
+          writeStyleSourceOptions(options),
           completion,
           diagnostic,
         ),
       )
-    }
-
-  /**
-   * Sets the default transition of the map's style.
-   *
-   * See `mln_map_set_style_transition_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyleUrl()` describes.
-   */
-  public fun setStyleTransitionOptions(
-    options: StyleTransitionOptions,
-  ): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_style_transition_options(
-          handle,
-          writeStyleTransitionOptions(options),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
-   * Loads the map's style from `url`.
-   *
-   * The command completes once the style document has loaded and parsed. The style's sources,
-   * sprites, and glyphs then load in the background.
-   *
-   * The map's style is loaded from the time a style document parses until the next call to this
-   * function. While the style isn't loaded, the commands that change it complete with
-   * `Status.INVALID_STATE`. To change a new map's style without a style document, first load an
-   * empty style, such as `{"version":8,"sources":{},"layers":[]}`.
-   *
-   * See `mln_map_set_style_url` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.NATIVE_ERROR` when the style document fails to load or isn't a valid style.
-   * - `Status.CANCELLED` when the map is released, or this function or `MapHandle.setStyleJson()`
-   *   loads another style, before the style document parses.
-   */
-  public fun setStyleUrl(url: String): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(C.mln_map_set_style_url(handle, view(url), completion, diagnostic))
     }
 
   /**
@@ -2320,41 +1764,6 @@ private constructor(
     }
 
   /**
-   * Sets how the map chooses which tiles to load, and at what detail.
-   *
-   * Settings that `options` doesn't set keep their current values.
-   *
-   * See `mln_map_set_tile_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  public fun setTileOptions(options: MapTileOptions): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_tile_options(handle, writeMapTileOptions(options), completion, diagnostic),
-      )
-    }
-
-  /**
-   * Sets how the map orients and constrains its view.
-   *
-   * Settings that `options` doesn't set keep their current values.
-   *
-   * See `mln_map_set_viewport_options` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
-   */
-  public fun setViewportOptions(options: MapViewportOptions): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
-      check(
-        C.mln_map_set_viewport_options(
-          handle,
-          writeMapViewportOptions(options),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /**
    * Moves the camera, at once or with an animation.
    *
    * Camera fields that `update` doesn't set keep their values, and the update stops any running
@@ -2368,6 +1777,38 @@ private constructor(
   public fun updateCamera(update: CameraUpdate): Completion<CommandCompletion> =
     nativeCommand(this, binding, bindingCallbacks) {
       check(C.mln_map_update_camera(handle, writeCameraUpdate(update), completion, diagnostic))
+    }
+
+  /**
+   * Changes what `options` sets of an image source: its corners, and its image, from a URL or from
+   * pixels. The source keeps what `options` doesn't set.
+   *
+   * See `mln_map_update_image_source` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `options` sets both a URL and an image, an empty URL, a number
+   *   of corners other than four, or an invalid image.
+   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
+   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't an image source. The source
+   *   keeps its corners and image.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
+   */
+  public fun updateImageSource(
+    sourceId: String,
+    options: ImageSourceOptions,
+  ): Completion<CommandCompletion> =
+    nativeCommand(this, binding) {
+      check(
+        C.mln_map_update_image_source(
+          handle,
+          view(sourceId),
+          writeImageSourceOptions(options),
+          completion,
+          diagnostic,
+        ),
+      )
     }
 
   /**
@@ -2400,45 +1841,6 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
   @get:JvmSynthetic
   internal val bindingCallbacks
     get() = owner.bindingCallbacks
-
-  /** [MapHandle.addGeoJsonSource] without its completion. */
-  public fun addGeoJsonSource(
-    sourceId: String,
-    options: GeoJsonSourceOptions? = null,
-    attribution: String? = null,
-  ): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_add_geo_json_source(
-          handle,
-          view(sourceId),
-          options?.let { writeGeoJsonSourceOptions(it) } ?: 0L,
-          view(attribution),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.addImageSourceImage] without its completion. */
-  public fun addImageSourceImage(
-    sourceId: String,
-    coordinates: List<LatLng>,
-    image: PremultipliedRgba8Image,
-  ): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_add_image_source_image(
-          handle,
-          view(sourceId),
-          array(coordinates, 16, w(8, 8, 4)) { at, item -> putLatLng(at, item) },
-          coordinates.size.toLong(),
-          writePremultipliedRgba8Image(image),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
 
   /** [MapHandle.addStyleLayerJson] without its completion. */
   public fun addStyleLayerJson(layerJson: String, beforeLayerId: String? = null): Unit =
@@ -2481,36 +1883,23 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.cancelCameraTransitions] without its completion. */
-  public fun cancelCameraTransitions(): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_map_cancel_camera_transitions(handle, completion, diagnostic))
-    }
-
-  /** [MapHandle.cancelCameraTransitionsWithId] without its completion. */
-  @JvmName("cancelCameraTransitionsWithId")
-  public fun cancelCameraTransitionsWithId(transitionId: ULong): Unit =
+  @JvmSynthetic
+  public fun cancelCameraTransitions(transitionId: ULong? = null): Unit =
     nativeDiscard(owner, binding) {
       check(
-        C.mln_map_cancel_camera_transitions_with_id(
+        C.mln_map_cancel_camera_transitions(
           handle,
-          transitionId.toLong(),
+          transitionId?.let { allocate(8, w(8, 8, 4)).also { slot -> writeU64(slot, it) } } ?: 0L,
           completion,
           diagnostic,
         ),
       )
     }
 
-  /** [MapHandle.clearSourceTiles] without its completion. */
-  public fun clearSourceTiles(sourceId: String): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_map_clear_source_tiles(handle, view(sourceId), completion, diagnostic))
-    }
-
-  /** [MapHandle.dumpDebugLogs] without its completion. */
-  public fun dumpDebugLogs(): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_map_dump_debug_logs(handle, completion, diagnostic))
-    }
+  @PublishedApi
+  @JvmName("cancelCameraTransitions")
+  internal fun cancelCameraTransitionsForJava(transitionId: Long? = null): Unit =
+    cancelCameraTransitions(transitionId?.toULong())
 
   /** [MapHandle.endCommandGroup] without its completion. */
   public fun endCommandGroup(): Unit =
@@ -2518,42 +1907,13 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
       check(C.mln_map_end_command_group(handle, completion, diagnostic))
     }
 
-  /** [MapHandle.fitCameraToGeometry] without its completion. */
-  public fun fitCameraToGeometry(geometry: String, update: CameraFitUpdate): Unit =
+  /** [MapHandle.fitCamera] without its completion. */
+  public fun fitCamera(area: CameraFitArea, update: CameraFitUpdate): Unit =
     nativeDiscard(owner, binding, bindingCallbacks) {
       check(
-        C.mln_map_fit_camera_to_geometry(
+        C.mln_map_fit_camera(
           handle,
-          view(geometry),
-          writeCameraFitUpdate(update),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.fitCameraToLatLngBounds] without its completion. */
-  public fun fitCameraToLatLngBounds(bounds: LatLngBounds, update: CameraFitUpdate): Unit =
-    nativeDiscard(owner, binding, bindingCallbacks) {
-      check(
-        C.mln_map_fit_camera_to_lat_lng_bounds(
-          handle,
-          writeLatLngBounds(bounds),
-          writeCameraFitUpdate(update),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.fitCameraToLatLngs] without its completion. */
-  public fun fitCameraToLatLngs(coordinates: List<LatLng>, update: CameraFitUpdate): Unit =
-    nativeDiscard(owner, binding, bindingCallbacks) {
-      check(
-        C.mln_map_fit_camera_to_lat_lngs(
-          handle,
-          array(coordinates, 16, w(8, 8, 4)) { at, item -> putLatLng(at, item) },
-          coordinates.size.toLong(),
+          writeCameraFitArea(area),
           writeCameraFitUpdate(update),
           completion,
           diagnostic,
@@ -2577,28 +1937,14 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
       )
     }
 
-  /** [MapHandle.invalidateSourceRegion] without its completion. */
-  public fun invalidateSourceRegion(sourceId: String, bounds: LatLngBounds): Unit =
+  /** [MapHandle.invalidateSourceTiles] without its completion. */
+  public fun invalidateSourceTiles(sourceId: String, tiles: SourceTileSelection): Unit =
     nativeDiscard(owner, binding) {
       check(
-        C.mln_map_invalidate_source_region(
+        C.mln_map_invalidate_source_tiles(
           handle,
           view(sourceId),
-          writeLatLngBounds(bounds),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.invalidateSourceTile] without its completion. */
-  public fun invalidateSourceTile(sourceId: String, tileId: CanonicalTileId): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_invalidate_source_tile(
-          handle,
-          view(sourceId),
-          writeCanonicalTileId(tileId),
+          writeSourceTileSelection(tiles),
           completion,
           diagnostic,
         ),
@@ -2662,18 +2008,6 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
       check(C.mln_map_resize(handle, writeLogicalExtent(extent), completion, diagnostic))
     }
 
-  /** [MapHandle.setBounds] without its completion. */
-  public fun setBounds(options: BoundOptions): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_map_set_bounds(handle, writeBoundOptions(options), completion, diagnostic))
-    }
-
-  /** [MapHandle.setEventMask] without its completion. */
-  public fun setEventMask(mask: RuntimeEventFlag): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_map_set_event_mask(handle, mask.rawValue.toLong(), completion, diagnostic))
-    }
-
   /** [MapHandle.setFeatureState] without its completion. */
   public fun setFeatureState(selector: FeatureStateSelector, state: String): Unit =
     nativeDiscard(owner, binding) {
@@ -2702,41 +2036,13 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.setGeoJsonSourceData] without its completion. */
-  public fun setGeoJsonSourceData(sourceId: String, data: String): Unit =
+  public fun setGeoJsonSourceData(sourceId: String, data: JsonDocument): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_set_geo_json_source_data(
           handle,
           view(sourceId),
-          view(data),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.setGeoJsonSourceSynchronousTiling] without its completion. */
-  public fun setGeoJsonSourceSynchronousTiling(sourceId: String, enabled: Boolean): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_geo_json_source_synchronous_tiling(
-          handle,
-          view(sourceId),
-          enabled,
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.setGeoJsonSourceUrl] without its completion. */
-  public fun setGeoJsonSourceUrl(sourceId: String, url: String): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_geo_json_source_url(
-          handle,
-          view(sourceId),
-          view(url),
+          writeJsonDocument(data),
           completion,
           diagnostic,
         ),
@@ -2757,54 +2063,16 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
       )
     }
 
-  /** [MapHandle.setImageSourceCoordinates] without its completion. */
-  public fun setImageSourceCoordinates(sourceId: String, coordinates: List<LatLng>): Unit =
+  /** [MapHandle.setOptions] without its completion. */
+  public fun setOptions(options: MapOptions): Unit =
     nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_image_source_coordinates(
-          handle,
-          view(sourceId),
-          array(coordinates, 16, w(8, 8, 4)) { at, item -> putLatLng(at, item) },
-          coordinates.size.toLong(),
-          completion,
-          diagnostic,
-        ),
-      )
+      check(C.mln_map_set_options(handle, writeMapOptions(options), completion, diagnostic))
     }
 
-  /** [MapHandle.setImageSourceImage] without its completion. */
-  public fun setImageSourceImage(sourceId: String, image: PremultipliedRgba8Image): Unit =
+  /** [MapHandle.setStyle] without its completion. */
+  public fun setStyle(style: JsonDocument): Unit =
     nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_image_source_image(
-          handle,
-          view(sourceId),
-          writePremultipliedRgba8Image(image),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.setImageSourceUrl] without its completion. */
-  public fun setImageSourceUrl(sourceId: String, url: String): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_image_source_url(handle, view(sourceId), view(url), completion, diagnostic),
-      )
-    }
-
-  /** [MapHandle.setProjectionMode] without its completion. */
-  public fun setProjectionMode(options: ProjectionModeOptions): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_projection_mode(
-          handle,
-          writeProjectionModeOptions(options),
-          completion,
-          diagnostic,
-        ),
-      )
+      check(C.mln_map_set_style(handle, writeJsonDocument(style), completion, diagnostic))
     }
 
   /** [MapHandle.setStyleImage] without its completion. */
@@ -2824,12 +2092,6 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
           diagnostic,
         ),
       )
-    }
-
-  /** [MapHandle.setStyleJson] without its completion. */
-  public fun setStyleJson(json: String): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_map_set_style_json(handle, view(json), completion, diagnostic))
     }
 
   /** [MapHandle.setStyleLayerProperty] without its completion. */
@@ -2861,54 +2123,14 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
       )
     }
 
-  /** [MapHandle.setStyleSourceVolatile] without its completion. */
-  public fun setStyleSourceVolatile(sourceId: String, isVolatile: Boolean): Unit =
+  /** [MapHandle.setStyleSourceOptions] without its completion. */
+  public fun setStyleSourceOptions(sourceId: String, options: StyleSourceOptions): Unit =
     nativeDiscard(owner, binding) {
       check(
-        C.mln_map_set_style_source_volatile(
+        C.mln_map_set_style_source_options(
           handle,
           view(sourceId),
-          isVolatile,
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.setStyleTransitionOptions] without its completion. */
-  public fun setStyleTransitionOptions(options: StyleTransitionOptions): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_style_transition_options(
-          handle,
-          writeStyleTransitionOptions(options),
-          completion,
-          diagnostic,
-        ),
-      )
-    }
-
-  /** [MapHandle.setStyleUrl] without its completion. */
-  public fun setStyleUrl(url: String): Unit =
-    nativeDiscard(owner, binding) {
-      check(C.mln_map_set_style_url(handle, view(url), completion, diagnostic))
-    }
-
-  /** [MapHandle.setTileOptions] without its completion. */
-  public fun setTileOptions(options: MapTileOptions): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_tile_options(handle, writeMapTileOptions(options), completion, diagnostic),
-      )
-    }
-
-  /** [MapHandle.setViewportOptions] without its completion. */
-  public fun setViewportOptions(options: MapViewportOptions): Unit =
-    nativeDiscard(owner, binding) {
-      check(
-        C.mln_map_set_viewport_options(
-          handle,
-          writeMapViewportOptions(options),
+          writeStyleSourceOptions(options),
           completion,
           diagnostic,
         ),
@@ -2919,6 +2141,20 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
   public fun updateCamera(update: CameraUpdate): Unit =
     nativeDiscard(owner, binding, bindingCallbacks) {
       check(C.mln_map_update_camera(handle, writeCameraUpdate(update), completion, diagnostic))
+    }
+
+  /** [MapHandle.updateImageSource] without its completion. */
+  public fun updateImageSource(sourceId: String, options: ImageSourceOptions): Unit =
+    nativeDiscard(owner, binding) {
+      check(
+        C.mln_map_update_image_source(
+          handle,
+          view(sourceId),
+          writeImageSourceOptions(options),
+          completion,
+          diagnostic,
+        ),
+      )
     }
 
   internal companion object {

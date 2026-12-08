@@ -16,7 +16,7 @@ Future<void> createAMap() async {
 
   // #region map
   final map = runtime.createMap(
-    const MapOptions(
+    const MapCreateOptions(
       initialExtent: LogicalExtent(
         width: 800,
         height: 600,
@@ -29,8 +29,10 @@ Future<void> createAMap() async {
   // #endregion map
 
   // #region style
-  map.discarding.setStyleUrl(
-    'https://demotiles.maplibre.org/style.json',
+  map.discarding.setStyle(
+    const JsonDocument.url(
+      'https://demotiles.maplibre.org/style.json',
+    ),
   );
   // #endregion style
 

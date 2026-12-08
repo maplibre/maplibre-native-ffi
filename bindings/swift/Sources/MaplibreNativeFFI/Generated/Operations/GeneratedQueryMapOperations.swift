@@ -4,44 +4,6 @@ internal import MaplibreNativeC
 import Foundation
 
 public extension MapHandle {
-  /// Reads the children of a cluster in a clustered GeoJSON source.
-  ///
-  /// `clusterId` is the "cluster_id" property of a cluster feature. The result
-  /// is a GeoJSON feature collection of the clusters and points that the
-  /// cluster splits into at the next zoom level.
-  ///
-  /// The query reads the source's data from the map's most recent render
-  /// attempt, so a change to the data shows once the map tries to render again.
-  ///
-  /// A cluster ID belongs to one version of the source's data. After the data
-  /// changes, feature queries can return IDs from the earlier version until the
-  /// source's tiles reload, and such an ID completes with `Status.notFound` or
-  /// names a different cluster. Query the features again for current IDs.
-  ///
-  /// See `mln_map_get_cluster_children` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.notFound` when the map's most recent render attempt had no
-  ///   source named `sourceId`, or the source has no cluster `clusterId`.
-  /// - `Status.invalidArgument` when the source isn't a GeoJSON source with
-  ///   clustering turned on.
-  func getClusterChildren(
-    sourceId bindingArg0: String,
-    clusterId bindingArg1: UInt32
-  ) async throws -> String {
-    try await nativeStart(convert: { result in
-      try NativeCompletion.string(result)
-    }) { raw, arena, completion, diagnostic in mln_map_get_cluster_children(
-      raw,
-      arena.view(bindingArg0),
-      bindingArg1,
-      completion,
-      diagnostic
-    ) }
-  }
-
   /// Reads the zoom level at which a cluster of a clustered GeoJSON source
   /// splits.
   ///
@@ -49,7 +11,7 @@ public extension MapHandle {
   /// result's zoom level, the cluster splits into two or more clusters or
   /// points.
   ///
-  /// A cluster ID can go out of date as `MapHandle.getClusterChildren()`
+  /// A cluster ID can go out of date as `MapHandle.getClusterFeatures()`
   /// describes.
   ///
   /// See `mln_map_get_cluster_expansion_zoom` in the
@@ -80,17 +42,21 @@ public extension MapHandle {
     }
   }
 
-  /// Reads the points in a cluster of a clustered GeoJSON source.
+  /// Reads features of a cluster in a clustered GeoJSON source, as a GeoJSON
+  /// feature collection.
   ///
-  /// `clusterId` is the "cluster_id" property of a cluster feature. The result
-  /// is a GeoJSON feature collection of the original point features. It skips
-  /// the first `offset` points and then holds up to `limit` of them, so a
-  /// `limit` of 0 gives an empty collection.
+  /// `clusterId` is the "cluster_id" property of a cluster feature. `selection`
+  /// picks the cluster's children or a page of its points.
   ///
-  /// A cluster ID can go out of date as `MapHandle.getClusterChildren()`
-  /// describes.
+  /// The query reads the source's data from the map's most recent render
+  /// attempt, so a change to the data shows once the map tries to render again.
   ///
-  /// See `mln_map_get_cluster_leaves` in the
+  /// A cluster ID belongs to one version of the source's data. After the data
+  /// changes, feature queries can return IDs from the earlier version until the
+  /// source's tiles reload, and such an ID completes with `Status.notFound` or
+  /// names a different cluster. Query the features again for current IDs.
+  ///
+  /// See `mln_map_get_cluster_features` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
   ///
   /// Errors:
@@ -99,23 +65,23 @@ public extension MapHandle {
   ///   source named `sourceId`, or the source has no cluster `clusterId`.
   /// - `Status.invalidArgument` when the source isn't a GeoJSON source with
   ///   clustering turned on.
-  func getClusterLeaves(
+  func getClusterFeatures(
     sourceId bindingArg0: String,
     clusterId bindingArg1: UInt32,
-    limit bindingArg2: UInt32,
-    offset bindingArg3: UInt32
+    selection bindingArg2: ClusterFeatureSelection
   ) async throws -> String {
     try await nativeStart(convert: { result in
       try NativeCompletion.string(result)
-    }) { raw, arena, completion, diagnostic in mln_map_get_cluster_leaves(
-      raw,
-      arena.view(bindingArg0),
-      bindingArg1,
-      bindingArg2,
-      bindingArg3,
-      completion,
-      diagnostic
-    ) }
+    }) { raw, arena, completion, diagnostic in
+      try mln_map_get_cluster_features(
+        raw,
+        arena.view(bindingArg0),
+        bindingArg1,
+        arena.store(bindingArg2.nativeValue(arena: arena)),
+        completion,
+        diagnostic
+      )
+    }
   }
 
   /// Finds the features that the map drew in an area of the screen.

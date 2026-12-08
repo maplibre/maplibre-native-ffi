@@ -19,8 +19,8 @@ private func geojsonForTile(_: CanonicalTileId) -> String {
 
 private func networkPluginSource() throws -> RuntimeHandle {
   // #region plugin-source
-  let builder = try RegistryBuilderHandle.create()
-  try builder.registerBuiltins()
+  let builder = try RegistryBuilderHandle
+    .create(includeBuiltins: true)
   try builder.registerSourceType(
     options: PluginSourceTypeOptions(
       name: "app-data",
@@ -34,13 +34,13 @@ private func networkPluginSource() throws -> RuntimeHandle {
     })
   )
   let registry = try builder.build()
-  builder.release()
+  try builder.dispose()
 
   let runtime = try RuntimeHandle.create(
     options: RuntimeOptions(registry: registry)
   )
   // The runtime keeps its own reference to the registry.
-  registry.release()
+  try registry.dispose()
   // #endregion plugin-source
   return runtime
 }
@@ -48,38 +48,39 @@ private func networkPluginSource() throws -> RuntimeHandle {
 private func network(runtime: RuntimeHandle) throws {
   // #region headers
   try runtime.discarding
-    .setHttpHeaderTransform(HttpHeaderTransform(rules: [
-      HttpHeaderRule(
-        flags: .glob,
-        url: "https://tiles.example.com/**",
-        headers: [HttpHeader(
+    .setResourceTransform(ResourceTransform { _, url, request in
+      let response = if url.hasPrefix("https://tiles.example.com/") {
+        ResourceTransformResponse(headers: [HttpHeader(
           name: "Authorization",
           value: "Bearer my-token"
-        )]
-      ),
-    ]))
+        )])
+      } else {
+        ResourceTransformResponse()
+      }
+      try? request.complete(response: response)
+    })
   // #endregion headers
 
   // #region query-rules
   try runtime.discarding
-    .setResourceTransform(ResourceTransform(rules: [
-      ResourceTransformRule(
-        flags: .glob,
-        url: "https://tiles.example.com/**",
-        parameters: [UrlQueryParameter(
-          name: "key",
-          value: "my-api-key"
-        )]
-      ),
-    ]))
+    .setResourceTransform(ResourceTransform { _, url, request in
+      let response = if url.hasPrefix("https://tiles.example.com/") {
+        ResourceTransformResponse(url: withApiKey(url))
+      } else {
+        ResourceTransformResponse()
+      }
+      try? request.complete(response: response)
+    })
   // #endregion query-rules
 
   // #region rewrite
   let transform = ResourceTransform { _, url, request in
     // The answer ends the request whatever it returns. A failed one
-    // fails
-    // the request.
-    try? request.complete(url: withApiKey(url))
+    // fails the request.
+    try? request
+      .complete(
+        response: ResourceTransformResponse(url: withApiKey(url))
+      )
   }
 
   try runtime.discarding.setResourceTransform(transform)
@@ -97,8 +98,7 @@ private func network(runtime: RuntimeHandle) throws {
     },
     routes: [ResourceRoute(
       kinds: .tile,
-      flags: .glob,
-      url: "app://tiles/**"
+      urlPrefix: "app://tiles/"
     )]
   ))
   // #endregion provider

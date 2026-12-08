@@ -20,7 +20,7 @@ const _processDeadline = Duration(seconds: 20);
 /// would overwrite DLLs that this process has already loaded on Windows.
 Future<File> compileFixture(String source) async {
   // Resolving the native library makes the suite's native assets exist.
-  supportedRenderBackendMask();
+  getLibraryCapabilities();
   final directory = await Directory.systemTemp.createTemp('dart-fixture-');
   addTearDown(() => directory.delete(recursive: true));
   final executable = File.fromUri(directory.uri.resolve('fixture.dill'));

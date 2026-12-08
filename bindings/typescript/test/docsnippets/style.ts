@@ -22,7 +22,10 @@ export async function style(
   pixels: Uint8Array,
 ): Promise<void> {
   // #region load
-  await map.setStyleUrl("https://demotiles.maplibre.org/style.json");
+  await map.setStyle({
+    kind: "url",
+    value: "https://demotiles.maplibre.org/style.json",
+  });
   // #endregion load
 
   // #region add
@@ -40,10 +43,16 @@ export async function style(
   // #endregion add
 
   // #region geojson
-  map.discarding.addGeoJsonSource("points");
+  map.discarding.addStyleSourceJson("points", {
+    type: "geojson",
+    data: { type: "FeatureCollection", features: [] },
+  });
   map.discarding.setGeoJsonSourceData("points", {
-    type: "Point",
-    coordinates: [-122.4, 37.8],
+    kind: "text",
+    value: {
+      type: "Point",
+      coordinates: [-122.4, 37.8],
+    },
   });
   // #endregion geojson
 

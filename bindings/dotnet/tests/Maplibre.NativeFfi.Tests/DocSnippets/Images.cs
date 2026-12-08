@@ -12,11 +12,28 @@ internal static class Images
         uint stride
     ) { }
 
+    private static CameraOptions TileCamera(uint z, uint x, uint y)
+    {
+        var n = Math.Pow(2, z);
+        var lon = (x + 0.5) / n * 360.0 - 180.0;
+        var lat =
+            Math.Atan(
+                Math.Sinh(Math.PI * (1.0 - 2.0 * (y + 0.5) / n))
+            )
+            * 180.0
+            / Math.PI;
+        return new CameraOptions
+        {
+            Center = new LatLng(lat, lon),
+            Zoom = z,
+        };
+    }
+
     internal static async Task Run(RuntimeHandle runtime)
     {
         // #region map
         var map = runtime.CreateMap(
-            new MapOptions
+            new MapCreateOptions
             {
                 InitialExtent = new LogicalExtent(800, 600, 2),
                 MapMode = MapMode.Static,
@@ -26,8 +43,10 @@ internal static class Images
         // #endregion map
 
         // #region style
-        map.Discarding.SetStyleUrl(
-            "https://demotiles.maplibre.org/style.json"
+        map.Discarding.SetStyle(
+            new JsonDocument.Url(
+                "https://demotiles.maplibre.org/style.json"
+            )
         );
         // #endregion style
 
@@ -79,7 +98,7 @@ internal static class Images
     {
         // #region tile
         var map = runtime.CreateMap(
-            new MapOptions
+            new MapCreateOptions
             {
                 InitialExtent = new LogicalExtent(512, 512, 1),
                 MapMode = MapMode.Tile,
@@ -91,10 +110,7 @@ internal static class Images
             new CameraUpdate
             {
                 Mode = CameraUpdateMode.Jump,
-                Camera = MaplibreNative.CameraForTile(
-                    new CanonicalTileId(z, x, y),
-                    new LogicalSize(512, 512)
-                ),
+                Camera = TileCamera(z, x, y),
             }
         );
         // #endregion tile

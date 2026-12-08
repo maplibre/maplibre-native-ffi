@@ -11,25 +11,28 @@ Matcher _describes(String typeName, int id, {required bool closed}) =>
     equals('$typeName(id=0x${id.toRadixString(16)}, closed=$closed)');
 
 void main() {
-  test('a second release is a no-op and the handle reports it', () async {
-    final fixture = await openRuntime();
-    final map = await fixture.openMap();
-    final projection = map.projectionCreate();
+  test(
+    'a second dispose on a synchronous handle is a no-op and the handle reports it',
+    () async {
+      final fixture = await openRuntime();
+      final map = await fixture.openMap();
+      final projection = map.projectionCreate();
 
-    expect(projection.id, isNot(0));
-    expect(projection.isClosed, isFalse);
-    expect(
-      projection.toString(),
-      _describes('MapProjectionHandle', projection.id, closed: false),
-    );
-    projection.release();
-    expect(projection.isClosed, isTrue);
-    projection.release();
-    expect(
-      '$projection',
-      _describes('MapProjectionHandle', projection.id, closed: true),
-    );
-  });
+      expect(projection.id, isNot(0));
+      expect(projection.isClosed, isFalse);
+      expect(
+        projection.toString(),
+        _describes('MapProjectionHandle', projection.id, closed: false),
+      );
+      projection.dispose();
+      expect(projection.isClosed, isTrue);
+      projection.dispose();
+      expect(
+        '$projection',
+        _describes('MapProjectionHandle', projection.id, closed: true),
+      );
+    },
+  );
 
   test('a second dispose is a no-op and the handle reports it', () {
     final runtime = RuntimeHandle.create();
@@ -105,7 +108,7 @@ void main() {
       ),
     );
     await within(
-      runtime.clearResourceTransform(),
+      runtime.setResourceTransform(),
       'a command on the refused runtime',
     );
 
@@ -125,8 +128,8 @@ void main() {
     final camera = await within(map.getCamera(), 'camera query');
     expect(camera.generation, greaterThanOrEqualTo(before.generation));
     expect(
-      () => map.discarding.setEventMask(
-        const RuntimeEventFlag.fromRawValue(1 << 40),
+      () => map.discarding.setOptions(
+        MapOptions(eventMask: const RuntimeEventFlag.fromRawValue(1 << 40)),
       ),
       throwsA(
         isA<MaplibreException>()

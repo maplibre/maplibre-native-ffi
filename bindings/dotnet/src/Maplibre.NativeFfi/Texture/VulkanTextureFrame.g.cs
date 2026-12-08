@@ -3,9 +3,15 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// The Vulkan image of an acquired frame.
+/// The Vulkan image of an acquired frame: a borrowed ring's, or an exported
+/// ring's on a Vulkan device, which is the image whose memory the ring shares.
 /// </summary>
 /// <remarks>
+/// <para>A borrowed ring's frame leaves its images with the queue family that
+/// its <c>VulkanImageOwner</c> names. An exported ring's frame releases them to
+/// VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for dmabufs on
+/// a device with VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL
+/// otherwise. Acquire them from that queue family.</para>
 /// <para>The depth members are set when the frame has a depth image, as for
 /// <c>MetalTextureFrame</c>. Otherwise they are zero.</para>
 /// <para>See <c>mln_vulkan_texture_frame</c> in the <see

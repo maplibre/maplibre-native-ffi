@@ -25,8 +25,8 @@ library thread, so hand longer work to another thread.
 ## Filter events
 
 By default, a map sends every event. To get only the events you act on, set
-[](api:mln_map_options.event_mask) when you create the map, or change it later
-with [](api:mln_map_set_event_mask). Events cover style and resource loading,
+[](api:mln_map_create_options.event_mask) when you create the map, or change it
+later with [](api:mln_map_set_options). Events cover style and resource loading,
 rendering, and camera changes, and [](api:mln_runtime_event_type) lists them
 all.
 

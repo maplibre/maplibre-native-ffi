@@ -35,7 +35,7 @@ func eventsAndLogs(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	}
 
 	err := runtime.Discarding().SetEventHandler(
-		maplibre.RuntimeEventHandler{Callback: handleEvents},
+		&maplibre.RuntimeEventHandler{Callback: handleEvents},
 	)
 	if err != nil {
 		return err
@@ -43,7 +43,7 @@ func eventsAndLogs(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	// #endregion handler
 
 	// #region mask
-	m, created, err := runtime.CreateMap(maplibre.MapOptions{
+	m, created, err := runtime.CreateMap(maplibre.MapCreateOptions{
 		InitialExtent: maplibre.LogicalExtent{
 			Width: 512, Height: 512, ScaleFactor: 1,
 		},
@@ -59,7 +59,7 @@ func eventsAndLogs(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	}
 
 	// #region logs
-	err = maplibre.SetLogCallback(maplibre.LogHandler{
+	err = maplibre.SetLogCallback(&maplibre.LogHandler{
 		// Runs on a library thread, and can't call the library.
 		Callback: func(
 			severity maplibre.LogSeverity,

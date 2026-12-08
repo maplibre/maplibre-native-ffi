@@ -61,7 +61,11 @@ func TestNativeRegistrationIsReleasedWhenTheCallIsNotAccepted(t *testing.T) {
 // missingBackend returns a render backend that this build lacks.
 func missingBackend(t *testing.T) RenderBackend {
 	t.Helper()
-	supported := SupportedRenderBackendMask()
+	capabilities, err := GetLibraryCapabilities()
+	if err != nil {
+		t.Fatalf("GetLibraryCapabilities: %v", err)
+	}
+	supported := capabilities.RenderBackends
 	for _, backend := range []struct {
 		backend RenderBackend
 		flag    RenderBackendFlag

@@ -6,11 +6,11 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import org.maplibre.nativeffi.EXPECTED_C_ABI_VERSION
 import org.maplibre.nativeffi.cVersion
+import org.maplibre.nativeffi.getLibraryCapabilities
 import org.maplibre.nativeffi.internal.loader.ModuleLoader
 import org.maplibre.nativeffi.loadNativeLibrary
 import org.maplibre.nativeffi.loadWasmModule
 import org.maplibre.nativeffi.runSuspendTest
-import org.maplibre.nativeffi.supportedRenderBackendMask
 
 /** The page loads the browser module asynchronously, before any call can reach it. */
 class ModuleLoadTest {
@@ -19,10 +19,10 @@ class ModuleLoadTest {
     // The suite's page loads the module once, before the first test that needs it, so the test
     // removes it for the call.
     val failure = ModuleLoader.withoutModuleForTesting {
-      assertFailsWith<IllegalStateException> { supportedRenderBackendMask() }
+      assertFailsWith<IllegalStateException> { getLibraryCapabilities() }
     }
     assertTrue("loadWasmModule" in failure.message.orEmpty(), failure.message)
-    supportedRenderBackendMask()
+    getLibraryCapabilities()
   }
 
   @Test

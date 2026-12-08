@@ -7,6 +7,7 @@ import static org.junit.Assert.assertEquals;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
+import org.maplibre.nativeffi.JsonDocument;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapMode;
 import org.maplibre.nativeffi.RenderedFeature;
@@ -29,7 +30,9 @@ public class QueryTest {
     try (SnippetFixture fixture =
         SnippetFixture.withMap(MapMode.STATIC)) {
       MapHandle map = fixture.map;
-      map.setStyleJson(SnippetFixture.EMPTY_STYLE_JSON).join();
+      map.setStyle(
+              new JsonDocument.Text(SnippetFixture.EMPTY_STYLE_JSON))
+          .join();
       fixture.attachOffscreen();
       // A map can query once it has rendered.
       map.requestStillImage().join();

@@ -1,6 +1,7 @@
 package maplibre
 
 import (
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -11,12 +12,12 @@ import (
 // native-lent strings decode from terminated storage.
 func TestHostStringsUseViewsAndNativeLentStringsDecode(t *testing.T) {
 	f := newFixture(t)
-	if _, err := f.m.SetStyleURL("custom://style\x00.json"); !errors.Is(err, StatusInvalidArgument) {
-		t.Fatalf("SetStyleURL with a NUL = %v, want StatusInvalidArgument", err)
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: "custom://style\x00.json"}); !errors.Is(err, StatusInvalidArgument) {
+		t.Fatalf("SetStyle with a NUL = %v, want StatusInvalidArgument", err)
 	}
 	const url = "custom://named-style.json"
 	f.serveStyle(t, url)
-	if _, err := f.m.SetStyleURL(url); err != nil {
+	if _, err := f.m.SetStyle(JSONDocumentURLVariant{Value: url}); err != nil {
 		t.Fatal(err)
 	}
 	if got := await(t, submitted(f.m.GetStyleURL())); got != url {
@@ -28,7 +29,7 @@ func TestHostStringsUseViewsAndNativeLentStringsDecode(t *testing.T) {
 // when native reports them absent.
 func TestPresenceFieldsRoundTrip(t *testing.T) {
 	f := newFixture(t)
-	await(t, submitted(f.m.SetStyleJSON(emptyStyle)))
+	await(t, submitted(f.m.SetStyle(JSONDocumentTextVariant{Value: emptyStyle})))
 	await(t, submitted(f.m.SetStyleImage("patch", PremultipliedRgba8Image{Width: 2, Height: 2, Stride: 8, Pixels: make([]byte, 16)}, &StyleImageOptions{
 		StretchX:      []ImageStretch{{From: 0, To: 1}},
 		Content:       &ImageContent{Left: 0.5, Top: 0.5, Right: 1.5, Bottom: 1.5},
@@ -52,15 +53,18 @@ func TestPresenceFieldsRoundTrip(t *testing.T) {
 	}
 
 	// Go cannot default a struct field to true, so the placement switch is an
-	// optional field too: a literal that sets only a duration leaves it on.
-	duration := 250.0
-	await(t, submitted(f.m.SetStyleTransitionOptions(StyleTransitionOptions{DurationMs: &duration})))
-	transitions := await(t, submitted(f.m.GetStyleTransitionOptions()))
-	if transitions.DurationMs == nil || *transitions.DurationMs != duration || transitions.DelayMs != nil {
-		t.Fatalf("transition options = %+v, want only the duration set", transitions)
+	// optional field too: a literal that sets only the easing leaves it on.
+	easing := UnitBezier{X1: 0.25, Y1: 0.1, X2: 0.25, Y2: 1.0}
+	await(t, submitted(f.m.SetOptions(MapOptions{TransitionEasing: &easing})))
+	snapshot, err := f.m.Snapshot()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if transitions.EnablePlacementTransitions == nil || !*transitions.EnablePlacementTransitions {
-		t.Fatal("a duration-only literal turned the placement cross-fade off")
+	if snapshot.Transitions.Easing != easing {
+		t.Fatalf("transition easing = %+v, want %+v", snapshot.Transitions.Easing, easing)
+	}
+	if !snapshot.Transitions.EnablePlacementTransitions {
+		t.Fatal("an easing-only literal turned the placement cross-fade off")
 	}
 }
 
@@ -68,7 +72,8 @@ func TestPresenceFieldsRoundTrip(t *testing.T) {
 // them afterwards leaves what native received alone.
 func TestArrayInputsAreCopiedAtSubmission(t *testing.T) {
 	f := newFixture(t)
-	await(t, submitted(f.m.SetStyleJSON(emptyStyle)))
+	await(t, submitted(f.m.SetStyle(JSONDocumentTextVariant{Value: emptyStyle})))
+	await(t, submitted(f.m.AddStyleSourceJSON("image", `{"type":"image","coordinates":[[0,0],[0,0],[0,0],[0,0]]}`)))
 	coordinates := []LatLng{
 		{Latitude: 1, Longitude: 1},
 		{Latitude: 1, Longitude: 2},
@@ -77,15 +82,22 @@ func TestArrayInputsAreCopiedAtSubmission(t *testing.T) {
 	}
 	pixels := []byte{0, 255, 0, 255}
 	image := PremultipliedRgba8Image{Width: 1, Height: 1, Stride: 4, Pixels: pixels}
-	added, err := f.m.AddImageSourceImage("image", coordinates, image)
+	updated, err := f.m.UpdateImageSource("image", ImageSourceOptions{Coordinates: coordinates, Image: &image})
 	marker, markerErr := f.m.SetStyleImage("marker", image, nil)
 	coordinates[0] = LatLng{Latitude: 9, Longitude: 9}
 	pixels[1] = 0
-	await(t, submitted(added, err))
+	await(t, submitted(updated, err))
 	await(t, submitted(marker, markerErr))
 
-	if got := await(t, submitted(f.m.GetImageSourceCoordinates("image"))); len(got) != 4 || got[0] != (LatLng{Latitude: 1, Longitude: 1}) {
-		t.Fatalf("image source coordinates = %v, want the submitted ones", got)
+	sourceJSON := await(t, submitted(f.m.GetStyleSourceJSON("image")))
+	var source struct {
+		Coordinates [][2]float64 `json:"coordinates"`
+	}
+	if err := json.Unmarshal([]byte(sourceJSON), &source); err != nil {
+		t.Fatalf("unmarshal image source JSON %q: %v", sourceJSON, err)
+	}
+	if len(source.Coordinates) != 4 || source.Coordinates[0] != [2]float64{1, 1} {
+		t.Fatalf("image source coordinates = %v, want the submitted ones", source.Coordinates)
 	}
 	if got := await(t, submitted(f.m.GetStyleImage("marker"))); got == nil || !slices.Equal(got.Pixels, []byte{0, 255, 0, 255}) {
 		t.Fatalf("style image = %+v, want the submitted pixels", got)
@@ -98,7 +110,7 @@ func TestSynchronousCallsFillCallerSizedOutputsInInputOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer projection.Release()
+	defer projection.Dispose()
 	coordinates := []LatLng{{Latitude: 0, Longitude: 0}, {Latitude: 10, Longitude: 20}, {Latitude: -12, Longitude: -30}}
 	points, err := projection.PixelsForLatLngs(coordinates)
 	if err != nil {
@@ -107,25 +119,25 @@ func TestSynchronousCallsFillCallerSizedOutputsInInputOrder(t *testing.T) {
 	if len(points) != len(coordinates) {
 		t.Fatalf("got %d points", len(points))
 	}
-	wrapped, err := projection.LatLngsForPixels(points)
+	wrapped, err := projection.LatLngsForPixels(points, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	unwrapped, err := projection.LatLngsForPixelsUnwrapped(points)
+	unwrapped, err := projection.LatLngsForPixels(points, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for index, coordinate := range coordinates {
-		point, err := projection.PixelForLatLng(coordinate)
-		if err != nil || point != points[index] {
-			t.Fatalf("point %d: %+v, %v", index, point, err)
+		singlePoint, err := projection.PixelsForLatLngs([]LatLng{coordinate})
+		if err != nil || len(singlePoint) != 1 || singlePoint[0] != points[index] {
+			t.Fatalf("point %d: %+v, %v", index, singlePoint, err)
 		}
-		single, err := projection.LatLngForPixel(point)
-		if err != nil || single != wrapped[index] {
+		single, err := projection.LatLngsForPixels([]ScreenPoint{points[index]}, true)
+		if err != nil || len(single) != 1 || single[0] != wrapped[index] {
 			t.Fatalf("coordinate %d: %+v, %v", index, single, err)
 		}
-		single, err = projection.LatLngForPixelUnwrapped(point)
-		if err != nil || single != unwrapped[index] {
+		single, err = projection.LatLngsForPixels([]ScreenPoint{points[index]}, false)
+		if err != nil || len(single) != 1 || single[0] != unwrapped[index] {
 			t.Fatalf("unwrapped coordinate %d: %+v, %v", index, single, err)
 		}
 	}
@@ -133,7 +145,7 @@ func TestSynchronousCallsFillCallerSizedOutputsInInputOrder(t *testing.T) {
 	if err != nil || len(emptyPoints) != 0 {
 		t.Fatalf("empty points: %+v, %v", emptyPoints, err)
 	}
-	emptyCoordinates, err := projection.LatLngsForPixels(nil)
+	emptyCoordinates, err := projection.LatLngsForPixels(nil, true)
 	if err != nil || len(emptyCoordinates) != 0 {
 		t.Fatalf("empty coordinates: %+v, %v", emptyCoordinates, err)
 	}
@@ -144,7 +156,7 @@ func TestCallerSizedTextReturnsResultsLongerThanItsFirstStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer zoom.Release()
+	defer zoom.Dispose()
 	level := 5.0
 	got, err := zoom.Evaluate(&StyleExpressionInputs{Zoom: &level})
 	if err != nil {
@@ -160,7 +172,7 @@ func TestCallerSizedTextReturnsResultsLongerThanItsFirstStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer long.Release()
+	defer long.Dispose()
 	got, err = long.Evaluate(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -192,7 +204,7 @@ func TestGestureRecognizerReportsTapsAsEvents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer recognizer.Release()
+	defer recognizer.Dispose()
 	at := ScreenPoint{X: 30, Y: 16}
 	tapAt := func(timeMs float64) []GestureEvent {
 		t.Helper()

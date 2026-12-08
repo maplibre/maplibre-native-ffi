@@ -55,7 +55,8 @@ fun Modifier.mapGestures(
         return clock.toDouble()
       }
 
-      fun tick(timeMillis: Long): GestureResult? = recognizer()?.tick(time(timeMillis))
+      fun tick(timeMillis: Long): GestureResult? =
+        recognizer()?.handle(GestureInput.Tick, time(timeMillis))
 
       // Answers the result's events, and ticks the recognizer when the result asks: every frame
       // while the map glides or eases, or once at a time, as when a press may become a long press.

@@ -21,7 +21,7 @@ test("a failed call carries its status, an unknown status code, and its own diag
   const map = await fixture.openStyledMap();
 
   assert.throws(
-    () => map.discarding.setEventMask(1n << 40n),
+    () => map.discarding.setOptions({ eventMask: 1n << 40n }),
     (error) =>
       error instanceof MaplibreError &&
       error.status === Status.invalidArgument &&
@@ -31,7 +31,7 @@ test("a failed call carries its status, an unknown status code, and its own diag
   );
   // An asynchronous failure carries the diagnostic of its own completion.
   await assert.rejects(
-    map.getImageSourceCoordinates("missing"),
+    map.removeStyleSource("missing"),
     (error) =>
       error instanceof MaplibreError &&
       error.status === Status.notFound &&

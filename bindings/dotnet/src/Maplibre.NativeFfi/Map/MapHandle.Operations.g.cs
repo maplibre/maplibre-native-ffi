@@ -41,7 +41,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         );
 
     private static mln_status Abandon(MlnMap live, mln_diagnostic* diagnostic) =>
-        NativeMethods.mln_map_dispose(live, diagnostic);
+        NativeMethods.mln_handle_dispose(live.Value, diagnostic);
 
     NativeHandleState<MlnMap> INativeOwner<MlnMap>.State => state;
     internal MlnMap NativeHandle => state.Handle;
@@ -64,15 +64,25 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     public override string ToString() => state.ToString();
 
     /// <summary>
-    /// Releases the map in any state, and finishes in the background.
+    /// Frees the object behind a handle of any kind.
     /// </summary>
     /// <remarks>
-    /// <para>Use it from destructors and finalizers. Otherwise, use
-    /// <c>MapHandle.ReleaseAsync()</c>. Any attached target is detached or
-    /// abandoned, ending any held acquired frames. A map that was released or
-    /// disposed already is left as it is.</para>
-    /// <para>See <c>mln_map_dispose</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
+    /// <para>Use it for handles that have no release function, and from
+    /// destructors and finalizers. It accepts a handle in any state, and waits
+    /// only for work already in flight to finish, such as a map's render call
+    /// on another thread or a GPU device saving its pipeline cache. A runtime
+    /// finishes its teardown in the background once its maps are released. A
+    /// map detaches or abandons any attached target, which ends the frames you
+    /// hold from it, and finishes in the background. Disposing of <c>null</c>,
+    /// or of a handle that was released or disposed of already, does
+    /// nothing.</para>
+    /// <para>See <c>mln_handle_dispose</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>handle</c>
+    /// isn't one that the library created.</description></item>
+    /// </list>
     /// </remarks>
     public void Dispose()
     {
@@ -125,24 +135,34 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// no longer uses your graphics objects, and you can attach another target
     /// to the map.</para>
     /// <para>Abandon keeps OpenGL and WebGPU objects until the process exits,
-    /// and reports how many it kept. Detach the target instead to free
-    /// them.</para>
-    /// <para>The map lets go of your graphics objects later when you call this
-    /// on the thread that runs its graphics work: from a callback that
-    /// rendering runs there, once the callback returns, and for a target driven
-    /// by <c>RenderDriverKind.CallerGraphicsThread</c>, at your next
-    /// <c>MapHandle.ServiceDriverWork()</c> for it.</para>
+    /// and reports how many it kept. Detach the target instead to free them.
+    /// With <c>keepGraphics</c>, abandon makes no graphics call and keeps every
+    /// graphics object until the process exits, so you can call it after the
+    /// graphics objects behind the target are gone, such as during your
+    /// runtime's shutdown.</para>
+    /// <para>A call from another thread waits for a render call that a library
+    /// thread is running for the map. A target driven by
+    /// <c>RenderDriverKind.CallerGraphicsThread</c> that you abandon from
+    /// another thread keeps its graphics objects, as with <c>keepGraphics</c>,
+    /// because only its graphics thread may free them.</para>
     /// <para>See <c>mln_map_abandon_target</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public RenderAbandonResult AbandonTarget()
+    public RenderAbandonResult AbandonTarget(bool keepGraphics)
     {
         using var call = Enter(this);
         var outResult = new mln_render_abandon_result
         {
             size = (uint)sizeof(mln_render_abandon_result),
         };
-        Check(NativeMethods.mln_map_abandon_target(NativeHandle, &outResult, Diagnostic));
+        Check(
+            NativeMethods.mln_map_abandon_target(
+                NativeHandle,
+                (byte)(keepGraphics ? 1 : 0),
+                &outResult,
+                Diagnostic
+            )
+        );
         return CopyRenderAbandonResult(outResult);
     }
 
@@ -180,91 +200,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Adds a GeoJSON source with no data.
-    /// </summary>
-    /// <remarks>
-    /// <para>Give it data with <c>MapHandle.SetGeoJsonSourceDataAsync()</c> or
-    /// <c>MapHandle.SetGeoJsonSourceUrlAsync()</c>. Its options stay fixed for
-    /// as long as the style holds it.</para>
-    /// <para><c>attribution</c> is the source's
-    /// [attribution](https://maplibre.org/maplibre-style-spec/sources/#attribution),
-    /// or empty for none.</para>
-    /// <para>See <c>mln_map_add_geo_json_source</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when an option in
-    /// <c>options</c> is out of range.</description></item>
-    /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a source named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> AddGeoJsonSourceAsync(
-        string sourceId,
-        GeoJsonSourceOptions? options = null,
-        string? attribution = null
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeOptions = options is null
-            ? default(mln_geo_json_source_options)
-            : NativeGeoJsonSourceOptions(options, scope);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_add_geo_json_source(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            options is null ? null : &nativeOptions,
-            attribution is null ? default : scope.Utf8(attribution),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Adds an image source that shows <c>image</c>.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>coordinates</c> are the image's four corners, clockwise from
-    /// the top left.</para>
-    /// <para>See <c>mln_map_add_image_source_image</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.AlreadyExists</c> when the style already
-    /// has a source named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> AddImageSourceImageAsync(
-        string sourceId,
-        LatLng[] coordinates,
-        PremultipliedRgba8Image image
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeImage = NativePremultipliedRgba8Image(image, scope);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_add_image_source_image(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            scope.Array<mln_lat_lng, LatLng>(coordinates, static (item, scope) =>
-                NativeLatLng(item)
-            ),
-            checked((nuint)coordinates.Length),
-            &nativeImage,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Adds a layer to the map's style.
     /// </summary>
     /// <remarks>
@@ -282,7 +217,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <item><description><c>Status.AlreadyExists</c> when the style already
     /// has a layer with the new layer's ID.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
@@ -308,8 +243,10 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </summary>
     /// <remarks>
     /// <para><c>sourceJson</c> is a
-    /// [source](https://maplibre.org/maplibre-style-spec/sources/)
-    /// object.</para>
+    /// [source](https://maplibre.org/maplibre-style-spec/sources/) object. An
+    /// image source without a <c>url</c> shows nothing until
+    /// <c>MapHandle.UpdateImageSourceAsync()</c> gives it an image or a
+    /// URL.</para>
     /// <para>See <c>mln_map_add_style_source_json</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -317,7 +254,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <item><description><c>Status.AlreadyExists</c> when the style already
     /// has a source named <c>sourceId</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
@@ -449,56 +386,13 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Computes a camera that fits a GeoJSON geometry in the map's view.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>geometry</c> is a GeoJSON geometry object with at least one
-    /// coordinate, not a feature. The camera is as
-    /// <c>MapHandle.CameraForLatLngBoundsAsync()</c> describes.</para>
-    /// <para>See <c>mln_map_camera_for_geometry</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding and
-    /// margin leave no room for the area.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CameraOptions> CameraForGeometryAsync(
-        string geometry,
-        CameraFitOptions? fitOptions = null
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeFitOptions = fitOptions is null
-            ? default(mln_camera_fit_options)
-            : NativeCameraFitOptions(fitOptions);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_camera_for_geometry(
-            NativeHandle,
-            scope.Utf8(geometry),
-            fitOptions is null ? null : &nativeFitOptions,
-            NativeCompletion.Start<CameraOptions>(
-                &nativeCompletion,
-                static nativeResult =>
-                    NativeCompletion.Single<mln_camera_options, CameraOptions>(
-                        nativeResult,
-                        CopyCameraOptions
-                    ),
-                out var nativePending
-            ),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Computes a camera that fits <c>bounds</c> in the map's view.
+    /// Computes a camera that fits <c>area</c> in the map's view.
     /// </summary>
     /// <remarks>
     /// <para>The camera sets the center, zoom, padding, bearing, and pitch, so
     /// moving to it shows the view that it fits. Its zoom stays within the
     /// map's zoom limits.</para>
-    /// <para>See <c>mln_map_camera_for_lat_lng_bounds</c> in the <see
+    /// <para>See <c>mln_map_camera_for_area</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
@@ -506,19 +400,20 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// margin leave no room for the area.</description></item>
     /// </list>
     /// </remarks>
-    public Task<CameraOptions> CameraForLatLngBoundsAsync(
-        LatLngBounds bounds,
+    public Task<CameraOptions> CameraForAreaAsync(
+        CameraFitArea area,
         CameraFitOptions? fitOptions = null
     )
     {
         using var scope = new NativeCallScope(this);
+        var nativeArea = NativeCameraFitArea(area, scope);
         var nativeFitOptions = fitOptions is null
             ? default(mln_camera_fit_options)
             : NativeCameraFitOptions(fitOptions);
         mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_camera_for_lat_lng_bounds(
+        var nativeStatus = NativeMethods.mln_map_camera_for_area(
             NativeHandle,
-            NativeLatLngBounds(bounds),
+            &nativeArea,
             fitOptions is null ? null : &nativeFitOptions,
             NativeCompletion.Start<CameraOptions>(
                 &nativeCompletion,
@@ -535,88 +430,25 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Computes a camera that fits <c>coordinates</c> in the map's view.
+    /// Stops running camera animations where they are.
     /// </summary>
     /// <remarks>
-    /// <para><c>coordinates</c> must not be empty. The camera is as
-    /// <c>MapHandle.CameraForLatLngBoundsAsync()</c> describes.</para>
-    /// <para>See <c>mln_map_camera_for_lat_lngs</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding and
-    /// margin leave no room for the area.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CameraOptions> CameraForLatLngsAsync(
-        LatLng[] coordinates,
-        CameraFitOptions? fitOptions = null
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeFitOptions = fitOptions is null
-            ? default(mln_camera_fit_options)
-            : NativeCameraFitOptions(fitOptions);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_camera_for_lat_lngs(
-            NativeHandle,
-            scope.Array<mln_lat_lng, LatLng>(coordinates, static (item, scope) =>
-                NativeLatLng(item)
-            ),
-            checked((nuint)coordinates.Length),
-            fitOptions is null ? null : &nativeFitOptions,
-            NativeCompletion.Start<CameraOptions>(
-                &nativeCompletion,
-                static nativeResult =>
-                    NativeCompletion.Single<mln_camera_options, CameraOptions>(
-                        nativeResult,
-                        CopyCameraOptions
-                    ),
-                out var nativePending
-            ),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Stops every running camera animation where it is.
-    /// </summary>
-    /// <remarks>
-    /// <para>The end handler of each stopped animation reports
+    /// <para>With a null <c>transitionId</c>, it stops every animation.
+    /// Otherwise it stops the animations whose animation options set that
+    /// transition ID, and the others keep running. The end handler of each
+    /// stopped animation reports
     /// <c>CameraTransitionOutcome.Cancelled</c>.</para>
     /// <para>See <c>mln_map_cancel_camera_transitions</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public Task<CommandCompletion> CancelCameraTransitionsAsync()
+    public Task<CommandCompletion> CancelCameraTransitionsAsync(ulong? transitionId = null)
     {
         using var scope = new NativeCallScope(this);
+        var nativeTransitionId = transitionId is null ? default(ulong) : transitionId.Value;
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_cancel_camera_transitions(
             NativeHandle,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Stops the running camera animations whose animation options set
-    /// <c>transitionId</c>.
-    /// </summary>
-    /// <remarks>
-    /// <para>Other animations keep running. The end handler of each stopped
-    /// animation reports <c>CameraTransitionOutcome.Cancelled</c>.</para>
-    /// <para>See <c>mln_map_cancel_camera_transitions_with_id</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public Task<CommandCompletion> CancelCameraTransitionsWithIdAsync(ulong transitionId)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_cancel_camera_transitions_with_id(
-            NativeHandle,
-            transitionId,
+            transitionId is null ? null : &nativeTransitionId,
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -649,33 +481,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Clears all live and cached tiles of a plugin source so they load anew.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_clear_source_tiles</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> is not a plugin source.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> ClearSourceTilesAsync(string sourceId)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_clear_source_tiles(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Asks the map to render a frame.
     /// </summary>
     /// <remarks>
@@ -700,7 +505,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <c>Status.NativeError</c>, as <c>RenderSnapshot.FailureStatus</c>
     /// reports, when rendering has failed.</description></item>
     /// <item><description><c>Status.InvalidState</c> when the map has no
-    /// attached target, or you detached or abandoned it, or discarded a frame
+    /// attached target, or you detached or abandoned it, or disposed of a frame
     /// from every texture of its ring.</description></item>
     /// </list>
     /// </remarks>
@@ -767,51 +572,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         }
         finally
         {
-            NativeMethods.mln_render_frame_batch_release(outBatch);
+            NativeMethods.mln_handle_dispose(outBatch.Value, null);
         }
-    }
-
-    /// <summary>
-    /// Logs debugging information about the map's style and sources.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_map_dump_debug_logs</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.
-    /// </remarks>
-    public Task<CommandCompletion> DumpDebugLogsAsync()
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_dump_debug_logs(
-            NativeHandle,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Logs debugging information about the map's renderer.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_dump_render_debug_logs</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.TargetLost</c> when the map loses its
-    /// target before the work runs.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task DumpRenderDebugLogsAsync()
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_dump_render_debug_logs(
-            NativeHandle,
-            NativeCompletion.StartUnit(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
     }
 
     /// <summary>
@@ -834,49 +596,15 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Moves the camera to fit a GeoJSON geometry in the map's view, at once or
-    /// with an animation.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>geometry</c> is a GeoJSON geometry object with at least one
-    /// coordinate, not a feature. The camera is the one that
-    /// <c>MapHandle.CameraForGeometryAsync()</c> computes after the commands
-    /// sent before this one apply. The function finishes when the map applies
-    /// the change, before an animation ends.</para>
-    /// <para>See <c>mln_map_fit_camera_to_geometry</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding and
-    /// margin leave no room for the area. The camera doesn't
-    /// move.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> FitCameraToGeometryAsync(string geometry, CameraFitUpdate update)
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeUpdate = NativeCameraFitUpdate(update, scope);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_fit_camera_to_geometry(
-            NativeHandle,
-            scope.Utf8(geometry),
-            &nativeUpdate,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Moves the camera to fit <c>bounds</c> in the map's view, at once or with
+    /// Moves the camera to fit <c>area</c> in the map's view, at once or with
     /// an animation.
     /// </summary>
     /// <remarks>
-    /// <para>The camera is the one that
-    /// <c>MapHandle.CameraForLatLngBoundsAsync()</c> computes after the
-    /// commands sent before this one apply. The function finishes when the map
-    /// applies the change, before an animation ends.</para>
-    /// <para>See <c>mln_map_fit_camera_to_lat_lng_bounds</c> in the <see
+    /// <para>The camera is the one that <c>MapHandle.CameraForAreaAsync()</c>
+    /// computes after the commands sent before this one apply. The function
+    /// finishes when the map applies the change, before an animation
+    /// ends.</para>
+    /// <para>See <c>mln_map_fit_camera</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
@@ -885,56 +613,15 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// move.</description></item>
     /// </list>
     /// </remarks>
-    public Task<CommandCompletion> FitCameraToLatLngBoundsAsync(
-        LatLngBounds bounds,
-        CameraFitUpdate update
-    )
+    public Task<CommandCompletion> FitCameraAsync(CameraFitArea area, CameraFitUpdate update)
     {
         using var scope = new NativeCallScope(this);
+        var nativeArea = NativeCameraFitArea(area, scope);
         var nativeUpdate = NativeCameraFitUpdate(update, scope);
         mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_fit_camera_to_lat_lng_bounds(
+        var nativeStatus = NativeMethods.mln_map_fit_camera(
             NativeHandle,
-            NativeLatLngBounds(bounds),
-            &nativeUpdate,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Moves the camera to fit <c>coordinates</c> in the map's view, at once or
-    /// with an animation.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>coordinates</c> must not be empty. The camera is the one that
-    /// <c>MapHandle.CameraForLatLngsAsync()</c> computes after the commands
-    /// sent before this one apply. The function finishes when the map applies
-    /// the change, before an animation ends.</para>
-    /// <para>See <c>mln_map_fit_camera_to_lat_lngs</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding and
-    /// margin leave no room for the area. The camera doesn't
-    /// move.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> FitCameraToLatLngsAsync(
-        LatLng[] coordinates,
-        CameraFitUpdate update
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeUpdate = NativeCameraFitUpdate(update, scope);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_fit_camera_to_lat_lngs(
-            NativeHandle,
-            scope.Array<mln_lat_lng, LatLng>(coordinates, static (item, scope) =>
-                NativeLatLng(item)
-            ),
-            checked((nuint)coordinates.Length),
+            &nativeArea,
             &nativeUpdate,
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
@@ -972,54 +659,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Reads the children of a cluster in a clustered GeoJSON source.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>clusterId</c> is the "cluster_id" property of a cluster
-    /// feature. The result is a GeoJSON feature collection of the clusters and
-    /// points that the cluster splits into at the next zoom level.</para>
-    /// <para>The query reads the source's data from the map's most recent
-    /// render attempt, so a change to the data shows once the map tries to
-    /// render again.</para>
-    /// <para>A cluster ID belongs to one version of the source's data. After
-    /// the data changes, feature queries can return IDs from the earlier
-    /// version until the source's tiles reload, and such an ID completes with
-    /// <c>Status.NotFound</c> or names a different cluster. Query the features
-    /// again for current IDs.</para>
-    /// <para>See <c>mln_map_get_cluster_children</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the map's most recent
-    /// render attempt had no source named <c>sourceId</c>, or the source has no
-    /// cluster <c>clusterId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source isn't a
-    /// GeoJSON source with clustering turned on.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<string> GetClusterChildrenAsync(string sourceId, uint clusterId)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_get_cluster_children(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            clusterId,
-            NativeCompletion.Start<string>(
-                &nativeCompletion,
-                static nativeResult =>
-                    NativeCompletion.Single<mln_buffer_view, string>(
-                        nativeResult,
-                        ValueStructs.CopyUtf8View
-                    ),
-                out var nativePending
-            ),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Reads the zoom level at which a cluster of a clustered GeoJSON source
     /// splits.
     /// </summary>
@@ -1028,7 +667,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// feature. At the result's zoom level, the cluster splits into two or more
     /// clusters or points.</para>
     /// <para>A cluster ID can go out of date as
-    /// <c>MapHandle.GetClusterChildrenAsync()</c> describes.</para>
+    /// <c>MapHandle.GetClusterFeaturesAsync()</c> describes.</para>
     /// <para>See <c>mln_map_get_cluster_expansion_zoom</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -1059,17 +698,22 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Reads the points in a cluster of a clustered GeoJSON source.
+    /// Reads features of a cluster in a clustered GeoJSON source, as a GeoJSON
+    /// feature collection.
     /// </summary>
     /// <remarks>
     /// <para><c>clusterId</c> is the "cluster_id" property of a cluster
-    /// feature. The result is a GeoJSON feature collection of the original
-    /// point features. It skips the first <c>offset</c> points and then holds
-    /// up to <c>limit</c> of them, so a <c>limit</c> of 0 gives an empty
-    /// collection.</para>
-    /// <para>A cluster ID can go out of date as
-    /// <c>MapHandle.GetClusterChildrenAsync()</c> describes.</para>
-    /// <para>See <c>mln_map_get_cluster_leaves</c> in the <see
+    /// feature. <c>selection</c> picks the cluster's children or a page of its
+    /// points.</para>
+    /// <para>The query reads the source's data from the map's most recent
+    /// render attempt, so a change to the data shows once the map tries to
+    /// render again.</para>
+    /// <para>A cluster ID belongs to one version of the source's data. After
+    /// the data changes, feature queries can return IDs from the earlier
+    /// version until the source's tiles reload, and such an ID completes with
+    /// <c>Status.NotFound</c> or names a different cluster. Query the features
+    /// again for current IDs.</para>
+    /// <para>See <c>mln_map_get_cluster_features</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
@@ -1080,21 +724,20 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// GeoJSON source with clustering turned on.</description></item>
     /// </list>
     /// </remarks>
-    public Task<string> GetClusterLeavesAsync(
+    public Task<string> GetClusterFeaturesAsync(
         string sourceId,
         uint clusterId,
-        uint limit,
-        uint offset
+        ClusterFeatureSelection selection
     )
     {
         using var scope = new NativeCallScope(this);
+        var nativeSelection = NativeClusterFeatureSelection(selection);
         mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_get_cluster_leaves(
+        var nativeStatus = NativeMethods.mln_map_get_cluster_features(
             NativeHandle,
             scope.Utf8(sourceId),
             clusterId,
-            limit,
-            offset,
+            &nativeSelection,
             NativeCompletion.Start<string>(
                 &nativeCompletion,
                 static nativeResult =>
@@ -1161,39 +804,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
                         nativeResult,
                         ValueStructs.CopyUtf8View
                     ),
-                out var nativePending
-            ),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Reads the corners of an image source's image, clockwise from the top
-    /// left.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_get_image_source_coordinates</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't an image source.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<LatLng[]> GetImageSourceCoordinatesAsync(string sourceId)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_get_image_source_coordinates(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            NativeCompletion.Start<LatLng[]>(
-                &nativeCompletion,
-                static nativeResult =>
-                    NativeCompletion.Array<mln_lat_lng, LatLng>(nativeResult, CopyLatLng),
                 out var nativePending
             ),
             Diagnostic
@@ -1364,36 +974,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Reads a layer of the map's style.
-    /// </summary>
-    /// <remarks>
-    /// <para>Completes with no value when the style has no layer named
-    /// <c>layerId</c>.</para>
-    /// <para>See <c>mln_map_get_style_layer</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public Task<StyleLayerInfo?> GetStyleLayerAsync(string layerId)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_get_style_layer(
-            NativeHandle,
-            scope.Utf8(layerId),
-            NativeCompletion.Start<StyleLayerInfo?>(
-                &nativeCompletion,
-                static nativeResult =>
-                    NativeCompletion.OptionalValue<mln_style_layer_info, StyleLayerInfo>(
-                        nativeResult,
-                        CopyStyleLayerInfo
-                    ),
-                out var nativePending
-            ),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Reads a layer of the map's style as a
     /// [layer](https://maplibre.org/maplibre-style-spec/layers/) object.
     /// </summary>
@@ -1503,57 +1083,40 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Reads a source of the map's style.
+    /// Reads a source of the map's style as a
+    /// [source](https://maplibre.org/maplibre-style-spec/sources/) object.
     /// </summary>
     /// <remarks>
-    /// <para>A tile source with a <c>url</c> has an empty attribution until its
-    /// TileJSON loads, which raises
-    /// <c>RuntimeEventType.MapSourceChanged</c>.</para>
+    /// <para>Adding the object back with
+    /// <c>MapHandle.AddStyleSourceJsonAsync()</c> adds the same source, except
+    /// for data given through the API: the object's <c>data</c> is a GeoJSON
+    /// source's URL or the GeoJSON that its JSON gave, and an empty feature
+    /// collection once <c>MapHandle.SetGeoJsonSourceDataAsync()</c> replaces
+    /// them with JSON text. An image source's object has no <c>url</c> once
+    /// <c>MapHandle.UpdateImageSourceAsync()</c> gives it an image.</para>
+    /// <para>The object holds the settings that
+    /// <c>MapHandle.SetStyleSourceOptionsAsync()</c> changed. A tile source's
+    /// <c>attribution</c> is its TileJSON's once that loads, which raises
+    /// <c>RuntimeEventType.MapSourceChanged</c>, unless the source's JSON gives
+    /// one.</para>
     /// <para>Completes with no value when the style has no source named
     /// <c>sourceId</c>.</para>
-    /// <para>See <c>mln_map_get_style_source</c> in the <see
+    /// <para>See <c>mln_map_get_style_source_json</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public Task<StyleSourceInfo?> GetStyleSourceAsync(string sourceId)
+    public Task<string?> GetStyleSourceJsonAsync(string sourceId)
     {
         using var scope = new NativeCallScope(this);
         mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_get_style_source(
+        var nativeStatus = NativeMethods.mln_map_get_style_source_json(
             NativeHandle,
             scope.Utf8(sourceId),
-            NativeCompletion.Start<StyleSourceInfo?>(
+            NativeCompletion.Start<string?>(
                 &nativeCompletion,
                 static nativeResult =>
-                    NativeCompletion.Optional<mln_style_source_info, StyleSourceInfo>(
+                    NativeCompletion.Optional<mln_buffer_view, string>(
                         nativeResult,
-                        CopyStyleSourceInfo
-                    ),
-                out var nativePending
-            ),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Reads the default transition of the map's style.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_map_get_style_transition_options</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.
-    /// </remarks>
-    public Task<StyleTransitionOptions> GetStyleTransitionOptionsAsync()
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_get_style_transition_options(
-            NativeHandle,
-            NativeCompletion.Start<StyleTransitionOptions>(
-                &nativeCompletion,
-                static nativeResult =>
-                    NativeCompletion.Single<mln_style_transition_options, StyleTransitionOptions>(
-                        nativeResult,
-                        CopyStyleTransitionOptions
+                        ValueStructs.CopyUtf8View
                     ),
                 out var nativePending
             ),
@@ -1566,8 +1129,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// Reads the URL of the map's style.
     /// </summary>
     /// <remarks>
-    /// <para>The URL is empty when the style came from
-    /// <c>MapHandle.SetStyleJsonAsync()</c>.</para>
+    /// <para>The URL is empty when the style came from JSON text.</para>
     /// <para>See <c>mln_map_get_style_url</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -1621,62 +1183,35 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Makes a plugin source ask again for the tiles intersecting <c>bounds</c>
-    /// that the map still needs.
+    /// Makes a plugin source load tiles anew.
     /// </summary>
     /// <remarks>
-    /// <para>See <c>mln_map_invalidate_source_region</c> in the <see
+    /// <para><c>SourceTileSelection.All</c> clears every live and cached tile
+    /// of the source, so they load anew. A tile or region makes the source ask
+    /// again for the tiles it selects that the map still needs.</para>
+    /// <para>See <c>mln_map_invalidate_source_tiles</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
     /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when <c>bounds</c> is
-    /// invalid or the source named <c>sourceId</c> is not a plugin
-    /// source.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the tile is out of
+    /// range, the region is invalid, or the source named <c>sourceId</c> is not
+    /// a plugin source.</description></item>
     /// </list>
     /// </remarks>
-    public Task<CommandCompletion> InvalidateSourceRegionAsync(string sourceId, LatLngBounds bounds)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_invalidate_source_region(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            NativeLatLngBounds(bounds),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Makes a plugin source ask for a tile again when the map needs it.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>tileId</c> uses the source's configured <c>scheme</c>.</para>
-    /// <para>See <c>mln_map_invalidate_source_tile</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when <c>tileId</c> is
-    /// out of range or the source named <c>sourceId</c> is not a plugin
-    /// source.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> InvalidateSourceTileAsync(
+    public Task<CommandCompletion> InvalidateSourceTilesAsync(
         string sourceId,
-        CanonicalTileId tileId
+        SourceTileSelection tiles
     )
     {
         using var scope = new NativeCallScope(this);
+        var nativeTiles = NativeSourceTileSelection(tiles);
         mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_invalidate_source_tile(
+        var nativeStatus = NativeMethods.mln_map_invalidate_source_tiles(
             NativeHandle,
             scope.Utf8(sourceId),
-            NativeCanonicalTileId(tileId),
+            &nativeTiles,
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -1743,24 +1278,27 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Lists the sources of the map's style.
+    /// Lists the sources of the map's style as a JSON object, whose members are
+    /// the sources' IDs and their source objects, as
+    /// <c>MapHandle.GetStyleSourceJsonAsync()</c> reports them, in the style's
+    /// order.
     /// </summary>
     /// <remarks>
     /// See <c>mln_map_list_style_sources</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.
     /// </remarks>
-    public Task<StyleSourceInfo[]> ListStyleSourcesAsync()
+    public Task<string> ListStyleSourcesAsync()
     {
         using var scope = new NativeCallScope(this);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_list_style_sources(
             NativeHandle,
-            NativeCompletion.Start<StyleSourceInfo[]>(
+            NativeCompletion.Start<string>(
                 &nativeCompletion,
                 static nativeResult =>
-                    NativeCompletion.Array<mln_style_source_info, StyleSourceInfo>(
+                    NativeCompletion.Single<mln_buffer_view, string>(
                         nativeResult,
-                        CopyStyleSourceInfo
+                        ValueStructs.CopyUtf8View
                     ),
                 out var nativePending
             ),
@@ -1782,7 +1320,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <item><description><c>Status.NotFound</c> when the style has no layer
     /// named <c>layerId</c> or <c>beforeLayerId</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
@@ -1991,7 +1529,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidState</c> while you hold one of the
-    /// map's acquired frames. Release or discard them
+    /// map's acquired frames. Release or dispose of them
     /// first.</description></item>
     /// </list>
     /// </remarks>
@@ -2037,8 +1575,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// textures, and its waits for the consumer syncs that you released its
     /// frames with, end there, so keep those syncs until then too. The map
     /// keeps nothing of the released textures: a texture that a later target
-    /// gives it again is a new one, even one that you discarded a frame of. For
-    /// another target, the completion has no value.</para>
+    /// gives it again is a new one, even one that you disposed of a frame of.
+    /// For another target, the completion has no value.</para>
     /// <para>See <c>mln_map_release_target</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -2106,7 +1644,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <item><description><c>Status.NotFound</c> when the style has no image
     /// named <c>imageId</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
@@ -2134,7 +1672,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <item><description><c>Status.NotFound</c> when the style has no layer
     /// named <c>layerId</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
@@ -2163,7 +1701,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// named <c>sourceId</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> when a layer still uses
     /// the source, or while the style isn't loaded, as
-    /// <c>MapHandle.SetStyleUrlAsync()</c> describes.</description></item>
+    /// <c>MapHandle.SetStyleAsync()</c> describes.</description></item>
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> RemoveStyleSourceAsync(string sourceId)
@@ -2284,7 +1822,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// once <c>MapHandle.AttachTargetAsync()</c> returns; while the attach
     /// runs, the resize waits for it to complete. An exported ring gets
     /// textures of the new size, while already-acquired frames keep their
-    /// textures until you release or discard them.</para>
+    /// textures until you release or dispose of them.</para>
     /// <para>See <c>mln_map_resize</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -2343,56 +1881,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Limits the camera's center to an area, and its zoom and pitch to ranges.
-    /// </summary>
-    /// <remarks>
-    /// <para>Limits that <c>options</c> doesn't set keep their current values.
-    /// When the camera is outside the new limits, it moves inside them.</para>
-    /// <para>See <c>mln_map_set_bounds</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c>, changing nothing, when
-    /// the minimum zoom would be above the maximum zoom, the minimum pitch
-    /// above the maximum pitch, or the maximum zoom below the lowest zoom the
-    /// map can show at its size.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetBoundsAsync(BoundOptions options)
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeOptions = NativeBoundOptions(options);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_bounds(
-            NativeHandle,
-            &nativeOptions,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Selects the events that the map reports.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_map_set_event_mask</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.
-    /// </remarks>
-    public Task<CommandCompletion> SetEventMaskAsync(RuntimeEventFlag mask)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_event_mask(
-            NativeHandle,
-            (ulong)mask,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Merges <c>state</c> into the state of a feature.
     /// </summary>
     /// <remarks>
@@ -2403,9 +1891,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// removes the state of the source's features, and a style that loads
     /// removes the state of every source, so a later source with the same ID
     /// starts with no state. To set state for a new style's sources, wait until
-    /// <c>MapHandle.SetStyleUrlAsync()</c> or
-    /// <c>MapHandle.SetStyleJsonAsync()</c> completes. The style load removes
-    /// state set before then.</para>
+    /// <c>MapHandle.SetStyleAsync()</c> completes. The style load removes state
+    /// set before then.</para>
     /// <para>See <c>mln_map_set_feature_state</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// </remarks>
@@ -2514,116 +2001,51 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Replaces the data of a GeoJSON source.
+    /// Replaces the data of a GeoJSON source with <c>data</c>: GeoJSON text, or
+    /// a URL that the source loads its data from.
     /// </summary>
     /// <remarks>
-    /// <para><c>data</c> is a GeoJSON feature collection, feature, or geometry.
-    /// The library prepares it for the source with the source's options, off
-    /// the threads that the caller and the runtime use, and the command
-    /// completes once the source holds it. Later commands don't wait for it.
-    /// While the source is still preparing earlier data, only the newest data
-    /// waits to follow it.</para>
-    /// <para>With synchronous tiling on, as
-    /// <c>MapHandle.SetGeoJsonSourceSynchronousTilingAsync()</c> describes, the
-    /// command prepares <c>data</c> before later commands run, so the data
-    /// shows in the next frame.</para>
+    /// <para>GeoJSON text is a feature collection, feature, or geometry. The
+    /// library prepares it for the source with the source's options, off the
+    /// threads that the caller and the runtime use, and the command completes
+    /// once the source holds it. Later commands don't wait for it. While the
+    /// source is still preparing earlier data, only the newest data waits to
+    /// follow it.</para>
+    /// <para>With synchronous tiling on, as <c>StyleSourceOptions</c>
+    /// describes, the command prepares the text before later commands run, so
+    /// the data shows in the next frame.</para>
+    /// <para>A URL cancels the text that waits to follow the data being
+    /// prepared.</para>
     /// <para>See <c>mln_map_set_geo_json_source_data</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>data</c> has an
+    /// unknown kind, or an empty URL or text.</description></item>
     /// <item><description><c>Status.NotFound</c> when the style has no source
     /// named <c>sourceId</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a GeoJSON source, when <c>data</c> isn't valid
-    /// GeoJSON, or when the source clusters and <c>data</c> isn't a feature
+    /// <c>sourceId</c> isn't a GeoJSON source, when the text isn't valid
+    /// GeoJSON, or when the source clusters and the text isn't a feature
     /// collection of points. The source keeps its data.</description></item>
     /// <item><description><c>Status.Cancelled</c> when newer data for the
-    /// source replaces <c>data</c> while it waits, or when the source's URL,
-    /// its removal, a style load, or the map's release replaces the source's
-    /// data before <c>data</c> is ready.</description></item>
+    /// source replaces the text while it waits, or when a URL, the source's
+    /// removal, a style load, or the map's release replaces the source's data
+    /// before the text is ready.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
-    public Task<CommandCompletion> SetGeoJsonSourceDataAsync(string sourceId, string data)
+    public Task<CommandCompletion> SetGeoJsonSourceDataAsync(string sourceId, JsonDocument data)
     {
         using var scope = new NativeCallScope(this);
+        var nativeData = NativeJsonDocument(data, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_set_geo_json_source_data(
             NativeHandle,
             scope.Utf8(sourceId),
-            scope.Utf8(data),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Sets whether a GeoJSON source builds its tiles while the map renders.
-    /// </summary>
-    /// <remarks>
-    /// <para>Building tiles while the map renders, instead of in the
-    /// background, makes new data show in the next frame. The setting replaces
-    /// the <c>synchronousUpdate</c> member of the source's JSON, which defaults
-    /// to false.</para>
-    /// <para>See <c>mln_map_set_geo_json_source_synchronous_tiling</c> in the
-    /// <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a GeoJSON source.</description></item>
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetGeoJsonSourceSynchronousTilingAsync(
-        string sourceId,
-        bool enabled
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_geo_json_source_synchronous_tiling(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            (byte)(enabled ? 1 : 0),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Makes a GeoJSON source load its data from <c>url</c>.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_set_geo_json_source_url</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't a GeoJSON source.</description></item>
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetGeoJsonSourceUrlAsync(string sourceId, string url)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_geo_json_source_url(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            scope.Utf8(url),
+            &nativeData,
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -2641,7 +2063,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
@@ -2660,128 +2082,74 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Moves the image of an image source.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>coordinates</c> are the image's four corners, clockwise from
-    /// the top left.</para>
-    /// <para>See <c>mln_map_set_image_source_coordinates</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't an image source.</description></item>
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetImageSourceCoordinatesAsync(
-        string sourceId,
-        LatLng[] coordinates
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_image_source_coordinates(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            scope.Array<mln_lat_lng, LatLng>(coordinates, static (item, scope) =>
-                NativeLatLng(item)
-            ),
-            checked((nuint)coordinates.Length),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Replaces the image of an image source.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_set_image_source_image</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't an image source.</description></item>
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetImageSourceImageAsync(
-        string sourceId,
-        PremultipliedRgba8Image image
-    )
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeImage = NativePremultipliedRgba8Image(image, scope);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_image_source_image(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            &nativeImage,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Makes an image source load its image from <c>url</c>.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_set_image_source_url</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NotFound</c> when the style has no source
-    /// named <c>sourceId</c>.</description></item>
-    /// <item><description><c>Status.InvalidArgument</c> when the source named
-    /// <c>sourceId</c> isn't an image source.</description></item>
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetImageSourceUrlAsync(string sourceId, string url)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_image_source_url(
-            NativeHandle,
-            scope.Utf8(sourceId),
-            scope.Utf8(url),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Sets whether the map draws in perspective or axonometric projection, and
-    /// how much it skews the view.
+    /// Changes the map's settings.
     /// </summary>
     /// <remarks>
     /// <para>Settings that <c>options</c> doesn't set keep their current
-    /// values.</para>
-    /// <para>See <c>mln_map_set_projection_mode</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
+    /// values. They're the map's, so they stay when a style loads. When the
+    /// camera is outside new limits, it moves inside them.
+    /// <c>MapHandle.GetSnapshot()</c> reads the settings back.</para>
+    /// <para>See <c>mln_map_set_options</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c>, changing nothing, when
+    /// the minimum zoom would be above the maximum zoom, the minimum pitch
+    /// above the maximum pitch, or the maximum zoom below the lowest zoom the
+    /// map can show at its size with the new settings.</description></item>
+    /// </list>
     /// </remarks>
-    public Task<CommandCompletion> SetProjectionModeAsync(ProjectionModeOptions options)
+    public Task<CommandCompletion> SetOptionsAsync(MapOptions options)
     {
         using var scope = new NativeCallScope(this);
-        var nativeOptions = NativeProjectionModeOptions(options);
+        var nativeOptions = NativeMapOptions(options);
         mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_projection_mode(
+        var nativeStatus = NativeMethods.mln_map_set_options(
             NativeHandle,
             &nativeOptions,
+            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Loads the map's style from <c>style</c>, a style document's URL or its
+    /// JSON.
+    /// </summary>
+    /// <remarks>
+    /// <para>The command completes once the style document has loaded and
+    /// parsed. The style's sources, sprites, and glyphs then load in the
+    /// background.</para>
+    /// <para>The map's style is loaded from the time a style document parses
+    /// until the next call to this function. While the style isn't loaded, the
+    /// commands that change it complete with <c>Status.InvalidState</c>. To
+    /// change a new map's style without a style document, first load an empty
+    /// style, such as <c>{"version":8,"sources":{},"layers":[]}</c>.</para>
+    /// <para>See <c>mln_map_set_style</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>style</c> has
+    /// an unknown kind, or an empty URL or text.</description></item>
+    /// <item><description><c>Status.NativeError</c> when the style document at
+    /// a URL fails to load or isn't a valid style.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when style JSON text
+    /// isn't a valid style. The map keeps its current
+    /// style.</description></item>
+    /// <item><description><c>Status.Cancelled</c> when the map is released, or
+    /// another call to this function loads another style, before the style
+    /// document parses.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<CommandCompletion> SetStyleAsync(JsonDocument style)
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeStyle = NativeJsonDocument(style, scope);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_set_style(
+            NativeHandle,
+            &nativeStyle,
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -2798,7 +2166,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
@@ -2826,34 +2194,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Loads the map's style from <c>json</c>.
-    /// </summary>
-    /// <remarks>
-    /// <para>The command completes once the style has parsed, and the map's
-    /// style is then loaded, as <c>MapHandle.SetStyleUrlAsync()</c> describes.
-    /// The style's sources, sprites, and glyphs load in the background.</para>
-    /// <para>See <c>mln_map_set_style_json</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when <c>json</c> isn't
-    /// a valid style. The map keeps its current style.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetStyleJsonAsync(string json)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_style_json(
-            NativeHandle,
-            scope.Utf8(json),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Sets a property of a layer in the map's style.
     /// </summary>
     /// <remarks>
@@ -2870,7 +2210,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <item><description><c>Status.NotFound</c> when the style has no layer
     /// named <c>layerId</c>.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
@@ -2916,7 +2256,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// change the property while the style is loaded. Load a style that sets it
     /// instead.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
@@ -2935,93 +2275,36 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Sets whether a source is volatile.
+    /// Changes the settings of a source that <c>options</c> sets, and keeps the
+    /// others.
     /// </summary>
     /// <remarks>
-    /// <para>The map doesn't store the tiles of a volatile source in the
-    /// persistent cache.</para>
-    /// <para>See <c>mln_map_set_style_source_volatile</c> in the <see
+    /// <para>See <c>mln_map_set_style_source_options</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.NotFound</c> when the style has no source
     /// named <c>sourceId</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when <c>options</c>
+    /// sets synchronous tiling and the source isn't a GeoJSON source. The
+    /// source keeps its settings.</description></item>
     /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
     /// describes.</description></item>
     /// </list>
     /// </remarks>
-    public Task<CommandCompletion> SetStyleSourceVolatileAsync(string sourceId, bool isVolatile)
+    public Task<CommandCompletion> SetStyleSourceOptionsAsync(
+        string sourceId,
+        StyleSourceOptions options
+    )
     {
         using var scope = new NativeCallScope(this);
+        var nativeOptions = NativeStyleSourceOptions(options);
         mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_style_source_volatile(
+        var nativeStatus = NativeMethods.mln_map_set_style_source_options(
             NativeHandle,
             scope.Utf8(sourceId),
-            (byte)(isVolatile ? 1 : 0),
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Sets the default transition of the map's style.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_map_set_style_transition_options</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidState</c> while the style isn't
-    /// loaded, as <c>MapHandle.SetStyleUrlAsync()</c>
-    /// describes.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetStyleTransitionOptionsAsync(StyleTransitionOptions options)
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeOptions = NativeStyleTransitionOptions(options);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_style_transition_options(
-            NativeHandle,
             &nativeOptions,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Loads the map's style from <c>url</c>.
-    /// </summary>
-    /// <remarks>
-    /// <para>The command completes once the style document has loaded and
-    /// parsed. The style's sources, sprites, and glyphs then load in the
-    /// background.</para>
-    /// <para>The map's style is loaded from the time a style document parses
-    /// until the next call to this function. While the style isn't loaded, the
-    /// commands that change it complete with <c>Status.InvalidState</c>. To
-    /// change a new map's style without a style document, first load an empty
-    /// style, such as <c>{"version":8,"sources":{},"layers":[]}</c>.</para>
-    /// <para>See <c>mln_map_set_style_url</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.NativeError</c> when the style document
-    /// fails to load or isn't a valid style.</description></item>
-    /// <item><description><c>Status.Cancelled</c> when the map is released, or
-    /// this function or <c>MapHandle.SetStyleJsonAsync()</c> loads another
-    /// style, before the style document parses.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<CommandCompletion> SetStyleUrlAsync(string url)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_style_url(
-            NativeHandle,
-            scope.Utf8(url),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -3102,52 +2385,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Sets how the map chooses which tiles to load, and at what detail.
-    /// </summary>
-    /// <remarks>
-    /// <para>Settings that <c>options</c> doesn't set keep their current
-    /// values.</para>
-    /// <para>See <c>mln_map_set_tile_options</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public Task<CommandCompletion> SetTileOptionsAsync(MapTileOptions options)
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeOptions = NativeMapTileOptions(options);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_tile_options(
-            NativeHandle,
-            &nativeOptions,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Sets how the map orients and constrains its view.
-    /// </summary>
-    /// <remarks>
-    /// <para>Settings that <c>options</c> doesn't set keep their current
-    /// values.</para>
-    /// <para>See <c>mln_map_set_viewport_options</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public Task<CommandCompletion> SetViewportOptionsAsync(MapViewportOptions options)
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeOptions = NativeMapViewportOptions(options);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_map_set_viewport_options(
-            NativeHandle,
-            &nativeOptions,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Moves the camera, at once or with an animation.
     /// </summary>
     /// <remarks>
@@ -3174,6 +2411,47 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
+    /// Changes what <c>options</c> sets of an image source: its corners, and
+    /// its image, from a URL or from pixels. The source keeps what
+    /// <c>options</c> doesn't set.
+    /// </summary>
+    /// <remarks>
+    /// <para>See <c>mln_map_update_image_source</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>options</c>
+    /// sets both a URL and an image, an empty URL, a number of corners other
+    /// than four, or an invalid image.</description></item>
+    /// <item><description><c>Status.NotFound</c> when the style has no source
+    /// named <c>sourceId</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the source named
+    /// <c>sourceId</c> isn't an image source. The source keeps its corners and
+    /// image.</description></item>
+    /// <item><description><c>Status.InvalidState</c> while the style isn't
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
+    /// describes.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<CommandCompletion> UpdateImageSourceAsync(
+        string sourceId,
+        ImageSourceOptions options
+    )
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeOptions = NativeImageSourceOptions(options, scope);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_update_image_source(
+            NativeHandle,
+            scope.Utf8(sourceId),
+            &nativeOptions,
+            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
     /// Submits each command without a completion. Native logs a failure as
     /// a warning, and the caller sees none.
     /// </summary>
@@ -3190,55 +2468,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         internal DiscardingCommands(MapHandle owner)
         {
             this.owner = owner;
-        }
-
-        public void AddGeoJsonSource(
-            string sourceId,
-            GeoJsonSourceOptions? options = null,
-            string? attribution = null
-        )
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeOptions = options is null
-                ? default(mln_geo_json_source_options)
-                : NativeGeoJsonSourceOptions(options, scope);
-            Check(
-                NativeMethods.mln_map_add_geo_json_source(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    options is null ? null : &nativeOptions,
-                    attribution is null ? default : scope.Utf8(attribution),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void AddImageSourceImage(
-            string sourceId,
-            LatLng[] coordinates,
-            PremultipliedRgba8Image image
-        )
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeImage = NativePremultipliedRgba8Image(image, scope);
-            Check(
-                NativeMethods.mln_map_add_image_source_image(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    scope.Array<mln_lat_lng, LatLng>(coordinates, static (item, scope) =>
-                        NativeLatLng(item)
-                    ),
-                    checked((nuint)coordinates.Length),
-                    &nativeImage,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
         }
 
         public void AddStyleLayerJson(string layerJson, string? beforeLayerId = null)
@@ -3297,51 +2526,19 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void CancelCameraTransitions()
+        public void CancelCameraTransitions(ulong? transitionId = null)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
+            var nativeTransitionId = transitionId is null ? default(ulong) : transitionId.Value;
             Check(
-                NativeMethods.mln_map_cancel_camera_transitions(receiverHandle, null, Diagnostic)
-            );
-            scope.Accept();
-        }
-
-        public void CancelCameraTransitionsWithId(ulong transitionId)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_cancel_camera_transitions_with_id(
+                NativeMethods.mln_map_cancel_camera_transitions(
                     receiverHandle,
-                    transitionId,
+                    transitionId is null ? null : &nativeTransitionId,
                     null,
                     Diagnostic
                 )
             );
-            scope.Accept();
-        }
-
-        public void ClearSourceTiles(string sourceId)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_clear_source_tiles(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void DumpDebugLogs()
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(NativeMethods.mln_map_dump_debug_logs(receiverHandle, null, Diagnostic));
             scope.Accept();
         }
 
@@ -3353,52 +2550,16 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void FitCameraToGeometry(string geometry, CameraFitUpdate update)
+        public void FitCamera(CameraFitArea area, CameraFitUpdate update)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
+            var nativeArea = NativeCameraFitArea(area, scope);
             var nativeUpdate = NativeCameraFitUpdate(update, scope);
             Check(
-                NativeMethods.mln_map_fit_camera_to_geometry(
+                NativeMethods.mln_map_fit_camera(
                     receiverHandle,
-                    scope.Utf8(geometry),
-                    &nativeUpdate,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void FitCameraToLatLngBounds(LatLngBounds bounds, CameraFitUpdate update)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeUpdate = NativeCameraFitUpdate(update, scope);
-            Check(
-                NativeMethods.mln_map_fit_camera_to_lat_lng_bounds(
-                    receiverHandle,
-                    NativeLatLngBounds(bounds),
-                    &nativeUpdate,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void FitCameraToLatLngs(LatLng[] coordinates, CameraFitUpdate update)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeUpdate = NativeCameraFitUpdate(update, scope);
-            Check(
-                NativeMethods.mln_map_fit_camera_to_lat_lngs(
-                    receiverHandle,
-                    scope.Array<mln_lat_lng, LatLng>(coordinates, static (item, scope) =>
-                        NativeLatLng(item)
-                    ),
-                    checked((nuint)coordinates.Length),
+                    &nativeArea,
                     &nativeUpdate,
                     null,
                     Diagnostic
@@ -3425,31 +2586,16 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void InvalidateSourceRegion(string sourceId, LatLngBounds bounds)
+        public void InvalidateSourceTiles(string sourceId, SourceTileSelection tiles)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
+            var nativeTiles = NativeSourceTileSelection(tiles);
             Check(
-                NativeMethods.mln_map_invalidate_source_region(
+                NativeMethods.mln_map_invalidate_source_tiles(
                     receiverHandle,
                     scope.Utf8(sourceId),
-                    NativeLatLngBounds(bounds),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void InvalidateSourceTile(string sourceId, CanonicalTileId tileId)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_invalidate_source_tile(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    NativeCanonicalTileId(tileId),
+                    &nativeTiles,
                     null,
                     Diagnostic
                 )
@@ -3557,27 +2703,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void SetBounds(BoundOptions options)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeOptions = NativeBoundOptions(options);
-            Check(
-                NativeMethods.mln_map_set_bounds(receiverHandle, &nativeOptions, null, Diagnostic)
-            );
-            scope.Accept();
-        }
-
-        public void SetEventMask(RuntimeEventFlag mask)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_event_mask(receiverHandle, (ulong)mask, null, Diagnostic)
-            );
-            scope.Accept();
-        }
-
         public void SetFeatureState(FeatureStateSelector selector, string state)
         {
             var receiverHandle = owner.NativeHandle;
@@ -3611,47 +2736,16 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void SetGeoJsonSourceData(string sourceId, string data)
+        public void SetGeoJsonSourceData(string sourceId, JsonDocument data)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
+            var nativeData = NativeJsonDocument(data, scope);
             Check(
                 NativeMethods.mln_map_set_geo_json_source_data(
                     receiverHandle,
                     scope.Utf8(sourceId),
-                    scope.Utf8(data),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetGeoJsonSourceSynchronousTiling(string sourceId, bool enabled)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_geo_json_source_synchronous_tiling(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    (byte)(enabled ? 1 : 0),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetGeoJsonSourceUrl(string sourceId, string url)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_geo_json_source_url(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    scope.Utf8(url),
+                    &nativeData,
                     null,
                     Diagnostic
                 )
@@ -3675,71 +2769,23 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void SetImageSourceCoordinates(string sourceId, LatLng[] coordinates)
+        public void SetOptions(MapOptions options)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
+            var nativeOptions = NativeMapOptions(options);
             Check(
-                NativeMethods.mln_map_set_image_source_coordinates(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    scope.Array<mln_lat_lng, LatLng>(coordinates, static (item, scope) =>
-                        NativeLatLng(item)
-                    ),
-                    checked((nuint)coordinates.Length),
-                    null,
-                    Diagnostic
-                )
+                NativeMethods.mln_map_set_options(receiverHandle, &nativeOptions, null, Diagnostic)
             );
             scope.Accept();
         }
 
-        public void SetImageSourceImage(string sourceId, PremultipliedRgba8Image image)
+        public void SetStyle(JsonDocument style)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
-            var nativeImage = NativePremultipliedRgba8Image(image, scope);
-            Check(
-                NativeMethods.mln_map_set_image_source_image(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    &nativeImage,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetImageSourceUrl(string sourceId, string url)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_image_source_url(
-                    receiverHandle,
-                    scope.Utf8(sourceId),
-                    scope.Utf8(url),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetProjectionMode(ProjectionModeOptions options)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeOptions = NativeProjectionModeOptions(options);
-            Check(
-                NativeMethods.mln_map_set_projection_mode(
-                    receiverHandle,
-                    &nativeOptions,
-                    null,
-                    Diagnostic
-                )
-            );
+            var nativeStyle = NativeJsonDocument(style, scope);
+            Check(NativeMethods.mln_map_set_style(receiverHandle, &nativeStyle, null, Diagnostic));
             scope.Accept();
         }
 
@@ -3761,21 +2807,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
                     scope.Utf8(imageId),
                     &nativeImage,
                     options is null ? null : &nativeOptions,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetStyleJson(string json)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_style_json(
-                    receiverHandle,
-                    scope.Utf8(json),
                     null,
                     Diagnostic
                 )
@@ -3816,77 +2847,15 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void SetStyleSourceVolatile(string sourceId, bool isVolatile)
+        public void SetStyleSourceOptions(string sourceId, StyleSourceOptions options)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
+            var nativeOptions = NativeStyleSourceOptions(options);
             Check(
-                NativeMethods.mln_map_set_style_source_volatile(
+                NativeMethods.mln_map_set_style_source_options(
                     receiverHandle,
                     scope.Utf8(sourceId),
-                    (byte)(isVolatile ? 1 : 0),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetStyleTransitionOptions(StyleTransitionOptions options)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeOptions = NativeStyleTransitionOptions(options);
-            Check(
-                NativeMethods.mln_map_set_style_transition_options(
-                    receiverHandle,
-                    &nativeOptions,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetStyleUrl(string url)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_map_set_style_url(
-                    receiverHandle,
-                    scope.Utf8(url),
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetTileOptions(MapTileOptions options)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeOptions = NativeMapTileOptions(options);
-            Check(
-                NativeMethods.mln_map_set_tile_options(
-                    receiverHandle,
-                    &nativeOptions,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetViewportOptions(MapViewportOptions options)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeOptions = NativeMapViewportOptions(options);
-            Check(
-                NativeMethods.mln_map_set_viewport_options(
-                    receiverHandle,
                     &nativeOptions,
                     null,
                     Diagnostic
@@ -3902,6 +2871,23 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             var nativeUpdate = NativeCameraUpdate(update, scope);
             Check(
                 NativeMethods.mln_map_update_camera(receiverHandle, &nativeUpdate, null, Diagnostic)
+            );
+            scope.Accept();
+        }
+
+        public void UpdateImageSource(string sourceId, ImageSourceOptions options)
+        {
+            var receiverHandle = owner.NativeHandle;
+            using var scope = new NativeCallScope(owner);
+            var nativeOptions = NativeImageSourceOptions(options, scope);
+            Check(
+                NativeMethods.mln_map_update_image_source(
+                    receiverHandle,
+                    scope.Utf8(sourceId),
+                    &nativeOptions,
+                    null,
+                    Diagnostic
+                )
             );
             scope.Accept();
         }

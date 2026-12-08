@@ -80,13 +80,15 @@ static void draw_frame(mln_map map) {
     return;  // Rendering failed, or no new frame is ready yet.
   }
 
-  mln_vulkan_texture_frame texture = {
-    .size = sizeof(mln_vulkan_texture_frame)
+  mln_acquired_frame_texture texture = {
+    .size = sizeof(mln_acquired_frame_texture)
   };
-  mln_acquired_frame_get_vulkan_texture(frame, &texture, NULL);
+  mln_acquired_frame_get_texture(
+    frame, MLN_ACQUIRED_FRAME_TEXTURE_KIND_VULKAN, &texture, NULL
+  );
 
   // Sample the texture, and wait for those reads to finish.
-  draw_map(texture.image_view);
+  draw_map(texture.data.vulkan.image_view);
 
   const mln_gpu_sync done = {
     .size = sizeof(mln_gpu_sync), .kind = MLN_GPU_SYNC_CPU_COMPLETE
@@ -163,7 +165,7 @@ void mln_doc_texture(
 
   mln_map_attach_target(map, &ring, device, &options, &done, NULL);
   // The map keeps the device until the target detaches.
-  mln_gpu_device_release(device);
+  mln_handle_dispose(device, NULL);
   // #endregion attach-borrowed
   wait_for_done();
 

@@ -11,16 +11,14 @@
 // it for the target's lifetime.
 //
 // Acquired frames expose their texture only inside a callback such as
-// [AcquiredFrameHandle.WithOpenGLTexture], on the callback's OS thread. Keep
+// [AcquiredFrameHandle.WithTexture], on the callback's OS thread. Keep
 // servicing a caller-driver map while its attachment, detachment, or release
 // is pending.
 //
 // Calls from inside a log or Vulkan queue-lock callback return
 // [StatusInvalidState]. A callback may wait for a submission's acceptance but
 // not for its completion, which can deadlock native work that needs the
-// callback to return. A scoped response such as
-// [HTTPHeaderTransformResponseScope] works only during its callback, on the
-// callback's thread.
+// callback to return.
 //
 // Each call of a Go callback enters the Go runtime from a native thread. A host
 // whose wake or queue lock is already a C function passes it as a native

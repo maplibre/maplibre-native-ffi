@@ -77,35 +77,40 @@ internal static class Offline
         // #endregion ambient
 
         // #region download
-        var definition = new OfflineRegionDefinition.TilePyramid(
-            new OfflineTilePyramidRegionDefinition
-            {
-                StyleUrl =
-                    "https://demotiles.maplibre.org/style.json",
-                Bounds = new LatLngBounds(
+        var definition = new OfflineRegionDefinition
+        {
+            StyleUrl = "https://demotiles.maplibre.org/style.json",
+            Shape = new OfflineRegionDefinition.ShapeValue.Bounds(
+                new LatLngBounds(
                     new LatLng(47.5, -122.5),
                     new LatLng(47.8, -122.2)
-                ),
-                MinZoom = 0,
-                MaxZoom = 6,
-                PixelRatio = 1,
-            }
-        );
+                )
+            ),
+            MinZoom = 0,
+            MaxZoom = 6,
+            PixelRatio = 1,
+        };
         var region = await runtime.CreateOfflineRegionAsync(
             definition,
             "Seattle"u8
         );
 
-        await runtime.SetOfflineRegionDownloadStateAsync(
+        await runtime.UpdateOfflineRegionAsync(
             region.Id,
-            OfflineRegionDownloadState.Active
+            new OfflineRegionUpdate
+            {
+                DownloadState = OfflineRegionDownloadState.Active,
+            }
         );
         // #endregion download
 
         // #region progress
-        await runtime.SetOfflineRegionObservedAsync(
+        await runtime.UpdateOfflineRegionAsync(
             region.Id,
-            RuntimeEventFlag.AllRuntimeEvents
+            new OfflineRegionUpdate
+            {
+                ObservedEvents = RuntimeEventFlag.AllRuntimeEvents,
+            }
         );
         // #endregion progress
 
@@ -118,9 +123,12 @@ internal static class Offline
         }
 
         // Resume a download that stopped when the runtime was released.
-        await runtime.SetOfflineRegionDownloadStateAsync(
+        await runtime.UpdateOfflineRegionAsync(
             region.Id,
-            OfflineRegionDownloadState.Active
+            new OfflineRegionUpdate
+            {
+                DownloadState = OfflineRegionDownloadState.Active,
+            }
         );
 
         await runtime.InvalidateOfflineRegionAsync(region.Id);

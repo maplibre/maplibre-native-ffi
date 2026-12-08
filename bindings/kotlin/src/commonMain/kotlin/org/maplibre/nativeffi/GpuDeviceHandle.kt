@@ -13,6 +13,9 @@ import org.maplibre.nativeffi.internal.memory.*
 /**
  * A GPU, and the queue that maps attached to it share.
  *
+ * Render sessions on the device keep using it after you dispose of it, until they detach or their
+ * release finishes.
+ *
  * See `mln_gpu_device` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
@@ -32,9 +35,9 @@ private constructor(
   public val isClosed: Boolean
     get() = binding.isReleased
 
-  /** Calls [release], for the standard library's `use`. */
+  /** Calls [dispose], for the standard library's `use`. */
   public override fun close() {
-    release()
+    dispose()
   }
 
   @get:JvmSynthetic internal val bindingCallbacks: CallbackOwner = CallbackOwner()
@@ -56,14 +59,24 @@ private constructor(
     }
 
   /**
-   * Releases a GPU device.
+   * Frees the object behind a handle of any kind.
    *
-   * Render sessions on the device keep using it until they detach, or their release finishes.
+   * Use it for handles that have no release function, and from destructors and finalizers. It
+   * accepts a handle in any state, and waits only for work already in flight to finish, such as a
+   * map's render call on another thread or a GPU device saving its pipeline cache. A runtime
+   * finishes its teardown in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes in the background.
+   * Disposing of `null`, or of a handle that was released or disposed of already, does nothing.
    *
-   * See `mln_gpu_device_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `handleValue` isn't one that the library created.
    */
-  public fun release(): Unit = nativeClose(this, binding) { C.mln_gpu_device_release(handle) }
+  public fun dispose(): Unit =
+    nativeClose(this, binding) { check(C.mln_handle_dispose(handle, diagnostic)) }
 
   override fun toString(): String =
     "GpuDeviceHandle(id=0x${binding.handle.toString(16)}, closed=$isClosed)"
@@ -109,7 +122,7 @@ private constructor(
           GeneratedOwnerDisposal::gpuDevice,
           { GpuDeviceHandle.wrap(it) },
           { it.bindingCallbacks },
-          { it.release() },
+          { it.dispose() },
         )
       }
 
@@ -133,9 +146,8 @@ private constructor(
      *
      * - `Status.UNSUPPORTED` when this build or platform lacks the descriptor's backend or OpenGL
      *   context provider, when a D3D12 device runs no shader model 6.0, when its `command_queue`
-     *   isn't a direct queue of `device`, when the library can't load DXC (`dxcompiler.dll`) to
-     *   compile D3D12 shaders, or for `GpuDeviceDescriptor.WebGpu` in every build (the library's
-     *   WebGPU can't wrap a `GPUDevice` yet: https://github.com/maplibre/mln-rs/issues/263).
+     *   isn't a direct queue of `device`, or when the library can't load DXC (`dxcompiler.dll`) to
+     *   compile D3D12 shaders.
      * - `Status.INVALID_ARGUMENT` when a D3D12 `device` or `command_queue` isn't of its interface.
      * - `Status.NATIVE_ERROR` when the library can't load a Vulkan device's functions or when the
      *   platform rejects an OpenGL context.
@@ -150,7 +162,7 @@ private constructor(
           GeneratedOwnerDisposal::gpuDevice,
           { GpuDeviceHandle.wrap(it) },
           { it.bindingCallbacks },
-          { it.release() },
+          { it.dispose() },
         )
       }
 

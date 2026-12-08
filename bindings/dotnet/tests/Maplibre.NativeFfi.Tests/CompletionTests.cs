@@ -9,7 +9,7 @@ public sealed class CompletionTests
     public async Task DiscardedCommandsAreFencedAndSynchronousRejectionThrows()
     {
         await using var fixture = await NativeFixture.CreateAsync();
-        fixture.Map.Discarding.SetEventMask(RuntimeEventFlag.MapIdle);
+        fixture.Map.Discarding.SetOptions(new MapOptions { EventMask = RuntimeEventFlag.MapIdle });
         // A later command on the same map completes after the discarded one.
         await fixture.Map.RequestRepaintAsync();
         Assert.Equal(RuntimeEventFlag.MapIdle, fixture.Map.GetSnapshot().EventMask);
@@ -106,7 +106,9 @@ public sealed class CompletionTests
     public async Task AFailedOrCancelledCommandFaultsWithItsStatusAndGeneration()
     {
         await using var fixture = await NativeFixture.CreateAsync();
-        var committed = await fixture.Map.SetStyleJsonAsync(NativeFixture.EmptyStyle);
+        var committed = await fixture.Map.SetStyleAsync(
+            new JsonDocument.Text(NativeFixture.EmptyStyle)
+        );
 
         var failed = await Assert.ThrowsAsync<MaplibreException>(() =>
             fixture.Map.RemoveStyleSourceAsync("missing")

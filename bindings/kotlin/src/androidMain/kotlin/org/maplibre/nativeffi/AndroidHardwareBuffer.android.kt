@@ -15,10 +15,15 @@ import org.maplibre.nativeffi.internal.c.Jni
  * keep the frame acquired while you show the buffer.
  *
  * Errors:
- * - The errors of [withAndroidHardwareBuffer].
+ * - The errors of [withTexture].
  */
 public fun AcquiredFrameHandle.getHardwareBuffer(): HardwareBuffer =
-  withAndroidHardwareBuffer { frame ->
+  withTexture(AcquiredFrameTextureKind.ANDROID_HARDWARE_BUFFER) { texture ->
+    val frame =
+      checkNotNull(texture as? AcquiredFrameTexture.AndroidHardwareBuffer) {
+          "Expected an AndroidHardwareBuffer texture, got $texture"
+        }
+        .value
     checkNotNull(Jni.hardwareBuffer(frame.buffer.address) as HardwareBuffer?) {
       "Android can't make a HardwareBuffer of the frame's buffer"
     }

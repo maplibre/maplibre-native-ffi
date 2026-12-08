@@ -5,10 +5,11 @@ package org.maplibre.nativeffi.docsnippets
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.CameraUpdateMode
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LogicalExtent
+import org.maplibre.nativeffi.MapCreateOptions
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapMode
-import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.useReleasing
@@ -26,7 +27,7 @@ private suspend fun createAMap() {
   // #region map
   val map =
     runtime.createMap(
-      MapOptions(
+      MapCreateOptions(
         initialExtent =
           LogicalExtent(
             width = 800u,
@@ -40,8 +41,8 @@ private suspend fun createAMap() {
   // #endregion map
 
   // #region style
-  map.discarding.setStyleUrl(
-    "https://demotiles.maplibre.org/style.json",
+  map.discarding.setStyle(
+    JsonDocument.Url("https://demotiles.maplibre.org/style.json"),
   )
   // #endregion style
 

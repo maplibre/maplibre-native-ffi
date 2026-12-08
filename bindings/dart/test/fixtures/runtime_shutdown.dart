@@ -22,7 +22,7 @@ Future<void> releaseRuntimes() async {
           if (error.status != Status.invalidState) rethrow;
           // A rejected release leaves the runtime available for later work.
         }
-        await runtime.clearResourceTransform();
+        await runtime.setResourceTransform();
         await map.release();
         await runtime.release();
       }),
@@ -43,7 +43,7 @@ Future<void> abandonHandles() async {
   final runtime = RuntimeHandle.create();
   final map = runtime.createMap(testMapOptions());
   await map.ready;
-  await map.setStyleJson(_emptyStyle);
+  await map.setStyle(const JsonDocument.text(_emptyStyle));
   print('ABANDONED_HANDLES');
 }
 
@@ -53,22 +53,24 @@ Future<void> abandonHandles() async {
 Future<void> abandonSession() async {
   final runtime = RuntimeHandle.create();
   final map = runtime.createMap(
-    MapOptions(
+    MapCreateOptions(
       initialExtent: LogicalExtent(width: 32, height: 32, scaleFactor: 1),
     ),
   );
   await map.ready;
-  await map.setStyleJson({
-    'version': 8,
-    'sources': <String, Object?>{},
-    'layers': [
-      {
-        'id': 'background',
-        'type': 'background',
-        'paint': {'background-color': '#ff0000'},
-      },
-    ],
-  });
+  await map.setStyle(
+    const JsonDocument.text({
+      'version': 8,
+      'sources': <String, Object?>{},
+      'layers': [
+        {
+          'id': 'background',
+          'type': 'background',
+          'paint': {'background-color': '#ff0000'},
+        },
+      ],
+    }),
+  );
   var frames = Completer<void>();
   final device = createDeviceUnderTest();
   final attach = map.attachTarget(
@@ -86,7 +88,7 @@ Future<void> abandonSession() async {
     device: device,
   );
   // The map keeps the device until the target detaches.
-  device.release();
+  device.dispose();
   await attach;
   // A frame wake leaves the isolate free to finish, so a port keeps it alive
   // until a frame result arrives.
@@ -111,14 +113,17 @@ Future<void> abandonSession() async {
 /// keeps the isolate alive itself until the resource provider runs, with a
 /// port that the provider closes.
 Future<void> exitWithLiveCallbacks() async {
-  setLogCallback(LogHandler(callback: (_, _, _, _) {}));
+  setLogCallback(handler: LogHandler(callback: (_, _, _, _) {}));
   final runtime = RuntimeHandle.create();
   final waiting = ReceivePort();
   final served = Completer<void>();
   await runtime.setResourceProvider(
-    ResourceProvider(
+    provider: ResourceProvider(
       routes: [
-        ResourceRoute(kinds: ResourceKindFlag.style, url: 'shutdown://style'),
+        ResourceRoute(
+          kinds: ResourceKindFlag.style,
+          urlPrefix: 'shutdown://style',
+        ),
       ],
       callback: (_, request) {
         request.complete(
@@ -134,7 +139,7 @@ Future<void> exitWithLiveCallbacks() async {
   );
   final map = runtime.createMap(testMapOptions());
   await map.ready;
-  await map.setStyleUrl('shutdown://style');
+  await map.setStyle(const JsonDocument.url('shutdown://style'));
   await served.future;
   print('LIVE_CALLBACKS');
   await stdout.flush();

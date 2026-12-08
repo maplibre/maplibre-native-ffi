@@ -6,6 +6,6 @@ void main() {
   /// goes through the public API, so the ABI-version gate runs too. Every
   /// artifact carries at least one backend, so the mask is never empty.
   test('loads the native library', () {
-    expect(supportedRenderBackendMask().rawValue, isNonZero);
+    expect(getLibraryCapabilities().renderBackends.rawValue, isNonZero);
   });
 }

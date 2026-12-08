@@ -56,10 +56,10 @@ test("discarded commands are fenced and synchronous rejection throws", async () 
     data: { type: "FeatureCollection", features: [] },
   });
   const source = await bounded(
-    map.getStyleSource("discarded"),
+    map.getStyleSourceJson("discarded"),
     "the discarded source",
   );
-  assert.equal(source?.id, "discarded");
+  assert.equal((source as { type?: unknown } | undefined)?.type, "geojson");
 
   // A command that native rejects before accepting it throws at once.
   assert.throws(
@@ -83,7 +83,10 @@ test("a wait that is abandoned leaves its completion to arrive later", async () 
     ...mapOptions,
     mapMode: MapMode.static,
   });
-  await bounded(map.setStyleJson(emptyStyle()), "a command");
+  await bounded(
+    map.setStyle({ kind: "text", value: emptyStyle() }),
+    "a command",
+  );
 
   // A static map with no render target never produces the image, so the
   // request stays owed. A Promise cannot be cancelled; a waiter races it

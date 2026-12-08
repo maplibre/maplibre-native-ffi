@@ -35,17 +35,32 @@ static const char* geojson_for_tile(mln_canonical_tile_id tile) {
 }
 
 // #region rewrite
-static void add_api_key(
+static void transform_request(
   void* user_data, mln_resource_kind kind, mln_buffer_view url,
   mln_resource_transform_request request
 ) {
   (void)user_data;
   (void)kind;
+  static const char prefix[] = "https://tiles.example.com/";
   char buffer[4096];
-  mln_buffer_view new_url = with_api_key(url, buffer, sizeof(buffer));
+  const mln_http_header header = {
+    .name = mln_buffer_view_from_cstr("Authorization"),
+    .value = mln_buffer_view_from_cstr("Bearer my-token"),
+  };
+  mln_resource_transform_response response = {
+    .size = sizeof(mln_resource_transform_response),
+  };
+  if (
+    url.size >= sizeof(prefix) - 1 &&
+    memcmp(url.data, prefix, sizeof(prefix) - 1) == 0
+  ) {
+    response.url = with_api_key(url, buffer, sizeof(buffer));
+    response.headers = &header;
+    response.header_count = 1;
+  }
   // The answer ends the request whatever it returns. A failed one
   // fails it.
-  mln_resource_transform_request_complete(request, new_url, NULL);
+  mln_resource_transform_request_complete(request, &response, NULL);
 }
 // #endregion rewrite
 
@@ -94,8 +109,7 @@ void mln_doc_network_plugin_source(mln_runtime* out_runtime);
 void mln_doc_network_plugin_source(mln_runtime* out_runtime) {
   // #region plugin-source
   mln_registry_builder builder = MLN_HANDLE_NULL;
-  mln_registry_builder_create(&builder, NULL);
-  mln_registry_builder_register_builtins(builder, NULL);
+  mln_registry_builder_create(true, &builder, NULL);
 
   const mln_plugin_source_type_options options = {
     .size = sizeof(mln_plugin_source_type_options),
@@ -112,7 +126,7 @@ void mln_doc_network_plugin_source(mln_runtime* out_runtime) {
 
   mln_registry registry = MLN_HANDLE_NULL;
   mln_registry_builder_build(builder, &registry, NULL);
-  mln_registry_builder_release(builder);
+  mln_handle_dispose(builder, NULL);
 
   const mln_runtime_options runtime_options = {
     .size = sizeof(mln_runtime_options),
@@ -120,70 +134,19 @@ void mln_doc_network_plugin_source(mln_runtime* out_runtime) {
   };
   mln_runtime_create(&runtime_options, out_runtime, NULL);
   // The runtime keeps its own reference to the registry.
-  mln_registry_release(registry);
+  mln_handle_dispose(registry, NULL);
   // #endregion plugin-source
 }
 
 void mln_doc_network(mln_runtime runtime, mln_map map);
 
 void mln_doc_network(mln_runtime runtime, mln_map map) {
-  {
-    // #region headers
-    const mln_http_header header = {
-      .name = mln_buffer_view_from_cstr("Authorization"),
-      .value = mln_buffer_view_from_cstr("Bearer my-token"),
-    };
-    const mln_http_header_rule rule = {
-      .size = sizeof(mln_http_header_rule),
-      .flags = MLN_URL_MATCH_GLOB,
-      .url =
-        mln_buffer_view_from_cstr("https://tiles.example.com/**"),
-      .headers = &header,
-      .header_count = 1,
-    };
-    const mln_http_header_transform transform = {
-      .size = sizeof(mln_http_header_transform),
-      .rules = &rule,
-      .rule_count = 1,
-    };
-
-    mln_runtime_set_http_header_transform(
-      runtime, &transform, NULL, NULL
-    );
-    // #endregion headers
-  }
-
-  {
-    // #region query-rules
-    const mln_url_query_parameter key = {
-      .name = mln_buffer_view_from_cstr("key"),
-      .value = mln_buffer_view_from_cstr("my-api-key"),
-    };
-    const mln_resource_transform_rule rule = {
-      .size = sizeof(mln_resource_transform_rule),
-      .flags = MLN_URL_MATCH_GLOB,
-      .url =
-        mln_buffer_view_from_cstr("https://tiles.example.com/**"),
-      .parameters = &key,
-      .parameter_count = 1,
-    };
-    const mln_resource_transform transform = {
-      .size = sizeof(mln_resource_transform),
-      .rules = &rule,
-      .rule_count = 1,
-    };
-
-    mln_runtime_set_resource_transform(
-      runtime, &transform, NULL, NULL
-    );
-    // #endregion query-rules
-  }
-
+  (void)map;
   {
     // #region rewrite
     const mln_resource_transform transform = {
       .size = sizeof(mln_resource_transform),
-      .callback = add_api_key,
+      .callback = transform_request,
     };
 
     mln_runtime_set_resource_transform(
@@ -197,8 +160,7 @@ void mln_doc_network(mln_runtime runtime, mln_map map) {
     const mln_resource_route route = {
       .size = sizeof(mln_resource_route),
       .kinds = MLN_RESOURCE_KIND_FLAG_TILE,
-      .flags = MLN_URL_MATCH_GLOB,
-      .url = mln_buffer_view_from_cstr("app://tiles/**"),
+      .url_prefix = mln_buffer_view_from_cstr("app://tiles/"),
     };
     const mln_resource_provider provider = {
       .size = sizeof(mln_resource_provider),

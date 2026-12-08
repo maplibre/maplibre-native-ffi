@@ -176,11 +176,6 @@ MLN_API mln_status mln_style_expression_create(
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
-/** Releases a parsed style expression. */
-MLN_API void mln_style_expression_release(
-  mln_style_expression expression
-) MLN_NOEXCEPT;
-
 /** Reads what a style expression's result depends on. */
 MLN_API mln_status mln_style_expression_get_info(
   mln_style_expression expression,

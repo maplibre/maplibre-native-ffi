@@ -18,7 +18,7 @@ private func drawImage(_: String) -> PremultipliedRgba8Image {
 private func style(map: MapHandle, pixels: Data) async throws {
   // #region load
   try await map
-    .setStyleUrl("https://demotiles.maplibre.org/style.json")
+    .setStyle(.url("https://demotiles.maplibre.org/style.json"))
   // #endregion load
 
   // #region add
@@ -38,10 +38,13 @@ private func style(map: MapHandle, pixels: Data) async throws {
   // #endregion add
 
   // #region geojson
-  try map.discarding.addGeoJsonSource("points")
+  try map.discarding.addStyleSourceJson(
+    "points",
+    sourceJson: #"{"type": "geojson", "data": {"type": "FeatureCollection", "features": []}}"#
+  )
   try map.discarding.setGeoJsonSourceData(
     "points",
-    data: #"{"type": "Point", "coordinates": [-122.4, 37.8]}"#
+    data: .text(#"{"type": "Point", "coordinates": [-122.4, 37.8]}"#)
   )
   // #endregion geojson
 

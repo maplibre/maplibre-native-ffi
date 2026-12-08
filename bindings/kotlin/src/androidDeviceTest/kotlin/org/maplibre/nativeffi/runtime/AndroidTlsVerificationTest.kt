@@ -11,10 +11,10 @@ import javax.net.ssl.SSLSocket
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertContains
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.ResourceRoute
 import org.maplibre.nativeffi.RuntimeEventSourceType
 import org.maplibre.nativeffi.RuntimeEventType
-import org.maplibre.nativeffi.UrlMatchFlag
 import org.maplibre.nativeffi.denyingProvider
 import org.maplibre.nativeffi.runSuspendTest
 import org.maplibre.nativeffi.withMap
@@ -28,10 +28,9 @@ class AndroidTlsVerificationTest {
   fun aCertificateFromAnUntrustedIssuerFailsPlatformVerification(): Unit = runSuspendTest {
     UntrustedTlsServer().use { server ->
       // The provider claims plain HTTP alone, so the HTTPS request reaches the native client.
-      val provider =
-        denyingProvider(listOf(ResourceRoute(flags = UrlMatchFlag.GLOB, url = "http://**")))
+      val provider = denyingProvider(listOf(ResourceRoute(urlPrefix = "http://")))
       withMap(provider = provider) {
-        map.discarding.setStyleUrl("https://$HOST:${server.port}/style.json")
+        map.discarding.setStyle(JsonDocument.Url("https://$HOST:${server.port}/style.json"))
         val failure =
           runtimeFixture.awaitEvent("the style failure") {
             it.sourceType == RuntimeEventSourceType.MAP &&

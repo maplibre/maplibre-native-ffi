@@ -27,12 +27,13 @@ import org.maplibre.nativeffi.CameraUpdateMode
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.GestureRecognizerHandle
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.LogicalSize
+import org.maplibre.nativeffi.MapCreateOptions
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapMode
-import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
@@ -133,7 +134,7 @@ class MapController(application: Application) : AndroidViewModel(application) {
   override fun onCleared() {
     val map = map
     val runtime = runtime
-    gestures?.release()
+    gestures?.dispose()
     gestures = null
     this.map = null
     this.attached = null
@@ -166,7 +167,7 @@ class MapController(application: Application) : AndroidViewModel(application) {
     val size = size ?: LogicalSize(1u, 1u)
     val map =
       runtime.createMap(
-        MapOptions(
+        MapCreateOptions(
           initialExtent = LogicalExtent(size.width, size.height, density.toDouble()),
           mapMode = MapMode.CONTINUOUS,
           eventMask =
@@ -193,7 +194,7 @@ class MapController(application: Application) : AndroidViewModel(application) {
           ),
       ),
     )
-    map.discarding.setStyleUrl(STYLE_URL)
+    map.discarding.setStyle(JsonDocument.Url(STYLE_URL))
     showStatus("Loading the style…")
     retarget()
   }

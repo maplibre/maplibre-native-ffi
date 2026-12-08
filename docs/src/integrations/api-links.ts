@@ -31,7 +31,7 @@ function escape(text: string): string {
 }
 
 /**
- * Turns `[](api:mln_map_set_style_url)` into the declaration's name in the
+ * Turns `[](api:mln_map_set_style)` into the declaration's name in the
  * reader's language, linked to its page in that language's API reference.
  * Every language renders, and the site's head styles show only the reader's.
  * A declaration that some language's reference doesn't show fails the build.

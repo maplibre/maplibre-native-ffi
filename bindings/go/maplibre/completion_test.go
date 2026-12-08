@@ -11,7 +11,7 @@ import (
 
 func TestDiscardedCommandsAreFencedAndSyncRejectionReturnsError(t *testing.T) {
 	f := newFixture(t)
-	if err := f.m.Discarding().SetEventMask(RuntimeEventFlagMapIdle); err != nil {
+	if err := f.m.Discarding().SetOptions(MapOptions{EventMask: new(RuntimeEventFlagMapIdle)}); err != nil {
 		t.Fatal(err)
 	}
 	// A later command on the same map completes after the discarded one.
@@ -72,7 +72,7 @@ func TestArrayCompletionIsReadAtItsValueSize(t *testing.T) {
 // the map's generation when it failed.
 func TestFailedCommandReturnsItsError(t *testing.T) {
 	f := newFixture(t)
-	committed := await(t, submitted(f.m.SetStyleJSON(emptyStyle)))
+	committed := await(t, submitted(f.m.SetStyle(JSONDocumentTextVariant{Value: emptyStyle})))
 	failure := awaitFailure(t, submitted(f.m.RemoveStyleSource("missing")))
 	if !errors.Is(failure, StatusNotFound) || failure.Diagnostic == "" {
 		t.Fatalf("RemoveStyleSource(missing) = %v, want NOT_FOUND with a diagnostic", failure)

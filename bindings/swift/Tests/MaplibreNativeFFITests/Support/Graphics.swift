@@ -19,7 +19,7 @@ struct TestBackend: Sendable {
   static let underTest = Result { try TestBackend() }
 
   private init() throws {
-    let carried = supportedRenderBackendMask()
+    let carried = try getLibraryCapabilities().renderBackends
     let backends: [(
       name: String,
       backend: RenderBackend,
@@ -197,9 +197,7 @@ final class TestGraphics: @unchecked Sendable {
         logicalSize: logicalSize,
         physicalWidth: info.width,
         physicalHeight: info.height,
-        textures: textures.map {
-          MetalBorrowedTexture(texture: pointer($0.info.metal_texture))
-        }
+        textures: textures.map { pointer($0.info.metal_texture) }
       ))
     case MLN_TEST_GRAPHICS_BACKEND_VULKAN:
       return .vulkanBorrowedTextures(VulkanBorrowedTexturesTarget(
@@ -220,9 +218,7 @@ final class TestGraphics: @unchecked Sendable {
         logicalSize: logicalSize,
         physicalWidth: info.width,
         physicalHeight: info.height,
-        textures: textures.map {
-          OpenGlBorrowedTexture(texture: $0.info.opengl_texture)
-        },
+        textures: textures.map { $0.info.opengl_texture },
         target: info.opengl_target
       ))
     }
@@ -240,7 +236,7 @@ final class TestGraphics: @unchecked Sendable {
   ) async throws {
     let target = try borrowedRing(textures)
     let device = try makeDevice(queueLock: queueLock)
-    defer { device.release() }
+    defer { try? device.dispose() }
     try await map.attachTarget(target, device: device, options: options)
   }
 
@@ -248,23 +244,19 @@ final class TestGraphics: @unchecked Sendable {
     of frame: AcquiredFrameHandle,
     _ body: (any TextureFrameView) throws -> Result
   ) throws -> Result {
-    switch backend {
-    case MLN_TEST_GRAPHICS_BACKEND_METAL:
-      #if canImport(Metal)
-        try frame.withMetalTexture { try body($0) }
-      #else
-        throw FixtureError("a Metal backend needs the Metal framework")
-      #endif
-    case MLN_TEST_GRAPHICS_BACKEND_VULKAN:
-      #if os(Android) || os(Linux) || os(macOS) || os(Windows)
-        try frame.withVulkanTexture { try body($0) }
-      #else
-        throw FixtureError(
-          "a Vulkan backend needs Android, Linux, macOS, or Windows"
-        )
-      #endif
-    default:
-      try frame.withOpenGlTexture { try body($0) }
+    let kind: AcquiredFrameTextureKind = switch backend {
+    case MLN_TEST_GRAPHICS_BACKEND_METAL: .metal
+    case MLN_TEST_GRAPHICS_BACKEND_VULKAN: .vulkan
+    default: .openGl
+    }
+    return try frame.withTexture(kind: kind) { view in
+      switch view {
+      case let .metal(metal): try body(metal)
+      case let .vulkan(vulkan): try body(vulkan)
+      case let .openGl(openGl): try body(openGl)
+      default:
+        throw FixtureError("unexpected acquired frame texture view: \(view)")
+      }
     }
   }
 
@@ -292,7 +284,7 @@ extension MapHandle {
       backend: TestBackend.underTest.get().renderBackend
     ))
     // The map keeps the device until the target detaches.
-    defer { device.release() }
+    defer { try? device.dispose() }
     try await attachTarget(target, device: device, options: options)
   }
 }

@@ -9,8 +9,9 @@ namespace Maplibre.NativeFfi;
 /// A gesture recognizer that moves a map's camera.
 /// </summary>
 /// <remarks>
-/// See <c>mln_gesture_recognizer</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.
+/// <para>A glide that it started keeps going after you dispose of it.</para>
+/// <para>See <c>mln_gesture_recognizer</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
 /// </remarks>
 public sealed unsafe partial class GestureRecognizerHandle
     : IDisposable,
@@ -30,11 +31,8 @@ public sealed unsafe partial class GestureRecognizerHandle
             Abandon
         );
 
-    private static mln_status Abandon(MlnGestureRecognizer live, mln_diagnostic* diagnostic)
-    {
-        NativeMethods.mln_gesture_recognizer_release(live);
-        return mln_status.MLN_STATUS_OK;
-    }
+    private static mln_status Abandon(MlnGestureRecognizer live, mln_diagnostic* diagnostic) =>
+        NativeMethods.mln_handle_dispose(live.Value, diagnostic);
 
     NativeHandleState<MlnGestureRecognizer> INativeOwner<MlnGestureRecognizer>.State => state;
     internal MlnGestureRecognizer NativeHandle => state.Handle;
@@ -54,9 +52,30 @@ public sealed unsafe partial class GestureRecognizerHandle
     /// </summary>
     public override string ToString() => state.ToString();
 
-    void IDisposable.Dispose()
+    /// <summary>
+    /// Frees the object behind a handle of any kind.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it for handles that have no release function, and from
+    /// destructors and finalizers. It accepts a handle in any state, and waits
+    /// only for work already in flight to finish, such as a map's render call
+    /// on another thread or a GPU device saving its pipeline cache. A runtime
+    /// finishes its teardown in the background once its maps are released. A
+    /// map detaches or abandons any attached target, which ends the frames you
+    /// hold from it, and finishes in the background. Disposing of <c>null</c>,
+    /// or of a handle that was released or disposed of already, does
+    /// nothing.</para>
+    /// <para>See <c>mln_handle_dispose</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>handle</c>
+    /// isn't one that the library created.</description></item>
+    /// </list>
+    /// </remarks>
+    public void Dispose()
     {
-        state.Close();
+        state.Retire();
     }
 
     /// <summary>
@@ -90,18 +109,6 @@ public sealed unsafe partial class GestureRecognizerHandle
     }
 
     /// <summary>
-    /// Releases a gesture recognizer. A glide it started keeps going.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_gesture_recognizer_release</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html">C API reference</see>.
-    /// </remarks>
-    public void Release()
-    {
-        state.Close();
-    }
-
-    /// <summary>
     /// Changes the settings whose bits are set, from the next input on.
     /// </summary>
     /// <remarks>
@@ -125,26 +132,5 @@ public sealed unsafe partial class GestureRecognizerHandle
             )
         );
         scope.Accept();
-    }
-
-    /// <summary>
-    /// Times long presses and single-tap confirmations, steps the eases of
-    /// discrete deltas, ends deltas once they idle, and samples the camera for
-    /// notches, at <c>timeMs</c> on the inputs' clock. Call it when the last
-    /// result's <c>next_tick</c> says: on the next display frame, or at its
-    /// time with a frame or a timer. A tick at any other time does no harm.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_gesture_recognizer_tick</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html">C API reference</see>.
-    /// </remarks>
-    public GestureResult Tick(double timeMs)
-    {
-        using var call = Enter(this);
-        var outResult = new mln_gesture_result { size = (uint)sizeof(mln_gesture_result) };
-        Check(
-            NativeMethods.mln_gesture_recognizer_tick(NativeHandle, timeMs, &outResult, Diagnostic)
-        );
-        return CopyGestureResult(outResult);
     }
 }

@@ -6,6 +6,7 @@ import kotlin.system.exitProcess
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LogEvent
 import org.maplibre.nativeffi.LogHandler
 import org.maplibre.nativeffi.LogSeverity
@@ -86,7 +87,9 @@ object LogProcessExitProbe {
 
 /** Loads a style whose invalid center emits a native parser warning, and waits for the record. */
 private suspend fun warnFromStyle(map: MapHandle, received: CountDownLatch) {
-  map.setStyleJson("""{"version":8,"center":false,"sources":{},"layers":[]}""").await()
+  map
+    .setStyle(JsonDocument.Text("""{"version":8,"center":false,"sources":{},"layers":[]}"""))
+    .await()
   check(received.await(10, TimeUnit.SECONDS)) { "Native parser warning never reached Java" }
 }
 

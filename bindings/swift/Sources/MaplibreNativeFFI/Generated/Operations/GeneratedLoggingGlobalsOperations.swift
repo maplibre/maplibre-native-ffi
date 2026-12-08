@@ -3,14 +3,6 @@
 internal import MaplibreNativeC
 import Foundation
 
-/// Sends log messages to the platform's log again, instead of a callback.
-///
-/// See `mln_log_clear_callback` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-public func clearLogCallback() throws {
-  try nativeInvoke { _, _, diagnostic in mln_log_clear_callback(diagnostic) }
-}
-
 /// Selects the severities that the library logs on a background thread.
 ///
 /// The library logs other severities on the thread that logged them. `mask`
@@ -27,7 +19,8 @@ public func setLogAsyncSeverityMask(_ bindingArg0: LogSeverityFlag) throws {
 
 /// Sends the log messages of every runtime in the process to a callback.
 ///
-/// The callback replaces the one set before.
+/// The callback replaces the one set before. A null `handler` removes the
+/// callback, and log messages go to the platform's log again.
 ///
 /// Runs on the thread that logged the message, or on a background thread for
 /// the severities that `setLogAsyncSeverityMask()` selects. The callback can't
@@ -35,9 +28,9 @@ public func setLogAsyncSeverityMask(_ bindingArg0: LogSeverityFlag) throws {
 ///
 /// See `mln_log_set_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-public func setLogCallback(handler bindingArg0: LogHandler) throws {
+public func setLogCallback(handler bindingArg0: LogHandler? = nil) throws {
   try nativeInvoke { _, arena, diagnostic in try mln_log_set_callback(
-    arena.store(bindingArg0.nativeValue(arena: arena)),
+    bindingArg0.map { try arena.store($0.nativeValue(arena: arena)) },
     diagnostic
   ) }
 }

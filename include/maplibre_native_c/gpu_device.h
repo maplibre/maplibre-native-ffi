@@ -93,7 +93,7 @@ typedef struct mln_gpu_device_options {
     MLN_BINDING("mask=fields;bit=MLN_GPU_DEVICE_OPTION_OPEN_GL_SINGLE_CONTEXT");
   /**
    * Your lock on a Vulkan device's queue, when you submit to the queue that
-   * mln_gpu_device_get_vulkan_context() reports. Only a Vulkan device takes
+   * mln_gpu_device_get_native_context() reports. Only a Vulkan device takes
    * one.
    */
   mln_queue_lock queue_lock;
@@ -129,7 +129,7 @@ typedef struct mln_gpu_device_capabilities {
  * The Vulkan device and queue that a render session uses.
  *
  * Keep these objects alive until every session on the device detaches or is
- * released, or is abandoned, and you release the device.
+ * released, or is abandoned, and you dispose of the device.
  */
 typedef struct mln_vulkan_context_descriptor {
   /** A `VkInstance`. */
@@ -196,13 +196,14 @@ typedef struct mln_metal_device_descriptor {
 } mln_metal_device_descriptor;
 
 /**
- * Your D3D12 device and direct command queue, for mln_gpu_device_wrap().
+ * A D3D12 device and direct command queue: yours, for mln_gpu_device_wrap(),
+ * or a device's, from mln_gpu_device_get_native_context().
  */
 typedef struct mln_d3d12_device_descriptor {
-  /** Your `ID3D12Device`. */
+  /** The `ID3D12Device`. */
   void* device MLN_BINDING("required=true");
   /**
-   * Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
+   * The `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
    * which sessions on the device submit to. Submit your reads of a borrowed or
    * exported ring's textures to it for MLN_GPU_SYNC_QUEUE_ORDER.
    */
@@ -242,28 +243,23 @@ typedef struct mln_web_gl_context_descriptor {
   mln_web_object context MLN_BINDING("required=true");
 } mln_web_gl_context_descriptor;
 
-/** The WebGPU device that a render session uses. */
-typedef struct mln_web_gpu_context_descriptor {
-  /** Your `GPUDevice`. Sessions submit to its `queue`. */
-  mln_web_object device MLN_BINDING("required=true");
-} mln_web_gpu_context_descriptor;
-
-/** The kind of a wrapped GPU device, which says what its descriptor holds. */
+/**
+ * The kind of a GPU device's native objects, which says what a wrapped
+ * device's descriptor and a device's native context hold.
+ */
 typedef enum mln_gpu_device_kind : uint32_t {
-  /** Your Vulkan device and graphics queue. */
+  /** A Vulkan device and graphics queue. */
   MLN_GPU_DEVICE_KIND_VULKAN = 1u,
-  /** Your Metal device and optional command queue. */
+  /** A Metal device and optional command queue. */
   MLN_GPU_DEVICE_KIND_METAL = 2u,
-  /** Your D3D12 device and direct command queue. */
+  /** A D3D12 device and direct command queue. */
   MLN_GPU_DEVICE_KIND_D3D12 = 3u,
-  /** Your WGL context, which each session's context shares objects with. */
+  /** A WGL context, which each session's context shares objects with. */
   MLN_GPU_DEVICE_KIND_WGL = 4u,
-  /** Your EGL context, which each session's context shares objects with. */
+  /** An EGL context, which each session's context shares objects with. */
   MLN_GPU_DEVICE_KIND_EGL = 5u,
-  /** Your WebGL2 context. */
+  /** A WebGL2 context. */
   MLN_GPU_DEVICE_KIND_WEB_GL = 6u,
-  /** Your WebGPU device. */
-  MLN_GPU_DEVICE_KIND_WEB_GPU = 7u,
 } mln_gpu_device_kind;
 
 /** The descriptor of each kind of wrapped GPU device. */
@@ -286,8 +282,6 @@ typedef union mln_gpu_device_descriptor_data {
   );
   mln_web_gl_context_descriptor web_gl
     MLN_BINDING("variant=MLN_GPU_DEVICE_KIND_WEB_GL;platforms=web");
-  mln_web_gpu_context_descriptor web_gpu
-    MLN_BINDING("variant=MLN_GPU_DEVICE_KIND_WEB_GPU;platforms=web");
 } mln_gpu_device_descriptor_data;
 
 /**
@@ -300,26 +294,34 @@ typedef struct mln_gpu_device_descriptor {
   mln_gpu_device_descriptor_data data MLN_BINDING("tag=kind");
 } mln_gpu_device_descriptor;
 
-/**
- * The D3D12 objects of a device, as mln_gpu_device_get_d3d12_context()
- * reports them.
- */
-typedef struct mln_gpu_device_d3d12_context_result {
-  uint32_t size;
-  /** The `ID3D12Device`. */
-  void* device;
-  /** The direct `ID3D12CommandQueue` that sessions on the device submit to. */
-  void* command_queue;
-} mln_gpu_device_d3d12_context_result;
+/** The native objects of each kind of GPU device. */
+typedef union mln_gpu_device_native_context_data {
+  /**
+   * The Vulkan instance, device, and graphics queue. The sessions on the
+   * device share the queue. To submit to it yourself, create the device with
+   * mln_gpu_device_options.queue_lock.
+   */
+  mln_vulkan_context_descriptor vulkan MLN_BINDING(
+    "variant=MLN_GPU_DEVICE_KIND_VULKAN;"
+    "platforms=android,freebsd,linux,macos,ohos,windows"
+  );
+  /**
+   * The D3D12 device and the direct command queue that sessions on the device
+   * submit to, which orders your reads after the frames submitted before them.
+   */
+  mln_d3d12_device_descriptor d3d12
+    MLN_BINDING("variant=MLN_GPU_DEVICE_KIND_D3D12;platforms=windows");
+} mln_gpu_device_native_context_data;
 
 /**
- * The Vulkan objects of a device, as mln_gpu_device_get_vulkan_context()
- * reports them.
+ * The native objects of a GPU device, as mln_gpu_device_get_native_context()
+ * reports them: one kind of device, and its objects.
  */
-typedef struct mln_gpu_device_vulkan_context_result {
+typedef struct mln_gpu_device_native_context {
   uint32_t size;
-  mln_vulkan_context_descriptor context;
-} mln_gpu_device_vulkan_context_result;
+  mln_gpu_device_kind kind;
+  mln_gpu_device_native_context_data data MLN_BINDING("tag=kind");
+} mln_gpu_device_native_context;
 
 /**
  * Creates a GPU device that the library owns, for maps to share.
@@ -370,11 +372,9 @@ MLN_API mln_status mln_gpu_device_create(
  * Returns:
  * - MLN_STATUS_UNSUPPORTED when this build or platform lacks the descriptor's
  *   backend or OpenGL context provider, when a D3D12 device runs no shader
- *   model 6.0, when its `command_queue` isn't a direct queue of `device`, when
- *   the library can't load DXC (`dxcompiler.dll`) to compile D3D12 shaders, or
- *   for MLN_GPU_DEVICE_KIND_WEB_GPU in every build (the library's WebGPU
- *   can't wrap a `GPUDevice` yet:
- *   https://github.com/maplibre/mln-rs/issues/263).
+ *   model 6.0, when its `command_queue` isn't a direct queue of `device`, or
+ *   when the library can't load DXC (`dxcompiler.dll`) to compile D3D12
+ *   shaders.
  * - MLN_STATUS_INVALID_ARGUMENT when a D3D12 `device` or `command_queue` isn't
  *   of its interface.
  * - MLN_STATUS_NATIVE_ERROR when the library can't load a Vulkan device's
@@ -382,10 +382,10 @@ MLN_API mln_status mln_gpu_device_create(
  *
  * Lifetimes:
  * A Metal or D3D12 device retains or references the objects that `descriptor`
- * names until every session on it ends and you release it. For Vulkan, WGL,
+ * names until every session on it ends and you dispose of it. For Vulkan, WGL,
  * EGL, and WebGL, keep the objects that `descriptor` names alive until every
  * session on the device detaches or is released, or is abandoned, and you
- * release the device.
+ * dispose of the device.
  */
 MLN_API mln_status mln_gpu_device_wrap(
   const mln_gpu_device_descriptor* descriptor,
@@ -406,61 +406,25 @@ MLN_API mln_status mln_gpu_device_get_capabilities(
 ) MLN_NOEXCEPT;
 
 /**
- * Gets the Vulkan instance, device, and graphics queue of a Vulkan device.
+ * Gets the native objects of a Vulkan or D3D12 device.
  *
- * Use them to make the images of a borrowed ring, or a surface, that sessions
- * on the device render to. The sessions on the device share its graphics
- * queue. To submit to the queue yourself, create the device with
- * mln_gpu_device_options.queue_lock.
+ * Use them to make the textures of a borrowed ring, or a surface, that
+ * sessions on the device render to.
  *
  * Returns:
- * - MLN_STATUS_UNSUPPORTED when the device doesn't render with Vulkan.
+ * - MLN_STATUS_UNSUPPORTED when the device renders with neither Vulkan nor
+ *   D3D12.
  *
  * Lifetimes:
- * The objects that `out_result` names stay valid until you release the
- * device.
+ * The objects that `out_context` names stay valid until you dispose of the
+ * device. Add a reference of your own to keep a D3D12 object longer.
  */
 MLN_BINDING("platforms=android,freebsd,linux,macos,ohos,windows")
-MLN_API mln_status mln_gpu_device_get_vulkan_context(
+MLN_API mln_status mln_gpu_device_get_native_context(
   mln_gpu_device device,
-  mln_gpu_device_vulkan_context_result* out_result MLN_BINDING("direction=out"),
+  mln_gpu_device_native_context* out_context MLN_BINDING("direction=out"),
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
-
-/**
- * Gets the D3D12 device and direct command queue of a D3D12 device.
- *
- * Use them to make the textures of a borrowed ring that sessions on the device
- * render into, and to submit your reads of them, which the queue orders after
- * the frames submitted before them.
- *
- * Returns:
- * - MLN_STATUS_UNSUPPORTED when the device doesn't render with D3D12.
- *
- * Lifetimes:
- * The objects that `out_result` names stay valid until you release the
- * device. Add a reference of your own to keep one longer.
- */
-MLN_BINDING("platforms=windows")
-MLN_API mln_status mln_gpu_device_get_d3d12_context(
-  mln_gpu_device device,
-  mln_gpu_device_d3d12_context_result* out_result MLN_BINDING("direction=out"),
-  mln_diagnostic* out_diagnostic
-) MLN_NOEXCEPT;
-
-/**
- * Releases a GPU device.
- *
- * Render sessions on the device keep using it until they detach, or their
- * release finishes.
- *
- * Lifetimes:
- * The library destroys a device of its own once you release it and no
- * session uses it. Destroy the Vulkan objects that you created with its
- * context, such as images, before then. A device that wraps yours releases
- * its queue lock then.
- */
-MLN_API void mln_gpu_device_release(mln_gpu_device device) MLN_NOEXCEPT;
 
 #ifdef __cplusplus
 }

@@ -26,7 +26,7 @@ Future<void> offline() async {
 
   // #region progress
   runtime.discarding.setEventHandler(
-    RuntimeEventHandler(
+    handler: RuntimeEventHandler(
       callback: (events) {
         for (final RuntimeEvent(:payload, :message) in events) {
           switch (payload) {
@@ -63,31 +63,35 @@ Future<void> offline() async {
 
   // #region download
   final region = await runtime.createOfflineRegion(
-    const OfflineRegionDefinition.tilePyramid(
-      OfflineTilePyramidRegionDefinition(
-        styleUrl: 'https://demotiles.maplibre.org/style.json',
-        bounds: LatLngBounds(
+    const OfflineRegionDefinition(
+      styleUrl: 'https://demotiles.maplibre.org/style.json',
+      shape: OfflineRegionDefinitionShapeBounds(
+        LatLngBounds(
           southwest: LatLng(latitude: 47.5, longitude: -122.5),
           northeast: LatLng(latitude: 47.8, longitude: -122.2),
         ),
-        minZoom: 0,
-        maxZoom: 6,
-        pixelRatio: 1,
       ),
+      minZoom: 0,
+      maxZoom: 6,
+      pixelRatio: 1,
     ),
     utf8.encode('Seattle'),
   );
 
-  await runtime.setOfflineRegionDownloadState(
+  await runtime.updateOfflineRegion(
     region.id,
-    OfflineRegionDownloadState.active,
+    OfflineRegionUpdate(
+      downloadState: OfflineRegionDownloadState.active,
+    ),
   );
   // #endregion download
 
   // #region progress
-  await runtime.setOfflineRegionObserved(
+  await runtime.updateOfflineRegion(
     region.id,
-    RuntimeEventFlag.allRuntimeEvents,
+    OfflineRegionUpdate(
+      observedEvents: RuntimeEventFlag.allRuntimeEvents,
+    ),
   );
   // #endregion progress
 
@@ -97,9 +101,11 @@ Future<void> offline() async {
   }
 
   // Resume a download that stopped when the runtime was released.
-  await runtime.setOfflineRegionDownloadState(
+  await runtime.updateOfflineRegion(
     region.id,
-    OfflineRegionDownloadState.active,
+    OfflineRegionUpdate(
+      downloadState: OfflineRegionDownloadState.active,
+    ),
   );
 
   await runtime.invalidateOfflineRegion(region.id);

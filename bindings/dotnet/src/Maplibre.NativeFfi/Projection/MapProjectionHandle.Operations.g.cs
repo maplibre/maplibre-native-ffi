@@ -28,11 +28,8 @@ public sealed unsafe partial class MapProjectionHandle : IDisposable, INativeOwn
             Abandon
         );
 
-    private static mln_status Abandon(MlnMapProjection live, mln_diagnostic* diagnostic)
-    {
-        NativeMethods.mln_map_projection_release(live);
-        return mln_status.MLN_STATUS_OK;
-    }
+    private static mln_status Abandon(MlnMapProjection live, mln_diagnostic* diagnostic) =>
+        NativeMethods.mln_handle_dispose(live.Value, diagnostic);
 
     NativeHandleState<MlnMapProjection> INativeOwner<MlnMapProjection>.State => state;
     internal MlnMapProjection NativeHandle => state.Handle;
@@ -52,9 +49,30 @@ public sealed unsafe partial class MapProjectionHandle : IDisposable, INativeOwn
     /// </summary>
     public override string ToString() => state.ToString();
 
-    void IDisposable.Dispose()
+    /// <summary>
+    /// Frees the object behind a handle of any kind.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it for handles that have no release function, and from
+    /// destructors and finalizers. It accepts a handle in any state, and waits
+    /// only for work already in flight to finish, such as a map's render call
+    /// on another thread or a GPU device saving its pipeline cache. A runtime
+    /// finishes its teardown in the background once its maps are released. A
+    /// map detaches or abandons any attached target, which ends the frames you
+    /// hold from it, and finishes in the background. Disposing of <c>null</c>,
+    /// or of a handle that was released or disposed of already, does
+    /// nothing.</para>
+    /// <para>See <c>mln_handle_dispose</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>handle</c>
+    /// isn't one that the library created.</description></item>
+    /// </list>
+    /// </remarks>
+    public void Dispose()
     {
-        state.Close();
+        state.Retire();
     }
 
     /// <summary>
@@ -152,62 +170,16 @@ public sealed unsafe partial class MapProjectionHandle : IDisposable, INativeOwn
     }
 
     /// <summary>
-    /// Finds the coordinate at a screen point.
+    /// Finds the coordinates at screen points.
     /// </summary>
     /// <remarks>
-    /// <para>The longitude stays between -180 and 180.</para>
-    /// <para>See <c>mln_map_projection_lat_lng_for_pixel</c> in the <see
+    /// <para>When <c>wrapped</c> is true, each longitude stays between -180 and
+    /// 180. When it's false, a longitude can fall outside that range, to show
+    /// which copy of the world the point is in.</para>
+    /// <para>See <c>mln_map_projection_lat_lngs_for_pixels</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public LatLng LatLngForPixel(ScreenPoint point)
-    {
-        using var call = Enter(this);
-        var outCoordinate = default(mln_lat_lng);
-        Check(
-            NativeMethods.mln_map_projection_lat_lng_for_pixel(
-                NativeHandle,
-                NativeScreenPoint(point),
-                &outCoordinate,
-                Diagnostic
-            )
-        );
-        return CopyLatLng(outCoordinate);
-    }
-
-    /// <summary>
-    /// Finds the coordinate at a screen point, without wrapping its longitude.
-    /// </summary>
-    /// <remarks>
-    /// <para>The longitude can fall outside -180 to 180, to show which copy of
-    /// the world the point is in.</para>
-    /// <para>See <c>mln_map_projection_lat_lng_for_pixel_unwrapped</c> in the
-    /// <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public LatLng LatLngForPixelUnwrapped(ScreenPoint point)
-    {
-        using var call = Enter(this);
-        var outCoordinate = default(mln_lat_lng);
-        Check(
-            NativeMethods.mln_map_projection_lat_lng_for_pixel_unwrapped(
-                NativeHandle,
-                NativeScreenPoint(point),
-                &outCoordinate,
-                Diagnostic
-            )
-        );
-        return CopyLatLng(outCoordinate);
-    }
-
-    /// <summary>
-    /// Finds the coordinates at several screen points, as
-    /// <c>MapProjectionHandle.LatLngForPixel()</c> does.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_map_projection_lat_lngs_for_pixels</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.
-    /// </remarks>
-    public LatLng[] LatLngsForPixels(ScreenPoint[] points)
+    public LatLng[] LatLngsForPixels(ScreenPoint[] points, bool wrapped)
     {
         using var scope = new NativeCallScope(this);
         var outCoordinates = scope.OutputArray<mln_lat_lng>(points.Length);
@@ -218,6 +190,7 @@ public sealed unsafe partial class MapProjectionHandle : IDisposable, INativeOwn
                     NativeScreenPoint(item)
                 ),
                 checked((nuint)points.Length),
+                (byte)(wrapped ? 1 : 0),
                 outCoordinates,
                 Diagnostic
             )
@@ -231,69 +204,15 @@ public sealed unsafe partial class MapProjectionHandle : IDisposable, INativeOwn
     }
 
     /// <summary>
-    /// Finds the coordinates at several screen points, as
-    /// <c>MapProjectionHandle.LatLngForPixelUnwrapped()</c> does.
+    /// Finds the screen points of coordinates.
     /// </summary>
     /// <remarks>
-    /// See <c>mln_map_projection_lat_lngs_for_pixels_unwrapped</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.
-    /// </remarks>
-    public LatLng[] LatLngsForPixelsUnwrapped(ScreenPoint[] points)
-    {
-        using var scope = new NativeCallScope(this);
-        var outCoordinates = scope.OutputArray<mln_lat_lng>(points.Length);
-        Check(
-            NativeMethods.mln_map_projection_lat_lngs_for_pixels_unwrapped(
-                NativeHandle,
-                scope.Array<mln_screen_point, ScreenPoint>(points, static (item, scope) =>
-                    NativeScreenPoint(item)
-                ),
-                checked((nuint)points.Length),
-                outCoordinates,
-                Diagnostic
-            )
-        );
-        scope.Accept();
-        return NativeCallScope.CopyArray<mln_lat_lng, LatLng>(
-            outCoordinates,
-            (nuint)(points.Length),
-            static item => CopyLatLng(item)
-        );
-    }
-
-    /// <summary>
-    /// Finds the screen point of a coordinate.
-    /// </summary>
-    /// <remarks>
-    /// <para>The point is in the copy of the world nearest the camera's center.
-    /// On a globe, a coordinate on the far side also gets a point;
+    /// <para>Each point is in the copy of the world nearest the camera's
+    /// center. On a globe, a coordinate on the far side also gets a point;
     /// <c>MapProjectionHandle.IsLocationOccluded()</c> says whether the globe
     /// hides it.</para>
-    /// <para>See <c>mln_map_projection_pixel_for_lat_lng</c> in the <see
+    /// <para>See <c>mln_map_projection_pixels_for_lat_lngs</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public ScreenPoint PixelForLatLng(LatLng coordinate)
-    {
-        using var call = Enter(this);
-        var outPoint = default(mln_screen_point);
-        Check(
-            NativeMethods.mln_map_projection_pixel_for_lat_lng(
-                NativeHandle,
-                NativeLatLng(coordinate),
-                &outPoint,
-                Diagnostic
-            )
-        );
-        return CopyScreenPoint(outPoint);
-    }
-
-    /// <summary>
-    /// Finds the screen points of several coordinates, as
-    /// <c>MapProjectionHandle.PixelForLatLng()</c> does.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_map_projection_pixels_for_lat_lngs</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.
     /// </remarks>
     public ScreenPoint[] PixelsForLatLngs(LatLng[] coordinates)
     {
@@ -316,18 +235,6 @@ public sealed unsafe partial class MapProjectionHandle : IDisposable, INativeOwn
             (nuint)(coordinates.Length),
             static item => CopyScreenPoint(item)
         );
-    }
-
-    /// <summary>
-    /// Releases a projection.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_map_projection_release</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.
-    /// </remarks>
-    public void Release()
-    {
-        state.Close();
     }
 
     /// <summary>

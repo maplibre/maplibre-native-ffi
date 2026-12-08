@@ -24,16 +24,20 @@ public static unsafe partial class MaplibreNative
     }
 
     /// <summary>
-    /// Returns the render backends that this build of the library draws with.
+    /// Reads what this build of the library renders with.
     /// </summary>
     /// <remarks>
-    /// See <c>mln_supported_render_backend_mask</c> in the <see
+    /// See <c>mln_library_get_capabilities</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.
     /// </remarks>
-    public static RenderBackendFlag SupportedRenderBackendMask()
+    public static LibraryCapabilities GetLibraryCapabilities()
     {
         using var call = Enter(null);
-        var returned = NativeMethods.mln_supported_render_backend_mask();
-        return (global::Maplibre.NativeFfi.RenderBackendFlag)returned;
+        var outCapabilities = new mln_library_capabilities
+        {
+            size = (uint)sizeof(mln_library_capabilities),
+        };
+        Check(NativeMethods.mln_library_get_capabilities(&outCapabilities, Diagnostic));
+        return CopyLibraryCapabilities(outCapabilities);
     }
 }

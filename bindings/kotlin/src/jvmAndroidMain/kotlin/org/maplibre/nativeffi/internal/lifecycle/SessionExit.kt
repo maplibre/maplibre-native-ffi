@@ -109,6 +109,6 @@ internal class ExitSessions {
 private fun abandonAtExit(handle: Long) {
   NativeArena().use { call ->
     val out = call.sized(RenderAbandonResultLayout.SIZEOF, RenderAbandonResultLayout.ALIGNOF)
-    C.mln_map_abandon_target(handle, out, NativeDiagnostics.buffer())
+    C.mln_map_abandon_target(handle, true, out, NativeDiagnostics.buffer())
   }
 }

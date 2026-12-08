@@ -225,7 +225,7 @@ final class TestGraphics {
       default:
         fail('no GPU device for backend ${context.backend}');
     }
-    addTearDown(device.release);
+    addTearDown(device.dispose);
     return device;
   }
 
@@ -249,7 +249,7 @@ final class TestGraphics {
           logicalSize: size,
           physicalWidth: width,
           physicalHeight: height,
-          textures: [MetalBorrowedTexture(texture: texture.metalTexture)],
+          textures: [texture.metalTexture],
         ),
       ),
       _backendVulkan => RenderTarget.vulkanBorrowedTextures(

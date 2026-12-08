@@ -8,36 +8,18 @@ namespace Maplibre.NativeFfi;
 public static unsafe partial class MaplibreNative
 {
     /// <summary>
-    /// Reads how the library decides whether it may use the network.
+    /// Reads whether the library may use the network, and how it decides.
     /// </summary>
     /// <remarks>
-    /// See <c>mln_network_get_mode</c> in the <see
+    /// See <c>mln_network_get_state</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.
     /// </remarks>
-    public static NetworkMode GetNetworkMode()
+    public static NetworkState GetNetworkState()
     {
         using var call = Enter(null);
-        mln_network_mode outMode = default;
-        Check(NativeMethods.mln_network_get_mode(&outMode, Diagnostic));
-        return (global::Maplibre.NativeFfi.NetworkMode)outMode;
-    }
-
-    /// <summary>
-    /// Reads whether the library may currently use the network.
-    /// </summary>
-    /// <remarks>
-    /// <para>In <c>NetworkMode.Automatic</c> this reflects the latest
-    /// operating-system reachability observation while a runtime is alive, or
-    /// <c>NetworkStatus.Online</c> otherwise.</para>
-    /// <para>See <c>mln_network_get_status</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public static NetworkStatus GetNetworkStatus()
-    {
-        using var call = Enter(null);
-        mln_network_status outStatus = default;
-        Check(NativeMethods.mln_network_get_status(&outStatus, Diagnostic));
-        return (global::Maplibre.NativeFfi.NetworkStatus)outStatus;
+        var outState = new mln_network_state { size = (uint)sizeof(mln_network_state) };
+        Check(NativeMethods.mln_network_get_state(&outState, Diagnostic));
+        return CopyNetworkState(outState);
     }
 
     /// <summary>

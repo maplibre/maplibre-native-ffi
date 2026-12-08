@@ -3,11 +3,13 @@
 package org.maplibre.nativeffi.docsnippets;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import org.junit.Test;
+import org.maplibre.nativeffi.JsonDocument;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapMode;
 import org.maplibre.nativeffi.PremultipliedRgba8Image;
@@ -16,7 +18,6 @@ import org.maplibre.nativeffi.RuntimeEventHandler;
 import org.maplibre.nativeffi.RuntimeEventPayload;
 import org.maplibre.nativeffi.RuntimeHandle;
 import org.maplibre.nativeffi.StyleLayerInfo;
-import org.maplibre.nativeffi.StyleLayerVisibility;
 
 public class StyleTest {
   /** The demo style here: the layers that the snippets name. */
@@ -57,7 +58,9 @@ public class StyleTest {
   // pixels holds 16 x 16 premultiplied RGBA pixels.
   private static void style(MapHandle map, byte[] pixels) {
     // #region load
-    map.setStyleUrl("https://demotiles.maplibre.org/style.json")
+    map.setStyle(
+            new JsonDocument.Url(
+                "https://demotiles.maplibre.org/style.json"))
         .join();
     // #endregion load
 
@@ -83,13 +86,18 @@ public class StyleTest {
     // #endregion add
 
     // #region geojson
-    map.getDiscarding().addGeoJsonSource("points", null, null);
+    map.getDiscarding()
+        .addStyleSourceJson(
+            "points",
+            "{\"type\": \"geojson\", \"data\": {\"type\":"
+                + " \"FeatureCollection\", \"features\": []}}");
     map.getDiscarding()
         .setGeoJsonSourceData(
             "points",
-            """
-            {"type": "Point", "coordinates": [-122.4, 37.8]}
-            """);
+            new JsonDocument.Text(
+                """
+                {"type": "Point", "coordinates": [-122.4, 37.8]}
+                """));
     // #endregion geojson
 
     // #region set-property
@@ -170,9 +178,11 @@ public class StyleTest {
           map.listStyleLayers().join().stream()
               .map(StyleLayerInfo::getId)
               .toList());
-      assertEquals(
-          StyleLayerVisibility.NONE,
-          map.getStyleLayer("satellite").join().getVisibility());
+      String satelliteJson =
+          map.getStyleLayerJson("satellite").join();
+      assertTrue(
+          satelliteJson != null
+              && satelliteJson.contains("\"visibility\":\"none\""));
 
       // Rendering the marker without its image asks for it.
       styleEvents(fixture.runtime, map);

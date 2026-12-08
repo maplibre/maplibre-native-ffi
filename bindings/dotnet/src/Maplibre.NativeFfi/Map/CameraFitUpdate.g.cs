@@ -3,8 +3,7 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// A camera change that fits an area, for
-/// <c>MapHandle.FitCameraToLatLngBoundsAsync()</c> and the other fit commands.
+/// A camera change that fits an area, for <c>MapHandle.FitCameraAsync()</c>.
 /// </summary>
 /// <remarks>
 /// <para>Animations of the padding, bearing, and pitch that <c>fit</c> doesn't

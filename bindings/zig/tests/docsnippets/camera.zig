@@ -70,9 +70,7 @@ fn pointerMove(
 }
 
 fn tick(recognizer: maplibre.GestureRecognizer, time_ms: f64) !void {
-    var result = try recognizer.tick(allocator, time_ms, null);
-    defer result.deinit();
-    scheduleTick(result.value);
+    try handleInput(recognizer, .tick, time_ms);
 }
 // #endregion gesture
 
@@ -114,14 +112,14 @@ fn camera(map: maplibre.Map) !void {
         .southwest = .{ .latitude = 45.8, .longitude = 5.9 },
         .northeast = .{ .latitude = 47.8, .longitude = 10.5 },
     };
-    try map.discarding().fitCameraToLatLngBounds(bounds, .{
+    try map.discarding().fitCamera(allocator, .{ .bounds = bounds }, .{
         .mode = .ease,
         .animation = .{ .duration_ms = 500 },
     }, null);
     // #endregion fit
 
     // #region limit
-    try map.discarding().setBounds(.{
+    try map.discarding().setOptions(.{
         .bounds = bounds,
         .min_zoom = 5,
         .max_zoom = 16,
@@ -129,18 +127,29 @@ fn camera(map: maplibre.Map) !void {
     // #endregion limit
 
     var recognizer = try createRecognizer(map);
-    defer recognizer.release();
+    defer recognizer.deinit();
     try pointerDown(recognizer, 1, .{ .x = 100, .y = 100 }, 0);
     try pointerMove(recognizer, 1, .{ .x = 112, .y = 96 }, 16);
     try tick(recognizer, 32);
 
     // #region convert
     var projection = try map.projectionCreate(null, null);
-    defer projection.release();
+    defer projection.deinit();
 
-    const coordinate =
-        try projection.latLngForPixel(.{ .x = 100, .y = 200 }, null);
-    const point = try projection.pixelForLatLng(coordinate, null);
+    var coordinates = try projection.latLngsForPixels(
+        allocator,
+        &.{.{ .x = 100, .y = 200 }},
+        true,
+        null,
+    );
+    defer coordinates.deinit();
+    var points = try projection.pixelsForLatLngs(
+        allocator,
+        &.{coordinates.value[0]},
+        null,
+    );
+    defer points.deinit();
+    const point = points.value[0];
     // #endregion convert
     _ = point;
 }

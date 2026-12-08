@@ -66,8 +66,8 @@ func TestNativeQueueLockReachesTheDevice(t *testing.T) {
 	r.start(t, r.options())
 	// The map keeps the device, and the device the lock, until the target
 	// detaches.
-	if err := r.device.Release(); err != nil {
-		t.Fatalf("GPUDeviceHandle.Release: %v", err)
+	if err := r.device.Dispose(); err != nil {
+		t.Fatalf("GPUDeviceHandle.Dispose: %v", err)
 	}
 	r.attach(t)
 	r.renderFrame(t)

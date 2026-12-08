@@ -72,9 +72,9 @@ object RenderSessionExitProbe {
       map.demandFrame(
         FrameDemand(flags = FrameDemandFlag.WAIT_FOR_UPDATE, token = PARKED_TOKEN),
       )
-      // The fence completes after the driver evaluates every earlier demand, and dumping debug
-      // logs publishes no map update, so a demand without a result by then is waiting.
-      complete(map.dumpRenderDebugLogs(), "the fence")
+      // The fence completes after the driver evaluates every earlier demand, and reducing memory
+      // use publishes no map update, so a demand without a result by then is waiting.
+      complete(map.reduceMemoryUse(), "the fence")
       check(map.drainFrameResults().isEmpty()) { "the parked demand resolved before exit" }
       // Shutdown hooks run concurrently, and abandon retires frame wakes instead of firing them, so
       // this hook waits for the binding's hook to abandon the target and resolve the parked

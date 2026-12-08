@@ -184,9 +184,7 @@ fn generated_abandon_sessions_at_exit() {
         };
         // SAFETY: the committed reservation took sole ownership of the live
         // map, and result is a writable, correctly sized output.
-        let _ = unsafe {
-            sys::mln_binding_map_abandon_target_at_exit(raw, &mut result, ptr::null_mut())
-        };
+        let _ = unsafe { sys::mln_map_abandon_target(raw, true, &mut result, ptr::null_mut()) };
         // SAFETY: the reservation transferred the map to this disposal.
         if unsafe { dispose(raw) } != sys::MLN_STATUS_OK {
             maplibre_core::handle::report_leak(maplibre_core::handle::NativeHandleLeak {

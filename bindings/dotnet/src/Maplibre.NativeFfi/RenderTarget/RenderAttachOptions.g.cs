@@ -35,8 +35,6 @@ public readonly partial record struct RenderAttachOptions
     /// </summary>
     /// <remarks>
     /// <list type="bullet">
-    /// <item><description><c>RenderDriverKind.CallerGraphicsThread</c> for a
-    /// borrowed ring of WebGPU textures.</description></item>
     /// <item><description><c>RenderDriverKind.CoreWorker</c> for an offscreen
     /// target, a window, a DirectComposition visual, or an exported
     /// ring.</description></item>
@@ -97,15 +95,15 @@ public readonly partial record struct RenderAttachOptions
     /// <summary>
     /// Whether an exported ring keeps the depth and stencil of each frame for
     /// you, so that you can draw into the frame depth-tested against the map,
-    /// as <c>FrameProjection</c> says. The getter of the device's API, such as
-    /// <c>AcquiredFrameHandle.WithVulkanTexture()</c>, gets a frame's depth
-    /// texture on the device, and <c>AcquiredFrameHandle.WithOpaqueFd()</c>
-    /// shares it across APIs when <c>GpuDeviceCapabilities.DepthExportKinds</c>
-    /// has the ring's kind. Keeping depth costs memory bandwidth, most on
-    /// tile-based GPUs. A borrowed ring keeps depth in the textures that you
-    /// give it instead, a DXGI exported ring on OpenGL keeps none, and the
-    /// other targets keep none, so an attach to them with <c>keep_depth</c>
-    /// fails with <c>Status.Unsupported</c>.
+    /// as <c>FrameProjection</c> says. The texture of the device's API, such as
+    /// <c>AcquiredFrameTextureKind.Vulkan</c>, has a frame's depth texture on
+    /// the device, and <c>AcquiredFrameTextureKind.OpaqueFd</c> shares it
+    /// across APIs when <c>GpuDeviceCapabilities.DepthExportKinds</c> has the
+    /// ring's kind. Keeping depth costs memory bandwidth, most on tile-based
+    /// GPUs. A borrowed ring keeps depth in the textures that you give it
+    /// instead, a DXGI exported ring on OpenGL keeps none, and the other
+    /// targets keep none, so an attach to them with <c>keep_depth</c> fails
+    /// with <c>Status.Unsupported</c>.
     /// </summary>
     public bool KeepDepth { get; init; }
 }

@@ -4,6 +4,8 @@
 package org.maplibre.nativeffi.docsnippets
 
 import java.util.concurrent.locks.Lock
+import org.maplibre.nativeffi.AcquiredFrameTexture
+import org.maplibre.nativeffi.AcquiredFrameTextureKind
 import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.GpuSync
@@ -19,7 +21,6 @@ import org.maplibre.nativeffi.VulkanBorrowedTexturesTarget
 import org.maplibre.nativeffi.VulkanContextDescriptor
 import org.maplibre.nativeffi.VulkanDeviceDescriptor
 import org.maplibre.nativeffi.Wake
-import org.maplibre.nativeffi.withVulkanTexture
 
 private lateinit var map: MapHandle
 
@@ -43,7 +44,9 @@ private fun drawFrame() {
   val frame = map.acquireFrame() ?: return // No new frame yet.
 
   // Sample the texture, and wait for those reads to finish.
-  frame.withVulkanTexture { texture -> drawMap(texture.imageView) }
+  frame.withTexture(AcquiredFrameTextureKind.VULKAN) { texture ->
+    drawMap((texture as AcquiredFrameTexture.Vulkan).value.imageView)
+  }
 
   frame.release(GpuSync(kind = GpuSyncKind.CPU_COMPLETE))
   // #endregion acquire
@@ -120,7 +123,7 @@ private suspend fun renderToTexture(
       options,
     )
   // The map keeps the device until the target detaches.
-  device.release()
+  device.dispose()
   attach.await()
   // #endregion attach-borrowed
 

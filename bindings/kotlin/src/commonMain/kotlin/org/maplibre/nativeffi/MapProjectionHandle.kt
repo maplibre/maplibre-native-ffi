@@ -31,10 +31,30 @@ private constructor(
   public val isClosed: Boolean
     get() = binding.isReleased
 
-  /** Calls [release], for the standard library's `use`. */
+  /** Calls [dispose], for the standard library's `use`. */
   public override fun close() {
-    release()
+    dispose()
   }
+
+  /**
+   * Frees the object behind a handle of any kind.
+   *
+   * Use it for handles that have no release function, and from destructors and finalizers. It
+   * accepts a handle in any state, and waits only for work already in flight to finish, such as a
+   * map's render call on another thread or a GPU device saving its pipeline cache. A runtime
+   * finishes its teardown in the background once its maps are released. A map detaches or abandons
+   * any attached target, which ends the frames you hold from it, and finishes in the background.
+   * Disposing of `null`, or of a handle that was released or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `handleValue` isn't one that the library created.
+   */
+  public fun dispose(): Unit =
+    nativeClose(this, binding) { check(C.mln_handle_dispose(handle, diagnostic)) }
 
   /**
    * Reads the projection's camera.
@@ -106,51 +126,15 @@ private constructor(
     }
 
   /**
-   * Finds the coordinate at a screen point.
+   * Finds the coordinates at screen points.
    *
-   * The longitude stays between -180 and 180.
-   *
-   * See `mln_map_projection_lat_lng_for_pixel` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  public fun latLngForPixel(point: ScreenPoint): LatLng =
-    nativeCall(this, binding) {
-      val out = allocate(16, w(8, 8, 4))
-      check(
-        C.mln_map_projection_lat_lng_for_pixel(handle, writeScreenPoint(point), out, diagnostic),
-      )
-      readLatLng(out)
-    }
-
-  /**
-   * Finds the coordinate at a screen point, without wrapping its longitude.
-   *
-   * The longitude can fall outside -180 to 180, to show which copy of the world the point is in.
-   *
-   * See `mln_map_projection_lat_lng_for_pixel_unwrapped` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  public fun latLngForPixelUnwrapped(point: ScreenPoint): LatLng =
-    nativeCall(this, binding) {
-      val out = allocate(16, w(8, 8, 4))
-      check(
-        C.mln_map_projection_lat_lng_for_pixel_unwrapped(
-          handle,
-          writeScreenPoint(point),
-          out,
-          diagnostic,
-        ),
-      )
-      readLatLng(out)
-    }
-
-  /**
-   * Finds the coordinates at several screen points, as `MapProjectionHandle.latLngForPixel()` does.
+   * When `wrapped` is true, each longitude stays between -180 and 180. When it's false, a longitude
+   * can fall outside that range, to show which copy of the world the point is in.
    *
    * See `mln_map_projection_lat_lngs_for_pixels` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
    */
-  public fun latLngsForPixels(points: List<ScreenPoint>): List<LatLng> =
+  public fun latLngsForPixels(points: List<ScreenPoint>, wrapped: Boolean): List<LatLng> =
     nativeCall(this, binding) {
       val out = allocate(points.size.toLong() * 16, w(8, 8, 4))
       check(
@@ -158,6 +142,7 @@ private constructor(
           handle,
           array(points, 16, w(8, 8, 4)) { at, item -> putScreenPoint(at, item) },
           points.size.toLong(),
+          wrapped,
           out,
           diagnostic,
         ),
@@ -166,48 +151,11 @@ private constructor(
     }
 
   /**
-   * Finds the coordinates at several screen points, as
-   * `MapProjectionHandle.latLngForPixelUnwrapped()` does.
+   * Finds the screen points of coordinates.
    *
-   * See `mln_map_projection_lat_lngs_for_pixels_unwrapped` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  public fun latLngsForPixelsUnwrapped(points: List<ScreenPoint>): List<LatLng> =
-    nativeCall(this, binding) {
-      val out = allocate(points.size.toLong() * 16, w(8, 8, 4))
-      check(
-        C.mln_map_projection_lat_lngs_for_pixels_unwrapped(
-          handle,
-          array(points, 16, w(8, 8, 4)) { at, item -> putScreenPoint(at, item) },
-          points.size.toLong(),
-          out,
-          diagnostic,
-        ),
-      )
-      readArray(out, points.size.toULong(), 16.toLong()) { item -> readLatLng(item) }
-    }
-
-  /**
-   * Finds the screen point of a coordinate.
-   *
-   * The point is in the copy of the world nearest the camera's center. On a globe, a coordinate on
+   * Each point is in the copy of the world nearest the camera's center. On a globe, a coordinate on
    * the far side also gets a point; `MapProjectionHandle.isLocationOccluded()` says whether the
    * globe hides it.
-   *
-   * See `mln_map_projection_pixel_for_lat_lng` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  public fun pixelForLatLng(coordinate: LatLng): ScreenPoint =
-    nativeCall(this, binding) {
-      val out = allocate(16, w(8, 8, 4))
-      check(
-        C.mln_map_projection_pixel_for_lat_lng(handle, writeLatLng(coordinate), out, diagnostic),
-      )
-      readScreenPoint(out)
-    }
-
-  /**
-   * Finds the screen points of several coordinates, as `MapProjectionHandle.pixelForLatLng()` does.
    *
    * See `mln_map_projection_pixels_for_lat_lngs` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
@@ -226,14 +174,6 @@ private constructor(
       )
       readArray(out, coordinates.size.toULong(), 16.toLong()) { item -> readScreenPoint(item) }
     }
-
-  /**
-   * Releases a projection.
-   *
-   * See `mln_map_projection_release` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   */
-  public fun release(): Unit = nativeClose(this, binding) { C.mln_map_projection_release(handle) }
 
   /**
    * Moves the projection's camera, without changing the map.

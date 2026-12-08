@@ -60,7 +60,7 @@ final class MapController {
     changes = Task {
       await previous?.value
       let (map, runtime) = (map, runtime)
-      gestures?.release()
+      try? gestures?.dispose()
       gestures = nil
       self.map = nil
       self.runtime = nil
@@ -161,7 +161,7 @@ final class MapController {
 
   private func createMap(extent: LogicalExtent) async throws -> MapHandle {
     let runtime = try self.runtime ?? startRuntime()
-    let map = try runtime.createMap(options: MapOptions(
+    let map = try runtime.createMap(options: MapCreateOptions(
       initialExtent: extent,
       mapMode: .continuous,
       eventMask: [.mapStyleLoaded, .mapLoadingFailed, .mapRenderError]
@@ -172,7 +172,7 @@ final class MapController {
     try map.discarding.updateCamera(
       CameraUpdate(mode: .jump, camera: initialCamera)
     )
-    try map.discarding.setStyleUrl(styleUrl)
+    try map.discarding.setStyle(.url(styleUrl))
     showStatus("Loading the style…")
     return map
   }

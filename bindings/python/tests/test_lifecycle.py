@@ -38,8 +38,8 @@ def test_a_released_handle_refuses_use_and_a_synchronous_release_repeats_safely(
 
     expression = mln.StyleExpressionHandle.create(["literal", 1])
     _check_handle(expression, closed=False)
-    expression.release()
-    expression.release()
+    expression.dispose()
+    expression.dispose()
     with expression:
         pass
     _check_handle(expression, closed=True)
@@ -95,7 +95,7 @@ def test_leaving_a_block_disposes_without_waiting_even_where_a_release_is_refuse
 def test_a_handle_id_names_its_events_and_outlives_its_release(
     harness: Harness, map_handle: mln.MapHandle
 ) -> None:
-    result(map_handle.set_style_json(EMPTY_STYLE))
+    result(map_handle.set_style(mln.JsonDocumentTextVariant(EMPTY_STYLE)))
     event = harness.wait_event(mln.RuntimeEventType.MAP_STYLE_LOADED)
     assert event.source == map_handle.id
     result(map_handle.release())
@@ -110,13 +110,13 @@ def test_a_refused_release_leaves_the_handle_usable(
         harness.runtime.release()
     assert raised.value.status == mln.Status.INVALID_STATE
 
-    result(harness.runtime.clear_resource_transform())
+    result(harness.runtime.set_resource_transform())
     result(map_handle.release())
     result(harness.runtime.release())
     with pytest.raises(
         mln.MaplibreError, check=lambda error: error.status == mln.Status.INVALID_STATE
     ):
-        harness.runtime.discarding.clear_resource_transform()
+        harness.runtime.discarding.set_resource_transform()
 
 
 def test_a_child_keeps_its_parent_alive() -> None:
@@ -135,7 +135,7 @@ def test_a_child_keeps_its_parent_alive() -> None:
     gc.collect()
 
     # The map still works, and so does the event handler its runtime holds.
-    result(map_handle.set_style_json(EMPTY_STYLE))
+    result(map_handle.set_style(mln.JsonDocumentTextVariant(EMPTY_STYLE)))
     assert loaded.wait(TIMEOUT)
     result(map_handle.release())
     runtime = parent()
@@ -151,9 +151,9 @@ runtime.set_resource_provider(
     m.ResourceProvider(callback=lambda request, handle: None)
 ).result(10)
 m.set_log_callback(m.LogHandler(lambda *_: None))
-options = m.MapOptions(initial_extent=m.LogicalExtent(256, 256, 1.0))
+options = m.MapCreateOptions(initial_extent=m.LogicalExtent(256, 256, 1.0))
 live = runtime.create_map(options)
-live.set_style_url("custom://never-answered.json")
+live.set_style(m.JsonDocumentUrlVariant("custom://never-answered.json"))
 """
 
 

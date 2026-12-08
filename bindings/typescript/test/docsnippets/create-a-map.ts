@@ -27,9 +27,10 @@ export async function createAMap(): Promise<void> {
   // #endregion map
 
   // #region style
-  map.discarding.setStyleUrl(
-    "https://demotiles.maplibre.org/style.json",
-  );
+  map.discarding.setStyle({
+    kind: "url",
+    value: "https://demotiles.maplibre.org/style.json",
+  });
   // #endregion style
 
   const update = {

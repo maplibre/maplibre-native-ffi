@@ -3,7 +3,7 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// What an input or a tick did.
+/// What an input did.
 /// </summary>
 /// <remarks>
 /// See <c>mln_gesture_result</c> in the <see

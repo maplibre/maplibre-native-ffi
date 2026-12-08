@@ -52,6 +52,7 @@ from .typescript_values import (
     parameter_name,
     public_name,
     registration,
+    union_kinds,
 )
 
 
@@ -87,7 +88,7 @@ def simple_disposer(bound: BoundApi, native: str | None) -> bool:
 def check_owner(bound: BoundApi, owned: OwnedOutputPlan) -> None:
     if owned.handle.native not in bound.public_handles:
         raise Unsupported("owned output requires a generated class")
-    if not simple_disposer(bound, owned.handle.cleanup):
+    if not simple_disposer(bound, owned.handle.cleanup or owned.handle.release):
         raise Unsupported("owned output requires an immediate disposer")
 
 
@@ -105,12 +106,20 @@ def lower_arguments(plan: OperationPlan, values: Values, natives: NativeValues) 
         raise Unsupported("registration requires an admission status")
     receiver, receiver_reference = None, False
     if plan.receiver:
-        first = function.parameters[0]
-        if first.type.pointee is not None:
-            receiver = type_name(first.type.pointee)
-            receiver_reference = True
+        receiver_input = next((p for p in plan.inputs if p.name == plan.receiver), None)
+        if receiver_input is not None:
+            if receiver_input.value.kind == "reference":
+                receiver = receiver_input.value.unwrapped.native
+                receiver_reference = True
+            else:
+                receiver = receiver_input.value.native
         else:
-            receiver = type_name(first.type)
+            first = function.parameters[0]
+            if first.type.pointee is not None:
+                receiver = type_name(first.type.pointee)
+                receiver_reference = True
+            else:
+                receiver = type_name(first.type)
         if receiver not in bound.public_handles:
             receiver, receiver_reference = None, False
     if receiver_reference and not plan.consumes:
@@ -151,13 +160,18 @@ def lower_receiver(call: Call, reference: bool) -> None:
     call consumes."""
     lowered = call.lowered
     plan = lowered.plan
-    receiver = lowered.owner
     locals_, body, args = lowered.c_locals, lowered.c_body, call.args
-    name = plan.function.parameters[0].name
+    first = plan.function.parameters[0]
+    name = first.name
     local = f"arg_{name}"
-    locals_.append(f"{receiver} {local} = 0;")
+    c_type = (
+        first.type.pointee.spelling
+        if reference and first.type.pointee is not None
+        else first.type.spelling
+    )
+    locals_.append(f"{c_type} {local} = 0;")
     body.append(
-        f'{{ uint64_t number = 0; if (!mln_ts_read_u64(call, call->argv[{call.index}], &number, "{identifier(name)}")) goto done; {local} = ({receiver})number; }}'
+        f'{{ uint64_t number = 0; if (!mln_ts_read_u64(call, call->argv[{call.index}], &number, "{identifier(name)}")) goto done; {local} = ({c_type})number; }}'
     )
     args.append(f"&{local}" if reference else local)
     lowered.native_parameters.append(NativeParameter(identifier(name), "bigint"))
@@ -233,12 +247,14 @@ def lower_output(
         # The call releases the batch once it copies the slice.
         handle = value.unwrapped.handle
         assert handle is not None
-        release = bound.source.functions_by_name[handle.release]
-        if release.diagnostic or release.return_type.kind != "void":
-            raise Unsupported("a drained batch needs a void release")
+        cleanup = handle.cleanup_function
+        assert cleanup is not None
+        release = bound.source.functions_by_name[cleanup]
+        extra = len(release.parameters) - 1 + bool(release.diagnostic)
+        release_args = ", ".join([local, *["NULL"] * extra])
         locals_.append(f"{handle.native} {local} = MLN_HANDLE_NULL;")
         args.append(f"&{local}")
-        lowered.drained = f"{handle.release}({local});"
+        lowered.drained = f"(void){cleanup}({release_args});"
         return
     owned = next((o for o in plan.owned_outputs if o.parameter == parameter.name), None)
     if owned:
@@ -342,7 +358,7 @@ def lower_input(
         locals_.append(f"size_t count_{parameter.name} = 0;")
         if value.kind == "array":
             assert value.element is not None
-            locals_.append(f"{value.element.native}* {local} = NULL;")
+            locals_.append(f"{natives.storage_ctype(value.element)}* {local} = NULL;")
             read = natives.read_list(
                 value,
                 js,
@@ -580,9 +596,9 @@ def lower_view(call: Call, values: Values, natives: NativeValues) -> Lowered:
     lowered.view = value.native
     lowered.shape = "view"
     lowered.method = identifier("with_" + view.stem)
-    lowered.parameters = [
+    lowered.parameters.append(
         PublicParameter("use", f"(view: {scoped_name(value.native)}) => T", None)
-    ]
+    )
     lowered.returns = "T"
     return lowered
 
@@ -818,7 +834,9 @@ def construct(bound, entry: Lowered, owned, handle_expression: str) -> str:
 
 def disposer(handle) -> str:
     # The handle has no owner yet, so the disposal passes no owner token.
-    return f"(disposed) => native.{handle.cleanup}(disposed, undefined)"
+    return (
+        f"(disposed) => native.{handle.cleanup or handle.release}(disposed, undefined)"
+    )
 
 
 def holder(entry: Lowered) -> str:
@@ -886,9 +904,13 @@ def method_body(bound, values, entry: Lowered, discard=False) -> list[str]:
             f"new ViewScope(ADOPT, this, (handle) => native.{view.begin}(handle), "
             f"(scope) => native.{view.end}(scope))"
         )
-        lines = [
-            f"return {scope}.use((scope) => use(new {scoped_name(entry.view)}(ADOPT, scope, {call})));"
-        ]
+        view_value = bound.values[entry.view]
+        wrapped = (
+            f"scope{public_name(entry.view)}(scope, {call})"
+            if view_value.union_member
+            else f"new {scoped_name(entry.view)}(ADOPT, scope, {call})"
+        )
+        lines = [f"return {scope}.use((scope) => use({wrapped}));"]
     elif entry.registrations:
         result = "const result = " if entry.returns != "void" else ""
         commit = f"registrations.commit({holder(entry)});"
@@ -1059,43 +1081,90 @@ def render_owner(bound, values, native: str, handle, methods) -> str:
     return text
 
 
+def render_scoped_class(values: Values, value: ValuePlan, method: str) -> str:
+    record = public_name(value.native)
+    name = scoped_name(value.native)
+    # The scope guards only what the view's owner lends; a copy of any
+    # other member stays readable after the scope ends.
+    getters = "".join(
+        f'\n  get {identifier(f.name)}(): {record}["{identifier(f.name)}"] {{\n'
+        + (
+            f"    return this.#scope.active(this.#value).{identifier(f.name)};\n  }}\n"
+            if f.scoped
+            else f"    return this.#value.{identifier(f.name)};\n  }}\n"
+        )
+        for f in values.fields(value)
+    )
+    return (
+        f"/**\n * A `{record}` whose native objects stay valid only while the\n"
+        f" * callback of {{@link {method}}} runs. Its other members stay\n"
+        " * readable after the callback returns.\n */\n"
+        f"export class {name} {{\n"
+        f"  readonly #value: {record};\n"
+        "  readonly #scope: ViewScope;\n\n"
+        "  /**\n   * Created by the API, which passes a key that only it holds.\n"
+        "   *\n   * @internal\n   */\n"
+        f"  constructor(key: AdoptKey, scope: ViewScope, value: {record}) {{\n"
+        "    checkKey(key);\n"
+        "    this.#value = value;\n"
+        "    this.#scope = scope;\n"
+        "  }\n" + getters + "}\n"
+    )
+
+
 def render_views(bound, values: Values, lowered: list[Lowered]) -> list[str]:
     chunks: dict[str, str] = {}
     for entry in lowered:
         if entry.shape != "view" or entry.view is None or entry.view in chunks:
             continue
         value = bound.values[entry.view]
-        record = public_name(value.native)
-        name = scoped_name(value.native)
         view = entry.plan.view
         assert view is not None
-        # The scope guards only what the view's owner lends; a copy of any
-        # other member stays readable after the scope ends.
-        getters = "".join(
-            f'\n  get {identifier(f.name)}(): {record}["{identifier(f.name)}"] {{\n'
-            + (
-                f"    return this.#scope.active(this.#value).{identifier(f.name)};\n  }}\n"
-                if f.scoped
-                else f"    return this.#value.{identifier(f.name)};\n  }}\n"
-            )
-            for f in values.fields(value)
-        )
         method = f"{owner_class(view.owner)}.{entry.method}"
-        chunks[entry.view] = (
-            f"/**\n * A `{record}` whose native objects stay valid only while the\n"
-            f" * callback of {{@link {method}}} runs. Its other members stay\n"
-            " * readable after the callback returns.\n */\n"
-            f"export class {name} {{\n"
-            f"  readonly #value: {record};\n"
-            "  readonly #scope: ViewScope;\n\n"
-            "  /**\n   * Created by the API, which passes a key that only it holds.\n"
-            "   *\n   * @internal\n   */\n"
-            f"  constructor(key: AdoptKey, scope: ViewScope, value: {record}) {{\n"
-            "    checkKey(key);\n"
-            "    this.#value = value;\n"
-            "    this.#scope = scope;\n"
-            "  }\n" + getters + "}\n"
-        )
+        if value.union_member:
+            union = value.union_member.value
+            record = public_name(value.native)
+            name = scoped_name(value.native)
+            arms, cases = [], []
+            for _, kind, arm in union_kinds(union):
+                if arm is None:
+                    arms.append(f'  | {{ readonly kind: "{kind}" }}\n')
+                    continue
+                field = next(f for f in union.fields if f.name == arm)
+                variant_value = field.value
+                if variant_value.native not in chunks:
+                    chunks[variant_value.native] = render_scoped_class(
+                        values, variant_value, method
+                    )
+                variant_scoped = scoped_name(variant_value.native)
+                arms.append(
+                    f'  | {{ readonly kind: "{kind}"; readonly value: {variant_scoped} }}\n'
+                )
+                cases.append(
+                    f'    case "{kind}":\n'
+                    f'      return {{ kind: "{kind}", value: new {variant_scoped}(ADOPT, scope, value.value) }};\n'
+                )
+            if value.native in bound.returned:
+                arms.append(
+                    '  | { readonly kind: "unknown"; readonly tag: number; readonly bytes: Uint8Array }\n'
+                )
+            chunks[entry.view] = (
+                f"/**\n * A `{record}` whose native objects stay valid only while the\n"
+                f" * callback of {{@link {method}}} runs. Its other members stay\n"
+                " * readable after the callback returns.\n */\n"
+                f"export type {name} =\n"
+                + "".join(arms).rstrip("\n")
+                + ";\n\n"
+                + f"function scope{record}(scope: ViewScope, value: {record}): {name} {{\n"
+                + "  switch (value.kind) {\n"
+                + "".join(cases)
+                + "    default:\n"
+                + "      return value;\n"
+                + "  }\n"
+                + "}\n"
+            )
+        else:
+            chunks[entry.view] = render_scoped_class(values, value, method)
     return [chunks[name] for name in sorted(chunks)]
 
 
@@ -1148,13 +1217,15 @@ def render_adapter(bound, values: Values, callback, uses) -> str:
         # The owner adopts the handle before the host value is read, so its
         # release after a failure, even a throwing getter's, ends an unanswered
         # request, which native code then settles.
+        cleanup_op = bound.operations_by_name[handle.cleanup or handle.release]
+        cleanup_method = identifier(cleanup_op.member)
         lines += [
             f"const owner = adopt({name} as unknown as bigint, () => new {owner_class(handle)}(ADOPT, {name} as unknown as bigint), {disposer(handle)});",
             "try {",
             f"  {read}",
             f"  callback({', '.join('owner' if n == name else p for n, p in zip(names, passed))});",
             "} catch (error) {",
-            "  owner.release();",
+            f"  owner.{cleanup_method}();",
             "  throw error;",
             "}",
         ]

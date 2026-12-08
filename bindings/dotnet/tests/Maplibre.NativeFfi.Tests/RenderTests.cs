@@ -50,10 +50,10 @@ public sealed class RenderTests
             fixture =>
             {
                 // The runtime keeps its own reference to the registry.
-                registry.Release();
+                registry.Dispose();
                 Gc.Collect();
                 fixture.Await(fixture.Ready, "the target to attach");
-                fixture.Await(fixture.Map.SetStyleJsonAsync(Style), "the style");
+                fixture.Await(fixture.Map.SetStyleAsync(new JsonDocument.Text(Style)), "the style");
 
                 fixture.Await(fixture.Map.RequestStillImageAsync(), "the still image");
                 Assert.Contains(fetches, info => info.SourceId == "data");
@@ -76,8 +76,7 @@ public sealed class RenderTests
         const string World = """
             {"type":"Feature","properties":{},"geometry":{"type":"Polygon","coordinates":[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]]]}}
             """;
-        var builder = RegistryBuilderHandle.Create();
-        builder.RegisterBuiltins();
+        var builder = RegistryBuilderHandle.Create(true);
         builder.RegisterSourceType(
             new PluginSourceTypeOptions
             {
@@ -98,7 +97,7 @@ public sealed class RenderTests
             }
         );
         var registry = builder.Build();
-        builder.Release();
+        builder.Dispose();
         return registry;
     }
 
@@ -218,7 +217,7 @@ public sealed class RenderTests
                 texture();
                 // The view borrows the frame, so neither the target nor the frame can end
                 // while it is in scope.
-                var busy = Assert.Throws<MaplibreException>(() => map.AbandonTarget());
+                var busy = Assert.Throws<MaplibreException>(() => map.AbandonTarget(false));
                 Assert.Equal(Status.Busy, busy.Status);
                 var inUse = Assert.Throws<MaplibreException>(() => frame.Release(done));
                 Assert.Equal(Status.Busy, inUse.Status);
@@ -232,23 +231,29 @@ public sealed class RenderTests
                         || OperatingSystem.IsIOS()
                         || OperatingSystem.IsTvOS()
                         || OperatingSystem.IsMacCatalyst():
-                    frame.WithMetalTexture(view =>
-                        Inside(() => view.PixelFormat, () => _ = view.Texture)
-                    );
+                    frame.WithTexture(AcquiredFrameTextureKind.Metal, texture =>
+                    {
+                        var view = Assert.IsType<AcquiredFrameTextureView.Metal>(texture).Value;
+                        Inside(() => view.PixelFormat, () => _ = view.Texture);
+                    });
                     break;
                 case TestGraphicsBackend.Vulkan
                     when OperatingSystem.IsAndroid()
                         || OperatingSystem.IsLinux()
                         || OperatingSystem.IsMacOS()
                         || OperatingSystem.IsWindows():
-                    frame.WithVulkanTexture(view =>
-                        Inside(() => view.Format, () => _ = view.Image)
-                    );
+                    frame.WithTexture(AcquiredFrameTextureKind.Vulkan, texture =>
+                    {
+                        var view = Assert.IsType<AcquiredFrameTextureView.Vulkan>(texture).Value;
+                        Inside(() => view.Format, () => _ = view.Image);
+                    });
                     break;
                 default:
-                    frame.WithOpenGlTexture(view =>
-                        Inside(() => view.Target, () => _ = view.Texture)
-                    );
+                    frame.WithTexture(AcquiredFrameTextureKind.OpenGl, texture =>
+                    {
+                        var view = Assert.IsType<AcquiredFrameTextureView.OpenGl>(texture).Value;
+                        Inside(() => view.Target, () => _ = view.Texture);
+                    });
                     break;
             }
 

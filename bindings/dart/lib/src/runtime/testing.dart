@@ -10,10 +10,15 @@ List<RuntimeEvent> readEventBatchViewForTesting(
   raw.mln_event_batch_view batch,
 ) => _readEventBatchView(batch);
 
-/// Reads a completion's coordinates as a coordinate query's completion does.
+final _testingResultLatLng = _CompletionValue(
+  sizeOf<raw.mln_lat_lng>(),
+  (element) => _readLatLng(element.cast<raw.mln_lat_lng>().ref),
+);
+
+/// Reads a completion's coordinates as an array completion does.
 @visibleForTesting
 List<LatLng> readLatLngListForTesting(raw.mln_completion_result result) =>
-    _resultLatLng.readList(result);
+    _testingResultLatLng.readList(result);
 
 /// Callback roots that prepare wakes as an owner's call does, without a
 /// render backend.

@@ -15,6 +15,9 @@ public sealed unsafe class GeneratedCallbackTests
     {
         PluginTileFetchInfo? fetched = null;
         TileRequestHandle? owned = null;
+        using var disposed = RegistryBuilderHandle.Create(false);
+        var syntheticId = disposed.Id;
+        disposed.Dispose();
         var handler = new PluginSourceHandler
         {
             FetchTile = (info, request) =>
@@ -60,7 +63,7 @@ public sealed unsafe class GeneratedCallbackTests
                 options_json = optionsJson,
                 tile_id = tile,
             };
-            native.fetch_tile(native.user_data, &fetch, new MlnTileRequest(7));
+            native.fetch_tile(native.user_data, &fetch, new MlnTileRequest(syntheticId));
             native.cancel_tile(native.user_data, &cancel);
         }
         Assert.Equal(
@@ -74,7 +77,7 @@ public sealed unsafe class GeneratedCallbackTests
             ),
             fetched
         );
-        Assert.Equal(7UL, owned!.Id);
+        Assert.Equal(syntheticId, owned!.Id);
         Assert.True(owned.IsClosed);
         native.release_user_data(native.user_data);
         scope.Accept();
@@ -93,7 +96,10 @@ public sealed unsafe class GeneratedCallbackTests
         {
             size = (uint)sizeof(mln_plugin_tile_fetch_info),
         };
-        native.fetch_tile(native.user_data, &fetch, new MlnTileRequest(7));
+        using var disposed = RegistryBuilderHandle.Create(false);
+        var syntheticId = disposed.Id;
+        disposed.Dispose();
+        native.fetch_tile(native.user_data, &fetch, new MlnTileRequest(syntheticId));
         native.release_user_data(native.user_data);
         Assert.Equal(1, calls);
     }
@@ -108,7 +114,7 @@ public sealed unsafe class GeneratedCallbackTests
                 FetchTile = (_, request) =>
                 {
                     onFetch();
-                    request.Release();
+                    request.Dispose();
                 },
             },
             scope

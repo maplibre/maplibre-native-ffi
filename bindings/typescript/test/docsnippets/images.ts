@@ -3,7 +3,6 @@
 
 import {
   CameraUpdateMode,
-  cameraForTile,
   MapMode,
   RenderDriverKind,
   RuntimeHandle,
@@ -21,9 +20,10 @@ export async function images(runtime: RuntimeHandle): Promise<void> {
   // #endregion map
 
   // #region style
-  map.discarding.setStyleUrl(
-    "https://demotiles.maplibre.org/style.json",
-  );
+  map.discarding.setStyle({
+    kind: "url",
+    value: "https://demotiles.maplibre.org/style.json",
+  });
   // #endregion style
 
   // #region attach
@@ -72,9 +72,15 @@ export async function imagesTile(
   });
   await map.ready;
 
+  const scale = 2 ** z;
+  const longitude = ((x + 0.5) / scale) * 360 - 180;
+  const latitude =
+    (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 0.5)) / scale))) *
+      180) /
+    Math.PI;
   map.discarding.updateCamera({
     mode: CameraUpdateMode.jump,
-    camera: cameraForTile({ z, x, y }, { width: 512, height: 512 }),
+    camera: { center: { latitude, longitude }, zoom: z },
   });
   // #endregion tile
 

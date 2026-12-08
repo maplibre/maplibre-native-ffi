@@ -36,5 +36,6 @@ public readonly partial record struct MapSnapshot(
     CameraBounds Bounds,
     FreeCamera FreeCamera,
     MapView View,
-    bool GlobeRendering
+    bool GlobeRendering,
+    MapTransitionSettings Transitions
 );

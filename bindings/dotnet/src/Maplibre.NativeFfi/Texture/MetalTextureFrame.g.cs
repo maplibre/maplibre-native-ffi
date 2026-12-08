@@ -3,7 +3,8 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// The Metal texture of an acquired frame.
+/// The Metal texture of an acquired frame: a borrowed ring's, or an exported
+/// ring's on a Metal device, which is the texture of the frame's IOSurface.
 /// </summary>
 /// <remarks>
 /// <para>The depth members are set when the frame has a depth texture: one of a

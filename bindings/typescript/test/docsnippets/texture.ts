@@ -2,6 +2,7 @@
 // with the tests, which never run them.
 
 import {
+  AcquiredFrameTextureKind,
   GpuDeviceHandle,
   type GpuSync,
   GpuSyncKind,
@@ -36,7 +37,9 @@ export function drawFrame(): void {
   }
 
   // Sample the texture, and wait for those reads to finish.
-  frame.withVulkanTexture((texture) => drawMap(texture.imageView));
+  frame.withTexture(AcquiredFrameTextureKind.vulkan, (texture) => {
+    if (texture.kind === "vulkan") drawMap(texture.value.imageView);
+  });
 
   frame.release({
     kind: GpuSyncKind.cpuComplete,
@@ -102,7 +105,7 @@ export async function renderToTexture(
 
   const attaching = map.attachTarget(ring, device, options);
   // The map keeps the device until the target detaches.
-  device.release();
+  device.dispose();
   await attaching;
   // #endregion attach-borrowed
 

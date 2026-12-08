@@ -4,8 +4,6 @@ package org.maplibre.nativeffi.docsnippets
 
 import org.maplibre.nativeffi.CanonicalTileId
 import org.maplibre.nativeffi.HttpHeader
-import org.maplibre.nativeffi.HttpHeaderRule
-import org.maplibre.nativeffi.HttpHeaderTransform
 import org.maplibre.nativeffi.NetworkMode
 import org.maplibre.nativeffi.PluginGeometrySourceOptions
 import org.maplibre.nativeffi.PluginSourceHandler
@@ -20,11 +18,9 @@ import org.maplibre.nativeffi.ResourceResponse
 import org.maplibre.nativeffi.ResourceResponseStatus
 import org.maplibre.nativeffi.ResourceRoute
 import org.maplibre.nativeffi.ResourceTransform
-import org.maplibre.nativeffi.ResourceTransformRule
+import org.maplibre.nativeffi.ResourceTransformResponse
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.RuntimeOptions
-import org.maplibre.nativeffi.UrlMatchFlag
-import org.maplibre.nativeffi.UrlQueryParameter
 import org.maplibre.nativeffi.setNetworkMode
 
 private fun withApiKey(url: String): String =
@@ -37,8 +33,7 @@ private fun geojsonForTile(tile: CanonicalTileId): String =
 
 private fun networkPluginSource(): RuntimeHandle {
   // #region plugin-source
-  val builder = RegistryBuilderHandle.create()
-  builder.registerBuiltins()
+  val builder = RegistryBuilderHandle.create(includeBuiltins = true)
   builder.registerSourceType(
     PluginSourceTypeOptions(
       name = "app-data",
@@ -59,63 +54,42 @@ private fun networkPluginSource(): RuntimeHandle {
     ),
   )
   val registry = builder.build()
-  builder.release()
+  builder.dispose()
 
   val runtime =
     RuntimeHandle.create(RuntimeOptions(registry = registry))
   // The runtime keeps its own reference to the registry.
-  registry.release()
+  registry.dispose()
   // #endregion plugin-source
   return runtime
 }
 
 private fun network(runtime: RuntimeHandle) {
   // #region headers
-  runtime.discarding.setHttpHeaderTransform(
-    HttpHeaderTransform(
-      rules =
-        listOf(
-          HttpHeaderRule(
-            flags = UrlMatchFlag.GLOB,
-            url = "https://tiles.example.com/**",
-            headers =
-              listOf(
-                HttpHeader(
-                  name = "Authorization",
-                  value = "Bearer my-token",
-                ),
-              ),
-          ),
-        ),
-    ),
+  runtime.discarding.setResourceTransform(
+    ResourceTransform { _, url, request ->
+      val headers =
+        if (url.startsWith("https://tiles.example.com/")) {
+          listOf(
+            HttpHeader(
+              name = "Authorization",
+              value = "Bearer my-token",
+            ),
+          )
+        } else {
+          emptyList()
+        }
+      request.complete(ResourceTransformResponse(headers = headers))
+    },
   )
   // #endregion headers
-
-  // #region query-rules
-  runtime.discarding.setResourceTransform(
-    ResourceTransform(
-      rules =
-        listOf(
-          ResourceTransformRule(
-            flags = UrlMatchFlag.GLOB,
-            url = "https://tiles.example.com/**",
-            parameters =
-              listOf(
-                UrlQueryParameter(
-                  name = "key",
-                  value = "my-api-key",
-                ),
-              ),
-          ),
-        ),
-    ),
-  )
-  // #endregion query-rules
 
   // #region rewrite
   runtime.discarding.setResourceTransform(
     ResourceTransform { _, url, request ->
-      request.complete(withApiKey(url))
+      request.complete(
+        ResourceTransformResponse(url = withApiKey(url)),
+      )
     },
   )
   // #endregion rewrite
@@ -127,8 +101,7 @@ private fun network(runtime: RuntimeHandle) {
         listOf(
           ResourceRoute(
             kinds = ResourceKindFlag.TILE,
-            flags = UrlMatchFlag.GLOB,
-            url = "app://tiles/**",
+            urlPrefix = "app://tiles/",
           ),
         ),
     ) { request, handle ->

@@ -233,7 +233,7 @@ def operation(plan, values, *, discard=False, method=False, taken=frozenset()):
         receiver += ".*"
     diagnostic = "diagnostic" if function.diagnostic else "null"
     args = ".{ " + ", ".join(arguments) + " }" if arguments else ".{}"
-    head = f'"{plan.name}", .{mode}, {receiver}'
+    head = f'"{function.name}", .{mode}, {receiver}'
     if completion:
         if not function.diagnostic:
             raise failure(function, "completion start requires a diagnostic parameter")
@@ -435,10 +435,65 @@ def view_operation(plan, values, method=False):
     # returns its result with the binding's errors and its own.
     name = method_name(plan)
     handle = "self" if method else "handle"
-    return f'''pub fn {name}({handle}: {handle_type}, context: anytype, comptime use: anytype, {DIAGNOSTIC_PARAMETER}) call.ViewResult(@TypeOf(use)) {{
-    return call.scopedView("{plan.name}", "{view.begin}", "{view.end}", {typ}, {handle}, context, use, diagnostic);
+    extra = [p for p in plan.inputs if p.name != plan.receiver]
+    if not extra:
+        return f'''pub fn {name}({handle}: {handle_type}, context: anytype, comptime use: anytype, {DIAGNOSTIC_PARAMETER}) call.ViewResult(@TypeOf(use)) {{
+    return call.scopedView("{plan.function.name}", "{view.begin}", "{view.end}", {typ}, {handle}, context, use, diagnostic);
 }}
 '''
+    extra_params, inner_params, inner_args, c_args = [], [], [], []
+    for index, parameter in enumerate(extra):
+        values.add(parameter.value)
+        local = identifier(parameter.name)
+        inner_local = f"view_arg_{index}"
+        param_type = values.public(parameter.value)
+        extra_params.append(f"{local}: {param_type}")
+        inner_params.append(f"{inner_local}: {param_type}")
+        inner_args.append(local)
+        c_args.append(values.materialize(parameter.value, inner_local))
+    params_sig = ", ".join(
+        [
+            f"{handle}: {handle_type}",
+            *extra_params,
+            "context: anytype",
+            "comptime use: anytype",
+            DIAGNOSTIC_PARAMETER,
+        ]
+    )
+    inner_sig = ", ".join(
+        [
+            f"receiver: {handle_type}",
+            *inner_params,
+            "ctx: @TypeOf(context)",
+            "diag: ?*diagnostics.Diagnostic",
+        ]
+    )
+    inner_call_args = ", ".join([handle, *inner_args, "context", "diagnostic"])
+    c_call_args = ", ".join(["receiver.raw", *c_args, "&raw"])
+    set_size = (
+        f"            raw.size = @sizeOf(c.{value.native});\n"
+        if any(field.role == "size" for field in value.fields)
+        else ""
+    )
+    return f"""pub fn {name}({params_sig}) call.ViewResult(@TypeOf(use)) {{
+    status.begin(diagnostic);
+    return status.propagate(diagnostic, struct {{
+        fn inner({inner_sig}) call.ViewResult(@TypeOf(use)) {{
+            var token: ?*anyopaque = null;
+            try status.call(c.{view.begin}, .{{ receiver.raw, &token }}, diag);
+            defer c.{view.end}(token);
+            var raw: c.{value.native} = std.mem.zeroes(c.{value.native});
+{set_size}            try status.call(c.{plan.function.name}, .{{ {c_call_args} }}, diag);
+            if (comptime @typeInfo(@TypeOf({typ}.fromNative)).@"fn".param_types.len == 1) {{
+                return use(ctx, {typ}.fromNative(raw));
+            }}
+            var arena = std.heap.ArenaAllocator.init(std.heap.smp_allocator);
+            defer arena.deinit();
+            return use(ctx, try {typ}.fromNative(arena.allocator(), raw));
+        }}
+    }}.inner({inner_call_args}));
+}}
+"""
 
 
 def drain_operation(plan, values, method=False):
@@ -457,23 +512,27 @@ def drain_operation(plan, values, method=False):
     values.add(array)
     item = values.public(array.element)
     batch = element(drain.batch.value)
-    release = values.bound.handles[batch.native].release
-    if values.bound.source.functions_by_name[release].return_type.kind != "void":
-        raise failure(function, "a drained batch's release must not fail")
+    cleanup = values.bound.handles[batch.native].cleanup_function
+    cleanup_fn = values.bound.source.functions_by_name[cleanup]
+    if cleanup_fn.return_type.kind == "void" and not cleanup_fn.diagnostic:
+        release = f"c.{cleanup}"
+    else:
+        call_args = "batch" + (", null" if cleanup_fn.diagnostic else "")
+        release = f"struct {{ fn release(batch: c.{batch.native}) void {{ _ = c.{cleanup}({call_args}); }} }}.release"
     signature = ["allocator: std.mem.Allocator", DIAGNOSTIC_PARAMETER]
     if receiver:
         handle = values.public(next(p.value for p in plan.inputs if p.name == receiver))
         signature.insert(0, f"{'self' if method else identifier(receiver)}: {handle}")
     stride = f'"{array.stride}"' if array.stride else "null"
     arguments = [
-        f'"{plan.name}"',
+        f'"{function.name}"',
         f".{access(plan)}",
         ("self" if method else identifier(receiver)) if receiver else "{}",
         item,
         f'"{drain.slice.name}"',
         f'"{array.length}"',
         stride,
-        f"c.{release}",
+        release,
         "allocator",
         "diagnostic",
     ]

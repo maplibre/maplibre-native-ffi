@@ -57,7 +57,7 @@ For map tiles, such as on a tile server, create the map with
 map clients expect, such as 256 or 512. For `@2x` tiles, set the scale factor to
 2 and keep the size.
 
-To render tile z/x/y, compute its camera for the map's size with
-[](api:mln_camera_for_tile), and jump to it.
+To render tile z/x/y, compute its Web Mercator center and zoom (`z` for 512 px
+tiles, `z - 1` for 256 px tiles), and jump to it.
 
 <Snippet page="images" region="tile" />

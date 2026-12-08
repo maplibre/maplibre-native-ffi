@@ -23,40 +23,6 @@ func geojsonForTile(tile maplibre.CanonicalTileID) string {
 }
 
 func network(runtime *maplibre.RuntimeHandle) error {
-	// #region headers
-	headers := maplibre.HTTPHeaderTransform{
-		Rules: []maplibre.HTTPHeaderRule{{
-			Flags: maplibre.URLMatchFlagGlob,
-			URL:   "https://tiles.example.com/**",
-			Headers: []maplibre.HTTPHeader{{
-				Name:  "Authorization",
-				Value: "Bearer my-token",
-			}},
-		}},
-	}
-	err := runtime.Discarding().SetHTTPHeaderTransform(headers)
-	if err != nil {
-		return err
-	}
-	// #endregion headers
-
-	// #region query-rules
-	keys := maplibre.ResourceTransform{
-		Rules: []maplibre.ResourceTransformRule{{
-			Flags: maplibre.URLMatchFlagGlob,
-			URL:   "https://tiles.example.com/**",
-			Parameters: []maplibre.URLQueryParameter{{
-				Name:  "key",
-				Value: "my-api-key",
-			}},
-		}},
-	}
-	err = runtime.Discarding().SetResourceTransform(keys)
-	if err != nil {
-		return err
-	}
-	// #endregion query-rules
-
 	// #region rewrite
 	rewrite := maplibre.ResourceTransform{
 		Callback: func(
@@ -64,14 +30,22 @@ func network(runtime *maplibre.RuntimeHandle) error {
 			url string,
 			request *maplibre.ResourceTransformRequestHandle,
 		) {
+			response := &maplibre.ResourceTransformResponse{}
+			if strings.HasPrefix(url, "https://tiles.example.com/") {
+				response.URL = withAPIKey(url)
+				response.Headers = []maplibre.HTTPHeader{{
+					Name:  "Authorization",
+					Value: "Bearer my-token",
+				}}
+			}
 			// The answer ends the request whatever it returns. A failed
 			// one fails the request.
-			if err := request.Complete(withAPIKey(url)); err != nil {
+			if err := request.Complete(response); err != nil {
 				log.Print(err)
 			}
 		},
 	}
-	err = runtime.Discarding().SetResourceTransform(rewrite)
+	err := runtime.Discarding().SetResourceTransform(&rewrite)
 	if err != nil {
 		return err
 	}
@@ -80,9 +54,8 @@ func network(runtime *maplibre.RuntimeHandle) error {
 	// #region provider
 	provider := maplibre.ResourceProvider{
 		Routes: []maplibre.ResourceRoute{{
-			Kinds: maplibre.ResourceKindFlagTile,
-			Flags: maplibre.URLMatchFlagGlob,
-			URL:   "app://tiles/**",
+			Kinds:     maplibre.ResourceKindFlagTile,
+			URLPrefix: "app://tiles/",
 		}},
 		Callback: func(
 			request maplibre.ResourceRequestInfo,
@@ -103,7 +76,7 @@ func network(runtime *maplibre.RuntimeHandle) error {
 			}
 		},
 	}
-	err = runtime.Discarding().SetResourceProvider(provider)
+	err = runtime.Discarding().SetResourceProvider(&provider)
 	if err != nil {
 		return err
 	}
@@ -126,15 +99,11 @@ func network(runtime *maplibre.RuntimeHandle) error {
 
 func networkPluginSource() (*maplibre.RuntimeHandle, error) {
 	// #region plugin-source
-	builder, err := maplibre.NewRegistryBuilder()
+	builder, err := maplibre.NewRegistryBuilder(true)
 	if err != nil {
 		return nil, err
 	}
-	defer builder.Release()
-	err = builder.RegisterBuiltins()
-	if err != nil {
-		return nil, err
-	}
+	defer builder.Dispose()
 
 	options := maplibre.PluginSourceTypeOptions{
 		Name:        "app-data",
@@ -164,7 +133,7 @@ func networkPluginSource() (*maplibre.RuntimeHandle, error) {
 		return nil, err
 	}
 	// The runtime keeps its own reference to the registry.
-	defer registry.Release()
+	defer registry.Dispose()
 
 	runtime, err := maplibre.NewRuntime(&maplibre.RuntimeOptions{
 		Registry: registry,

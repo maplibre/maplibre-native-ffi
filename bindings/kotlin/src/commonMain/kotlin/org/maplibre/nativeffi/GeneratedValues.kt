@@ -13,6 +13,103 @@ import org.maplibre.nativeffi.internal.lifecycle.ViewScope
 import org.maplibre.nativeffi.internal.values.flagLabel
 
 /**
+ * A kind of texture that an acquired frame can have, which says what
+ * `AcquiredFrameHandle.withTexture()` gets.
+ *
+ * A borrowed ring's frame has the texture of its device's backend. An exported ring's frame has the
+ * shared texture that `RenderCapabilities.exportKind` names, and on some devices also the texture
+ * of the device's backend, as each kind's struct says.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_acquired_frame_texture_kind` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class AcquiredFrameTextureKind(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      1u -> "METAL"
+      2u -> "VULKAN"
+      3u -> "OPEN_GL"
+      4u -> "WEB_GL"
+      5u -> "D3D12"
+      6u -> "IO_SURFACE"
+      7u -> "DMA_BUF"
+      8u -> "ANDROID_HARDWARE_BUFFER"
+      9u -> "DXGI_SHARED_TEXTURE"
+      10u -> "OPAQUE_FD"
+      else -> "AcquiredFrameTextureKind($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean =
+    other is AcquiredFrameTextureKind && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    @JvmField public val METAL: AcquiredFrameTextureKind = AcquiredFrameTextureKind(METAL_VALUE)
+    /** The `rawValue` of [METAL]. */
+    public const val METAL_VALUE: UInt = 1u
+    @JvmField public val VULKAN: AcquiredFrameTextureKind = AcquiredFrameTextureKind(VULKAN_VALUE)
+    /** The `rawValue` of [VULKAN]. */
+    public const val VULKAN_VALUE: UInt = 2u
+    @JvmField public val OPEN_GL: AcquiredFrameTextureKind = AcquiredFrameTextureKind(OPEN_GL_VALUE)
+    /** The `rawValue` of [OPEN_GL]. */
+    public const val OPEN_GL_VALUE: UInt = 3u
+    @JvmField public val WEB_GL: AcquiredFrameTextureKind = AcquiredFrameTextureKind(WEB_GL_VALUE)
+    /** The `rawValue` of [WEB_GL]. */
+    public const val WEB_GL_VALUE: UInt = 4u
+    @JvmField public val D3D12: AcquiredFrameTextureKind = AcquiredFrameTextureKind(D3D12_VALUE)
+    /** The `rawValue` of [D3D12]. */
+    public const val D3D12_VALUE: UInt = 5u
+    /** An exported ring's IOSurface: `GpuExportKind.IO_SURFACE`. */
+    @JvmField
+    public val IO_SURFACE: AcquiredFrameTextureKind = AcquiredFrameTextureKind(IO_SURFACE_VALUE)
+    /** The `rawValue` of [IO_SURFACE]. */
+    public const val IO_SURFACE_VALUE: UInt = 6u
+    /** An exported ring's dmabuf: `GpuExportKind.DMA_BUF`. */
+    @JvmField public val DMA_BUF: AcquiredFrameTextureKind = AcquiredFrameTextureKind(DMA_BUF_VALUE)
+    /** The `rawValue` of [DMA_BUF]. */
+    public const val DMA_BUF_VALUE: UInt = 7u
+    /** An exported ring's Android hardware buffer: `GpuExportKind.ANDROID_HARDWARE_BUFFER`. */
+    @JvmField
+    public val ANDROID_HARDWARE_BUFFER: AcquiredFrameTextureKind =
+      AcquiredFrameTextureKind(ANDROID_HARDWARE_BUFFER_VALUE)
+    /** The `rawValue` of [ANDROID_HARDWARE_BUFFER]. */
+    public const val ANDROID_HARDWARE_BUFFER_VALUE: UInt = 8u
+    /** An exported ring's DXGI shared texture: `GpuExportKind.DXGI_SHARED_HANDLE`. */
+    @JvmField
+    public val DXGI_SHARED_TEXTURE: AcquiredFrameTextureKind =
+      AcquiredFrameTextureKind(DXGI_SHARED_TEXTURE_VALUE)
+    /** The `rawValue` of [DXGI_SHARED_TEXTURE]. */
+    public const val DXGI_SHARED_TEXTURE_VALUE: UInt = 9u
+    /** An exported ring's memory, as an opaque file descriptor: `GpuExportKind.OPAQUE_FD`. */
+    @JvmField
+    public val OPAQUE_FD: AcquiredFrameTextureKind = AcquiredFrameTextureKind(OPAQUE_FD_VALUE)
+    /** The `rawValue` of [OPAQUE_FD]. */
+    public const val OPAQUE_FD_VALUE: UInt = 10u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): AcquiredFrameTextureKind =
+      when (rawValue) {
+        METAL_VALUE -> METAL
+        VULKAN_VALUE -> VULKAN
+        OPEN_GL_VALUE -> OPEN_GL
+        WEB_GL_VALUE -> WEB_GL
+        D3D12_VALUE -> D3D12
+        IO_SURFACE_VALUE -> IO_SURFACE
+        DMA_BUF_VALUE -> DMA_BUF
+        ANDROID_HARDWARE_BUFFER_VALUE -> ANDROID_HARDWARE_BUFFER
+        DXGI_SHARED_TEXTURE_VALUE -> DXGI_SHARED_TEXTURE
+        OPAQUE_FD_VALUE -> OPAQUE_FD
+        else -> AcquiredFrameTextureKind(rawValue)
+      }
+  }
+}
+
+/**
  * A maintenance action on a runtime's cache database.
  *
  * The cache database is the file that `RuntimeOptions.cachePath` names. It holds the ambient cache,
@@ -274,10 +371,9 @@ public class CameraTransitionOutcome(@get:JvmName("getRawValue") public val rawV
     /** The `rawValue` of [COMPLETED]. */
     public const val COMPLETED_VALUE: UInt = 0u
     /**
-     * `MapHandle.cancelCameraTransitions()`, `MapHandle.cancelCameraTransitionsWithId()`, a gesture
-     * that a gesture recognizer begins or cancels, `MapHandle.setFreeCameraOptions()`, or a resize
-     * that moved the camera back inside its bounds stopped the change. A command that fails before
-     * it moves the camera also reports this.
+     * `MapHandle.cancelCameraTransitions()`, a gesture that a gesture recognizer begins or cancels,
+     * `MapHandle.setFreeCameraOptions()`, or a resize that moved the camera back inside its bounds
+     * stopped the change. A command that fails before it moves the camera also reports this.
      */
     @JvmField
     public val CANCELLED: CameraTransitionOutcome = CameraTransitionOutcome(CANCELLED_VALUE)
@@ -443,7 +539,7 @@ public class ConstrainMode(@get:JvmName("getRawValue") public val rawValue: UInt
     @JvmField public val WIDTH_AND_HEIGHT: ConstrainMode = ConstrainMode(WIDTH_AND_HEIGHT_VALUE)
     /** The `rawValue` of [WIDTH_AND_HEIGHT]. */
     public const val WIDTH_AND_HEIGHT_VALUE: UInt = 2u
-    /** Keeps the whole view inside the bounds from `MapHandle.setBounds()`. */
+    /** Keeps the whole view inside the bounds from `MapHandle.setOptions()`. */
     @JvmField public val SCREEN: ConstrainMode = ConstrainMode(SCREEN_VALUE)
     /** The `rawValue` of [SCREEN]. */
     public const val SCREEN_VALUE: UInt = 3u
@@ -864,7 +960,7 @@ public class GestureMode(@get:JvmName("getRawValue") public val rawValue: UInt) 
 }
 
 /**
- * When a gesture recognizer next needs `GestureRecognizerHandle.tick()`.
+ * When a gesture recognizer next needs an `GestureInput.Tick`.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
@@ -1892,7 +1988,7 @@ public class OpenGlClientApi(@get:JvmName("getRawValue") public val rawValue: UI
  * Later versions may add flags; unknown bits keep their place in `rawValue`.
  *
  * See `mln_open_gl_context_provider_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
 public class OpenGlContextProviderFlag(@get:JvmName("getRawValue") public val rawValue: UInt) {
   public infix fun or(other: OpenGlContextProviderFlag): OpenGlContextProviderFlag =
@@ -1980,47 +2076,6 @@ public class PluginTileNecessity(@get:JvmName("getRawValue") public val rawValue
         REQUIRED_VALUE -> REQUIRED
         OPTIONAL_VALUE -> OPTIONAL
         else -> PluginTileNecessity(rawValue)
-      }
-  }
-}
-
-/**
- * Whether a plugin source counts tile rows from the north (XYZ) or the south (TMS).
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_plugin_tile_scheme` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
- */
-public class PluginTileScheme(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      0u -> "XYZ"
-      1u -> "TMS"
-      else -> "PluginTileScheme($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean =
-    other is PluginTileScheme && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    @JvmField public val XYZ: PluginTileScheme = PluginTileScheme(XYZ_VALUE)
-    /** The `rawValue` of [XYZ]. */
-    public const val XYZ_VALUE: UInt = 0u
-    @JvmField public val TMS: PluginTileScheme = PluginTileScheme(TMS_VALUE)
-    /** The `rawValue` of [TMS]. */
-    public const val TMS_VALUE: UInt = 1u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): PluginTileScheme =
-      when (rawValue) {
-        XYZ_VALUE -> XYZ
-        TMS_VALUE -> TMS
-        else -> PluginTileScheme(rawValue)
       }
   }
 }
@@ -2608,7 +2663,6 @@ public class RenderTargetKindFlag(@get:JvmName("getRawValue") public val rawValu
         2048uL to "METAL_BORROWED_TEXTURES",
         4096uL to "VULKAN_BORROWED_TEXTURES",
         8192uL to "OPEN_GL_BORROWED_TEXTURES",
-        16384uL to "WEB_GPU_BORROWED_TEXTURES",
         32768uL to "EXPORTED_RING",
         65536uL to "WEB_CANVAS",
         131072uL to "D3D12_BORROWED_TEXTURES",
@@ -2675,11 +2729,6 @@ public class RenderTargetKindFlag(@get:JvmName("getRawValue") public val rawValu
     /** The `rawValue` of [OPEN_GL_BORROWED_TEXTURES]. */
     public const val OPEN_GL_BORROWED_TEXTURES_VALUE: UInt = 8192u
     @JvmField
-    public val WEB_GPU_BORROWED_TEXTURES: RenderTargetKindFlag =
-      RenderTargetKindFlag(WEB_GPU_BORROWED_TEXTURES_VALUE)
-    /** The `rawValue` of [WEB_GPU_BORROWED_TEXTURES]. */
-    public const val WEB_GPU_BORROWED_TEXTURES_VALUE: UInt = 16384u
-    @JvmField
     public val EXPORTED_RING: RenderTargetKindFlag = RenderTargetKindFlag(EXPORTED_RING_VALUE)
     /** The `rawValue` of [EXPORTED_RING]. */
     public const val EXPORTED_RING_VALUE: UInt = 32768u
@@ -2722,7 +2771,6 @@ public class RenderTargetKindFlag(@get:JvmName("getRawValue") public val rawValu
         METAL_BORROWED_TEXTURES_VALUE -> METAL_BORROWED_TEXTURES
         VULKAN_BORROWED_TEXTURES_VALUE -> VULKAN_BORROWED_TEXTURES
         OPEN_GL_BORROWED_TEXTURES_VALUE -> OPEN_GL_BORROWED_TEXTURES
-        WEB_GPU_BORROWED_TEXTURES_VALUE -> WEB_GPU_BORROWED_TEXTURES
         EXPORTED_RING_VALUE -> EXPORTED_RING
         WEB_CANVAS_VALUE -> WEB_CANVAS
         D3D12_BORROWED_TEXTURES_VALUE -> D3D12_BORROWED_TEXTURES
@@ -3069,6 +3117,7 @@ public class ResourceResponseStatus(@get:JvmName("getRawValue") public val rawVa
       1u -> "ERROR"
       2u -> "NO_CONTENT"
       3u -> "NOT_MODIFIED"
+      4u -> "PASS_THROUGH"
       else -> "ResourceResponseStatus($rawValue)"
     }
 
@@ -3094,6 +3143,14 @@ public class ResourceResponseStatus(@get:JvmName("getRawValue") public val rawVa
     public val NOT_MODIFIED: ResourceResponseStatus = ResourceResponseStatus(NOT_MODIFIED_VALUE)
     /** The `rawValue` of [NOT_MODIFIED]. */
     public const val NOT_MODIFIED_VALUE: UInt = 3u
+    /**
+     * Hands the request back to the library to load as usual. The response's other members don't
+     * matter.
+     */
+    @JvmField
+    public val PASS_THROUGH: ResourceResponseStatus = ResourceResponseStatus(PASS_THROUGH_VALUE)
+    /** The `rawValue` of [PASS_THROUGH]. */
+    public const val PASS_THROUGH_VALUE: UInt = 4u
 
     /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
     @JvmStatic
@@ -3104,6 +3161,7 @@ public class ResourceResponseStatus(@get:JvmName("getRawValue") public val rawVa
         ERROR_VALUE -> ERROR
         NO_CONTENT_VALUE -> NO_CONTENT
         NOT_MODIFIED_VALUE -> NOT_MODIFIED
+        PASS_THROUGH_VALUE -> PASS_THROUGH
         else -> ResourceResponseStatus(rawValue)
       }
   }
@@ -3448,7 +3506,7 @@ public class RuntimeEventSourceType(@get:JvmName("getRawValue") public val rawVa
  *
  * Only maps in `MapMode.CONTINUOUS` raise `RuntimeEventType.MAP_LOADING_FINISHED`,
  * `RuntimeEventType.MAP_IDLE`, and the render frame and render map events. Offline region events
- * come only for the regions and types that `RuntimeHandle.setOfflineRegionObserved()` selects.
+ * come only for the regions and types that an `OfflineRegionUpdate` selects.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
@@ -3961,71 +4019,6 @@ public class StyleRasterDemEncoding(@get:JvmName("getRawValue") public val rawVa
 }
 
 /**
- * The type of a style source.
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_style_source_type` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public class StyleSourceType(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      0u -> "UNKNOWN"
-      1u -> "VECTOR"
-      2u -> "RASTER"
-      3u -> "RASTER_DEM"
-      4u -> "GEO_JSON"
-      5u -> "IMAGE"
-      6u -> "VIDEO"
-      else -> "StyleSourceType($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean = other is StyleSourceType && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    @JvmField public val UNKNOWN: StyleSourceType = StyleSourceType(UNKNOWN_VALUE)
-    /** The `rawValue` of [UNKNOWN]. */
-    public const val UNKNOWN_VALUE: UInt = 0u
-    @JvmField public val VECTOR: StyleSourceType = StyleSourceType(VECTOR_VALUE)
-    /** The `rawValue` of [VECTOR]. */
-    public const val VECTOR_VALUE: UInt = 1u
-    @JvmField public val RASTER: StyleSourceType = StyleSourceType(RASTER_VALUE)
-    /** The `rawValue` of [RASTER]. */
-    public const val RASTER_VALUE: UInt = 2u
-    @JvmField public val RASTER_DEM: StyleSourceType = StyleSourceType(RASTER_DEM_VALUE)
-    /** The `rawValue` of [RASTER_DEM]. */
-    public const val RASTER_DEM_VALUE: UInt = 3u
-    @JvmField public val GEO_JSON: StyleSourceType = StyleSourceType(GEO_JSON_VALUE)
-    /** The `rawValue` of [GEO_JSON]. */
-    public const val GEO_JSON_VALUE: UInt = 4u
-    @JvmField public val IMAGE: StyleSourceType = StyleSourceType(IMAGE_VALUE)
-    /** The `rawValue` of [IMAGE]. */
-    public const val IMAGE_VALUE: UInt = 5u
-    @JvmField public val VIDEO: StyleSourceType = StyleSourceType(VIDEO_VALUE)
-    /** The `rawValue` of [VIDEO]. */
-    public const val VIDEO_VALUE: UInt = 6u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): StyleSourceType =
-      when (rawValue) {
-        UNKNOWN_VALUE -> UNKNOWN
-        VECTOR_VALUE -> VECTOR
-        RASTER_VALUE -> RASTER
-        RASTER_DEM_VALUE -> RASTER_DEM
-        GEO_JSON_VALUE -> GEO_JSON
-        IMAGE_VALUE -> IMAGE
-        VIDEO_VALUE -> VIDEO
-        else -> StyleSourceType(rawValue)
-      }
-  }
-}
-
-/**
  * Whether a tileset counts tile rows from the north (XYZ) or the south (TMS).
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
@@ -4061,47 +4054,6 @@ public class StyleTileScheme(@get:JvmName("getRawValue") public val rawValue: UI
         XYZ_VALUE -> XYZ
         TMS_VALUE -> TMS
         else -> StyleTileScheme(rawValue)
-      }
-  }
-}
-
-/**
- * The format of vector tiles.
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_style_vector_tile_encoding` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public class StyleVectorTileEncoding(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      0u -> "MVT"
-      1u -> "MLT"
-      else -> "StyleVectorTileEncoding($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean =
-    other is StyleVectorTileEncoding && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    @JvmField public val MVT: StyleVectorTileEncoding = StyleVectorTileEncoding(MVT_VALUE)
-    /** The `rawValue` of [MVT]. */
-    public const val MVT_VALUE: UInt = 0u
-    @JvmField public val MLT: StyleVectorTileEncoding = StyleVectorTileEncoding(MLT_VALUE)
-    /** The `rawValue` of [MLT]. */
-    public const val MLT_VALUE: UInt = 1u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): StyleVectorTileEncoding =
-      when (rawValue) {
-        MVT_VALUE -> MVT
-        MLT_VALUE -> MLT
-        else -> StyleVectorTileEncoding(rawValue)
       }
   }
 }
@@ -4269,60 +4221,6 @@ public class TileOperation(@get:JvmName("getRawValue") public val rawValue: UInt
 }
 
 /**
- * How a URL pattern matches a request's URL.
- *
- * A pattern matches the whole URL, query included. Without flags, it matches only the URL that
- * equals it exactly.
- *
- * Later versions may add flags; unknown bits keep their place in `rawValue`.
- *
- * See `mln_url_match_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-public class UrlMatchFlag(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  public infix fun or(other: UrlMatchFlag): UrlMatchFlag = of(rawValue or other.rawValue)
-
-  public infix fun and(other: UrlMatchFlag): UrlMatchFlag = of(rawValue and other.rawValue)
-
-  public operator fun contains(other: UrlMatchFlag): Boolean =
-    (rawValue and other.rawValue) == other.rawValue
-
-  override fun toString(): String = flagLabel(rawValue.toULong(), "NONE", listOf(1uL to "GLOB"))
-
-  override fun equals(other: Any?): Boolean = other is UrlMatchFlag && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    /** No flags. */
-    @JvmField public val NONE: UrlMatchFlag = UrlMatchFlag(NONE_VALUE)
-    /** The `rawValue` of [NONE]. */
-    public const val NONE_VALUE: UInt = 0u
-    /**
-     * The URL matches the pattern as a glob. `*` matches any characters except `/`, `**` matches
-     * any characters, and `?` matches one character except `/`. `\` makes the next character match
-     * only itself. For example, `https:// *.example.com/tiles/ **` matches every URL under
-     * `/tiles/` on each subdomain of `example.com`.
-     */
-    @JvmField public val GLOB: UrlMatchFlag = UrlMatchFlag(GLOB_VALUE)
-    /** The `rawValue` of [GLOB]. */
-    public const val GLOB_VALUE: UInt = 1u
-
-    /**
-     * Returns the constant whose `rawValue` is [rawValue], or a new flag set that holds its bits.
-     */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): UrlMatchFlag =
-      when (rawValue) {
-        NONE_VALUE -> NONE
-        GLOB_VALUE -> GLOB
-        else -> UrlMatchFlag(rawValue)
-      }
-  }
-}
-
-/**
  * The queue family that a borrowed image goes to after each frame.
  *
  * With `VulkanImageOwner.EXTERNAL` or `VulkanImageOwner.FOREIGN`, acquire the image on your side
@@ -4375,184 +4273,6 @@ public class VulkanImageOwner(@get:JvmName("getRawValue") public val rawValue: U
 }
 
 /**
- * The Android hardware buffer of an exported ring's acquired frame.
- *
- * See `mln_android_hardware_buffer_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public class AndroidHardwareBufferFrame(
-  /** The `AHardwareBuffer*`. */
-  buffer: NativePointer,
-) {
-  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
-  private val storedBuffer: NativePointer = buffer
-  public val buffer: NativePointer
-    get() {
-      bindingScope?.ensureActive()
-      return storedBuffer
-    }
-}
-
-/**
- * The D3D12 texture of an acquired frame.
- *
- * The depth members are set when the frame has a depth texture, as for `MetalTextureFrame`.
- * Otherwise they are zero.
- *
- * See `mln_d3d12_texture_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public class D3d12TextureFrame(
-  /** The `ID3D12Resource`. */
-  resource: NativePointer,
-  /** The resource's `ID3D12Device`. */
-  device: NativePointer,
-  /** The resource's `DXGI_FORMAT`. */
-  @get:JvmName("getFormat") public val format: UInt,
-  /** The `D3D12_RESOURCE_STATES` that the frame left the resource in. */
-  @get:JvmName("getState") public val state: UInt,
-  /** The `ID3D12Resource` that holds the frame's depth and stencil. */
-  depthResource: NativePointer,
-  /** The depth resource's `DXGI_FORMAT`. */
-  @get:JvmName("getDepthFormat") public val depthFormat: UInt,
-  /** The `D3D12_RESOURCE_STATES` that the frame left the depth resource in. */
-  @get:JvmName("getDepthState") public val depthState: UInt,
-) {
-  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
-  private val storedResource: NativePointer = resource
-  public val resource: NativePointer
-    get() {
-      bindingScope?.ensureActive()
-      return storedResource
-    }
-
-  private val storedDevice: NativePointer = device
-  public val device: NativePointer
-    get() {
-      bindingScope?.ensureActive()
-      return storedDevice
-    }
-
-  private val storedDepthResource: NativePointer = depthResource
-  public val depthResource: NativePointer
-    get() {
-      bindingScope?.ensureActive()
-      return storedDepthResource
-    }
-
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      resource: NativePointer,
-      device: NativePointer,
-      format: Int,
-      state: Int,
-      depthResource: NativePointer,
-      depthFormat: Int,
-      depthState: Int,
-    ): D3d12TextureFrame =
-      D3d12TextureFrame(
-        resource = resource,
-        device = device,
-        format = format.toUInt(),
-        state = state.toUInt(),
-        depthResource = depthResource,
-        depthFormat = depthFormat.toUInt(),
-        depthState = depthState.toUInt(),
-      )
-  }
-}
-
-/**
- * Where one plane of a dmabuf keeps its data.
- *
- * See `mln_dma_buf_plane` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public data class DmaBufPlane(
-  /**
-   * The file descriptor of the dmabuf that holds the plane. The planes of a buffer often share one.
-   */
-  public val fd: Int,
-  /** The bytes from the start of the dmabuf to the plane's first byte. */
-  @get:JvmName("getOffset") public val offset: UInt,
-  /** The bytes from the start of one row to the start of the next. */
-  @get:JvmName("getStride") public val stride: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(fd: Int, offset: Int, stride: Int): DmaBufPlane =
-      DmaBufPlane(fd = fd, offset = offset.toUInt(), stride = stride.toUInt())
-  }
-}
-
-/**
- * The dmabuf of an exported ring's acquired frame.
- *
- * See `mln_dma_buf_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public class DmaBufFrame(
-  @get:JvmName("getFourcc") public val fourcc: UInt,
-  @get:JvmName("getModifier") public val modifier: ULong,
-  /**
-   * The buffer's planes, in the order that its fourcc and modifier define. Import all of them, as
-   * EGL_EXT_image_dma_buf_import_modifiers planes 0 and up, or with one
-   * `zwp_linux_buffer_params_v1.add` call each.
-   */
-  planes: List<DmaBufPlane>,
-) {
-  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
-  private val storedPlanes: List<DmaBufPlane> = planes
-  public val planes: List<DmaBufPlane>
-    get() {
-      bindingScope?.ensureActive()
-      return storedPlanes
-    }
-
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(fourcc: Int, modifier: Long, planes: List<DmaBufPlane>): DmaBufFrame =
-      DmaBufFrame(fourcc = fourcc.toUInt(), modifier = modifier.toULong(), planes = planes)
-  }
-}
-
-/**
- * The DXGI shared texture of an exported ring's acquired frame.
- *
- * See `mln_dxgi_shared_texture_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public class DxgiSharedTextureFrame(
-  /** The texture's `DXGI_FORMAT`. */
-  @get:JvmName("getFormat") public val format: UInt,
-  /** The texture's shared NT `HANDLE`. */
-  handle: NativePointer,
-) {
-  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
-  private val storedHandle: NativePointer = handle
-  public val handle: NativePointer
-    get() {
-      bindingScope?.ensureActive()
-      return storedHandle
-    }
-
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(format: Int, handle: NativePointer): DxgiSharedTextureFrame =
-      DxgiSharedTextureFrame(format = format.toUInt(), handle = handle)
-  }
-}
-
-/**
  * The texture of an acquired frame, whatever its render backend.
  *
  * See `mln_acquired_frame_info` in the
@@ -4581,231 +4301,6 @@ public data class AcquiredFrameInfo(
         height = height.toUInt(),
         scaleFactor = scaleFactor,
         slot = slot.toUInt(),
-      )
-  }
-}
-
-/**
- * The IOSurface of an exported ring's acquired frame.
- *
- * See `mln_io_surface_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public class IoSurfaceFrame(
-  /** The `IOSurfaceRef`. */
-  surface: NativePointer,
-) {
-  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
-  private val storedSurface: NativePointer = surface
-  public val surface: NativePointer
-    get() {
-      bindingScope?.ensureActive()
-      return storedSurface
-    }
-}
-
-/**
- * The Metal texture of an acquired frame.
- *
- * The depth members are set when the frame has a depth texture: one of a borrowed ring's
- * `depth_textures`, or an exported ring's with `RenderAttachOptions.keepDepth`. Otherwise they are
- * zero.
- *
- * See `mln_metal_texture_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public class MetalTextureFrame(
-  /** The MTLTexture. */
-  texture: NativePointer,
-  /** The texture's MTLDevice. */
-  device: NativePointer,
-  /** The texture's MTLPixelFormat. */
-  @get:JvmName("getPixelFormat") public val pixelFormat: ULong,
-  /** The MTLTexture that holds the frame's depth and stencil. */
-  depthTexture: NativePointer,
-  /** The depth texture's MTLPixelFormat. */
-  @get:JvmName("getDepthPixelFormat") public val depthPixelFormat: ULong,
-) {
-  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
-  private val storedTexture: NativePointer = texture
-  public val texture: NativePointer
-    get() {
-      bindingScope?.ensureActive()
-      return storedTexture
-    }
-
-  private val storedDevice: NativePointer = device
-  public val device: NativePointer
-    get() {
-      bindingScope?.ensureActive()
-      return storedDevice
-    }
-
-  private val storedDepthTexture: NativePointer = depthTexture
-  public val depthTexture: NativePointer
-    get() {
-      bindingScope?.ensureActive()
-      return storedDepthTexture
-    }
-
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      texture: NativePointer,
-      device: NativePointer,
-      pixelFormat: Long,
-      depthTexture: NativePointer,
-      depthPixelFormat: Long,
-    ): MetalTextureFrame =
-      MetalTextureFrame(
-        texture = texture,
-        device = device,
-        pixelFormat = pixelFormat.toULong(),
-        depthTexture = depthTexture,
-        depthPixelFormat = depthPixelFormat.toULong(),
-      )
-  }
-}
-
-/**
- * The memory of an exported ring's acquired frame, as an opaque file descriptor.
- *
- * The memory holds a 2D Vulkan image of `format`, with one mip level, one layer, optimal tiling,
- * and the usage VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_IMAGE_USAGE_SAMPLED_BIT, and
- * VK_IMAGE_USAGE_TRANSFER_SRC_BIT, which a Vulkan image that imports it has too. In OpenGL, import
- * it with glImportMemoryFdEXT() and GL_HANDLE_TYPE_OPAQUE_FD_EXT, and make the texture with
- * GL_TEXTURE_TILING_EXT set to GL_OPTIMAL_TILING_EXT and glTexStorageMem2DEXT() at offset 0. Each
- * frame leaves the image in VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
- *
- * With `RenderAttachOptions.keepDepth`, on a device whose `GpuDeviceCapabilities.depthExportKinds`
- * has `GpuExportKind.OPAQUE_FD`, the depth members share the memory of the frame's depth image in
- * the same way. Otherwise `depth_fd` is -1 and the others are zero. The depth image is 2D, of
- * `depth_format`, with one mip level, one layer, optimal tiling, and the usage
- * VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_USAGE_SAMPLED_BIT, and
- * VK_IMAGE_USAGE_TRANSFER_SRC_BIT. Each frame leaves it in VK_IMAGE_LAYOUT_GENERAL, released to
- * VK_QUEUE_FAMILY_EXTERNAL. In OpenGL, make its texture with the internal format that
- * `DepthStencilFormatFlag` names for `depth_format`.
- *
- * See `mln_opaque_fd_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public class OpaqueFdFrame(
-  /** The file descriptor of the image's memory. */
-  fd: Int,
-  /** The size of the memory in bytes. */
-  @get:JvmName("getAllocationSize") public val allocationSize: ULong,
-  /**
-   * Whether the memory is the image's own, which an import says, such as with
-   * GL_DEDICATED_MEMORY_OBJECT_EXT.
-   */
-  public val dedicated: Boolean,
-  /** The image's `VkFormat`: VK_FORMAT_R8G8B8A8_UNORM, OpenGL's GL_RGBA8. */
-  @get:JvmName("getFormat") public val format: UInt,
-  /** The file descriptor of the depth image's memory. */
-  depthFd: Int,
-  /** The size of the depth image's memory in bytes. */
-  @get:JvmName("getDepthAllocationSize") public val depthAllocationSize: ULong,
-  /** Whether the memory is the depth image's own. */
-  public val depthDedicated: Boolean,
-  /** The depth image's `VkFormat`. */
-  @get:JvmName("getDepthFormat") public val depthFormat: UInt,
-) {
-  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
-  private val storedFd: Int = fd
-  public val fd: Int
-    get() {
-      bindingScope?.ensureActive()
-      return storedFd
-    }
-
-  private val storedDepthFd: Int = depthFd
-  public val depthFd: Int
-    get() {
-      bindingScope?.ensureActive()
-      return storedDepthFd
-    }
-
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      fd: Int,
-      allocationSize: Long,
-      dedicated: Boolean,
-      format: Int,
-      depthFd: Int,
-      depthAllocationSize: Long,
-      depthDedicated: Boolean,
-      depthFormat: Int,
-    ): OpaqueFdFrame =
-      OpaqueFdFrame(
-        fd = fd,
-        allocationSize = allocationSize.toULong(),
-        dedicated = dedicated,
-        format = format.toUInt(),
-        depthFd = depthFd,
-        depthAllocationSize = depthAllocationSize.toULong(),
-        depthDedicated = depthDedicated,
-        depthFormat = depthFormat.toUInt(),
-      )
-  }
-}
-
-/**
- * The OpenGL texture of an acquired frame.
- *
- * The depth members are set when the frame has a depth texture, as for `MetalTextureFrame`.
- * Otherwise they are zero.
- *
- * See `mln_open_gl_texture_frame` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
- */
-public class OpenGlTextureFrame(
-  texture: UInt,
-  @get:JvmName("getTarget") public val target: UInt,
-  /** The `GL_TEXTURE_2D` texture that holds the frame's depth and stencil. */
-  depthTexture: UInt,
-  /**
-   * The depth texture's internal format, such as GL_DEPTH24_STENCIL8, or zero for a borrowed
-   * ring's.
-   */
-  @get:JvmName("getDepthInternalFormat") public val depthInternalFormat: UInt,
-) {
-  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
-  private val storedTexture: UInt = texture
-  @get:JvmName("getTexture")
-  public val texture: UInt
-    get() {
-      bindingScope?.ensureActive()
-      return storedTexture
-    }
-
-  private val storedDepthTexture: UInt = depthTexture
-  @get:JvmName("getDepthTexture")
-  public val depthTexture: UInt
-    get() {
-      bindingScope?.ensureActive()
-      return storedDepthTexture
-    }
-
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      texture: Int,
-      target: Int,
-      depthTexture: Int,
-      depthInternalFormat: Int,
-    ): OpenGlTextureFrame =
-      OpenGlTextureFrame(
-        texture = texture.toUInt(),
-        target = target.toUInt(),
-        depthTexture = depthTexture.toUInt(),
-        depthInternalFormat = depthInternalFormat.toUInt(),
       )
   }
 }
@@ -5100,7 +4595,7 @@ public data class LogicalExtent(
 /**
  * A map's whole projection mode.
  *
- * Its members mean the same as those of `ProjectionModeOptions`.
+ * Its members mean the same as those of `MapOptions`.
  *
  * See `mln_projection_mode` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -5130,7 +4625,7 @@ public data class ProjectionMode(
 /**
  * A map's whole viewport.
  *
- * Its members mean the same as those of `MapViewportOptions`.
+ * Its members mean the same as those of `MapOptions`.
  *
  * See `mln_map_viewport` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -5388,7 +4883,79 @@ public data class RenderFrameResult(
 }
 
 /**
- * The Vulkan image of an acquired frame.
+ * The Metal texture of an acquired frame: a borrowed ring's, or an exported ring's on a Metal
+ * device, which is the texture of the frame's IOSurface.
+ *
+ * The depth members are set when the frame has a depth texture: one of a borrowed ring's
+ * `depth_textures`, or an exported ring's with `RenderAttachOptions.keepDepth`. Otherwise they are
+ * zero.
+ *
+ * See `mln_metal_texture_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class MetalTextureFrame(
+  /** The MTLTexture. */
+  texture: NativePointer,
+  /** The texture's MTLDevice. */
+  device: NativePointer,
+  /** The texture's MTLPixelFormat. */
+  @get:JvmName("getPixelFormat") public val pixelFormat: ULong,
+  /** The MTLTexture that holds the frame's depth and stencil. */
+  depthTexture: NativePointer,
+  /** The depth texture's MTLPixelFormat. */
+  @get:JvmName("getDepthPixelFormat") public val depthPixelFormat: ULong,
+) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedTexture: NativePointer = texture
+  public val texture: NativePointer
+    get() {
+      bindingScope?.ensureActive()
+      return storedTexture
+    }
+
+  private val storedDevice: NativePointer = device
+  public val device: NativePointer
+    get() {
+      bindingScope?.ensureActive()
+      return storedDevice
+    }
+
+  private val storedDepthTexture: NativePointer = depthTexture
+  public val depthTexture: NativePointer
+    get() {
+      bindingScope?.ensureActive()
+      return storedDepthTexture
+    }
+
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      texture: NativePointer,
+      device: NativePointer,
+      pixelFormat: Long,
+      depthTexture: NativePointer,
+      depthPixelFormat: Long,
+    ): MetalTextureFrame =
+      MetalTextureFrame(
+        texture = texture,
+        device = device,
+        pixelFormat = pixelFormat.toULong(),
+        depthTexture = depthTexture,
+        depthPixelFormat = depthPixelFormat.toULong(),
+      )
+  }
+}
+
+/**
+ * The Vulkan image of an acquired frame: a borrowed ring's, or an exported ring's on a Vulkan
+ * device, which is the image whose memory the ring shares.
+ *
+ * A borrowed ring's frame leaves its images with the queue family that its `VulkanImageOwner`
+ * names. An exported ring's frame releases them to VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware
+ * buffers, and for dmabufs on a device with VK_EXT_queue_family_foreign, and to
+ * VK_QUEUE_FAMILY_EXTERNAL otherwise. Acquire them from that queue family.
  *
  * The depth members are set when the frame has a depth image, as for `MetalTextureFrame`. Otherwise
  * they are zero.
@@ -5486,6 +5053,67 @@ public class VulkanTextureFrame(
 }
 
 /**
+ * The OpenGL texture of an acquired frame, in the device's share group: a borrowed ring's, or an
+ * exported ring's on an OpenGL device whose shared memory stays bound as an OpenGL texture while
+ * acquired (a dmabuf or Android hardware buffer).
+ *
+ * An exported ring's textures hold the frame upside down from OpenGL's rows, top row first, as the
+ * exported buffer's readers take it, so negate clip y to draw into them.
+ *
+ * The depth members are set when the frame has a depth texture, as for `MetalTextureFrame`.
+ * Otherwise they are zero.
+ *
+ * See `mln_open_gl_texture_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class OpenGlTextureFrame(
+  texture: UInt,
+  @get:JvmName("getTarget") public val target: UInt,
+  /** The `GL_TEXTURE_2D` texture that holds the frame's depth and stencil. */
+  depthTexture: UInt,
+  /**
+   * The depth texture's internal format, such as GL_DEPTH24_STENCIL8, or zero for a borrowed
+   * ring's.
+   */
+  @get:JvmName("getDepthInternalFormat") public val depthInternalFormat: UInt,
+) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedTexture: UInt = texture
+  @get:JvmName("getTexture")
+  public val texture: UInt
+    get() {
+      bindingScope?.ensureActive()
+      return storedTexture
+    }
+
+  private val storedDepthTexture: UInt = depthTexture
+  @get:JvmName("getDepthTexture")
+  public val depthTexture: UInt
+    get() {
+      bindingScope?.ensureActive()
+      return storedDepthTexture
+    }
+
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      texture: Int,
+      target: Int,
+      depthTexture: Int,
+      depthInternalFormat: Int,
+    ): OpenGlTextureFrame =
+      OpenGlTextureFrame(
+        texture = texture.toUInt(),
+        target = target.toUInt(),
+        depthTexture = depthTexture.toUInt(),
+        depthInternalFormat = depthInternalFormat.toUInt(),
+      )
+  }
+}
+
+/**
  * The WebGL2 texture of an acquired frame.
  *
  * The depth member is set when the frame has a depth texture: one of a borrowed ring's
@@ -5533,63 +5161,51 @@ public class WebGlTextureFrame(
 }
 
 /**
- * The WebGPU texture of an acquired frame.
+ * The D3D12 texture of an acquired frame: a borrowed ring's, or an exported ring's on a D3D12
+ * device, which is the resource whose memory the ring shares.
  *
  * The depth members are set when the frame has a depth texture, as for `MetalTextureFrame`.
  * Otherwise they are zero.
  *
- * See `mln_web_gpu_texture_frame` in the
+ * See `mln_d3d12_texture_frame` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
-public class WebGpuTextureFrame(
-  /** The `GPUTexture`. */
-  texture: UInt,
-  /** The texture's `GPUDevice`. */
-  device: UInt,
-  /** The texture's `GPUTextureFormat`. */
-  format: String,
-  /** The `GPUTexture` that holds the frame's depth and stencil. */
-  depthTexture: UInt,
-  /** The depth texture's `GPUTextureFormat`. */
-  depthFormat: String,
+public class D3d12TextureFrame(
+  /** The `ID3D12Resource`. */
+  resource: NativePointer,
+  /** The resource's `ID3D12Device`. */
+  device: NativePointer,
+  /** The resource's `DXGI_FORMAT`. */
+  @get:JvmName("getFormat") public val format: UInt,
+  /** The `D3D12_RESOURCE_STATES` that the frame left the resource in. */
+  @get:JvmName("getState") public val state: UInt,
+  /** The `ID3D12Resource` that holds the frame's depth and stencil. */
+  depthResource: NativePointer,
+  /** The depth resource's `DXGI_FORMAT`. */
+  @get:JvmName("getDepthFormat") public val depthFormat: UInt,
+  /** The `D3D12_RESOURCE_STATES` that the frame left the depth resource in. */
+  @get:JvmName("getDepthState") public val depthState: UInt,
 ) {
   @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
-  private val storedTexture: UInt = texture
-  @get:JvmName("getTexture")
-  public val texture: UInt
+  private val storedResource: NativePointer = resource
+  public val resource: NativePointer
     get() {
       bindingScope?.ensureActive()
-      return storedTexture
+      return storedResource
     }
 
-  private val storedDevice: UInt = device
-  @get:JvmName("getDevice")
-  public val device: UInt
+  private val storedDevice: NativePointer = device
+  public val device: NativePointer
     get() {
       bindingScope?.ensureActive()
       return storedDevice
     }
 
-  private val storedFormat: String = format
-  public val format: String
+  private val storedDepthResource: NativePointer = depthResource
+  public val depthResource: NativePointer
     get() {
       bindingScope?.ensureActive()
-      return storedFormat
-    }
-
-  private val storedDepthTexture: UInt = depthTexture
-  @get:JvmName("getDepthTexture")
-  public val depthTexture: UInt
-    get() {
-      bindingScope?.ensureActive()
-      return storedDepthTexture
-    }
-
-  private val storedDepthFormat: String = depthFormat
-  public val depthFormat: String
-    get() {
-      bindingScope?.ensureActive()
-      return storedDepthFormat
+      return storedDepthResource
     }
 
   public companion object {
@@ -5597,80 +5213,308 @@ public class WebGpuTextureFrame(
     @JvmStatic
     @PublishedApi
     internal fun of(
-      texture: Int,
-      device: Int,
-      format: String,
-      depthTexture: Int,
-      depthFormat: String,
-    ): WebGpuTextureFrame =
-      WebGpuTextureFrame(
-        texture = texture.toUInt(),
-        device = device.toUInt(),
-        format = format,
-        depthTexture = depthTexture.toUInt(),
-        depthFormat = depthFormat,
+      resource: NativePointer,
+      device: NativePointer,
+      format: Int,
+      state: Int,
+      depthResource: NativePointer,
+      depthFormat: Int,
+      depthState: Int,
+    ): D3d12TextureFrame =
+      D3d12TextureFrame(
+        resource = resource,
+        device = device,
+        format = format.toUInt(),
+        state = state.toUInt(),
+        depthResource = depthResource,
+        depthFormat = depthFormat.toUInt(),
+        depthState = depthState.toUInt(),
       )
   }
 }
 
 /**
- * A tile's zoom level `z`, column `x`, and row `y`, with row 0 at the north.
+ * The IOSurface of an exported ring's acquired frame.
  *
- * See `mln_canonical_tile_id` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * For an API that takes a `CVPixelBuffer`, wrap the surface with
+ * `CVPixelBufferCreateWithIOSurface`. A reference that you take with `CFRetain`, or a pixel buffer
+ * that wraps the surface, keeps the surface's memory, but not its contents.
+ *
+ * See `mln_io_surface_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
-public data class CanonicalTileId(
-  @get:JvmName("getZ") public val z: UInt = 0u,
-  @get:JvmName("getX") public val x: UInt = 0u,
-  @get:JvmName("getY") public val y: UInt = 0u,
+public class IoSurfaceFrame(
+  /** The `IOSurfaceRef`. */
+  surface: NativePointer,
 ) {
-  @PublishedApi internal fun withZ(z: Int): CanonicalTileId = copy(z = z.toUInt())
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedSurface: NativePointer = surface
+  public val surface: NativePointer
+    get() {
+      bindingScope?.ensureActive()
+      return storedSurface
+    }
+}
 
-  @PublishedApi internal fun withX(x: Int): CanonicalTileId = copy(x = x.toUInt())
-
-  @PublishedApi internal fun withY(y: Int): CanonicalTileId = copy(y = y.toUInt())
-
+/**
+ * Where one plane of a dmabuf keeps its data.
+ *
+ * See `mln_dma_buf_plane` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public data class DmaBufPlane(
+  /**
+   * The file descriptor of the dmabuf that holds the plane. The planes of a buffer often share one.
+   */
+  public val fd: Int,
+  /** The bytes from the start of the dmabuf to the plane's first byte. */
+  @get:JvmName("getOffset") public val offset: UInt,
+  /** The bytes from the start of one row to the start of the next. */
+  @get:JvmName("getStride") public val stride: UInt,
+) {
   public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): CanonicalTileId = CanonicalTileId()
-
     /** Creates a value, for Java, which can't call the constructor. */
     @JvmStatic
     @PublishedApi
-    internal fun of(z: Int, x: Int, y: Int): CanonicalTileId =
-      CanonicalTileId(z = z.toUInt(), x = x.toUInt(), y = y.toUInt())
+    internal fun of(fd: Int, offset: Int, stride: Int): DmaBufPlane =
+      DmaBufPlane(fd = fd, offset = offset.toUInt(), stride = stride.toUInt())
   }
 }
 
 /**
- * A size in logical pixels, which the map's scale factor turns into pixels.
+ * The dmabuf of an exported ring's acquired frame.
  *
- * See `mln_logical_size` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ * You can map a buffer with DRM_FORMAT_MOD_LINEAR, which has one plane, with `mmap`, and bracket
+ * your reads with DMA_BUF_IOCTL_SYNC.
+ *
+ * The session owns the planes' file descriptors, so don't close them. To keep the buffer after you
+ * release the frame, duplicate each file descriptor with `dup`. A duplicate keeps the buffer's
+ * memory, but not its contents.
+ *
+ * See `mln_dma_buf_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
-public data class LogicalSize(
-  @get:JvmName("getWidth") public val width: UInt = 0u,
-  @get:JvmName("getHeight") public val height: UInt = 0u,
+public class DmaBufFrame(
+  @get:JvmName("getFourcc") public val fourcc: UInt,
+  @get:JvmName("getModifier") public val modifier: ULong,
+  /**
+   * The buffer's planes, in the order that its fourcc and modifier define. Import all of them, as
+   * EGL_EXT_image_dma_buf_import_modifiers planes 0 and up, or with one
+   * `zwp_linux_buffer_params_v1.add` call each.
+   */
+  planes: List<DmaBufPlane>,
 ) {
-  @PublishedApi internal fun withWidth(width: Int): LogicalSize = copy(width = width.toUInt())
-
-  @PublishedApi internal fun withHeight(height: Int): LogicalSize = copy(height = height.toUInt())
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedPlanes: List<DmaBufPlane> = planes
+  public val planes: List<DmaBufPlane>
+    get() {
+      bindingScope?.ensureActive()
+      return storedPlanes
+    }
 
   public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): LogicalSize = LogicalSize()
-
     /** Creates a value, for Java, which can't call the constructor. */
     @JvmStatic
     @PublishedApi
-    internal fun of(width: Int, height: Int): LogicalSize =
-      LogicalSize(width = width.toUInt(), height = height.toUInt())
+    internal fun of(fourcc: Int, modifier: Long, planes: List<DmaBufPlane>): DmaBufFrame =
+      DmaBufFrame(fourcc = fourcc.toUInt(), modifier = modifier.toULong(), planes = planes)
+  }
+}
+
+/**
+ * The Android hardware buffer of an exported ring's acquired frame.
+ *
+ * A reference that you take with `AHardwareBuffer_acquire` keeps the buffer's memory, but not its
+ * contents.
+ *
+ * See `mln_android_hardware_buffer_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class AndroidHardwareBufferFrame(
+  /** The `AHardwareBuffer*`. */
+  buffer: NativePointer,
+) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedBuffer: NativePointer = buffer
+  public val buffer: NativePointer
+    get() {
+      bindingScope?.ensureActive()
+      return storedBuffer
+    }
+}
+
+/**
+ * The DXGI shared texture of an exported ring's acquired frame.
+ *
+ * Open the handle with `ID3D11Device1::OpenSharedResource1` or `ID3D12Device::OpenSharedHandle`. A
+ * texture that you open keeps its memory, but not its contents.
+ *
+ * The session owns the handle, so don't close it. To keep the handle after you release the frame,
+ * duplicate it with `DuplicateHandle`.
+ *
+ * See `mln_dxgi_shared_texture_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class DxgiSharedTextureFrame(
+  /** The texture's `DXGI_FORMAT`. */
+  @get:JvmName("getFormat") public val format: UInt,
+  /** The texture's shared NT `HANDLE`. */
+  handle: NativePointer,
+) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedHandle: NativePointer = handle
+  public val handle: NativePointer
+    get() {
+      bindingScope?.ensureActive()
+      return storedHandle
+    }
+
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(format: Int, handle: NativePointer): DxgiSharedTextureFrame =
+      DxgiSharedTextureFrame(format = format.toUInt(), handle = handle)
+  }
+}
+
+/**
+ * The memory of an exported ring's acquired frame, as an opaque file descriptor.
+ *
+ * The memory holds a 2D Vulkan image of `format`, with one mip level, one layer, optimal tiling,
+ * and the usage VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_IMAGE_USAGE_SAMPLED_BIT, and
+ * VK_IMAGE_USAGE_TRANSFER_SRC_BIT, which a Vulkan image that imports it has too. In OpenGL, import
+ * it with glImportMemoryFdEXT() and GL_HANDLE_TYPE_OPAQUE_FD_EXT, and make the texture with
+ * GL_TEXTURE_TILING_EXT set to GL_OPTIMAL_TILING_EXT and glTexStorageMem2DEXT() at offset 0. Each
+ * frame leaves the image in VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
+ *
+ * With `RenderAttachOptions.keepDepth`, on a device whose `GpuDeviceCapabilities.depthExportKinds`
+ * has `GpuExportKind.OPAQUE_FD`, the depth members share the memory of the frame's depth image in
+ * the same way. Otherwise `depth_fd` is -1 and the others are zero. The depth image is 2D, of
+ * `depth_format`, with one mip level, one layer, optimal tiling, and the usage
+ * VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_USAGE_SAMPLED_BIT, and
+ * VK_IMAGE_USAGE_TRANSFER_SRC_BIT. Each frame leaves it in VK_IMAGE_LAYOUT_GENERAL, released to
+ * VK_QUEUE_FAMILY_EXTERNAL. In OpenGL, make its texture with the internal format that
+ * `DepthStencilFormatFlag` names for `depth_format`.
+ *
+ * The session owns the file descriptors, so don't close them. An import takes a descriptor, so
+ * import a duplicate from `dup`. Memory that you import keeps the image's memory, but not its
+ * contents.
+ *
+ * See `mln_opaque_fd_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class OpaqueFdFrame(
+  /** The file descriptor of the image's memory. */
+  fd: Int,
+  /** The size of the memory in bytes. */
+  @get:JvmName("getAllocationSize") public val allocationSize: ULong,
+  /**
+   * Whether the memory is the image's own, which an import says, such as with
+   * GL_DEDICATED_MEMORY_OBJECT_EXT.
+   */
+  public val dedicated: Boolean,
+  /** The image's `VkFormat`: VK_FORMAT_R8G8B8A8_UNORM, OpenGL's GL_RGBA8. */
+  @get:JvmName("getFormat") public val format: UInt,
+  /** The file descriptor of the depth image's memory. */
+  depthFd: Int,
+  /** The size of the depth image's memory in bytes. */
+  @get:JvmName("getDepthAllocationSize") public val depthAllocationSize: ULong,
+  /** Whether the memory is the depth image's own. */
+  public val depthDedicated: Boolean,
+  /** The depth image's `VkFormat`. */
+  @get:JvmName("getDepthFormat") public val depthFormat: UInt,
+) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedFd: Int = fd
+  public val fd: Int
+    get() {
+      bindingScope?.ensureActive()
+      return storedFd
+    }
+
+  private val storedDepthFd: Int = depthFd
+  public val depthFd: Int
+    get() {
+      bindingScope?.ensureActive()
+      return storedDepthFd
+    }
+
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      fd: Int,
+      allocationSize: Long,
+      dedicated: Boolean,
+      format: Int,
+      depthFd: Int,
+      depthAllocationSize: Long,
+      depthDedicated: Boolean,
+      depthFormat: Int,
+    ): OpaqueFdFrame =
+      OpaqueFdFrame(
+        fd = fd,
+        allocationSize = allocationSize.toULong(),
+        dedicated = dedicated,
+        format = format.toUInt(),
+        depthFd = depthFd,
+        depthAllocationSize = depthAllocationSize.toULong(),
+        depthDedicated = depthDedicated,
+        depthFormat = depthFormat.toUInt(),
+      )
+  }
+}
+
+/**
+ * A texture of an acquired frame, as `AcquiredFrameHandle.withTexture()` gets it: one kind of
+ * texture, and its description.
+ *
+ * See `mln_acquired_frame_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public sealed interface AcquiredFrameTexture {
+  public data class Metal(public val value: MetalTextureFrame) : AcquiredFrameTexture
+
+  public data class Vulkan(public val value: VulkanTextureFrame) : AcquiredFrameTexture
+
+  public data class OpenGl(public val value: OpenGlTextureFrame) : AcquiredFrameTexture
+
+  public data class WebGl(public val value: WebGlTextureFrame) : AcquiredFrameTexture
+
+  public data class D3d12(public val value: D3d12TextureFrame) : AcquiredFrameTexture
+
+  public data class IoSurface(public val value: IoSurfaceFrame) : AcquiredFrameTexture
+
+  public data class DmaBuf(public val value: DmaBufFrame) : AcquiredFrameTexture
+
+  public data class AndroidHardwareBuffer(public val value: AndroidHardwareBufferFrame) :
+    AcquiredFrameTexture
+
+  public data class DxgiSharedTexture(public val value: DxgiSharedTextureFrame) :
+    AcquiredFrameTexture
+
+  public data class OpaqueFd(public val value: OpaqueFdFrame) : AcquiredFrameTexture
+
+  public data class Unknown(
+    @get:JvmName("getTag") public val tag: UInt,
+    public val bytes: ByteArray,
+  ) : AcquiredFrameTexture {
+    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+    public companion object {
+      /** Creates a value, for Java, which can't call the constructor. */
+      @JvmStatic
+      @PublishedApi
+      internal fun of(tag: Int, bytes: ByteArray): Unknown =
+        Unknown(tag = tag.toUInt(), bytes = bytes)
+    }
   }
 }
 
@@ -5721,7 +5565,7 @@ public data class GpuDeviceOptions(
   public val openGlSingleContext: Boolean? = null,
   /**
    * Your lock on a Vulkan device's queue, when you submit to the queue that
-   * `GpuDeviceHandle.getVulkanContext()` reports. Only a Vulkan device takes one.
+   * `GpuDeviceHandle.getNativeContext()` reports. Only a Vulkan device takes one.
    */
   public val queueLock: QueueLock = QueueLock(),
 ) {
@@ -5785,7 +5629,7 @@ public data class GpuDeviceOptions(
  * The Vulkan device and queue that a render session uses.
  *
  * Keep these objects alive until every session on the device detaches or is released, or is
- * abandoned, and you release the device.
+ * abandoned, and you dispose of the device.
  *
  * See `mln_vulkan_context_descriptor` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -5919,17 +5763,18 @@ public data class MetalDeviceDescriptor(
 )
 
 /**
- * Your D3D12 device and direct command queue, for `GpuDeviceHandle.wrap()`.
+ * A D3D12 device and direct command queue: yours, for `GpuDeviceHandle.wrap()`, or a device's, from
+ * `GpuDeviceHandle.getNativeContext()`.
  *
  * See `mln_d3d12_device_descriptor` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  */
 public data class D3d12DeviceDescriptor(
-  /** Your `ID3D12Device`. */
+  /** The `ID3D12Device`. */
   public val device: NativePointer,
   /**
-   * Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`, which sessions on
-   * the device submit to. Submit your reads of a borrowed or exported ring's textures to it for
+   * The `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`, which sessions on the
+   * device submit to. Submit your reads of a borrowed or exported ring's textures to it for
    * `GpuSyncKind.QUEUE_ORDER`.
    */
   public val commandQueue: NativePointer,
@@ -5990,25 +5835,6 @@ public data class WebGlContextDescriptor(
 }
 
 /**
- * The WebGPU device that a render session uses.
- *
- * See `mln_web_gpu_context_descriptor` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- */
-public data class WebGpuContextDescriptor(
-  /** Your `GPUDevice`. Sessions submit to its `queue`. */
-  @get:JvmName("getDevice") public val device: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(device: Int): WebGpuContextDescriptor =
-      WebGpuContextDescriptor(device = device.toUInt())
-  }
-}
-
-/**
  * Your GPU device or graphics context, for `GpuDeviceHandle.wrap()`: one kind of device, and its
  * descriptor.
  *
@@ -6027,33 +5853,36 @@ public sealed interface GpuDeviceDescriptor {
   public data class Egl(public val value: EglContextDescriptor) : GpuDeviceDescriptor
 
   public data class WebGl(public val value: WebGlContextDescriptor) : GpuDeviceDescriptor
-
-  public data class WebGpu(public val value: WebGpuContextDescriptor) : GpuDeviceDescriptor
 }
 
 /**
- * A point in the Web Mercator projection, in meters.
+ * What this build of the library renders with.
  *
- * See `mln_projected_meters` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ * See `mln_library_capabilities` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
  */
-public data class ProjectedMeters(
-  public val northing: Double = 0.0,
-  public val easting: Double = 0.0,
-) {
-  @PublishedApi
-  internal fun withNorthing(northing: Double): ProjectedMeters = copy(northing = northing)
+public data class LibraryCapabilities(
+  /** The render backends that this build draws with. */
+  public val renderBackends: RenderBackendFlag,
+  /** The OpenGL context platforms that this build's OpenGL devices use. */
+  public val openGlContextProviders: OpenGlContextProviderFlag,
+)
 
-  @PublishedApi internal fun withEasting(easting: Double): ProjectedMeters = copy(easting = easting)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): ProjectedMeters = ProjectedMeters()
-  }
-}
+/**
+ * Whether the library may use the network, and how it decides.
+ *
+ * See `mln_network_state` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public data class NetworkState(
+  public val mode: NetworkMode,
+  /**
+   * Whether the library may use the network now. In `NetworkMode.AUTOMATIC` this follows the latest
+   * operating-system reachability observation while a runtime is alive, and is
+   * `NetworkStatus.ONLINE` otherwise.
+   */
+  public val status: NetworkStatus,
+)
 
 /**
  * Options for `RuntimeHandle.create()`.
@@ -6078,7 +5907,7 @@ public data class RuntimeOptions(
    */
   public val registry: RegistryHandle? = null,
   /**
-   * The `User-Agent` header of the runtime's HTTP requests outside the browser, when a header
+   * The `User-Agent` header of the runtime's HTTP requests outside the browser, when the resource
    * transform doesn't set its own. Empty uses the library's default.
    */
   public val userAgent: String = "",
@@ -6916,128 +6745,6 @@ public data class RenderAbandonResult(
 }
 
 /**
- * Options for a GeoJSON
- * &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/#geojson).
- *
- * Zoom levels are whole numbers.
- *
- * See `mln_geo_json_source_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class GeoJsonSourceOptions(
-  public val minZoom: Double? = null,
-  public val maxZoom: Double? = null,
-  public val tolerance: Double? = null,
-  /** The last zoom level that has clusters, at most 30. */
-  public val clusterMaxZoom: Double? = null,
-  /** The `clusterProperties` object, or empty for none. */
-  public val clusterProperties: String = "",
-  @get:JvmSynthetic public val buffer: UInt? = null,
-  @get:JvmSynthetic public val clusterRadius: UInt? = null,
-  /** At most 4294967295 on a 32-bit target. */
-  @get:JvmSynthetic public val clusterMinPoints: ULong? = null,
-  public val lineMetrics: Boolean? = null,
-  public val cluster: Boolean? = null,
-) {
-  @PublishedApi @JvmName("getBuffer") internal fun bufferForJava(): Int? = buffer?.toInt()
-
-  @PublishedApi
-  @JvmName("getClusterRadius")
-  internal fun clusterRadiusForJava(): Int? = clusterRadius?.toInt()
-
-  @PublishedApi
-  @JvmName("getClusterMinPoints")
-  internal fun clusterMinPointsForJava(): Long? = clusterMinPoints?.toLong()
-
-  @PublishedApi
-  internal fun withMinZoom(minZoom: Double): GeoJsonSourceOptions = copy(minZoom = minZoom)
-
-  @PublishedApi
-  internal fun withMaxZoom(maxZoom: Double): GeoJsonSourceOptions = copy(maxZoom = maxZoom)
-
-  @PublishedApi
-  internal fun withTolerance(tolerance: Double): GeoJsonSourceOptions = copy(tolerance = tolerance)
-
-  @PublishedApi
-  internal fun withClusterMaxZoom(clusterMaxZoom: Double): GeoJsonSourceOptions =
-    copy(clusterMaxZoom = clusterMaxZoom)
-
-  @PublishedApi
-  internal fun withClusterProperties(clusterProperties: String): GeoJsonSourceOptions =
-    copy(clusterProperties = clusterProperties)
-
-  @PublishedApi
-  internal fun withBuffer(buffer: Int): GeoJsonSourceOptions = copy(buffer = buffer.toUInt())
-
-  @PublishedApi
-  internal fun withClusterRadius(clusterRadius: Int): GeoJsonSourceOptions =
-    copy(clusterRadius = clusterRadius.toUInt())
-
-  @PublishedApi
-  internal fun withClusterMinPoints(clusterMinPoints: Long): GeoJsonSourceOptions =
-    copy(clusterMinPoints = clusterMinPoints.toULong())
-
-  @PublishedApi
-  internal fun withLineMetrics(lineMetrics: Boolean): GeoJsonSourceOptions =
-    copy(lineMetrics = lineMetrics)
-
-  @PublishedApi
-  internal fun withCluster(cluster: Boolean): GeoJsonSourceOptions = copy(cluster = cluster)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): GeoJsonSourceOptions = GeoJsonSourceOptions()
-  }
-}
-
-/**
- * An image of 8-bit RGBA pixels whose colors are multiplied by their alpha.
- *
- * See `mln_premultiplied_rgba8_image` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class PremultipliedRgba8Image(
-  @get:JvmName("getWidth") public val width: UInt,
-  @get:JvmName("getHeight") public val height: UInt,
-  /**
-   * The number of bytes from the start of one row to the start of the next, at least `width`
-   * &#42; 4.
-   */
-  @get:JvmName("getStride") public val stride: UInt,
-  /** The rows of pixels, `stride` bytes apart, from the top row down. */
-  public val pixels: ByteArray,
-) {
-  private fun contentFields(): Array<Any?> = arrayOf(width, height, stride, pixels)
-
-  override fun equals(other: Any?): Boolean =
-    this === other ||
-      other is PremultipliedRgba8Image && contentFields().contentDeepEquals(other.contentFields())
-
-  override fun hashCode(): Int = contentFields().contentDeepHashCode()
-
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      width: Int,
-      height: Int,
-      stride: Int,
-      pixels: ByteArray,
-    ): PremultipliedRgba8Image =
-      PremultipliedRgba8Image(
-        width = width.toUInt(),
-        height = height.toUInt(),
-        stride = stride.toUInt(),
-        pixels = pixels,
-      )
-  }
-}
-
-/**
  * The end of a camera change.
  *
  * See `mln_camera_transition_end` in the
@@ -7080,8 +6787,8 @@ public data class AnimationOptions(
   public val maxDurationMs: Double? = null,
   public val easing: UnitBezier? = null,
   /**
-   * An ID that `MapHandle.cancelCameraTransitionsWithId()` cancels the change by. Several changes
-   * can share one.
+   * An ID that `MapHandle.cancelCameraTransitions()` cancels the change by. Several changes can
+   * share one.
    */
   @get:JvmSynthetic public val transitionId: ULong? = null,
   public val endHandler: CameraTransitionHandler = CameraTransitionHandler(),
@@ -7164,6 +6871,35 @@ public data class CameraDelta(
      * `withX` methods.
      */
     @JvmStatic @PublishedApi internal fun of(): CameraDelta = CameraDelta()
+  }
+}
+
+/**
+ * A size in logical pixels, which the map's scale factor turns into pixels.
+ *
+ * See `mln_logical_size` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class LogicalSize(
+  @get:JvmName("getWidth") public val width: UInt = 0u,
+  @get:JvmName("getHeight") public val height: UInt = 0u,
+) {
+  @PublishedApi internal fun withWidth(width: Int): LogicalSize = copy(width = width.toUInt())
+
+  @PublishedApi internal fun withHeight(height: Int): LogicalSize = copy(height = height.toUInt())
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): LogicalSize = LogicalSize()
+
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(width: Int, height: Int): LogicalSize =
+      LogicalSize(width = width.toUInt(), height = height.toUInt())
   }
 }
 
@@ -7331,17 +7067,6 @@ public data class OpenGlSurfaceTarget(
 )
 
 /**
- * A Metal texture of a borrowed ring.
- *
- * See `mln_metal_borrowed_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-public data class MetalBorrowedTexture(
-  /** Your `MTLTexture`. */
-  public val texture: NativePointer,
-)
-
-/**
  * A ring of your Metal textures to render into, on the Metal device that you attach on.
  *
  * `physical_width` and `physical_height` give the textures' size in pixels, which is usually
@@ -7362,13 +7087,14 @@ public data class MetalBorrowedTexturesTarget(
   public val logicalSize: LogicalSize,
   @get:JvmName("getPhysicalWidth") public val physicalWidth: UInt,
   @get:JvmName("getPhysicalHeight") public val physicalHeight: UInt,
-  public val textures: List<MetalBorrowedTexture>,
-  public val depthTextures: List<MetalBorrowedTexture> = emptyList(),
+  /** Your `MTLTexture`s. */
+  public val textures: List<NativePointer>,
+  /** Your `MTLTexture`s of depth and stencil. */
+  public val depthTextures: List<NativePointer> = emptyList(),
 ) {
   @PublishedApi
-  internal fun withDepthTextures(
-    depthTextures: List<MetalBorrowedTexture>,
-  ): MetalBorrowedTexturesTarget = copy(depthTextures = depthTextures)
+  internal fun withDepthTextures(depthTextures: List<NativePointer>): MetalBorrowedTexturesTarget =
+    copy(depthTextures = depthTextures)
 
   public companion object {
     /**
@@ -7381,7 +7107,7 @@ public data class MetalBorrowedTexturesTarget(
       logicalSize: LogicalSize,
       physicalWidth: Int,
       physicalHeight: Int,
-      textures: List<MetalBorrowedTexture>,
+      textures: List<NativePointer>,
     ): MetalBorrowedTexturesTarget =
       MetalBorrowedTexturesTarget(
         logicalSize = logicalSize,
@@ -7397,8 +7123,8 @@ public data class MetalBorrowedTexturesTarget(
       logicalSize: LogicalSize,
       physicalWidth: Int,
       physicalHeight: Int,
-      textures: List<MetalBorrowedTexture>,
-      depthTextures: List<MetalBorrowedTexture>,
+      textures: List<NativePointer>,
+      depthTextures: List<NativePointer>,
     ): MetalBorrowedTexturesTarget =
       MetalBorrowedTexturesTarget(
         logicalSize = logicalSize,
@@ -7537,25 +7263,6 @@ public data class VulkanBorrowedTexturesTarget(
 }
 
 /**
- * An OpenGL texture of a borrowed ring.
- *
- * See `mln_open_gl_borrowed_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-public data class OpenGlBorrowedTexture(
-  /** Your texture name. */
-  @get:JvmName("getTexture") public val texture: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(texture: Int): OpenGlBorrowedTexture =
-      OpenGlBorrowedTexture(texture = texture.toUInt())
-  }
-}
-
-/**
  * A ring of your OpenGL textures to render into, on an OpenGL device that `GpuDeviceHandle.wrap()`
  * made from your context.
  *
@@ -7576,15 +7283,26 @@ public data class OpenGlBorrowedTexturesTarget(
   public val logicalSize: LogicalSize,
   @get:JvmName("getPhysicalWidth") public val physicalWidth: UInt,
   @get:JvmName("getPhysicalHeight") public val physicalHeight: UInt,
-  public val textures: List<OpenGlBorrowedTexture>,
+  /** Your texture names. */
+  @get:JvmSynthetic @get:JvmName("getTexturesBoxed") public val textures: List<UInt>,
   /** The textures' target. It must be `GL_TEXTURE_2D`. */
   @get:JvmName("getTarget") public val target: UInt,
-  public val depthTextures: List<OpenGlBorrowedTexture> = emptyList(),
+  /** Your texture names of depth and stencil. */
+  @get:JvmSynthetic
+  @get:JvmName("getDepthTexturesBoxed")
+  public val depthTextures: List<UInt> = emptyList(),
 ) {
   @PublishedApi
-  internal fun withDepthTextures(
-    depthTextures: List<OpenGlBorrowedTexture>,
-  ): OpenGlBorrowedTexturesTarget = copy(depthTextures = depthTextures)
+  @JvmName("getTextures")
+  internal fun texturesForJava(): List<Int> = textures.map { it.toInt() }
+
+  @PublishedApi
+  @JvmName("getDepthTextures")
+  internal fun depthTexturesForJava(): List<Int> = depthTextures.map { it.toInt() }
+
+  @PublishedApi
+  internal fun withDepthTextures(depthTextures: List<Int>): OpenGlBorrowedTexturesTarget =
+    copy(depthTextures = depthTextures.map { it.toUInt() })
 
   public companion object {
     /**
@@ -7597,14 +7315,14 @@ public data class OpenGlBorrowedTexturesTarget(
       logicalSize: LogicalSize,
       physicalWidth: Int,
       physicalHeight: Int,
-      textures: List<OpenGlBorrowedTexture>,
+      textures: List<Int>,
       target: Int,
     ): OpenGlBorrowedTexturesTarget =
       OpenGlBorrowedTexturesTarget(
         logicalSize = logicalSize,
         physicalWidth = physicalWidth.toUInt(),
         physicalHeight = physicalHeight.toUInt(),
-        textures = textures,
+        textures = textures.map { it.toUInt() },
         target = target.toUInt(),
       )
 
@@ -7615,122 +7333,17 @@ public data class OpenGlBorrowedTexturesTarget(
       logicalSize: LogicalSize,
       physicalWidth: Int,
       physicalHeight: Int,
-      textures: List<OpenGlBorrowedTexture>,
+      textures: List<Int>,
       target: Int,
-      depthTextures: List<OpenGlBorrowedTexture>,
+      depthTextures: List<Int>,
     ): OpenGlBorrowedTexturesTarget =
       OpenGlBorrowedTexturesTarget(
         logicalSize = logicalSize,
         physicalWidth = physicalWidth.toUInt(),
         physicalHeight = physicalHeight.toUInt(),
-        textures = textures,
+        textures = textures.map { it.toUInt() },
         target = target.toUInt(),
-        depthTextures = depthTextures,
-      )
-  }
-}
-
-/**
- * A WebGPU texture of a borrowed ring.
- *
- * See `mln_web_gpu_borrowed_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-public data class WebGpuBorrowedTexture(
-  /** Your `GPUTexture`. */
-  @get:JvmName("getTexture") public val texture: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(texture: Int): WebGpuBorrowedTexture =
-      WebGpuBorrowedTexture(texture = texture.toUInt())
-  }
-}
-
-/**
- * A ring of your WebGPU textures to render into, on a WebGPU device that wraps yours.
- *
- * `physical_width` and `physical_height` give the textures' size in pixels, which is usually
- * `logical_size` times the map's scale factor. Each texture must be 2D with that size, `format`,
- * one layer, one mip level, one sample, and `GPUTextureUsage.RENDER_ATTACHMENT`. The ring holds up
- * to `TEXTURE_RING_MAX_DEPTH` distinct textures.
- *
- * Give the ring `depth_textures` to draw into each frame depth-tested against the map, as
- * `FrameProjection` says: one for each of `textures`, at the same index, or none. Each frame clears
- * the one at its slot, renders the map's depth and stencil into it, and stores them. They must be
- * 2D with the size of `textures`, `depth_format`, one layer, one mip level, one sample, and
- * `GPUTextureUsage.RENDER_ATTACHMENT`.
- *
- * The ring renders on a device from `GpuDeviceHandle.wrap()` with `GpuDeviceDescriptor.WebGpu`,
- * which no build has yet: an attach with it fails with `Status.UNSUPPORTED`.
- *
- * See `mln_web_gpu_borrowed_textures_target` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-public data class WebGpuBorrowedTexturesTarget(
-  public val logicalSize: LogicalSize,
-  @get:JvmName("getPhysicalWidth") public val physicalWidth: UInt,
-  @get:JvmName("getPhysicalHeight") public val physicalHeight: UInt,
-  public val textures: List<WebGpuBorrowedTexture>,
-  /** The textures' `GPUTextureFormat`, such as `rgba8unorm`. */
-  public val format: String,
-  public val depthTextures: List<WebGpuBorrowedTexture> = emptyList(),
-  /** The depth textures' `GPUTextureFormat`, of `GpuDeviceCapabilities.depthStencilFormats`. */
-  public val depthFormat: String = "",
-) {
-  @PublishedApi
-  internal fun withDepthTextures(
-    depthTextures: List<WebGpuBorrowedTexture>,
-  ): WebGpuBorrowedTexturesTarget = copy(depthTextures = depthTextures)
-
-  @PublishedApi
-  internal fun withDepthFormat(depthFormat: String): WebGpuBorrowedTexturesTarget =
-    copy(depthFormat = depthFormat)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      logicalSize: LogicalSize,
-      physicalWidth: Int,
-      physicalHeight: Int,
-      textures: List<WebGpuBorrowedTexture>,
-      format: String,
-    ): WebGpuBorrowedTexturesTarget =
-      WebGpuBorrowedTexturesTarget(
-        logicalSize = logicalSize,
-        physicalWidth = physicalWidth.toUInt(),
-        physicalHeight = physicalHeight.toUInt(),
-        textures = textures,
-        format = format,
-      )
-
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      logicalSize: LogicalSize,
-      physicalWidth: Int,
-      physicalHeight: Int,
-      textures: List<WebGpuBorrowedTexture>,
-      format: String,
-      depthTextures: List<WebGpuBorrowedTexture>,
-      depthFormat: String,
-    ): WebGpuBorrowedTexturesTarget =
-      WebGpuBorrowedTexturesTarget(
-        logicalSize = logicalSize,
-        physicalWidth = physicalWidth.toUInt(),
-        physicalHeight = physicalHeight.toUInt(),
-        textures = textures,
-        format = format,
-        depthTextures = depthTextures,
-        depthFormat = depthFormat,
+        depthTextures = depthTextures.map { it.toUInt() },
       )
   }
 }
@@ -7773,31 +7386,31 @@ public data class DmaBufFormat(
  *
  * Each texture has the size in pixels of `logical_size` at the map's scale factor.
  * `MapHandle.resize()` gives the ring textures of the new size, and a frame that you hold keeps its
- * texture of the old size until you release or discard it.
+ * texture of the old size until you release or dispose of it.
  *
  * The ring shares its textures in the first kind of `export_kinds` that the device exports, in this
  * order, and `RenderCapabilities.exportKind` reports it:
  *
  * - `GpuExportKind.IO_SURFACE`: IOSurfaces of the pixel format kCVPixelFormatType_32BGRA, which
- *   Metal names MTLPixelFormatBGRA8Unorm. Get each frame's surface with
- *   `AcquiredFrameHandle.withIoSurface()`.
+ *   Metal names MTLPixelFormatBGRA8Unorm. Get each frame's surface as
+ *   `AcquiredFrameTextureKind.IO_SURFACE`.
  * - `GpuExportKind.ANDROID_HARDWARE_BUFFER`: hardware buffers of the format
  *   AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM, with the usage AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT,
  *   AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE, and the bits of `android_hardware_buffer_usage`. Get
- *   each frame's buffer with `AcquiredFrameHandle.withAndroidHardwareBuffer()`.
+ *   each frame's buffer as `AcquiredFrameTextureKind.ANDROID_HARDWARE_BUFFER`.
  * - `GpuExportKind.DXGI_SHARED_HANDLE`: textures of the format DXGI_FORMAT_B8G8R8A8_UNORM on the
  *   device's GPU, which bind as shader resources and render targets: D3D11 textures on a Vulkan or
  *   OpenGL device, and committed D3D12 resources in a shared heap on a D3D12 device, which each
  *   frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or D3D12 device of the same
  *   adapter, which you pick with `GpuDeviceOptions.adapterLuid` on Vulkan and D3D12. Get each
- *   frame's texture with `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12 device its
- *   resource with `AcquiredFrameHandle.withD3d12Texture()`.
+ *   frame's texture as `AcquiredFrameTextureKind.DXGI_SHARED_TEXTURE`, and on a D3D12 device its
+ *   resource as `AcquiredFrameTextureKind.D3D12`.
  * - `GpuExportKind.DMA_BUF`: dmabufs of a format and modifier from `dma_buf_formats`. Get each
- *   frame's buffer with `AcquiredFrameHandle.withDmaBuf()`.
+ *   frame's buffer as `AcquiredFrameTextureKind.DMA_BUF`.
  * - `GpuExportKind.OPAQUE_FD`: the memory of Vulkan images, which only a Vulkan device or an OpenGL
  *   context with GL_EXT_memory_object_fd on the same GPU and driver imports. To pick the GPU,
  *   create the device with `GpuDeviceOptions.adapterUuid` set to your context's GL_DEVICE_UUID_EXT.
- *   Get each frame's memory with `AcquiredFrameHandle.withOpaqueFd()`.
+ *   Get each frame's memory as `AcquiredFrameTextureKind.OPAQUE_FD`.
  *
  * `GpuDeviceCapabilities.exportKinds` reports the kinds that a device exports. Attach with
  * `RenderDriverKind.CORE_WORKER`. Without a device, the session renders on the first of the
@@ -7936,17 +7549,6 @@ public data class WebCanvasTarget(
 }
 
 /**
- * A D3D12 texture of a borrowed ring.
- *
- * See `mln_d3d12_borrowed_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-public data class D3d12BorrowedTexture(
-  /** Your `ID3D12Resource`. */
-  public val resource: NativePointer,
-)
-
-/**
  * A ring of your D3D12 textures to render into, on the D3D12 device that you attach on.
  *
  * `physical_width` and `physical_height` give the textures' size in pixels, which is usually
@@ -7972,10 +7574,12 @@ public data class D3d12BorrowedTexturesTarget(
   public val logicalSize: LogicalSize,
   @get:JvmName("getPhysicalWidth") public val physicalWidth: UInt,
   @get:JvmName("getPhysicalHeight") public val physicalHeight: UInt,
-  public val textures: List<D3d12BorrowedTexture>,
+  /** Your `ID3D12Resource`s. */
+  public val textures: List<NativePointer>,
   /** The textures' `D3D12_RESOURCE_STATES`. */
   @get:JvmName("getState") public val state: UInt = 0u,
-  public val depthTextures: List<D3d12BorrowedTexture> = emptyList(),
+  /** Your `ID3D12Resource`s of depth and stencil. */
+  public val depthTextures: List<NativePointer> = emptyList(),
   /** The depth textures' `D3D12_RESOURCE_STATES`. */
   @get:JvmName("getDepthState") public val depthState: UInt = 0u,
 ) {
@@ -7983,9 +7587,8 @@ public data class D3d12BorrowedTexturesTarget(
   internal fun withState(state: Int): D3d12BorrowedTexturesTarget = copy(state = state.toUInt())
 
   @PublishedApi
-  internal fun withDepthTextures(
-    depthTextures: List<D3d12BorrowedTexture>,
-  ): D3d12BorrowedTexturesTarget = copy(depthTextures = depthTextures)
+  internal fun withDepthTextures(depthTextures: List<NativePointer>): D3d12BorrowedTexturesTarget =
+    copy(depthTextures = depthTextures)
 
   @PublishedApi
   internal fun withDepthState(depthState: Int): D3d12BorrowedTexturesTarget =
@@ -8002,7 +7605,7 @@ public data class D3d12BorrowedTexturesTarget(
       logicalSize: LogicalSize,
       physicalWidth: Int,
       physicalHeight: Int,
-      textures: List<D3d12BorrowedTexture>,
+      textures: List<NativePointer>,
     ): D3d12BorrowedTexturesTarget =
       D3d12BorrowedTexturesTarget(
         logicalSize = logicalSize,
@@ -8018,9 +7621,9 @@ public data class D3d12BorrowedTexturesTarget(
       logicalSize: LogicalSize,
       physicalWidth: Int,
       physicalHeight: Int,
-      textures: List<D3d12BorrowedTexture>,
+      textures: List<NativePointer>,
       state: Int,
-      depthTextures: List<D3d12BorrowedTexture>,
+      depthTextures: List<NativePointer>,
       depthState: Int,
     ): D3d12BorrowedTexturesTarget =
       D3d12BorrowedTexturesTarget(
@@ -8059,25 +7662,6 @@ public data class D3d12CompositionTarget(
 )
 
 /**
- * A WebGL2 texture of a borrowed ring.
- *
- * See `mln_web_gl_borrowed_texture` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
- */
-public data class WebGlBorrowedTexture(
-  /** Your `WebGLTexture`. */
-  @get:JvmName("getTexture") public val texture: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(texture: Int): WebGlBorrowedTexture =
-      WebGlBorrowedTexture(texture = texture.toUInt())
-  }
-}
-
-/**
  * A ring of your WebGL2 textures to render into, on an OpenGL device that `GpuDeviceHandle.wrap()`
  * made from your `WebGL2RenderingContext`.
  *
@@ -8099,13 +7683,24 @@ public data class WebGlBorrowedTexturesTarget(
   public val logicalSize: LogicalSize,
   @get:JvmName("getPhysicalWidth") public val physicalWidth: UInt,
   @get:JvmName("getPhysicalHeight") public val physicalHeight: UInt,
-  public val textures: List<WebGlBorrowedTexture>,
-  public val depthTextures: List<WebGlBorrowedTexture> = emptyList(),
+  /** Your `WebGLTexture`s. */
+  @get:JvmSynthetic @get:JvmName("getTexturesBoxed") public val textures: List<UInt>,
+  /** Your `WebGLTexture`s of depth and stencil. */
+  @get:JvmSynthetic
+  @get:JvmName("getDepthTexturesBoxed")
+  public val depthTextures: List<UInt> = emptyList(),
 ) {
   @PublishedApi
-  internal fun withDepthTextures(
-    depthTextures: List<WebGlBorrowedTexture>,
-  ): WebGlBorrowedTexturesTarget = copy(depthTextures = depthTextures)
+  @JvmName("getTextures")
+  internal fun texturesForJava(): List<Int> = textures.map { it.toInt() }
+
+  @PublishedApi
+  @JvmName("getDepthTextures")
+  internal fun depthTexturesForJava(): List<Int> = depthTextures.map { it.toInt() }
+
+  @PublishedApi
+  internal fun withDepthTextures(depthTextures: List<Int>): WebGlBorrowedTexturesTarget =
+    copy(depthTextures = depthTextures.map { it.toUInt() })
 
   public companion object {
     /**
@@ -8118,13 +7713,13 @@ public data class WebGlBorrowedTexturesTarget(
       logicalSize: LogicalSize,
       physicalWidth: Int,
       physicalHeight: Int,
-      textures: List<WebGlBorrowedTexture>,
+      textures: List<Int>,
     ): WebGlBorrowedTexturesTarget =
       WebGlBorrowedTexturesTarget(
         logicalSize = logicalSize,
         physicalWidth = physicalWidth.toUInt(),
         physicalHeight = physicalHeight.toUInt(),
-        textures = textures,
+        textures = textures.map { it.toUInt() },
       )
 
     /** Creates a value, for Java, which can't call the constructor. */
@@ -8134,15 +7729,15 @@ public data class WebGlBorrowedTexturesTarget(
       logicalSize: LogicalSize,
       physicalWidth: Int,
       physicalHeight: Int,
-      textures: List<WebGlBorrowedTexture>,
-      depthTextures: List<WebGlBorrowedTexture>,
+      textures: List<Int>,
+      depthTextures: List<Int>,
     ): WebGlBorrowedTexturesTarget =
       WebGlBorrowedTexturesTarget(
         logicalSize = logicalSize,
         physicalWidth = physicalWidth.toUInt(),
         physicalHeight = physicalHeight.toUInt(),
-        textures = textures,
-        depthTextures = depthTextures,
+        textures = textures.map { it.toUInt() },
+        depthTextures = depthTextures.map { it.toUInt() },
       )
   }
 }
@@ -8190,9 +7785,6 @@ public sealed interface RenderTarget {
   public data class OpenGlBorrowedTextures(public val value: OpenGlBorrowedTexturesTarget) :
     RenderTarget
 
-  public data class WebGpuBorrowedTextures(public val value: WebGpuBorrowedTexturesTarget) :
-    RenderTarget
-
   public data class ExportedRing(public val value: ExportedRingTarget) : RenderTarget
 
   public data class WebCanvas(public val value: WebCanvasTarget) : RenderTarget
@@ -8216,7 +7808,6 @@ public data class RenderAttachOptions(
   /**
    * The thread that runs the map's graphics work, which depends on the target:
    *
-   * - `RenderDriverKind.CALLER_GRAPHICS_THREAD` for a borrowed ring of WebGPU textures.
    * - `RenderDriverKind.CORE_WORKER` for an offscreen target, a window, a DirectComposition visual,
    *   or an exported ring.
    * - `RenderDriverKind.CALLER_GRAPHICS_THREAD` for a XAML `SwapChainPanel`, on the panel's UI
@@ -8260,9 +7851,9 @@ public data class RenderAttachOptions(
   public val driverWorkWake: Wake = Wake(),
   /**
    * Whether an exported ring keeps the depth and stencil of each frame for you, so that you can
-   * draw into the frame depth-tested against the map, as `FrameProjection` says. The getter of the
-   * device's API, such as `AcquiredFrameHandle.withVulkanTexture()`, gets a frame's depth texture
-   * on the device, and `AcquiredFrameHandle.withOpaqueFd()` shares it across APIs when
+   * draw into the frame depth-tested against the map, as `FrameProjection` says. The texture of the
+   * device's API, such as `AcquiredFrameTextureKind.VULKAN`, has a frame's depth texture on the
+   * device, and `AcquiredFrameTextureKind.OPAQUE_FD` shares it across APIs when
    * `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping depth costs memory
    * bandwidth, most on tile-based GPUs. A borrowed ring keeps depth in the textures that you give
    * it instead, a DXGI exported ring on OpenGL keeps none, and the other targets keep none, so an
@@ -8297,6 +7888,69 @@ public data class RenderAttachOptions(
     internal fun of(driver: RenderDriverKind): RenderAttachOptions =
       RenderAttachOptions(driver = driver)
   }
+}
+
+/**
+ * A rectangle of coordinates, from its southwest to its northeast corner.
+ *
+ * See `mln_lat_lng_bounds` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class LatLngBounds(
+  public val southwest: LatLng = LatLng(),
+  public val northeast: LatLng = LatLng(),
+) {
+  @PublishedApi
+  internal fun withSouthwest(southwest: LatLng): LatLngBounds = copy(southwest = southwest)
+
+  @PublishedApi
+  internal fun withNortheast(northeast: LatLng): LatLngBounds = copy(northeast = northeast)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): LatLngBounds = LatLngBounds()
+  }
+}
+
+/**
+ * Coordinates that a camera fits around.
+ *
+ * See `mln_camera_fit_coordinates` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class CameraFitCoordinates(
+  /** At least one coordinate. */
+  public val coordinates: List<LatLng> = emptyList(),
+) {
+  @PublishedApi
+  internal fun withCoordinates(coordinates: List<LatLng>): CameraFitCoordinates =
+    copy(coordinates = coordinates)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): CameraFitCoordinates = CameraFitCoordinates()
+  }
+}
+
+/**
+ * An area for a camera to fit, for `MapHandle.cameraForArea()` and `MapHandle.fitCamera()`.
+ *
+ * See `mln_camera_fit_area` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public sealed interface CameraFitArea {
+  public data class Bounds(public val value: LatLngBounds) : CameraFitArea
+
+  public data class Coordinates(public val value: CameraFitCoordinates) : CameraFitArea
+
+  /** A GeoJSON geometry object with at least one coordinate, not a feature. */
+  public data class GeometryJson(public val value: String) : CameraFitArea
 }
 
 /**
@@ -8357,31 +8011,6 @@ public data class CameraFitOptions(
 }
 
 /**
- * A rectangle of coordinates, from its southwest to its northeast corner.
- *
- * See `mln_lat_lng_bounds` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-public data class LatLngBounds(
-  public val southwest: LatLng = LatLng(),
-  public val northeast: LatLng = LatLng(),
-) {
-  @PublishedApi
-  internal fun withSouthwest(southwest: LatLng): LatLngBounds = copy(southwest = southwest)
-
-  @PublishedApi
-  internal fun withNortheast(northeast: LatLng): LatLngBounds = copy(northeast = northeast)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): LatLngBounds = LatLngBounds()
-  }
-}
-
-/**
  * A demand for one frame.
  *
  * See `mln_frame_demand` in the
@@ -8415,8 +8044,7 @@ public data class FrameDemand(
 }
 
 /**
- * A camera change that fits an area, for `MapHandle.fitCameraToLatLngBounds()` and the other fit
- * commands.
+ * A camera change that fits an area, for `MapHandle.fitCamera()`.
  *
  * Animations of the padding, bearing, and pitch that `fit` doesn't set keep running, unless the
  * change's center stops them, as `CameraTransitionOutcome.REPLACED` describes. A jump uses only the
@@ -8464,6 +8092,50 @@ public data class CameraQueryResult(
     internal fun of(generation: Long, camera: Camera): CameraQueryResult =
       CameraQueryResult(generation = generation.toULong(), camera = camera)
   }
+}
+
+/**
+ * A page of a cluster's points: it skips the first `offset` points and then holds up to `limit` of
+ * them, so a `limit` of 0 gives an empty page.
+ *
+ * See `mln_cluster_leaf_page` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+public data class ClusterLeafPage(
+  @get:JvmName("getLimit") public val limit: UInt = 0u,
+  @get:JvmName("getOffset") public val offset: UInt = 0u,
+) {
+  @PublishedApi internal fun withLimit(limit: Int): ClusterLeafPage = copy(limit = limit.toUInt())
+
+  @PublishedApi
+  internal fun withOffset(offset: Int): ClusterLeafPage = copy(offset = offset.toUInt())
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): ClusterLeafPage = ClusterLeafPage()
+
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(limit: Int, offset: Int): ClusterLeafPage =
+      ClusterLeafPage(limit = limit.toUInt(), offset = offset.toUInt())
+  }
+}
+
+/**
+ * The features of a cluster to read, for `MapHandle.getClusterFeatures()`.
+ *
+ * See `mln_cluster_feature_selection` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+ */
+public sealed interface ClusterFeatureSelection {
+  public data class Leaves(public val value: ClusterLeafPage) : ClusterFeatureSelection
+
+  /** The clusters and points that the cluster splits into at the next zoom level. */
+  public data object Children : ClusterFeatureSelection
 }
 
 /**
@@ -8556,8 +8228,8 @@ public data class RenderCapabilities(
    */
   public val consumerSyncKinds: GpuSyncKindFlag,
   /**
-   * How an exported ring shares its textures, which says which getter gets an acquired frame's
-   * texture, or `GpuExportKind.NONE` for another target.
+   * How an exported ring shares its textures, which says which `AcquiredFrameTextureKind` an
+   * acquired frame's shared texture has, or `GpuExportKind.NONE` for another target.
    */
   public val exportKind: GpuExportKind,
 ) {
@@ -8641,7 +8313,7 @@ public data class RenderSnapshot(
 /**
  * All the settings for how a map picks the tiles to load.
  *
- * Its members mean the same as those of `MapTileOptions`.
+ * Its members mean the same as those of `MapOptions`.
  *
  * See `mln_map_tile_settings` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -8681,7 +8353,7 @@ public data class MapTileSettings(
 /**
  * All the limits on a map's camera.
  *
- * Its members mean the same as those of `BoundOptions`.
+ * Its members mean the same as those of `MapOptions`.
  *
  * See `mln_camera_bounds` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -8771,6 +8443,19 @@ public data class FreeCamera(
 )
 
 /**
+ * How a map runs its style's transitions.
+ *
+ * Its members mean the same as those of `MapOptions`.
+ *
+ * See `mln_map_transition_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class MapTransitionSettings(
+  public val easing: UnitBezier,
+  public val enablePlacementTransitions: Boolean,
+)
+
+/**
  * A map's state, as `MapHandle.getSnapshot()` reads it.
  *
  * See `mln_map_snapshot` in the
@@ -8793,6 +8478,7 @@ public data class MapSnapshot(
   public val view: MapView,
   /** Whether the map draws as a globe, alone or blending into Mercator. */
   public val globeRendering: Boolean,
+  public val transitions: MapTransitionSettings,
 ) {
   public companion object {
     /** Creates a value, for Java, which can't call the constructor. */
@@ -8810,6 +8496,7 @@ public data class MapSnapshot(
       freeCamera: FreeCamera,
       view: MapView,
       globeRendering: Boolean,
+      transitions: MapTransitionSettings,
     ): MapSnapshot =
       MapSnapshot(
         generation = generation.toULong(),
@@ -8823,6 +8510,7 @@ public data class MapSnapshot(
         freeCamera = freeCamera,
         view = view,
         globeRendering = globeRendering,
+        transitions = transitions,
       )
   }
 }
@@ -8954,6 +8642,53 @@ public data class StyleImageInfo(
 }
 
 /**
+ * A tile's zoom level `z`, column `x`, and row `y`, with row 0 at the north.
+ *
+ * See `mln_canonical_tile_id` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class CanonicalTileId(
+  @get:JvmName("getZ") public val z: UInt = 0u,
+  @get:JvmName("getX") public val x: UInt = 0u,
+  @get:JvmName("getY") public val y: UInt = 0u,
+) {
+  @PublishedApi internal fun withZ(z: Int): CanonicalTileId = copy(z = z.toUInt())
+
+  @PublishedApi internal fun withX(x: Int): CanonicalTileId = copy(x = x.toUInt())
+
+  @PublishedApi internal fun withY(y: Int): CanonicalTileId = copy(y = y.toUInt())
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): CanonicalTileId = CanonicalTileId()
+
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(z: Int, x: Int, y: Int): CanonicalTileId =
+      CanonicalTileId(z = z.toUInt(), x = x.toUInt(), y = y.toUInt())
+  }
+}
+
+/**
+ * The tiles of a plugin source, for `MapHandle.invalidateSourceTiles()`.
+ *
+ * See `mln_source_tile_selection` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+ */
+public sealed interface SourceTileSelection {
+  public data class Tile(public val value: CanonicalTileId) : SourceTileSelection
+
+  public data class Region(public val value: LatLngBounds) : SourceTileSelection
+
+  /** Every live and cached tile of the source. */
+  public data object All : SourceTileSelection
+}
+
+/**
  * A layer in the map's style.
  *
  * See `mln_style_layer_info` in the
@@ -8977,118 +8712,6 @@ public data class StyleLayerInfo(
   public val maxZoom: Double,
   public val visibility: StyleLayerVisibility,
 )
-
-/**
- * The tiles of a source, as the style lists them.
- *
- * See `mln_style_source_tile_info` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class StyleSourceTileInfo(
-  public val tileUrls: List<String>,
-  public val minZoom: Double,
-  public val maxZoom: Double,
-  public val scheme: StyleTileScheme,
-)
-
-/**
- * A source in the map's style.
- *
- * See `mln_style_source_info` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class StyleSourceInfo(
-  public val id: String,
-  public val type: StyleSourceType,
-  public val isVolatile: Boolean,
-  public val attribution: String,
-  public val url: String,
-  /** The tiles that the style lists in the source itself, instead of at a URL. */
-  public val tileJson: StyleSourceTileInfo?,
-  public val bounds: LatLngBounds?,
-  @get:JvmSynthetic public val tileSize: UInt?,
-  public val vectorEncoding: StyleVectorTileEncoding?,
-  public val rasterEncoding: StyleRasterDemEncoding?,
-  /** A GeoJSON source's options, with every field set. */
-  public val geoJson: GeoJsonSourceOptions?,
-) {
-  @PublishedApi @JvmName("getTileSize") internal fun tileSizeForJava(): Int? = tileSize?.toInt()
-
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      id: String,
-      type: StyleSourceType,
-      isVolatile: Boolean,
-      attribution: String,
-      url: String,
-      tileJson: StyleSourceTileInfo?,
-      bounds: LatLngBounds?,
-      tileSize: Int?,
-      vectorEncoding: StyleVectorTileEncoding?,
-      rasterEncoding: StyleRasterDemEncoding?,
-      geoJson: GeoJsonSourceOptions?,
-    ): StyleSourceInfo =
-      StyleSourceInfo(
-        id = id,
-        type = type,
-        isVolatile = isVolatile,
-        attribution = attribution,
-        url = url,
-        tileJson = tileJson,
-        bounds = bounds,
-        tileSize = tileSize?.toUInt(),
-        vectorEncoding = vectorEncoding,
-        rasterEncoding = rasterEncoding,
-        geoJson = geoJson,
-      )
-  }
-}
-
-/**
- * The default &#91;transition&#93;(https://maplibre.org/maplibre-style-spec/transition/) for
- * changes to a style's paint properties.
- *
- * See `mln_style_transition_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class StyleTransitionOptions(
-  public val durationMs: Double? = null,
-  public val delayMs: Double? = null,
-  /** Whether symbols fade in and out as the map places them. */
-  public val enablePlacementTransitions: Boolean? = null,
-  /**
-   * The share of the change that a transition shows over the share of its duration. Without it,
-   * transitions ease in and out with (0.65, 0, 0.35, 1). A style can't set it, so loading a style
-   * clears it.
-   */
-  public val easing: UnitBezier? = null,
-) {
-  @PublishedApi
-  internal fun withDurationMs(durationMs: Double): StyleTransitionOptions =
-    copy(durationMs = durationMs)
-
-  @PublishedApi
-  internal fun withDelayMs(delayMs: Double): StyleTransitionOptions = copy(delayMs = delayMs)
-
-  @PublishedApi
-  internal fun withEnablePlacementTransitions(
-    enablePlacementTransitions: Boolean,
-  ): StyleTransitionOptions = copy(enablePlacementTransitions = enablePlacementTransitions)
-
-  @PublishedApi
-  internal fun withEasing(easing: UnitBezier): StyleTransitionOptions = copy(easing = easing)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): StyleTransitionOptions = StyleTransitionOptions()
-  }
-}
 
 /**
  * A rectangle of the screen, from its `min` corner to its `max` corner.
@@ -9296,48 +8919,6 @@ public data class TextureReadbackResult(
 }
 
 /**
- * Limits on the camera, for `MapHandle.setBounds()`.
- *
- * See `mln_bound_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-public data class BoundOptions(
-  /** The area that the camera's center stays within. */
-  public val bounds: LatLngBounds? = null,
-  public val minZoom: Double? = null,
-  public val maxZoom: Double? = null,
-  /** The lowest pitch, in degrees. */
-  public val minPitch: Double? = null,
-  /** The highest pitch, in degrees. */
-  public val maxPitch: Double? = null,
-  /** Removes the area that limits the camera's center. */
-  public val unbounded: Boolean = false,
-) {
-  @PublishedApi internal fun withBounds(bounds: LatLngBounds): BoundOptions = copy(bounds = bounds)
-
-  @PublishedApi internal fun withMinZoom(minZoom: Double): BoundOptions = copy(minZoom = minZoom)
-
-  @PublishedApi internal fun withMaxZoom(maxZoom: Double): BoundOptions = copy(maxZoom = maxZoom)
-
-  @PublishedApi
-  internal fun withMinPitch(minPitch: Double): BoundOptions = copy(minPitch = minPitch)
-
-  @PublishedApi
-  internal fun withMaxPitch(maxPitch: Double): BoundOptions = copy(maxPitch = maxPitch)
-
-  @PublishedApi
-  internal fun withUnbounded(unbounded: Boolean): BoundOptions = copy(unbounded = unbounded)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): BoundOptions = BoundOptions()
-  }
-}
-
-/**
  * Options for `MapHandle.setFramePacing()`.
  *
  * See `mln_frame_pacing_options` in the
@@ -9412,31 +8993,207 @@ public data class FreeCameraOptions(
 }
 
 /**
- * Settings that skew the map or draw it without perspective.
+ * A JSON document, such as a style or GeoJSON data: a URL to load it from, or its text.
  *
- * See `mln_projection_mode_options` in the
+ * See `mln_json_document` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-public data class ProjectionModeOptions(
+public sealed interface JsonDocument {
+  public data class Url(public val value: String) : JsonDocument
+
+  public data class Text(public val value: String) : JsonDocument
+}
+
+/**
+ * Settings of a map, for `MapHandle.setOptions()`: how it orients, limits, and projects its view,
+ * which tiles it loads, which events it reports, and how its style's transitions run.
+ *
+ * The `lod_` members lower the level of detail away from the camera, so the map loads fewer tiles
+ * when the pitch is high.
+ *
+ * See `mln_map_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class MapOptions(
+  public val northOrientation: NorthOrientation? = null,
+  public val constrainMode: ConstrainMode? = null,
+  public val frustumOffset: EdgeInsets? = null,
+  /**
+   * Whether the camera's center stands on the terrain, in place of the center altitude it's given,
+   * the style's included. On by default.
+   */
+  public val centerClampedToGround: Boolean? = null,
+  /**
+   * Whether drags and zooms on a globe turn the bearing to keep the planet's orientation, which
+   * lets a drag carry the camera over a pole. Off by default.
+   */
+  public val globeFreeBearing: Boolean? = null,
+  /**
+   * How many zoom levels lower the map also loads tiles for, so it can show a coarse map while the
+   * current tiles load. 0 loads only the current tiles.
+   */
+  @get:JvmSynthetic public val prefetchZoomDelta: UInt? = null,
+  /** The radius around the view point, in tiles, that keeps full detail. */
+  public val lodMinRadius: Double? = null,
+  /** Scales the distance to the view point. Above 1 lowers the detail. */
+  public val lodScale: Double? = null,
+  /** The pitch, in degrees, above which the map lowers the detail. */
+  public val lodPitchThreshold: Double? = null,
+  /** Zoom levels to add for picking the detail. Below 0 loads fewer tiles. */
+  public val lodZoomShift: Double? = null,
+  /** `TileLodMode.DISTANCE` ignores `lod_min_radius`. */
+  public val lodMode: TileLodMode? = null,
+  /** The area that the camera's center stays within. */
+  public val bounds: LatLngBounds? = null,
+  public val minZoom: Double? = null,
+  public val maxZoom: Double? = null,
+  /** The lowest pitch, in degrees. */
+  public val minPitch: Double? = null,
+  /** The highest pitch, in degrees. */
+  public val maxPitch: Double? = null,
   /** Whether the map draws without perspective. */
   public val axonometric: Boolean? = null,
   public val xSkew: Double? = null,
   public val ySkew: Double? = null,
+  /** The events that the map reports. */
+  public val eventMask: RuntimeEventFlag? = null,
+  /**
+   * The share of a style transition's change that shows over the share of its duration. It starts
+   * as (0.65, 0, 0.35, 1), which eases in and out. A style's
+   * &#91;transition&#93;(https://maplibre.org/maplibre-style-spec/transition/) sets the duration
+   * and delay.
+   */
+  public val transitionEasing: UnitBezier? = null,
+  /** Whether symbols fade in and out as the map places them. On by default. */
+  public val enablePlacementTransitions: Boolean? = null,
+  /** Removes the area that limits the camera's center. */
+  public val unbounded: Boolean = false,
 ) {
   @PublishedApi
-  internal fun withAxonometric(axonometric: Boolean): ProjectionModeOptions =
-    copy(axonometric = axonometric)
+  @JvmName("getPrefetchZoomDelta")
+  internal fun prefetchZoomDeltaForJava(): Int? = prefetchZoomDelta?.toInt()
 
-  @PublishedApi internal fun withXSkew(xSkew: Double): ProjectionModeOptions = copy(xSkew = xSkew)
+  @PublishedApi
+  internal fun withNorthOrientation(northOrientation: NorthOrientation): MapOptions =
+    copy(northOrientation = northOrientation)
 
-  @PublishedApi internal fun withYSkew(ySkew: Double): ProjectionModeOptions = copy(ySkew = ySkew)
+  @PublishedApi
+  internal fun withConstrainMode(constrainMode: ConstrainMode): MapOptions =
+    copy(constrainMode = constrainMode)
+
+  @PublishedApi
+  internal fun withFrustumOffset(frustumOffset: EdgeInsets): MapOptions =
+    copy(frustumOffset = frustumOffset)
+
+  @PublishedApi
+  internal fun withCenterClampedToGround(centerClampedToGround: Boolean): MapOptions =
+    copy(centerClampedToGround = centerClampedToGround)
+
+  @PublishedApi
+  internal fun withGlobeFreeBearing(globeFreeBearing: Boolean): MapOptions =
+    copy(globeFreeBearing = globeFreeBearing)
+
+  @PublishedApi
+  internal fun withPrefetchZoomDelta(prefetchZoomDelta: Int): MapOptions =
+    copy(prefetchZoomDelta = prefetchZoomDelta.toUInt())
+
+  @PublishedApi
+  internal fun withLodMinRadius(lodMinRadius: Double): MapOptions =
+    copy(lodMinRadius = lodMinRadius)
+
+  @PublishedApi internal fun withLodScale(lodScale: Double): MapOptions = copy(lodScale = lodScale)
+
+  @PublishedApi
+  internal fun withLodPitchThreshold(lodPitchThreshold: Double): MapOptions =
+    copy(lodPitchThreshold = lodPitchThreshold)
+
+  @PublishedApi
+  internal fun withLodZoomShift(lodZoomShift: Double): MapOptions =
+    copy(lodZoomShift = lodZoomShift)
+
+  @PublishedApi internal fun withLodMode(lodMode: TileLodMode): MapOptions = copy(lodMode = lodMode)
+
+  @PublishedApi internal fun withBounds(bounds: LatLngBounds): MapOptions = copy(bounds = bounds)
+
+  @PublishedApi internal fun withMinZoom(minZoom: Double): MapOptions = copy(minZoom = minZoom)
+
+  @PublishedApi internal fun withMaxZoom(maxZoom: Double): MapOptions = copy(maxZoom = maxZoom)
+
+  @PublishedApi internal fun withMinPitch(minPitch: Double): MapOptions = copy(minPitch = minPitch)
+
+  @PublishedApi internal fun withMaxPitch(maxPitch: Double): MapOptions = copy(maxPitch = maxPitch)
+
+  @PublishedApi
+  internal fun withAxonometric(axonometric: Boolean): MapOptions = copy(axonometric = axonometric)
+
+  @PublishedApi internal fun withXSkew(xSkew: Double): MapOptions = copy(xSkew = xSkew)
+
+  @PublishedApi internal fun withYSkew(ySkew: Double): MapOptions = copy(ySkew = ySkew)
+
+  @PublishedApi
+  internal fun withEventMask(eventMask: RuntimeEventFlag): MapOptions = copy(eventMask = eventMask)
+
+  @PublishedApi
+  internal fun withTransitionEasing(transitionEasing: UnitBezier): MapOptions =
+    copy(transitionEasing = transitionEasing)
+
+  @PublishedApi
+  internal fun withEnablePlacementTransitions(enablePlacementTransitions: Boolean): MapOptions =
+    copy(enablePlacementTransitions = enablePlacementTransitions)
+
+  @PublishedApi
+  internal fun withUnbounded(unbounded: Boolean): MapOptions = copy(unbounded = unbounded)
 
   public companion object {
     /**
      * Creates a value from the members without defaults, for Java, which sets the others with the
      * `withX` methods.
      */
-    @JvmStatic @PublishedApi internal fun of(): ProjectionModeOptions = ProjectionModeOptions()
+    @JvmStatic @PublishedApi internal fun of(): MapOptions = MapOptions()
+  }
+}
+
+/**
+ * An image of 8-bit RGBA pixels whose colors are multiplied by their alpha.
+ *
+ * See `mln_premultiplied_rgba8_image` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class PremultipliedRgba8Image(
+  @get:JvmName("getWidth") public val width: UInt,
+  @get:JvmName("getHeight") public val height: UInt,
+  /**
+   * The number of bytes from the start of one row to the start of the next, at least `width`
+   * &#42; 4.
+   */
+  @get:JvmName("getStride") public val stride: UInt,
+  /** The rows of pixels, `stride` bytes apart, from the top row down. */
+  public val pixels: ByteArray,
+) {
+  private fun contentFields(): Array<Any?> = arrayOf(width, height, stride, pixels)
+
+  override fun equals(other: Any?): Boolean =
+    this === other ||
+      other is PremultipliedRgba8Image && contentFields().contentDeepEquals(other.contentFields())
+
+  override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      width: Int,
+      height: Int,
+      stride: Int,
+      pixels: ByteArray,
+    ): PremultipliedRgba8Image =
+      PremultipliedRgba8Image(
+        width = width.toUInt(),
+        height = height.toUInt(),
+        stride = stride.toUInt(),
+        pixels = pixels,
+      )
   }
 }
 
@@ -9501,113 +9258,39 @@ public data class StyleImageOptions(
 }
 
 /**
- * How the map picks the tiles to load.
+ * Settings of a source that change while the style holds it, for
+ * `MapHandle.setStyleSourceOptions()`.
  *
- * The `lod_` members lower the level of detail away from the camera, so the map loads fewer tiles
- * when the pitch is high.
- *
- * See `mln_map_tile_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ * See `mln_style_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
  */
-public data class MapTileOptions(
+public data class StyleSourceOptions(
   /**
-   * How many zoom levels lower the map also loads tiles for, so it can show a coarse map while the
-   * current tiles load. 0 loads only the current tiles.
+   * Keeps the source's tiles out of the persistent cache. The setting replaces the `volatile`
+   * member of the source's JSON.
    */
-  @get:JvmSynthetic public val prefetchZoomDelta: UInt? = null,
-  /** The radius around the view point, in tiles, that keeps full detail. */
-  public val lodMinRadius: Double? = null,
-  /** Scales the distance to the view point. Above 1 lowers the detail. */
-  public val lodScale: Double? = null,
-  /** The pitch, in degrees, above which the map lowers the detail. */
-  public val lodPitchThreshold: Double? = null,
-  /** Zoom levels to add for picking the detail. Below 0 loads fewer tiles. */
-  public val lodZoomShift: Double? = null,
-  /** `TileLodMode.DISTANCE` ignores `lod_min_radius`. */
-  public val lodMode: TileLodMode? = null,
+  public val isVolatile: Boolean? = null,
+  /**
+   * Makes a GeoJSON source build its tiles while the map renders, instead of in the background, so
+   * new data shows in the next frame. The setting replaces the `synchronousUpdate` member of the
+   * source's JSON.
+   */
+  public val synchronousTiling: Boolean? = null,
 ) {
   @PublishedApi
-  @JvmName("getPrefetchZoomDelta")
-  internal fun prefetchZoomDeltaForJava(): Int? = prefetchZoomDelta?.toInt()
+  internal fun withIsVolatile(isVolatile: Boolean): StyleSourceOptions =
+    copy(isVolatile = isVolatile)
 
   @PublishedApi
-  internal fun withPrefetchZoomDelta(prefetchZoomDelta: Int): MapTileOptions =
-    copy(prefetchZoomDelta = prefetchZoomDelta.toUInt())
-
-  @PublishedApi
-  internal fun withLodMinRadius(lodMinRadius: Double): MapTileOptions =
-    copy(lodMinRadius = lodMinRadius)
-
-  @PublishedApi
-  internal fun withLodScale(lodScale: Double): MapTileOptions = copy(lodScale = lodScale)
-
-  @PublishedApi
-  internal fun withLodPitchThreshold(lodPitchThreshold: Double): MapTileOptions =
-    copy(lodPitchThreshold = lodPitchThreshold)
-
-  @PublishedApi
-  internal fun withLodZoomShift(lodZoomShift: Double): MapTileOptions =
-    copy(lodZoomShift = lodZoomShift)
-
-  @PublishedApi
-  internal fun withLodMode(lodMode: TileLodMode): MapTileOptions = copy(lodMode = lodMode)
+  internal fun withSynchronousTiling(synchronousTiling: Boolean): StyleSourceOptions =
+    copy(synchronousTiling = synchronousTiling)
 
   public companion object {
     /**
      * Creates a value from the members without defaults, for Java, which sets the others with the
      * `withX` methods.
      */
-    @JvmStatic @PublishedApi internal fun of(): MapTileOptions = MapTileOptions()
-  }
-}
-
-/**
- * How the map orients and constrains its view.
- *
- * See `mln_map_viewport_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-public data class MapViewportOptions(
-  public val northOrientation: NorthOrientation? = null,
-  public val constrainMode: ConstrainMode? = null,
-  public val frustumOffset: EdgeInsets? = null,
-  /**
-   * Whether the camera's center stands on the terrain, in place of the center altitude it's given,
-   * the style's included. On by default.
-   */
-  public val centerClampedToGround: Boolean? = null,
-  /**
-   * Whether drags and zooms on a globe turn the bearing to keep the planet's orientation, which
-   * lets a drag carry the camera over a pole. Off by default.
-   */
-  public val globeFreeBearing: Boolean? = null,
-) {
-  @PublishedApi
-  internal fun withNorthOrientation(northOrientation: NorthOrientation): MapViewportOptions =
-    copy(northOrientation = northOrientation)
-
-  @PublishedApi
-  internal fun withConstrainMode(constrainMode: ConstrainMode): MapViewportOptions =
-    copy(constrainMode = constrainMode)
-
-  @PublishedApi
-  internal fun withFrustumOffset(frustumOffset: EdgeInsets): MapViewportOptions =
-    copy(frustumOffset = frustumOffset)
-
-  @PublishedApi
-  internal fun withCenterClampedToGround(centerClampedToGround: Boolean): MapViewportOptions =
-    copy(centerClampedToGround = centerClampedToGround)
-
-  @PublishedApi
-  internal fun withGlobeFreeBearing(globeFreeBearing: Boolean): MapViewportOptions =
-    copy(globeFreeBearing = globeFreeBearing)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): MapViewportOptions = MapViewportOptions()
+    @JvmStatic @PublishedApi internal fun of(): StyleSourceOptions = StyleSourceOptions()
   }
 }
 
@@ -9639,6 +9322,39 @@ public data class CameraUpdate(
      * `withX` methods.
      */
     @JvmStatic @PublishedApi internal fun of(): CameraUpdate = CameraUpdate()
+  }
+}
+
+/**
+ * Changes to an image source, for `MapHandle.updateImageSource()`: its corners, and its image, from
+ * a URL or from pixels.
+ *
+ * See `mln_image_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class ImageSourceOptions(
+  /** The image's four corners, clockwise from the top left. */
+  public val coordinates: List<LatLng>? = null,
+  /** A URL that the source loads its image from. */
+  public val url: String? = null,
+  /** The source's image, which the source shows instead of a URL's. */
+  public val image: PremultipliedRgba8Image? = null,
+) {
+  @PublishedApi
+  internal fun withCoordinates(coordinates: List<LatLng>): ImageSourceOptions =
+    copy(coordinates = coordinates)
+
+  @PublishedApi internal fun withUrl(url: String): ImageSourceOptions = copy(url = url)
+
+  @PublishedApi
+  internal fun withImage(image: PremultipliedRgba8Image): ImageSourceOptions = copy(image = image)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): ImageSourceOptions = ImageSourceOptions()
   }
 }
 
@@ -9737,10 +9453,11 @@ public data class GesturePointer(
  *
  * A continuous delta, such as a trackpad scroll or a platform pinch, applies at once. A discrete
  * one, such as a wheel detent or a key press, eases, and a quick run of them merges into one ease
- * that speeds up. During a pointer gesture they join it, and a pointer that goes down takes over
- * from them. The recommended amounts are a third of a level per wheel detent, 1/300 of a level per
- * pixel of trackpad scrolling, and, for keys, 100 logical pixels of pan, a level of zoom, 15
- * degrees of bearing, and 10 of pitch.
+ * that speeds up. Deltas are one gesture until they idle, or until `GestureInput.DeltaEnd` or
+ * `GestureInput.DeltaCancel` ends them. During a pointer gesture they join it, and a pointer that
+ * goes down takes over from them. The recommended amounts are a third of a level per wheel detent,
+ * 1/300 of a level per pixel of trackpad scrolling, and, for keys, 100 logical pixels of pan, a
+ * level of zoom, 15 degrees of bearing, and 10 of pitch.
  *
  * See `mln_gesture_delta` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -9946,7 +9663,19 @@ public sealed interface GestureInput {
 
   public data class ConfirmTap(public val value: GestureConfirmTap) : GestureInput
 
+  /**
+   * The platform took the deltas under way away: nothing continues, and the camera's animations
+   * stop. During a pointer gesture it does nothing.
+   */
   public data object DeltaCancel : GestureInput
+
+  /**
+   * Time passing, with no other input: times long presses and single-tap confirmations, steps the
+   * eases of discrete deltas, ends deltas once they idle, and samples the camera for notches. Send
+   * it when the last result's `next_tick` says: on the next display frame, or at its time with a
+   * frame or a timer. A tick at any other time does no harm.
+   */
+  public data object Tick : GestureInput
 }
 
 /**
@@ -10057,7 +9786,7 @@ public sealed interface GestureEvent {
 }
 
 /**
- * What an input or a tick did.
+ * What an input did.
  *
  * See `mln_gesture_result` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -10116,27 +9845,45 @@ public data class GpuDeviceCapabilities(
 )
 
 /**
- * The D3D12 objects of a device, as `GpuDeviceHandle.getD3d12Context()` reports them.
+ * The native objects of a GPU device, as `GpuDeviceHandle.getNativeContext()` reports them: one
+ * kind of device, and its objects.
  *
- * See `mln_gpu_device_d3d12_context_result` in the
+ * See `mln_gpu_device_native_context` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
  */
-public data class GpuDeviceD3d12ContextResult(
-  /** The `ID3D12Device`. */
-  public val device: NativePointer,
-  /** The direct `ID3D12CommandQueue` that sessions on the device submit to. */
-  public val commandQueue: NativePointer,
-)
+public sealed interface GpuDeviceNativeContext {
+  /**
+   * The Vulkan instance, device, and graphics queue. The sessions on the device share the queue. To
+   * submit to it yourself, create the device with `GpuDeviceOptions.queueLock`.
+   */
+  public data class Vulkan(public val value: VulkanContextDescriptor) : GpuDeviceNativeContext
 
-/**
- * The Vulkan objects of a device, as `GpuDeviceHandle.getVulkanContext()` reports them.
- *
- * See `mln_gpu_device_vulkan_context_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
- */
-public data class GpuDeviceVulkanContextResult(
-  public val context: VulkanContextDescriptor,
-)
+  /**
+   * The D3D12 device and the direct command queue that sessions on the device submit to, which
+   * orders your reads after the frames submitted before them.
+   */
+  public data class D3d12(public val value: D3d12DeviceDescriptor) : GpuDeviceNativeContext
+
+  public data class Unknown(
+    @get:JvmName("getTag") public val tag: UInt,
+    public val bytes: ByteArray,
+  ) : GpuDeviceNativeContext {
+    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+    public companion object {
+      /** Creates a value, for Java, which can't call the constructor. */
+      @JvmStatic
+      @PublishedApi
+      internal fun of(tag: Int, bytes: ByteArray): Unknown =
+        Unknown(tag = tag.toUInt(), bytes = bytes)
+    }
+  }
+}
 
 /**
  * A projection's camera, as `MapProjectionHandle.getCamera()` reports it.
@@ -10407,8 +10154,8 @@ public data class PluginSourceTypeOptions(
   public val maxZoom: Double? = null,
   /** Default width of a tile in pixels, a power of two in &#91;1, 8192&#93; (default 512). */
   @get:JvmSynthetic public val tileSize: UInt? = null,
-  /** Default tile row scheme (default `PluginTileScheme.XYZ`). */
-  public val scheme: PluginTileScheme? = null,
+  /** Default tile row scheme (default `StyleTileScheme.XYZ`). */
+  public val scheme: StyleTileScheme? = null,
   /** Default geographic bounds covering this source's tiles. */
   public val bounds: LatLngBounds? = null,
   /** Default attribution text. */
@@ -10432,7 +10179,7 @@ public data class PluginSourceTypeOptions(
     copy(tileSize = tileSize.toUInt())
 
   @PublishedApi
-  internal fun withScheme(scheme: PluginTileScheme): PluginSourceTypeOptions = copy(scheme = scheme)
+  internal fun withScheme(scheme: StyleTileScheme): PluginSourceTypeOptions = copy(scheme = scheme)
 
   @PublishedApi
   internal fun withBounds(bounds: LatLngBounds): PluginSourceTypeOptions = copy(bounds = bounds)
@@ -10612,6 +10359,69 @@ public data class ResourceResponse(
 }
 
 /**
+ * An HTTP header.
+ *
+ * See `mln_http_header` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public data class HttpHeader(
+  public val name: String,
+  public val value: String = "",
+) {
+  @PublishedApi internal fun withValue(value: String): HttpHeader = copy(value = value)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(name: String): HttpHeader = HttpHeader(name = name)
+  }
+}
+
+/**
+ * The changes that a resource transform makes to a request, for
+ * `ResourceTransformRequestHandle.complete()`.
+ *
+ * See `mln_resource_transform_response` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public data class ResourceTransformResponse(
+  /** The URL to load instead. Empty keeps the request's URL. */
+  public val url: String = "",
+  /**
+   * Headers to add to the request when it goes out over HTTP.
+   *
+   * Header names ignore letter case, and a header named again replaces the one before. `Accept` and
+   * `User-Agent` replace the defaults the library sends for the request. A name can't be a header
+   * that the library or the platform manages: `Accept-Encoding`, `Connection`, `Content-Length`,
+   * `Host`, `If-Modified-Since`, `If-None-Match`, `Keep-Alive`, `Proxy-Authorization`,
+   * `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`, or `Upgrade`.
+   *
+   * A redirect to another origin drops these headers. In a browser, a request with added headers
+   * fails if the server redirects it, and a cross-origin one needs the server's CORS preflight to
+   * allow the headers.
+   */
+  public val headers: List<HttpHeader> = emptyList(),
+) {
+  @PublishedApi internal fun withUrl(url: String): ResourceTransformResponse = copy(url = url)
+
+  @PublishedApi
+  internal fun withHeaders(headers: List<HttpHeader>): ResourceTransformResponse =
+    copy(headers = headers)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(): ResourceTransformResponse = ResourceTransformResponse()
+  }
+}
+
+/**
  * Why a resource transform fails a request.
  *
  * See `mln_resource_transform_error` in the
@@ -10646,10 +10456,10 @@ public data class ResourceTransformError(
 /**
  * Options for `RuntimeHandle.createMap()`.
  *
- * See `mln_map_options` in the
+ * See `mln_map_create_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-public data class MapOptions(
+public data class MapCreateOptions(
   /**
    * The map's first size, and its scale factor. The map renders at its scale factor, and
    * `MapHandle.resize()` changes both.
@@ -10707,37 +10517,39 @@ public data class MapOptions(
   @JvmName("getTerrainDrapeMemoryLimit")
   internal fun terrainDrapeMemoryLimitForJava(): Long? = terrainDrapeMemoryLimit?.toLong()
 
-  @PublishedApi internal fun withMapMode(mapMode: MapMode): MapOptions = copy(mapMode = mapMode)
+  @PublishedApi
+  internal fun withMapMode(mapMode: MapMode): MapCreateOptions = copy(mapMode = mapMode)
 
   @PublishedApi
-  internal fun withEventMask(eventMask: RuntimeEventFlag): MapOptions = copy(eventMask = eventMask)
+  internal fun withEventMask(eventMask: RuntimeEventFlag): MapCreateOptions =
+    copy(eventMask = eventMask)
 
   @PublishedApi
-  internal fun withTileCacheEnabled(tileCacheEnabled: Boolean): MapOptions =
+  internal fun withTileCacheEnabled(tileCacheEnabled: Boolean): MapCreateOptions =
     copy(tileCacheEnabled = tileCacheEnabled)
 
   @PublishedApi
-  internal fun withFallbackFontFaces(fallbackFontFaces: String): MapOptions =
+  internal fun withFallbackFontFaces(fallbackFontFaces: String): MapCreateOptions =
     copy(fallbackFontFaces = fallbackFontFaces)
 
   @PublishedApi
-  internal fun withSystemFontsEnabled(systemFontsEnabled: Boolean): MapOptions =
+  internal fun withSystemFontsEnabled(systemFontsEnabled: Boolean): MapCreateOptions =
     copy(systemFontsEnabled = systemFontsEnabled)
 
   @PublishedApi
-  internal fun withLocalIdeographsEnabled(localIdeographsEnabled: Boolean): MapOptions =
+  internal fun withLocalIdeographsEnabled(localIdeographsEnabled: Boolean): MapCreateOptions =
     copy(localIdeographsEnabled = localIdeographsEnabled)
 
   @PublishedApi
-  internal fun withTerrainSkirtLength(terrainSkirtLength: TerrainSkirtLength): MapOptions =
+  internal fun withTerrainSkirtLength(terrainSkirtLength: TerrainSkirtLength): MapCreateOptions =
     copy(terrainSkirtLength = terrainSkirtLength)
 
   @PublishedApi
-  internal fun withTerrainDrapeMemoryLimit(terrainDrapeMemoryLimit: Long): MapOptions =
+  internal fun withTerrainDrapeMemoryLimit(terrainDrapeMemoryLimit: Long): MapCreateOptions =
     copy(terrainDrapeMemoryLimit = terrainDrapeMemoryLimit.toULong())
 
   @PublishedApi
-  internal fun withTextLanguage(textLanguage: String): MapOptions =
+  internal fun withTextLanguage(textLanguage: String): MapCreateOptions =
     copy(textLanguage = textLanguage)
 
   public companion object {
@@ -10747,133 +10559,27 @@ public data class MapOptions(
      */
     @JvmStatic
     @PublishedApi
-    internal fun of(initialExtent: LogicalExtent): MapOptions =
-      MapOptions(initialExtent = initialExtent)
+    internal fun of(initialExtent: LogicalExtent): MapCreateOptions =
+      MapCreateOptions(initialExtent = initialExtent)
   }
 }
 
 /**
- * An offline region that covers a rectangle of the map.
+ * The area that an offline region covers.
  *
- * See `mln_offline_tile_pyramid_region_definition` in the
+ * See `mln_offline_region_shape` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-public data class OfflineTilePyramidRegionDefinition(
-  /**
-   * The style whose resources the region holds. Maps use the region when they load the same style
-   * URL.
-   */
-  public val styleUrl: String = "",
-  public val bounds: LatLngBounds = LatLngBounds(),
-  public val minZoom: Double = 0.0,
-  /** INFINITY covers every zoom level that the style's sources have. */
-  public val maxZoom: Double = 0.0,
-  /** The pixel ratio of the images to download, such as 2 for dense screens. */
-  public val pixelRatio: Float = 0f,
-  /** Whether the region holds the glyphs of CJK ideographs. */
-  public val includeIdeographs: Boolean = false,
-) {
-  @PublishedApi
-  internal fun withStyleUrl(styleUrl: String): OfflineTilePyramidRegionDefinition =
-    copy(styleUrl = styleUrl)
+public sealed interface OfflineRegionDefinitionShape {
+  public data class Bounds(public val value: LatLngBounds) : OfflineRegionDefinitionShape
 
-  @PublishedApi
-  internal fun withBounds(bounds: LatLngBounds): OfflineTilePyramidRegionDefinition =
-    copy(bounds = bounds)
-
-  @PublishedApi
-  internal fun withMinZoom(minZoom: Double): OfflineTilePyramidRegionDefinition =
-    copy(minZoom = minZoom)
-
-  @PublishedApi
-  internal fun withMaxZoom(maxZoom: Double): OfflineTilePyramidRegionDefinition =
-    copy(maxZoom = maxZoom)
-
-  @PublishedApi
-  internal fun withPixelRatio(pixelRatio: Float): OfflineTilePyramidRegionDefinition =
-    copy(pixelRatio = pixelRatio)
-
-  @PublishedApi
-  internal fun withIncludeIdeographs(
-    includeIdeographs: Boolean,
-  ): OfflineTilePyramidRegionDefinition = copy(includeIdeographs = includeIdeographs)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(): OfflineTilePyramidRegionDefinition = OfflineTilePyramidRegionDefinition()
-  }
-}
-
-/**
- * An offline region that covers a GeoJSON geometry.
- *
- * The members other than `geometry` mean the same as those of `OfflineTilePyramidRegionDefinition`.
- *
- * See `mln_offline_geometry_region_definition` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-public data class OfflineGeometryRegionDefinition(
-  public val styleUrl: String = "",
-  public val geometry: String,
-  public val minZoom: Double = 0.0,
-  public val maxZoom: Double = 0.0,
-  public val pixelRatio: Float = 0f,
-  public val includeIdeographs: Boolean = false,
-) {
-  @PublishedApi
-  internal fun withStyleUrl(styleUrl: String): OfflineGeometryRegionDefinition =
-    copy(styleUrl = styleUrl)
-
-  @PublishedApi
-  internal fun withMinZoom(minZoom: Double): OfflineGeometryRegionDefinition =
-    copy(minZoom = minZoom)
-
-  @PublishedApi
-  internal fun withMaxZoom(maxZoom: Double): OfflineGeometryRegionDefinition =
-    copy(maxZoom = maxZoom)
-
-  @PublishedApi
-  internal fun withPixelRatio(pixelRatio: Float): OfflineGeometryRegionDefinition =
-    copy(pixelRatio = pixelRatio)
-
-  @PublishedApi
-  internal fun withIncludeIdeographs(includeIdeographs: Boolean): OfflineGeometryRegionDefinition =
-    copy(includeIdeographs = includeIdeographs)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(geometry: String): OfflineGeometryRegionDefinition =
-      OfflineGeometryRegionDefinition(geometry = geometry)
-  }
-}
-
-/**
- * The area, zoom range, and style that an offline region covers.
- *
- * See `mln_offline_region_definition` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-public sealed interface OfflineRegionDefinition {
-  public data class TilePyramid(public val value: OfflineTilePyramidRegionDefinition) :
-    OfflineRegionDefinition
-
-  public data class Geometry(public val value: OfflineGeometryRegionDefinition) :
-    OfflineRegionDefinition
+  /** A GeoJSON geometry object with at least one coordinate. */
+  public data class Geometry(public val value: String) : OfflineRegionDefinitionShape
 
   public data class Unknown(
     @get:JvmName("getTag") public val tag: UInt,
     public val bytes: ByteArray,
-  ) : OfflineRegionDefinition {
+  ) : OfflineRegionDefinitionShape {
     private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
 
     override fun equals(other: Any?): Boolean =
@@ -10888,6 +10594,56 @@ public sealed interface OfflineRegionDefinition {
       internal fun of(tag: Int, bytes: ByteArray): Unknown =
         Unknown(tag = tag.toUInt(), bytes = bytes)
     }
+  }
+}
+
+/**
+ * The area, zoom range, and style that an offline region covers.
+ *
+ * See `mln_offline_region_definition` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class OfflineRegionDefinition(
+  /**
+   * The style whose resources the region holds. Maps use the region when they load the same style
+   * URL.
+   */
+  public val styleUrl: String = "",
+  public val minZoom: Double = 0.0,
+  /** INFINITY covers every zoom level that the style's sources have. */
+  public val maxZoom: Double = 0.0,
+  /** The pixel ratio of the images to download, such as 2 for dense screens. */
+  public val pixelRatio: Float = 0f,
+  /** Whether the region holds the glyphs of CJK ideographs. */
+  public val includeIdeographs: Boolean = false,
+  public val shape: OfflineRegionDefinitionShape,
+) {
+  @PublishedApi
+  internal fun withStyleUrl(styleUrl: String): OfflineRegionDefinition = copy(styleUrl = styleUrl)
+
+  @PublishedApi
+  internal fun withMinZoom(minZoom: Double): OfflineRegionDefinition = copy(minZoom = minZoom)
+
+  @PublishedApi
+  internal fun withMaxZoom(maxZoom: Double): OfflineRegionDefinition = copy(maxZoom = maxZoom)
+
+  @PublishedApi
+  internal fun withPixelRatio(pixelRatio: Float): OfflineRegionDefinition =
+    copy(pixelRatio = pixelRatio)
+
+  @PublishedApi
+  internal fun withIncludeIdeographs(includeIdeographs: Boolean): OfflineRegionDefinition =
+    copy(includeIdeographs = includeIdeographs)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(shape: OfflineRegionDefinitionShape): OfflineRegionDefinition =
+      OfflineRegionDefinition(shape = shape)
   }
 }
 
@@ -11305,61 +11061,6 @@ public data class RuntimeEvent(
 }
 
 /**
- * An HTTP header.
- *
- * `name` follows the rules of `HttpHeaderTransformResponse.setHeader()`.
- *
- * See `mln_http_header` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-public data class HttpHeader(
-  public val name: String,
-  public val value: String = "",
-) {
-  @PublishedApi internal fun withValue(value: String): HttpHeader = copy(value = value)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(name: String): HttpHeader = HttpHeader(name = name)
-  }
-}
-
-/**
- * Headers to add to the HTTP requests whose URL matches a pattern.
- *
- * See `mln_http_header_rule` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-public data class HttpHeaderRule(
-  /** The kinds of resource that the rule covers. Zero covers every kind. */
-  public val kinds: ResourceKindFlag = ResourceKindFlag.NONE,
-  public val flags: UrlMatchFlag = UrlMatchFlag.NONE,
-  public val url: String = "",
-  public val headers: List<HttpHeader> = emptyList(),
-) {
-  @PublishedApi
-  internal fun withKinds(kinds: ResourceKindFlag): HttpHeaderRule = copy(kinds = kinds)
-
-  @PublishedApi internal fun withFlags(flags: UrlMatchFlag): HttpHeaderRule = copy(flags = flags)
-
-  @PublishedApi internal fun withUrl(url: String): HttpHeaderRule = copy(url = url)
-
-  @PublishedApi
-  internal fun withHeaders(headers: List<HttpHeader>): HttpHeaderRule = copy(headers = headers)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): HttpHeaderRule = HttpHeaderRule()
-  }
-}
-
-/**
  * The bytes from `start` to `end` of a resource, both included.
  *
  * See `mln_resource_range` in the
@@ -11387,13 +11088,8 @@ public data class ResourceRange(
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
 public data class ResourceRequestInfo(
-  /** The URL as the style names it. */
+  /** The URL to load, before any resource transform. Routes match this URL. */
   public val requestedUrl: String,
-  /**
-   * The URL to load, after the library expands any shorthand in `requested_url` and before any
-   * resource transform. Routes match this URL.
-   */
-  public val resolvedUrl: String,
   public val kind: ResourceKind,
   public val loadingMethod: ResourceLoadingMethod,
   public val priority: ResourcePriority,
@@ -11410,7 +11106,6 @@ public data class ResourceRequestInfo(
   private fun contentFields(): Array<Any?> =
     arrayOf(
       requestedUrl,
-      resolvedUrl,
       kind,
       loadingMethod,
       priority,
@@ -11439,14 +11134,16 @@ public data class ResourceRequestInfo(
 public data class ResourceRoute(
   /** The kinds of resource that the route covers. Zero covers every kind. */
   public val kinds: ResourceKindFlag = ResourceKindFlag.NONE,
-  public val flags: UrlMatchFlag = UrlMatchFlag.NONE,
-  public val url: String = "",
+  /**
+   * The start of the URLs that the route covers, such as `app://`. The route covers a URL that
+   * begins with these exact bytes. Empty covers every URL.
+   */
+  public val urlPrefix: String = "",
 ) {
   @PublishedApi internal fun withKinds(kinds: ResourceKindFlag): ResourceRoute = copy(kinds = kinds)
 
-  @PublishedApi internal fun withFlags(flags: UrlMatchFlag): ResourceRoute = copy(flags = flags)
-
-  @PublishedApi internal fun withUrl(url: String): ResourceRoute = copy(url = url)
+  @PublishedApi
+  internal fun withUrlPrefix(urlPrefix: String): ResourceRoute = copy(urlPrefix = urlPrefix)
 
   public companion object {
     /**
@@ -11458,65 +11155,53 @@ public data class ResourceRoute(
 }
 
 /**
- * A query parameter that a resource transform rule adds to a URL.
+ * Changes to an offline region, for `RuntimeHandle.updateOfflineRegion()`.
  *
- * Pass `name` and `value` unencoded. The library percent-encodes every byte of them except the
- * letters, digits, `-`, `.`, `_`, and `~`, and adds them as `name=value`.
- *
- * See `mln_url_query_parameter` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ * See `mln_offline_region_update` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-public data class UrlQueryParameter(
-  public val name: String,
-  public val value: String = "",
+public data class OfflineRegionUpdate(
+  /** Bytes that replace the region's metadata. */
+  public val metadata: ByteArray? = null,
+  /**
+   * Starts or pauses the region's download. A download fetches the resources that the region lacks,
+   * and checks those that are stale with the server, keeping each stored copy until its refresh
+   * arrives. Setting the state that the download already has does nothing. A download stops when
+   * the runtime closes.
+   */
+  public val downloadState: OfflineRegionDownloadState? = null,
+  /**
+   * The events that the runtime reports about the region's download, bits of
+   * `RuntimeEventFlag.ALL_RUNTIME_EVENTS`. They replace the region's previous selection, and
+   * `RuntimeEventFlag.NONE` stops the region's events.
+   */
+  public val observedEvents: RuntimeEventFlag? = null,
 ) {
-  @PublishedApi internal fun withValue(value: String): UrlQueryParameter = copy(value = value)
+  private fun contentFields(): Array<Any?> = arrayOf(metadata, downloadState, observedEvents)
+
+  override fun equals(other: Any?): Boolean =
+    this === other ||
+      other is OfflineRegionUpdate && contentFields().contentDeepEquals(other.contentFields())
+
+  override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+  @PublishedApi
+  internal fun withMetadata(metadata: ByteArray): OfflineRegionUpdate = copy(metadata = metadata)
+
+  @PublishedApi
+  internal fun withDownloadState(downloadState: OfflineRegionDownloadState): OfflineRegionUpdate =
+    copy(downloadState = downloadState)
+
+  @PublishedApi
+  internal fun withObservedEvents(observedEvents: RuntimeEventFlag): OfflineRegionUpdate =
+    copy(observedEvents = observedEvents)
 
   public companion object {
     /**
      * Creates a value from the members without defaults, for Java, which sets the others with the
      * `withX` methods.
      */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(name: String): UrlQueryParameter = UrlQueryParameter(name = name)
-  }
-}
-
-/**
- * Query parameters to add to the URLs of requests that match a pattern.
- *
- * The library adds the parameters, in order, at the end of the URL's query and before any fragment.
- * It keeps the parameters that the URL already has, even one with the same name.
- *
- * See `mln_resource_transform_rule` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-public data class ResourceTransformRule(
-  /** The kinds of resource that the rule covers. Zero covers every kind. */
-  public val kinds: ResourceKindFlag = ResourceKindFlag.NONE,
-  public val flags: UrlMatchFlag = UrlMatchFlag.NONE,
-  public val url: String = "",
-  public val parameters: List<UrlQueryParameter> = emptyList(),
-) {
-  @PublishedApi
-  internal fun withKinds(kinds: ResourceKindFlag): ResourceTransformRule = copy(kinds = kinds)
-
-  @PublishedApi
-  internal fun withFlags(flags: UrlMatchFlag): ResourceTransformRule = copy(flags = flags)
-
-  @PublishedApi internal fun withUrl(url: String): ResourceTransformRule = copy(url = url)
-
-  @PublishedApi
-  internal fun withParameters(parameters: List<UrlQueryParameter>): ResourceTransformRule =
-    copy(parameters = parameters)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): ResourceTransformRule = ResourceTransformRule()
+    @JvmStatic @PublishedApi internal fun of(): OfflineRegionUpdate = OfflineRegionUpdate()
   }
 }
 
@@ -11796,20 +11481,8 @@ public sealed interface PluginTileResponse {
 
   public data class Error(public val value: PluginTileError) : PluginTileResponse
 
+  /** No tile at this ID; allows the map to fall back to ancestor tiles. */
   public data object Missing : PluginTileResponse
-}
-
-public data class LogicalExtentPhysicalSizeResult(
-  @get:JvmName("getWidth") public val width: UInt,
-  @get:JvmName("getHeight") public val height: UInt,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(width: Int, height: Int): LogicalExtentPhysicalSizeResult =
-      LogicalExtentPhysicalSizeResult(width = width.toUInt(), height = height.toUInt())
-  }
 }
 
 /**
@@ -12046,7 +11719,7 @@ public data class PluginSourceHandler(
 /**
  * Asks a plugin source to load a tile.
  *
- * Answer `request` now or later from any thread with `TileRequestHandle.deliver()`. Releasing
+ * Answer `request` now or later from any thread with `TileRequestHandle.deliver()`. Disposing of
  * `request` without an answer fails the tile load.
  *
  * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
@@ -12089,7 +11762,7 @@ public data class ResourceRequestCancelHandler(
 /**
  * Reports that the library no longer needs a resource request.
  *
- * The request no longer accepts an answer, so stop working on it and release it.
+ * The request no longer accepts an answer, so stop working on it and dispose of it.
  *
  * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
  * browser, the page calls it when it dispatches the binding's delivery queue.
@@ -12129,65 +11802,6 @@ public fun interface RuntimeEventCallback {
 }
 
 /**
- * Headers to add to HTTP requests, for `RuntimeHandle.setHttpHeaderTransform()`.
- *
- * Set either `callback` or `rules`, not both.
- *
- * Runs on a library thread.
- *
- * A browser page cannot run Kotlin on a native thread, so Kotlin/JS and Kotlin/Wasm accept only
- * `rules` and refuse a registration with a callback.
- *
- * See `mln_http_header_transform` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-public data class HttpHeaderTransform(
-  /** The first rule that matches a request adds its headers, and no other. */
-  public val rules: List<HttpHeaderRule> = emptyList(),
-  public val callback: HttpHeaderTransformCallback? = null,
-) {
-  @PublishedApi
-  internal fun withRules(rules: List<HttpHeaderRule>): HttpHeaderTransform = copy(rules = rules)
-
-  @PublishedApi
-  internal fun withCallback(callback: HttpHeaderTransformCallback): HttpHeaderTransform =
-    copy(callback = callback)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): HttpHeaderTransform = HttpHeaderTransform()
-  }
-}
-
-/**
- * Sets the headers of an HTTP request before the library sends it.
- *
- * `url` is the request's URL after any resource transform. The request waits for the callback, so
- * return quickly.
- *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads and waits
- * for it to return. A browser page cannot run Kotlin on a native thread, so it refuses a
- * registration that sets one.
- *
- * It returns normally to succeed and throws a `MaplibreException` that carries a failure status to
- * fail, and native receives that status. If it throws anything else, native receives
- * `Status.NATIVE_ERROR`, and the binding reports it as a `CallbackException`.
- *
- * See `mln_http_header_transform_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
- */
-public fun interface HttpHeaderTransformCallback {
-  public operator fun invoke(
-    kind: ResourceKind,
-    url: String,
-    outResponse: HttpHeaderTransformResponse,
-  )
-}
-
-/**
  * A resource provider, for `RuntimeHandle.setResourceProvider()`.
  *
  * See `mln_resource_provider` in the
@@ -12216,9 +11830,9 @@ public data class ResourceProvider(
 /**
  * Serves a network request in place of the library.
  *
- * Answer with `ResourceRequestHandle.complete()`, or hand the request back to the library with
- * `ResourceRequestHandle.passThrough()`. Either can come now or later, from any thread. A request
- * released without an answer fails.
+ * Answer with `ResourceRequestHandle.complete()`, now or later, from any thread.
+ * `ResourceResponseStatus.PASS_THROUGH` hands the request back to the library. A request disposed
+ * of without an answer fails.
  *
  * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
  * browser, the page calls it when it dispatches the binding's delivery queue.
@@ -12233,44 +11847,25 @@ public fun interface ResourceProviderCallback {
 }
 
 /**
- * How to rewrite request URLs, for `RuntimeHandle.setResourceTransform()`.
- *
- * Set either `callback` or `rules`, not both.
+ * A resource transform, for `RuntimeHandle.setResourceTransform()`.
  *
  * See `mln_resource_transform` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
 public data class ResourceTransform(
-  /**
-   * The first rule that matches a request adds its parameters, and no other. A request that no rule
-   * matches keeps its URL.
-   */
-  public val rules: List<ResourceTransformRule> = emptyList(),
-  public val callback: ResourceTransformCallback? = null,
-) {
-  @PublishedApi
-  internal fun withRules(rules: List<ResourceTransformRule>): ResourceTransform =
-    copy(rules = rules)
-
-  @PublishedApi
-  internal fun withCallback(callback: ResourceTransformCallback): ResourceTransform =
-    copy(callback = callback)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): ResourceTransform = ResourceTransform()
-  }
-}
+  public val callback: ResourceTransformCallback,
+)
 
 /**
- * Rewrites the URL of a network request before the library sends it.
+ * Changes a network request before the library sends it.
  *
  * The request waits until you answer with `ResourceTransformRequestHandle.complete()` or
- * `ResourceTransformRequestHandle.fail()`. To keep `url`, complete with it. Releasing `request`
- * without an answer fails the request. You can answer now or later, from any thread.
+ * `ResourceTransformRequestHandle.fail()`. Disposing of `request` without an answer fails the
+ * request. You can answer now or later, from any thread.
+ *
+ * The library calls the transform before every attempt to send a request: the first, each retry,
+ * and each check of a cached copy with its server. `url` is the request's URL before any transform,
+ * every time.
  *
  * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
  * browser, the page calls it when it dispatches the binding's delivery queue.
@@ -12315,7 +11910,7 @@ public const val FRAME_DEMAND_TOKEN_PACED: ULong = 18446744073709551614uL
 public const val FRAME_DEMAND_TOKEN_STILL_IMAGE: ULong = 18446744073709551615uL
 
 /**
- * The most events that one input or tick reports.
+ * The most events that one input reports.
  *
  * See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).

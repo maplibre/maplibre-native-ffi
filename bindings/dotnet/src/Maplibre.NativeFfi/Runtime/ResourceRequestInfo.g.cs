@@ -14,16 +14,9 @@ namespace Maplibre.NativeFfi;
 public sealed record ResourceRequestInfo
 {
     /// <summary>
-    /// The URL as the style names it.
+    /// The URL to load, before any resource transform. Routes match this URL.
     /// </summary>
     public string RequestedUrl { get; init; } = "";
-
-    /// <summary>
-    /// The URL to load, after the library expands any shorthand in
-    /// <c>requested_url</c> and before any resource transform. Routes match
-    /// this URL.
-    /// </summary>
-    public string ResolvedUrl { get; init; } = "";
     public ResourceKind Kind { get; init; }
     public ResourceLoadingMethod LoadingMethod { get; init; }
     public ResourcePriority Priority { get; init; }

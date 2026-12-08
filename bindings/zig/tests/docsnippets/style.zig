@@ -20,8 +20,8 @@ fn drawImage(_: []const u8) maplibre.PremultipliedRgba8Image {
 // pixels holds 16 x 16 premultiplied RGBA pixels.
 fn style(pixels: []const u8) !void {
     // #region load
-    const loaded = try map.setStyleUrl(
-        "https://demotiles.maplibre.org/style.json",
+    const loaded = try map.setStyle(
+        .{ .url = "https://demotiles.maplibre.org/style.json" },
         null,
     );
     _ = try loaded.await(null);
@@ -53,10 +53,14 @@ fn style(pixels: []const u8) !void {
     // #endregion add
 
     // #region geojson
-    try map.discarding().addGeoJsonSource("points", null, null, null);
+    try map.discarding().addStyleSourceJson(
+        "points",
+        "{\"type\":\"geojson\",\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}",
+        null,
+    );
     try map.discarding().setGeoJsonSourceData(
         "points",
-        "{\"type\":\"Point\",\"coordinates\":[-122.4,37.8]}",
+        .{ .text = "{\"type\":\"Point\",\"coordinates\":[-122.4,37.8]}" },
         null,
     );
     // #endregion geojson

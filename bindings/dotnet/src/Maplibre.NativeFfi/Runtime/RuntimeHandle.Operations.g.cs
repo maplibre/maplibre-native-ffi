@@ -29,7 +29,7 @@ public sealed unsafe partial class RuntimeHandle
         NativeHandleState<MlnRuntime>.Adopt(handle, () => new RuntimeHandle(handle), Abandon);
 
     private static mln_status Abandon(MlnRuntime live, mln_diagnostic* diagnostic) =>
-        NativeMethods.mln_runtime_dispose(live, diagnostic);
+        NativeMethods.mln_handle_dispose(live.Value, diagnostic);
 
     NativeHandleState<MlnRuntime> INativeOwner<MlnRuntime>.State => state;
     internal MlnRuntime NativeHandle => state.Handle;
@@ -52,94 +52,29 @@ public sealed unsafe partial class RuntimeHandle
     public override string ToString() => state.ToString();
 
     /// <summary>
-    /// Releases a runtime in any state, without waiting.
+    /// Frees the object behind a handle of any kind.
     /// </summary>
     /// <remarks>
-    /// <para>The runtime finishes its teardown after its maps are released. A
-    /// runtime that was released or disposed already is left as it is.</para>
-    /// <para>See <c>mln_runtime_dispose</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
+    /// <para>Use it for handles that have no release function, and from
+    /// destructors and finalizers. It accepts a handle in any state, and waits
+    /// only for work already in flight to finish, such as a map's render call
+    /// on another thread or a GPU device saving its pipeline cache. A runtime
+    /// finishes its teardown in the background once its maps are released. A
+    /// map detaches or abandons any attached target, which ends the frames you
+    /// hold from it, and finishes in the background. Disposing of <c>null</c>,
+    /// or of a handle that was released or disposed of already, does
+    /// nothing.</para>
+    /// <para>See <c>mln_handle_dispose</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>handle</c>
+    /// isn't one that the library created.</description></item>
+    /// </list>
     /// </remarks>
     public void Dispose()
     {
         state.Retire();
-    }
-
-    /// <summary>
-    /// Stops sending the events of the runtime and its maps to a callback.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_runtime_clear_event_handler</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.
-    /// </remarks>
-    public Task<CommandCompletion> ClearEventHandlerAsync()
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_runtime_clear_event_handler(
-            NativeHandle,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Stops adding headers to the runtime's HTTP requests.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_runtime_clear_http_header_transform</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.
-    /// </remarks>
-    public Task<CommandCompletion> ClearHttpHeaderTransformAsync()
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_runtime_clear_http_header_transform(
-            NativeHandle,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Removes the runtime's resource provider, so the library loads every
-    /// request itself.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_runtime_clear_resource_provider</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.
-    /// </remarks>
-    public Task<CommandCompletion> ClearResourceProviderAsync()
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_runtime_clear_resource_provider(
-            NativeHandle,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Stops rewriting the URLs of the runtime's network requests.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_runtime_clear_resource_transform</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.
-    /// </remarks>
-    public Task<CommandCompletion> ClearResourceTransformAsync()
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_runtime_clear_resource_transform(
-            NativeHandle,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
     }
 
     /// <summary>
@@ -202,10 +137,10 @@ public sealed unsafe partial class RuntimeHandle
     /// files.</description></item>
     /// </list>
     /// </remarks>
-    public MapHandle CreateMap(MapOptions options)
+    public MapHandle CreateMap(MapCreateOptions options)
     {
         using var scope = new NativeCallScope(this);
-        var nativeOptions = NativeMapOptions(options, scope);
+        var nativeOptions = NativeMapCreateOptions(options, scope);
         MlnMap outMap = default;
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_runtime_create_map(
@@ -226,8 +161,8 @@ public sealed unsafe partial class RuntimeHandle
     /// <remarks>
     /// <para><c>metadata</c> holds any bytes to store with the region, such as
     /// its name. The region doesn't download until
-    /// <c>RuntimeHandle.SetOfflineRegionDownloadStateAsync()</c> makes its
-    /// download active.</para>
+    /// <c>RuntimeHandle.UpdateOfflineRegionAsync()</c> makes its download
+    /// active.</para>
     /// <para>See <c>mln_runtime_create_offline_region</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -289,41 +224,6 @@ public sealed unsafe partial class RuntimeHandle
             NativeHandle,
             regionId,
             NativeCompletion.StartUnit(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Reads the offline region <c>regionId</c>.
-    /// </summary>
-    /// <remarks>
-    /// <para>The result is null when the cache file has no region with that
-    /// ID.</para>
-    /// <para>See <c>mln_runtime_get_offline_region</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.Unsupported</c> in a browser, where the
-    /// runtime has no cache file.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task<OfflineRegionInfo?> GetOfflineRegionAsync(long regionId)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_runtime_get_offline_region(
-            NativeHandle,
-            regionId,
-            NativeCompletion.Start<OfflineRegionInfo?>(
-                &nativeCompletion,
-                static nativeResult =>
-                    NativeCompletion.OptionalValue<mln_offline_region_info, OfflineRegionInfo>(
-                        nativeResult,
-                        CopyOfflineRegionInfo
-                    ),
-                out var nativePending
-            ),
             Diagnostic
         );
         return scope.Accepted(nativePending.Submitted(nativeStatus));
@@ -568,44 +468,21 @@ public sealed unsafe partial class RuntimeHandle
     /// Sends the events of the runtime and its maps to a callback.
     /// </summary>
     /// <remarks>
-    /// <para>The callback replaces the one set before.</para>
+    /// <para>The callback replaces the one set before. A null <c>handler</c>
+    /// stops sending events to a callback.</para>
     /// <para>See <c>mln_runtime_set_event_handler</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public Task<CommandCompletion> SetEventHandlerAsync(RuntimeEventHandler handler)
+    public Task<CommandCompletion> SetEventHandlerAsync(RuntimeEventHandler? handler = null)
     {
         using var scope = new NativeCallScope(this);
-        var nativeHandler = NativeRuntimeEventHandler(handler, scope);
+        var nativeHandler = handler is null
+            ? default(mln_runtime_event_handler)
+            : NativeRuntimeEventHandler(handler.Value, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_runtime_set_event_handler(
             NativeHandle,
-            &nativeHandler,
-            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Adds headers to the runtime's HTTP requests.
-    /// </summary>
-    /// <remarks>
-    /// <para>The transform replaces the one set before. A redirect to another
-    /// origin drops its headers. In a browser, a request with added headers
-    /// fails if the server redirects it, and a cross-origin one needs the
-    /// server's CORS preflight to allow the headers.</para>
-    /// <para>Runs on a library thread.</para>
-    /// <para>See <c>mln_runtime_set_http_header_transform</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public Task<CommandCompletion> SetHttpHeaderTransformAsync(HttpHeaderTransform transform)
-    {
-        using var scope = new NativeCallScope(this);
-        var nativeTransform = NativeHttpHeaderTransform(transform, scope);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_runtime_set_http_header_transform(
-            NativeHandle,
-            &nativeTransform,
+            handler is null ? null : &nativeHandler,
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -641,90 +518,27 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Starts or pauses the download of the offline region <c>regionId</c>.
-    /// </summary>
-    /// <remarks>
-    /// <para>A download fetches the resources that the region lacks, and checks
-    /// those that are stale with the server, keeping each stored copy until its
-    /// refresh arrives. Setting the state that the download already has does
-    /// nothing. A download stops when the runtime closes.</para>
-    /// <para>See <c>mln_runtime_set_offline_region_download_state</c> in the
-    /// <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.Unsupported</c> in a browser, where the
-    /// runtime has no cache file.</description></item>
-    /// <item><description><c>Status.NotFound</c> when the cache file has no
-    /// region <c>regionId</c>.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task SetOfflineRegionDownloadStateAsync(long regionId, OfflineRegionDownloadState state)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_runtime_set_offline_region_download_state(
-            NativeHandle,
-            regionId,
-            (mln_offline_region_download_state)state,
-            NativeCompletion.StartUnit(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
-    /// Selects the events that the runtime reports about the download of the
-    /// offline region <c>regionId</c>.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>events</c> holds bits of
-    /// <c>RuntimeEventFlag.AllRuntimeEvents</c> and replaces the region's
-    /// previous selection. <c>RuntimeEventFlag.None</c> stops the region's
-    /// events.</para>
-    /// <para>See <c>mln_runtime_set_offline_region_observed</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.Unsupported</c> in a browser, where the
-    /// runtime has no cache file.</description></item>
-    /// <item><description><c>Status.NotFound</c> when the cache file has no
-    /// region <c>regionId</c>.</description></item>
-    /// </list>
-    /// </remarks>
-    public Task SetOfflineRegionObservedAsync(long regionId, RuntimeEventFlag events)
-    {
-        using var scope = new NativeCallScope(this);
-        mln_completion nativeCompletion;
-        var nativeStatus = NativeMethods.mln_runtime_set_offline_region_observed(
-            NativeHandle,
-            regionId,
-            (ulong)events,
-            NativeCompletion.StartUnit(&nativeCompletion, out var nativePending),
-            Diagnostic
-        );
-        return scope.Accepted(nativePending.Submitted(nativeStatus));
-    }
-
-    /// <summary>
     /// Serves the runtime's network requests through a callback.
     /// </summary>
     /// <remarks>
     /// <para>The provider receives the network requests that its routes match,
     /// and the library loads the rest as usual. A provider can serve URL
     /// schemes that the library can't load itself. The provider replaces the
-    /// one set before.</para>
+    /// one set before. A null <c>provider</c> removes the provider, so the
+    /// library loads every request itself.</para>
     /// <para>See <c>mln_runtime_set_resource_provider</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public Task<CommandCompletion> SetResourceProviderAsync(ResourceProvider provider)
+    public Task<CommandCompletion> SetResourceProviderAsync(ResourceProvider? provider = null)
     {
         using var scope = new NativeCallScope(this);
-        var nativeProvider = NativeResourceProvider(provider, scope);
+        var nativeProvider = provider is null
+            ? default(mln_resource_provider)
+            : NativeResourceProvider(provider.Value, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_runtime_set_resource_provider(
             NativeHandle,
-            &nativeProvider,
+            provider is null ? null : &nativeProvider,
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -732,21 +546,26 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Rewrites the URLs of the runtime's network requests.
+    /// Changes the runtime's network requests before the library sends them.
     /// </summary>
     /// <remarks>
-    /// <para>The transform replaces the one set before.</para>
+    /// <para>The transform can rewrite a request's URL, add HTTP headers to it,
+    /// or fail it. It replaces the one set before, whose unanswered requests
+    /// still wait for their answers. A null <c>transform</c> stops changing the
+    /// runtime's network requests.</para>
     /// <para>See <c>mln_runtime_set_resource_transform</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public Task<CommandCompletion> SetResourceTransformAsync(ResourceTransform transform)
+    public Task<CommandCompletion> SetResourceTransformAsync(ResourceTransform? transform = null)
     {
         using var scope = new NativeCallScope(this);
-        var nativeTransform = NativeResourceTransform(transform, scope);
+        var nativeTransform = transform is null
+            ? default(mln_resource_transform)
+            : NativeResourceTransform(transform.Value, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_runtime_set_resource_transform(
             NativeHandle,
-            &nativeTransform,
+            transform is null ? null : &nativeTransform,
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -754,46 +573,45 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Replaces the metadata of the offline region <c>regionId</c>.
+    /// Changes the offline region <c>regionId</c>, and reads it back.
     /// </summary>
     /// <remarks>
-    /// <para>See <c>mln_runtime_update_offline_region_metadata</c> in the <see
+    /// <para>Settings that <c>update</c> doesn't set keep their current
+    /// values.</para>
+    /// <para>See <c>mln_runtime_update_offline_region</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.Unsupported</c> in a browser, where the
     /// runtime has no cache file.</description></item>
-    /// <item><description><c>Status.NotFound</c> when the cache file has no
-    /// region <c>regionId</c>.</description></item>
+    /// <item><description><c>Status.NotFound</c>, changing nothing, when the
+    /// cache file has no region <c>regionId</c>.</description></item>
     /// </list>
     /// </remarks>
-    public Task<OfflineRegionInfo> UpdateOfflineRegionMetadataAsync(
+    public Task<OfflineRegionInfo> UpdateOfflineRegionAsync(
         long regionId,
-        ReadOnlySpan<byte> metadata
+        OfflineRegionUpdate update
     )
     {
-        fixed (byte* pinnedMetadata = metadata)
-        {
-            using var scope = new NativeCallScope(this);
-            mln_completion nativeCompletion;
-            var nativeStatus = NativeMethods.mln_runtime_update_offline_region_metadata(
-                NativeHandle,
-                regionId,
-                (byte*)pinnedMetadata,
-                checked((nuint)metadata.Length),
-                NativeCompletion.Start<OfflineRegionInfo>(
-                    &nativeCompletion,
-                    static nativeResult =>
-                        NativeCompletion.Single<mln_offline_region_info, OfflineRegionInfo>(
-                            nativeResult,
-                            CopyOfflineRegionInfo
-                        ),
-                    out var nativePending
-                ),
-                Diagnostic
-            );
-            return scope.Accepted(nativePending.Submitted(nativeStatus));
-        }
+        using var scope = new NativeCallScope(this);
+        var nativeUpdate = NativeOfflineRegionUpdate(update, scope);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_runtime_update_offline_region(
+            NativeHandle,
+            regionId,
+            &nativeUpdate,
+            NativeCompletion.Start<OfflineRegionInfo>(
+                &nativeCompletion,
+                static nativeResult =>
+                    NativeCompletion.Single<mln_offline_region_info, OfflineRegionInfo>(
+                        nativeResult,
+                        CopyOfflineRegionInfo
+                    ),
+                out var nativePending
+            ),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
     }
 
     /// <summary>
@@ -815,57 +633,17 @@ public sealed unsafe partial class RuntimeHandle
             this.owner = owner;
         }
 
-        public void ClearEventHandler()
+        public void SetEventHandler(RuntimeEventHandler? handler = null)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
-            Check(NativeMethods.mln_runtime_clear_event_handler(receiverHandle, null, Diagnostic));
-            scope.Accept();
-        }
-
-        public void ClearHttpHeaderTransform()
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_runtime_clear_http_header_transform(
-                    receiverHandle,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void ClearResourceProvider()
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_runtime_clear_resource_provider(receiverHandle, null, Diagnostic)
-            );
-            scope.Accept();
-        }
-
-        public void ClearResourceTransform()
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            Check(
-                NativeMethods.mln_runtime_clear_resource_transform(receiverHandle, null, Diagnostic)
-            );
-            scope.Accept();
-        }
-
-        public void SetEventHandler(RuntimeEventHandler handler)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeHandler = NativeRuntimeEventHandler(handler, scope);
+            var nativeHandler = handler is null
+                ? default(mln_runtime_event_handler)
+                : NativeRuntimeEventHandler(handler.Value, scope);
             Check(
                 NativeMethods.mln_runtime_set_event_handler(
                     receiverHandle,
-                    &nativeHandler,
+                    handler is null ? null : &nativeHandler,
                     null,
                     Diagnostic
                 )
@@ -873,31 +651,17 @@ public sealed unsafe partial class RuntimeHandle
             scope.Accept();
         }
 
-        public void SetHttpHeaderTransform(HttpHeaderTransform transform)
+        public void SetResourceProvider(ResourceProvider? provider = null)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
-            var nativeTransform = NativeHttpHeaderTransform(transform, scope);
-            Check(
-                NativeMethods.mln_runtime_set_http_header_transform(
-                    receiverHandle,
-                    &nativeTransform,
-                    null,
-                    Diagnostic
-                )
-            );
-            scope.Accept();
-        }
-
-        public void SetResourceProvider(ResourceProvider provider)
-        {
-            var receiverHandle = owner.NativeHandle;
-            using var scope = new NativeCallScope(owner);
-            var nativeProvider = NativeResourceProvider(provider, scope);
+            var nativeProvider = provider is null
+                ? default(mln_resource_provider)
+                : NativeResourceProvider(provider.Value, scope);
             Check(
                 NativeMethods.mln_runtime_set_resource_provider(
                     receiverHandle,
-                    &nativeProvider,
+                    provider is null ? null : &nativeProvider,
                     null,
                     Diagnostic
                 )
@@ -905,15 +669,17 @@ public sealed unsafe partial class RuntimeHandle
             scope.Accept();
         }
 
-        public void SetResourceTransform(ResourceTransform transform)
+        public void SetResourceTransform(ResourceTransform? transform = null)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
-            var nativeTransform = NativeResourceTransform(transform, scope);
+            var nativeTransform = transform is null
+                ? default(mln_resource_transform)
+                : NativeResourceTransform(transform.Value, scope);
             Check(
                 NativeMethods.mln_runtime_set_resource_transform(
                     receiverHandle,
-                    &nativeTransform,
+                    transform is null ? null : &nativeTransform,
                     null,
                     Diagnostic
                 )

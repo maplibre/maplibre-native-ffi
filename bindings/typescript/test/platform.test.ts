@@ -7,7 +7,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { cVersion, clearLogCallback, RuntimeEventType } from "../src/index.ts";
+import { cVersion, RuntimeEventType, setLogCallback } from "../src/index.ts";
 import { openRuntime } from "./support/fixture.ts";
 import { teardown, test } from "./support/harness.ts";
 import { capabilities } from "./support/host-capabilities.ts";
@@ -195,7 +195,7 @@ async function terminateRealmWithLiveWork() {
   await terminateRealm(realm, "the realm's termination");
   // The log callback is process-global, so the ended realm's registration
   // stays until another realm replaces or clears it.
-  clearLogCallback();
+  setLogCallback();
   // This realm keeps receiving after the other one ended mid-frame.
   const fixture = await openRuntime();
   const map = await fixture.openStyledMap();

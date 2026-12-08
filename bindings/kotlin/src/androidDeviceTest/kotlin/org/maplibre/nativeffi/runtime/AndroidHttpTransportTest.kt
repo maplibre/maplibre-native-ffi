@@ -21,14 +21,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.maplibre.nativeffi.EMPTY_STYLE_JSON
 import org.maplibre.nativeffi.HttpHeader
-import org.maplibre.nativeffi.HttpHeaderRule
-import org.maplibre.nativeffi.HttpHeaderTransform
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.MapFixture
 import org.maplibre.nativeffi.ResourceProvider
 import org.maplibre.nativeffi.ResourceRoute
+import org.maplibre.nativeffi.ResourceTransform
+import org.maplibre.nativeffi.ResourceTransformResponse
 import org.maplibre.nativeffi.RuntimeEventSourceType
 import org.maplibre.nativeffi.RuntimeEventType
-import org.maplibre.nativeffi.UrlMatchFlag
 import org.maplibre.nativeffi.awaitWithin
 import org.maplibre.nativeffi.denyingProvider
 import org.maplibre.nativeffi.render.withOffscreenSession
@@ -91,14 +91,14 @@ class AndroidHttpTransportTest {
       // The default cache is in memory and lives only while something holds it, so the first map
       // stays until the second has loaded.
       withMap(provider = nativeHttp()) {
-        map.setStyleUrl(url).awaitWithin("the first style command")
+        map.setStyle(JsonDocument.Url(url)).awaitWithin("the first style command")
         awaitMapEvent(RuntimeEventType.MAP_STYLE_LOADED)
         assertNull(server.requests("/revalidated.json")[0].headers["if-none-match"])
 
         val second = runtime.createMap(smallMapOptions())
         runThenRelease(listOf(second)) {
           second.ready.awaitWithin("the second map")
-          second.setStyleUrl(url).awaitWithin("the second style command")
+          second.setStyle(JsonDocument.Url(url)).awaitWithin("the second style command")
           awaitMapEvent(RuntimeEventType.MAP_STYLE_LOADED)
         }
         assertEquals("\"e1\"", server.requests("/revalidated.json")[1].headers["if-none-match"])
@@ -139,7 +139,7 @@ class AndroidHttpTransportTest {
       )
       .use { server ->
         withMap(provider = nativeHttp()) {
-          map.discarding.setStyleUrl(server.url("/held.json"))
+          map.discarding.setStyle(JsonDocument.Url(server.url("/held.json")))
           server.awaitRequest("/held.json")
           map.release().awaitWithin("the release of the map")
         }
@@ -166,7 +166,9 @@ class AndroidHttpTransportTest {
         LoopbackServer(mapOf("/style.json" to Route(body = style.encodeToByteArray()))).use {
           styleServer ->
           withMap(provider = nativeHttp()) {
-            map.setStyleUrl(styleServer.url("/style.json")).awaitWithin("the style command")
+            map
+              .setStyle(JsonDocument.Url(styleServer.url("/style.json")))
+              .awaitWithin("the style command")
             server.awaitRequest("/held.json")
             server.awaitRequest("/answered.json")
           }
@@ -189,12 +191,11 @@ class AndroidHttpTransportTest {
           )
           .use { origin ->
             val token = HttpHeader(TOKEN_HEADER, "secret")
-            val rule =
-              HttpHeaderRule(flags = UrlMatchFlag.GLOB, url = "http://**", headers = listOf(token))
+            val transform = ResourceTransform { _, _, request ->
+              request.complete(ResourceTransformResponse(headers = listOf(token)))
+            }
             withMap(provider = nativeHttp()) {
-              runtime
-                .setHttpHeaderTransform(HttpHeaderTransform(rules = listOf(rule)))
-                .awaitWithin("the header transform")
+              runtime.setResourceTransform(transform).awaitWithin("the header transform")
               loadStyleUrl(origin.url("/same.json"))
               loadStyleUrl(origin.url("/cross.json"))
             }
@@ -224,14 +225,14 @@ class AndroidHttpTransportTest {
   }
 
   private suspend fun MapFixture.loadStyleUrl(url: String) {
-    map.setStyleUrl(url).awaitWithin("the style command for $url")
+    map.setStyle(JsonDocument.Url(url)).awaitWithin("the style command for $url")
     awaitMapEvent(RuntimeEventType.MAP_STYLE_LOADED)
   }
 
   /** Loads [url], which must fail, and returns the failure's message. */
   private suspend fun loadingFailure(url: String): String =
     withMap(provider = nativeHttp()) {
-      map.discarding.setStyleUrl(url)
+      map.discarding.setStyle(JsonDocument.Url(url))
       runtimeFixture
         .awaitEvent("the loading failure for $url") {
           it.sourceType == RuntimeEventSourceType.MAP &&
@@ -243,7 +244,7 @@ class AndroidHttpTransportTest {
 
 /** Claims only `asset:` requests, so every HTTP request reaches the native client. */
 private fun nativeHttp(): ResourceProvider =
-  denyingProvider(listOf(ResourceRoute(flags = UrlMatchFlag.GLOB, url = "asset://**")))
+  denyingProvider(listOf(ResourceRoute(urlPrefix = "asset://")))
 
 private fun gzip(text: String): ByteArray =
   ByteArrayOutputStream()

@@ -37,8 +37,11 @@ def draw_frame() -> None:
         return  # No new frame yet.
 
     # Sample the texture, and wait for those reads to finish.
-    with frame.vulkan_texture() as texture:
-        draw_map(texture.image_view)
+    with frame.texture(
+        mln.AcquiredFrameTextureKind.VULKAN
+    ) as texture:
+        if isinstance(texture, mln.AcquiredFrameTextureVulkanVariant):
+            draw_map(texture.value.image_view)
 
     frame.release(mln.GpuSync(kind=mln.GpuSyncKind.CPU_COMPLETE))
     # #endregion acquire
@@ -103,7 +106,7 @@ def render_to_texture(
 
     attach = map_handle.attach_target(ring, device, options)
     # The map keeps the device until the target detaches.
-    device.release()
+    device.dispose()
     attach.result()
     # #endregion attach-borrowed
 

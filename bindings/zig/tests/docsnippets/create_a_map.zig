@@ -23,7 +23,7 @@ fn createAMap() !void {
     // #endregion runtime
 
     // #region map
-    const map_options = maplibre.MapOptions{
+    const map_options = maplibre.MapCreateOptions{
         .initial_extent = .{
             .width = 800,
             .height = 600,
@@ -38,8 +38,8 @@ fn createAMap() !void {
     // #endregion map
 
     // #region style
-    try map.discarding().setStyleUrl(
-        "https://demotiles.maplibre.org/style.json",
+    try map.discarding().setStyle(
+        .{ .url = "https://demotiles.maplibre.org/style.json" },
         null,
     );
     // #endregion style

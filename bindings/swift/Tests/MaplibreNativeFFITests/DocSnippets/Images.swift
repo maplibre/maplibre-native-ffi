@@ -10,7 +10,7 @@ private func copyPixels(_: Data, stride _: UInt32) {}
 private func images(runtime: RuntimeHandle) async throws {
   // #region map
   let map = try runtime.createMap(
-    options: MapOptions(
+    options: MapCreateOptions(
       initialExtent: LogicalExtent(
         width: 800,
         height: 600,
@@ -24,7 +24,7 @@ private func images(runtime: RuntimeHandle) async throws {
 
   // #region style
   try map.discarding
-    .setStyleUrl("https://demotiles.maplibre.org/style.json")
+    .setStyle(.url("https://demotiles.maplibre.org/style.json"))
   // #endregion style
 
   // #region attach
@@ -66,7 +66,7 @@ private func imagesTile(
 ) async throws {
   // #region tile
   let map = try runtime.createMap(
-    options: MapOptions(
+    options: MapCreateOptions(
       initialExtent: LogicalExtent(
         width: 512,
         height: 512,
@@ -77,11 +77,16 @@ private func imagesTile(
   )
   try await map.ready
 
+  let scale = pow(2.0, Double(z))
+  let longitude = (Double(x) + 0.5) / scale * 360.0 - 180.0
+  let latitude =
+    atan(sinh(Double.pi * (1.0 - 2.0 * (Double(y) + 0.5) / scale)))
+      * 180.0 / Double.pi
   try map.discarding.updateCamera(CameraUpdate(
     mode: .jump,
-    camera: cameraForTile(
-      CanonicalTileId(z: z, x: x, y: y),
-      logicalSize: LogicalSize(width: 512, height: 512)
+    camera: CameraOptions(
+      center: LatLng(latitude: latitude, longitude: longitude),
+      zoom: Double(z)
     )
   ))
   // #endregion tile

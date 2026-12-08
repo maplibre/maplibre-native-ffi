@@ -34,25 +34,24 @@ server before they use it.
 
 ## Download a region
 
-Define the region with [](api:mln_offline_tile_pyramid_region_definition): the
-style URL, the bounds, the zoom range, and the pixel ratio. To follow a shape
-instead of a box, use [](api:mln_offline_geometry_region_definition) with a
-GeoJSON geometry. Keep the zoom range tight, since each zoom level has four
-times the tiles of the one before.
+Define the region with [](api:mln_offline_region_definition): the style URL, a
+bounding box or a GeoJSON geometry, the zoom range, and the pixel ratio. Keep
+the zoom range tight, since each zoom level has four times the tiles of the one
+before.
 
 You can store any bytes with the region as metadata, such as its name.
 
 Create the region with [](api:mln_runtime_create_offline_region), then start its
-download with [](api:mln_runtime_set_offline_region_download_state). Maps on the
-runtime use the region's resources whenever they load the same style URL.
+download with [](api:mln_runtime_update_offline_region). Maps on the runtime use
+the region's resources whenever they load the same style URL.
 
 <Snippet page="offline" region="download" />
 
 ## Track download progress
 
 To track a download, observe its region with
-[](api:mln_runtime_set_offline_region_observed), and its progress arrives as
-events in your [event handler](/maplibre-native-ffi/guides/events-and-logs/).
+[](api:mln_runtime_update_offline_region), and its progress arrives as events in
+your [event handler](/maplibre-native-ffi/guides/events-and-logs/).
 
 <Snippet page="offline" region="progress" />
 

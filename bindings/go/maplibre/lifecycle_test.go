@@ -15,10 +15,10 @@ func TestCallsAfterReleaseFailWithInvalidState(t *testing.T) {
 	if _, err := f.m.Release(); !errors.Is(err, StatusInvalidState) {
 		t.Fatalf("second map release: %v, want native invalid state", err)
 	}
-	_, err := f.m.SetStyleJSON(emptyStyle)
+	_, err := f.m.SetStyle(JSONDocumentTextVariant{Value: emptyStyle})
 	var stale *Error
 	if !errors.As(err, &stale) || stale.Status != StatusInvalidState || stale.Diagnostic == "" {
-		t.Fatalf("SetStyleJSON after release = %v, want native invalid state", err)
+		t.Fatalf("SetStyle after release = %v, want native invalid state", err)
 	}
 	if err := f.m.Dispose(); err != nil {
 		t.Fatalf("Dispose after release: %v, want a no-op", err)
@@ -68,8 +68,8 @@ func TestDisposeAndReleaseRetireOnce(t *testing.T) {
 	}
 	checkHandleMembers(t, expression, "StyleExpressionHandle", false)
 	for range 2 {
-		if err := expression.Release(); err != nil {
-			t.Fatalf("StyleExpressionHandle.Release: %v", err)
+		if err := expression.Dispose(); err != nil {
+			t.Fatalf("StyleExpressionHandle.Dispose: %v", err)
 		}
 	}
 	checkHandleMembers(t, expression, "StyleExpressionHandle", true)
@@ -87,7 +87,7 @@ func TestRefusedReleaseLeavesTheHandleUsable(t *testing.T) {
 	if native.Diagnostic == "" {
 		t.Fatal("the refusal carried no diagnostic")
 	}
-	await(t, submitted(f.runtime.ClearResourceTransform()))
+	await(t, submitted(f.runtime.SetResourceTransform(nil)))
 	await(t, submitted(f.m.Release()))
 	await(t, submitted(f.runtime.Release()))
 }
@@ -96,7 +96,7 @@ func TestRefusedReleaseLeavesTheHandleUsable(t *testing.T) {
 // after its release, so a host can route events that it drains later.
 func TestHandleIDNamesItsEventsAndOutlivesItsRelease(t *testing.T) {
 	f := newFixture(t)
-	await(t, submitted(f.m.SetStyleJSON(emptyStyle)))
+	await(t, submitted(f.m.SetStyle(JSONDocumentTextVariant{Value: emptyStyle})))
 	event := f.awaitEvent(t, "the style load", isStyleLoaded)
 	id := f.m.ID()
 	if event.Source != id {
@@ -143,7 +143,7 @@ func TestChildKeepsItsParentAlive(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := &fixture{pendingEvents: make(chan RuntimeEvent, 4096)}
-	if err := runtime.Discarding().SetEventHandler(RuntimeEventHandler{Callback: func(events []RuntimeEvent) {
+	if err := runtime.Discarding().SetEventHandler(&RuntimeEventHandler{Callback: func(events []RuntimeEvent) {
 		for _, event := range events {
 			offer(f.pendingEvents, event)
 		}
@@ -163,6 +163,6 @@ func TestChildKeepsItsParentAlive(t *testing.T) {
 	runtime = nil
 
 	stdruntime.GC()
-	await(t, submitted(f.m.SetStyleJSON(emptyStyle)))
+	await(t, submitted(f.m.SetStyle(JSONDocumentTextVariant{Value: emptyStyle})))
 	f.awaitEvent(t, "the style load", isStyleLoaded)
 }

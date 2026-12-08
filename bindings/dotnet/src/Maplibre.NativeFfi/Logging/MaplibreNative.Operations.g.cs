@@ -8,19 +8,6 @@ namespace Maplibre.NativeFfi;
 public static unsafe partial class MaplibreNative
 {
     /// <summary>
-    /// Sends log messages to the platform's log again, instead of a callback.
-    /// </summary>
-    /// <remarks>
-    /// See <c>mln_log_clear_callback</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html">C API reference</see>.
-    /// </remarks>
-    public static void ClearLogCallback()
-    {
-        using var call = Enter(null);
-        Check(NativeMethods.mln_log_clear_callback(Diagnostic));
-    }
-
-    /// <summary>
     /// Selects the severities that the library logs on a background thread.
     /// </summary>
     /// <remarks>
@@ -39,7 +26,9 @@ public static unsafe partial class MaplibreNative
     /// Sends the log messages of every runtime in the process to a callback.
     /// </summary>
     /// <remarks>
-    /// <para>The callback replaces the one set before.</para>
+    /// <para>The callback replaces the one set before. A null <c>handler</c>
+    /// removes the callback, and log messages go to the platform's log
+    /// again.</para>
     /// <para>Runs on the thread that logged the message, or on a background
     /// thread for the severities that
     /// <c>MaplibreNative.SetLogAsyncSeverityMask()</c> selects. The callback
@@ -47,11 +36,15 @@ public static unsafe partial class MaplibreNative
     /// <para>See <c>mln_log_set_callback</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public static void SetLogCallback(LogHandler handler)
+    public static void SetLogCallback(LogHandler? handler = null)
     {
         using var scope = new NativeCallScope(null);
-        var nativeHandler = NativeLogHandler(handler, scope);
-        Check(NativeMethods.mln_log_set_callback(&nativeHandler, Diagnostic));
+        var nativeHandler = handler is null
+            ? default(mln_log_handler)
+            : NativeLogHandler(handler.Value, scope);
+        Check(
+            NativeMethods.mln_log_set_callback(handler is null ? null : &nativeHandler, Diagnostic)
+        );
         scope.Accept();
     }
 }

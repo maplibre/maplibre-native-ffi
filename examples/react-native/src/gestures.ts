@@ -40,7 +40,7 @@ export function mapGestures(
   };
 
   const tick = () => {
-    const result = recognizer()?.tick(performance.now());
+    const result = recognizer()?.handle({ kind: "tick" }, performance.now());
     if (result !== undefined) scheduleTick(result);
   };
 

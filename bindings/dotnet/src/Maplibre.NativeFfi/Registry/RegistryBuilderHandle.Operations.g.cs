@@ -9,8 +9,10 @@ namespace Maplibre.NativeFfi;
 /// A builder that collects style and rendering registrations for a registry.
 /// </summary>
 /// <remarks>
-/// See <c>mln_registry_builder</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.
+/// <para>Dispose of it even after <c>RegistryBuilderHandle.Build()</c>
+/// succeeds.</para>
+/// <para>See <c>mln_registry_builder</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
 /// </remarks>
 public sealed unsafe partial class RegistryBuilderHandle
     : IDisposable,
@@ -30,11 +32,8 @@ public sealed unsafe partial class RegistryBuilderHandle
             Abandon
         );
 
-    private static mln_status Abandon(MlnRegistryBuilder live, mln_diagnostic* diagnostic)
-    {
-        NativeMethods.mln_registry_builder_release(live);
-        return mln_status.MLN_STATUS_OK;
-    }
+    private static mln_status Abandon(MlnRegistryBuilder live, mln_diagnostic* diagnostic) =>
+        NativeMethods.mln_handle_dispose(live.Value, diagnostic);
 
     NativeHandleState<MlnRegistryBuilder> INativeOwner<MlnRegistryBuilder>.State => state;
     internal MlnRegistryBuilder NativeHandle => state.Handle;
@@ -54,9 +53,30 @@ public sealed unsafe partial class RegistryBuilderHandle
     /// </summary>
     public override string ToString() => state.ToString();
 
-    void IDisposable.Dispose()
+    /// <summary>
+    /// Frees the object behind a handle of any kind.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use it for handles that have no release function, and from
+    /// destructors and finalizers. It accepts a handle in any state, and waits
+    /// only for work already in flight to finish, such as a map's render call
+    /// on another thread or a GPU device saving its pipeline cache. A runtime
+    /// finishes its teardown in the background once its maps are released. A
+    /// map detaches or abandons any attached target, which ends the frames you
+    /// hold from it, and finishes in the background. Disposing of <c>null</c>,
+    /// or of a handle that was released or disposed of already, does
+    /// nothing.</para>
+    /// <para>See <c>mln_handle_dispose</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>handle</c>
+    /// isn't one that the library created.</description></item>
+    /// </list>
+    /// </remarks>
+    public void Dispose()
     {
-        state.Close();
+        state.Retire();
     }
 
     /// <summary>
@@ -64,9 +84,7 @@ public sealed unsafe partial class RegistryBuilderHandle
     /// </summary>
     /// <remarks>
     /// <para>On <c>Status.Ok</c>, the builder's registrations move into the new
-    /// registry. The <c>builder</c> handle remains valid until
-    /// <c>RegistryBuilderHandle.Release()</c>, and further mutations or build
-    /// calls on it fail with <c>Status.InvalidState</c>.</para>
+    /// registry.</para>
     /// <para>See <c>mln_registry_builder_build</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -85,20 +103,28 @@ public sealed unsafe partial class RegistryBuilderHandle
     }
 
     /// <summary>
-    /// Creates an empty registry builder.
+    /// Creates a registry builder.
     /// </summary>
     /// <remarks>
-    /// <para>Call <c>RegistryBuilderHandle.RegisterBuiltins()</c> to add the
-    /// MapLibre Style Spec built-ins, load any plugins or register custom
-    /// source types, and then call <c>RegistryBuilderHandle.Build()</c>.</para>
+    /// <para>With <c>includeBuiltins</c>, the builder starts with the MapLibre
+    /// Style Spec's built-in layer types, source types, expression functions,
+    /// and projections; otherwise it starts empty. Load any plugins or register
+    /// custom source types, and then call
+    /// <c>RegistryBuilderHandle.Build()</c>.</para>
     /// <para>See <c>mln_registry_builder_create</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public static RegistryBuilderHandle Create()
+    public static RegistryBuilderHandle Create(bool includeBuiltins)
     {
         using var call = Enter(null);
         MlnRegistryBuilder outBuilder = default;
-        Check(NativeMethods.mln_registry_builder_create(&outBuilder, Diagnostic));
+        Check(
+            NativeMethods.mln_registry_builder_create(
+                (byte)(includeBuiltins ? 1 : 0),
+                &outBuilder,
+                Diagnostic
+            )
+        );
         return RegistryBuilderHandle.Adopt(outBuilder);
     }
 
@@ -141,29 +167,6 @@ public sealed unsafe partial class RegistryBuilderHandle
     }
 
     /// <summary>
-    /// Registers the MapLibre Style Spec built-in layer types, source types,
-    /// expression functions, and projections.
-    /// </summary>
-    /// <remarks>
-    /// <para>See <c>mln_registry_builder_register_builtins</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidState</c> if the builder has already
-    /// been built, or a plugin's entry function is still running on
-    /// it.</description></item>
-    /// <item><description><c>Status.AlreadyExists</c> if built-ins were already
-    /// registered or collide with a type already added to the
-    /// builder.</description></item>
-    /// </list>
-    /// </remarks>
-    public void RegisterBuiltins()
-    {
-        using var call = Enter(this);
-        Check(NativeMethods.mln_registry_builder_register_builtins(NativeHandle, Diagnostic));
-    }
-
-    /// <summary>
     /// Registers an asynchronous plugin source type on <c>builder</c>.
     /// </summary>
     /// <remarks>
@@ -196,19 +199,5 @@ public sealed unsafe partial class RegistryBuilderHandle
             )
         );
         scope.Accept();
-    }
-
-    /// <summary>
-    /// Releases a registry builder.
-    /// </summary>
-    /// <remarks>
-    /// <para>Call this even after <c>RegistryBuilderHandle.Build()</c>
-    /// succeeds.</para>
-    /// <para>See <c>mln_registry_builder_release</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html">C API reference</see>.</para>
-    /// </remarks>
-    public void Release()
-    {
-        state.Close();
     }
 }

@@ -72,7 +72,7 @@ export class MapController {
     // After any target change in flight, release the map (which detaches its
     // target first), and only then the runtime it used.
     this.targets = this.targets.then(async () => {
-      recognizer?.release();
+      recognizer?.dispose();
       await map?.release();
       runtime?.dispose();
     }).catch((error: Error) => console.error(`MapLibre: ${error.message}`));
@@ -157,7 +157,7 @@ export class MapController {
         pitch: 55,
       },
     });
-    map.discarding.setStyleUrl(styleUrl);
+    map.discarding.setStyle({ kind: 'url', value: styleUrl });
     this.recognizer = map.gestureRecognizerCreate();
     this.showStatus('Loading the style…');
     this.retarget();

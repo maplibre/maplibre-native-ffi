@@ -148,7 +148,7 @@ def input_source(plan, values):
 
 
 def sources(values, plan):
-    from .python import OWNERS, disposal, owned_native
+    from .python import OWNERS, disposal, owned_native, public_dispose
 
     rust, python = [], []
     fields, methods = [], []
@@ -188,7 +188,10 @@ def sources(values, plan):
         )
         invoke = f"return callback({arguments})"
         if owned:
-            releases = "".join(f"            {p.name}.release()\n" for p in owned)
+            releases = "".join(
+                f"            {p.name}.{'dispose' if public_dispose(p.value.handle) else 'release'}()\n"
+                for p in owned
+            )
             invoke = f"try:\n            return callback({arguments})\n        except BaseException:\n{releases}            raise"
         methods.append(
             f"    def _invoke_{name}({signature}):\n        callback = self.{name}\n"
@@ -222,7 +225,7 @@ def sources(values, plan):
             for p in owned
         )
         unadopted = "".join(
-            f"if !{rust_field(p.name)}_adopted.get() {{ unsafe {{ {disposal(values.api, p.value.handle.release, rust_field(p.name))} }}; }} "
+            f"if !{rust_field(p.name)}_adopted.get() {{ unsafe {{ {disposal(values.api, p.value.handle.cleanup_function, rust_field(p.name))} }}; }} "
             for p in owned
         )
         if len(parameters) == 1:

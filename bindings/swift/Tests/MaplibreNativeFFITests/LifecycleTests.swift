@@ -32,11 +32,11 @@ private func expectDescription(
     id: expression.id,
     closed: false
   )
-  expression.release()
+  try expression.dispose()
   #expect(expression.isClosed)
-  expression.release()
+  try expression.dispose()
   #expect(expression.isClosed)
-  other.release()
+  try other.dispose()
   expectDescription(
     of: String(describing: expression),
     typeName: "StyleExpressionHandle",
@@ -82,7 +82,7 @@ private func expectDescription(
 /// names the handle in its description.
 @Test func aHandleIdNamesItsEventsAndOutlivesRelease() async throws {
   try await withMapFixture { fixture in
-    try await fixture.map.setStyleJson(emptyStyle)
+    try await fixture.map.setStyle(.text(emptyStyle))
     let loaded = try await fixture.awaitEvent("the style load") {
       $0.type == .mapStyleLoaded
     }
@@ -104,7 +104,7 @@ private func expectDescription(
   await expectMaplibreError(.invalidState) {
     try await fixture.runtime.release()
   }
-  try await fixture.runtime.clearResourceTransform()
+  try await fixture.runtime.setResourceTransform()
 
   try await fixture.map.release()
   try await fixture.runtime.release()
@@ -119,7 +119,7 @@ private func expectDescription(
   let map = try await MapFixture.makeMap(on: #require(runtime))
   runtime = nil
 
-  try await map.setStyleJson(emptyStyle)
+  try await map.setStyle(.text(emptyStyle))
   try await map.release()
   try await #require(parent).release()
 }

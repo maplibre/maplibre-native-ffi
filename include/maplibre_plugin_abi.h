@@ -92,9 +92,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "maplibre_native_c/base.h"        // IWYU pragma: export
-#include "maplibre_native_c/projection.h"  // IWYU pragma: export
-#include "maplibre_native_c/web.h"         // IWYU pragma: export
+#include "maplibre_native_c/base.h"  // IWYU pragma: export
+#include "maplibre_native_c/web.h"   // IWYU pragma: export
 
 #ifdef __cplusplus
 extern "C" {

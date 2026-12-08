@@ -25,12 +25,12 @@ test "a replacement process-global log callback receives native log records" {
     var first = LogProbe{};
     var replacement = LogProbe{};
     try maplibre.setLogCallback(first.handler(), null);
-    defer maplibre.clearLogCallback(null) catch |err| std.log.err("log callback clear failed: {s}", .{@errorName(err)});
+    defer maplibre.setLogCallback(null, null) catch |err| std.log.err("log callback clear failed: {s}", .{@errorName(err)});
     try maplibre.setLogCallback(replacement.handler(), null);
 
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
-    try testing.expectError(error.InvalidArgument, (try fixture.map.setStyleJson("{", null)).await(null));
+    try testing.expectError(error.InvalidArgument, (try fixture.map.setStyle(.{ .text = "{" }, null)).await(null));
     try replacement.saw_parse_error.wait();
     try testing.expect(!first.saw_parse_error.isSet());
 }
@@ -53,11 +53,11 @@ test "an error returned by a resource provider is contained" {
     defer fixture.destroy();
     try fixture.setProvider(.{ .callback = completeThenFail });
 
-    try support.expectCommitted(try fixture.map.setStyleUrl(failing_style_url, null));
+    try support.expectCommitted(try fixture.map.setStyle(.{ .url = failing_style_url }, null));
     var loaded = try fixture.waitForEvent(.map_style_loaded);
     loaded.deinit();
 
-    try fixture.map.discarding().setStyleUrl("custom://unanswered.json", null);
+    try fixture.map.discarding().setStyle(.{ .url = "custom://unanswered.json" }, null);
     var failed = try fixture.waitForEvent(.map_loading_failed);
     defer failed.deinit();
 }
@@ -84,7 +84,7 @@ const DeferringProvider = struct {
     fn take(self: *DeferringProvider, fixture: *support.Fixture) !maplibre.ResourceRequest {
         const index = self.taken.get();
         // The load waits for the kept request, so its result is discarded.
-        try fixture.map.discarding().setStyleUrl(self.url, null);
+        try fixture.map.discarding().setStyle(.{ .url = self.url }, null);
         try self.taken.waitFor(index + 1);
         return self.handles[index];
     }
@@ -106,7 +106,7 @@ test "a refused answer consumes its request handle and fails the request" {
     var provider = DeferringProvider{ .url = "custom://refused.json" };
     try provider.install(fixture);
     var handle = try provider.take(fixture);
-    defer handle.release();
+    defer handle.deinit();
 
     var diagnostic: maplibre.Diagnostic = .{};
     try testing.expectError(error.InvalidArgument, handle.complete(.{ .etag = "bad\x00tag" }, &diagnostic));
@@ -125,7 +125,7 @@ test "a kept request handle answers its request later from another thread" {
     var provider = DeferringProvider{ .url = "custom://later.json" };
     try provider.install(fixture);
     var handle = try provider.take(fixture);
-    defer handle.release();
+    defer handle.deinit();
     try testing.expect(!try handle.isCancelled(null));
 
     var copy = handle;
@@ -142,49 +142,7 @@ test "a kept request handle answers its request later from another thread" {
 
 fn passThrough(_: ?*anyopaque, _: maplibre.ResourceRequestInfo, request: maplibre.ResourceRequest) maplibre.Error!void {
     var owned = request;
-    try owned.passThrough(null);
-}
-
-const HeaderProbe = struct {
-    calls: std.atomic.Value(usize) = .init(0),
-    saved: ?maplibre.HttpHeaderTransformResponse = null,
-    other_thread: ?anyerror = null,
-
-    fn setHeaderOnThread(response: maplibre.HttpHeaderTransformResponse, result: *?anyerror) void {
-        result.* = if (response.setHeader("X-Test", "other", null)) null else |err| err;
-    }
-
-    fn transform(self: *HeaderProbe, kind: maplibre.ResourceKind, _: []const u8, response: maplibre.HttpHeaderTransformResponse) maplibre.Error!void {
-        if (kind != .style or self.calls.load(.acquire) != 0) return;
-        const thread = std.Thread.spawn(.{}, setHeaderOnThread, .{ response, &self.other_thread }) catch return error.OutOfMemory;
-        thread.join();
-        try response.setHeader("X-Test", "inside", null);
-        self.saved = response;
-        _ = self.calls.fetchAdd(1, .release);
-    }
-};
-
-// A header transform's response object is valid only on the callback's thread
-// while the callback runs. The provider passes the request through to the HTTP
-// client, which runs the header transform before it tries a loopback port
-// that nothing serves, so the style fails to load without leaving the machine.
-test "a scoped response rejects use after its callback and from another thread" {
-    const fixture = try support.Fixture.create(.{});
-    defer fixture.destroy();
-    try fixture.setProvider(.{ .callback = passThrough });
-    var probe = HeaderProbe{};
-    try support.expectCommitted(try fixture.runtime.setHttpHeaderTransform(testing.allocator, .init(&probe, HeaderProbe.transform, null), null));
-
-    try fixture.map.discarding().setStyleUrl("http://127.0.0.1:1/style.json", null);
-    var failed = try fixture.waitForEvent(.map_loading_failed);
-    failed.deinit();
-    try testing.expectEqual(@as(usize, 1), probe.calls.load(.acquire));
-
-    try testing.expectEqual(@as(?anyerror, error.InvalidState), probe.other_thread);
-    var diagnostic: maplibre.Diagnostic = .{};
-    try testing.expectError(error.InvalidState, (probe.saved.?).setHeader("X-Test", "late", &diagnostic));
-    try testing.expectEqual(null, diagnostic.status);
-    try support.expectCommitted(try fixture.runtime.clearHttpHeaderTransform(null));
+    try owned.complete(.{ .status = .pass_through }, null);
 }
 
 const TransformProbe = struct {
@@ -194,14 +152,14 @@ const TransformProbe = struct {
     fn transform(self: *TransformProbe, kind: maplibre.ResourceKind, _: []const u8, request: maplibre.ResourceTransformRequest) maplibre.Error!void {
         if (kind != .style or self.saved != null) {
             var owned = request;
-            return owned.release();
+            return owned.dispose(null);
         }
         self.saved = request;
         self.taken.add();
     }
 
     fn answer(request: *maplibre.ResourceTransformRequest, result: *?anyerror) void {
-        request.complete("unsupported://rewritten.json", null) catch |err| {
+        request.complete(testing.allocator, .{ .url = "unsupported://rewritten.json" }, null) catch |err| {
             result.* = err;
         };
     }
@@ -216,9 +174,9 @@ test "a transform request is answered from another thread after its callback" {
     defer fixture.destroy();
     try fixture.setProvider(.{ .callback = passThrough });
     var probe = TransformProbe{};
-    try support.expectCommitted(try fixture.runtime.setResourceTransform(testing.allocator, .init(&probe, TransformProbe.transform, null), null));
+    try support.expectCommitted(try fixture.runtime.setResourceTransform(.init(&probe, TransformProbe.transform, null), null));
 
-    try fixture.map.discarding().setStyleUrl("unsupported://original.json", null);
+    try fixture.map.discarding().setStyle(.{ .url = "unsupported://original.json" }, null);
     try probe.taken.waitFor(1);
     var request = probe.saved.?;
     var answered: ?anyerror = null;
@@ -227,10 +185,10 @@ test "a transform request is answered from another thread after its callback" {
     try testing.expectEqual(@as(?anyerror, null), answered);
     // The accepted answer consumed the request, so native refuses a second one.
     try testing.expect(request.isClosed());
-    try testing.expectError(error.InvalidState, request.complete("unsupported://rewritten.json", null));
+    try testing.expectError(error.InvalidState, request.complete(testing.allocator, .{ .url = "unsupported://rewritten.json" }, null));
     var failed = try fixture.waitForEvent(.map_loading_failed);
     failed.deinit();
-    try support.expectCommitted(try fixture.runtime.clearResourceTransform(null));
+    try support.expectCommitted(try fixture.runtime.setResourceTransform(null, null));
 }
 
 const routed_style_url = "custom://routed/style.json";
@@ -284,8 +242,8 @@ test "a provider receives only the requests its routes match" {
     var scratch = std.heap.ArenaAllocator.init(testing.allocator);
     defer scratch.deinit();
     const routes = try scratch.allocator().dupe(maplibre.ResourceRoute, &.{
-        .{ .kinds = .{ .tile = true }, .flags = .{ .glob = true }, .url = try scratch.allocator().dupe(u8, "**") },
-        .{ .flags = .{ .glob = true }, .url = try scratch.allocator().dupe(u8, "custom://routed/**") },
+        .{ .kinds = .{ .tile = true }, .url_prefix = try scratch.allocator().dupe(u8, "") },
+        .{ .url_prefix = try scratch.allocator().dupe(u8, "custom://routed/") },
     });
     var routed = maplibre.ResourceProvider.init(&provider, RoutedProvider.provide, null);
     routed.routes = routes;
@@ -293,13 +251,13 @@ test "a provider receives only the requests its routes match" {
     _ = scratch.reset(.free_all);
     try support.expectCommitted(registered);
 
-    try fixture.map.discarding().setStyleUrl("custom://outside.json", null);
+    try fixture.map.discarding().setStyle(.{ .url = "custom://outside.json" }, null);
     var failed = try fixture.waitForEvent(.map_loading_failed);
     defer failed.deinit();
     try testing.expect(std.mem.indexOf(u8, failed.value.message, "custom://outside.json") != null);
     try testing.expectEqual(@as(usize, 0), provider.calls());
 
-    try support.expectCommitted(try fixture.map.setStyleUrl(routed_style_url, null));
+    try support.expectCommitted(try fixture.map.setStyle(.{ .url = routed_style_url }, null));
     var loaded = try fixture.waitForEvent(.map_style_loaded);
     loaded.deinit();
     try provider.sources.waitFor(1);
@@ -322,7 +280,7 @@ test "a camera end handler inside a command runs once when its transition ends" 
     };
     try support.expectCommitted(try fixture.map.updateCamera(update, null));
     try testing.expectEqual(@as(u32, 0), ended.ends.load(.acquire));
-    try support.expectCommitted(try fixture.map.cancelCameraTransitionsWithId(3, null));
+    try support.expectCommitted(try fixture.map.cancelCameraTransitions(3, null));
     try testing.expectEqual(@as(u32, 1), ended.ends.load(.acquire));
     try testing.expectEqual(maplibre.CameraTransitionOutcome.cancelled, ended.outcome);
 }

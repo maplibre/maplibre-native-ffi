@@ -41,16 +41,6 @@ internal actual object UpcallStubs {
     )
   actual val runtimeEventHandlerCallback: Long =
     Ffm.upcall(Upcalls::class.java, "runtimeEventHandlerCallback", null, JAVA_LONG, JAVA_LONG)
-  actual val httpHeaderTransformCallback: Long =
-    Ffm.upcall(
-      Upcalls::class.java,
-      "httpHeaderTransformCallback",
-      JAVA_INT,
-      JAVA_LONG,
-      JAVA_INT,
-      mln_buffer_view,
-      JAVA_LONG,
-    )
   actual val resourceProviderCallback: Long =
     Ffm.upcall(
       Upcalls::class.java,

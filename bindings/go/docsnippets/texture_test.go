@@ -31,9 +31,11 @@ func drawFrame(m *maplibre.MapHandle) error {
 	}
 
 	// Sample the texture, and wait for those reads to finish.
-	err = frame.WithVulkanTexture(
-		func(texture maplibre.VulkanTextureFrameView) error {
-			imageView, err := texture.ImageView()
+	err = frame.WithTexture(
+		maplibre.AcquiredFrameTextureKindVulkan,
+		func(texture maplibre.AcquiredFrameTextureView) error {
+			vulkan := texture.(maplibre.AcquiredFrameTextureViewVulkanVariant).Value
+			imageView, err := vulkan.ImageView()
 			if err != nil {
 				return err
 			}
@@ -100,7 +102,7 @@ func renderToTexture(
 
 	ready, err := m.AttachTarget(ring, device, options)
 	// The map keeps the device until the target detaches.
-	err = errors.Join(err, device.Release())
+	err = errors.Join(err, device.Dispose())
 	if err != nil {
 		return err
 	}

@@ -32,7 +32,7 @@ from tools.bindgen.semantic import (
     CallbackPlan,
     FieldPlan,
     ValuePlan,
-    empty_variant_name,
+    empty_variant_names,
     plain_value,
     public_stem,
 )
@@ -182,7 +182,9 @@ def ctype(value: ValuePlan) -> str:
 
 
 def without_const(spelling: str) -> str:
-    return spelling.removeprefix("const ").strip()
+    return re.sub(
+        r"\s*\bconst\b\s*$", "", spelling.removeprefix("const ").strip()
+    ).strip()
 
 
 @dataclass
@@ -402,7 +404,9 @@ class Values:
             return False
         value = member.value
         return not (
-            value.kind == "array" and value.element and value.element.kind == "record"
+            value.kind == "array"
+            and value.element
+            and not (self.text(value.element) and value.element.buffer_form == "view")
         )
 
     def property_name(self, record: ValuePlan, member: FieldPlan) -> str | None:
@@ -631,6 +635,8 @@ class Values:
             assert element is not None
             if element.kind == "record":
                 return "GPtrArray*"
+            if element.kind in {"scalar", "enum", "native_pointer"}:
+                return "GArray*"
             if self.text(element) and element.buffer_form == "view":
                 return "char**"
             raise Unsupported(f"GObject: an array of {element.kind} members")
@@ -652,6 +658,8 @@ class Values:
             assert element is not None
             if element.kind == "record":
                 return f"  {place} = g_ptr_array_new_with_free_func((GDestroyNotify){self.destroy(element)});\n"
+            if element.kind in {"scalar", "enum", "native_pointer"}:
+                return f"  {place} = g_array_new(FALSE, TRUE, sizeof({self.gtype(element)}));\n"
             return f"  {place} = g_new0(char*, 1);\n"
         if (
             value.kind == "record"
@@ -677,6 +685,10 @@ class Values:
                     f"{prefix}_copy_func, NULL) : NULL;\n"
                     f"  if ({place} != NULL) g_ptr_array_set_free_func({place}, (GDestroyNotify){self.destroy(element)});\n"
                 )
+            if element.kind in {"scalar", "enum", "native_pointer"}:
+                return (
+                    f"  {place} = {source} != NULL ? g_array_copy({source}) : NULL;\n"
+                )
             return f"  {place} = g_strdupv({source});\n"
         if value.kind in {"record", "union"} and not self.transparent(value):
             prefix = symbol_name(value.native)
@@ -695,6 +707,8 @@ class Values:
             assert element is not None
             if element.kind == "record":
                 return f"  g_clear_pointer(&{place}, g_ptr_array_unref);\n"
+            if element.kind in {"scalar", "enum", "native_pointer"}:
+                return f"  g_clear_pointer(&{place}, g_array_unref);\n"
             return f"  g_strfreev({place});\n"
         if self.is_object(value) or value.kind == "handle":
             return f"  g_clear_object(&{place});\n"
@@ -722,6 +736,15 @@ class Values:
                     "GPtrArray*",
                     place,
                     f"(transfer none) (element-type {self.element_type(value)}){nullable}: the items",
+                )
+            if element.kind in {"scalar", "enum", "native_pointer"}:
+                element_type = (
+                    "gsize" if element.kind == "native_pointer" else self.gtype(element)
+                )
+                return (
+                    "GArray*",
+                    place,
+                    f"(transfer none) (element-type {element_type}){nullable}: the items",
                 )
             return (
                 "const char* const*",
@@ -805,6 +828,31 @@ class Values:
                 return (
                     [(array_type, name), ("gsize", count)],
                     {name: f"(array length={count}){nullable}: the items"},
+                    body,
+                )
+            if element.kind in {"scalar", "enum", "native_pointer"}:
+                gtype = self.gtype(element)
+                count = f"{name}_count"
+                body = (
+                    f"  GArray* previous = {place};\n"
+                    f"  {place} = g_array_sized_new(FALSE, TRUE, sizeof({gtype}), (guint){count});\n"
+                    f"  if ({count} > 0) g_array_append_vals({place}, {name}, (guint){count});\n"
+                    "  if (previous != NULL) g_array_unref(previous);\n"
+                )
+                if value.nullable:
+                    body = (
+                        f"  if ({name} == NULL) {{\n"
+                        f"    g_clear_pointer(&{place}, g_array_unref);\n"
+                        "    return;\n  }\n" + body
+                    )
+                element_annotation = (
+                    " (element-type gsize)" if element.kind == "native_pointer" else ""
+                )
+                return (
+                    [(f"const {gtype}*", name), ("gsize", count)],
+                    {
+                        name: f"(array length={count}){element_annotation}{nullable}: the items"
+                    },
                     body,
                 )
             body = f"  char** previous = {place};\n"
@@ -892,6 +940,16 @@ class Values:
                     f"      {symbol_name(native)}_to_native({place}->pdata[index], &items[index], call);\n    }}\n"
                     f"    {target} = items;\n    {count} = {place}->len;\n  }}\n"
                 )
+            if element.kind in {"scalar", "enum", "native_pointer"}:
+                gtype = self.gtype(element)
+                spelled = without_const(ctype(element))
+                return (
+                    f"  if ({place} != NULL && {place}->len > 0) {{\n"
+                    f"    {spelled}* items = maplibre_native_ffi_call_alloc(call, {place}->len, sizeof *items);\n"
+                    f"    for (guint index = 0; index < {place}->len; index++) {{\n"
+                    f"      items[index] = {self.to_c(element, f'g_array_index({place}, {gtype}, index)')};\n    }}\n"
+                    f"    {target} = items;\n    {count} = {place}->len;\n  }}\n"
+                )
             return (
                 f"  if ({place} != NULL && {place}[0] != NULL) {{\n"
                 f"    guint count = g_strv_length({place});\n"
@@ -970,6 +1028,15 @@ class Values:
                     + f"  {place} = g_ptr_array_new_full((guint){count}, (GDestroyNotify){self.destroy(element)});\n"
                     f"  for (size_t index = 0; index < {count}; index++) {{\n"
                     f"    g_ptr_array_add({place}, {prefix}_from_native({item}));\n  }}\n"
+                )
+            if element.kind in {"scalar", "enum", "native_pointer"}:
+                gtype = self.gtype(element)
+                return (
+                    release
+                    + f"  {place} = g_array_sized_new(FALSE, TRUE, sizeof({gtype}), (guint){count});\n"
+                    f"  for (size_t index = 0; index < {count}; index++) {{\n"
+                    f"    {gtype} item = {self.from_c(element, f'{origin}[index]')};\n"
+                    f"    g_array_append_val({place}, item);\n  }}\n"
                 )
             return (
                 release + f"  {place} = g_new0(char*, {count} + 1);\n"
@@ -1942,11 +2009,11 @@ class Values:
         raise Unsupported(f"GObject: {union.native}: a union without a tag")
 
     def empty_union(self, value: ValuePlan, union: ValuePlan) -> ValuePlan | None:
-        """The union plan that declares the empty variant of `value`, if any."""
-        if union.empty_variant is not None:
+        """The union plan that declares the empty variants of `value`, if any."""
+        if union.empty_variants:
             return union
         member = value.union_member if value is not union else None
-        if member is not None and member.value.empty_variant is not None:
+        if member is not None and member.value.empty_variants:
             return member.value
         return None
 
@@ -2055,33 +2122,31 @@ class Values:
             )
         empty = self.empty_union(value, union)
         if empty is not None:
-            assert empty.empty_variant is not None
-            constant = empty.empty_variant[0]
-            stem = empty_variant_name(empty)
-            if input_:
+            for stem, constant, _ in empty_variant_names(empty):
+                if input_:
+                    functions.append(
+                        Function(
+                            f"{prefix}_new_{stem}",
+                            f"{name}*",
+                            [],
+                            f"  {name}* self = g_new0({name}, 1);\n"
+                            f"  self->tag = {constant};\n  return self;\n",
+                            doc=self.doc_lines(constant) or [f"The `{stem}` variant."],
+                            identifier_annotation="(constructor)",
+                            returns_doc="(transfer full): the new value",
+                        )
+                    )
                 functions.append(
                     Function(
-                        f"{prefix}_new_{stem}",
-                        f"{name}*",
-                        [],
-                        f"  {name}* self = g_new0({name}, 1);\n"
-                        f"  self->tag = {constant};\n  return self;\n",
-                        doc=self.doc_lines(constant) or [f"The `{stem}` variant."],
-                        identifier_annotation="(constructor)",
-                        returns_doc="(transfer full): the new value",
+                        f"{prefix}_is_{stem}",
+                        "gboolean",
+                        [(f"const {name}*", "self")],
+                        "  g_return_val_if_fail(self != NULL, FALSE);\n"
+                        f"  return self->tag == {constant};\n",
+                        doc=[f"Whether the value is the `{stem}` variant."],
+                        returns_doc="whether the value is the variant",
                     )
                 )
-            functions.append(
-                Function(
-                    f"{prefix}_is_{stem}",
-                    "gboolean",
-                    [(f"const {name}*", "self")],
-                    "  g_return_val_if_fail(self != NULL, FALSE);\n"
-                    f"  return self->tag == {constant};\n",
-                    doc=[f"Whether the value is the `{stem}` variant."],
-                    returns_doc="whether the value is the variant",
-                )
-            )
         header = self.type_comment(value) + self.boxed_header(value, functions)
         source = struct
         source += (

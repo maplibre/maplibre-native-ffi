@@ -98,8 +98,14 @@ static void pointer_move(
 }
 
 static void tick(mln_gesture_recognizer recognizer, double time_ms) {
+  const mln_gesture_input input = {
+    .size = sizeof(mln_gesture_input),
+    .type = MLN_GESTURE_INPUT_TICK,
+  };
   mln_gesture_result result = {.size = sizeof(mln_gesture_result)};
-  mln_gesture_recognizer_tick(recognizer, time_ms, &result, NULL);
+  mln_gesture_recognizer_handle(
+    recognizer, &input, time_ms, &result, NULL
+  );
   schedule_tick(&result);
 }
 // #endregion gesture
@@ -158,6 +164,11 @@ void mln_doc_camera(mln_map map) {
     .southwest = {.latitude = 45.8, .longitude = 5.9},
     .northeast = {.latitude = 47.8, .longitude = 10.5},
   };
+  const mln_camera_fit_area area = {
+    .size = sizeof(mln_camera_fit_area),
+    .kind = MLN_CAMERA_FIT_AREA_KIND_BOUNDS,
+    .data.bounds = bounds,
+  };
   const mln_camera_fit_update fit = {
     .size = sizeof(mln_camera_fit_update),
     .mode = MLN_CAMERA_UPDATE_MODE_EASE,
@@ -165,19 +176,19 @@ void mln_doc_camera(mln_map map) {
       .fields = MLN_ANIMATION_OPTION_DURATION, .duration_ms = 500
     },
   };
-  mln_map_fit_camera_to_lat_lng_bounds(map, bounds, &fit, NULL, NULL);
+  mln_map_fit_camera(map, &area, &fit, NULL, NULL);
   // #endregion fit
 
   // #region limit
-  const mln_bound_options limits = {
-    .size = sizeof(mln_bound_options),
-    .fields = MLN_BOUND_OPTION_BOUNDS | MLN_BOUND_OPTION_MIN_ZOOM |
-              MLN_BOUND_OPTION_MAX_ZOOM,
+  const mln_map_options limits = {
+    .size = sizeof(mln_map_options),
+    .fields = MLN_MAP_OPTION_BOUNDS | MLN_MAP_OPTION_MIN_ZOOM |
+              MLN_MAP_OPTION_MAX_ZOOM,
     .bounds = bounds,
     .min_zoom = 5,
     .max_zoom = 16,
   };
-  mln_map_set_bounds(map, &limits, NULL, NULL);
+  mln_map_set_options(map, &limits, NULL, NULL);
   // #endregion limit
 
   mln_gesture_recognizer recognizer = create_recognizer(map);
@@ -188,23 +199,23 @@ void mln_doc_camera(mln_map map) {
     recognizer, 1, (mln_screen_point){.x = 112, .y = 96}, 16
   );
   tick(recognizer, 32);
-  mln_gesture_recognizer_release(recognizer);
+  mln_handle_dispose(recognizer, NULL);
 
   // #region convert
   mln_map_projection projection = MLN_HANDLE_NULL;
   mln_map_projection_create(map, NULL, &projection, NULL);
 
+  const mln_screen_point screen_point = {.x = 100, .y = 200};
   mln_lat_lng coordinate;
-  mln_map_projection_lat_lng_for_pixel(
-    projection, (mln_screen_point){.x = 100, .y = 200}, &coordinate,
-    NULL
+  mln_map_projection_lat_lngs_for_pixels(
+    projection, &screen_point, 1, true, &coordinate, NULL
   );
 
   mln_screen_point point;
-  mln_map_projection_pixel_for_lat_lng(
-    projection, coordinate, &point, NULL
+  mln_map_projection_pixels_for_lat_lngs(
+    projection, &coordinate, 1, &point, NULL
   );
 
-  mln_map_projection_release(projection);
+  mln_handle_dispose(projection, NULL);
   // #endregion convert
 }

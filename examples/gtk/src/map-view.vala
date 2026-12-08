@@ -304,7 +304,7 @@ namespace Example {
 			if (runtime == null) {
 				start_runtime ();
 			}
-			var options = new MapOptions () {
+			var options = new MapCreateOptions () {
 				initial_extent = extent,
 				map_mode = MapMode.CONTINUOUS,
 				event_mask = RuntimeEventFlag.MAP_STYLE_LOADED
@@ -318,7 +318,7 @@ namespace Example {
 				mode = CameraUpdateMode.JUMP,
 				camera = initial_camera (),
 			});
-			maplibre_map.set_style_url_async.begin (STYLE_URL);
+			maplibre_map.set_style_async.begin (new JsonDocument.url (STYLE_URL));
 			gestures.set_map (maplibre_map);
 			show_status ("Loading the style…");
 			// The next pass attaches a target at the size GTK reports then.
@@ -590,7 +590,8 @@ namespace Example {
 		// when GTK lets go of it.
 		private Gdk.Texture wrap_frame (HeldFrame held_frame) throws GLib.Error {
 			var info = held_frame.frame.get_info ();
-			var dma_buf = held_frame.frame.get_dma_buf ();
+			var frame_texture = held_frame.frame.get_texture (AcquiredFrameTextureKind.DMA_BUF);
+			unowned var dma_buf = frame_texture.get_dma_buf ();
 			var builder = new Gdk.DmabufTextureBuilder ();
 			builder.display = display;
 			builder.width = info.width;

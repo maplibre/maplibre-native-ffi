@@ -148,7 +148,7 @@ internal sealed class MapController : IAsyncDisposable
         this.attached = null;
         this.map = null;
         this.runtime = null;
-        gestures?.Release();
+        gestures?.Dispose();
         gestures = null;
         tickTimer.Stop();
         if (rendering)
@@ -175,7 +175,7 @@ internal sealed class MapController : IAsyncDisposable
         this.runtime = runtime;
         var size = LogicalSize() ?? new LogicalSize(1, 1);
         var map = runtime.CreateMap(
-            new MapOptions
+            new MapCreateOptions
             {
                 InitialExtent = new LogicalExtent(size.Width, size.Height, Scale),
                 MapMode = MapMode.Continuous,
@@ -207,7 +207,7 @@ internal sealed class MapController : IAsyncDisposable
                 },
             }
         );
-        map.Discarding.SetStyleUrl(StyleUrl);
+        map.Discarding.SetStyle(new JsonDocument.Url(StyleUrl));
         ShowStatus("Loading the style…");
         Retarget();
     }
@@ -329,7 +329,7 @@ internal sealed class MapController : IAsyncDisposable
     private void Tick()
     {
         if (gestures is not null)
-            ScheduleTick(gestures.Tick(clock.Elapsed.TotalMilliseconds));
+            ScheduleTick(gestures.Handle(new GestureInput.Tick(), clock.Elapsed.TotalMilliseconds));
     }
 
     // Demands a frame at WPF's next frame. The map can't pace its frames

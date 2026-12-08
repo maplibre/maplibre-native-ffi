@@ -31,15 +31,21 @@ public sealed class GeneratedValueTests
         using var projection = fixture.Map.ProjectionCreate();
         LatLng[] coordinates = [new(0, 0), new(10, 20), new(-12, -30)];
         var points = projection.PixelsForLatLngs(coordinates);
-        Assert.Equal(coordinates.Select(projection.PixelForLatLng), points);
-        Assert.Equal(points.Select(projection.LatLngForPixel), projection.LatLngsForPixels(points));
         Assert.Equal(
-            points.Select(projection.LatLngForPixelUnwrapped),
-            projection.LatLngsForPixelsUnwrapped(points)
+            coordinates.Select(coordinate => projection.PixelsForLatLngs([coordinate])[0]),
+            points
+        );
+        Assert.Equal(
+            points.Select(point => projection.LatLngsForPixels([point], true)[0]),
+            projection.LatLngsForPixels(points, true)
+        );
+        Assert.Equal(
+            points.Select(point => projection.LatLngsForPixels([point], false)[0]),
+            projection.LatLngsForPixels(points, false)
         );
         Assert.Empty(projection.PixelsForLatLngs([]));
-        Assert.Empty(projection.LatLngsForPixels([]));
-        Assert.Empty(projection.LatLngsForPixelsUnwrapped([]));
+        Assert.Empty(projection.LatLngsForPixels([], true));
+        Assert.Empty(projection.LatLngsForPixels([], false));
     }
 
     private const string EmptyGeoJsonSource =
@@ -57,7 +63,7 @@ public sealed class GeneratedValueTests
         );
         Assert.Equal(Status.InvalidArgument, rejection.Status);
         Assert.Contains("embedded NUL", rejection.Diagnostic);
-        Assert.Null(await fixture.Map.GetStyleSourceAsync("before"));
+        Assert.Null(await fixture.Map.GetStyleSourceJsonAsync("before"));
 
         // The layer ID comes back as text that native lends for the completion.
         await fixture.Map.AddStyleLayerJsonAsync("""{"id":"café-层","type":"background"}""");
@@ -92,7 +98,7 @@ public sealed class GeneratedValueTests
     [Fact]
     public void AParameterlessConstructorSetsEachMemberToItsZeroValue()
     {
-        Assert.Equal(new HttpHeaderRule(default, default, "", []), new HttpHeaderRule());
+        Assert.Equal(new ResourceTransformResponse("", []), new ResourceTransformResponse());
         Assert.Equal(new CameraOptions(), new CameraUpdate().Camera);
         Assert.Equal("", new HttpHeader { Name = "Accept" }.Value);
     }
@@ -168,7 +174,7 @@ public sealed class GeneratedValueTests
             }
         );
 
-        var unknown = Assert.IsType<OfflineRegionDefinition.Unknown>(copied);
+        var unknown = Assert.IsType<OfflineRegionDefinition.ShapeValue.Unknown>(copied.Shape);
         Assert.Equal(999u, unknown.Tag);
     }
 }

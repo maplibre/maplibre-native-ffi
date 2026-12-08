@@ -19,7 +19,7 @@ internal static class CreateAMap
 
         // #region map
         await using var map = runtime.CreateMap(
-            new MapOptions
+            new MapCreateOptions
             {
                 InitialExtent = new LogicalExtent(800, 600, 2),
                 MapMode = MapMode.Continuous,
@@ -29,8 +29,10 @@ internal static class CreateAMap
         // #endregion map
 
         // #region style
-        map.Discarding.SetStyleUrl(
-            "https://demotiles.maplibre.org/style.json"
+        map.Discarding.SetStyle(
+            new JsonDocument.Url(
+                "https://demotiles.maplibre.org/style.json"
+            )
         );
         // #endregion style
 

@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from .. import async_hosts
 from ..model import Unsupported
-from .go import GO_KEYWORDS, camel, native_identifier
+from .go import GO_KEYWORDS, camel, native_identifier, public_dispose
 from .go_values import name, public
 
 
@@ -137,7 +137,10 @@ def sources(values, plan):
             setup.append(
                 f"owned_{p.name} := adopt{values.owner(p.value.native)}(uint64(native_{p.name}), nil)"
             )
-        releases = "".join(f"owned_{p.name}.Release(); " for p in owned)
+        releases = "".join(
+            f"owned_{p.name}.{'Dispose' if p.value.handle and public_dispose(p.value.handle) else 'Release'}(); "
+            for p in owned
+        )
         setup.append(
             "defer func() { if failure := recover(); failure != nil { "
             + f'bindingReportCallbackPanic("{callback.native}", failure); '

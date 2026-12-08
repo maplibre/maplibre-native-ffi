@@ -85,7 +85,7 @@ export class MapGestures {
   private tick(): void {
     const recognizer = this.recognizer();
     if (recognizer !== undefined) {
-      this.scheduleTick(recognizer.tick(now()));
+      this.scheduleTick(recognizer.handle({ kind: 'tick' }, now()));
     }
   }
 

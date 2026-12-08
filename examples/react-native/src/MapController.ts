@@ -76,7 +76,7 @@ export class MapController {
     // surface it used.
     this.#targets = this.#targets.then(async () => {
       try {
-        recognizer?.release();
+        recognizer?.dispose();
         await map?.release();
         runtime?.dispose();
       } catch (error) {
@@ -167,7 +167,7 @@ export class MapController {
         pitch: 55,
       },
     });
-    map.discarding.setStyleUrl(styleUrl);
+    map.discarding.setStyle({ kind: "url", value: styleUrl });
     this.#recognizer = map.gestureRecognizerCreate();
     this.#showStatus("Loading the style…");
     this.#retarget();

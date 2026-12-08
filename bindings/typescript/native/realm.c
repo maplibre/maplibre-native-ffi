@@ -668,7 +668,7 @@ static void realm_abandon_sessions(mln_ts_realm* realm) {
        owner = owner->next) {
     mln_render_abandon_result result = {.size = sizeof result};
     if (owner->session && owner->token != NULL) {
-      mln_binding_map_abandon_target_at_exit(owner->handle, &result, NULL);
+      mln_map_abandon_target(owner->handle, true, &result, NULL);
     }
   }
   mln_ts_mutex_unlock(&realm->owners_lock);
@@ -699,10 +699,10 @@ static void realm_cleanup(void* data) {
   if (function != NULL) {
     napi_release_threadsafe_function(function, napi_tsfn_abort);
   }
-  // Releasing the queue frees the hosts it abandons, fails every undelivered
+  // Disposing of the queue frees the hosts it abandons, fails every undelivered
   // request, and refuses later pushes.
   if (realm->queue != MLN_HANDLE_NULL) {
-    mln_delivery_queue_release(realm->queue);
+    mln_handle_dispose(realm->queue, NULL);
     realm->queue = MLN_HANDLE_NULL;
   }
   realm_abandon_sessions(realm);

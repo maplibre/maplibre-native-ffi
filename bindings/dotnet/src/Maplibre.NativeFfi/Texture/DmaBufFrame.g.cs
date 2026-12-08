@@ -6,8 +6,14 @@ namespace Maplibre.NativeFfi;
 /// The dmabuf of an exported ring's acquired frame.
 /// </summary>
 /// <remarks>
-/// See <c>mln_dma_buf_frame</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.
+/// <para>You can map a buffer with DRM_FORMAT_MOD_LINEAR, which has one plane,
+/// with <c>mmap</c>, and bracket your reads with DMA_BUF_IOCTL_SYNC.</para>
+/// <para>The session owns the planes' file descriptors, so don't close them. To
+/// keep the buffer after you release the frame, duplicate each file descriptor
+/// with <c>dup</c>. A duplicate keeps the buffer's memory, but not its
+/// contents.</para>
+/// <para>See <c>mln_dma_buf_frame</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
 /// </remarks>
 public readonly partial record struct DmaBufFrame
 {

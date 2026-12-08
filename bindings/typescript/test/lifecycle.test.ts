@@ -33,17 +33,20 @@ test("repeated asynchronous release reaches native", async () => {
   const fixture = await openRuntime();
   const map = await fixture.openMap();
 
-  // A synchronous release is idempotent.
+  // A synchronous dispose is idempotent.
   const projection = map.projectionCreate();
-  projection.release();
-  projection.release();
+  projection.dispose();
+  projection.dispose();
 
   // An asynchronous release after an accepted one reaches native code, which
   // reports the handle stale, as it does for any other call on it.
   await bounded(map.release(), "map release");
   await assert.rejects(map.release(), isInvalidState);
   assert.throws(() => map.getSnapshot(), isInvalidState);
-  await assert.rejects(map.setStyleJson(emptyStyle()), isInvalidState);
+  await assert.rejects(
+    map.setStyle({ kind: "text", value: emptyStyle() }),
+    isInvalidState,
+  );
 });
 
 test(
@@ -96,7 +99,7 @@ test("a handle names its id and whether it is closed", async () => {
     projection.toString(),
     `MapProjectionHandle(id=${projectionId}, closed=false)`,
   );
-  projection.release();
+  projection.dispose();
   assert.equal(projection.isClosed, true);
   assert.equal(
     projection.toString(),
@@ -122,7 +125,7 @@ test("a refused release leaves the handle usable for a later release", async () 
   // The live map makes native refuse the release before teardown starts.
   await assert.rejects(runtime.release(), isInvalidState);
   await bounded(
-    runtime.clearResourceTransform(),
+    runtime.setResourceTransform(),
     "a call on the refused runtime",
   );
 

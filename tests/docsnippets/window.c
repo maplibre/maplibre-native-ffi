@@ -68,7 +68,7 @@ static void drain_frame_results(void) {
     if (result->disposition == MLN_RENDER_RESULT_FAILED)
       failed = true;
   }
-  mln_render_frame_batch_release(batch);
+  mln_handle_dispose(batch, NULL);
 
   if (failed) {
     reattach_target();  // Detach the target and attach a new one.

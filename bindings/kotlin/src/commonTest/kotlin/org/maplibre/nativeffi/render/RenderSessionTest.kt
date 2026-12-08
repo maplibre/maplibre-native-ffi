@@ -72,8 +72,7 @@ class RenderSessionTest {
   fun aPluginSourceRendersTheTileThatItsRequestDelivers() = runSuspendTest {
     val fetchedSources = AtomicReference(emptyList<String>())
     val registry =
-      RegistryBuilderHandle.create().use { builder ->
-        builder.registerBuiltins()
+      RegistryBuilderHandle.create(includeBuiltins = true).use { builder ->
         builder.registerSourceType(
           PluginSourceTypeOptions(
             name = "test-points",
@@ -94,7 +93,7 @@ class RenderSessionTest {
     registry.use {
       withOffscreenSession(runtimeOptions = RuntimeOptions(registry = registry)) {
         // With the builder and the registry released, only the runtime keeps the source type.
-        registry.release()
+        registry.dispose()
         setStyle(GREEN_POINT_STYLE)
         // A still image waits for the tiles it shows.
         renderStill()
@@ -153,7 +152,7 @@ class RenderSessionTest {
         assertFailsWithStatus(Status.BUSY) {
           frame.release(GpuSync(kind = GpuSyncKind.CPU_COMPLETE))
         }
-        assertFailsWithStatus(Status.BUSY) { map.abandonTarget() }
+        assertFailsWithStatus(Status.BUSY) { map.abandonTarget(keepGraphics = false) }
         // Discarding another frame leaves this view readable until its block ends.
         assertFalse(sibling.isClosed)
         sibling.discard()

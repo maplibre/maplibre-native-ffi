@@ -31,8 +31,11 @@
     }
 
     // Sample the texture, and wait for those reads to finish.
-    try frame
-      .withVulkanTexture { texture in try drawMap(texture.imageView) }
+    try frame.withTexture(kind: .vulkan) { texture in
+      if case let .vulkan(vulkan) = texture {
+        try drawMap(vulkan.imageView)
+      }
+    }
 
     try frame.release(consumerCompletion: GpuSync(kind: .cpuComplete))
     // #endregion acquire
@@ -88,7 +91,7 @@
       options: options
     )
     // The map keeps the device until the target detaches.
-    device.release()
+    try device.dispose()
     // #endregion attach-borrowed
 
     try drawFrame()

@@ -153,8 +153,8 @@ gboolean maplibre_native_ffi_strv_equal(char** a, char** b) {
 /** Takes the dispatcher out of service, when nothing names its queue. */
 static void dispatcher_retire(Dispatcher* dispatcher) {
   g_source_destroy(&dispatcher->source);
-  // The queue's release ends its wake, which drops the wake's reference.
-  mln_delivery_queue_release(dispatcher->queue);
+  // Disposing the queue ends its wake, which drops the wake's reference.
+  (void)mln_handle_dispose(dispatcher->queue, NULL);
   g_main_context_unref(dispatcher->context);
   g_source_unref(&dispatcher->source);
 }

@@ -2,65 +2,52 @@
 
 import type {
   AcquiredFrameInfo,
-  AndroidHardwareBufferFrame,
-  BoundOptions,
+  AcquiredFrameTexture,
+  AcquiredFrameTextureKind,
   CacheDatabaseOperation,
   CameraDelta,
+  CameraFitArea,
   CameraFitOptions,
   CameraFitUpdate,
   CameraOptions,
   CameraUpdate,
-  CanonicalTileId,
-  D3d12TextureFrame,
-  DmaBufFrame,
-  DxgiSharedTextureFrame,
+  ClusterFeatureSelection,
   FeatureStateSelector,
   FrameDemand,
   FramePacingOptions,
   FreeCameraOptions,
-  GeoJsonSourceOptions,
   GestureInput,
   GestureOptions,
   GestureResult,
   GpuDeviceCapabilities,
-  GpuDeviceD3d12ContextResult,
   GpuDeviceDescriptor,
+  GpuDeviceNativeContext,
   GpuDeviceOptions,
-  GpuDeviceVulkanContextResult,
   GpuSync,
-  HttpHeaderTransform,
-  IoSurfaceFrame,
+  ImageSourceOptions,
+  JsonDocument,
   LatLng,
-  LatLngBounds,
+  LibraryCapabilities,
   LogHandler,
   LogSeverityFlag,
   LogicalExtent,
-  LogicalSize,
+  MapCreateOptions,
   MapOptions,
   MapProjectionCameraResult,
   MapProjectionTerrainElevationResult,
   MapSnapshot,
-  MapTileOptions,
   MapView,
-  MapViewportOptions,
-  MetalTextureFrame,
   NetworkMode,
-  NetworkStatus,
+  NetworkState,
   OfflineRegionDefinition,
-  OfflineRegionDownloadState,
-  OpaqueFdFrame,
-  OpenGlContextProviderFlag,
-  OpenGlTextureFrame,
+  OfflineRegionUpdate,
   PluginModule,
   PluginSourceHandler,
   PluginSourceTypeOptions,
   PluginTileResponse,
   PremultipliedRgba8Image,
-  ProjectedMeters,
-  ProjectionModeOptions,
   RenderAbandonResult,
   RenderAttachOptions,
-  RenderBackendFlag,
   RenderCapabilities,
   RenderFrameResult,
   RenderSnapshot,
@@ -72,43 +59,30 @@ import type {
   ResourceResponse,
   ResourceTransform,
   ResourceTransformError,
-  RuntimeEventFlag,
+  ResourceTransformResponse,
   RuntimeEventHandler,
   RuntimeOptions,
   ScreenPoint,
   SourceFeatureQueryOptions,
+  SourceTileSelection,
   StyleExpressionInfo,
   StyleExpressionInputs,
   StyleExpressionOptions,
   StyleImageOptions,
-  StyleTransitionOptions,
-  VulkanTextureFrame,
-  WebGlTextureFrame,
-  WebGpuTextureFrame,
+  StyleSourceOptions,
 } from "./generated_values.ts";
 import type { NativeCompletion } from "./internal/addon.ts";
 
 /** The addon function of each generated operation, by C function name. */
 export interface NativeOperations {
-  mln_acquired_frame_discard(frame: bigint, token: object | undefined): void;
-  mln_acquired_frame_get_android_hardware_buffer(
-    frame: bigint,
-  ): AndroidHardwareBufferFrame;
-  mln_acquired_frame_get_d3d12_texture(frame: bigint): D3d12TextureFrame;
-  mln_acquired_frame_get_dma_buf(frame: bigint): DmaBufFrame;
-  mln_acquired_frame_get_dxgi_shared_texture(
-    frame: bigint,
-  ): DxgiSharedTextureFrame;
+  mln_acquired_frame_discard(handle: bigint, token: object | undefined): void;
   mln_acquired_frame_get_info(frame: bigint): AcquiredFrameInfo;
-  mln_acquired_frame_get_io_surface(frame: bigint): IoSurfaceFrame;
-  mln_acquired_frame_get_metal_texture(frame: bigint): MetalTextureFrame;
-  mln_acquired_frame_get_opaque_fd(frame: bigint): OpaqueFdFrame;
-  mln_acquired_frame_get_open_gl_texture(frame: bigint): OpenGlTextureFrame;
   mln_acquired_frame_get_producer_sync(frame: bigint): GpuSync;
   mln_acquired_frame_get_result(frame: bigint): RenderFrameResult;
-  mln_acquired_frame_get_vulkan_texture(frame: bigint): VulkanTextureFrame;
-  mln_acquired_frame_get_web_gl_texture(frame: bigint): WebGlTextureFrame;
-  mln_acquired_frame_get_web_gpu_texture(frame: bigint): WebGpuTextureFrame;
+  mln_acquired_frame_get_texture(
+    frame: bigint,
+    kind: AcquiredFrameTextureKind,
+  ): AcquiredFrameTexture;
   mln_acquired_frame_release(
     frame: bigint,
     token: object | undefined,
@@ -116,63 +90,36 @@ export interface NativeOperations {
   ): void;
   mln_android_init(jniEnv: bigint, context: bigint): void;
   mln_c_version(): number;
-  mln_camera_for_tile(
-    tile: CanonicalTileId,
-    logicalSize: LogicalSize,
-  ): CameraOptions;
   mln_gesture_recognizer_create(
     map: bigint,
     options: GestureOptions | undefined,
   ): bigint;
+  mln_gesture_recognizer_dispose(
+    handle: bigint,
+    token: object | undefined,
+  ): void;
   mln_gesture_recognizer_handle(
     recognizer: bigint,
     input: GestureInput,
     timeMs: number,
   ): GestureResult;
-  mln_gesture_recognizer_release(
-    recognizer: bigint,
-    token: object | undefined,
-  ): void;
   mln_gesture_recognizer_set_options(
     recognizer: bigint,
     options: GestureOptions,
   ): void;
-  mln_gesture_recognizer_tick(
-    recognizer: bigint,
-    timeMs: number,
-  ): GestureResult;
   mln_gpu_device_create(options: GpuDeviceOptions | undefined): bigint;
+  mln_gpu_device_dispose(handle: bigint, token: object | undefined): void;
   mln_gpu_device_get_capabilities(device: bigint): GpuDeviceCapabilities;
-  mln_gpu_device_get_d3d12_context(device: bigint): GpuDeviceD3d12ContextResult;
-  mln_gpu_device_get_vulkan_context(
-    device: bigint,
-  ): GpuDeviceVulkanContextResult;
-  mln_gpu_device_release(device: bigint, token: object | undefined): void;
+  mln_gpu_device_get_native_context(device: bigint): GpuDeviceNativeContext;
   mln_gpu_device_wrap(descriptor: GpuDeviceDescriptor): bigint;
-  mln_lat_lng_for_projected_meters(meters: ProjectedMeters): LatLng;
-  mln_log_clear_callback(): void;
+  mln_library_get_capabilities(): LibraryCapabilities;
   mln_log_set_async_severity_mask(mask: LogSeverityFlag): void;
-  mln_log_set_callback(handler: LogHandler): void;
-  mln_logical_extent_physical_size(extent: LogicalExtent): {
-    readonly width: number;
-    readonly height: number;
-  };
-  mln_map_abandon_target(map: bigint): RenderAbandonResult;
+  mln_log_set_callback(handler: LogHandler | undefined): void;
+  mln_map_abandon_target(
+    map: bigint,
+    keepGraphics: boolean,
+  ): RenderAbandonResult;
   mln_map_acquire_frame(map: bigint): bigint | undefined;
-  mln_map_add_geo_json_source(
-    map: bigint,
-    sourceId: string,
-    options: GeoJsonSourceOptions | undefined,
-    attribution: string | undefined,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_add_image_source_image(
-    map: bigint,
-    sourceId: string,
-    coordinates: readonly LatLng[],
-    image: PremultipliedRgba8Image,
-    completion: NativeCompletion | undefined,
-  ): void;
   mln_map_add_style_layer_json(
     map: bigint,
     layerJson: unknown,
@@ -201,94 +148,46 @@ export interface NativeOperations {
     map: bigint,
     completion: NativeCompletion | undefined,
   ): void;
-  mln_map_camera_for_geometry(
+  mln_map_camera_for_area(
     map: bigint,
-    geometry: unknown,
-    fitOptions: CameraFitOptions | undefined,
-    completion: NativeCompletion,
-  ): void;
-  mln_map_camera_for_lat_lng_bounds(
-    map: bigint,
-    bounds: LatLngBounds,
-    fitOptions: CameraFitOptions | undefined,
-    completion: NativeCompletion,
-  ): void;
-  mln_map_camera_for_lat_lngs(
-    map: bigint,
-    coordinates: readonly LatLng[],
+    area: CameraFitArea,
     fitOptions: CameraFitOptions | undefined,
     completion: NativeCompletion,
   ): void;
   mln_map_cancel_camera_transitions(
     map: bigint,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_cancel_camera_transitions_with_id(
-    map: bigint,
-    transitionId: bigint,
+    transitionId: bigint | undefined,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_clear_data(map: bigint, completion: NativeCompletion): void;
-  mln_map_clear_source_tiles(
-    map: bigint,
-    sourceId: string,
-    completion: NativeCompletion | undefined,
-  ): void;
   mln_map_demand_frame(map: bigint, demand: FrameDemand): void;
   mln_map_detach_target(map: bigint, completion: NativeCompletion): void;
-  mln_map_dispose(map: bigint, token: object | undefined): void;
+  mln_map_dispose(handle: bigint, token: object | undefined): void;
   mln_map_drain_frame_results(
     map: bigint,
   ): readonly RenderFrameResult[] | undefined;
-  mln_map_dump_debug_logs(
-    map: bigint,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_dump_render_debug_logs(
-    map: bigint,
-    completion: NativeCompletion,
-  ): void;
   mln_map_end_command_group(
     map: bigint,
     completion: NativeCompletion | undefined,
   ): void;
-  mln_map_fit_camera_to_geometry(
+  mln_map_fit_camera(
     map: bigint,
-    geometry: unknown,
-    update: CameraFitUpdate,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_fit_camera_to_lat_lng_bounds(
-    map: bigint,
-    bounds: LatLngBounds,
-    update: CameraFitUpdate,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_fit_camera_to_lat_lngs(
-    map: bigint,
-    coordinates: readonly LatLng[],
+    area: CameraFitArea,
     update: CameraFitUpdate,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_get_camera(map: bigint, completion: NativeCompletion): void;
-  mln_map_get_cluster_children(
-    map: bigint,
-    sourceId: string,
-    clusterId: number,
-    completion: NativeCompletion,
-  ): void;
   mln_map_get_cluster_expansion_zoom(
     map: bigint,
     sourceId: string,
     clusterId: number,
     completion: NativeCompletion,
   ): void;
-  mln_map_get_cluster_leaves(
+  mln_map_get_cluster_features(
     map: bigint,
     sourceId: string,
     clusterId: number,
-    limit: number,
-    offset: number,
+    selection: ClusterFeatureSelection,
     completion: NativeCompletion,
   ): void;
   mln_map_get_feature_state(
@@ -297,11 +196,6 @@ export interface NativeOperations {
     completion: NativeCompletion,
   ): void;
   mln_map_get_global_state(map: bigint, completion: NativeCompletion): void;
-  mln_map_get_image_source_coordinates(
-    map: bigint,
-    sourceId: string,
-    completion: NativeCompletion,
-  ): void;
   mln_map_get_loaded_style_json(
     map: bigint,
     completion: NativeCompletion,
@@ -313,11 +207,6 @@ export interface NativeOperations {
   mln_map_get_style_image(
     map: bigint,
     imageId: string,
-    completion: NativeCompletion,
-  ): void;
-  mln_map_get_style_layer(
-    map: bigint,
-    layerId: string,
     completion: NativeCompletion,
   ): void;
   mln_map_get_style_layer_json(
@@ -336,13 +225,9 @@ export interface NativeOperations {
     propertyName: string,
     completion: NativeCompletion,
   ): void;
-  mln_map_get_style_source(
+  mln_map_get_style_source_json(
     map: bigint,
     sourceId: string,
-    completion: NativeCompletion,
-  ): void;
-  mln_map_get_style_transition_options(
-    map: bigint,
     completion: NativeCompletion,
   ): void;
   mln_map_get_style_url(map: bigint, completion: NativeCompletion): void;
@@ -351,16 +236,10 @@ export interface NativeOperations {
     functionNames: readonly string[],
     completion: NativeCompletion | undefined,
   ): void;
-  mln_map_invalidate_source_region(
+  mln_map_invalidate_source_tiles(
     map: bigint,
     sourceId: string,
-    bounds: LatLngBounds,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_invalidate_source_tile(
-    map: bigint,
-    sourceId: string,
-    tileId: CanonicalTileId,
+    tiles: SourceTileSelection,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_lat_lng_bounds_for_camera(
@@ -377,6 +256,7 @@ export interface NativeOperations {
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_projection_create(map: bigint, view: MapView | undefined): bigint;
+  mln_map_projection_dispose(handle: bigint, token: object | undefined): void;
   mln_map_projection_get_camera(projection: bigint): MapProjectionCameraResult;
   mln_map_projection_get_meters_per_pixel(
     projection: bigint,
@@ -390,34 +270,15 @@ export interface NativeOperations {
     projection: bigint,
     coordinate: LatLng,
   ): boolean;
-  mln_map_projection_lat_lng_for_pixel(
-    projection: bigint,
-    point: ScreenPoint,
-  ): LatLng;
-  mln_map_projection_lat_lng_for_pixel_unwrapped(
-    projection: bigint,
-    point: ScreenPoint,
-  ): LatLng;
   mln_map_projection_lat_lngs_for_pixels(
     projection: bigint,
     points: readonly ScreenPoint[],
+    wrapped: boolean,
   ): readonly LatLng[];
-  mln_map_projection_lat_lngs_for_pixels_unwrapped(
-    projection: bigint,
-    points: readonly ScreenPoint[],
-  ): readonly LatLng[];
-  mln_map_projection_pixel_for_lat_lng(
-    projection: bigint,
-    coordinate: LatLng,
-  ): ScreenPoint;
   mln_map_projection_pixels_for_lat_lngs(
     projection: bigint,
     coordinates: readonly LatLng[],
   ): readonly ScreenPoint[];
-  mln_map_projection_release(
-    projection: bigint,
-    token: object | undefined,
-  ): void;
   mln_map_projection_set_camera(
     projection: bigint,
     camera: CameraOptions,
@@ -474,16 +335,6 @@ export interface NativeOperations {
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_service_driver_work(map: bigint): void;
-  mln_map_set_bounds(
-    map: bigint,
-    options: BoundOptions,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_event_mask(
-    map: bigint,
-    mask: RuntimeEventFlag,
-    completion: NativeCompletion | undefined,
-  ): void;
   mln_map_set_feature_state(
     map: bigint,
     selector: FeatureStateSelector,
@@ -502,19 +353,7 @@ export interface NativeOperations {
   mln_map_set_geo_json_source_data(
     map: bigint,
     sourceId: string,
-    data: unknown,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_geo_json_source_synchronous_tiling(
-    map: bigint,
-    sourceId: string,
-    enabled: boolean,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_geo_json_source_url(
-    map: bigint,
-    sourceId: string,
-    url: string,
+    data: JsonDocument,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_global_state_property(
@@ -523,27 +362,14 @@ export interface NativeOperations {
     value: unknown,
     completion: NativeCompletion | undefined,
   ): void;
-  mln_map_set_image_source_coordinates(
+  mln_map_set_options(
     map: bigint,
-    sourceId: string,
-    coordinates: readonly LatLng[],
+    options: MapOptions,
     completion: NativeCompletion | undefined,
   ): void;
-  mln_map_set_image_source_image(
+  mln_map_set_style(
     map: bigint,
-    sourceId: string,
-    image: PremultipliedRgba8Image,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_image_source_url(
-    map: bigint,
-    sourceId: string,
-    url: string,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_projection_mode(
-    map: bigint,
-    options: ProjectionModeOptions,
+    style: JsonDocument,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_style_image(
@@ -551,11 +377,6 @@ export interface NativeOperations {
     imageId: string,
     image: PremultipliedRgba8Image,
     options: StyleImageOptions | undefined,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_style_json(
-    map: bigint,
-    json: unknown,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_style_layer_property(
@@ -571,20 +392,10 @@ export interface NativeOperations {
     value: unknown,
     completion: NativeCompletion | undefined,
   ): void;
-  mln_map_set_style_source_volatile(
+  mln_map_set_style_source_options(
     map: bigint,
     sourceId: string,
-    isVolatile: boolean,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_style_transition_options(
-    map: bigint,
-    options: StyleTransitionOptions,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_style_url(
-    map: bigint,
-    url: string,
+    options: StyleSourceOptions,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_target(
@@ -592,51 +403,36 @@ export interface NativeOperations {
     target: RenderTarget,
     completion: NativeCompletion,
   ): void;
-  mln_map_set_tile_options(
-    map: bigint,
-    options: MapTileOptions,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_set_viewport_options(
-    map: bigint,
-    options: MapViewportOptions,
-    completion: NativeCompletion | undefined,
-  ): void;
   mln_map_update_camera(
     map: bigint,
     update: CameraUpdate,
     completion: NativeCompletion | undefined,
   ): void;
-  mln_network_get_mode(): NetworkMode;
-  mln_network_get_status(): NetworkStatus;
+  mln_map_update_image_source(
+    map: bigint,
+    sourceId: string,
+    options: ImageSourceOptions,
+    completion: NativeCompletion | undefined,
+  ): void;
+  mln_network_get_state(): NetworkState;
   mln_network_set_mode(mode: NetworkMode): void;
-  mln_open_gl_supported_context_provider_mask(): OpenGlContextProviderFlag;
-  mln_projected_meters_for_lat_lng(coordinate: LatLng): ProjectedMeters;
   mln_registry_builder_build(builder: bigint): bigint;
-  mln_registry_builder_create(): bigint;
+  mln_registry_builder_create(includeBuiltins: boolean): bigint;
+  mln_registry_builder_dispose(handle: bigint, token: object | undefined): void;
   mln_registry_builder_load_plugin(builder: bigint, plugin: PluginModule): void;
-  mln_registry_builder_register_builtins(builder: bigint): void;
   mln_registry_builder_register_source_type(
     builder: bigint,
     options: PluginSourceTypeOptions,
     handler: PluginSourceHandler,
   ): void;
-  mln_registry_builder_release(
-    builder: bigint,
-    token: object | undefined,
-  ): void;
-  mln_registry_release(registry: bigint, token: object | undefined): void;
+  mln_registry_dispose(handle: bigint, token: object | undefined): void;
   mln_resource_request_complete(
     handle: bigint,
     token: object | undefined,
     response: ResourceResponse,
   ): void;
+  mln_resource_request_dispose(handle: bigint, token: object | undefined): void;
   mln_resource_request_is_cancelled(handle: bigint): boolean;
-  mln_resource_request_pass_through(
-    handle: bigint,
-    token: object | undefined,
-  ): void;
-  mln_resource_request_release(handle: bigint, token: object | undefined): void;
   mln_resource_request_set_cancel_callback(
     handle: bigint,
     handler: ResourceRequestCancelHandler,
@@ -644,37 +440,21 @@ export interface NativeOperations {
   mln_resource_transform_request_complete(
     request: bigint,
     token: object | undefined,
-    url: string,
+    response: ResourceTransformResponse | undefined,
+  ): void;
+  mln_resource_transform_request_dispose(
+    handle: bigint,
+    token: object | undefined,
   ): void;
   mln_resource_transform_request_fail(
     request: bigint,
     token: object | undefined,
     error: ResourceTransformError,
   ): void;
-  mln_resource_transform_request_release(
-    request: bigint,
-    token: object | undefined,
-  ): void;
-  mln_runtime_clear_event_handler(
-    runtime: bigint,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_runtime_clear_http_header_transform(
-    runtime: bigint,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_runtime_clear_resource_provider(
-    runtime: bigint,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_runtime_clear_resource_transform(
-    runtime: bigint,
-    completion: NativeCompletion | undefined,
-  ): void;
   mln_runtime_create(options: RuntimeOptions | undefined): bigint;
   mln_runtime_create_map(
     runtime: bigint,
-    options: MapOptions,
+    options: MapCreateOptions,
     completion: NativeCompletion,
   ): bigint;
   mln_runtime_create_offline_region(
@@ -688,12 +468,7 @@ export interface NativeOperations {
     regionId: bigint,
     completion: NativeCompletion,
   ): void;
-  mln_runtime_dispose(runtime: bigint, token: object | undefined): void;
-  mln_runtime_get_offline_region(
-    runtime: bigint,
-    regionId: bigint,
-    completion: NativeCompletion,
-  ): void;
+  mln_runtime_dispose(handle: bigint, token: object | undefined): void;
   mln_runtime_get_offline_region_expiry(
     runtime: bigint,
     regionId: bigint,
@@ -730,12 +505,7 @@ export interface NativeOperations {
   ): void;
   mln_runtime_set_event_handler(
     runtime: bigint,
-    handler: RuntimeEventHandler,
-    completion: NativeCompletion | undefined,
-  ): void;
-  mln_runtime_set_http_header_transform(
-    runtime: bigint,
-    transform: HttpHeaderTransform,
+    handler: RuntimeEventHandler | undefined,
     completion: NativeCompletion | undefined,
   ): void;
   mln_runtime_set_maximum_ambient_cache_size(
@@ -743,54 +513,38 @@ export interface NativeOperations {
     size: bigint,
     completion: NativeCompletion,
   ): void;
-  mln_runtime_set_offline_region_download_state(
-    runtime: bigint,
-    regionId: bigint,
-    state: OfflineRegionDownloadState,
-    completion: NativeCompletion,
-  ): void;
-  mln_runtime_set_offline_region_observed(
-    runtime: bigint,
-    regionId: bigint,
-    events: RuntimeEventFlag,
-    completion: NativeCompletion,
-  ): void;
   mln_runtime_set_resource_provider(
     runtime: bigint,
-    provider: ResourceProvider,
+    provider: ResourceProvider | undefined,
     completion: NativeCompletion | undefined,
   ): void;
   mln_runtime_set_resource_transform(
     runtime: bigint,
-    transform: ResourceTransform,
+    transform: ResourceTransform | undefined,
     completion: NativeCompletion | undefined,
   ): void;
-  mln_runtime_update_offline_region_metadata(
+  mln_runtime_update_offline_region(
     runtime: bigint,
     regionId: bigint,
-    metadata: Uint8Array,
+    update: OfflineRegionUpdate,
     completion: NativeCompletion,
   ): void;
   mln_style_expression_create(
     expression: unknown,
     options: StyleExpressionOptions | undefined,
   ): bigint;
+  mln_style_expression_dispose(handle: bigint, token: object | undefined): void;
   mln_style_expression_evaluate(
     expression: bigint,
     inputs: StyleExpressionInputs | undefined,
   ): unknown;
   mln_style_expression_get_info(expression: bigint): StyleExpressionInfo;
-  mln_style_expression_release(
-    expression: bigint,
-    token: object | undefined,
-  ): void;
-  mln_supported_render_backend_mask(): RenderBackendFlag;
   mln_tile_request_deliver(
     request: bigint,
     token: object | undefined,
     response: PluginTileResponse,
   ): void;
-  mln_tile_request_release(request: bigint, token: object | undefined): void;
+  mln_tile_request_dispose(handle: bigint, token: object | undefined): void;
   mln_web_alloc(size: bigint, align: bigint): bigint;
   mln_web_free(pointer: bigint, size: bigint, align: bigint): void;
   mln_web_object_release(object: number): void;

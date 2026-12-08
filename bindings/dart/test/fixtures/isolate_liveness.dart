@@ -14,8 +14,8 @@ const _style = {
 /// Each registration that native confirms returns a future, and that pending
 /// completion is what keeps the isolate alive until it resolves.
 Future<(RuntimeHandle, MapHandle)> _register() async {
-  setLogCallback(LogHandler(callback: (_, _, _, _) {}));
-  final builder = RegistryBuilderHandle.create();
+  setLogCallback(handler: LogHandler(callback: (_, _, _, _) {}));
+  final builder = RegistryBuilderHandle.create(false);
   builder.registerSourceType(
     const PluginSourceTypeOptions(
       name: 'liveness',
@@ -23,28 +23,33 @@ Future<(RuntimeHandle, MapHandle)> _register() async {
         PluginGeometrySourceOptions(),
       ),
     ),
-    PluginSourceHandler(fetchTile: (_, request) => request.release()),
+    PluginSourceHandler(fetchTile: (_, request) => request.dispose()),
   );
   final registry = builder.build();
-  builder.release();
+  builder.dispose();
   final runtime = RuntimeHandle.create(
     options: RuntimeOptions(registry: registry),
   );
-  registry.release();
+  registry.dispose();
   await runtime.setResourceTransform(
-    ResourceTransform(callback: (_, _, request) => request.release()),
+    transform: ResourceTransform(
+      callback: (_, _, request) => request.dispose(),
+    ),
   );
   await runtime.setResourceProvider(
-    ResourceProvider(
+    provider: ResourceProvider(
       routes: [
-        ResourceRoute(kinds: ResourceKindFlag.style, url: 'liveness://style'),
+        ResourceRoute(
+          kinds: ResourceKindFlag.style,
+          urlPrefix: 'liveness://style',
+        ),
       ],
-      callback: (_, request) => request.release(),
+      callback: (_, request) => request.dispose(),
     ),
   );
   final map = runtime.createMap(testMapOptions());
   await map.ready;
-  await map.setStyleJson(_style);
+  await map.setStyle(const JsonDocument.text(_style));
   return (runtime, map);
 }
 
@@ -52,11 +57,11 @@ Future<(RuntimeHandle, MapHandle)> _register() async {
 /// then releases everything, so that the exit rests on nothing else.
 Future<void> _awaitCompletions() async {
   final (runtime, map) = await _register();
-  await runtime.clearResourceTransform();
+  await runtime.setResourceTransform();
   print('COMPLETIONS_RESOLVED');
   await map.release();
   await runtime.release();
-  clearLogCallback();
+  setLogCallback();
 }
 
 /// Leaves every registration live and returns, so the isolate runs out of

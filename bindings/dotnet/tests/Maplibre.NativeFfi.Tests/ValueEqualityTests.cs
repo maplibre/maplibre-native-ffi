@@ -29,15 +29,15 @@ public sealed class ValueEqualityTests
     [Fact]
     public void AListValuedRecordComparesAndSharesItsElements()
     {
-        ImmutableArray<string> urls = ["a", "b"];
-        var value = new StyleSourceTileInfo { TileUrls = urls };
+        ImmutableArray<string> layers = ["a", "b"];
+        var value = new RenderedFeatureQueryOptions { LayerIds = layers };
 
-        Assert.Equal(new StyleSourceTileInfo { TileUrls = ["a", "b"] }, value);
+        Assert.Equal(new RenderedFeatureQueryOptions { LayerIds = ["a", "b"] }, value);
         Assert.Equal(
-            new StyleSourceTileInfo { TileUrls = ["a", "b"] }.GetHashCode(),
+            new RenderedFeatureQueryOptions { LayerIds = ["a", "b"] }.GetHashCode(),
             value.GetHashCode()
         );
-        Assert.NotEqual(new StyleSourceTileInfo { TileUrls = ["a"] }, value);
-        Assert.True(value.TileUrls == urls);
+        Assert.NotEqual(new RenderedFeatureQueryOptions { LayerIds = ["a"] }, value);
+        Assert.True(value.LayerIds == layers);
     }
 }

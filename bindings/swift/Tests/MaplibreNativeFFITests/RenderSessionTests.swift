@@ -46,7 +46,7 @@ private struct AttachedTarget {
       try await map.detachTarget()
     } catch {
       thread?.stop()
-      _ = try? map.abandonTarget()
+      _ = try? map.abandonTarget(keepGraphics: false)
     }
     await destroyTextures()
     thread?.stop()
@@ -102,7 +102,7 @@ private func attachOffscreenTarget(
     thread: nil
   )
   do {
-    try await fixture.map.setStyleJson(style)
+    try await fixture.map.setStyle(.text(style))
     try await fixture.map.attachOwnDevice(
       target: .offscreen(OffscreenTarget(
         logicalSize: LogicalSize(width: 32, height: 32)
@@ -131,7 +131,7 @@ private func withBorrowedTextureTarget<Result>(
   let fixture = try await MapFixture.make()
   let attached: AttachedTarget
   do {
-    try await fixture.map.setStyleJson(style)
+    try await fixture.map.setStyle(.text(style))
     attached = try await attachBorrowedTexture(
       fixture: fixture,
       ringDepth: ringDepth,
@@ -180,7 +180,7 @@ private func attachBorrowedTexture(
       thread: thread
     )
   } catch {
-    _ = try? fixture.map.abandonTarget()
+    _ = try? fixture.map.abandonTarget(keepGraphics: false)
     await destroy(textures, on: thread)
     thread?.stop()
     throw error
@@ -209,9 +209,8 @@ private func attachBorrowedTexture(
 /// map's tile requests and answers them by delivering a response.
 @Test func aPluginSourceAnswersTheTileRequestsItReceives() async throws {
   let fetches = LockedBox<[(sourceId: String, delivered: Bool)]>([])
-  let builder = try RegistryBuilderHandle.create()
-  defer { builder.release() }
-  try builder.registerBuiltins()
+  let builder = try RegistryBuilderHandle.create(includeBuiltins: true)
+  defer { try? builder.dispose() }
   try builder.registerSourceType(
     options: PluginSourceTypeOptions(
       name: "test-geometry",
@@ -225,7 +224,7 @@ private func attachBorrowedTexture(
     })
   )
   let registry = try builder.build()
-  defer { registry.release() }
+  defer { try? registry.dispose() }
   let style = #"""
   {"version": 8,
    "sources": {"plugin": {"type": "test-geometry"}},
@@ -254,7 +253,11 @@ private func attachBorrowedTexture(
       else { return }
       try await rendered.map.awaitRenderedFrame()
       let frame = try #require(try rendered.map.acquireFrame())
-      try frame.withMetalTexture { view in
+      try frame.withTexture(kind: .metal) { textureView in
+        guard case let .metal(view) = textureView else {
+          Issue.record("expected a Metal texture view, got \(textureView)")
+          return
+        }
         let texture = try view.mtlTexture
         #expect(texture.width == 32)
         #expect(view.mtlPixelFormat == .bgra8Unorm)
@@ -306,7 +309,7 @@ private func attachBorrowedTexture(
         #expect(error.status == .busy)
       }
       do {
-        _ = try map.abandonTarget()
+        _ = try map.abandonTarget(keepGraphics: false)
         Issue.record("abandon inside a frame view should be refused")
       } catch let error as MaplibreError {
         #expect(error.status == .busy)
@@ -408,7 +411,7 @@ private func attachBorrowedTexture(
     // A demand that waits for the style's first update wakes the thread when
     // the update arrives.
     try map.demandFrame(FrameDemand(flags: [], token: 1))
-    try await map.setStyleJson(redStyle)
+    try await map.setStyle(.text(redStyle))
     #expect(try await map.awaitRenderedFrame()?.disposition == .rendered)
 
     // Detaching needs the driver serviced. The textures go first, while the

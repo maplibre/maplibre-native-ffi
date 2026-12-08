@@ -13,21 +13,28 @@ public extension MapHandle {
   /// can attach another target to the map.
   ///
   /// Abandon keeps OpenGL and WebGPU objects until the process exits, and
-  /// reports how many it kept. Detach the target instead to free them.
+  /// reports how many it kept. Detach the target instead to free them. With
+  /// `keepGraphics`, abandon makes no graphics call and keeps every graphics
+  /// object until the process exits, so you can call it after the graphics
+  /// objects behind the target are gone, such as during your runtime's
+  /// shutdown.
   ///
-  /// The map lets go of your graphics objects later when you call this on the
-  /// thread that runs its graphics work: from a callback that rendering runs
-  /// there, once the callback returns, and for a target driven by
-  /// `RenderDriverKind.callerGraphicsThread`, at your next
-  /// `MapHandle.serviceDriverWork()` for it.
+  /// A call from another thread waits for a render call that a library thread
+  /// is running for the map. A target driven by
+  /// `RenderDriverKind.callerGraphicsThread` that you abandon from another
+  /// thread keeps its graphics objects, as with `keepGraphics`, because only
+  /// its graphics thread may free them.
   ///
   /// See `mln_map_abandon_target` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-  func abandonTarget() throws -> RenderAbandonResult {
+  func abandonTarget(keepGraphics bindingArg0: Bool) throws
+    -> RenderAbandonResult
+  {
     var value0 = mln_render_abandon_result()
     value0.size = UInt32(MemoryLayout<mln_render_abandon_result>.size)
     return try nativeInvoke { raw, _, diagnostic in mln_map_abandon_target(
       raw,
+      bindingArg0,
       &value0,
       diagnostic
     ) } result: { RenderAbandonResult(raw: value0) }
@@ -154,8 +161,8 @@ public extension MapHandle {
   /// - `Status.targetLost` or `Status.nativeError`, as
   ///   `RenderSnapshot.failureStatus` reports, when rendering has failed.
   /// - `Status.invalidState` when the map has no attached target, or you
-  ///   detached or abandoned it, or discarded a frame from every texture of its
-  ///   ring.
+  ///   detached or abandoned it, or disposed of a frame from every texture of
+  ///   its ring.
   func demandFrame(_ bindingArg0: FrameDemand) throws {
     try nativeInvoke { raw, arena, diagnostic in mln_map_demand_frame(
       raw,
@@ -206,30 +213,12 @@ public extension MapHandle {
       diagnostic
     ) } result: {
       guard value0 != 0 else { return [] }
-      defer { mln_render_frame_batch_release(value0) }
+      defer { _ = mln_handle_dispose(value0, nil) }
       return try NativeInputArena.copyStrided(
         value1.results,
         count: value1.result_count,
         stride: value1.result_size
       ) { item, _ in RenderFrameResult(raw: item) }
-    }
-  }
-
-  /// Logs debugging information about the map's renderer.
-  ///
-  /// See `mln_map_dump_render_debug_logs` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.targetLost` when the map loses its target before the work runs.
-  func dumpRenderDebugLogs() async throws {
-    try await nativeUnit { raw, _, completion, diagnostic in
-      mln_map_dump_render_debug_logs(
-        raw,
-        completion,
-        diagnostic
-      )
     }
   }
 
@@ -329,7 +318,7 @@ public extension MapHandle {
   /// work on the textures, and its waits for the consumer syncs that you
   /// released its frames with, end there, so keep those syncs until then too.
   /// The map keeps nothing of the released textures: a texture that a later
-  /// target gives it again is a new one, even one that you discarded a frame
+  /// target gives it again is a new one, even one that you disposed of a frame
   /// of. For another target, the completion has no value.
   ///
   /// See `mln_map_release_target` in the

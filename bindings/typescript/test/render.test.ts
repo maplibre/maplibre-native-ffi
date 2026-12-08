@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 
 import {
+  AcquiredFrameTextureKind,
   GpuDeviceHandle,
   GpuSyncKind,
   type MapHandle,
@@ -37,7 +38,7 @@ const red = [255, 0, 0, 255];
 async function openRenderMap(style = backgroundStyle()): Promise<MapHandle> {
   const fixture = await openRuntime();
   const map = await fixture.openMap({ initialExtent: renderExtent });
-  await bounded(map.setStyleJson(style), "a command");
+  await bounded(map.setStyle({ kind: "text", value: style }), "a command");
   return map;
 }
 
@@ -104,13 +105,16 @@ test("a plugin source draws the tiles that its requests deliver after the callba
   });
   const fixture = await openRuntime({ runtime: { registry } });
   // The runtime keeps its own reference to the registry.
-  registry.release();
+  registry.dispose();
   const map = await fixture.openMap({ initialExtent: renderExtent });
   await bounded(
-    map.setStyleJson({
-      version: 8,
-      sources: { dots: { type: "test.dots", size: 3 } },
-      layers: [{ id: "dots", type: "circle", source: "dots" }],
+    map.setStyle({
+      kind: "text",
+      value: {
+        version: 8,
+        sources: { dots: { type: "test.dots", size: 3 } },
+        layers: [{ id: "dots", type: "circle", source: "dots" }],
+      },
     }),
     "a command",
   );
@@ -145,7 +149,7 @@ test("abandoning a target while it attaches rejects the attach", async () => {
     (error: unknown) =>
       error instanceof MaplibreError && error.status === Status.targetLost,
   );
-  map.abandonTarget();
+  map.abandonTarget(false);
   await bounded(rejected, "the rejected attachment");
   try {
     map.serviceDriverWork();
@@ -184,25 +188,34 @@ test(
     // Reads a view's plain value (when the backend has one) and the texture
     // object it lends.
     type Reader = { plain?: () => number | bigint; texture(): unknown };
-    const withTexture = <T>(use: (view: Reader) => T): T =>
+    const kind =
       backend() === "metal"
-        ? frame.withMetalTexture((view) =>
-            use({
-              plain: () => view.pixelFormat,
-              texture: () => view.texture,
-            }),
-          )
+        ? AcquiredFrameTextureKind.metal
         : backend() === "vulkan"
-          ? frame.withVulkanTexture((view) =>
-              use({ plain: () => view.format, texture: () => view.image }),
-            )
-          : backend() === "webgpu"
-            ? frame.withWebGpuTexture((view) =>
-                use({ texture: () => view.texture }),
-              )
-            : frame.withOpenGlTexture((view) =>
-                use({ plain: () => view.target, texture: () => view.texture }),
-              );
+          ? AcquiredFrameTextureKind.vulkan
+          : AcquiredFrameTextureKind.openGl;
+    const withTexture = <T>(use: (view: Reader) => T): T =>
+      frame.withTexture(kind, (view) => {
+        switch (view.kind) {
+          case "metal":
+            return use({
+              plain: () => view.value.pixelFormat,
+              texture: () => view.value.texture,
+            });
+          case "vulkan":
+            return use({
+              plain: () => view.value.format,
+              texture: () => view.value.image,
+            });
+          case "openGl":
+            return use({
+              plain: () => view.value.target,
+              texture: () => view.value.texture,
+            });
+          default:
+            throw new Error(`unexpected frame texture kind: ${view.kind}`);
+        }
+      });
     let escaped: Reader | undefined;
     const plain = withTexture((view) => {
       escaped = view;
@@ -214,7 +227,7 @@ test(
         (error) => error instanceof MaplibreError,
       );
       assert.throws(
-        () => map.abandonTarget(),
+        () => map.abandonTarget(false),
         (error) =>
           error instanceof MaplibreError && error.status === Status.busy,
       );

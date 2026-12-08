@@ -10,11 +10,9 @@ import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.LogicalSize
 import org.maplibre.nativeffi.MapHandle
-import org.maplibre.nativeffi.MetalBorrowedTexture
 import org.maplibre.nativeffi.MetalBorrowedTexturesTarget
 import org.maplibre.nativeffi.MetalDeviceDescriptor
 import org.maplibre.nativeffi.NativePointer
-import org.maplibre.nativeffi.OpenGlBorrowedTexture
 import org.maplibre.nativeffi.OpenGlBorrowedTexturesTarget
 import org.maplibre.nativeffi.OpenGlContextProviderFlag
 import org.maplibre.nativeffi.QueueLock
@@ -27,12 +25,8 @@ import org.maplibre.nativeffi.VulkanBorrowedTexturesTarget
 import org.maplibre.nativeffi.VulkanContextDescriptor
 import org.maplibre.nativeffi.VulkanDeviceDescriptor
 import org.maplibre.nativeffi.WebGlContextDescriptor
-import org.maplibre.nativeffi.WebGpuBorrowedTexture
-import org.maplibre.nativeffi.WebGpuBorrowedTexturesTarget
-import org.maplibre.nativeffi.WebGpuContextDescriptor
 import org.maplibre.nativeffi.WglContextDescriptor
-import org.maplibre.nativeffi.openGlSupportedContextProviderMask
-import org.maplibre.nativeffi.supportedRenderBackendMask
+import org.maplibre.nativeffi.getLibraryCapabilities
 import org.maplibre.nativeffi.testBackendName
 
 /**
@@ -142,9 +136,10 @@ internal enum class TestBackend(val graphicsBackend: UInt) {
      * carry, or where nothing names one, the one backend that the library carries.
      */
     fun underTest(): TestBackend {
-      val backends = supportedRenderBackendMask()
+      val capabilities = getLibraryCapabilities()
+      val backends = capabilities.renderBackends
       val opengl = {
-        val providers = openGlSupportedContextProviderMask()
+        val providers = capabilities.openGlContextProviders
         when {
           OpenGlContextProviderFlag.WGL in providers -> WGL
           OpenGlContextProviderFlag.WEB_GL in providers -> WEBGL
@@ -306,8 +301,7 @@ internal object TestGraphics {
         TestBackend.WEBGL -> GpuDeviceDescriptor.WebGl(WebGlContextDescriptor(context.webGlContext))
         TestBackend.METAL -> GpuDeviceDescriptor.Metal(metalDevice(context))
         TestBackend.VULKAN -> GpuDeviceDescriptor.Vulkan(vulkanDevice(context, queueLock))
-        TestBackend.WEBGPU ->
-          GpuDeviceDescriptor.WebGpu(WebGpuContextDescriptor(context.webGpuDevice))
+        TestBackend.WEBGPU -> error("WebGPU does not support wrapped devices")
       }
     return GpuDeviceHandle.wrap(descriptor)
   }
@@ -325,7 +319,7 @@ internal object TestGraphics {
             logicalSize,
             physicalWidth = texture.width,
             physicalHeight = texture.height,
-            textures = textures.map { OpenGlBorrowedTexture(it.openGlTexture) },
+            textures = textures.map { it.openGlTexture },
             target = texture.openGlTarget,
           ),
         )
@@ -335,7 +329,7 @@ internal object TestGraphics {
             logicalSize,
             physicalWidth = texture.width,
             physicalHeight = texture.height,
-            textures = textures.map { MetalBorrowedTexture(pointer(it.metalTexture)) },
+            textures = textures.map { pointer(it.metalTexture) },
           ),
         )
       TestBackend.VULKAN ->
@@ -349,16 +343,7 @@ internal object TestGraphics {
             finalLayout = texture.vulkanFinalLayout,
           ),
         )
-      TestBackend.WEBGPU ->
-        RenderTarget.WebGpuBorrowedTextures(
-          WebGpuBorrowedTexturesTarget(
-            logicalSize,
-            physicalWidth = texture.width,
-            physicalHeight = texture.height,
-            textures = textures.map { WebGpuBorrowedTexture(it.webGpuTexture) },
-            format = texture.webGpuFormat,
-          ),
-        )
+      TestBackend.WEBGPU -> error("WebGPU does not support borrowed textures")
     }
   }
 

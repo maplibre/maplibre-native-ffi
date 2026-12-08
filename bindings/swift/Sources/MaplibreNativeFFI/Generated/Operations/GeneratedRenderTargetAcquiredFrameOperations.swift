@@ -4,23 +4,6 @@ internal import MaplibreNativeC
 import Foundation
 
 public extension AcquiredFrameHandle {
-  /// Gives up an acquired frame without saying when your GPU stops reading it.
-  ///
-  /// Because your GPU may still read the frame's texture, the map never renders
-  /// into that texture again, even when `MapHandle.setTarget()` gives it the
-  /// texture again, until `MapHandle.releaseTarget()` releases the ring. A view
-  /// that is open on the frame keeps the frame's sync objects in place until it
-  /// ends.
-  ///
-  /// See `mln_acquired_frame_discard` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-  func discard() throws {
-    try nativeClose { raw, diagnostic in mln_acquired_frame_discard(
-      raw,
-      diagnostic
-    ) }
-  }
-
   /// Reads what to wait for before you read an acquired frame's texture.
   ///
   /// See `mln_acquired_frame_get_producer_sync` in the
@@ -53,7 +36,7 @@ public extension AcquiredFrameHandle {
 
   /// Reads the frame result of an acquired frame.
   ///
-  /// It succeeds until you release or discard the frame, whatever the map's
+  /// It succeeds until you release or dispose of the frame, whatever the map's
   /// render state.
   ///
   /// See `mln_acquired_frame_get_result` in the

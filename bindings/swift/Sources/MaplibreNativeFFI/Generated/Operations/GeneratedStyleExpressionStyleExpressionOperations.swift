@@ -82,12 +82,4 @@ public extension StyleExpressionHandle {
       )
     } result: { StyleExpressionInfo(raw: value0) }
   }
-
-  /// Releases a parsed style expression.
-  ///
-  /// See `mln_style_expression_release` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style__expression_8h.html).
-  func release() {
-    nativeClose { raw in mln_style_expression_release(raw) }
-  }
 }

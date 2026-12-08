@@ -18,50 +18,39 @@ internal static class Network
     internal static void Run(RuntimeHandle runtime)
     {
         // #region headers
-        runtime.Discarding.SetHttpHeaderTransform(
-            new HttpHeaderTransform
-            {
-                Rules =
-                [
-                    new HttpHeaderRule
-                    {
-                        Flags = UrlMatchFlag.Glob,
-                        Url = "https://tiles.example.com/**",
-                        Headers =
-                        [
-                            new HttpHeader(
-                                "Authorization",
-                                "Bearer my-token"
-                            ),
-                        ],
-                    },
-                ],
-            }
-        );
-        // #endregion headers
-
-        // #region query-rules
         runtime.Discarding.SetResourceTransform(
             new ResourceTransform
             {
-                Rules =
-                [
-                    new ResourceTransformRule
+                Callback = (_, url, request) =>
+                {
+                    if (
+                        url.StartsWith(
+                            "https://tiles.example.com/",
+                            StringComparison.Ordinal
+                        )
+                    )
                     {
-                        Flags = UrlMatchFlag.Glob,
-                        Url = "https://tiles.example.com/**",
-                        Parameters =
-                        [
-                            new UrlQueryParameter(
-                                "key",
-                                "my-api-key"
-                            ),
-                        ],
-                    },
-                ],
+                        request.Complete(
+                            new ResourceTransformResponse
+                            {
+                                Headers =
+                                [
+                                    new HttpHeader(
+                                        "Authorization",
+                                        "Bearer my-token"
+                                    ),
+                                ],
+                            }
+                        );
+                    }
+                    else
+                    {
+                        request.Complete(null);
+                    }
+                },
             }
         );
-        // #endregion query-rules
+        // #endregion headers
 
         // #region rewrite
         // Runs on a library thread.
@@ -69,7 +58,12 @@ internal static class Network
             new ResourceTransform
             {
                 Callback = (_, url, request) =>
-                    request.Complete(WithApiKey(url)),
+                    request.Complete(
+                        new ResourceTransformResponse
+                        {
+                            Url = WithApiKey(url),
+                        }
+                    ),
             }
         );
         // #endregion rewrite
@@ -83,8 +77,7 @@ internal static class Network
                     new ResourceRoute
                     {
                         Kinds = ResourceKindFlag.Tile,
-                        Flags = UrlMatchFlag.Glob,
-                        Url = "app://tiles/**",
+                        UrlPrefix = "app://tiles/",
                     },
                 ],
                 // Runs on a library thread.
@@ -117,8 +110,7 @@ internal static class Network
     internal static RuntimeHandle CreateRuntimeWithPluginSource()
     {
         // #region plugin-source
-        var builder = RegistryBuilderHandle.Create();
-        builder.RegisterBuiltins();
+        var builder = RegistryBuilderHandle.Create(true);
         builder.RegisterSourceType(
             new PluginSourceTypeOptions
             {
@@ -144,13 +136,13 @@ internal static class Network
             }
         );
         var registry = builder.Build();
-        builder.Release();
+        builder.Dispose();
 
         var runtime = RuntimeHandle.Create(
             new RuntimeOptions { Registry = registry }
         );
         // The runtime keeps its own reference to the registry.
-        registry.Release();
+        registry.Dispose();
         // #endregion plugin-source
         return runtime;
     }

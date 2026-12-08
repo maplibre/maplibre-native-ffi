@@ -25,7 +25,11 @@ void drawFrame() {
   }
 
   // Sample the texture, and wait for those reads to finish.
-  frame.withVulkanTexture((texture) => drawMap(texture.imageView));
+  frame.withTexture(AcquiredFrameTextureKind.vulkan, (texture) {
+    if (texture case ScopedAcquiredFrameTextureVulkan(:final value)) {
+      drawMap(value.imageView);
+    }
+  });
 
   frame.release(const GpuSync(kind: GpuSyncKind.cpuComplete));
   // #endregion acquire
@@ -87,7 +91,7 @@ Future<void> renderToTexture(
 
   final attach = map.attachTarget(ring, options, device: device);
   // The map keeps the device until the target detaches.
-  device.release();
+  device.dispose();
   await attach;
   // #endregion attach-borrowed
 

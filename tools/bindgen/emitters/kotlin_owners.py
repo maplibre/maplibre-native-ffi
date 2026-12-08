@@ -46,19 +46,19 @@ def releases(bound, native, plans):
         (p for p in plans if p.name == handle.scoped_release and receives(p, native)),
         None,
     )
-    if plan is None:
-        return []
-    extra = [p for p in plan.inputs if p.name != plan.receiver]
+    extra = (
+        [p for p in plan.inputs if p.name != plan.receiver] if plan is not None else []
+    )
     if extra:
         return []
     result = []
-    if plan.completion:
+    if plan is not None and plan.completion:
         result.append(Release(ASYNC_RELEASABLE, "release", method_name(plan)))
     disposal = next(
         (p for p in plans if p.name == handle.scoped_dispose and receives(p, native)),
         None,
     )
-    if handle.scoped_dispose:
+    if handle.scoped_dispose and (plan is not None or disposal is not None):
         result.append(
             Release(
                 "AutoCloseable",
@@ -66,11 +66,6 @@ def releases(bound, native, plans):
                 method_name(disposal) if disposal else disposal_method(handle),
             )
         )
-    for scoped in result:
-        if extra and scoped.inherited:
-            raise ValueError(
-                f"{plan.name}: a release with parameters cannot implement {scoped.member}()"
-            )
     return result
 
 

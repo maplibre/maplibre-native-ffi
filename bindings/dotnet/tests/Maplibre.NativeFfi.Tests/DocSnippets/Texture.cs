@@ -41,9 +41,13 @@ internal static class Texture
             return; // No new frame yet.
 
         // Sample the texture, and wait for those reads to finish.
-        frame.WithVulkanTexture(texture =>
-            DrawMap(texture.ImageView)
-        );
+        frame.WithTexture(AcquiredFrameTextureKind.Vulkan, texture =>
+        {
+            if (texture is AcquiredFrameTextureView.Vulkan vulkan)
+            {
+                DrawMap(vulkan.Value.ImageView);
+            }
+        });
 
         frame.Release(new GpuSync { Kind = GpuSyncKind.CpuComplete });
         // #endregion acquire

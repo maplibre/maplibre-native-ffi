@@ -30,7 +30,7 @@ Future<MapHandle> openRenderMap(
 }) async {
   final runtime = await openRuntime(options: options);
   final map = await runtime.openMap(
-    MapOptions(
+    MapCreateOptions(
       initialExtent: LogicalExtent(
         width: renderSize,
         height: renderSize,
@@ -39,7 +39,7 @@ Future<MapHandle> openRenderMap(
       eventMask: RuntimeEventFlag.all,
     ),
   );
-  await expectCommitted(map.setStyleJson(style));
+  await expectCommitted(map.setStyle(JsonDocument.text(style)));
   return map;
 }
 
@@ -52,7 +52,7 @@ final offscreenTarget = RenderTarget.offscreen(
 /// a teardown releases.
 GpuDeviceHandle openGpuDevice() {
   final device = createDeviceUnderTest();
-  addTearDown(device.release);
+  addTearDown(device.dispose);
   return device;
 }
 
@@ -71,7 +71,7 @@ Future<void> attachOffscreenTarget(
     return map.attachTarget(offscreenTarget, options, device: own);
   } finally {
     // The map keeps the device until the target detaches.
-    own.release();
+    own.dispose();
   }
 }
 

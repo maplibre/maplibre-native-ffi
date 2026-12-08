@@ -69,32 +69,32 @@ fn offline(allocator: std.mem.Allocator) !void {
         .northeast = .{ .latitude = 47.8, .longitude = -122.2 },
     };
     const created = try runtime.createOfflineRegion(allocator, .{
-        .tile_pyramid = .{
-            .style_url = "https://demotiles.maplibre.org/style.json",
-            .bounds = bounds,
-            .min_zoom = 0,
-            .max_zoom = 6,
-            .pixel_ratio = 1,
-        },
+        .style_url = "https://demotiles.maplibre.org/style.json",
+        .min_zoom = 0,
+        .max_zoom = 6,
+        .pixel_ratio = 1,
+        .shape = .{ .bounds = bounds },
     }, "Seattle", null);
     var region = try created.await(null);
     defer region.deinit();
 
-    const activated = try runtime.setOfflineRegionDownloadState(
+    var activated = try (try runtime.updateOfflineRegion(
+        allocator,
         region.value.id,
-        .active,
+        .{ .download_state = .active },
         null,
-    );
-    try activated.await(null);
+    )).await(null);
+    activated.deinit();
     // #endregion download
 
     // #region progress
-    const observed = try runtime.setOfflineRegionObserved(
+    var observed = try (try runtime.updateOfflineRegion(
+        allocator,
         region.value.id,
-        maplibre.RuntimeEventFlag.all_runtime_events,
+        .{ .observed_events = maplibre.RuntimeEventFlag.all_runtime_events },
         null,
-    );
-    try observed.await(null);
+    )).await(null);
+    observed.deinit();
     // #endregion progress
 
     // #region manage
@@ -105,12 +105,13 @@ fn offline(allocator: std.mem.Allocator) !void {
     }
 
     // Resume a download that stopped when the runtime was released.
-    const resumed = try runtime.setOfflineRegionDownloadState(
+    var resumed = try (try runtime.updateOfflineRegion(
+        allocator,
         region.value.id,
-        .active,
+        .{ .download_state = .active },
         null,
-    );
-    try resumed.await(null);
+    )).await(null);
+    resumed.deinit();
 
     const invalidated =
         try runtime.invalidateOfflineRegion(region.value.id, null);
