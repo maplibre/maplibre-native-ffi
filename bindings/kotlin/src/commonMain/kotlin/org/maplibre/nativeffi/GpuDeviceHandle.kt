@@ -16,7 +16,8 @@ import org.maplibre.nativeffi.internal.memory.*
  * Render sessions on the device keep using it after you dispose of it, until they detach or their
  * release finishes.
  *
- * When the GPU loses a Vulkan device or removes a D3D12 device, the sessions on it fail with
+ * When the GPU loses a Vulkan device or removes a D3D12 device, or Metal rejects work on a device,
+ * as iOS does for work sent while the app is in the background, the sessions on it fail with
  * `Status.TARGET_LOST`, and it renders nothing again: dispose of it, and attach the maps on a new
  * one.
  *
