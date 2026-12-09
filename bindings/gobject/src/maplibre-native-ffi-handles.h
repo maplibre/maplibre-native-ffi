@@ -659,7 +659,8 @@ maplibre_native_ffi_map_add_style_layer_json_finish(
  * \[source\](https://maplibre.org/maplibre-style-spec/sources/) object. An
  * image source without a `url` shows nothing until
  * `maplibre_native_ffi_map_update_image_source_async()` gives it an image or a
- * URL.
+ * URL, and a GeoJSON source without `data` shows nothing until
+ * `maplibre_native_ffi_map_set_geo_json_source_data_async()` gives it data.
  *
  * See `mln_map_add_style_source_json` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1524,10 +1525,10 @@ char* maplibre_native_ffi_map_get_style_root_property_finish(
  *
  * Adding the object back with
  * `maplibre_native_ffi_map_add_style_source_json_async()` adds the same source,
- * except for data given through the API: the object's `data` is a GeoJSON
- * source's URL or the GeoJSON that its JSON gave, and an empty feature
- * collection once `maplibre_native_ffi_map_set_geo_json_source_data_async()`
- * replaces them with JSON text. An image source's object has no `url` once
+ * except for its data when it has no URL: a GeoJSON source's object has `data`
+ * only when the source loads its GeoJSON from a URL, and none when its JSON or
+ * `maplibre_native_ffi_map_set_geo_json_source_data_async()` gave the GeoJSON.
+ * An image source's object has no `url` once
  * `maplibre_native_ffi_map_update_image_source_async()` gives it an image.
  *
  * The object holds the settings that

@@ -245,8 +245,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para><c>sourceJson</c> is a
     /// [source](https://maplibre.org/maplibre-style-spec/sources/) object. An
     /// image source without a <c>url</c> shows nothing until
-    /// <c>MapHandle.UpdateImageSourceAsync()</c> gives it an image or a
-    /// URL.</para>
+    /// <c>MapHandle.UpdateImageSourceAsync()</c> gives it an image or a URL,
+    /// and a GeoJSON source without <c>data</c> shows nothing until
+    /// <c>MapHandle.SetGeoJsonSourceDataAsync()</c> gives it data.</para>
     /// <para>See <c>mln_map_add_style_source_json</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -1089,10 +1090,10 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <remarks>
     /// <para>Adding the object back with
     /// <c>MapHandle.AddStyleSourceJsonAsync()</c> adds the same source, except
-    /// for data given through the API: the object's <c>data</c> is a GeoJSON
-    /// source's URL or the GeoJSON that its JSON gave, and an empty feature
-    /// collection once <c>MapHandle.SetGeoJsonSourceDataAsync()</c> replaces
-    /// them with JSON text. An image source's object has no <c>url</c> once
+    /// for its data when it has no URL: a GeoJSON source's object has
+    /// <c>data</c> only when the source loads its GeoJSON from a URL, and none
+    /// when its JSON or <c>MapHandle.SetGeoJsonSourceDataAsync()</c> gave the
+    /// GeoJSON. An image source's object has no <c>url</c> once
     /// <c>MapHandle.UpdateImageSourceAsync()</c> gives it an image.</para>
     /// <para>The object holds the settings that
     /// <c>MapHandle.SetStyleSourceOptionsAsync()</c> changed. A tile source's

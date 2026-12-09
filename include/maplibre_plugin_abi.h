@@ -267,6 +267,8 @@ typedef enum mln_plugin_host_op : uint32_t {
   MLN_PLUGIN_HOST_OP_VIEW_MAP_ALIGNED_SCALE_AT = 0x0308u,
   MLN_PLUGIN_HOST_OP_VIEW_GLOBE_EXTRUDE_SCALE = 0x0309u,
   MLN_PLUGIN_HOST_OP_VIEW_TILE_UNIT_TRANSLATION = 0x030Au,
+  MLN_PLUGIN_HOST_OP_VIEW_TILE_GROUND_FRAME = 0x030Bu,
+  MLN_PLUGIN_HOST_OP_VIEW_HEIGHT_METERS_PER_WORLD_UNIT = 0x030Cu,
   MLN_PLUGIN_HOST_OP_FRAME_INFO = 0x0310u,
   MLN_PLUGIN_HOST_OP_FRAME_TILE_PROJECTION = 0x0311u,
   MLN_PLUGIN_HOST_OP_FRAME_CAMERA_RELATIVE_PROJECTION = 0x0312u,
@@ -308,6 +310,14 @@ typedef enum mln_plugin_host_op : uint32_t {
   MLN_PLUGIN_HOST_OP_TILE_BUILD_CX_POPULATE_BINDERS = 0x0607u,
   MLN_PLUGIN_HOST_OP_TILE_BUILD_CX_INDEX_CURRENT_FEATURE = 0x0608u,
   MLN_PLUGIN_HOST_OP_TILE_BUILD_CX_DEPEND_ON_IMAGE = 0x0609u,
+  /**
+   * Batched ground frames for tile points. `payload` holds packed little-endian
+   * `int16_t[2]` tile points (`(x, y)` in tile units); the reply `payload`
+   * holds one packed little-endian `float[4]` (`[east_x, east_y, north_x,
+   * north_y]` in tile units per meter) per point, or four NaNs where the
+   * projection has no frame.
+   */
+  MLN_PLUGIN_HOST_OP_TILE_BUILD_CX_GROUND_FRAMES = 0x060Au,
   MLN_PLUGIN_HOST_OP_TILE_GEOM_BUILDER_ADD_VERTICES = 0x0610u,
   MLN_PLUGIN_HOST_OP_TILE_GEOM_BUILDER_ADD_INDEXES = 0x0611u,
   MLN_PLUGIN_HOST_OP_TILE_GEOM_BUILDER_ADD_DRAW_RANGE = 0x0612u,
@@ -416,7 +426,7 @@ typedef enum mln_plugin_guest_op : uint32_t {
   /* 0x0200: ExpressionPlugin */
   MLN_PLUGIN_GUEST_OP_EXPR_EVAL = 0x0201u,
 
-  /* 0x0300: ProjectionPlugin */
+  /* 0x0300: ProjectionPlugin (orientation-preserving CRS, +y up) */
   MLN_PLUGIN_GUEST_OP_PROJECTION_FORWARD = 0x0301u,
   MLN_PLUGIN_GUEST_OP_PROJECTION_INVERSE = 0x0302u,
 
