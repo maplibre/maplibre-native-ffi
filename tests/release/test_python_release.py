@@ -93,31 +93,32 @@ class PythonReleaseTest(unittest.TestCase):
         module.mkdir(parents=True)
         (module / "stale.dll").write_text("stale")
         (self.prefix / "bin").mkdir()
-        dlls = ("vcruntime140.dll",)
-        for name in (*dlls, "maplibre-native-c.dll"):
+        for name in ("dxcompiler.dll", "maplibre-native-c.dll", "vcruntime140.dll"):
             (self.prefix / "bin" / name).write_text(name)
 
         stage_runtime_dlls(module.parents[1], self.prefix, "windows-x64")
         self.assertEqual(
             sorted(path.name for path in module.glob("*.dll")),
-            sorted((*dlls, "maplibre-native-c.dll")),
+            ["dxcompiler.dll", "maplibre-native-c.dll", "vcruntime140.dll"],
         )
 
-        stage_runtime_dlls(module.parents[1], self.prefix, "windows-mingw-x64")
-        self.assertEqual(
-            [path.name for path in module.glob("*.dll")], ["maplibre-native-c.dll"]
-        )
-
-        # An LLVM MinGW package also carries the toolchain's unwinder.
-        (self.prefix / "bin" / "libunwind.dll").write_text("libunwind.dll")
         stage_runtime_dlls(module.parents[1], self.prefix, "windows-mingw-arm64")
         self.assertEqual(
             sorted(path.name for path in module.glob("*.dll")),
-            ["libunwind.dll", "maplibre-native-c.dll"],
+            ["dxcompiler.dll", "maplibre-native-c.dll"],
         )
 
         stage_runtime_dlls(module.parents[1], self.prefix, "linux-gnu-x64")
         self.assertEqual(list(module.glob("*.dll")), [])
+
+    def test_a_windows_runtime_requires_dxc(self) -> None:
+        module = self.package / "runtimes/native/python/maplibre_native_ffi_runtime"
+        module.mkdir(parents=True)
+        (self.prefix / "bin").mkdir()
+        (self.prefix / "bin/maplibre-native-c.dll").write_text("library")
+
+        with self.assertRaisesRegex(SystemExit, "carries no dxcompiler.dll"):
+            stage_runtime_dlls(module.parents[1], self.prefix, "windows-mingw-x64")
 
     def test_rejects_a_version_outside_the_release_scheme(self) -> None:
         with self.assertRaisesRegex(SystemExit, "invalid release version"):

@@ -60,11 +60,10 @@ public struct RenderBackend: RawRepresentable, CustomStringConvertible,
   public static let vulkan: RenderBackend = .init(rawValue: 2)
   public static let openGl: RenderBackend = .init(rawValue: 3)
   public static let webGpu: RenderBackend = .init(rawValue: 4)
-  /// D3D12, on Windows. It compiles its shaders at run time with DXC, which
-  /// your app ships: `dxcompiler.dll`, 1.8.2502 or later, beside your app's
-  /// executable or in another directory of the DLL search path, which doesn't
-  /// take the library's own directory. Without it, the library renders on
-  /// another backend.
+  /// D3D12, on Windows. It compiles its shaders at run time with DXC,
+  /// `dxcompiler.dll` 1.8.2502 or later, which it loads from its own directory,
+  /// where its packages put it, or else from the DLL search path. Without it,
+  /// the library renders on another backend.
   public static let d3d12: RenderBackend = .init(rawValue: 5)
   public var description: String {
     switch rawValue {

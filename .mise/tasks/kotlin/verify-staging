@@ -108,9 +108,9 @@ POM_NAMESPACE = {"m": "http://maven.apache.org/POM/4.0.0"}
 
 def native_licenses(target: str) -> set[str]:
     licenses = set(COMMON_NATIVE_LICENSES)
-    # The ARM64 MinGW library ships MSYS2's libunwind.dll beside it.
-    if target.startswith("windows-mingw-") and target.endswith("-arm64"):
-        licenses.add("libunwind.txt")
+    # A Windows library ships DXC's dxcompiler.dll beside it.
+    if target.startswith("windows-"):
+        licenses.update({"dxc-llvm.txt", "dxc-mit.txt", "dxc-ms.txt"})
     return licenses
 
 
@@ -403,6 +403,12 @@ def verify_jvm(root: pathlib.Path) -> None:
                 if not any("maplibre-native-c" in name for name in native_libraries):
                     raise SystemExit(f"{runtime} does not contain the C API library")
                 target = classifier.removeprefix("natives-")
+                # The loader extracts DXC beside the library, where it looks.
+                if (
+                    target.startswith("windows-")
+                    and f"{prefix}dxcompiler.dll" not in native_libraries
+                ):
+                    raise SystemExit(f"{runtime} is missing {prefix}dxcompiler.dll")
                 for license_name in native_licenses(target):
                     if f"{license_prefix}{license_name}" not in jar.namelist():
                         raise SystemExit(

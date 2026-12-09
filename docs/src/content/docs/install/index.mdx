@@ -30,13 +30,6 @@ Choose OpenGL in emulators and virtual machines, whose Vulkan drivers are often
 missing or broken, and choose the backend your application already uses if it
 draws its own graphics.
 
-On Windows, D3D12 compiles its shaders at run time with
-[DXC](https://github.com/microsoft/DirectXShaderCompiler/releases), which your
-app ships: `dxcompiler.dll`, 1.8.2502 or later, beside your app's executable or
-in another directory of the DLL search path. The library doesn't look in its own
-directory. Without DXC, a device on the platform's default takes another
-backend, and a device that you create or wrap for D3D12 fails as unsupported.
-
 On macOS, your app supplies the libraries that Vulkan and OpenGL draw through,
 and the package carries neither:
 [MoltenVK](https://github.com/KhronosGroup/MoltenVK), with or without the Vulkan

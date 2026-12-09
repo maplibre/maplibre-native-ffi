@@ -2258,10 +2258,9 @@ public class RenderBackend(@get:JvmName("getRawValue") public val rawValue: UInt
     /** The `rawValue` of [WEB_GPU]. */
     public const val WEB_GPU_VALUE: UInt = 4u
     /**
-     * D3D12, on Windows. It compiles its shaders at run time with DXC, which your app ships:
-     * `dxcompiler.dll`, 1.8.2502 or later, beside your app's executable or in another directory of
-     * the DLL search path, which doesn't take the library's own directory. Without it, the library
-     * renders on another backend.
+     * D3D12, on Windows. It compiles its shaders at run time with DXC, `dxcompiler.dll` 1.8.2502 or
+     * later, which it loads from its own directory, where its packages put it, or else from the DLL
+     * search path. Without it, the library renders on another backend.
      */
     @JvmField public val D3D12: RenderBackend = RenderBackend(D3D12_VALUE)
     /** The `rawValue` of [D3D12]. */
@@ -3983,7 +3982,7 @@ public class StyleLayerVisibility(@get:JvmName("getRawValue") public val rawValu
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
  * See `mln_style_raster_dem_encoding` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 public class StyleRasterDemEncoding(@get:JvmName("getRawValue") public val rawValue: UInt) {
   override fun toString(): String =
@@ -4024,7 +4023,7 @@ public class StyleRasterDemEncoding(@get:JvmName("getRawValue") public val rawVa
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
  * See `mln_style_tile_scheme` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 public class StyleTileScheme(@get:JvmName("getRawValue") public val rawValue: UInt) {
   override fun toString(): String =
@@ -11551,7 +11550,10 @@ public fun interface QueueLockCallback {
  * A log callback, for `setLogCallback()`.
  *
  * Runs on the thread that logged the message, or on a background thread for the severities that
- * `setLogAsyncSeverityMask()` selects. The callback can't call the library.
+ * `setLogAsyncSeverityMask()` selects. The callback can't call the library. A `LogEvent.CRASH`
+ * message, a panic in the library, which a release build ends the process right after, runs on the
+ * thread that panicked whatever the mask, but a handler's queue may not run it before the process
+ * ends.
  *
  * See `mln_log_handler` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).

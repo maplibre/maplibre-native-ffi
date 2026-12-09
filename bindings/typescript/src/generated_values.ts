@@ -4246,11 +4246,10 @@ export const RenderBackend = {
   openGl: 3,
   webGpu: 4,
   /**
-   * D3D12, on Windows. It compiles its shaders at run time with DXC, which your
-   * app ships: `dxcompiler.dll`, 1.8.2502 or later, beside your app's
-   * executable or in another directory of the DLL search path, which doesn't
-   * take the library's own directory. Without it, the library renders on
-   * another backend.
+   * D3D12, on Windows. It compiles its shaders at run time with DXC,
+   * `dxcompiler.dll` 1.8.2502 or later, which it loads from its own directory,
+   * where its packages put it, or else from the DLL search path. Without it,
+   * the library renders on another backend.
    */
   d3d12: 5,
 } as const;
@@ -5792,7 +5791,7 @@ export type StyleLayerVisibility =
  * How a raster DEM tile encodes elevation in its colors.
  *
  * See `mln_style_raster_dem_encoding` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 export const StyleRasterDemEncoding = {
   mapbox: 0,
@@ -5828,7 +5827,7 @@ export interface StyleSourceOptions {
  * Whether a tileset counts tile rows from the north (XYZ) or the south (TMS).
  *
  * See `mln_style_tile_scheme` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 export const StyleTileScheme = {
   xyz: 0,

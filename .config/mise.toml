@@ -68,6 +68,13 @@ android_ndk_version = "30.0.16248370"
 android_system_image_api = "36"
 dart_version = "3.14.2"
 dotnet_version = "10.0.404"
+# DXC, whose dxcompiler.dll each Windows package carries beside the library
+# (cmake/platform/windows.cmake): the release that mln-rs tests D3D12 with.
+# mise.windows.toml installs it on a Windows host, and mise.msvc.toml for a
+# Linux host's Windows presets.
+dxc_version = "1.9.2609"
+dxc_archive = "dxc_2026_09_29.zip"
+dxc_checksum = "sha256:ad31b1fc8443175d204f77a611fdb3ef2ec42759bdc2f1167368de24a4a7e7f1"
 go_version = "1.27.4"
 java_version = "zulu-25.38.201.0"
 ohos_sdk_version = "7.0"

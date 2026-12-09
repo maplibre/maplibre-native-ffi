@@ -142,7 +142,8 @@ function addonOf(preset: string): Addon {
     name: `${source.name}-${runtime}-${os}-${cpu}${suffix}`,
     platform: { os, cpu, ...(libc === undefined ? {} : { libc }) },
     // The addon links the shared C library, which loads from beside it, as do
-    // the C++ runtime DLLs that a Windows build carries.
+    // the DLLs that a Windows build carries: DXC, and an MSVC build's C++
+    // runtime.
     files: [
       "maplibre_native_ffi.node",
       os === "win32"

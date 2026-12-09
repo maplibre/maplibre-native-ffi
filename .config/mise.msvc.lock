@@ -23,3 +23,16 @@ checksum = "sha256:96e83665ef5c1406aabd0be603a8d08e67e604f36fda630b6807ee948a614
 checksum_source = "mise-versions"
 url = "https://github.com/Jake-Shadle/xwin/releases/download/0.10.0/xwin-0.10.0-x86_64-pc-windows-msvc.tar.gz"
 url_api = "https://api.github.com/repos/Jake-Shadle/xwin/releases/assets/511719721"
+
+[[tools."http:dxc"]]
+version = "1.9.2609"
+backend = "http:dxc"
+specifiers = ["1.9.2609"]
+
+[tools."http:dxc"."platforms.linux-arm64"]
+checksum = "sha256:ad31b1fc8443175d204f77a611fdb3ef2ec42759bdc2f1167368de24a4a7e7f1"
+url = "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2609/dxc_2026_09_29.zip"
+
+[tools."http:dxc"."platforms.linux-x64"]
+checksum = "sha256:ad31b1fc8443175d204f77a611fdb3ef2ec42759bdc2f1167368de24a4a7e7f1"
+url = "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2609/dxc_2026_09_29.zip"

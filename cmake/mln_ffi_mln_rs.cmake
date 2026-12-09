@@ -430,6 +430,10 @@ function(mln_ffi_static_archive_commands out_var input output)
     # Apple's ld turns the globals that -exported_symbol doesn't name into
     # private externs, and then, without -keep_private_externs, into locals.
     # Go 1.27's isDisallowedLTOSection also rejects Mach-O __LLVM,__asm.
+    #
+    # No unwind tables: an Apple image's compact unwind table holds three
+    # personality functions, too few when an app links several Rust static
+    # libraries, and nothing unwinds through a library that aborts on panic.
     set(commands
         COMMAND
         "${objcopy}"
@@ -453,6 +457,12 @@ function(mln_ffi_static_archive_commands out_var input output)
         "${object}"
         -all_load
         "${stripped}"
+        COMMAND
+        "${objcopy}"
+        --remove-section=__LD,__compact_unwind
+        --remove-section=__TEXT,__eh_frame
+        --remove-section=__TEXT,__gcc_except_tab
+        "${object}"
         COMMAND
         "${CMAKE_COMMAND}"
         -E

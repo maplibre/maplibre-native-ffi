@@ -1,5 +1,6 @@
 # The MSVC runtime and the Windows SDK that the Windows presets cross-compile
-# against on a Linux host, for `MISE_ENV=msvc`. See the development overview.
+# against on a Linux host, and the DXC that their packages carry, for
+# `MISE_ENV=msvc`. See the development overview.
 #
 # The environment is not named `windows` because mise already loads
 # mise.windows.toml on a Windows host.
@@ -15,6 +16,12 @@ windows_sdk_version = "10.0.26100"
 "github:Jake-Shadle/xwin" = { version = "0.10.0", os = [
   "linux",
 ], postinstall = 'bash tools/deps/sync-msvc-sysroot "$MISE_TOOL_INSTALL_PATH" {{vars.msvc_crt_version}} {{vars.windows_sdk_version}}' }
+# The DXC release that the Windows presets install beside the library.
+"http:dxc" = { version = "{{vars.dxc_version}}", url = "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v{{ version }}/{{vars.dxc_archive}}", checksum = "{{vars.dxc_checksum}}", os = [
+  "linux",
+] }
 
 [env]
 MLN_FFI_WINSYSROOT = { value = "{% if 'github:Jake-Shadle/xwin' in tools %}{{ tools['github:Jake-Shadle/xwin'].path }}/winsysroot{% endif %}", tools = true }
+MLN_FFI_DXC_DIR = { value = "{% if 'http:dxc' in tools %}{{ tools['http:dxc'].path }}{% endif %}", tools = true }
+MLN_FFI_DXC_VERSION = { value = "{% if 'http:dxc' in tools %}{{ tools['http:dxc'].version }}{% endif %}", tools = true }

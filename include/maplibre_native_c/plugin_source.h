@@ -105,6 +105,12 @@ typedef struct mln_plugin_geometry_source_options {
     MLN_BINDING("mask=fields;bit=MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_WRAP");
 } mln_plugin_geometry_source_options;
 
+/** How a raster DEM tile encodes elevation in its colors. */
+typedef enum mln_style_raster_dem_encoding : uint32_t {
+  MLN_STYLE_RASTER_DEM_ENCODING_MAPBOX = 0,
+  MLN_STYLE_RASTER_DEM_ENCODING_TERRARIUM = 1,
+} mln_style_raster_dem_encoding;
+
 /** The fields that mln_plugin_raster_dem_source_options sets. */
 typedef enum MLN_BINDING(
   "kind=bitmask"
@@ -136,6 +142,14 @@ typedef union mln_plugin_source_kind_options {
   mln_plugin_raster_dem_source_options raster_dem
     MLN_BINDING("variant=MLN_PLUGIN_SOURCE_KIND_RASTER_DEM");
 } mln_plugin_source_kind_options;
+
+/**
+ * Whether a tileset counts tile rows from the north (XYZ) or the south (TMS).
+ */
+typedef enum mln_style_tile_scheme : uint32_t {
+  MLN_STYLE_TILE_SCHEME_XYZ = 0,
+  MLN_STYLE_TILE_SCHEME_TMS = 1,
+} mln_style_tile_scheme;
 
 /** The fields that mln_plugin_source_type_options sets. */
 typedef enum MLN_BINDING(

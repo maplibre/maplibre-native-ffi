@@ -38,7 +38,8 @@ RUNTIMES = {
 }
 DESCRIPTOR_PATH = pathlib.Path("share/maplibre-native-c/artifact.json")
 NATIVE_DLL = "maplibre-native-c.dll"
-MINGW_RUNTIME_DLLS = ("libunwind.dll",)
+# DXC, which the native library loads from its own directory.
+DXC_DLL = "dxcompiler.dll"
 LICENSE = pathlib.Path(__file__).resolve().parents[2] / "LICENSE"
 DEV_SUFFIX = re.compile(r"\.dev[0-9]+\Z")
 
@@ -67,25 +68,20 @@ def stage_runtime_dlls(
     On Windows the extension links the native library's DLL rather than its
     static archive, and an MSVC build also imports the Visual C++ runtime, of
     which CPython ships only part. Windows finds the DLLs in the package
-    directory that the extension loads from.
+    directory that the extension loads from. The native library loads DXC,
+    which D3D12 compiles its shaders with, from that directory too.
     """
     (module,) = (runtime_root / "python").iterdir()
     for stale in module.glob("*.dll"):
         stale.unlink()
     if not platform.startswith("windows-"):
         return
-    native = prefix / "bin" / NATIVE_DLL
-    if not native.is_file():
-        raise SystemExit(f"{prefix} carries no {NATIVE_DLL}")
-    shutil.copy2(native, module / native.name)
+    for name in (NATIVE_DLL, DXC_DLL):
+        dll = prefix / "bin" / name
+        if not dll.is_file():
+            raise SystemExit(f"{prefix} carries no {name}")
+        shutil.copy2(dll, module / dll.name)
     if platform.startswith("windows-mingw-"):
-        # An LLVM MinGW build's DLL imports the toolchain's unwinder, which the
-        # native package installs beside it. Windows looks
-        # for them where it found the DLL, not in the wheel's .libs directory.
-        for runtime in MINGW_RUNTIME_DLLS:
-            dll = prefix / "bin" / runtime
-            if dll.is_file():
-                shutil.copy2(dll, module / dll.name)
         return
     runtime_dlls = sorted(prefix.glob("bin/vcruntime140*.dll"))
     if not runtime_dlls:
