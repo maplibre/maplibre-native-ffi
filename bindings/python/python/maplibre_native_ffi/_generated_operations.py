@@ -502,7 +502,9 @@ class _MapHandleOperations(GeneratedOperations):
         `source_json` is a
         \\[source\\](https://maplibre.org/maplibre-style-spec/sources/) object.
         An image source without a `url` shows nothing until
-        `MapHandle.update_image_source()` gives it an image or a URL.
+        `MapHandle.update_image_source()` gives it an image or a URL, and a
+        GeoJSON source without `data` shows nothing until
+        `MapHandle.set_geo_json_source_data()` gives it data.
 
         See `mln_map_add_style_source_json` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -955,12 +957,12 @@ class _MapHandleOperations(GeneratedOperations):
         \\[source\\](https://maplibre.org/maplibre-style-spec/sources/) object.
 
         Adding the object back with `MapHandle.add_style_source_json()` adds
-        the same source, except for data given through the API: the object's
-        `data` is a GeoJSON source's URL or the GeoJSON that its JSON gave,
-        and an empty feature collection once
-        `MapHandle.set_geo_json_source_data()` replaces them with JSON text.
-        An image source's object has no `url` once
-        `MapHandle.update_image_source()` gives it an image.
+        the same source, except for its data when it has no URL: a GeoJSON
+        source's object has `data` only when the source loads its GeoJSON
+        from a URL, and none when its JSON or
+        `MapHandle.set_geo_json_source_data()` gave the GeoJSON. An image
+        source's object has no `url` once `MapHandle.update_image_source()`
+        gives it an image.
 
         The object holds the settings that
         `MapHandle.set_style_source_options()` changed. A tile source's
@@ -2508,7 +2510,9 @@ class MapHandleDiscarding:
         `source_json` is a
         \\[source\\](https://maplibre.org/maplibre-style-spec/sources/) object.
         An image source without a `url` shows nothing until
-        `MapHandle.update_image_source()` gives it an image or a URL.
+        `MapHandle.update_image_source()` gives it an image or a URL, and a
+        GeoJSON source without `data` shows nothing until
+        `MapHandle.set_geo_json_source_data()` gives it data.
 
         See `mln_map_add_style_source_json` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).

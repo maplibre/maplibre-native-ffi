@@ -280,7 +280,8 @@ typedef struct mln_style_image_info {
  * `source_json` is a
  * [source](https://maplibre.org/maplibre-style-spec/sources/) object. An image
  * source without a `url` shows nothing until mln_map_update_image_source()
- * gives it an image or a URL.
+ * gives it an image or a URL, and a GeoJSON source without `data` shows
+ * nothing until mln_map_set_geo_json_source_data() gives it data.
  *
  * Completes with:
  * - MLN_STATUS_ALREADY_EXISTS when the style already has a source named
@@ -314,11 +315,11 @@ MLN_API mln_status mln_map_remove_style_source(
  * [source](https://maplibre.org/maplibre-style-spec/sources/) object.
  *
  * Adding the object back with mln_map_add_style_source_json() adds the same
- * source, except for data given through the API: the object's `data` is a
- * GeoJSON source's URL or the GeoJSON that its JSON gave, and an empty
- * feature collection once mln_map_set_geo_json_source_data() replaces them
- * with JSON text. An image source's object has no `url` once
- * mln_map_update_image_source() gives it an image.
+ * source, except for its data when it has no URL: a GeoJSON source's object
+ * has `data` only when the source loads its GeoJSON from a URL, and none
+ * when its JSON or mln_map_set_geo_json_source_data() gave the GeoJSON. An
+ * image source's object has no `url` once mln_map_update_image_source()
+ * gives it an image.
  *
  * The object holds the settings that mln_map_set_style_source_options()
  * changed. A tile source's `attribution` is its TileJSON's once that loads,

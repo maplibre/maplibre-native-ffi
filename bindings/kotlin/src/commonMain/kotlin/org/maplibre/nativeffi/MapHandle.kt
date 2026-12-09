@@ -193,7 +193,8 @@ private constructor(
    *
    * `sourceJson` is a &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
    * An image source without a `url` shows nothing until `MapHandle.updateImageSource()` gives it an
-   * image or a URL.
+   * image or a URL, and a GeoJSON source without `data` shows nothing until
+   * `MapHandle.setGeoJsonSourceData()` gives it data.
    *
    * See `mln_map_add_style_source_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -813,10 +814,10 @@ private constructor(
    * &#91;source&#93;(https://maplibre.org/maplibre-style-spec/sources/) object.
    *
    * Adding the object back with `MapHandle.addStyleSourceJson()` adds the same source, except for
-   * data given through the API: the object's `data` is a GeoJSON source's URL or the GeoJSON that
-   * its JSON gave, and an empty feature collection once `MapHandle.setGeoJsonSourceData()` replaces
-   * them with JSON text. An image source's object has no `url` once `MapHandle.updateImageSource()`
-   * gives it an image.
+   * its data when it has no URL: a GeoJSON source's object has `data` only when the source loads
+   * its GeoJSON from a URL, and none when its JSON or `MapHandle.setGeoJsonSourceData()` gave the
+   * GeoJSON. An image source's object has no `url` once `MapHandle.updateImageSource()` gives it an
+   * image.
    *
    * The object holds the settings that `MapHandle.setStyleSourceOptions()` changed. A tile source's
    * `attribution` is its TileJSON's once that loads, which raises
