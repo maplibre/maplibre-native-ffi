@@ -11,9 +11,11 @@ namespace Maplibre.NativeFfi;
 /// <remarks>
 /// <para>Render sessions on the device keep using it after you dispose of it,
 /// until they detach or their release finishes.</para>
-/// <para>When the GPU loses a Vulkan device or removes a D3D12 device, the
-/// sessions on it fail with <c>Status.TargetLost</c>, and it renders nothing
-/// again: dispose of it, and attach the maps on a new one.</para>
+/// <para>When the GPU loses a Vulkan device or removes a D3D12 device, or Metal
+/// rejects work on a device, as iOS does for work sent while the app is in the
+/// background, the sessions on it fail with <c>Status.TargetLost</c>, and it
+/// renders nothing again: dispose of it, and attach the maps on a new
+/// one.</para>
 /// <para>See <c>mln_gpu_device</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
 /// </remarks>

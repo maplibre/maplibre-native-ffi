@@ -162,9 +162,10 @@ typedef uint64_t mln_style_expression
  * Render sessions on the device keep using it after you dispose of it, until
  * they detach or their release finishes.
  *
- * When the GPU loses a Vulkan device or removes a D3D12 device, the sessions
- * on it fail with MLN_STATUS_TARGET_LOST, and it renders nothing again: dispose
- * of it, and attach the maps on a new one.
+ * When the GPU loses a Vulkan device or removes a D3D12 device, or Metal
+ * rejects work on a device, as iOS does for work sent while the app is in the
+ * background, the sessions on it fail with MLN_STATUS_TARGET_LOST, and it
+ * renders nothing again: dispose of it, and attach the maps on a new one.
  *
  * Lifetimes:
  * The library destroys a device of its own once you dispose of it and no

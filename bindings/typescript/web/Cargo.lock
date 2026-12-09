@@ -1480,7 +1480,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-builtins"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "bytemuck",
  "earcut",
@@ -1504,7 +1504,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-c"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "geo-types",
  "geojson",
@@ -1532,7 +1532,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-engine"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "ab_glyph_rasterizer",
  "block2",
@@ -1597,7 +1597,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-gfx"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "bytemuck",
  "foldhash 0.2.0",
@@ -1612,7 +1612,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-gl"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "bytemuck",
  "glow",
@@ -1632,11 +1632,11 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-plugin"
-version = "0.0.24"
+version = "0.0.25"
 
 [[package]]
 name = "mln-rs-plugin-abi"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "mln-rs-wire",
  "serde",
@@ -1645,7 +1645,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-runtime"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "geo-types",
  "geojson",
@@ -1666,7 +1666,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-style"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "cheap-ruler",
  "fixed_decimal",
@@ -1701,7 +1701,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-style-derive"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -1711,7 +1711,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-webgpu"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "js-sys",
  "mln-rs-gfx",
@@ -1726,7 +1726,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-wire"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "bytemuck",
  "foldhash 0.2.0",
@@ -1740,7 +1740,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-wire-derive"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
