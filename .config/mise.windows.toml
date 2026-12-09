@@ -6,7 +6,13 @@ shell = '"C:/Program Files/Git/bin/bash.exe" -e -lc'
 [vars]
 host_native_preset = "windows-{{ arch() }}"
 
+[tools]
+# The DXC release that the Windows presets install beside the library.
+"http:dxc" = { version = "{{vars.dxc_version}}", url = "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v{{ version }}/{{vars.dxc_archive}}", checksum = "{{vars.dxc_checksum}}" }
+
 [env]
+MLN_FFI_DXC_DIR = { value = "{% if 'http:dxc' in tools %}{{ tools['http:dxc'].path }}{% endif %}", tools = true }
+MLN_FFI_DXC_VERSION = { value = "{% if 'http:dxc' in tools %}{{ tools['http:dxc'].version }}{% endif %}", tools = true }
 # cgo links the C DLL with MSYS2's GNU-style Clang, even for MSVC presets.
 MLN_FFI_MSYS2_ROOT = "{{ env.MLN_FFI_MSYS2_ROOT | default(value='C:/msys64/' ~ ('clangarm64' if arch() == 'arm64' else 'mingw64')) }}"
 # Mise tasks use non-interactive Git Bash on Windows. Source VsDevCmd before each

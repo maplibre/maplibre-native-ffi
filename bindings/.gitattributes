@@ -140,6 +140,8 @@
 /dotnet/src/Maplibre.NativeFfi/PluginSource/PluginTileResponse.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/PluginTileTimes.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/SourceTileSelection.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/PluginSource/StyleRasterDemEncoding.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/PluginSource/StyleTileScheme.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/PluginSource/TileRequestHandle.Operations.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Projection/CrsBounds.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Projection/CrsPoint.g.cs linguist-generated=true
@@ -275,9 +277,7 @@
 /dotnet/src/Maplibre.NativeFfi/Style/StyleImageTextFit.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Style/StyleLayerInfo.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Style/StyleLayerVisibility.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/Style/StyleRasterDemEncoding.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Style/StyleSourceOptions.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/Style/StyleTileScheme.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/StyleExpression/StyleExpressionCamera.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/StyleExpression/StyleExpressionHandle.Operations.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/StyleExpression/StyleExpressionInfo.g.cs linguist-generated=true

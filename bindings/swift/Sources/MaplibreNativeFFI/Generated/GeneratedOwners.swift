@@ -130,6 +130,10 @@ struct NativeGpuDeviceHandle: NativeHandle {
 /// Render sessions on the device keep using it after you dispose of it, until
 /// they detach or their release finishes.
 ///
+/// When the GPU loses a Vulkan device or removes a D3D12 device, the sessions
+/// on it fail with `Status.targetLost`, and it renders nothing again: dispose
+/// of it, and attach the maps on a new one.
+///
 /// See `mln_gpu_device` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
 public final class GpuDeviceHandle: @unchecked Sendable, NativeReceiver,

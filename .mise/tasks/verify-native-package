@@ -19,9 +19,13 @@
 - A complete ELF or Apple archive defines no global symbol but the C API's,
   since a consumer that links another Rust library would meet a second copy
   of the Rust standard library.
+- A complete Apple archive carries no unwind tables, since an app's link
+  accepts at most three personality functions and each Rust library brings
+  its own.
 - A Windows DLL carries each Visual C++ runtime DLL it imports, since a host
-  need not have the redistributable installed, and each one it carries is
-  built for the preset's architecture.
+  need not have the redistributable installed, and DXC's dxcompiler.dll,
+  which D3D12 compiles its shaders with. Each one it carries is built for the
+  preset's architecture.
 """
 
 from __future__ import annotations
@@ -60,6 +64,8 @@ MACHO_NAME = re.compile(r"^\s*name (?P<name>.+) \(offset \d+\)$")
 MACHO_PATH = re.compile(r"^\s*path (?P<path>.+) \(offset \d+\)$")
 MACHO_COMMAND = re.compile(r"^\s*cmd (?P<command>LC_\w+)$")
 MACHO_UUID = re.compile(r"^\s*uuid (?P<uuid>[0-9A-F-]+)$")
+MACHO_SECTION = re.compile(r"^\s*sectname (?P<name>\S+)$")
+MACHO_SEGMENT = re.compile(r"^\s*segname (?P<name>\S+)$")
 ELF_ENTRY = re.compile(r"^\s*0x[0-9a-f]+\s+\((?P<tag>\w+)\)\s+.*\[(?P<value>[^\]]*)\]")
 PE_EXPORT = re.compile(r"^\s*Name: (?P<name>\S+)$")
 PE_IMPORT = PE_EXPORT
@@ -93,11 +99,23 @@ ELF_ARCHIVE_PRESETS = ("android-", "freebsd-", "linux-", "ohos-")
 # Presets whose complete static archive holds Mach-O objects, whose symbol
 # names start with an underscore.
 APPLE_ARCHIVE_PRESETS = ("ios-", "macos-", "tvos-", "visionos-")
+# The unwind tables and their language-specific data, as segment and section,
+# which mln_ffi_static_archive_commands removes from a complete Apple archive.
+APPLE_UNWIND_SECTIONS = frozenset(
+    {
+        ("__LD", "__compact_unwind"),
+        ("__TEXT", "__eh_frame"),
+        ("__TEXT", "__gcc_except_tab"),
+    }
+)
 # Windows archives aren't checked: neither MSVC's linker nor LLVM's COFF linker
 # combines objects into one, so mln_ffi_static_archive_commands copies Cargo's
 # archive, globals and all.
 PACKAGED_LIBRARY_STEM = "maplibre-native-c"
-MINGW_RUNTIME_DLLS = {"x64": set(), "arm64": {"libunwind.dll"}}
+# Presets whose package carries a Windows DLL.
+WINDOWS_PRESETS = ("windows-", "mingw-")
+# DXC, which a Windows package carries beside the DLL.
+DXC_DLL = "dxcompiler.dll"
 # The binary of MaplibreNativeC.framework.
 PACKAGED_FRAMEWORK_BINARY = "MaplibreNativeC"
 # The prefix's and the framework's header directories.
@@ -117,7 +135,9 @@ UNSTRIPPED = "keeps local symbols"
 MISSING_DSYM = "has no matching dSYM"
 COMDAT_GROUPS = "keeps COMDAT groups"
 PRIVATE_GLOBAL = "defines global symbols outside the C API"
+UNWIND_TABLES = "keeps unwind tables"
 MISSING_RUNTIME = "imports a runtime DLL it doesn't carry"
+MISSING_DXC = "is missing beside the DLL"
 MISSING_WEB_MODULE = "is missing from the web package"
 FOREIGN_RUNTIME = "is built for another architecture"
 REMEDIES = {
@@ -161,16 +181,30 @@ REMEDIES = {
         "library, fails it with duplicate symbols. "
         "mln_ffi_static_archive_commands keeps only the mln_* symbols global."
     ),
+    UNWIND_TABLES: (
+        "A linked image's compact unwind table holds at most three "
+        "personality functions, so an app that links the archive beside other "
+        "Rust libraries fails to link. mln_ffi_static_archive_commands removes "
+        "the tables from the combined object."
+    ),
     MISSING_RUNTIME: (
         "A host without the Visual C++ redistributable can't load the DLL. "
         "Build on a Windows host, where mln_ffi_bundle_msvc_runtime installs "
         "the runtime DLLs beside it, and add any new one to the "
         "architecture's MLN_FFI_MSVC_RUNTIME_DLLS list."
     ),
+    MISSING_DXC: (
+        "D3D12 compiles its shaders with DXC, which the library loads from its "
+        "own directory, and without which D3D12 is unavailable. "
+        "mln_ffi_bundle_dxc installs it from the DXC release that "
+        "MLN_FFI_DXC_DIR names, which mise installs for the Windows presets."
+    ),
     FOREIGN_RUNTIME: (
         "A process can't load a DLL built for another architecture. A "
         "Microsoft.VC*.CRT directory can hold one for code under emulation, "
-        "so remove it from the architecture's MLN_FFI_MSVC_RUNTIME_DLLS list."
+        "so remove it from the architecture's MLN_FFI_MSVC_RUNTIME_DLLS list. "
+        "mln_ffi_bundle_dxc takes DXC from the release's directory for the "
+        "preset's architecture."
     ),
     MISSING_WEB_MODULE: (
         "A JavaScript host loads the C API from the module and its glue. "
@@ -375,6 +409,22 @@ def archive_symbol_problems(
     return [(PRIVATE_GLOBAL, f"{shown}{more}")]
 
 
+def apple_unwind_problems(archive: pathlib.Path) -> list[tuple[str, str]]:
+    """The unwind sections that any member of an Apple archive keeps."""
+    found = set()
+    section = None
+    # otool names each section, then its segment. A segment's own load
+    # command names only the segment.
+    for line in run(["otool", "-l", str(archive)]).splitlines():
+        if match := MACHO_SECTION.match(line):
+            section = match.group("name")
+        elif section and (match := MACHO_SEGMENT.match(line)):
+            if (match.group("name"), section) in APPLE_UNWIND_SECTIONS:
+                found.add(f"{match.group('name')},{section}")
+            section = None
+    return [(UNWIND_TABLES, ", ".join(sorted(found)))] if found else []
+
+
 def image_format(binary: pathlib.Path) -> str | None:
     """The executable format of a file, or None for one that doesn't load."""
     with binary.open("rb") as file:
@@ -469,21 +519,22 @@ def main() -> int:
                 problems.extend(
                     (binary.name, kind, detail)
                     for kind, detail in archive_symbol_problems(binary, "_")
+                    + apple_unwind_problems(binary)
                 )
                 continue
             image = image_format(binary)
             if image is None:
                 continue
             if (
-                preset.startswith("mingw-")
+                preset.startswith(WINDOWS_PRESETS)
                 and image == "pe"
-                and binary.name in MINGW_RUNTIME_DLLS[preset.split("-")[1]]
-            ):
-                continue
-            if (
-                preset.startswith("windows-")
-                and image == "pe"
-                and MSVC_RUNTIME_DLL.match(binary.name)
+                and (
+                    binary.name == DXC_DLL
+                    or (
+                        preset.startswith("windows-")
+                        and MSVC_RUNTIME_DLL.match(binary.name)
+                    )
+                )
             ):
                 machine = pe_machine(binary)
                 if machine != PE_MACHINES[preset.split("-")[1]]:
@@ -511,6 +562,8 @@ def main() -> int:
                     for kind, detail in dsym_problems(binary, pathlib.Path(directory))
                 )
         prefix = pathlib.Path(directory) / f"maplibre-native-c-{preset}"
+        if preset.startswith(WINDOWS_PRESETS) and not (prefix / "bin" / DXC_DLL).is_file():
+            problems.append((DXC_DLL, MISSING_DXC, f"bin/{DXC_DLL}"))
         if preset.startswith("web-"):
             problems.extend(
                 (pathlib.PurePath(file).name, MISSING_WEB_MODULE, file)

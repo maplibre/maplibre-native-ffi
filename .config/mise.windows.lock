@@ -2,6 +2,19 @@
 
 lockfile_version = 3
 
+[[tools."http:dxc"]]
+version = "1.9.2609"
+backend = "http:dxc"
+specifiers = ["1.9.2609"]
+
+[tools."http:dxc"."platforms.windows-arm64"]
+checksum = "sha256:ad31b1fc8443175d204f77a611fdb3ef2ec42759bdc2f1167368de24a4a7e7f1"
+url = "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2609/dxc_2026_09_29.zip"
+
+[tools."http:dxc"."platforms.windows-x64"]
+checksum = "sha256:ad31b1fc8443175d204f77a611fdb3ef2ec42759bdc2f1167368de24a4a7e7f1"
+url = "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2609/dxc_2026_09_29.zip"
+
 [[tools."http:swift-windows"]]
 version = "6.4.2"
 backend = "http:swift-windows"

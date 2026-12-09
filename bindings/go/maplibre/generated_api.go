@@ -1153,10 +1153,10 @@ const (
 	RenderBackendVulkan RenderBackend = RenderBackend(C.MLN_RENDER_BACKEND_VULKAN)
 	RenderBackendOpenGL RenderBackend = RenderBackend(C.MLN_RENDER_BACKEND_OPEN_GL)
 	RenderBackendWebGPU RenderBackend = RenderBackend(C.MLN_RENDER_BACKEND_WEB_GPU)
-	// D3D12, on Windows. It compiles its shaders at run time with DXC, which your
-	// app ships: dxcompiler.dll, 1.8.2502 or later, beside your app's executable or
-	// in another directory of the DLL search path, which doesn't take the library's
-	// own directory. Without it, the library renders on another backend.
+	// D3D12, on Windows. It compiles its shaders at run time with DXC,
+	// dxcompiler.dll 1.8.2502 or later, which it loads from its own directory,
+	// where its packages put it, or else from the DLL search path. Without it, the
+	// library renders on another backend.
 	RenderBackendD3d12 RenderBackend = RenderBackend(C.MLN_RENDER_BACKEND_D3D12)
 )
 
@@ -1962,7 +1962,7 @@ func (value StyleLayerVisibility) String() string {
 // raster DEM tile encodes elevation in its colors.
 //
 // See mln_style_raster_dem_encoding in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html
 type StyleRasterDemEncoding uint32
 
 const (
@@ -1984,7 +1984,7 @@ func (value StyleRasterDemEncoding) String() string {
 // counts tile rows from the north (XYZ) or the south (TMS).
 //
 // See mln_style_tile_scheme in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html
 type StyleTileScheme uint32
 
 const (
@@ -5342,7 +5342,9 @@ func copyLibraryCapabilities(raw C.mln_library_capabilities) LibraryCapabilities
 //
 // Runs on the thread that logged the message, or on a background thread for the
 // severities that SetLogAsyncSeverityMask() selects. The callback can't call
-// the library.
+// the library. A LogEventCrash message, a panic in the library, which a release
+// build ends the process right after, runs on the thread that panicked whatever
+// the mask, but a handler's queue may not run it before the process ends.
 //
 // See mln_log_handler in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html
@@ -9479,6 +9481,10 @@ func (handle *GestureRecognizerHandle) String() string {
 // Render sessions on the device keep using it after you dispose of it, until
 // they detach or their release finishes.
 //
+// When the GPU loses a Vulkan device or removes a D3D12 device, the sessions on
+// it fail with StatusTargetLost, and it renders nothing again: dispose of it,
+// and attach the maps on a new one.
+//
 // See mln_gpu_device in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
 type GPUDeviceHandle struct{ *bindingOwner }
@@ -10147,7 +10153,9 @@ func SetLogAsyncSeverityMask(mask LogSeverityFlag) error {
 //
 // Runs on the thread that logged the message, or on a background thread for the
 // severities that SetLogAsyncSeverityMask() selects. The callback can't call
-// the library.
+// the library. A LogEventCrash message, a panic in the library, which a release
+// build ends the process right after, runs on the thread that panicked whatever
+// the mask, but a handler's queue may not run it before the process ends.
 //
 // See mln_log_set_callback in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html

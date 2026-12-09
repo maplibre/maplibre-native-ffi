@@ -105,18 +105,20 @@ internal object NativeLibrary {
 
     val libraryResource = libraryResources.single()
     val container = resourceContainer(libraryResource)
+    val dependencies = runtimeDependencyFileNames()
     val resources =
-      (runtimeDependencyFileNames() + System.mapLibraryName(LIBRARY_NAME)).distinct().mapNotNull {
-        fileName ->
-        val resourceName = "$resourceDirectory/$fileName"
-        val resource =
-          classLoader.getResources(resourceName).toList().firstOrNull {
-            resourceContainer(it) == container
+      (dependencies + libraryLoadedFileNames() + System.mapLibraryName(LIBRARY_NAME))
+        .distinct()
+        .mapNotNull { fileName ->
+          val resourceName = "$resourceDirectory/$fileName"
+          val resource =
+            classLoader.getResources(resourceName).toList().firstOrNull {
+              resourceContainer(it) == container
+            }
+          resource?.let {
+            RuntimeResource(fileName, it.openStream().use { stream -> stream.readBytes() })
           }
-        resource?.let {
-          RuntimeResource(fileName, it.openStream().use { stream -> stream.readBytes() })
         }
-      }
 
     val library = resources.lastOrNull()
     if (library == null || library.name != System.mapLibraryName(LIBRARY_NAME)) {
@@ -137,9 +139,9 @@ internal object NativeLibrary {
     val extracted = resources.associateWith { resource ->
       extractResource(resource, extractionDirectory)
     }
-    resources.dropLast(1).forEach { resource ->
-      System.load(extracted.getValue(resource).toString())
-    }
+    resources
+      .filter { it.name in dependencies }
+      .forEach { resource -> System.load(extracted.getValue(resource).toString()) }
     val libraryPath = extracted.getValue(library)
     System.load(libraryPath.toString())
     loadedLibrary = LoadedLibrary(libraryPath, "classpath resource $libraryResource")
@@ -282,7 +284,6 @@ internal object NativeLibrary {
       osName.contains("windows") ->
         listOf(
           "vcruntime140.dll",
-          "libunwind.dll",
           "vulkan-1.dll",
           "libEGL.dll",
           "libGLESv2.dll",
@@ -302,6 +303,14 @@ internal object NativeLibrary {
         )
     }
   }
+
+  /**
+   * The files that the library loads from its own directory, which an extraction puts beside it
+   * without loading them: DXC, which D3D12 compiles its shaders with.
+   */
+  private fun libraryLoadedFileNames(): List<String> =
+    if (System.getProperty("os.name").lowercase().contains("windows")) listOf("dxcompiler.dll")
+    else emptyList()
 
   private fun nativeClassifier(): String {
     val osName = System.getProperty("os.name").lowercase()

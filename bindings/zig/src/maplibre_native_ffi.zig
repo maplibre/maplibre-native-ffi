@@ -274,6 +274,10 @@ pub const GestureRecognizer = struct {
 /// Render sessions on the device keep using it after you dispose of it, until
 /// they detach or their release finishes.
 ///
+/// When the GPU loses a Vulkan device or removes a D3D12 device, the sessions
+/// on it fail with `error.TargetLost`, and it renders nothing again: dispose of
+/// it, and attach the maps on a new one.
+///
 /// See `mln_gpu_device` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
 pub const GpuDevice = struct {
@@ -5808,7 +5812,10 @@ pub const LogEvent = enum(u32) {
 ///
 /// Runs on the thread that logged the message, or on a background thread for
 /// the severities that `setLogAsyncSeverityMask()` selects. The callback can't
-/// call the library.
+/// call the library. A `LogEvent.crash` message, a panic in the library, which
+/// a release build ends the process right after, runs on the thread that
+/// panicked whatever the mask, but a handler's queue may not run it before the
+/// process ends.
 ///
 /// See `mln_log_handler` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
@@ -8075,11 +8082,10 @@ pub const RenderBackend = enum(u32) {
     vulkan = 2,
     open_gl = 3,
     web_gpu = 4,
-    /// D3D12, on Windows. It compiles its shaders at run time with DXC, which
-    /// your app ships: `dxcompiler.dll`, 1.8.2502 or later, beside your app's
-    /// executable or in another directory of the DLL search path, which doesn't
-    /// take the library's own directory. Without it, the library renders on
-    /// another backend.
+    /// D3D12, on Windows. It compiles its shaders at run time with DXC,
+    /// `dxcompiler.dll` 1.8.2502 or later, which it loads from its own
+    /// directory, where its packages put it, or else from the DLL search path.
+    /// Without it, the library renders on another backend.
     d3d12 = 5,
     _,
     pub const fromNative = marshal.EnumMethods(@This()).fromNative;
@@ -10134,7 +10140,7 @@ pub const StyleLayerVisibility = enum(u32) {
 /// How a raster DEM tile encodes elevation in its colors.
 ///
 /// See `mln_style_raster_dem_encoding` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 pub const StyleRasterDemEncoding = enum(u32) {
     mapbox = 0,
     terrarium = 1,
@@ -10175,7 +10181,7 @@ pub const StyleSourceOptions = struct {
 /// Whether a tileset counts tile rows from the north (XYZ) or the south (TMS).
 ///
 /// See `mln_style_tile_scheme` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 pub const StyleTileScheme = enum(u32) {
     xyz = 0,
     tms = 1,
@@ -11028,7 +11034,10 @@ pub fn setLogAsyncSeverityMask(mask: LogSeverityFlag, diagnostic: ?*diagnostics.
 ///
 /// Runs on the thread that logged the message, or on a background thread for
 /// the severities that `setLogAsyncSeverityMask()` selects. The callback can't
-/// call the library.
+/// call the library. A `LogEvent.crash` message, a panic in the library, which
+/// a release build ends the process right after, runs on the thread that
+/// panicked whatever the mask, but a handler's queue may not run it before the
+/// process ends.
 ///
 /// See `mln_log_set_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).

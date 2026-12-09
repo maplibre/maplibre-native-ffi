@@ -41,20 +41,6 @@ MLN_API mln_status mln_map_get_global_state(
   mln_map map, const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
-/**
- * Whether a tileset counts tile rows from the north (XYZ) or the south (TMS).
- */
-typedef enum mln_style_tile_scheme : uint32_t {
-  MLN_STYLE_TILE_SCHEME_XYZ = 0,
-  MLN_STYLE_TILE_SCHEME_TMS = 1,
-} mln_style_tile_scheme;
-
-/** How a raster DEM tile encodes elevation in its colors. */
-typedef enum mln_style_raster_dem_encoding : uint32_t {
-  MLN_STYLE_RASTER_DEM_ENCODING_MAPBOX = 0,
-  MLN_STYLE_RASTER_DEM_ENCODING_TERRARIUM = 1,
-} mln_style_raster_dem_encoding;
-
 /** A range of image pixels, from `from` to `to`, that stretches to fit text. */
 typedef struct mln_image_stretch {
   float from;

@@ -134,10 +134,7 @@ void main() {
       _writePrefix(
         temporary.uri.resolve('build/mingw-$architecture/install/'),
         platform: 'windows-mingw-$architecture',
-        libraries: [
-          'maplibre-native-c.dll',
-          if (architecture == 'arm64') 'libunwind.dll',
-        ],
+        libraries: ['maplibre-native-c.dll', 'dxcompiler.dll'],
       );
     }
 
@@ -154,7 +151,7 @@ void main() {
           {'local_build': 'build/mingw-$arch/install'},
         );
         expect(await bundled(output), 'windows-mingw-$arch');
-        expect(output.assets.code, hasLength(arch == 'arm64' ? 2 : 1));
+        expect(output.assets.code, hasLength(2));
       });
     }
 
@@ -179,13 +176,17 @@ void main() {
     _writePrefix(
       temporary.uri.resolve('build/windows-x64/install/'),
       platform: 'windows-x64',
-      libraries: ['maplibre-native-c.dll', 'vcruntime140.dll'],
+      libraries: [
+        'maplibre-native-c.dll',
+        'dxcompiler.dll',
+        'vcruntime140.dll',
+      ],
     );
     final output = await runHook(_windows, {
       'local_build': 'build/windows-x64/install',
     });
     expect(await bundled(output), 'windows-x64');
-    expect(output.assets.code, hasLength(2));
+    expect(output.assets.code, hasLength(3));
   });
 
   group('a published package', () {
@@ -289,11 +290,10 @@ List<File> _writePrefix(
         'backends': ['vulkan', 'opengl'],
       }),
     ),
-    // An MSVC install carries its runtime DLLs beside the library in bin, and
-    // a MinGW install in lib.
+    // A Windows install carries its DLLs beside the library in bin.
     for (final library in libraries)
       write(
-        '${platform.startsWith('windows-') && (library == 'maplibre-native-c.dll' || !platform.startsWith('windows-mingw-')) ? 'bin' : 'lib'}/$library',
+        '${platform.startsWith('windows-') ? 'bin' : 'lib'}/$library',
         label ?? platform,
       ),
   ];

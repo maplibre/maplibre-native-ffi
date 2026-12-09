@@ -1084,10 +1084,9 @@ GType maplibre_native_ffi_render_abandon_disposition_get_type(
  * @MAPLIBRE_NATIVE_FFI_RENDER_BACKEND_OPEN_GL:
  * @MAPLIBRE_NATIVE_FFI_RENDER_BACKEND_WEB_GPU:
  * @MAPLIBRE_NATIVE_FFI_RENDER_BACKEND_D3D12: D3D12, on Windows. It compiles its
- *   shaders at run time with DXC, which your app ships: `dxcompiler.dll`,
- *   1.8.2502 or later, beside your app's executable or in another directory of
- *   the DLL search path, which doesn't take the library's own directory.
- *   Without it, the library renders on another backend.
+ *   shaders at run time with DXC, `dxcompiler.dll` 1.8.2502 or later, which it
+ *   loads from its own directory, where its packages put it, or else from the
+ *   DLL search path. Without it, the library renders on another backend.
  *
  * A render backend.
  *
@@ -1769,7 +1768,7 @@ GType maplibre_native_ffi_style_layer_visibility_get_type(void) G_GNUC_CONST;
  * How a raster DEM tile encodes elevation in its colors.
  *
  * See `mln_style_raster_dem_encoding` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 typedef enum {
   MAPLIBRE_NATIVE_FFI_STYLE_RASTER_DEM_ENCODING_MAPBOX = 0,
@@ -1788,7 +1787,7 @@ GType maplibre_native_ffi_style_raster_dem_encoding_get_type(void) G_GNUC_CONST;
  * Whether a tileset counts tile rows from the north (XYZ) or the south (TMS).
  *
  * See `mln_style_tile_scheme` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 typedef enum {
   MAPLIBRE_NATIVE_FFI_STYLE_TILE_SCHEME_XYZ = 0,

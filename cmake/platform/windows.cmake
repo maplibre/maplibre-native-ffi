@@ -52,38 +52,52 @@ function(mln_ffi_bundle_msvc_runtime target)
     LicenseRef-Microsoft-Visual-Cpp-Redistributable VERSION "${version}")
 endfunction()
 
+# D3D12 compiles its shaders with DXC, which the library loads from beside
+# itself. MLN_FFI_DXC_DIR and MLN_FFI_DXC_VERSION, which mise sets, name the
+# release; without them nothing installs, and the package check fails.
+function(mln_ffi_bundle_dxc target)
+  # Read on every configure, so that a later environment takes effect.
+  set(dxc "$ENV{MLN_FFI_DXC_DIR}")
+  if(NOT IS_DIRECTORY "${dxc}")
+    message(STATUS "No DXC to install beside the DLL")
+    return()
+  endif()
+  file(TO_CMAKE_PATH "${dxc}" dxc)
+  set(dll "bin/${MLN_FFI_TARGET_ARCHITECTURE}/dxcompiler.dll")
+  if(NOT EXISTS "${dxc}/${dll}")
+    message(FATAL_ERROR "${dxc} has no ${dll}")
+  endif()
+  set(version "$ENV{MLN_FFI_DXC_VERSION}")
+  if(NOT version)
+    message(FATAL_ERROR "MLN_FFI_DXC_VERSION names no version of ${dxc}")
+  endif()
+  set_property(
+    TARGET ${target}
+    APPEND
+    PROPERTY MLN_FFI_INSTALL_RUNTIME_FILES "${dxc}/${dll}")
+  # The package carries the license files of DXC's release as they come.
+  mln_ffi_add_component(
+    ${target}
+    dxc
+    https://github.com/microsoft/DirectXShaderCompiler
+    "NCSA AND MIT AND LicenseRef-Microsoft-DirectX-Shader-Compiler"
+    VERSION
+    "${version}"
+    NOTICES
+    "${dxc}/LICENSE-LLVM.txt"
+    "dxc-llvm.txt"
+    "${dxc}/LICENCE-MIT.txt"
+    "dxc-mit.txt"
+    "${dxc}/LICENSE-MS.txt"
+    "dxc-ms.txt")
+endfunction()
+
 function(mln_ffi_configure_platform_dependencies target)
-  if(MINGW)
-    # The x64 target links libgcc and winpthreads statically. The ARM64 one,
-    # aarch64-pc-windows-gnullvm, unwinds through MSYS2's libunwind.dll.
-    if(MLN_FFI_TARGET_ARCHITECTURE STREQUAL "arm64")
-      set_property(
-        TARGET ${target}
-        APPEND
-        PROPERTY
-          MLN_FFI_INSTALL_RUNTIME_FILES
-          "${MLN_FFI_MSYS2_ROOT}/bin/libunwind.dll")
-      execute_process(
-        COMMAND
-          "${MLN_FFI_MSYS2_ROOT}/../usr/bin/pacman.exe" -Q
-          mingw-w64-clang-aarch64-libunwind
-        OUTPUT_VARIABLE package_version OUTPUT_STRIP_TRAILING_WHITESPACE
-        COMMAND_ERROR_IS_FATAL ANY)
-      string(REGEX REPLACE "^[^ ]+ " "" package_version "${package_version}")
-      mln_ffi_add_component(
-        ${target}
-        libunwind
-        https://llvm.org
-        "Apache-2.0 WITH LLVM-exception"
-        VERSION
-        "${package_version}"
-        NOTICES
-        "${MLN_FFI_MSYS2_ROOT}/share/licenses/libunwind/LICENSE"
-        "libunwind.txt")
-    endif()
-  else()
+  # The MinGW targets link their runtime and unwinder statically.
+  if(NOT MINGW)
     mln_ffi_bundle_msvc_runtime(${target})
   endif()
+  mln_ffi_bundle_dxc(${target})
   set_target_properties(
     ${target}
     PROPERTIES MLN_FFI_SHARED_SUPPORTED TRUE MLN_FFI_ARCHIVE_FORMAT coff)

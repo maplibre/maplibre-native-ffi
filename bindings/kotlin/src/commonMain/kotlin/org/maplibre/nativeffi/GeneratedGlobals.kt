@@ -59,7 +59,10 @@ public fun setLogAsyncSeverityMask(mask: LogSeverityFlag): Unit =
  * go to the platform's log again.
  *
  * Runs on the thread that logged the message, or on a background thread for the severities that
- * `setLogAsyncSeverityMask()` selects. The callback can't call the library.
+ * `setLogAsyncSeverityMask()` selects. The callback can't call the library. A `LogEvent.CRASH`
+ * message, a panic in the library, which a release build ends the process right after, runs on the
+ * thread that panicked whatever the mask, but a handler's queue may not run it before the process
+ * ends.
  *
  * See `mln_log_set_callback` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).

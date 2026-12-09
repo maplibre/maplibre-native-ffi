@@ -435,29 +435,6 @@ public struct StyleLayerVisibility: RawRepresentable, CustomStringConvertible,
   }
 }
 
-/// How a raster DEM tile encodes elevation in its colors.
-///
-/// See `mln_style_raster_dem_encoding` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-public struct StyleRasterDemEncoding: RawRepresentable, CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  public static let mapbox: StyleRasterDemEncoding = .init(rawValue: 0)
-  public static let terrarium: StyleRasterDemEncoding = .init(rawValue: 1)
-  public var description: String {
-    switch rawValue {
-    case 0: return "mapbox"
-    case 1: return "terrarium"
-    default: return "StyleRasterDemEncoding(\(rawValue))"
-    }
-  }
-}
-
 /// Settings of a source that change while the style holds it, for
 /// `MapHandle.setStyleSourceOptions()`.
 ///
@@ -496,28 +473,5 @@ public struct StyleSourceOptions: Equatable, Hashable, Sendable {
         .synchronous_tiling = item
     }
     return raw
-  }
-}
-
-/// Whether a tileset counts tile rows from the north (XYZ) or the south (TMS).
-///
-/// See `mln_style_tile_scheme` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-public struct StyleTileScheme: RawRepresentable, CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  public static let xyz: StyleTileScheme = .init(rawValue: 0)
-  public static let tms: StyleTileScheme = .init(rawValue: 1)
-  public var description: String {
-    switch rawValue {
-    case 0: return "xyz"
-    case 1: return "tms"
-    default: return "StyleTileScheme(\(rawValue))"
-    }
   }
 }

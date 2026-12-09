@@ -62,13 +62,14 @@ pub fn build(b: *std.Build) void {
     b.installArtifact(exe);
 
     // The executable loads the native library from its own directory on
-    // Windows, and from ../lib elsewhere.
+    // Windows, and from ../lib elsewhere. On Windows, the library loads DXC
+    // from beside itself.
     const libraries = if (target.result.os.tag == .windows) "bin" else "lib";
     b.installDirectory(.{
         .source_dir = maplibre.namedLazyPath("prefix").path(b, libraries),
         .install_dir = .{ .custom = libraries },
         .install_subdir = "",
-        .include_extensions = &.{ "maplibre-native-c.dll", "libmaplibre-native-c.so", "libmaplibre-native-c.dylib" },
+        .include_extensions = &.{ "maplibre-native-c.dll", "dxcompiler.dll", "libmaplibre-native-c.so", "libmaplibre-native-c.dylib" },
     });
 
     const run = b.addRunArtifact(exe);

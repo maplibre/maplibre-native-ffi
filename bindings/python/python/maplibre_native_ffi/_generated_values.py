@@ -1913,7 +1913,7 @@ class StyleRasterDemEncoding(UnknownIntEnum):
     """How a raster DEM tile encodes elevation in its colors.
 
     See `mln_style_raster_dem_encoding` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
     """
 
     MAPBOX = 0
@@ -1925,7 +1925,7 @@ class StyleTileScheme(UnknownIntEnum):
     (TMS).
 
     See `mln_style_tile_scheme` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
     """
 
     XYZ = 0
