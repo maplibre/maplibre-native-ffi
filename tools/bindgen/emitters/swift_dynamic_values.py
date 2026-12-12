@@ -406,7 +406,12 @@ def union_default(values, union):
     is a choice the caller makes."""
     if empty_variant_absent(union):
         return ".none"
-    if union.native in values.bound.returned:
+    # An unknown case can't be submitted, so it defaults only a union that
+    # callers never pass in.
+    if (
+        union.native in values.bound.returned
+        and union.native not in values.bound.inputs
+    ):
         return ".unknown(0, Data())"
     return None
 

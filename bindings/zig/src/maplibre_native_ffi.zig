@@ -2965,9 +2965,9 @@ pub const CameraBounds = struct {
     /// The lowest pitch, in degrees.
     min_pitch: f64 = 0,
     /// The highest pitch ceiling, fixed or curved with zoom.
-    max_pitch: PitchLimit = .{ .unknown = 0 },
+    max_pitch: PitchLimit,
     /// Bearing constraint.
-    bearing: BearingLimit = .free,
+    bearing: BearingLimit,
     /// How pan, fling, and anchored zoom move the camera on a globe.
     globe_pan_mode: GlobePanMode = .turntable,
     /// Interactive rubber-band and spring-back parameters.
@@ -6531,15 +6531,15 @@ pub const MapSnapshot = struct {
     /// Counts the render updates that the map has published.
     latest_render_update_generation: u64 = 0,
     tile: MapTileSettings = .{},
-    bounds: CameraBounds = .{},
+    bounds: CameraBounds,
     free_camera: FreeCamera = .{},
-    view: MapView = .{},
+    view: MapView,
     /// Whether the map draws as a globe, alone or blending into Mercator.
     globe_rendering: bool = false,
     transitions: MapTransitionSettings = .{},
     /// Where true geographic North points on screen at the camera's center,
     /// ignoring pitch perspective.
-    north_direction: NorthDirection = .unavailable,
+    north_direction: NorthDirection = .{ .unknown = 0 },
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_snapshot) status.Error!MapSnapshot {
         return .{
@@ -6603,7 +6603,7 @@ pub const MapTransitionSettings = struct {
 pub const MapView = struct {
     camera: Camera = .{},
     extent: LogicalExtent = .{},
-    viewport: MapViewport = .{},
+    viewport: MapViewport,
     /// The style's evaluated projection at the camera's zoom.
     projection: ProjectionDefinition = .{},
     pub fn toNative(self: MapView) status.Error!c.mln_map_view {
@@ -6636,7 +6636,7 @@ pub const MapViewport = struct {
     north_orientation: NorthOrientation = .up,
     frustum_offset: EdgeInsets = .{},
     center_clamped_to_ground: bool = false,
-    camera_projection: CameraProjection = .perspective,
+    camera_projection: CameraProjection,
     pub fn toNative(self: MapViewport) status.Error!c.mln_map_viewport {
         var raw = std.mem.zeroes(c.mln_map_viewport);
         raw.north_orientation = self.north_orientation.toNative();
@@ -7069,7 +7069,7 @@ pub const OfflineRegionDefinition = struct {
     pixel_ratio: f32 = 0,
     /// Whether the region holds the glyphs of CJK ideographs.
     include_ideographs: bool = false,
-    shape: OfflineRegionShape = .{ .unknown = 0 },
+    shape: OfflineRegionShape,
     pub fn toNative(self: OfflineRegionDefinition) status.Error!c.mln_offline_region_definition {
         var raw = std.mem.zeroes(c.mln_offline_region_definition);
         raw.size = @sizeOf(c.mln_offline_region_definition);
@@ -7155,7 +7155,7 @@ pub const OfflineRegionExpiry = struct {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const OfflineRegionInfo = struct {
     id: i64 = 0,
-    definition: OfflineRegionDefinition = .{},
+    definition: OfflineRegionDefinition,
     metadata: []const u8 = &.{},
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_offline_region_info) status.Error!OfflineRegionInfo {
@@ -8581,7 +8581,7 @@ pub const RenderFrameResult = struct {
     frame_generation: u64 = 0,
     needs_repaint: bool = false,
     /// The camera and extent that a rendered frame shows.
-    view: MapView = .{},
+    view: MapView,
     /// Where a rendered frame drew the map, for drawing into its frame with
     /// depth. All zero for a demand that rendered nothing.
     frame_transform: FrameTransform = .{},
@@ -9521,7 +9521,7 @@ pub const RuntimeEvent = struct {
     generation: u64 = 0,
     /// The error's text for an event that reports a failure, or empty.
     message: []const u8 = &.{},
-    payload: RuntimeEventPayload = .none,
+    payload: RuntimeEventPayload = .{ .unknown = 0 },
 
     /// Borrows the record's text, which native lends until the callback returns.
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_runtime_event) status.Error!RuntimeEvent {

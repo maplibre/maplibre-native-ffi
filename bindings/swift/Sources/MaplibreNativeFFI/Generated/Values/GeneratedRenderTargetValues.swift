@@ -1169,7 +1169,7 @@ public struct RenderFrameResult: Equatable, Hashable, Sendable {
     generation: UInt64 = 0,
     frameGeneration: UInt64 = 0,
     needsRepaint: Bool = false,
-    view: MapView = .init(),
+    view: MapView,
     frameTransform: FrameTransform = .init(),
     mode: RenderMode = .init(rawValue: 0)
   ) {

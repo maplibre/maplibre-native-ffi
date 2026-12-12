@@ -317,8 +317,8 @@ public struct CameraBounds: Equatable, Hashable, Sendable {
     minZoom: Double = 0,
     maxZoom: Double = 0,
     minPitch: Double = 0,
-    maxPitch: PitchLimit = .unknown(0, Data()),
-    bearing: BearingLimit = .unknown(0, Data()),
+    maxPitch: PitchLimit,
+    bearing: BearingLimit,
     globePanMode: GlobePanMode = .init(rawValue: 0),
     elasticity: CameraElasticity = .init()
   ) {
@@ -1799,9 +1799,9 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     eventMask: RuntimeEventFlag = .init(rawValue: 0),
     latestRenderUpdateGeneration: UInt64 = 0,
     tile: MapTileSettings = .init(),
-    bounds: CameraBounds = .init(),
+    bounds: CameraBounds,
     freeCamera: FreeCamera = .init(),
-    view: MapView = .init(),
+    view: MapView,
     globeRendering: Bool = false,
     transitions: MapTransitionSettings = .init(),
     northDirection: NorthDirection = .unknown(0, Data())
@@ -1904,7 +1904,7 @@ public struct MapView: Equatable, Hashable, Sendable {
   public init(
     camera: Camera = .init(),
     extent: LogicalExtent = .init(),
-    viewport: MapViewport = .init(),
+    viewport: MapViewport,
     projection: ProjectionDefinition = .init()
   ) {
     self.camera = camera
@@ -1946,7 +1946,7 @@ public struct MapViewport: Equatable, Hashable, Sendable {
     northOrientation: NorthOrientation = .init(rawValue: 0),
     frustumOffset: EdgeInsets = .init(),
     centerClampedToGround: Bool = false,
-    cameraProjection: CameraProjection = .unknown(0, Data())
+    cameraProjection: CameraProjection
   ) {
     self.northOrientation = northOrientation
     self.frustumOffset = frustumOffset
@@ -2125,7 +2125,7 @@ public struct OfflineRegionDefinition: Equatable, Hashable, Sendable {
     maxZoom: Double = 0,
     pixelRatio: Float = 0,
     includeIdeographs: Bool = false,
-    shape: OfflineRegionShape = .unknown(0, Data())
+    shape: OfflineRegionShape
   ) {
     self.styleUrl = styleUrl
     self.minZoom = minZoom
@@ -2246,7 +2246,7 @@ public struct OfflineRegionInfo: Equatable, Hashable, Sendable {
   public var metadata: Data
   public init(
     id: Int64 = 0,
-    definition: OfflineRegionDefinition = .init(),
+    definition: OfflineRegionDefinition,
     metadata: Data = Data()
   ) {
     self.id = id
