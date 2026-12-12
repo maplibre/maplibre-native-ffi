@@ -144,6 +144,11 @@ test "a tag-and-union record converts as the union itself" {
     const definition = try maplibre.OfflineRegionDefinition.fromNative(arena.allocator(), raw_definition);
     try testing.expectEqual(@as(u32, 77), definition.shape.unknown);
     try testing.expectError(error.InvalidArgument, definition.toNative());
+
+    // A union field defaults to the variant that its zeroed C value holds, which
+    // can be submitted.
+    const viewport = try (maplibre.MapViewport{}).toNative();
+    try testing.expectEqual(0, viewport.camera_projection.kind);
 }
 
 // An enum value the binding does not name crosses unchanged, so native is the

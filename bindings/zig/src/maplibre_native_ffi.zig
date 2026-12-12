@@ -2967,7 +2967,7 @@ pub const CameraBounds = struct {
     /// The highest pitch ceiling, fixed or curved with zoom.
     max_pitch: PitchLimit = .{ .unknown = 0 },
     /// Bearing constraint.
-    bearing: BearingLimit = .{ .unknown = 0 },
+    bearing: BearingLimit = .free,
     /// How pan, fling, and anchored zoom move the camera on a globe.
     globe_pan_mode: GlobePanMode = .turntable,
     /// Interactive rubber-band and spring-back parameters.
@@ -6539,7 +6539,7 @@ pub const MapSnapshot = struct {
     transitions: MapTransitionSettings = .{},
     /// Where true geographic North points on screen at the camera's center,
     /// ignoring pitch perspective.
-    north_direction: NorthDirection = .{ .unknown = 0 },
+    north_direction: NorthDirection = .unavailable,
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_snapshot) status.Error!MapSnapshot {
         return .{
@@ -6636,7 +6636,7 @@ pub const MapViewport = struct {
     north_orientation: NorthOrientation = .up,
     frustum_offset: EdgeInsets = .{},
     center_clamped_to_ground: bool = false,
-    camera_projection: CameraProjection = .{ .unknown = 0 },
+    camera_projection: CameraProjection = .perspective,
     pub fn toNative(self: MapViewport) status.Error!c.mln_map_viewport {
         var raw = std.mem.zeroes(c.mln_map_viewport);
         raw.north_orientation = self.north_orientation.toNative();
@@ -9521,7 +9521,7 @@ pub const RuntimeEvent = struct {
     generation: u64 = 0,
     /// The error's text for an event that reports a failure, or empty.
     message: []const u8 = &.{},
-    payload: RuntimeEventPayload = .{ .unknown = 0 },
+    payload: RuntimeEventPayload = .none,
 
     /// Borrows the record's text, which native lends until the callback returns.
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_runtime_event) status.Error!RuntimeEvent {

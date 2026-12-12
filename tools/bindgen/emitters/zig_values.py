@@ -25,7 +25,16 @@ def field_default(values, field) -> str | None:
         zero = next((key for key, number in value.enum_values if number == 0), None)
         return "." + identifier(enum_member(value, zero)) if zero else "@enumFromInt(0)"
     if value.kind == "union" or value.union_member:
-        # Only a union that keeps unknown tags has a value to start from.
+        # A zeroed union holds its empty variant with tag 0, if it has one.
+        union = value.union_member.value if value.union_member else value
+        zero = next(
+            (name for name, _, number in empty_variant_names(union) if number == 0),
+            None,
+        )
+        if zero is not None:
+            return "." + identifier(zero)
+        # Otherwise only a union that keeps unknown tags has a value to start
+        # from.
         return ".{ .unknown = 0 }" if value.native in values.bound.returned else None
     public = values.public(value)
     if public.startswith("?"):
