@@ -27,7 +27,7 @@ private constructor(
 ) {
   @get:JvmSynthetic
   internal val binding =
-    HandleState("AcquiredFrameHandle", handle, GeneratedOwnerDisposal::acquiredFrame)
+    ReadHandleState("AcquiredFrameHandle", handle, GeneratedOwnerDisposal::acquiredFrame)
   @Suppress("unused") private val cleanup = disposeWhenUnreachable(this, binding)
   /** The native handle value. It stays readable after release. */
   @get:JvmName("getId")
@@ -85,8 +85,8 @@ private constructor(
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
    */
   public fun getResult(): RenderFrameResult =
-    nativeCall(this, binding) {
-      val out = sized(w(432, 432, 404), w(8, 8, 4))
+    nativeRead(this, binding) {
+      val out = sized(w(680, 680, 648), w(8, 8, 4))
       check(C.mln_acquired_frame_get_result(handle, out, diagnostic))
       readRenderFrameResult(out)
     }

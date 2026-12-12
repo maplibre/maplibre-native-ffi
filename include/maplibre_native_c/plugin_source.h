@@ -18,7 +18,6 @@
 #include "completion.h"  // IWYU pragma: export
 #include "delivery.h"    // IWYU pragma: export
 #include "map.h"         // IWYU pragma: export
-#include "projection.h"  // IWYU pragma: export
 #include "registry.h"    // IWYU pragma: export
 #include "style.h"       // IWYU pragma: export
 
@@ -27,6 +26,21 @@ extern "C" {
 #endif
 
 // NOLINTBEGIN(modernize-use-using,modernize-use-trailing-return-type)
+
+/** A 2D point in a coordinate reference system's planar coordinates. */
+typedef struct mln_crs_point {
+  double x;
+  double y;
+} mln_crs_point;
+
+/**
+ * An axis-aligned rectangle in CRS coordinates (`min.x < max.x`,
+ * `min.y < max.y`, with `y` growing north/up).
+ */
+typedef struct mln_crs_bounds {
+  mln_crs_point min;
+  mln_crs_point max;
+} mln_crs_bounds;
 
 /** What kind of tiles a plugin source supplies. */
 typedef enum mln_plugin_source_kind : uint32_t {

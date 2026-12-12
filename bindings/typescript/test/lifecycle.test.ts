@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 
 import {
   MaplibreError,
-  MapProjectionHandle,
   RuntimeEventType,
   RuntimeHandle,
   Status,
@@ -34,9 +33,9 @@ test("repeated asynchronous release reaches native", async () => {
   const map = await fixture.openMap();
 
   // A synchronous dispose is idempotent.
-  const projection = map.projectionCreate();
-  projection.dispose();
-  projection.dispose();
+  const converter = map.viewConverterCreate();
+  converter.dispose();
+  converter.dispose();
 
   // An asynchronous release after an accepted one reaches native code, which
   // reports the handle stale, as it does for any other call on it.
@@ -92,18 +91,18 @@ test(
 
 test("a handle names its id and whether it is closed", async () => {
   const fixture = await openRuntime();
-  const projection = (await fixture.openMap()).projectionCreate();
-  const projectionId = `0x${projection.id.toString(16)}`;
-  assert.equal(projection.isClosed, false);
+  const converter = (await fixture.openMap()).viewConverterCreate();
+  const converterId = `0x${converter.id.toString(16)}`;
+  assert.equal(converter.isClosed, false);
   assert.equal(
-    projection.toString(),
-    `MapProjectionHandle(id=${projectionId}, closed=false)`,
+    converter.toString(),
+    `ViewConverterHandle(id=${converterId}, closed=false)`,
   );
-  projection.dispose();
-  assert.equal(projection.isClosed, true);
+  converter.dispose();
+  assert.equal(converter.isClosed, true);
   assert.equal(
-    projection.toString(),
-    `MapProjectionHandle(id=${projectionId}, closed=true)`,
+    converter.toString(),
+    `ViewConverterHandle(id=${converterId}, closed=true)`,
   );
 
   const runtime = RuntimeHandle.create();

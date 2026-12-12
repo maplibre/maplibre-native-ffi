@@ -537,6 +537,27 @@ GType maplibre_native_ffi_gesture_next_tick_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_gesture_next_tick_get_type())
 
 /**
+ * MaplibreNativeFfiGestureNotchSource:
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_NOTCH_SOURCE_ACTIVE: Reached while pointers or
+ *   deltas actively moved the camera.
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_NOTCH_SOURCE_MOMENTUM: Reached during
+ *   post-release momentum glide, snap, or spring settling.
+ *
+ * Whether a notch fired during active gesture input or post-release motion.
+ *
+ * See `mln_gesture_notch_source` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_GESTURE_NOTCH_SOURCE_ACTIVE = 0,
+  MAPLIBRE_NATIVE_FFI_GESTURE_NOTCH_SOURCE_MOMENTUM = 1,
+} MaplibreNativeFfiGestureNotchSource;
+
+GType maplibre_native_ffi_gesture_notch_source_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_NOTCH_SOURCE \
+  (maplibre_native_ffi_gesture_notch_source_get_type())
+
+/**
  * MaplibreNativeFfiGesturePointerFlag:
  * @MAPLIBRE_NATIVE_FFI_GESTURE_POINTER_ALLOW_PINCH: May join a two-pointer
  *   pinch, twist, or tilt (independent of drag_action).
@@ -561,6 +582,28 @@ typedef enum {
 GType maplibre_native_ffi_gesture_pointer_flag_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_POINTER_FLAG \
   (maplibre_native_ffi_gesture_pointer_flag_get_type())
+
+/**
+ * MaplibreNativeFfiGlobePanMode:
+ * @MAPLIBRE_NATIVE_FFI_GLOBE_PAN_MODE_TURNTABLE: Holds the camera's bearing
+ *   fixed while panning and zooming, stopping at the poles.
+ * @MAPLIBRE_NATIVE_FFI_GLOBE_PAN_MODE_TRACKBALL: Turns the planet freely in 3D
+ *   like a trackball, turning the bearing with the planet and crossing the
+ *   poles when the bearing limit allows free bearing at the current zoom.
+ *
+ * How pan, fling, and anchored zoom gestures move the camera on a globe.
+ *
+ * See `mln_globe_pan_mode` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_GLOBE_PAN_MODE_TURNTABLE = 0,
+  MAPLIBRE_NATIVE_FFI_GLOBE_PAN_MODE_TRACKBALL = 1,
+} MaplibreNativeFfiGlobePanMode;
+
+GType maplibre_native_ffi_globe_pan_mode_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GLOBE_PAN_MODE \
+  (maplibre_native_ffi_globe_pan_mode_get_type())
 
 /**
  * MaplibreNativeFfiGpuExportKind:
@@ -617,6 +660,27 @@ typedef enum {
 GType maplibre_native_ffi_gpu_export_kind_flag_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GPU_EXPORT_KIND_FLAG \
   (maplibre_native_ffi_gpu_export_kind_flag_get_type())
+
+/**
+ * MaplibreNativeFfiGpuPowerPreference:
+ * @MAPLIBRE_NATIVE_FFI_GPU_POWER_PREFERENCE_LOW_POWER: The GPU that draws the
+ *   least power, such as an integrated one.
+ * @MAPLIBRE_NATIVE_FFI_GPU_POWER_PREFERENCE_HIGH_PERFORMANCE: The fastest GPU,
+ *   such as a discrete one.
+ *
+ * Which of several GPUs a device renders on.
+ *
+ * See `mln_gpu_power_preference` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_GPU_POWER_PREFERENCE_LOW_POWER = 1,
+  MAPLIBRE_NATIVE_FFI_GPU_POWER_PREFERENCE_HIGH_PERFORMANCE = 2,
+} MaplibreNativeFfiGpuPowerPreference;
+
+GType maplibre_native_ffi_gpu_power_preference_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_POWER_PREFERENCE \
+  (maplibre_native_ffi_gpu_power_preference_get_type())
 
 /**
  * MaplibreNativeFfiGpuSyncKind:
@@ -1030,28 +1094,22 @@ GType maplibre_native_ffi_pointer_kind_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_pointer_kind_get_type())
 
 /**
- * MaplibreNativeFfiProjectionType:
- * @MAPLIBRE_NATIVE_FFI_PROJECTION_TYPE_MERCATOR:
- * @MAPLIBRE_NATIVE_FFI_PROJECTION_TYPE_VERTICAL_PERSPECTIVE: Draws the map as a
- *   globe.
- * @MAPLIBRE_NATIVE_FFI_PROJECTION_TYPE_GLOBE: Draws the map as a globe at low
- *   zooms, and hands over to Mercator between zoom 11 and 12.
+ * MaplibreNativeFfiPole:
+ * @MAPLIBRE_NATIVE_FFI_POLE_NORTH:
+ * @MAPLIBRE_NATIVE_FFI_POLE_SOUTH:
  *
- * A projection that a style's
- * \[projection\](https://maplibre.org/maplibre-style-spec/projection/) names.
+ * A geographic pole.
  *
- * See `mln_projection_type` in the
+ * See `mln_pole` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 typedef enum {
-  MAPLIBRE_NATIVE_FFI_PROJECTION_TYPE_MERCATOR = 0,
-  MAPLIBRE_NATIVE_FFI_PROJECTION_TYPE_VERTICAL_PERSPECTIVE = 1,
-  MAPLIBRE_NATIVE_FFI_PROJECTION_TYPE_GLOBE = 2,
-} MaplibreNativeFfiProjectionType;
+  MAPLIBRE_NATIVE_FFI_POLE_NORTH = 0,
+  MAPLIBRE_NATIVE_FFI_POLE_SOUTH = 1,
+} MaplibreNativeFfiPole;
 
-GType maplibre_native_ffi_projection_type_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_PROJECTION_TYPE \
-  (maplibre_native_ffi_projection_type_get_type())
+GType maplibre_native_ffi_pole_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_POLE (maplibre_native_ffi_pole_get_type())
 
 /**
  * MaplibreNativeFfiRenderAbandonDisposition:
@@ -1820,27 +1878,6 @@ GType maplibre_native_ffi_terrain_skirt_length_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_terrain_skirt_length_get_type())
 
 /**
- * MaplibreNativeFfiTileLodMode:
- * @MAPLIBRE_NATIVE_FFI_TILE_LOD_MODE_DEFAULT: Uses the most detail at the
- *   center of the screen.
- * @MAPLIBRE_NATIVE_FFI_TILE_LOD_MODE_DISTANCE: Uses the most detail closest to
- *   the camera.
- *
- * How the map picks the level of detail of its tiles.
- *
- * See `mln_tile_lod_mode` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_TILE_LOD_MODE_DEFAULT = 0,
-  MAPLIBRE_NATIVE_FFI_TILE_LOD_MODE_DISTANCE = 1,
-} MaplibreNativeFfiTileLodMode;
-
-GType maplibre_native_ffi_tile_lod_mode_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_TILE_LOD_MODE \
-  (maplibre_native_ffi_tile_lod_mode_get_type())
-
-/**
  * MaplibreNativeFfiTileOperation:
  * @MAPLIBRE_NATIVE_FFI_TILE_OPERATION_REQUESTED_FROM_CACHE:
  * @MAPLIBRE_NATIVE_FFI_TILE_OPERATION_REQUESTED_FROM_NETWORK:
@@ -1872,6 +1909,36 @@ typedef enum {
 GType maplibre_native_ffi_tile_operation_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_TILE_OPERATION \
   (maplibre_native_ffi_tile_operation_get_type())
+
+/**
+ * MaplibreNativeFfiViewLocationInfoField:
+ * @MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_OCCLUDED: Whether the globe hides the
+ *   location from the camera.
+ * @MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_TERRAIN_ELEVATION: Height of the
+ *   terrain that the map drew, in meters above sea level with the terrain's
+ *   exaggeration. Present in the result's `fields` only when requested and the
+ *   map drew terrain at the location.
+ * @MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_METERS_PER_PIXEL: Horizontal ground
+ *   meters per logical screen pixel at the zoom.
+ * @MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_NORTH_DIRECTION: Where true
+ *   geographic North points on screen, ignoring pitch.
+ *
+ * The fields that `maplibre_native_ffi_view_converter_get_location_info()`
+ * computes.
+ *
+ * See `mln_view_location_info_field` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_OCCLUDED = 1,
+  MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_TERRAIN_ELEVATION = 2,
+  MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_METERS_PER_PIXEL = 4,
+  MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_NORTH_DIRECTION = 8,
+} MaplibreNativeFfiViewLocationInfoField;
+
+GType maplibre_native_ffi_view_location_info_field_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_VIEW_LOCATION_INFO_FIELD \
+  (maplibre_native_ffi_view_location_info_field_get_type())
 
 /**
  * MaplibreNativeFfiVulkanImageOwner:

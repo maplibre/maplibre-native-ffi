@@ -201,9 +201,13 @@ static void a_command_without_a_callback_still_applies(void) {
   g_autoptr(MaplibreNativeFfiMapSnapshot) snapshot =
     maplibre_native_ffi_map_get_snapshot(map, &error);
   g_assert_no_error(error);
-  g_assert_cmpuint(snapshot->generation, >=, completion->generation);
   g_assert_cmpuint(
-    snapshot->event_mask, ==, MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_IDLE
+    maplibre_native_ffi_map_snapshot_get_generation(snapshot), >=,
+    completion->generation
+  );
+  g_assert_cmpuint(
+    maplibre_native_ffi_map_snapshot_get_event_mask(snapshot), ==,
+    MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_IDLE
   );
   release_map(map);
   release_runtime(runtime);
@@ -273,6 +277,17 @@ static void jump(
 static void an_option_is_unset_until_a_property_sets_it(void) {
   MaplibreNativeFfiRuntime* runtime = create_runtime();
   MaplibreNativeFfiMap* map = create_map(runtime, 0, 64, 64);
+  g_autoptr(MaplibreNativeFfiCameraOptions) move =
+    maplibre_native_ffi_camera_options_new();
+  g_assert_false(maplibre_native_ffi_camera_options_has_zoom(move));
+  const MaplibreNativeFfiLatLng center = {.latitude = 10, .longitude = 20};
+  // Bearing locks to north below zoom 5.5 by default.
+  g_object_set(move, "zoom", 8.0, "center", &center, NULL);
+  g_assert_true(maplibre_native_ffi_camera_options_has_zoom(move));
+  g_assert_true(maplibre_native_ffi_camera_options_has_center(move));
+  g_assert_false(maplibre_native_ffi_camera_options_has_bearing(move));
+  jump(map, move);
+
   g_autoptr(MaplibreNativeFfiCameraOptions) turn = g_object_new(
     MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_OPTIONS, "bearing", 30.0, NULL
   );
@@ -280,18 +295,8 @@ static void an_option_is_unset_until_a_property_sets_it(void) {
   g_assert_false(maplibre_native_ffi_camera_options_has_zoom(turn));
   jump(map, turn);
 
-  g_autoptr(MaplibreNativeFfiCameraOptions) move =
-    maplibre_native_ffi_camera_options_new();
-  g_assert_false(maplibre_native_ffi_camera_options_has_zoom(move));
-  const MaplibreNativeFfiLatLng center = {.latitude = 10, .longitude = 20};
-  g_object_set(move, "zoom", 4.0, "center", &center, NULL);
-  g_assert_true(maplibre_native_ffi_camera_options_has_zoom(move));
-  g_assert_true(maplibre_native_ffi_camera_options_has_center(move));
-  g_assert_false(maplibre_native_ffi_camera_options_has_bearing(move));
-  jump(map, move);
-
   // The map applies commands in order, so the query sees both jumps, and the
-  // second, which leaves the bearing unset, keeps the first's bearing.
+  // second, which leaves the zoom and center unset, keeps the first's.
   Pending pending = {0};
   maplibre_native_ffi_map_get_camera_async(map, store_result, &pending);
   g_autoptr(GAsyncResult) result = take(&pending, "the camera");
@@ -299,7 +304,7 @@ static void an_option_is_unset_until_a_property_sets_it(void) {
   g_autoptr(MaplibreNativeFfiCameraQueryResult) found =
     maplibre_native_ffi_map_get_camera_finish(map, result, &error);
   g_assert_no_error(error);
-  g_assert_cmpfloat_with_epsilon(found->camera.zoom, 4, 1e-9);
+  g_assert_cmpfloat_with_epsilon(found->camera.zoom, 8, 1e-9);
   g_assert_cmpfloat_with_epsilon(found->camera.center.latitude, 10, 1e-9);
   g_assert_cmpfloat_with_epsilon(found->camera.center.longitude, 20, 1e-9);
   g_assert_cmpfloat_with_epsilon(found->camera.bearing, 30, 1e-9);
@@ -307,20 +312,20 @@ static void an_option_is_unset_until_a_property_sets_it(void) {
   release_runtime(runtime);
 }
 
-static void a_bulk_projection_returns_every_result(void) {
+static void a_bulk_conversion_returns_every_result(void) {
   MaplibreNativeFfiRuntime* runtime = create_runtime();
   MaplibreNativeFfiMap* map = create_map(runtime, 0, 64, 64);
   g_autoptr(GError) error = NULL;
-  g_autoptr(MaplibreNativeFfiMapProjection) projection =
-    maplibre_native_ffi_map_projection_create(map, NULL, &error);
+  g_autoptr(MaplibreNativeFfiViewConverter) converter =
+    maplibre_native_ffi_map_view_converter_create(map, NULL, &error);
   g_assert_no_error(error);
 
   const MaplibreNativeFfiLatLng coordinates[] = {
     {.latitude = 10, .longitude = 20}, {.latitude = -30, .longitude = 40}
   };
   g_autoptr(GPtrArray) points =
-    maplibre_native_ffi_map_projection_pixels_for_lat_lngs(
-      projection, coordinates, G_N_ELEMENTS(coordinates), &error
+    maplibre_native_ffi_view_converter_pixels_for_lat_lngs(
+      converter, coordinates, G_N_ELEMENTS(coordinates), &error
     );
   g_assert_no_error(error);
   g_assert_cmpuint(points->len, ==, G_N_ELEMENTS(coordinates));
@@ -329,8 +334,8 @@ static void a_bulk_projection_returns_every_result(void) {
     pixels[index] = *(MaplibreNativeFfiScreenPoint*)points->pdata[index];
   }
   g_autoptr(GPtrArray) found =
-    maplibre_native_ffi_map_projection_lat_lngs_for_pixels(
-      projection, pixels, G_N_ELEMENTS(pixels), TRUE, &error
+    maplibre_native_ffi_view_converter_lat_lngs_for_pixels(
+      converter, pixels, G_N_ELEMENTS(pixels), TRUE, &error
     );
   g_assert_no_error(error);
   g_assert_cmpuint(found->len, ==, G_N_ELEMENTS(coordinates));
@@ -343,7 +348,27 @@ static void a_bulk_projection_returns_every_result(void) {
       coordinate->longitude, coordinates[index].longitude, 1e-6
     );
   }
-  g_clear_object(&projection);
+  g_clear_object(&converter);
+  release_map(map);
+  release_runtime(runtime);
+}
+
+static void an_overlong_projection_name_is_rejected(void) {
+  MaplibreNativeFfiRuntime* runtime = create_runtime();
+  MaplibreNativeFfiMap* map = create_map(runtime, 0, 64, 64);
+  g_autoptr(MaplibreNativeFfiMapView) view = maplibre_native_ffi_map_view_new();
+  g_autofree char* name =
+    g_strnfill(MAPLIBRE_NATIVE_FFI_PROJECTION_NAME_CAPACITY, 'a');
+  maplibre_native_ffi_projection_definition_set_from(
+    maplibre_native_ffi_map_view_get_projection(view), name
+  );
+  g_autoptr(GError) error = NULL;
+  g_autoptr(MaplibreNativeFfiViewConverter) converter =
+    maplibre_native_ffi_map_view_converter_create(map, view, &error);
+  g_assert_error(
+    error, MAPLIBRE_NATIVE_FFI_ERROR, MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT
+  );
+  g_assert_null(converter);
   release_map(map);
   release_runtime(runtime);
 }
@@ -674,7 +699,10 @@ static MaplibreNativeFfiRenderFrameResult* render(Target* target) {
     g_assert_no_error(error);
     for (guint index = 0; index < results->len; index++) {
       MaplibreNativeFfiRenderFrameResult* result = results->pdata[index];
-      if (result->token == demand.token) {
+      if (
+        maplibre_native_ffi_render_frame_result_get_token(result) ==
+        demand.token
+      ) {
         return maplibre_native_ffi_render_frame_result_copy(result);
       }
     }
@@ -730,7 +758,8 @@ static void a_map_renders_pixels_that_the_library_reads_back(void) {
   for (;;) {
     g_autoptr(MaplibreNativeFfiRenderFrameResult) frame = render(&target);
     g_assert_cmpint(
-      frame->disposition, ==, MAPLIBRE_NATIVE_FFI_RENDER_RESULT_RENDERED
+      maplibre_native_ffi_render_frame_result_get_disposition(frame), ==,
+      MAPLIBRE_NATIVE_FFI_RENDER_RESULT_RENDERED
     );
     Pending pending = {0};
     maplibre_native_ffi_map_read_texture_async(
@@ -960,7 +989,8 @@ static void a_borrowed_texture_target_lends_its_frames(void) {
     maplibre_native_ffi_acquired_frame_get_result(frame, &error);
   g_assert_no_error(error);
   g_assert_cmpint(
-    result->disposition, ==, MAPLIBRE_NATIVE_FFI_RENDER_RESULT_RENDERED
+    maplibre_native_ffi_render_frame_result_get_disposition(result), ==,
+    MAPLIBRE_NATIVE_FFI_RENDER_RESULT_RENDERED
   );
   mln_test_graphics_texture_info info = {0};
   g_assert_true(mln_test_graphics_texture_get_info(target.texture, &info));
@@ -1116,8 +1146,12 @@ int main(int argc, char** argv) {
     an_option_is_unset_until_a_property_sets_it
   );
   g_test_add_func(
-    "/values/a-bulk-projection-returns-every-result",
-    a_bulk_projection_returns_every_result
+    "/values/a-bulk-conversion-returns-every-result",
+    a_bulk_conversion_returns_every_result
+  );
+  g_test_add_func(
+    "/values/an-overlong-projection-name-is-rejected",
+    an_overlong_projection_name_is_rejected
   );
   g_test_add_func(
     "/values/a-gesture-result-lists-its-events-in-order",

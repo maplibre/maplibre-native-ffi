@@ -10,6 +10,7 @@ from support import (
     FIXTURES,
     PROTOCOLS_STUB,
     ROOT,
+    parse,
     parse_sources,
     protocol_header,
     require_tool,
@@ -85,6 +86,26 @@ class DartEmitterTests(unittest.TestCase):
                 env={"MLN_PROBE_LIBRARY": str(library)},
                 timeout=300,
             )
+
+    def test_inline_text_is_a_string_written_in_place_and_read_back(self):
+        api = parse("""
+typedef struct mln_probe_label { char name[16]; double weight; } mln_probe_label;
+mln_status mln_map_probe_label_set(
+  mln_map map, const mln_probe_label* label, mln_diagnostic* out_diagnostic
+);
+mln_status mln_map_probe_label_get(
+  mln_map map, mln_probe_label* out_label BIND("direction=out"),
+  mln_diagnostic* out_diagnostic
+);
+""")
+        validate(api)
+        lowered = dart.lower(api)
+        self.assertEqual(lowered.unsupported, {})
+        self.assertIn("this.name = ''", lowered.files[dart.VALUES])
+        self.assertIn("final String name;", lowered.files[dart.VALUES])
+        operations = lowered.files[dart.OPERATIONS]
+        self.assertIn("writeInlineUtf8(value.name, result.ref.name, 16);", operations)
+        self.assertIn("name: readInlineUtf8(source.name),", operations)
 
 
 if __name__ == "__main__":

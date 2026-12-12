@@ -55,7 +55,7 @@ namespace CameraSnippets {
 	public async void camera (Map map) throws GLib.Error {
 		// #region read
 		var snapshot = map.get_snapshot ();
-		use_camera (snapshot.view.camera);
+		use_camera (snapshot.get_view ().camera);
 
 		var result = yield map.get_camera_async ();
 		use_camera (result.camera);
@@ -128,11 +128,11 @@ namespace CameraSnippets {
 		recognizer.dispose ();
 
 		// #region convert
-		var projection = map.projection_create (null);
-		var coordinates = projection.lat_lngs_for_pixels (
+		var converter = map.view_converter_create (null);
+		var coordinates = converter.lat_lngs_for_pixels (
 			{ { x: 100, y: 200 } }, true
 		);
-		var points = projection.pixels_for_lat_lngs ({ coordinates[0] });
+		var points = converter.pixels_for_lat_lngs ({ coordinates[0] });
 		// #endregion convert
 		assert (points.length == 1);
 	}

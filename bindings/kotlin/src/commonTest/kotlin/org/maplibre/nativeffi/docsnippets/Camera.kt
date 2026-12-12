@@ -156,18 +156,18 @@ private suspend fun camera(map: MapHandle) {
   recognizer.dispose()
 
   // #region convert
-  val projection = map.projectionCreate()
+  val converter = map.viewConverterCreate()
 
   val coordinate =
-    projection
+    converter
       .latLngsForPixels(
         listOf(ScreenPoint(x = 100.0, y = 200.0)),
         wrapped = true,
       )
       .single()
-  val point = projection.pixelsForLatLngs(listOf(coordinate)).single()
+  val point = converter.pixelsForLatLngs(listOf(coordinate)).single()
 
-  projection.dispose()
+  converter.dispose()
   // #endregion convert
   usePoint(point)
 }

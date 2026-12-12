@@ -55,6 +55,11 @@ pub const frame_demand_token_still_image: u64 = 18446744073709551615;
 /// See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const gesture_result_event_capacity: i32 = 4;
+/// Maximum byte length of a projection name, including its NUL terminator.
+///
+/// See `MLN_PROJECTION_NAME_CAPACITY` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const projection_name_capacity: u32 = 128;
 /// The most textures that a map's texture ring can have.
 ///
 /// See `MLN_TEXTURE_RING_MAX_DEPTH` in the
@@ -117,8 +122,8 @@ pub const AcquiredFrame = struct {
     ///
     /// See `mln_acquired_frame_get_result` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-    pub fn getResult(self: AcquiredFrame, diagnostic: ?*diagnostics.Diagnostic) status.Error!RenderFrameResult {
-        return call.invoke("mln_acquired_frame_get_result", .handle, self, null, diagnostic, .{call.sizedOut(RenderFrameResult)});
+    pub fn getResult(self: AcquiredFrame, allocator: std.mem.Allocator, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue(RenderFrameResult) {
+        return call.invoke("mln_acquired_frame_get_result", .handle, self, allocator, diagnostic, .{call.sizedOut(OwnedValue(RenderFrameResult))});
     }
 
     /// Gets a texture of an acquired frame, of the kind `kind`.
@@ -890,8 +895,8 @@ pub const Map = struct {
     ///
     /// - `error.InvalidState` until `Runtime.createMap()` completes with
     ///   `Status.ok`.
-    pub fn getSnapshot(self: Map, diagnostic: ?*diagnostics.Diagnostic) status.Error!MapSnapshot {
-        return call.invoke("mln_map_get_snapshot", .handle, self, null, diagnostic, .{call.sizedOut(MapSnapshot)});
+    pub fn getSnapshot(self: Map, allocator: std.mem.Allocator, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue(MapSnapshot) {
+        return call.invoke("mln_map_get_snapshot", .handle, self, allocator, diagnostic, .{call.sizedOut(OwnedValue(MapSnapshot))});
     }
 
     /// Reads an image of the map's style.
@@ -1062,27 +1067,6 @@ pub const Map = struct {
         return call.submit("mln_map_move_style_layer", .handle, self, call.command, null, diagnostic, .{ layer_id, before_layer_id });
     }
 
-    /// Creates a projection that converts coordinates as a map does, for one view
-    /// of it.
-    ///
-    /// `view` is the view to convert for, such as a frame result's, or null for the
-    /// map's current view. A view records only a built-in projection, so while the
-    /// map draws in a registered projection, the projection converts in that one
-    /// instead of in `view->projection`. Over terrain, coordinates convert on the
-    /// ground that the map drew. The projection doesn't follow the map, so create a
-    /// new one after the map's view or terrain changes.
-    ///
-    /// See `mln_map_projection_create` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.InvalidState` until `Runtime.createMap()` completes with
-    ///   `Status.ok`.
-    pub fn projectionCreate(self: Map, view: ?MapView, diagnostic: ?*diagnostics.Diagnostic) status.Error!MapProjection {
-        return call.invoke("mln_map_projection_create", .handle, self, null, diagnostic, .{ view, call.adopt(MapProjection) });
-    }
-
     /// Finds the features that the map drew in an area of the screen.
     ///
     /// The query reads the last frame that the map rendered. A feature that several
@@ -1121,7 +1105,9 @@ pub const Map = struct {
         return call.submit("mln_map_read_texture", .handle, self, call.value(OwnedValue(TextureReadbackResult), c.mln_texture_readback_result), allocator, diagnostic, .{});
     }
 
-    /// Frees memory that the map's renderer can rebuild, such as caches.
+    /// Frees memory that the map's renderer can rebuild, such as caches. Shaders
+    /// that failed to build are built again when the map next draws them, which the
+    /// freed memory may let succeed.
     ///
     /// See `mln_map_reduce_memory_use` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -1661,122 +1647,26 @@ pub const Map = struct {
     pub fn updateImageSource(self: Map, allocator: std.mem.Allocator, source_id: []const u8, options: ImageSourceOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_update_image_source", .handle, self, call.command, allocator, diagnostic, .{ source_id, options });
     }
-};
 
-/// A camera view for converting between screen points and coordinates.
-///
-/// See `mln_map_projection` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-pub const MapProjection = struct {
-    raw: u64,
-    closed: bool = false,
-    pub const native_name = "mln_map_projection";
-    const methods = owner.Handle(@This(), "MapProjection", struct {
-        fn dispose(raw: u64) status.Error!void {
-            try status.call(c.mln_handle_dispose, .{raw}, null);
-        }
-    }.dispose);
-    pub const adopt = methods.adopt;
-    pub const id = methods.id;
-    pub const isClosed = methods.isClosed;
-    pub const format = methods.format;
-    pub const deinit = methods.deinit;
-    /// Frees the object behind a handle of any kind.
+    /// Creates a converter between coordinates and screen points for one view of
+    /// `map`.
     ///
-    /// Use it for handles that have no release function, and from destructors and
-    /// finalizers. It accepts a handle in any state, and waits only for work
-    /// already in flight to finish, such as a map's render call on another thread
-    /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
-    /// in the background once its maps are released. A map detaches or abandons any
-    /// attached target, which ends the frames you hold from it, and finishes in the
-    /// background. Disposing of `null`, or of a handle that was released or
-    /// disposed of already, does nothing.
+    /// `view` is the view to convert for, such as a frame result's or snapshot's,
+    /// or null for the map's current view. Any projection named in
+    /// `view->projection` is resolved against `map`'s registry. Over terrain,
+    /// coordinates convert on the ground that the map drew when `view` shares its
+    /// coordinate system. The converter doesn't follow the map, so create a new one
+    /// after the map's view or terrain changes.
     ///
-    /// See `mln_handle_dispose` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+    /// See `mln_view_converter_create` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when `handle` isn't one that the library created.
-    pub fn dispose(self: *MapProjection, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        if (self.closed) return;
-        try call.invoke("mln_handle_dispose", .handle, self.*, null, diagnostic, .{});
-        self.closed = true;
-    }
-
-    /// Reads the projection's camera.
-    ///
-    /// See `mln_map_projection_get_camera` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-    pub fn getCamera(self: MapProjection, diagnostic: ?*diagnostics.Diagnostic) status.Error!MapProjectionCameraResult {
-        return call.invoke("mln_map_projection_get_camera", .handle, self, null, diagnostic, .{call.sizedOut(MapProjectionCameraResult)});
-    }
-
-    /// Reads how many meters a screen pixel covers at a coordinate, at the
-    /// projection's zoom.
-    ///
-    /// The result ignores the camera's pitch. In a registered projection, where a
-    /// pixel can cover more meters in one direction than in another, it is the
-    /// meters that a pixel covers from left to right on the screen.
-    ///
-    /// See `mln_map_projection_get_meters_per_pixel` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-    pub fn getMetersPerPixel(self: MapProjection, coordinate: LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!f64 {
-        return call.invoke("mln_map_projection_get_meters_per_pixel", .handle, self, null, diagnostic, .{ coordinate, call.out(f64) });
-    }
-
-    /// Reads the height of the terrain that the map drew at a coordinate.
-    ///
-    /// See `mln_map_projection_get_terrain_elevation` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-    pub fn getTerrainElevation(self: MapProjection, coordinate: LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!MapProjectionTerrainElevationResult {
-        return call.invoke("mln_map_projection_get_terrain_elevation", .handle, self, null, diagnostic, .{ coordinate, call.sizedOut(MapProjectionTerrainElevationResult) });
-    }
-
-    /// Reports whether the globe hides a coordinate from the camera.
-    ///
-    /// Mercator hides nothing, so this reports false unless the view's style
-    /// projection draws a globe.
-    ///
-    /// See `mln_map_projection_is_location_occluded` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-    pub fn isLocationOccluded(self: MapProjection, coordinate: LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!bool {
-        return call.invoke("mln_map_projection_is_location_occluded", .handle, self, null, diagnostic, .{ coordinate, call.out(bool) });
-    }
-
-    /// Finds the coordinates at screen points.
-    ///
-    /// When `wrapped` is true, each longitude stays between -180 and 180. When it's
-    /// false, a longitude can fall outside that range, to show which copy of the
-    /// world the point is in.
-    ///
-    /// See `mln_map_projection_lat_lngs_for_pixels` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-    pub fn latLngsForPixels(self: MapProjection, allocator: std.mem.Allocator, points: []const ScreenPoint, wrapped: bool, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const LatLng) {
-        return call.invoke("mln_map_projection_lat_lngs_for_pixels", .handle, self, allocator, diagnostic, .{ points, points.len, wrapped, call.outArray(LatLng, call.len(points)) });
-    }
-
-    /// Finds the screen points of coordinates.
-    ///
-    /// Each point is in the copy of the world nearest the camera's center. On a
-    /// globe, a coordinate on the far side also gets a point;
-    /// `MapProjection.isLocationOccluded()` says whether the globe hides it.
-    ///
-    /// See `mln_map_projection_pixels_for_lat_lngs` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-    pub fn pixelsForLatLngs(self: MapProjection, allocator: std.mem.Allocator, coordinates: []const LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const ScreenPoint) {
-        return call.invoke("mln_map_projection_pixels_for_lat_lngs", .handle, self, allocator, diagnostic, .{ coordinates, coordinates.len, call.outArray(ScreenPoint, call.len(coordinates)) });
-    }
-
-    /// Moves the projection's camera, without changing the map.
-    ///
-    /// Camera fields that `camera` doesn't set keep their values. The style
-    /// projection stays as the view had it, even at another zoom.
-    ///
-    /// See `mln_map_projection_set_camera` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-    pub fn setCamera(self: MapProjection, camera: CameraOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        return call.invoke("mln_map_projection_set_camera", .handle, self, null, diagnostic, .{camera});
+    /// - `error.InvalidState` until `Runtime.createMap()` completes with
+    ///   `Status.ok`.
+    pub fn viewConverterCreate(self: Map, view: ?MapView, diagnostic: ?*diagnostics.Diagnostic) status.Error!ViewConverter {
+        return call.invoke("mln_view_converter_create", .handle, self, null, diagnostic, .{ view, call.adopt(ViewConverter) });
     }
 };
 
@@ -2536,6 +2426,144 @@ pub const TileRequest = struct {
     }
 };
 
+/// A frozen map view for converting between screen points and coordinates.
+///
+/// See `mln_view_converter` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+pub const ViewConverter = struct {
+    raw: u64,
+    closed: bool = false,
+    pub const native_name = "mln_view_converter";
+    const methods = owner.Handle(@This(), "ViewConverter", struct {
+        fn dispose(raw: u64) status.Error!void {
+            try status.call(c.mln_handle_dispose, .{raw}, null);
+        }
+    }.dispose);
+    pub const adopt = methods.adopt;
+    pub const id = methods.id;
+    pub const isClosed = methods.isClosed;
+    pub const format = methods.format;
+    pub const deinit = methods.deinit;
+    /// Frees the object behind a handle of any kind.
+    ///
+    /// Use it for handles that have no release function, and from destructors and
+    /// finalizers. It accepts a handle in any state, and waits only for work
+    /// already in flight to finish, such as a map's render call on another thread
+    /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+    /// in the background once its maps are released. A map detaches or abandons any
+    /// attached target, which ends the frames you hold from it, and finishes in the
+    /// background. Disposing of `null`, or of a handle that was released or
+    /// disposed of already, does nothing.
+    ///
+    /// See `mln_handle_dispose` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidArgument` when `handle` isn't one that the library created.
+    pub fn dispose(self: *ViewConverter, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        if (self.closed) return;
+        try call.invoke("mln_handle_dispose", .handle, self.*, null, diagnostic, .{});
+        self.closed = true;
+    }
+
+    /// Computes the camera `bearing` (degrees clockwise in (-180, 180\]) that
+    /// aligns geographic `heading_degrees` (degrees clockwise from true North) with
+    /// the map's up axis at `coordinate` (or the converter's camera center when
+    /// `coordinate` is null), when centered there on the globe or anywhere on flat
+    /// projections.
+    ///
+    /// Pass `0.0` to align true North with map-up (for example, when resetting a
+    /// compass), or a course heading for heading-up navigation. Reports
+    /// `has_bearing = false` on non-geographic projections, at either pole, or
+    /// outside the projection's domain.
+    ///
+    /// See `mln_view_converter_get_bearing_for_heading` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    pub fn getBearingForHeading(self: ViewConverter, coordinate: ?LatLng, heading_degrees: f64, diagnostic: ?*diagnostics.Diagnostic) status.Error!ViewConverterBearingResult {
+        return call.invoke("mln_view_converter_get_bearing_for_heading", .handle, self, null, diagnostic, .{ coordinate, heading_degrees, call.sizedOut(ViewConverterBearingResult) });
+    }
+
+    /// Reads the converter's camera.
+    ///
+    /// See `mln_view_converter_get_camera` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    pub fn getCamera(self: ViewConverter, diagnostic: ?*diagnostics.Diagnostic) status.Error!ViewConverterCameraResult {
+        return call.invoke("mln_view_converter_get_camera", .handle, self, null, diagnostic, .{call.sizedOut(ViewConverterCameraResult)});
+    }
+
+    /// Reads properties of `coordinate` (or the converter's camera center when
+    /// `coordinate` is null) in the view.
+    ///
+    /// Computes only the properties requested in `fields` (`0` reads only
+    /// `is_geographic`). Fails with `error.InvalidArgument` if `fields` sets
+    /// unknown bits or `coordinate` is invalid.
+    ///
+    /// See `mln_view_converter_get_location_info` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    pub fn getLocationInfo(self: ViewConverter, allocator: std.mem.Allocator, coordinate: ?LatLng, fields: ViewLocationInfoField, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue(ViewLocationInfo) {
+        return call.invoke("mln_view_converter_get_location_info", .handle, self, allocator, diagnostic, .{ coordinate, fields, call.sizedOut(OwnedValue(ViewLocationInfo)) });
+    }
+
+    /// Finds the coordinates at screen points.
+    ///
+    /// When `wrapped` is true, each longitude stays between -180 and 180. When it's
+    /// false, a longitude can fall outside that range, to show which copy of the
+    /// world the point is in.
+    ///
+    /// See `mln_view_converter_lat_lngs_for_pixels` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    pub fn latLngsForPixels(self: ViewConverter, allocator: std.mem.Allocator, points: []const ScreenPoint, wrapped: bool, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const LatLng) {
+        return call.invoke("mln_view_converter_lat_lngs_for_pixels", .handle, self, allocator, diagnostic, .{ points, points.len, wrapped, call.outArray(LatLng, call.len(points)) });
+    }
+
+    /// Finds the coordinates of world-square points in the converter's projection.
+    ///
+    /// When `wrapped` is true and the projection wraps, each longitude stays
+    /// between -180 and 180. When `wrapped` is false, a longitude can fall outside
+    /// that range to show which copy of the world the point is in.
+    ///
+    /// See `mln_view_converter_lat_lngs_for_world_points` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    pub fn latLngsForWorldPoints(self: ViewConverter, allocator: std.mem.Allocator, points: []const WorldPoint, wrapped: bool, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const LatLng) {
+        return call.invoke("mln_view_converter_lat_lngs_for_world_points", .handle, self, allocator, diagnostic, .{ points, points.len, wrapped, call.outArray(LatLng, call.len(points)) });
+    }
+
+    /// Finds the screen points of coordinates.
+    ///
+    /// Each point is in the copy of the world nearest the camera's center. On a
+    /// globe, a coordinate on the far side also gets a point;
+    /// `ViewConverter.getLocationInfo()` with `ViewLocationInfoField.occluded` says
+    /// whether the globe hides it.
+    ///
+    /// See `mln_view_converter_pixels_for_lat_lngs` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    pub fn pixelsForLatLngs(self: ViewConverter, allocator: std.mem.Allocator, coordinates: []const LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const ScreenPoint) {
+        return call.invoke("mln_view_converter_pixels_for_lat_lngs", .handle, self, allocator, diagnostic, .{ coordinates, coordinates.len, call.outArray(ScreenPoint, call.len(coordinates)) });
+    }
+
+    /// Moves the converter's camera, without changing the map.
+    ///
+    /// Camera fields that `camera` doesn't set keep their values. The map
+    /// projection stays as the view had it, even at another zoom.
+    ///
+    /// See `mln_view_converter_set_camera` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    pub fn setCamera(self: ViewConverter, camera: CameraOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        return call.invoke("mln_view_converter_set_camera", .handle, self, null, diagnostic, .{camera});
+    }
+
+    /// Finds the world-square points of coordinates in the converter's projection.
+    ///
+    /// Components are NaN where the projection has no place for a coordinate.
+    ///
+    /// See `mln_view_converter_world_points_for_lat_lngs` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    pub fn worldPointsForLatLngs(self: ViewConverter, allocator: std.mem.Allocator, coordinates: []const LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const WorldPoint) {
+        return call.invoke("mln_view_converter_world_points_for_lat_lngs", .handle, self, allocator, diagnostic, .{ coordinates, coordinates.len, call.outArray(WorldPoint, call.len(coordinates)) });
+    }
+};
+
 /// The texture of an acquired frame, whatever its render backend.
 ///
 /// See `mln_acquired_frame_info` in the
@@ -2725,6 +2753,110 @@ pub const AnimationOptions = struct {
     }
 };
 
+/// Interactive rubber-band and spring-back parameters for a single camera axis.
+///
+/// Setting `max_overscroll` to `0` (including zero-initializing the struct)
+/// disables elasticity on that axis so interactive gestures stop hard at the
+/// resting limit.
+///
+/// See `mln_axis_elasticity` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const AxisElasticity = struct {
+    /// Asymptotic maximum overscroll past a resting limit: zoom levels for
+    /// zoom, degrees for pitch and bearing. `0` disables elasticity on this
+    /// axis.
+    max_overscroll: f64 = 0,
+    /// Initial rubber-band slope at the resting limit, in `(0, 1]`. Lower
+    /// values feel stiffer.
+    resistance: f64 = 0,
+    /// Natural period of the return spring, in milliseconds.
+    response_ms: u64 = 0,
+    /// Damping ratio of the return spring (`1.0` = critically damped, `< 1.0` =
+    /// underdamped, `> 1.0` = overdamped).
+    damping_ratio: f64 = 0,
+    pub fn toNative(self: AxisElasticity) c.mln_axis_elasticity {
+        var raw = std.mem.zeroes(c.mln_axis_elasticity);
+        raw.max_overscroll = self.max_overscroll;
+        raw.resistance = self.resistance;
+        raw.response_ms = self.response_ms;
+        raw.damping_ratio = self.damping_ratio;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_axis_elasticity) AxisElasticity {
+        return .{
+            .max_overscroll = raw.max_overscroll,
+            .resistance = raw.resistance,
+            .response_ms = raw.response_ms,
+            .damping_ratio = raw.damping_ratio,
+        };
+    }
+};
+
+/// Bearing constraint for a map's camera.
+///
+/// A zeroed value is unconstrained.
+///
+/// See `mln_bearing_limit` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const BearingLimit = union(enum) {
+    /// The locked bearing, in degrees clockwise from north.
+    locked: f64,
+    locked_below: BearingLimitLockedBelow,
+    /// Bearing is unconstrained at every zoom level.
+    free,
+    unknown: u32,
+
+    pub fn toNative(self: BearingLimit) status.Error!c.mln_bearing_limit {
+        var raw = std.mem.zeroes(c.mln_bearing_limit);
+        switch (self) {
+            .locked => |item| {
+                raw.kind = c.MLN_BEARING_LIMIT_KIND_LOCKED;
+                raw.data.locked = item;
+            },
+            .locked_below => |item| {
+                raw.kind = c.MLN_BEARING_LIMIT_KIND_LOCKED_BELOW;
+                raw.data.locked_below = item.toNative();
+            },
+            .free => raw.kind = c.MLN_BEARING_LIMIT_KIND_FREE,
+            .unknown => return error.InvalidArgument,
+        }
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_bearing_limit) status.Error!BearingLimit {
+        _ = allocator;
+        return switch (raw.kind) {
+            c.MLN_BEARING_LIMIT_KIND_LOCKED => .{ .locked = raw.data.locked },
+            c.MLN_BEARING_LIMIT_KIND_LOCKED_BELOW => .{ .locked_below = BearingLimitLockedBelow.fromNative(raw.data.locked_below) },
+            c.MLN_BEARING_LIMIT_KIND_FREE => .free,
+            else => |tag| .{ .unknown = @intCast(tag) },
+        };
+    }
+};
+
+/// Parameters of a zoom-gated bearing lock.
+///
+/// See `mln_bearing_limit_locked_below` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const BearingLimitLockedBelow = struct {
+    /// Apparent zoom below which bearing locks to `bearing`.
+    min_zoom: f64 = 0,
+    /// The locked bearing, in degrees clockwise from north.
+    bearing: f64 = 0,
+    pub fn toNative(self: BearingLimitLockedBelow) c.mln_bearing_limit_locked_below {
+        var raw = std.mem.zeroes(c.mln_bearing_limit_locked_below);
+        raw.min_zoom = self.min_zoom;
+        raw.bearing = self.bearing;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_bearing_limit_locked_below) BearingLimitLockedBelow {
+        return .{
+            .min_zoom = raw.min_zoom,
+            .bearing = raw.bearing,
+        };
+    }
+};
+
 /// A maintenance action on a runtime's cache database.
 ///
 /// The cache database is the file that `RuntimeOptions.cache_path` names. It
@@ -2768,7 +2900,9 @@ pub const Camera = struct {
     /// projection, the rotation is from the projection's y axis, which needn't
     /// point north.
     bearing: f64 = 0,
-    /// The tilt toward the horizon, in degrees. 0 looks straight down.
+    /// The tilt toward the horizon, in degrees. 0 looks straight down. A
+    /// negative pitch, which a gesture stretching past a flat map reaches,
+    /// leans the camera the other way, toward the bottom of the view.
     pitch: f64 = 0,
     /// The roll, in degrees.
     roll: f64 = 0,
@@ -2825,20 +2959,32 @@ pub const CameraBounds = struct {
     bounds: LatLngBounds = .{},
     /// Whether no area limits the camera's center.
     unbounded: bool = false,
+    constrain_mode: ConstrainMode = .none,
     min_zoom: f64 = 0,
     max_zoom: f64 = 0,
     /// The lowest pitch, in degrees.
     min_pitch: f64 = 0,
-    /// The highest pitch, in degrees.
-    max_pitch: f64 = 0,
-    pub fn fromNative(raw: c.mln_camera_bounds) CameraBounds {
+    /// The highest pitch ceiling, fixed or curved with zoom.
+    max_pitch: PitchLimit = .{ .unknown = 0 },
+    /// Bearing constraint.
+    bearing: BearingLimit = .{ .unknown = 0 },
+    /// How pan, fling, and anchored zoom move the camera on a globe.
+    globe_pan_mode: GlobePanMode = .turntable,
+    /// Interactive rubber-band and spring-back parameters.
+    elasticity: CameraElasticity = .{},
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_camera_bounds) status.Error!CameraBounds {
         return .{
             .bounds = LatLngBounds.fromNative(raw.bounds),
             .unbounded = raw.unbounded,
+            .constrain_mode = ConstrainMode.fromNative(raw.constrain_mode),
             .min_zoom = raw.min_zoom,
             .max_zoom = raw.max_zoom,
             .min_pitch = raw.min_pitch,
-            .max_pitch = raw.max_pitch,
+            .max_pitch = try PitchLimit.fromNative(allocator, raw.max_pitch),
+            .bearing = try BearingLimit.fromNative(allocator, raw.bearing),
+            .globe_pan_mode = GlobePanMode.fromNative(raw.globe_pan_mode),
+            .elasticity = CameraElasticity.fromNative(raw.elasticity),
         };
     }
 };
@@ -2933,6 +3079,37 @@ pub const CameraDelta = struct {
             .pitch = if (raw.fields & c.MLN_CAMERA_DELTA_PITCH != 0) raw.pitch else null,
             .anchor = if (raw.fields & c.MLN_CAMERA_DELTA_ANCHOR != 0) ScreenPoint.fromNative(raw.anchor) else null,
             .animation = try AnimationOptions.fromNative(allocator, raw.animation),
+        };
+    }
+};
+
+/// Interactive rubber-band and spring-back configuration for zoom, pitch,
+/// locked bearing, and 2D pan/bounds limits (zoom in zoom levels; pitch and
+/// bearing in degrees; pan in logical pixels).
+///
+/// A zeroed value disables elasticity on every axis.
+///
+/// See `mln_camera_elasticity` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const CameraElasticity = struct {
+    zoom: AxisElasticity = .{},
+    pitch: AxisElasticity = .{},
+    bearing: AxisElasticity = .{},
+    pan: AxisElasticity = .{},
+    pub fn toNative(self: CameraElasticity) c.mln_camera_elasticity {
+        var raw = std.mem.zeroes(c.mln_camera_elasticity);
+        raw.zoom = self.zoom.toNative();
+        raw.pitch = self.pitch.toNative();
+        raw.bearing = self.bearing.toNative();
+        raw.pan = self.pan.toNative();
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_camera_elasticity) CameraElasticity {
+        return .{
+            .zoom = AxisElasticity.fromNative(raw.zoom),
+            .pitch = AxisElasticity.fromNative(raw.pitch),
+            .bearing = AxisElasticity.fromNative(raw.bearing),
+            .pan = AxisElasticity.fromNative(raw.pan),
         };
     }
 };
@@ -3134,6 +3311,41 @@ pub const CameraOptions = struct {
             .pitch = if (raw.fields & c.MLN_CAMERA_OPTION_PITCH != 0) raw.pitch else null,
             .roll = if (raw.fields & c.MLN_CAMERA_OPTION_ROLL != 0) raw.roll else null,
             .field_of_view = if (raw.fields & c.MLN_CAMERA_OPTION_FOV != 0) raw.field_of_view else null,
+        };
+    }
+};
+
+/// How the camera projects the 3D scene onto the screen.
+///
+/// A zeroed value is perspective.
+///
+/// See `mln_camera_projection` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const CameraProjection = union(enum) {
+    oblique: ObliqueProjection,
+    /// Standard perspective projection.
+    perspective,
+    unknown: u32,
+
+    pub fn toNative(self: CameraProjection) status.Error!c.mln_camera_projection {
+        var raw = std.mem.zeroes(c.mln_camera_projection);
+        switch (self) {
+            .oblique => |item| {
+                raw.kind = c.MLN_CAMERA_PROJECTION_KIND_OBLIQUE;
+                raw.data.oblique = item.toNative();
+            },
+            .perspective => raw.kind = c.MLN_CAMERA_PROJECTION_KIND_PERSPECTIVE,
+            .unknown => return error.InvalidArgument,
+        }
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_camera_projection) status.Error!CameraProjection {
+        _ = allocator;
+        return switch (raw.kind) {
+            c.MLN_CAMERA_PROJECTION_KIND_OBLIQUE => .{ .oblique = ObliqueProjection.fromNative(raw.data.oblique) },
+            c.MLN_CAMERA_PROJECTION_KIND_PERSPECTIVE => .perspective,
+            else => |tag| .{ .unknown = @intCast(tag) },
         };
     }
 };
@@ -3422,7 +3634,7 @@ pub const ConstrainMode = enum(u32) {
 /// max.y`, with `y` growing north/up).
 ///
 /// See `mln_crs_bounds` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 pub const CrsBounds = struct {
     min: CrsPoint = .{},
     max: CrsPoint = .{},
@@ -3437,7 +3649,7 @@ pub const CrsBounds = struct {
 /// A 2D point in a coordinate reference system's planar coordinates.
 ///
 /// See `mln_crs_point` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 pub const CrsPoint = struct {
     x: f64 = 0,
     y: f64 = 0,
@@ -3464,7 +3676,7 @@ pub const CrsPoint = struct {
 /// there.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, stores them, and leaves it in `depth_state`. They
 /// must have the size of `textures`, one format of
@@ -4106,12 +4318,11 @@ pub const FramePacingOptions = struct {
 ///
 /// `matrix` takes a world point to the clip coordinates where the frame drew
 /// it, with the camera's padding, roll, field of view, and center altitude, and
-/// the map's viewport and projection mode. Clip y points up, as the map draws
-/// with OpenGL, Metal, and WebGPU. The map negates clip y with Vulkan, so
-/// negate it there too. At high zooms, single precision can't tell nearby world
-/// points apart: subtract an origin near your geometry from its coordinates in
-/// double precision, and fold the origin into the matrix, before you convert to
-/// float.
+/// the map's viewport. Clip y points up, as the map draws with OpenGL, Metal,
+/// and WebGPU. The map negates clip y with Vulkan, so negate it there too. At
+/// high zooms, single precision can't tell nearby world points apart: subtract
+/// an origin near your geometry from its coordinates in double precision, and
+/// fold the origin into the matrix, before you convert to float.
 ///
 /// Clip z follows `clip_depth_range`, the convention of the device's graphics
 /// API. With the API's default depth range of 0 to 1, a fragment that you draw
@@ -4133,9 +4344,9 @@ pub const FramePacingOptions = struct {
 /// layers wrote no depth. `matrix` then is the map's Mercator one, which
 /// doesn't place points on the globe.
 ///
-/// See `mln_frame_projection` in the
+/// See `mln_frame_transform` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-pub const FrameProjection = struct {
+pub const FrameTransform = struct {
     matrix: Mat4 = .{},
     clip_depth_range: ClipDepthRange = @fromBackingInt(@intCast(0)),
     /// The distance from the camera to the plane where the depth that you get
@@ -4150,7 +4361,7 @@ pub const FrameProjection = struct {
     /// Whether the frame drew the map as a globe, alone or blending into
     /// Mercator.
     globe: bool = false,
-    pub fn fromNative(raw: c.mln_frame_projection) FrameProjection {
+    pub fn fromNative(raw: c.mln_frame_transform) FrameTransform {
         return .{
             .matrix = Mat4.fromNative(raw.matrix),
             .clip_depth_range = ClipDepthRange.fromNative(raw.clip_depth_range),
@@ -4285,6 +4496,10 @@ pub const GestureAxisOptions = struct {
     /// snaps move it, replacing the ones it had. Several notches at one value
     /// report one event, with the kind of the first in the list.
     notches: ?[]const GestureNotch = null,
+    /// Whether continuous gestures feel magnetic resistance around detent
+    /// targets.
+    detents: ?bool = null,
+    detent: ?GestureDetent = null,
     pub fn toNative(self: GestureAxisOptions, allocator: std.mem.Allocator) status.Error!c.mln_gesture_axis_options {
         var raw = std.mem.zeroes(c.mln_gesture_axis_options);
         raw.fields = 0;
@@ -4302,6 +4517,8 @@ pub const GestureAxisOptions = struct {
             };
         }
         raw.notch_count = std.math.cast(@TypeOf(raw.notch_count), if (self.notches) |items| items.len else 0) orelse return error.InvalidArgument;
+        marshal.present(&raw.fields, c.MLN_GESTURE_AXIS_OPTION_DETENTS, &raw.detents, self.detents);
+        marshal.present(&raw.fields, c.MLN_GESTURE_AXIS_OPTION_DETENT, &raw.detent, self.detent);
         return raw;
     }
 
@@ -4317,6 +4534,8 @@ pub const GestureAxisOptions = struct {
                 for (try marshal.nativeSlice(c.mln_gesture_notch, raw.notches, raw.notch_count), 0..) |item, index| copied[index] = GestureNotch.fromNative(item);
                 break :blk copied;
             } else null,
+            .detents = if (raw.fields & c.MLN_GESTURE_AXIS_OPTION_DETENTS != 0) raw.detents else null,
+            .detent = if (raw.fields & c.MLN_GESTURE_AXIS_OPTION_DETENT != 0) GestureDetent.fromNative(raw.detent) else null,
         };
     }
 };
@@ -4515,6 +4734,45 @@ pub const GestureDeltaOptions = struct {
             .step_duration_ms = if (raw.fields & c.MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS != 0) raw.step_duration_ms else null,
             .max_step_zoom = if (raw.fields & c.MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM != 0) raw.max_step_zoom else null,
             .idle_ms = if (raw.fields & c.MLN_GESTURE_DELTA_OPTION_IDLE_MS != 0) raw.idle_ms else null,
+        };
+    }
+};
+
+/// Magnetic resistance around values every `spacing` from `offset`, in the
+/// part's unit, while a continuous gesture actively moves it. Bearing detents
+/// lie within one turn from `offset`, as snaps and notches do.
+///
+/// Inside `±width` of each target, movement slows smoothly down to `1 -
+/// strength` at the target (`0` is pass-through, `1` reaches zero slope at the
+/// target) with no jump on entry or exit. A setting whose bit isn't set keeps
+/// its current value.
+///
+/// See `mln_gesture_detent` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureDetent = struct {
+    /// Positive.
+    spacing: ?f64 = null,
+    /// Finite.
+    offset: ?f64 = null,
+    /// Non-negative half-width on each side of a target.
+    width: ?f64 = null,
+    /// Resistance at the center of the well, from 0 to 1.
+    strength: ?f64 = null,
+    pub fn toNative(self: GestureDetent) c.mln_gesture_detent {
+        var raw = std.mem.zeroes(c.mln_gesture_detent);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_GESTURE_DETENT_SPACING, &raw.spacing, self.spacing);
+        marshal.present(&raw.fields, c.MLN_GESTURE_DETENT_OFFSET, &raw.offset, self.offset);
+        marshal.present(&raw.fields, c.MLN_GESTURE_DETENT_WIDTH, &raw.width, self.width);
+        marshal.present(&raw.fields, c.MLN_GESTURE_DETENT_STRENGTH, &raw.strength, self.strength);
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gesture_detent) GestureDetent {
+        return .{
+            .spacing = if (raw.fields & c.MLN_GESTURE_DETENT_SPACING != 0) raw.spacing else null,
+            .offset = if (raw.fields & c.MLN_GESTURE_DETENT_OFFSET != 0) raw.offset else null,
+            .width = if (raw.fields & c.MLN_GESTURE_DETENT_WIDTH != 0) raw.width else null,
+            .strength = if (raw.fields & c.MLN_GESTURE_DETENT_STRENGTH != 0) raw.strength else null,
         };
     }
 };
@@ -4923,13 +5181,30 @@ pub const GestureNotchEvent = struct {
     kind: u32 = 0,
     /// In the part's unit; a bearing from 0 up to 360 degrees.
     value: f64 = 0,
+    /// Whether the notch fired during active input or post-release motion.
+    source: GestureNotchSource = .active,
     pub fn fromNative(raw: c.mln_gesture_notch_event) GestureNotchEvent {
         return .{
             .axis = GestureAxis.fromNative(raw.axis),
             .kind = raw.kind,
             .value = raw.value,
+            .source = GestureNotchSource.fromNative(raw.source),
         };
     }
+};
+
+/// Whether a notch fired during active gesture input or post-release motion.
+///
+/// See `mln_gesture_notch_source` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureNotchSource = enum(u32) {
+    /// Reached while pointers or deltas actively moved the camera.
+    active = 0,
+    /// Reached during post-release momentum glide, snap, or spring settling.
+    momentum = 1,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
 /// How a gesture recognizer moves each part of the camera, interprets gestures,
@@ -4942,12 +5217,14 @@ pub const GestureNotchEvent = struct {
 /// - Pan stops at 10 logical pixels per second, needs a release of at least
 ///   200, and counts a release faster than 10000 as 10000.
 /// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
-///   snap, when on, settles on the nearest whole level within half a level.
+///   snap, when on, settles on the nearest whole level within half a level, and
+///   its detent, when on, applies a ±0.15 level well at 0.5 strength.
 /// - Bearing stops at 1 degree per second and needs a release of at least 60.
-///   It snaps to a bearing of 0 within 7 degrees, and has a notch of kind 0
-///   there.
+///   It snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
+///   around 0 at 0.5 strength, and has a notch of kind 0 there.
 /// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
-///   snap, when on, settles flat within 7 degrees.
+///   snap, when on, settles flat within 7 degrees, and its detent, when on,
+///   applies a ±10 degree well around flat at 0.5 strength.
 ///
 /// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
 /// right and tilt at -0.5 degrees per pixel down around the camera center, and
@@ -5249,6 +5526,23 @@ pub const GestureTapZoomOptions = struct {
     }
 };
 
+/// How pan, fling, and anchored zoom gestures move the camera on a globe.
+///
+/// See `mln_globe_pan_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const GlobePanMode = enum(u32) {
+    /// Holds the camera's bearing fixed while panning and zooming, stopping at
+    /// the poles.
+    turntable = 0,
+    /// Turns the planet freely in 3D like a trackball, turning the bearing with
+    /// the planet and crossing the poles when the bearing limit allows free
+    /// bearing at the current zoom.
+    trackball = 1,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
 /// What a GPU device can do.
 ///
 /// See `mln_gpu_device_capabilities` in the
@@ -5369,8 +5663,10 @@ pub const GpuDeviceNativeContext = union(enum) {
 /// Options for `GpuDevice.create()`.
 ///
 /// Name the GPU by at most one of `adapter_index`, `adapter_uuid`, and
-/// `adapter_luid`. Without one, the device prefers a discrete GPU. An OpenGL
-/// device takes none of them: it renders on the GPU that the platform picks.
+/// `adapter_luid`. Without one, the device renders on the GPU that
+/// `power_preference` prefers, or on the backend's usual GPU. An OpenGL device
+/// takes none of them, and ignores `power_preference`: it renders on the GPU
+/// that the platform picks.
 ///
 /// See `mln_gpu_device_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -5403,6 +5699,10 @@ pub const GpuDeviceOptions = struct {
     /// Your lock on a Vulkan device's queue, when you submit to the queue that
     /// `GpuDevice.getNativeContext()` reports. Only a Vulkan device takes one.
     queue_lock: QueueLock = .{},
+    /// Which GPU to render on when the options name none: for a host on a
+    /// battery, or one that would rather not run hot, the GPU that draws the
+    /// least power. Where only one GPU suits, the device renders on it.
+    power_preference: ?GpuPowerPreference = null,
     pub fn toNative(self: GpuDeviceOptions, roots: *callbacks.Roots) status.Error!c.mln_gpu_device_options {
         var raw = std.mem.zeroes(c.mln_gpu_device_options);
         raw.fields = 0;
@@ -5420,6 +5720,7 @@ pub const GpuDeviceOptions = struct {
         marshal.present(&raw.fields, c.MLN_GPU_DEVICE_OPTION_OPEN_GL_CLIENT_API, &raw.open_gl_client_api, self.open_gl_client_api);
         marshal.present(&raw.fields, c.MLN_GPU_DEVICE_OPTION_OPEN_GL_SINGLE_CONTEXT, &raw.open_gl_single_context, self.open_gl_single_context);
         raw.queue_lock = try self.queue_lock.toNative(roots);
+        marshal.present(&raw.fields, c.MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE, &raw.power_preference, self.power_preference);
         return raw;
     }
 
@@ -5432,6 +5733,7 @@ pub const GpuDeviceOptions = struct {
             .open_gl_client_api = if (raw.fields & c.MLN_GPU_DEVICE_OPTION_OPEN_GL_CLIENT_API != 0) OpenGlClientApi.fromNative(raw.open_gl_client_api) else null,
             .open_gl_single_context = if (raw.fields & c.MLN_GPU_DEVICE_OPTION_OPEN_GL_SINGLE_CONTEXT != 0) raw.open_gl_single_context else null,
             .queue_lock = .{},
+            .power_preference = if (raw.fields & c.MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE != 0) GpuPowerPreference.fromNative(raw.power_preference) else null,
         };
     }
 };
@@ -5473,6 +5775,20 @@ pub const GpuExportKindFlag = struct {
     const methods = marshal.FlagMethods(@This());
     pub const fromNative = methods.fromNative;
     pub const toNative = methods.toNative;
+};
+
+/// Which of several GPUs a device renders on.
+///
+/// See `mln_gpu_power_preference` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+pub const GpuPowerPreference = enum(u32) {
+    /// The GPU that draws the least power, such as an integrated one.
+    low_power = 1,
+    /// The fastest GPU, such as a discrete one.
+    high_performance = 2,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
 /// A point in GPU work that the other side waits for before using a texture.
@@ -6066,50 +6382,56 @@ pub const MapMode = enum(u32) {
 /// projects its view, which tiles it loads, which events it reports, and how
 /// its style's transitions run.
 ///
-/// The `lod_` members lower the level of detail away from the camera, so the
-/// map loads fewer tiles when the pitch is high.
+/// The map loads each tile at a zoom of its own. A tile in the middle of the
+/// view loads at the map's zoom. One that the view shows larger or smaller than
+/// that, as a pitched view, a globe, and terrain do, can load at a finer or a
+/// coarser zoom, which keeps the map sharp near the camera and loads fewer
+/// tiles far from it. The `lod_` members set how readily the map does that.
 ///
 /// See `mln_map_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const MapOptions = struct {
-    /// Removes the area that limits the camera's center.
-    unbounded: bool = false,
     north_orientation: ?NorthOrientation = null,
     constrain_mode: ?ConstrainMode = null,
     frustum_offset: ?EdgeInsets = null,
     /// Whether the camera's center stands on the terrain, in place of the
     /// center altitude it's given, the style's included. On by default.
     center_clamped_to_ground: ?bool = null,
-    /// Whether drags and zooms on a globe turn the bearing to keep the planet's
-    /// orientation, which lets a drag carry the camera over a pole. Off by
-    /// default.
-    globe_free_bearing: ?bool = null,
+    /// How pan, fling, and anchored zoom gestures move the camera on a globe.
+    globe_pan_mode: ?GlobePanMode = null,
     /// How many zoom levels lower the map also loads tiles for, so it can show
     /// a coarse map while the current tiles load. 0 loads only the current
     /// tiles.
     prefetch_zoom_delta: ?u32 = null,
-    /// The radius around the view point, in tiles, that keeps full detail.
-    lod_min_radius: ?f64 = null,
-    /// Scales the distance to the view point. Above 1 lowers the detail.
-    lod_scale: ?f64 = null,
-    /// The pitch, in degrees, above which the map lowers the detail.
-    lod_pitch_threshold: ?f64 = null,
-    /// Zoom levels to add for picking the detail. Below 0 loads fewer tiles.
+    /// How many zoom levels a tile's zoom may be from the zoom its size in the
+    /// view calls for before the map loads the tile at another zoom. It isn't
+    /// negative, and is 2.5 by default, which keeps a view pitched up to 60
+    /// degrees at one zoom.
+    ///
+    /// At 0, every tile loads at the zoom its size calls for, finer near the
+    /// camera and coarser far from it. A higher tolerance keeps more of the
+    /// view at the map's zoom, with every layer and feature that zoom shows,
+    /// and loads more tiles. A vector tile at a coarser zoom leaves out the
+    /// layers whose `minzoom` is above it, such as buildings far from the
+    /// camera.
+    ///
+    /// On a globe zoomed out until a source's tiles are at zoom 4 or below, the
+    /// tolerance has no effect on that source: the view's tiles are all at that
+    /// zoom.
+    lod_zoom_tolerance: ?f64 = null,
+    /// Zoom levels to add to the map's zoom for picking every tile's zoom.
+    /// Below 0 loads fewer, coarser tiles.
     lod_zoom_shift: ?f64 = null,
-    /// `TileLodMode.distance` ignores `lod_min_radius`.
-    lod_mode: ?TileLodMode = null,
     /// The area that the camera's center stays within.
     bounds: ?LatLngBounds = null,
     min_zoom: ?f64 = null,
     max_zoom: ?f64 = null,
     /// The lowest pitch, in degrees.
     min_pitch: ?f64 = null,
-    /// The highest pitch, in degrees.
-    max_pitch: ?f64 = null,
-    /// Whether the map draws without perspective.
-    axonometric: ?bool = null,
-    x_skew: ?f64 = null,
-    y_skew: ?f64 = null,
+    /// The highest pitch ceiling, fixed or curved with zoom.
+    max_pitch: ?PitchLimit = null,
+    /// How the camera projects the 3D scene onto the screen.
+    camera_projection: ?CameraProjection = null,
     /// The events that the map reports.
     event_mask: ?RuntimeEventFlag = null,
     /// The share of a style transition's change that shows over the share of
@@ -6120,91 +6442,74 @@ pub const MapOptions = struct {
     transition_easing: ?UnitBezier = null,
     /// Whether symbols fade in and out as the map places them. On by default.
     enable_placement_transitions: ?bool = null,
-    pub fn toNative(self: MapOptions) c.mln_map_options {
+    /// Bearing constraint.
+    bearing_limit: ?BearingLimit = null,
+    /// Optional animation used when moving the camera inside newly tightened
+    /// limits.
+    bounds_animation: ?AnimationOptions = null,
+    /// Interactive rubber-band and spring-back parameters.
+    elasticity: ?CameraElasticity = null,
+    pub fn toNative(self: MapOptions, roots: *callbacks.Roots) status.Error!c.mln_map_options {
         var raw = std.mem.zeroes(c.mln_map_options);
         raw.fields = 0;
-        if (self.unbounded) raw.fields |= c.MLN_MAP_OPTION_UNBOUNDED;
         raw.size = @sizeOf(c.mln_map_options);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_NORTH_ORIENTATION, &raw.north_orientation, self.north_orientation);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_CONSTRAIN_MODE, &raw.constrain_mode, self.constrain_mode);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_FRUSTUM_OFFSET, &raw.frustum_offset, self.frustum_offset);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND, &raw.center_clamped_to_ground, self.center_clamped_to_ground);
-        marshal.present(&raw.fields, c.MLN_MAP_OPTION_GLOBE_FREE_BEARING, &raw.globe_free_bearing, self.globe_free_bearing);
+        marshal.present(&raw.fields, c.MLN_MAP_OPTION_GLOBE_PAN_MODE, &raw.globe_pan_mode, self.globe_pan_mode);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA, &raw.prefetch_zoom_delta, self.prefetch_zoom_delta);
-        marshal.present(&raw.fields, c.MLN_MAP_OPTION_LOD_MIN_RADIUS, &raw.lod_min_radius, self.lod_min_radius);
-        marshal.present(&raw.fields, c.MLN_MAP_OPTION_LOD_SCALE, &raw.lod_scale, self.lod_scale);
-        marshal.present(&raw.fields, c.MLN_MAP_OPTION_LOD_PITCH_THRESHOLD, &raw.lod_pitch_threshold, self.lod_pitch_threshold);
+        marshal.present(&raw.fields, c.MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE, &raw.lod_zoom_tolerance, self.lod_zoom_tolerance);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_LOD_ZOOM_SHIFT, &raw.lod_zoom_shift, self.lod_zoom_shift);
-        marshal.present(&raw.fields, c.MLN_MAP_OPTION_LOD_MODE, &raw.lod_mode, self.lod_mode);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_BOUNDS, &raw.bounds, self.bounds);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_MIN_ZOOM, &raw.min_zoom, self.min_zoom);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_MAX_ZOOM, &raw.max_zoom, self.max_zoom);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_MIN_PITCH, &raw.min_pitch, self.min_pitch);
-        marshal.present(&raw.fields, c.MLN_MAP_OPTION_MAX_PITCH, &raw.max_pitch, self.max_pitch);
-        marshal.present(&raw.fields, c.MLN_MAP_OPTION_AXONOMETRIC, &raw.axonometric, self.axonometric);
-        marshal.present(&raw.fields, c.MLN_MAP_OPTION_X_SKEW, &raw.x_skew, self.x_skew);
-        marshal.present(&raw.fields, c.MLN_MAP_OPTION_Y_SKEW, &raw.y_skew, self.y_skew);
+        if (self.max_pitch) |item| {
+            raw.fields |= c.MLN_MAP_OPTION_MAX_PITCH;
+            raw.max_pitch = try item.toNative();
+        }
+        if (self.camera_projection) |item| {
+            raw.fields |= c.MLN_MAP_OPTION_CAMERA_PROJECTION;
+            raw.camera_projection = try item.toNative();
+        }
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_EVENT_MASK, &raw.event_mask, self.event_mask);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_TRANSITION_EASING, &raw.transition_easing, self.transition_easing);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS, &raw.enable_placement_transitions, self.enable_placement_transitions);
+        if (self.bearing_limit) |item| {
+            raw.fields |= c.MLN_MAP_OPTION_BEARING_LIMIT;
+            raw.bearing_limit = try item.toNative();
+        }
+        if (self.bounds_animation) |item| {
+            raw.fields |= c.MLN_MAP_OPTION_BOUNDS_ANIMATION;
+            raw.bounds_animation = try item.toNative(roots);
+        }
+        marshal.present(&raw.fields, c.MLN_MAP_OPTION_ELASTICITY, &raw.elasticity, self.elasticity);
         return raw;
     }
-    pub fn fromNative(raw: c.mln_map_options) MapOptions {
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_options) status.Error!MapOptions {
         return .{
-            .unbounded = raw.fields & c.MLN_MAP_OPTION_UNBOUNDED != 0,
             .north_orientation = if (raw.fields & c.MLN_MAP_OPTION_NORTH_ORIENTATION != 0) NorthOrientation.fromNative(raw.north_orientation) else null,
             .constrain_mode = if (raw.fields & c.MLN_MAP_OPTION_CONSTRAIN_MODE != 0) ConstrainMode.fromNative(raw.constrain_mode) else null,
             .frustum_offset = if (raw.fields & c.MLN_MAP_OPTION_FRUSTUM_OFFSET != 0) EdgeInsets.fromNative(raw.frustum_offset) else null,
             .center_clamped_to_ground = if (raw.fields & c.MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND != 0) raw.center_clamped_to_ground else null,
-            .globe_free_bearing = if (raw.fields & c.MLN_MAP_OPTION_GLOBE_FREE_BEARING != 0) raw.globe_free_bearing else null,
+            .globe_pan_mode = if (raw.fields & c.MLN_MAP_OPTION_GLOBE_PAN_MODE != 0) GlobePanMode.fromNative(raw.globe_pan_mode) else null,
             .prefetch_zoom_delta = if (raw.fields & c.MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA != 0) raw.prefetch_zoom_delta else null,
-            .lod_min_radius = if (raw.fields & c.MLN_MAP_OPTION_LOD_MIN_RADIUS != 0) raw.lod_min_radius else null,
-            .lod_scale = if (raw.fields & c.MLN_MAP_OPTION_LOD_SCALE != 0) raw.lod_scale else null,
-            .lod_pitch_threshold = if (raw.fields & c.MLN_MAP_OPTION_LOD_PITCH_THRESHOLD != 0) raw.lod_pitch_threshold else null,
+            .lod_zoom_tolerance = if (raw.fields & c.MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE != 0) raw.lod_zoom_tolerance else null,
             .lod_zoom_shift = if (raw.fields & c.MLN_MAP_OPTION_LOD_ZOOM_SHIFT != 0) raw.lod_zoom_shift else null,
-            .lod_mode = if (raw.fields & c.MLN_MAP_OPTION_LOD_MODE != 0) TileLodMode.fromNative(raw.lod_mode) else null,
             .bounds = if (raw.fields & c.MLN_MAP_OPTION_BOUNDS != 0) LatLngBounds.fromNative(raw.bounds) else null,
             .min_zoom = if (raw.fields & c.MLN_MAP_OPTION_MIN_ZOOM != 0) raw.min_zoom else null,
             .max_zoom = if (raw.fields & c.MLN_MAP_OPTION_MAX_ZOOM != 0) raw.max_zoom else null,
             .min_pitch = if (raw.fields & c.MLN_MAP_OPTION_MIN_PITCH != 0) raw.min_pitch else null,
-            .max_pitch = if (raw.fields & c.MLN_MAP_OPTION_MAX_PITCH != 0) raw.max_pitch else null,
-            .axonometric = if (raw.fields & c.MLN_MAP_OPTION_AXONOMETRIC != 0) raw.axonometric else null,
-            .x_skew = if (raw.fields & c.MLN_MAP_OPTION_X_SKEW != 0) raw.x_skew else null,
-            .y_skew = if (raw.fields & c.MLN_MAP_OPTION_Y_SKEW != 0) raw.y_skew else null,
+            .max_pitch = if (raw.fields & c.MLN_MAP_OPTION_MAX_PITCH != 0) try PitchLimit.fromNative(allocator, raw.max_pitch) else null,
+            .camera_projection = if (raw.fields & c.MLN_MAP_OPTION_CAMERA_PROJECTION != 0) try CameraProjection.fromNative(allocator, raw.camera_projection) else null,
             .event_mask = if (raw.fields & c.MLN_MAP_OPTION_EVENT_MASK != 0) RuntimeEventFlag.fromNative(raw.event_mask) else null,
             .transition_easing = if (raw.fields & c.MLN_MAP_OPTION_TRANSITION_EASING != 0) UnitBezier.fromNative(raw.transition_easing) else null,
             .enable_placement_transitions = if (raw.fields & c.MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS != 0) raw.enable_placement_transitions else null,
-        };
-    }
-};
-
-/// A projection's camera, as `MapProjection.getCamera()` reports it.
-///
-/// See `mln_map_projection_camera_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-pub const MapProjectionCameraResult = struct {
-    camera: Camera = .{},
-    pub fn fromNative(raw: c.mln_map_projection_camera_result) MapProjectionCameraResult {
-        return .{
-            .camera = Camera.fromNative(raw.camera),
-        };
-    }
-};
-
-/// The height of the ground at a coordinate.
-///
-/// See `mln_map_projection_terrain_elevation_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-pub const MapProjectionTerrainElevationResult = struct {
-    /// Whether the map drew terrain at the coordinate.
-    has_elevation: bool = false,
-    /// Meters above sea level, with the terrain's exaggeration. 0 without
-    /// `has_elevation`.
-    elevation_meters: f64 = 0,
-    pub fn fromNative(raw: c.mln_map_projection_terrain_elevation_result) MapProjectionTerrainElevationResult {
-        return .{
-            .has_elevation = raw.has_elevation,
-            .elevation_meters = raw.elevation_meters,
+            .bearing_limit = if (raw.fields & c.MLN_MAP_OPTION_BEARING_LIMIT != 0) try BearingLimit.fromNative(allocator, raw.bearing_limit) else null,
+            .bounds_animation = if (raw.fields & c.MLN_MAP_OPTION_BOUNDS_ANIMATION != 0) try AnimationOptions.fromNative(allocator, raw.bounds_animation) else null,
+            .elasticity = if (raw.fields & c.MLN_MAP_OPTION_ELASTICITY != 0) CameraElasticity.fromNative(raw.elasticity) else null,
         };
     }
 };
@@ -6232,7 +6537,11 @@ pub const MapSnapshot = struct {
     /// Whether the map draws as a globe, alone or blending into Mercator.
     globe_rendering: bool = false,
     transitions: MapTransitionSettings = .{},
-    pub fn fromNative(raw: c.mln_map_snapshot) MapSnapshot {
+    /// Where true geographic North points on screen at the camera's center,
+    /// ignoring pitch perspective.
+    north_direction: NorthDirection = .{ .unknown = 0 },
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_snapshot) status.Error!MapSnapshot {
         return .{
             .generation = raw.generation,
             .fully_loaded = raw.fully_loaded,
@@ -6241,11 +6550,12 @@ pub const MapSnapshot = struct {
             .event_mask = RuntimeEventFlag.fromNative(raw.event_mask),
             .latest_render_update_generation = raw.latest_render_update_generation,
             .tile = MapTileSettings.fromNative(raw.tile),
-            .bounds = CameraBounds.fromNative(raw.bounds),
+            .bounds = try CameraBounds.fromNative(allocator, raw.bounds),
             .free_camera = FreeCamera.fromNative(raw.free_camera),
-            .view = MapView.fromNative(raw.view),
+            .view = try MapView.fromNative(allocator, raw.view),
             .globe_rendering = raw.globe_rendering,
             .transitions = MapTransitionSettings.fromNative(raw.transitions),
+            .north_direction = try NorthDirection.fromNative(allocator, raw.north_direction),
         };
     }
 };
@@ -6258,20 +6568,13 @@ pub const MapSnapshot = struct {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const MapTileSettings = struct {
     prefetch_zoom_delta: u32 = 0,
-    lod_min_radius: f64 = 0,
-    lod_scale: f64 = 0,
-    /// The pitch, in degrees, above which the map lowers the detail.
-    lod_pitch_threshold: f64 = 0,
+    lod_zoom_tolerance: f64 = 0,
     lod_zoom_shift: f64 = 0,
-    lod_mode: TileLodMode = .default,
     pub fn fromNative(raw: c.mln_map_tile_settings) MapTileSettings {
         return .{
             .prefetch_zoom_delta = raw.prefetch_zoom_delta,
-            .lod_min_radius = raw.lod_min_radius,
-            .lod_scale = raw.lod_scale,
-            .lod_pitch_threshold = raw.lod_pitch_threshold,
+            .lod_zoom_tolerance = raw.lod_zoom_tolerance,
             .lod_zoom_shift = raw.lod_zoom_shift,
-            .lod_mode = TileLodMode.fromNative(raw.lod_mode),
         };
     }
 };
@@ -6293,34 +6596,32 @@ pub const MapTransitionSettings = struct {
     }
 };
 
-/// One view of a map: its camera, size, and projection.
+/// One view of a map: its camera, size, viewport, and map projection.
 ///
 /// See `mln_map_view` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const MapView = struct {
     camera: Camera = .{},
     extent: LogicalExtent = .{},
-    projection_mode: ProjectionMode = .{},
     viewport: MapViewport = .{},
-    /// The style's projection at the camera's zoom.
+    /// The style's evaluated projection at the camera's zoom.
     projection: ProjectionDefinition = .{},
-    pub fn toNative(self: MapView) c.mln_map_view {
+    pub fn toNative(self: MapView) status.Error!c.mln_map_view {
         var raw = std.mem.zeroes(c.mln_map_view);
         raw.size = @sizeOf(c.mln_map_view);
         raw.camera = self.camera.toNative();
         raw.extent = self.extent.toNative();
-        raw.projection_mode = self.projection_mode.toNative();
-        raw.viewport = self.viewport.toNative();
-        raw.projection = self.projection.toNative();
+        raw.viewport = try self.viewport.toNative();
+        raw.projection = try self.projection.toNative();
         return raw;
     }
-    pub fn fromNative(raw: c.mln_map_view) MapView {
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_view) status.Error!MapView {
         return .{
             .camera = Camera.fromNative(raw.camera),
             .extent = LogicalExtent.fromNative(raw.extent),
-            .projection_mode = ProjectionMode.fromNative(raw.projection_mode),
-            .viewport = MapViewport.fromNative(raw.viewport),
-            .projection = ProjectionDefinition.fromNative(raw.projection),
+            .viewport = try MapViewport.fromNative(allocator, raw.viewport),
+            .projection = try ProjectionDefinition.fromNative(allocator, raw.projection),
         };
     }
 };
@@ -6333,26 +6634,24 @@ pub const MapView = struct {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const MapViewport = struct {
     north_orientation: NorthOrientation = .up,
-    constrain_mode: ConstrainMode = .none,
     frustum_offset: EdgeInsets = .{},
     center_clamped_to_ground: bool = false,
-    globe_free_bearing: bool = false,
-    pub fn toNative(self: MapViewport) c.mln_map_viewport {
+    camera_projection: CameraProjection = .{ .unknown = 0 },
+    pub fn toNative(self: MapViewport) status.Error!c.mln_map_viewport {
         var raw = std.mem.zeroes(c.mln_map_viewport);
         raw.north_orientation = self.north_orientation.toNative();
-        raw.constrain_mode = self.constrain_mode.toNative();
         raw.frustum_offset = self.frustum_offset.toNative();
         raw.center_clamped_to_ground = self.center_clamped_to_ground;
-        raw.globe_free_bearing = self.globe_free_bearing;
+        raw.camera_projection = try self.camera_projection.toNative();
         return raw;
     }
-    pub fn fromNative(raw: c.mln_map_viewport) MapViewport {
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_viewport) status.Error!MapViewport {
         return .{
             .north_orientation = NorthOrientation.fromNative(raw.north_orientation),
-            .constrain_mode = ConstrainMode.fromNative(raw.constrain_mode),
             .frustum_offset = EdgeInsets.fromNative(raw.frustum_offset),
             .center_clamped_to_ground = raw.center_clamped_to_ground,
-            .globe_free_bearing = raw.globe_free_bearing,
+            .camera_projection = try CameraProjection.fromNative(allocator, raw.camera_projection),
         };
     }
 };
@@ -6389,7 +6688,7 @@ pub const Mat4 = struct {
 /// `texture_ring_max_depth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, and stores them. They must have the size of
 /// `textures`, one pixel format of
@@ -6692,6 +6991,32 @@ pub const NetworkStatus = enum(u32) {
     pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
+/// Where true geographic North points on screen, ignoring pitch perspective.
+///
+/// See `mln_north_direction` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const NorthDirection = union(enum) {
+    /// Clockwise angle in degrees from screen-up to true geographic North, in
+    /// (-180, 180\].
+    angle_degrees: f64,
+    pole: Pole,
+    /// The active projection has no geographic North (for example, a planar
+    /// projection), or the queried point is out of domain or occluded on the
+    /// far side of the globe.
+    unavailable,
+    unknown: u32,
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_north_direction) status.Error!NorthDirection {
+        _ = allocator;
+        return switch (raw.kind) {
+            c.MLN_NORTH_DIRECTION_ANGLE => .{ .angle_degrees = raw.data.angle_degrees },
+            c.MLN_NORTH_DIRECTION_AT_POLE => .{ .pole = Pole.fromNative(raw.data.pole) },
+            c.MLN_NORTH_DIRECTION_UNAVAILABLE => .unavailable,
+            else => |tag| .{ .unknown = @intCast(tag) },
+        };
+    }
+};
+
 /// The screen direction that north points to when the bearing is 0. In a
 /// registered projection, the direction that its y axis points to.
 ///
@@ -6705,6 +7030,28 @@ pub const NorthOrientation = enum(u32) {
     _,
     pub const fromNative = marshal.EnumMethods(@This()).fromNative;
     pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
+/// Parameters of an oblique camera projection.
+///
+/// See `mln_oblique_projection` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const ObliqueProjection = struct {
+    /// Screen pixels that a point shifts per pixel of its height at camera
+    /// center, with x right and y down (so (0, -1) draws heights straight up).
+    /// Applies to the planar part of the view; spherical globe rendering always
+    /// uses perspective.
+    height_offset: ScreenPoint = .{},
+    pub fn toNative(self: ObliqueProjection) c.mln_oblique_projection {
+        var raw = std.mem.zeroes(c.mln_oblique_projection);
+        raw.height_offset = self.height_offset.toNative();
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_oblique_projection) ObliqueProjection {
+        return .{
+            .height_offset = ScreenPoint.fromNative(raw.height_offset),
+        };
+    }
 };
 
 /// The area, zoom range, and style that an offline region covers.
@@ -7024,7 +7371,7 @@ pub const OpaqueFdFrame = struct {
 /// ring holds up to `texture_ring_max_depth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, and renders the map's
 /// depth and stencil into it. They must be `GL_TEXTURE_2D` textures in the
 /// share group, with storage of the size of `textures` in a format of
@@ -7158,6 +7505,77 @@ pub const OpenGlTextureFrame = struct {
             .target = raw.target,
             .depth_texture = raw.depth_texture,
             .depth_internal_format = raw.depth_internal_format,
+        };
+    }
+};
+
+/// Maximum pitch ceiling for a map's camera.
+///
+/// A zeroed value is a fixed ceiling of 0 degrees.
+///
+/// See `mln_pitch_limit` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const PitchLimit = union(enum) {
+    /// The pitch ceiling at every zoom level, in degrees.
+    fixed: f64,
+    curve: PitchLimitCurve,
+    unknown: u32,
+
+    pub fn toNative(self: PitchLimit) status.Error!c.mln_pitch_limit {
+        var raw = std.mem.zeroes(c.mln_pitch_limit);
+        switch (self) {
+            .fixed => |item| {
+                raw.kind = c.MLN_PITCH_LIMIT_KIND_FIXED;
+                raw.data.fixed = item;
+            },
+            .curve => |item| {
+                raw.kind = c.MLN_PITCH_LIMIT_KIND_CURVE;
+                raw.data.curve = item.toNative();
+            },
+            .unknown => return error.InvalidArgument,
+        }
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_pitch_limit) status.Error!PitchLimit {
+        _ = allocator;
+        return switch (raw.kind) {
+            c.MLN_PITCH_LIMIT_KIND_FIXED => .{ .fixed = raw.data.fixed },
+            c.MLN_PITCH_LIMIT_KIND_CURVE => .{ .curve = PitchLimitCurve.fromNative(raw.data.curve) },
+            else => |tag| .{ .unknown = @intCast(tag) },
+        };
+    }
+};
+
+/// Parameters of a zoom-curved pitch ceiling.
+///
+/// See `mln_pitch_limit_curve` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const PitchLimitCurve = struct {
+    low_zoom: f64 = 0,
+    high_zoom: f64 = 0,
+    /// The pitch ceiling at `low_zoom` and below, in degrees.
+    low_pitch: f64 = 0,
+    /// The pitch ceiling at `high_zoom` and above, in degrees.
+    high_pitch: f64 = 0,
+    /// Cubic Bézier curve from (0, 0) to (1, 1) over zoom progress.
+    curve: UnitBezier = .{},
+    pub fn toNative(self: PitchLimitCurve) c.mln_pitch_limit_curve {
+        var raw = std.mem.zeroes(c.mln_pitch_limit_curve);
+        raw.low_zoom = self.low_zoom;
+        raw.high_zoom = self.high_zoom;
+        raw.low_pitch = self.low_pitch;
+        raw.high_pitch = self.high_pitch;
+        raw.curve = self.curve.toNative();
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_pitch_limit_curve) PitchLimitCurve {
+        return .{
+            .low_zoom = raw.low_zoom,
+            .high_zoom = raw.high_zoom,
+            .low_pitch = raw.low_pitch,
+            .high_pitch = raw.high_pitch,
+            .curve = UnitBezier.fromNative(raw.curve),
         };
     }
 };
@@ -7746,6 +8164,18 @@ pub const PointerKind = enum(u32) {
     pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
+/// A geographic pole.
+///
+/// See `mln_pole` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const Pole = enum(u32) {
+    north = 0,
+    south = 1,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
 /// An image of 8-bit RGBA pixels whose colors are multiplied by their alpha.
 ///
 /// See `mln_premultiplied_rgba8_image` in the
@@ -7779,75 +8209,36 @@ pub const PremultipliedRgba8Image = struct {
     }
 };
 
-/// A style's projection at one zoom: `from` turning into `to`.
+/// A style's evaluated map projection at one zoom: `from` turning into `to`,
+/// matching the style spec's `[from, to, transition]`.
 ///
-/// A zeroed definition is Mercator.
+/// Each name is UTF-8 and NUL-terminated, such as `"mercator"`,
+/// `"vertical-perspective"`, `"identity"`, or `"EPSG:3413"`. An empty name
+/// means `"mercator"`, so a zeroed definition is Mercator.
 ///
 /// See `mln_projection_definition` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const ProjectionDefinition = struct {
-    from: ProjectionType = .mercator,
-    to: ProjectionType = .mercator,
+    from: []const u8 = &.{},
+    to: []const u8 = &.{},
     /// How far `from` has turned into `to`, from 0 to 1. Ignored when `from`
     /// equals `to`. A value outside that range holds at the nearer end.
     transition: f64 = 0,
-    pub fn toNative(self: ProjectionDefinition) c.mln_projection_definition {
+    pub fn toNative(self: ProjectionDefinition) status.Error!c.mln_projection_definition {
         var raw = std.mem.zeroes(c.mln_projection_definition);
-        raw.from = self.from.toNative();
-        raw.to = self.to.toNative();
+        raw.from = try marshal.inlineText(128, self.from);
+        raw.to = try marshal.inlineText(128, self.to);
         raw.transition = self.transition;
         return raw;
     }
-    pub fn fromNative(raw: c.mln_projection_definition) ProjectionDefinition {
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_projection_definition) status.Error!ProjectionDefinition {
         return .{
-            .from = ProjectionType.fromNative(raw.from),
-            .to = ProjectionType.fromNative(raw.to),
+            .from = try allocator.dupe(u8, std.mem.sliceTo(&raw.from, 0)),
+            .to = try allocator.dupe(u8, std.mem.sliceTo(&raw.to, 0)),
             .transition = raw.transition,
         };
     }
-};
-
-/// A map's whole projection mode.
-///
-/// Its members mean the same as those of `MapOptions`.
-///
-/// See `mln_projection_mode` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-pub const ProjectionMode = struct {
-    axonometric: bool = false,
-    x_skew: f64 = 0,
-    y_skew: f64 = 0,
-    pub fn toNative(self: ProjectionMode) c.mln_projection_mode {
-        var raw = std.mem.zeroes(c.mln_projection_mode);
-        raw.axonometric = self.axonometric;
-        raw.x_skew = self.x_skew;
-        raw.y_skew = self.y_skew;
-        return raw;
-    }
-    pub fn fromNative(raw: c.mln_projection_mode) ProjectionMode {
-        return .{
-            .axonometric = raw.axonometric,
-            .x_skew = raw.x_skew,
-            .y_skew = raw.y_skew,
-        };
-    }
-};
-
-/// A projection that a style's
-/// \[projection\](https://maplibre.org/maplibre-style-spec/projection/) names.
-///
-/// See `mln_projection_type` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-pub const ProjectionType = enum(u32) {
-    mercator = 0,
-    /// Draws the map as a globe.
-    vertical_perspective = 1,
-    /// Draws the map as a globe at low zooms, and hands over to Mercator
-    /// between zoom 11 and 12.
-    globe = 2,
-    _,
-    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
-    pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
 /// A rotation, as a quaternion.
@@ -8039,7 +8430,7 @@ pub const RenderAttachOptions = struct {
     driver_work_wake: Wake = .{},
     /// Whether an exported ring keeps the depth and stencil of each frame for
     /// you, so that you can draw into the frame depth-tested against the map,
-    /// as `FrameProjection` says. The texture of the device's API, such as
+    /// as `FrameTransform` says. The texture of the device's API, such as
     /// `AcquiredFrameTextureKind.vulkan`, has a frame's depth texture on the
     /// device, and `AcquiredFrameTextureKind.opaque_fd` shares it across APIs
     /// when `GpuDeviceCapabilities.depth_export_kinds` has the ring's kind.
@@ -8193,9 +8584,10 @@ pub const RenderFrameResult = struct {
     view: MapView = .{},
     /// Where a rendered frame drew the map, for drawing into its frame with
     /// depth. All zero for a demand that rendered nothing.
-    frame_projection: FrameProjection = .{},
+    frame_transform: FrameTransform = .{},
     mode: RenderMode = .partial,
-    pub fn fromNative(raw: c.mln_render_frame_result) RenderFrameResult {
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_render_frame_result) status.Error!RenderFrameResult {
         return .{
             .disposition = RenderResult.fromNative(raw.disposition),
             .token = raw.token,
@@ -8203,8 +8595,8 @@ pub const RenderFrameResult = struct {
             .generation = raw.generation,
             .frame_generation = raw.frame_generation,
             .needs_repaint = raw.needs_repaint,
-            .view = MapView.fromNative(raw.view),
-            .frame_projection = FrameProjection.fromNative(raw.frame_projection),
+            .view = try MapView.fromNative(allocator, raw.view),
+            .frame_transform = FrameTransform.fromNative(raw.frame_transform),
             .mode = RenderMode.fromNative(raw.mode),
         };
     }
@@ -10271,20 +10663,6 @@ pub const TileId = struct {
     }
 };
 
-/// How the map picks the level of detail of its tiles.
-///
-/// See `mln_tile_lod_mode` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-pub const TileLodMode = enum(u32) {
-    /// Uses the most detail at the center of the screen.
-    default = 0,
-    /// Uses the most detail closest to the camera.
-    distance = 1,
-    _,
-    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
-    pub const toNative = marshal.EnumMethods(@This()).toNative;
-};
-
 /// A step in loading a tile.
 ///
 /// See `mln_tile_operation` in the
@@ -10377,6 +10755,98 @@ pub const Vec4 = struct {
     }
 };
 
+/// A bearing result, as `ViewConverter.getBearingForHeading()` reports it.
+///
+/// See `mln_view_converter_bearing_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+pub const ViewConverterBearingResult = struct {
+    /// Whether a bearing is defined at the queried coordinate.
+    has_bearing: bool = false,
+    /// Camera bearing in degrees clockwise in (-180, 180\] that aligns the
+    /// requested geographic heading with the map's up axis. 0 without
+    /// `has_bearing`.
+    bearing: f64 = 0,
+    pub fn fromNative(raw: c.mln_view_converter_bearing_result) ViewConverterBearingResult {
+        return .{
+            .has_bearing = raw.has_bearing,
+            .bearing = raw.bearing,
+        };
+    }
+};
+
+/// A converter's camera, as `ViewConverter.getCamera()` reports it.
+///
+/// See `mln_view_converter_camera_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+pub const ViewConverterCameraResult = struct {
+    camera: Camera = .{},
+    pub fn fromNative(raw: c.mln_view_converter_camera_result) ViewConverterCameraResult {
+        return .{
+            .camera = Camera.fromNative(raw.camera),
+        };
+    }
+};
+
+/// Properties of one location in a view, as `ViewConverter.getLocationInfo()`
+/// reads them.
+///
+/// See `mln_view_location_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+pub const ViewLocationInfo = struct {
+    /// Whether the converter's projection represents geographic coordinates
+    /// with a meaningful North direction (true on Mercator, the globe, and
+    /// spherical registered projections; false on planar projections such as
+    /// `identity` or `org.maplibre.planar`). Always populated.
+    is_geographic: bool = false,
+    /// Whether the globe hides the location from the camera. False on planar
+    /// projections.
+    occluded: ?bool = null,
+    /// Height of the terrain that the map drew, in meters above sea level with
+    /// the terrain's exaggeration. Present in `fields` only when requested and
+    /// terrain was drawn at the location.
+    elevation_meters: ?f64 = null,
+    /// How many meters a screen pixel covers at the converter's zoom, ignoring
+    /// pitch. In a registered projection, where a pixel can cover more meters
+    /// in one direction than in another, it is the meters that a pixel covers
+    /// from left to right on screen.
+    meters_per_pixel: ?f64 = null,
+    /// Where true geographic North points on screen, ignoring pitch
+    /// perspective.
+    north_direction: ?NorthDirection = null,
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_view_location_info) status.Error!ViewLocationInfo {
+        return .{
+            .is_geographic = raw.is_geographic,
+            .occluded = if (raw.fields & c.MLN_VIEW_LOCATION_INFO_OCCLUDED != 0) raw.occluded else null,
+            .elevation_meters = if (raw.fields & c.MLN_VIEW_LOCATION_INFO_TERRAIN_ELEVATION != 0) raw.elevation_meters else null,
+            .meters_per_pixel = if (raw.fields & c.MLN_VIEW_LOCATION_INFO_METERS_PER_PIXEL != 0) raw.meters_per_pixel else null,
+            .north_direction = if (raw.fields & c.MLN_VIEW_LOCATION_INFO_NORTH_DIRECTION != 0) try NorthDirection.fromNative(allocator, raw.north_direction) else null,
+        };
+    }
+};
+
+/// The fields that `ViewConverter.getLocationInfo()` computes.
+///
+/// See `mln_view_location_info_field` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+pub const ViewLocationInfoField = struct {
+    /// Whether the globe hides the location from the camera.
+    occluded: bool = false,
+    /// Height of the terrain that the map drew, in meters above sea level with
+    /// the terrain's exaggeration. Present in the result's `fields` only when
+    /// requested and the map drew terrain at the location.
+    terrain_elevation: bool = false,
+    /// Horizontal ground meters per logical screen pixel at the zoom.
+    meters_per_pixel: bool = false,
+    /// Where true geographic North points on screen, ignoring pitch.
+    north_direction: bool = false,
+    unknown_bits: u32 = 0,
+    pub const native_bits = [_]u32{ 1, 2, 4, 8 };
+    const methods = marshal.FlagMethods(@This());
+    pub const fromNative = methods.fromNative;
+    pub const toNative = methods.toNative;
+};
+
 /// A Vulkan image of a borrowed ring.
 ///
 /// See `mln_vulkan_borrowed_texture` in the
@@ -10410,7 +10880,7 @@ pub const VulkanBorrowedTexture = struct {
 /// `texture_ring_max_depth` distinct images.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, stores them, and leaves it in
 /// `depth_final_layout`, with `owner` as for the color image. They must have
@@ -10763,11 +11233,21 @@ pub const WaylandSurfaceTarget = struct {
 /// has one. For an OpenGL device that wraps your WebGL2 context, the canvas
 /// must be the context's own.
 ///
-/// When the browser loses a WebGPU session's device, the session fails with
-/// `error.TargetLost`, and once you release it, you can attach a new session to
-/// the canvas. After Chromium's GPU process restarts, though, an
+/// When the browser loses a session's WebGPU device or WebGL2 context, the
+/// session fails with `error.TargetLost`, and once you release it, you can
+/// attach a new session to the canvas. A new session on a canvas whose WebGL2
+/// context is still lost attaches once the browser restores the context. An
+/// OpenGL device that wraps your WebGL2 context leaves restoring it to you: the
+/// browser restores a lost context only when a `webglcontextlost` listener
+/// calls `preventDefault()`. After Chromium's GPU process restarts, though, an
 /// `OffscreenCanvas` in a Web Worker shows no new frames, and the worker gets
 /// no more animation frames: the page has to load again.
+///
+/// A WebGL2 context stays with its canvas after you release the session, so
+/// that a new session can attach to the same canvas. Browsers keep only about
+/// 16 WebGL contexts at once and lose the oldest past that, which blanks its
+/// map. When you're done with a canvas, call `loseContext()` on the
+/// `WEBGL_lose_context` extension of its "webgl2" context.
 ///
 /// See `mln_web_canvas_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -10808,7 +11288,7 @@ pub const WebCanvasTarget = struct {
 /// that size. The ring holds up to `texture_ring_max_depth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, and renders the map's
 /// depth and stencil into it. They must be distinct `GL_TEXTURE_2D` textures of
 /// your context, with storage of the size of `textures` in a format of
@@ -10946,6 +11426,32 @@ pub const Win32WindowTarget = struct {
         return .{
             .logical_size = LogicalSize.fromNative(raw.logical_size),
             .window = raw.window,
+        };
+    }
+};
+
+/// A point in a map projection's world square: (0, 0) is the top-left corner of
+/// tile 0/0/0, (1, 1) is its bottom-right corner, and `y` grows down.
+///
+/// This is the horizontal coordinate space of `FrameTransform.matrix` and
+/// `FreeCamera.position`. In a wrapping projection such as Web Mercator, `x`
+/// extends past \[0, 1\] into neighboring world copies.
+///
+/// See `mln_world_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+pub const WorldPoint = struct {
+    x: f64 = 0,
+    y: f64 = 0,
+    pub fn toNative(self: WorldPoint) c.mln_world_point {
+        var raw = std.mem.zeroes(c.mln_world_point);
+        raw.x = self.x;
+        raw.y = self.y;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_world_point) WorldPoint {
+        return .{
+            .x = raw.x,
+            .y = raw.y,
         };
     }
 };

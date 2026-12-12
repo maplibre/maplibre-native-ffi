@@ -314,6 +314,24 @@ gpointer maplibre_native_ffi_call_alloc(
   return storage;
 }
 
+void maplibre_native_ffi_call_copy_text(
+  MaplibreNativeFfiCall* call, char* target, size_t capacity, const char* text,
+  const char* field
+) {
+  size_t size = text != NULL ? strlen(text) : 0;
+  if (size >= capacity) {
+    if (call->error == NULL) {
+      g_set_error(
+        &call->error, MAPLIBRE_NATIVE_FFI_ERROR, MLN_STATUS_INVALID_ARGUMENT,
+        "%s is %zu bytes, but holds at most %zu", field, size, capacity - 1
+      );
+    }
+    size = 0;
+  }
+  if (size > 0) memcpy(target, text, size);
+  memset(target + size, 0, capacity - size);
+}
+
 void* maplibre_native_ffi_call_register(
   MaplibreNativeFfiCall* call, MaplibreNativeFfiClosure* const* closures,
   guint count, mln_delivery_queue* out_queue

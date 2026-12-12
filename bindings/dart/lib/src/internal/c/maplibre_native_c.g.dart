@@ -14,7 +14,6 @@ typedef mln_delivery_queue = Uint64;
 typedef mln_gesture_recognizer = Uint64;
 typedef mln_gpu_device = Uint64;
 typedef mln_map = Uint64;
-typedef mln_map_projection = Uint64;
 typedef mln_registry = Uint64;
 typedef mln_registry_builder = Uint64;
 typedef mln_render_frame_batch = Uint64;
@@ -23,6 +22,7 @@ typedef mln_resource_transform_request = Uint64;
 typedef mln_runtime = Uint64;
 typedef mln_style_expression = Uint64;
 typedef mln_tile_request = Uint64;
+typedef mln_view_converter = Uint64;
 
 typedef mln_camera_transition_end_callback =
     Pointer<NativeFunction<mln_camera_transition_end_callbackFunction>>;
@@ -160,6 +160,36 @@ final class mln_animation_options extends Struct {
   external mln_camera_transition_handler end_handler;
 }
 
+final class mln_axis_elasticity extends Struct {
+  @Double()
+  external double max_overscroll;
+  @Double()
+  external double resistance;
+  @Uint64()
+  external int response_ms;
+  @Double()
+  external double damping_ratio;
+}
+
+final class mln_bearing_limit extends Struct {
+  @Uint32()
+  external int kind;
+  external mln_bearing_limit_data data;
+}
+
+final class mln_bearing_limit_data extends Union {
+  @Double()
+  external double locked;
+  external mln_bearing_limit_locked_below locked_below;
+}
+
+final class mln_bearing_limit_locked_below extends Struct {
+  @Double()
+  external double min_zoom;
+  @Double()
+  external double bearing;
+}
+
 final class mln_buffer_view extends Struct {
   external Pointer<Void> data;
   @Size()
@@ -187,14 +217,19 @@ final class mln_camera_bounds extends Struct {
   external mln_lat_lng_bounds bounds;
   @Bool()
   external bool unbounded;
+  @Uint32()
+  external int constrain_mode;
   @Double()
   external double min_zoom;
   @Double()
   external double max_zoom;
   @Double()
   external double min_pitch;
-  @Double()
-  external double max_pitch;
+  external mln_pitch_limit max_pitch;
+  external mln_bearing_limit bearing;
+  @Uint32()
+  external int globe_pan_mode;
+  external mln_camera_elasticity elasticity;
 }
 
 final class mln_camera_delta extends Struct {
@@ -211,6 +246,13 @@ final class mln_camera_delta extends Struct {
   external double pitch;
   external mln_screen_point anchor;
   external mln_animation_options animation;
+}
+
+final class mln_camera_elasticity extends Struct {
+  external mln_axis_elasticity zoom;
+  external mln_axis_elasticity pitch;
+  external mln_axis_elasticity bearing;
+  external mln_axis_elasticity pan;
 }
 
 final class mln_camera_fit_area extends Struct {
@@ -277,6 +319,16 @@ final class mln_camera_options extends Struct {
   external double roll;
   @Double()
   external double field_of_view;
+}
+
+final class mln_camera_projection extends Struct {
+  @Uint32()
+  external int kind;
+  external mln_camera_projection_data data;
+}
+
+final class mln_camera_projection_data extends Union {
+  external mln_oblique_projection oblique;
 }
 
 final class mln_camera_query_result extends Struct {
@@ -555,7 +607,7 @@ final class mln_frame_pacing_options extends Struct {
   external Pointer<Void> view;
 }
 
-final class mln_frame_projection extends Struct {
+final class mln_frame_transform extends Struct {
   external mln_mat4 matrix;
   @Uint32()
   external int clip_depth_range;
@@ -604,6 +656,9 @@ final class mln_gesture_axis_options extends Struct {
   external Pointer<mln_gesture_notch> notches;
   @Size()
   external int notch_count;
+  @Bool()
+  external bool detents;
+  external mln_gesture_detent detent;
 }
 
 final class mln_gesture_behavior_options extends Struct {
@@ -660,6 +715,19 @@ final class mln_gesture_delta_options extends Struct {
   external double max_step_zoom;
   @Double()
   external double idle_ms;
+}
+
+final class mln_gesture_detent extends Struct {
+  @Uint32()
+  external int fields;
+  @Double()
+  external double spacing;
+  @Double()
+  external double offset;
+  @Double()
+  external double width;
+  @Double()
+  external double strength;
 }
 
 final class mln_gesture_drag_decision extends Struct {
@@ -776,6 +844,8 @@ final class mln_gesture_notch_event extends Struct {
   external int kind;
   @Double()
   external double value;
+  @Uint32()
+  external int source;
 }
 
 final class mln_gesture_options extends Struct {
@@ -946,6 +1016,8 @@ final class mln_gpu_device_options extends Struct {
   @Bool()
   external bool open_gl_single_context;
   external mln_queue_lock queue_lock;
+  @Uint32()
+  external int power_preference;
 }
 
 final class mln_gpu_sync extends Struct {
@@ -1096,20 +1168,14 @@ final class mln_map_options extends Struct {
   external mln_edge_insets frustum_offset;
   @Bool()
   external bool center_clamped_to_ground;
-  @Bool()
-  external bool globe_free_bearing;
+  @Uint32()
+  external int globe_pan_mode;
   @Uint32()
   external int prefetch_zoom_delta;
   @Double()
-  external double lod_min_radius;
-  @Double()
-  external double lod_scale;
-  @Double()
-  external double lod_pitch_threshold;
+  external double lod_zoom_tolerance;
   @Double()
   external double lod_zoom_shift;
-  @Uint32()
-  external int lod_mode;
   external mln_lat_lng_bounds bounds;
   @Double()
   external double min_zoom;
@@ -1117,34 +1183,16 @@ final class mln_map_options extends Struct {
   external double max_zoom;
   @Double()
   external double min_pitch;
-  @Double()
-  external double max_pitch;
-  @Bool()
-  external bool axonometric;
-  @Double()
-  external double x_skew;
-  @Double()
-  external double y_skew;
+  external mln_pitch_limit max_pitch;
+  external mln_camera_projection camera_projection;
   @Uint64()
   external int event_mask;
   external mln_unit_bezier transition_easing;
   @Bool()
   external bool enable_placement_transitions;
-}
-
-final class mln_map_projection_camera_result extends Struct {
-  @Uint32()
-  external int size;
-  external mln_camera camera;
-}
-
-final class mln_map_projection_terrain_elevation_result extends Struct {
-  @Uint32()
-  external int size;
-  @Bool()
-  external bool has_elevation;
-  @Double()
-  external double elevation_meters;
+  external mln_bearing_limit bearing_limit;
+  external mln_animation_options bounds_animation;
+  external mln_camera_elasticity elasticity;
 }
 
 final class mln_map_snapshot extends Struct {
@@ -1169,21 +1217,16 @@ final class mln_map_snapshot extends Struct {
   @Bool()
   external bool globe_rendering;
   external mln_map_transition_settings transitions;
+  external mln_north_direction north_direction;
 }
 
 final class mln_map_tile_settings extends Struct {
   @Uint32()
   external int prefetch_zoom_delta;
   @Double()
-  external double lod_min_radius;
-  @Double()
-  external double lod_scale;
-  @Double()
-  external double lod_pitch_threshold;
+  external double lod_zoom_tolerance;
   @Double()
   external double lod_zoom_shift;
-  @Uint32()
-  external int lod_mode;
 }
 
 final class mln_map_transition_settings extends Struct {
@@ -1197,7 +1240,6 @@ final class mln_map_view extends Struct {
   external int size;
   external mln_camera camera;
   external mln_logical_extent extent;
-  external mln_projection_mode projection_mode;
   external mln_map_viewport viewport;
   external mln_projection_definition projection;
 }
@@ -1205,13 +1247,10 @@ final class mln_map_view extends Struct {
 final class mln_map_viewport extends Struct {
   @Uint32()
   external int north_orientation;
-  @Uint32()
-  external int constrain_mode;
   external mln_edge_insets frustum_offset;
   @Bool()
   external bool center_clamped_to_ground;
-  @Bool()
-  external bool globe_free_bearing;
+  external mln_camera_projection camera_projection;
 }
 
 final class mln_mat4 extends Struct {
@@ -1299,6 +1338,23 @@ final class mln_network_state extends Struct {
   external int mode;
   @Uint32()
   external int status;
+}
+
+final class mln_north_direction extends Struct {
+  @Uint32()
+  external int kind;
+  external mln_north_direction_data data;
+}
+
+final class mln_north_direction_data extends Union {
+  @Double()
+  external double angle_degrees;
+  @Uint32()
+  external int pole;
+}
+
+final class mln_oblique_projection extends Struct {
+  external mln_screen_point height_offset;
 }
 
 final class mln_offline_region_definition extends Struct {
@@ -1438,6 +1494,30 @@ final class mln_open_gl_texture_frame extends Struct {
   external int depth_texture;
   @Uint32()
   external int depth_internal_format;
+}
+
+final class mln_pitch_limit extends Struct {
+  @Uint32()
+  external int kind;
+  external mln_pitch_limit_data data;
+}
+
+final class mln_pitch_limit_curve extends Struct {
+  @Double()
+  external double low_zoom;
+  @Double()
+  external double high_zoom;
+  @Double()
+  external double low_pitch;
+  @Double()
+  external double high_pitch;
+  external mln_unit_bezier curve;
+}
+
+final class mln_pitch_limit_data extends Union {
+  @Double()
+  external double fixed;
+  external mln_pitch_limit_curve curve;
 }
 
 final class mln_plugin_entry_point_module extends Struct {
@@ -1608,21 +1688,12 @@ final class mln_premultiplied_rgba8_image extends Struct {
 }
 
 final class mln_projection_definition extends Struct {
-  @Uint32()
-  external int from;
-  @Uint32()
-  external int to;
+  @Array(128)
+  external Array<Char> from;
+  @Array(128)
+  external Array<Char> to;
   @Double()
   external double transition;
-}
-
-final class mln_projection_mode extends Struct {
-  @Bool()
-  external bool axonometric;
-  @Double()
-  external double x_skew;
-  @Double()
-  external double y_skew;
 }
 
 final class mln_quaternion extends Struct {
@@ -1711,7 +1782,7 @@ final class mln_render_frame_result extends Struct {
   @Bool()
   external bool needs_repaint;
   external mln_map_view view;
-  external mln_frame_projection frame_projection;
+  external mln_frame_transform frame_transform;
   @Uint32()
   external int mode;
 }
@@ -2301,6 +2372,37 @@ final class mln_vec4 extends Struct {
   external double w;
 }
 
+final class mln_view_converter_bearing_result extends Struct {
+  @Uint32()
+  external int size;
+  @Bool()
+  external bool has_bearing;
+  @Double()
+  external double bearing;
+}
+
+final class mln_view_converter_camera_result extends Struct {
+  @Uint32()
+  external int size;
+  external mln_camera camera;
+}
+
+final class mln_view_location_info extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int fields;
+  @Bool()
+  external bool is_geographic;
+  @Bool()
+  external bool occluded;
+  @Double()
+  external double elevation_meters;
+  @Double()
+  external double meters_per_pixel;
+  external mln_north_direction north_direction;
+}
+
 final class mln_vulkan_borrowed_texture extends Struct {
   @Uint64()
   external int image;
@@ -2437,6 +2539,13 @@ final class mln_win32_window_target extends Struct {
   external Pointer<Void> window;
 }
 
+final class mln_world_point extends Struct {
+  @Double()
+  external double x;
+  @Double()
+  external double y;
+}
+
 final class mln_xlib_window_target extends Struct {
   external mln_logical_size logical_size;
   external Pointer<Void> display;
@@ -2463,6 +2572,11 @@ const MLN_ANIMATION_OPTION_MIN_ZOOM = 4;
 const MLN_ANIMATION_OPTION_EASING = 8;
 const MLN_ANIMATION_OPTION_TRANSITION_ID = 16;
 const MLN_ANIMATION_OPTION_MAX_DURATION = 32;
+
+// mln_bearing_limit_kind
+const MLN_BEARING_LIMIT_KIND_FREE = 0;
+const MLN_BEARING_LIMIT_KIND_LOCKED = 1;
+const MLN_BEARING_LIMIT_KIND_LOCKED_BELOW = 2;
 
 // mln_cache_database_operation
 const MLN_CACHE_DATABASE_OPERATION_CLEAR = 1;
@@ -2514,6 +2628,10 @@ const MLN_CAMERA_OPTION_PADDING = 32;
 const MLN_CAMERA_OPTION_ANCHOR = 64;
 const MLN_CAMERA_OPTION_ROLL = 128;
 const MLN_CAMERA_OPTION_FOV = 256;
+
+// mln_camera_projection_kind
+const MLN_CAMERA_PROJECTION_KIND_PERSPECTIVE = 0;
+const MLN_CAMERA_PROJECTION_KIND_OBLIQUE = 1;
 
 // mln_camera_transition_outcome
 const MLN_CAMERA_TRANSITION_OUTCOME_COMPLETED = 0;
@@ -2585,6 +2703,8 @@ const MLN_GESTURE_AXIS_OPTION_MOMENTUM = 4;
 const MLN_GESTURE_AXIS_OPTION_SNAPS = 8;
 const MLN_GESTURE_AXIS_OPTION_SNAP = 16;
 const MLN_GESTURE_AXIS_OPTION_NOTCHES = 32;
+const MLN_GESTURE_AXIS_OPTION_DETENTS = 64;
+const MLN_GESTURE_AXIS_OPTION_DETENT = 128;
 
 // mln_gesture_box_zoom_option_field
 const MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED = 1;
@@ -2594,6 +2714,12 @@ const MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS = 2;
 const MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS = 1;
 const MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM = 2;
 const MLN_GESTURE_DELTA_OPTION_IDLE_MS = 4;
+
+// mln_gesture_detent_field
+const MLN_GESTURE_DETENT_SPACING = 1;
+const MLN_GESTURE_DETENT_OFFSET = 2;
+const MLN_GESTURE_DETENT_WIDTH = 4;
+const MLN_GESTURE_DETENT_STRENGTH = 8;
 
 // mln_gesture_drag_action
 const MLN_GESTURE_DRAG_PAN = 0;
@@ -2650,6 +2776,10 @@ const MLN_GESTURE_NEXT_TICK_NONE = 0;
 const MLN_GESTURE_NEXT_TICK_FRAME = 1;
 const MLN_GESTURE_NEXT_TICK_AT = 2;
 
+// mln_gesture_notch_source
+const MLN_GESTURE_NOTCH_SOURCE_ACTIVE = 0;
+const MLN_GESTURE_NOTCH_SOURCE_MOMENTUM = 1;
+
 // mln_gesture_pan_option_field
 const MLN_GESTURE_PAN_OPTION_ENABLED = 1;
 const MLN_GESTURE_PAN_OPTION_GLIDES = 2;
@@ -2680,6 +2810,10 @@ const MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED = 1;
 const MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS = 2;
 const MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR = 4;
 
+// mln_globe_pan_mode
+const MLN_GLOBE_PAN_MODE_TURNTABLE = 0;
+const MLN_GLOBE_PAN_MODE_TRACKBALL = 1;
+
 // mln_gpu_device_kind
 const MLN_GPU_DEVICE_KIND_VULKAN = 1;
 const MLN_GPU_DEVICE_KIND_METAL = 2;
@@ -2695,6 +2829,7 @@ const MLN_GPU_DEVICE_OPTION_ADAPTER_UUID = 4;
 const MLN_GPU_DEVICE_OPTION_ADAPTER_LUID = 8;
 const MLN_GPU_DEVICE_OPTION_OPEN_GL_CLIENT_API = 16;
 const MLN_GPU_DEVICE_OPTION_OPEN_GL_SINGLE_CONTEXT = 32;
+const MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE = 64;
 
 // mln_gpu_export_kind
 const MLN_GPU_EXPORT_KIND_NONE = 0;
@@ -2710,6 +2845,10 @@ const MLN_GPU_EXPORT_KIND_FLAG_DMA_BUF = 2;
 const MLN_GPU_EXPORT_KIND_FLAG_ANDROID_HARDWARE_BUFFER = 4;
 const MLN_GPU_EXPORT_KIND_FLAG_DXGI_SHARED_HANDLE = 8;
 const MLN_GPU_EXPORT_KIND_FLAG_OPAQUE_FD = 16;
+
+// mln_gpu_power_preference
+const MLN_GPU_POWER_PREFERENCE_LOW_POWER = 1;
+const MLN_GPU_POWER_PREFERENCE_HIGH_PERFORMANCE = 2;
 
 // mln_gpu_sync_kind
 const MLN_GPU_SYNC_CPU_COMPLETE = 0;
@@ -2789,25 +2928,23 @@ const MLN_MAP_OPTION_NORTH_ORIENTATION = 1;
 const MLN_MAP_OPTION_CONSTRAIN_MODE = 2;
 const MLN_MAP_OPTION_FRUSTUM_OFFSET = 4;
 const MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND = 8;
-const MLN_MAP_OPTION_GLOBE_FREE_BEARING = 16;
+const MLN_MAP_OPTION_GLOBE_PAN_MODE = 16;
 const MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA = 32;
-const MLN_MAP_OPTION_LOD_MIN_RADIUS = 64;
-const MLN_MAP_OPTION_LOD_SCALE = 128;
-const MLN_MAP_OPTION_LOD_PITCH_THRESHOLD = 256;
-const MLN_MAP_OPTION_LOD_ZOOM_SHIFT = 512;
-const MLN_MAP_OPTION_LOD_MODE = 1024;
-const MLN_MAP_OPTION_BOUNDS = 2048;
-const MLN_MAP_OPTION_UNBOUNDED = 4096;
-const MLN_MAP_OPTION_MIN_ZOOM = 8192;
-const MLN_MAP_OPTION_MAX_ZOOM = 16384;
-const MLN_MAP_OPTION_MIN_PITCH = 32768;
-const MLN_MAP_OPTION_MAX_PITCH = 65536;
-const MLN_MAP_OPTION_AXONOMETRIC = 131072;
-const MLN_MAP_OPTION_X_SKEW = 262144;
-const MLN_MAP_OPTION_Y_SKEW = 524288;
-const MLN_MAP_OPTION_EVENT_MASK = 1048576;
-const MLN_MAP_OPTION_TRANSITION_EASING = 2097152;
-const MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 4194304;
+const MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE = 64;
+const MLN_MAP_OPTION_LOD_ZOOM_SHIFT = 128;
+const MLN_MAP_OPTION_BOUNDS = 256;
+const MLN_MAP_OPTION_UNBOUNDED = 512;
+const MLN_MAP_OPTION_MIN_ZOOM = 1024;
+const MLN_MAP_OPTION_MAX_ZOOM = 2048;
+const MLN_MAP_OPTION_MIN_PITCH = 4096;
+const MLN_MAP_OPTION_MAX_PITCH = 8192;
+const MLN_MAP_OPTION_CAMERA_PROJECTION = 16384;
+const MLN_MAP_OPTION_EVENT_MASK = 32768;
+const MLN_MAP_OPTION_TRANSITION_EASING = 65536;
+const MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 131072;
+const MLN_MAP_OPTION_BEARING_LIMIT = 262144;
+const MLN_MAP_OPTION_BOUNDS_ANIMATION = 524288;
+const MLN_MAP_OPTION_ELASTICITY = 1048576;
 
 // mln_momentum_decay_field
 const MLN_MOMENTUM_DECAY_MODEL = 1;
@@ -2839,6 +2976,11 @@ const MLN_NETWORK_MODE_OFFLINE = 3;
 // mln_network_status
 const MLN_NETWORK_STATUS_ONLINE = 1;
 const MLN_NETWORK_STATUS_OFFLINE = 2;
+
+// mln_north_direction_kind
+const MLN_NORTH_DIRECTION_UNAVAILABLE = 0;
+const MLN_NORTH_DIRECTION_ANGLE = 1;
+const MLN_NORTH_DIRECTION_AT_POLE = 2;
 
 // mln_north_orientation
 const MLN_NORTH_ORIENTATION_UP = 0;
@@ -2872,6 +3014,10 @@ const MLN_OPEN_GL_CLIENT_API_GLES = 2;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL = 1;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_EGL = 2;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WEB_GL = 4;
+
+// mln_pitch_limit_kind
+const MLN_PITCH_LIMIT_KIND_FIXED = 0;
+const MLN_PITCH_LIMIT_KIND_CURVE = 1;
 
 // mln_plugin_geometry_source_option_field
 const MLN_PLUGIN_GEOMETRY_SOURCE_OPTION_BUFFER = 1;
@@ -2923,10 +3069,9 @@ const MLN_POINTER_KIND_MOUSE = 0;
 const MLN_POINTER_KIND_TOUCH = 1;
 const MLN_POINTER_KIND_PEN = 2;
 
-// mln_projection_type
-const MLN_PROJECTION_TYPE_MERCATOR = 0;
-const MLN_PROJECTION_TYPE_VERTICAL_PERSPECTIVE = 1;
-const MLN_PROJECTION_TYPE_GLOBE = 2;
+// mln_pole
+const MLN_POLE_NORTH = 0;
+const MLN_POLE_SOUTH = 1;
 
 // mln_render_abandon_disposition
 const MLN_RENDER_ABANDON_DISPOSITION_CLEAN = 0;
@@ -3244,10 +3389,6 @@ const MLN_STYLE_TILE_SCHEME_TMS = 1;
 const MLN_TERRAIN_SKIRT_LENGTH_AUTO = 0;
 const MLN_TERRAIN_SKIRT_LENGTH_NONE = 1;
 
-// mln_tile_lod_mode
-const MLN_TILE_LOD_MODE_DEFAULT = 0;
-const MLN_TILE_LOD_MODE_DISTANCE = 1;
-
 // mln_tile_operation
 const MLN_TILE_OPERATION_REQUESTED_FROM_CACHE = 0;
 const MLN_TILE_OPERATION_REQUESTED_FROM_NETWORK = 1;
@@ -3258,6 +3399,12 @@ const MLN_TILE_OPERATION_END_PARSE = 5;
 const MLN_TILE_OPERATION_ERROR = 6;
 const MLN_TILE_OPERATION_CANCELLED = 7;
 const MLN_TILE_OPERATION_NULL = 8;
+
+// mln_view_location_info_field
+const MLN_VIEW_LOCATION_INFO_OCCLUDED = 1;
+const MLN_VIEW_LOCATION_INFO_TERRAIN_ELEVATION = 2;
+const MLN_VIEW_LOCATION_INFO_METERS_PER_PIXEL = 4;
+const MLN_VIEW_LOCATION_INFO_NORTH_DIRECTION = 8;
 
 // mln_vulkan_image_owner
 const MLN_VULKAN_IMAGE_OWNER_GRAPHICS_QUEUE = 0;
@@ -4017,128 +4164,6 @@ external int mln_map_move_style_layer(
   mln_buffer_view layer_id,
   mln_buffer_view before_layer_id,
   Pointer<mln_completion> completion,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    Pointer<mln_map_view>,
-    Pointer<mln_map_projection>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_create(
-  int map,
-  Pointer<mln_map_view> view,
-  Pointer<mln_map_projection> out_projection,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
-    Pointer<mln_map_projection_camera_result>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_get_camera(
-  int projection,
-  Pointer<mln_map_projection_camera_result> out_result,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
-    mln_lat_lng,
-    Pointer<Double>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_get_meters_per_pixel(
-  int projection,
-  mln_lat_lng coordinate,
-  Pointer<Double> out_meters_per_pixel,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
-    mln_lat_lng,
-    Pointer<mln_map_projection_terrain_elevation_result>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_get_terrain_elevation(
-  int projection,
-  mln_lat_lng coordinate,
-  Pointer<mln_map_projection_terrain_elevation_result> out_result,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
-    mln_lat_lng,
-    Pointer<Bool>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_is_location_occluded(
-  int projection,
-  mln_lat_lng coordinate,
-  Pointer<Bool> out_occluded,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
-    Pointer<mln_screen_point>,
-    Size,
-    Bool,
-    Pointer<mln_lat_lng>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_lat_lngs_for_pixels(
-  int projection,
-  Pointer<mln_screen_point> points,
-  int point_count,
-  bool wrapped,
-  Pointer<mln_lat_lng> out_coordinates,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
-    Pointer<mln_lat_lng>,
-    Size,
-    Pointer<mln_screen_point>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_pixels_for_lat_lngs(
-  int projection,
-  Pointer<mln_lat_lng> coordinates,
-  int coordinate_count,
-  Pointer<mln_screen_point> out_points,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map_projection,
-    Pointer<mln_camera_options>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_map_projection_set_camera(
-  int projection,
-  Pointer<mln_camera_options> camera,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -4964,5 +4989,152 @@ external int mln_style_expression_get_info(
 external int mln_tile_request_deliver(
   int request,
   Pointer<mln_plugin_tile_response> response,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_map_view>,
+    Pointer<mln_view_converter>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_view_converter_create(
+  int map,
+  Pointer<mln_map_view> view,
+  Pointer<mln_view_converter> out_converter,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_view_converter,
+    Pointer<mln_lat_lng>,
+    Double,
+    Pointer<mln_view_converter_bearing_result>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_view_converter_get_bearing_for_heading(
+  int converter,
+  Pointer<mln_lat_lng> coordinate,
+  double heading_degrees,
+  Pointer<mln_view_converter_bearing_result> out_result,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_view_converter,
+    Pointer<mln_view_converter_camera_result>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_view_converter_get_camera(
+  int converter,
+  Pointer<mln_view_converter_camera_result> out_result,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_view_converter,
+    Pointer<mln_lat_lng>,
+    Uint32,
+    Pointer<mln_view_location_info>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_view_converter_get_location_info(
+  int converter,
+  Pointer<mln_lat_lng> coordinate,
+  int fields,
+  Pointer<mln_view_location_info> out_result,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_view_converter,
+    Pointer<mln_screen_point>,
+    Size,
+    Bool,
+    Pointer<mln_lat_lng>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_view_converter_lat_lngs_for_pixels(
+  int converter,
+  Pointer<mln_screen_point> points,
+  int point_count,
+  bool wrapped,
+  Pointer<mln_lat_lng> out_coordinates,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_view_converter,
+    Pointer<mln_world_point>,
+    Size,
+    Bool,
+    Pointer<mln_lat_lng>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_view_converter_lat_lngs_for_world_points(
+  int converter,
+  Pointer<mln_world_point> points,
+  int point_count,
+  bool wrapped,
+  Pointer<mln_lat_lng> out_coordinates,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_view_converter,
+    Pointer<mln_lat_lng>,
+    Size,
+    Pointer<mln_screen_point>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_view_converter_pixels_for_lat_lngs(
+  int converter,
+  Pointer<mln_lat_lng> coordinates,
+  int coordinate_count,
+  Pointer<mln_screen_point> out_points,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_view_converter,
+    Pointer<mln_camera_options>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_view_converter_set_camera(
+  int converter,
+  Pointer<mln_camera_options> camera,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_view_converter,
+    Pointer<mln_lat_lng>,
+    Size,
+    Pointer<mln_world_point>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_view_converter_world_points_for_lat_lngs(
+  int converter,
+  Pointer<mln_lat_lng> coordinates,
+  int coordinate_count,
+  Pointer<mln_world_point> out_points,
   Pointer<mln_diagnostic> out_diagnostic,
 );

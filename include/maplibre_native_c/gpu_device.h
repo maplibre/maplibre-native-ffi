@@ -31,17 +31,28 @@ typedef enum MLN_BINDING(
   MLN_GPU_DEVICE_OPTION_ADAPTER_LUID = 1U << 3U,
   MLN_GPU_DEVICE_OPTION_OPEN_GL_CLIENT_API = 1U << 4U,
   MLN_GPU_DEVICE_OPTION_OPEN_GL_SINGLE_CONTEXT = 1U << 5U,
+  MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE = 1U << 6U,
 } mln_gpu_device_option_field;
 
 /** A set of mln_gpu_device_option_field bits. */
 typedef uint32_t mln_gpu_device_option_fields;
 
+/** Which of several GPUs a device renders on. */
+typedef enum mln_gpu_power_preference : uint32_t {
+  /** The GPU that draws the least power, such as an integrated one. */
+  MLN_GPU_POWER_PREFERENCE_LOW_POWER = 1u,
+  /** The fastest GPU, such as a discrete one. */
+  MLN_GPU_POWER_PREFERENCE_HIGH_PERFORMANCE = 2u,
+} mln_gpu_power_preference;
+
 /**
  * Options for mln_gpu_device_create().
  *
  * Name the GPU by at most one of `adapter_index`, `adapter_uuid`, and
- * `adapter_luid`. Without one, the device prefers a discrete GPU. An OpenGL
- * device takes none of them: it renders on the GPU that the platform picks.
+ * `adapter_luid`. Without one, the device renders on the GPU that
+ * `power_preference` prefers, or on the backend's usual GPU. An OpenGL device
+ * takes none of them, and ignores `power_preference`: it renders on the GPU
+ * that the platform picks.
  */
 typedef struct mln_gpu_device_options {
   uint32_t size;
@@ -97,6 +108,13 @@ typedef struct mln_gpu_device_options {
    * one.
    */
   mln_queue_lock queue_lock;
+  /**
+   * Which GPU to render on when the options name none: for a host on a
+   * battery, or one that would rather not run hot, the GPU that draws the
+   * least power. Where only one GPU suits, the device renders on it.
+   */
+  mln_gpu_power_preference power_preference
+    MLN_BINDING("mask=fields;bit=MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE");
 } mln_gpu_device_options;
 
 /** What a GPU device can do. */

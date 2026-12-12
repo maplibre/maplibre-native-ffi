@@ -614,6 +614,11 @@ class Values:
     def bytes_(self, value: ValuePlan) -> bool:
         return value.kind == "buffer" and value.encoding == "bytes"
 
+    def inline_text(self, value: ValuePlan) -> bool:
+        """Whether a value is text in a fixed array that its record holds in
+        place, whose conversion fails when the text doesn't fit."""
+        return self.text(value) and value.buffer_form == "inline"
+
     def element_type(self, value: ValuePlan) -> str:
         """The `element-type` of a record array."""
         assert value.element is not None
@@ -915,6 +920,12 @@ class Values:
             )
             if value.buffer_form == "view":
                 return f"  {target} = {view};\n"
+            if self.inline_text(value):
+                field = f"{type_name(record.native)}.{member.name}"
+                return (
+                    f"  maplibre_native_ffi_call_copy_text(call, {target}, "
+                    f'sizeof {target}, {place}, "{field}");\n'
+                )
             if value.length is None:
                 return f"  {target} = {place};\n"
             local = f"{member.name}_view"
@@ -995,6 +1006,11 @@ class Values:
                     f"{origin}.data != NULL ? maplibre_native_ffi_text_new({origin}) : NULL"
                     if value.nullable
                     else f"maplibre_native_ffi_text_new({origin})"
+                )
+            elif self.inline_text(value):
+                # The text ends at its first NUL, or fills the array.
+                copied = (
+                    f"maplibre_native_ffi_text_new_sized({origin}, sizeof {origin})"
                 )
             elif value.length is not None:
                 copied = f"maplibre_native_ffi_text_new_sized({origin}, {source}->{value.length})"
@@ -1912,10 +1928,10 @@ class Values:
         )
 
     def scoped(self, value: ValuePlan, seen: frozenset[str] = frozenset()) -> bool:
-        """Whether converting a value anywhere within it allocates storage or
-        registers callbacks in the call's scope."""
+        """Whether converting a value anywhere within it allocates storage,
+        registers callbacks, or records an error in the call's scope."""
         kind = value.kind
-        if kind == "array":
+        if kind == "array" or self.inline_text(value):
             return True
         if kind == "reference" and value.element is not None:
             return self.scoped(value.element, seen)
@@ -1944,7 +1960,7 @@ class Values:
             if not member.public:
                 continue
             inner = member.value
-            if inner.kind == "array":
+            if inner.kind == "array" or self.inline_text(inner):
                 return True
             if inner.kind in {"record", "union"}:
                 return True

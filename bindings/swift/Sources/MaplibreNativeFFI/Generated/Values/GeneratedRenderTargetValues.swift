@@ -53,7 +53,7 @@ public struct AndroidWindowTarget: Equatable, Hashable, Sendable {
 /// there.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, stores them, and leaves it in `depth_state`. They
 /// must have the size of `textures`, one format of
@@ -613,7 +613,7 @@ public struct GpuSyncKindFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
 /// `textureRingMaxDepth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, and stores them. They must have the size of
 /// `textures`, one pixel format of `GpuDeviceCapabilities.depthStencilFormats`,
@@ -750,7 +750,7 @@ public struct OhosWindowTarget: Equatable, Hashable, Sendable {
 /// ring holds up to `textureRingMaxDepth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, and renders the map's
 /// depth and stencil into it. They must be `GL_TEXTURE_2D` textures in the
 /// share group, with storage of the size of `textures` in a format of
@@ -1009,7 +1009,7 @@ public struct RenderAttachOptions: Sendable {
   public var driverWorkWake: Wake
   /// Whether an exported ring keeps the depth and stencil of each frame for
   /// you, so that you can draw into the frame depth-tested against the map, as
-  /// `FrameProjection` says. The texture of the device's API, such as
+  /// `FrameTransform` says. The texture of the device's API, such as
   /// `AcquiredFrameTextureKind.vulkan`, has a frame's depth texture on the
   /// device, and `AcquiredFrameTextureKind.opaqueFd` shares it across APIs when
   /// `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
@@ -1160,7 +1160,7 @@ public struct RenderFrameResult: Equatable, Hashable, Sendable {
   public var view: MapView
   /// Where a rendered frame drew the map, for drawing into its frame with
   /// depth. All zero for a demand that rendered nothing.
-  public var frameProjection: FrameProjection
+  public var frameTransform: FrameTransform
   public var mode: RenderMode
   public init(
     disposition: RenderResult = .init(rawValue: 0),
@@ -1170,7 +1170,7 @@ public struct RenderFrameResult: Equatable, Hashable, Sendable {
     frameGeneration: UInt64 = 0,
     needsRepaint: Bool = false,
     view: MapView = .init(),
-    frameProjection: FrameProjection = .init(),
+    frameTransform: FrameTransform = .init(),
     mode: RenderMode = .init(rawValue: 0)
   ) {
     self.disposition = disposition
@@ -1180,19 +1180,22 @@ public struct RenderFrameResult: Equatable, Hashable, Sendable {
     self.frameGeneration = frameGeneration
     self.needsRepaint = needsRepaint
     self.view = view
-    self.frameProjection = frameProjection
+    self.frameTransform = frameTransform
     self.mode = mode
   }
 
-  init(raw: mln_render_frame_result) {
+  init(
+    raw: mln_render_frame_result,
+    recordBytes _: UnsafeRawBufferPointer? = nil
+  ) throws {
     disposition = RenderResult(rawValue: raw.disposition.rawValue)
     token = raw.token
     mapUpdateGeneration = raw.map_update_generation
     generation = raw.generation
     frameGeneration = raw.frame_generation
     needsRepaint = raw.needs_repaint
-    view = MapView(raw: raw.view)
-    frameProjection = FrameProjection(raw: raw.frame_projection)
+    view = try MapView(raw: raw.view)
+    frameTransform = FrameTransform(raw: raw.frame_transform)
     mode = RenderMode(rawValue: raw.mode.rawValue)
   }
 }
@@ -1480,7 +1483,7 @@ public struct VulkanBorrowedTexture: Equatable, Hashable, Sendable {
 /// `textureRingMaxDepth` distinct images.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, stores them, and leaves it in
 /// `depth_final_layout`, with `owner` as for the color image. They must have
@@ -1665,11 +1668,21 @@ public struct WaylandSurfaceTarget: Equatable, Hashable, Sendable {
 /// has one. For an OpenGL device that wraps your WebGL2 context, the canvas
 /// must be the context's own.
 ///
-/// When the browser loses a WebGPU session's device, the session fails with
-/// `Status.targetLost`, and once you release it, you can attach a new session
-/// to the canvas. After Chromium's GPU process restarts, though, an
+/// When the browser loses a session's WebGPU device or WebGL2 context, the
+/// session fails with `Status.targetLost`, and once you release it, you can
+/// attach a new session to the canvas. A new session on a canvas whose WebGL2
+/// context is still lost attaches once the browser restores the context. An
+/// OpenGL device that wraps your WebGL2 context leaves restoring it to you: the
+/// browser restores a lost context only when a `webglcontextlost` listener
+/// calls `preventDefault()`. After Chromium's GPU process restarts, though, an
 /// `OffscreenCanvas` in a Web Worker shows no new frames, and the worker gets
 /// no more animation frames: the page has to load again.
+///
+/// A WebGL2 context stays with its canvas after you release the session, so
+/// that a new session can attach to the same canvas. Browsers keep only about
+/// 16 WebGL contexts at once and lose the oldest past that, which blanks its
+/// map. When you're done with a canvas, call `loseContext()` on the
+/// `WEBGL_lose_context` extension of its "webgl2" context.
 ///
 /// See `mln_web_canvas_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -1708,7 +1721,7 @@ public struct WebCanvasTarget: Equatable, Hashable, Sendable {
 /// that size. The ring holds up to `textureRingMaxDepth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, and renders the map's
 /// depth and stencil into it. They must be distinct `GL_TEXTURE_2D` textures of
 /// your context, with storage of the size of `textures` in a format of

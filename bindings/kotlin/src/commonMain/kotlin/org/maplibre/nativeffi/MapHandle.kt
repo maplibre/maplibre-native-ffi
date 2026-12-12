@@ -27,7 +27,7 @@ private constructor(
   public val ready: Completion<Unit>,
 ) : AsyncReleasable, AutoCloseable {
   @get:JvmSynthetic
-  internal val binding = HandleState("MapHandle", handle, GeneratedOwnerDisposal::map)
+  internal val binding = ReadHandleState("MapHandle", handle, GeneratedOwnerDisposal::map)
   @Suppress("unused") private val cleanup = disposeWhenUnreachable(this, binding)
   /**
    * The native handle value, which runtime events report as their source. It stays readable after
@@ -697,8 +697,8 @@ private constructor(
    * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
    */
   public fun getSnapshot(): MapSnapshot =
-    nativeCall(this, binding) {
-      val out = sized(w(472, 472, 432), w(8, 8, 4))
+    nativeRead(this, binding) {
+      val out = sized(w(936, 936, 884), w(8, 8, 4))
       check(C.mln_map_get_snapshot(handle, out, diagnostic))
       readMapSnapshot(out)
     }
@@ -998,31 +998,6 @@ private constructor(
     }
 
   /**
-   * Creates a projection that converts coordinates as a map does, for one view of it.
-   *
-   * `view` is the view to convert for, such as a frame result's, or null for the map's current
-   * view. A view records only a built-in projection, so while the map draws in a registered
-   * projection, the projection converts in that one instead of in `view->projection`. Over terrain,
-   * coordinates convert on the ground that the map drew. The projection doesn't follow the map, so
-   * create a new one after the map's view or terrain changes.
-   *
-   * See `mln_map_projection_create` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
-   */
-  public fun projectionCreate(view: MapView? = null): MapProjectionHandle =
-    nativeCall(this, binding) {
-      val out = allocate(8, w(8, 8, 4))
-      check(
-        C.mln_map_projection_create(handle, view?.let { writeMapView(it) } ?: 0L, out, diagnostic),
-      )
-      adopt(out, GeneratedOwnerDisposal::mapProjection) { MapProjectionHandle.wrap(it) }
-    }
-
-  /**
    * Finds the features that the map drew in an area of the screen.
    *
    * The query reads the last frame that the map rendered. A feature that several layers draw
@@ -1121,7 +1096,8 @@ private constructor(
     }
 
   /**
-   * Frees memory that the map's renderer can rebuild, such as caches.
+   * Frees memory that the map's renderer can rebuild, such as caches. Shaders that failed to build
+   * are built again when the map next draws them, which the freed memory may let succeed.
    *
    * See `mln_map_reduce_memory_use` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -1558,7 +1534,7 @@ private constructor(
    *   the map can show at its size with the new settings.
    */
   public fun setOptions(options: MapOptions): Completion<CommandCompletion> =
-    nativeCommand(this, binding) {
+    nativeCommand(this, binding, bindingCallbacks) {
       check(C.mln_map_set_options(handle, writeMapOptions(options), completion, diagnostic))
     }
 
@@ -1810,6 +1786,31 @@ private constructor(
           diagnostic,
         ),
       )
+    }
+
+  /**
+   * Creates a converter between coordinates and screen points for one view of `map`.
+   *
+   * `view` is the view to convert for, such as a frame result's or snapshot's, or null for the
+   * map's current view. Any projection named in `view->projection` is resolved against `map`'s
+   * registry. Over terrain, coordinates convert on the ground that the map drew when `view` shares
+   * its coordinate system. The converter doesn't follow the map, so create a new one after the
+   * map's view or terrain changes.
+   *
+   * See `mln_view_converter_create` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
+   */
+  public fun viewConverterCreate(view: MapView? = null): ViewConverterHandle =
+    nativeCall(this, binding) {
+      val out = allocate(8, w(8, 8, 4))
+      check(
+        C.mln_view_converter_create(handle, view?.let { writeMapView(it) } ?: 0L, out, diagnostic),
+      )
+      adopt(out, GeneratedOwnerDisposal::viewConverter) { ViewConverterHandle.wrap(it) }
     }
 
   /**
@@ -2066,7 +2067,7 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
 
   /** [MapHandle.setOptions] without its completion. */
   public fun setOptions(options: MapOptions): Unit =
-    nativeDiscard(owner, binding) {
+    nativeDiscard(owner, binding, bindingCallbacks) {
       check(C.mln_map_set_options(handle, writeMapOptions(options), completion, diagnostic))
     }
 

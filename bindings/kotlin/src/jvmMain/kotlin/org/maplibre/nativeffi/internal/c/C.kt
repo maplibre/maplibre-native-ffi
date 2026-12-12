@@ -292,60 +292,6 @@ internal actual object C {
       JAVA_LONG,
       JAVA_LONG,
     )
-  private val mln_map_projection_create =
-    Ffm.downcall("mln_map_projection_create", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG)
-  private val mln_map_projection_get_camera =
-    Ffm.downcall("mln_map_projection_get_camera", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
-  private val mln_map_projection_get_meters_per_pixel =
-    Ffm.downcall(
-      "mln_map_projection_get_meters_per_pixel",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_lat_lng,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_projection_get_terrain_elevation =
-    Ffm.downcall(
-      "mln_map_projection_get_terrain_elevation",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_lat_lng,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_projection_is_location_occluded =
-    Ffm.downcall(
-      "mln_map_projection_is_location_occluded",
-      JAVA_INT,
-      JAVA_LONG,
-      mln_lat_lng,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_projection_lat_lngs_for_pixels =
-    Ffm.downcall(
-      "mln_map_projection_lat_lngs_for_pixels",
-      JAVA_INT,
-      JAVA_LONG,
-      JAVA_LONG,
-      JAVA_LONG,
-      JAVA_BOOLEAN,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_projection_pixels_for_lat_lngs =
-    Ffm.downcall(
-      "mln_map_projection_pixels_for_lat_lngs",
-      JAVA_INT,
-      JAVA_LONG,
-      JAVA_LONG,
-      JAVA_LONG,
-      JAVA_LONG,
-      JAVA_LONG,
-    )
-  private val mln_map_projection_set_camera =
-    Ffm.downcall("mln_map_projection_set_camera", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_map_query_rendered_features =
     Ffm.downcall(
       "mln_map_query_rendered_features",
@@ -714,6 +660,74 @@ internal actual object C {
     Ffm.downcall("mln_style_expression_get_info", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_tile_request_deliver =
     Ffm.downcall("mln_tile_request_deliver", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_view_converter_create =
+    Ffm.downcall("mln_view_converter_create", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_view_converter_get_bearing_for_heading =
+    Ffm.downcall(
+      "mln_view_converter_get_bearing_for_heading",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_DOUBLE,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
+  private val mln_view_converter_get_camera =
+    Ffm.downcall("mln_view_converter_get_camera", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_view_converter_get_location_info =
+    Ffm.downcall(
+      "mln_view_converter_get_location_info",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
+  private val mln_view_converter_lat_lngs_for_pixels =
+    Ffm.downcall(
+      "mln_view_converter_lat_lngs_for_pixels",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_BOOLEAN,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
+  private val mln_view_converter_lat_lngs_for_world_points =
+    Ffm.downcall(
+      "mln_view_converter_lat_lngs_for_world_points",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_BOOLEAN,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
+  private val mln_view_converter_pixels_for_lat_lngs =
+    Ffm.downcall(
+      "mln_view_converter_pixels_for_lat_lngs",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
+  private val mln_view_converter_set_camera =
+    Ffm.downcall("mln_view_converter_set_camera", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_view_converter_world_points_for_lat_lngs =
+    Ffm.downcall(
+      "mln_view_converter_world_points_for_lat_lngs",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
   private val mln_web_alloc = Ffm.downcall("mln_web_alloc", JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_web_free = Ffm.downcall("mln_web_free", null, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_web_object_release = Ffm.downcall("mln_web_object_release", null, JAVA_INT)
@@ -1125,96 +1139,6 @@ internal actual object C {
       completion,
       outDiagnostic,
     ) as Int
-
-  actual fun mln_map_projection_create(
-    map: Long,
-    view: Long,
-    outProjection: Long,
-    outDiagnostic: Long,
-  ): Int = mln_map_projection_create.invokeExact(map, view, outProjection, outDiagnostic) as Int
-
-  actual fun mln_map_projection_get_camera(
-    projection: Long,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int = mln_map_projection_get_camera.invokeExact(projection, outResult, outDiagnostic) as Int
-
-  actual fun mln_map_projection_get_meters_per_pixel(
-    projection: Long,
-    coordinate: Long,
-    outMetersPerPixel: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_projection_get_meters_per_pixel.invokeExact(
-      projection,
-      Ffm.value(coordinate, mln_lat_lng),
-      outMetersPerPixel,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_projection_get_terrain_elevation(
-    projection: Long,
-    coordinate: Long,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_projection_get_terrain_elevation.invokeExact(
-      projection,
-      Ffm.value(coordinate, mln_lat_lng),
-      outResult,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_projection_is_location_occluded(
-    projection: Long,
-    coordinate: Long,
-    outOccluded: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_projection_is_location_occluded.invokeExact(
-      projection,
-      Ffm.value(coordinate, mln_lat_lng),
-      outOccluded,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_projection_lat_lngs_for_pixels(
-    projection: Long,
-    points: Long,
-    pointCount: Long,
-    wrapped: Boolean,
-    outCoordinates: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_projection_lat_lngs_for_pixels.invokeExact(
-      projection,
-      points,
-      pointCount,
-      wrapped,
-      outCoordinates,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_projection_pixels_for_lat_lngs(
-    projection: Long,
-    coordinates: Long,
-    coordinateCount: Long,
-    outPoints: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_map_projection_pixels_for_lat_lngs.invokeExact(
-      projection,
-      coordinates,
-      coordinateCount,
-      outPoints,
-      outDiagnostic,
-    ) as Int
-
-  actual fun mln_map_projection_set_camera(
-    projection: Long,
-    camera: Long,
-    outDiagnostic: Long,
-  ): Int = mln_map_projection_set_camera.invokeExact(projection, camera, outDiagnostic) as Int
 
   actual fun mln_map_query_rendered_features(
     map: Long,
@@ -1736,6 +1660,119 @@ internal actual object C {
   actual fun mln_tile_request_deliver(request: Long, response: Long, outDiagnostic: Long): Int =
     mln_tile_request_deliver.invokeExact(request, response, outDiagnostic) as Int
 
+  actual fun mln_view_converter_create(
+    map: Long,
+    view: Long,
+    outConverter: Long,
+    outDiagnostic: Long,
+  ): Int = mln_view_converter_create.invokeExact(map, view, outConverter, outDiagnostic) as Int
+
+  actual fun mln_view_converter_get_bearing_for_heading(
+    converter: Long,
+    coordinate: Long,
+    headingDegrees: Double,
+    outResult: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_view_converter_get_bearing_for_heading.invokeExact(
+      converter,
+      coordinate,
+      headingDegrees,
+      outResult,
+      outDiagnostic,
+    ) as Int
+
+  actual fun mln_view_converter_get_camera(
+    converter: Long,
+    outResult: Long,
+    outDiagnostic: Long,
+  ): Int = mln_view_converter_get_camera.invokeExact(converter, outResult, outDiagnostic) as Int
+
+  actual fun mln_view_converter_get_location_info(
+    converter: Long,
+    coordinate: Long,
+    fields: Int,
+    outResult: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_view_converter_get_location_info.invokeExact(
+      converter,
+      coordinate,
+      fields,
+      outResult,
+      outDiagnostic,
+    ) as Int
+
+  actual fun mln_view_converter_lat_lngs_for_pixels(
+    converter: Long,
+    points: Long,
+    pointCount: Long,
+    wrapped: Boolean,
+    outCoordinates: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_view_converter_lat_lngs_for_pixels.invokeExact(
+      converter,
+      points,
+      pointCount,
+      wrapped,
+      outCoordinates,
+      outDiagnostic,
+    ) as Int
+
+  actual fun mln_view_converter_lat_lngs_for_world_points(
+    converter: Long,
+    points: Long,
+    pointCount: Long,
+    wrapped: Boolean,
+    outCoordinates: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_view_converter_lat_lngs_for_world_points.invokeExact(
+      converter,
+      points,
+      pointCount,
+      wrapped,
+      outCoordinates,
+      outDiagnostic,
+    ) as Int
+
+  actual fun mln_view_converter_pixels_for_lat_lngs(
+    converter: Long,
+    coordinates: Long,
+    coordinateCount: Long,
+    outPoints: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_view_converter_pixels_for_lat_lngs.invokeExact(
+      converter,
+      coordinates,
+      coordinateCount,
+      outPoints,
+      outDiagnostic,
+    ) as Int
+
+  actual fun mln_view_converter_set_camera(
+    converter: Long,
+    camera: Long,
+    outDiagnostic: Long,
+  ): Int = mln_view_converter_set_camera.invokeExact(converter, camera, outDiagnostic) as Int
+
+  actual fun mln_view_converter_world_points_for_lat_lngs(
+    converter: Long,
+    coordinates: Long,
+    coordinateCount: Long,
+    outPoints: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_view_converter_world_points_for_lat_lngs.invokeExact(
+      converter,
+      coordinates,
+      coordinateCount,
+      outPoints,
+      outDiagnostic,
+    ) as Int
+
   actual fun mln_web_alloc(size: Long, align: Long): Long =
     mln_web_alloc.invokeExact(size, align) as Long
 
@@ -1751,8 +1788,6 @@ internal actual object C {
 // The layout of each record that C passes or returns by value, nested ones first.
 internal val mln_buffer_view: GroupLayout =
   Ffm.struct(ADDRESS.withName("data"), JAVA_LONG.withName("size"))
-internal val mln_lat_lng: GroupLayout =
-  Ffm.struct(JAVA_DOUBLE.withName("latitude"), JAVA_DOUBLE.withName("longitude"))
 internal val mln_logical_extent: GroupLayout =
   Ffm.struct(
     JAVA_INT.withName("width"),

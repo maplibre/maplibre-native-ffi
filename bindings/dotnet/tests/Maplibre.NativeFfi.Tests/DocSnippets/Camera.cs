@@ -152,13 +152,13 @@ internal static class Camera
         recognizer.Dispose();
 
         // #region convert
-        using (var projection = map.ProjectionCreate())
+        using (var converter = map.ViewConverterCreate())
         {
-            var coordinate = projection.LatLngsForPixels(
+            var coordinate = converter.LatLngsForPixels(
                 [new ScreenPoint(100, 200)],
                 true
             )[0];
-            var point = projection.PixelsForLatLngs([coordinate])[0];
+            var point = converter.PixelsForLatLngs([coordinate])[0];
         }
         // #endregion convert
     }

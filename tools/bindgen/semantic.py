@@ -187,8 +187,10 @@ ValueKind = Literal[
     "union",
 ]
 # How a buffer is laid out: "view" for the mln_buffer_view struct, "pointer"
-# for a character or byte pointer with a separate length or NUL terminator.
-BufferForm = Literal["view", "pointer"]
+# for a character or byte pointer with a separate length or NUL terminator, and
+# "inline" for NUL-terminated text in a fixed `char` array that its record holds
+# in place, whose `extent` includes the terminator.
+BufferForm = Literal["view", "pointer", "inline"]
 
 
 @dataclass(frozen=True)
@@ -242,7 +244,11 @@ class ValuePlan:
     def counted_inline(self) -> bool:
         """An array that its record holds in place, whose sibling field counts
         the elements in use, up to its extent."""
-        return self.extent is not None and self.length != str(self.extent)
+        return (
+            self.kind == "array"
+            and self.extent is not None
+            and self.length != str(self.extent)
+        )
 
     @property
     def union_member(self) -> FieldPlan | None:
@@ -1233,6 +1239,14 @@ class Binder:
         if resolved.kind == "array":
             if resolved.element is None or resolved.length is None:
                 raise ModelError([f"{context}: array requires a fixed extent"])
+            if resolved.element.kind in {"char_s", "char_u"}:
+                common["encoding"] = common["encoding"] or "utf8"
+                return ValuePlan(
+                    kind="buffer",
+                    buffer_form="inline",
+                    extent=resolved.length,
+                    **common,
+                )
             # A fixed array fills its extent unless a sibling counts the
             # elements in use.
             common["length"] = common["length"] or str(resolved.length)

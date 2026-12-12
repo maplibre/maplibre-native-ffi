@@ -493,6 +493,26 @@ final class GestureNextTick extends _Enum {
   };
 }
 
+/// Whether a notch fired during active gesture input or post-release motion.
+///
+/// See `mln_gesture_notch_source` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureNotchSource extends _Enum {
+  const GestureNotchSource.fromRawValue(super.rawValue);
+
+  /// Reached while pointers or deltas actively moved the camera.
+  static const active = GestureNotchSource.fromRawValue(0);
+
+  /// Reached during post-release momentum glide, snap, or spring settling.
+  static const momentum = GestureNotchSource.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'GestureNotchSource.active',
+    1 => 'GestureNotchSource.momentum',
+    _ => 'GestureNotchSource($rawValue)',
+  };
+}
+
 /// Per-pointer gesture capabilities on `GestureInputPointerDown`.
 ///
 /// See `mln_gesture_pointer_flag` in the
@@ -522,6 +542,29 @@ final class GesturePointerFlag extends _Flags<GesturePointerFlag> {
     2: 'allowTapDrag',
     4: 'zoomOut',
   });
+}
+
+/// How pan, fling, and anchored zoom gestures move the camera on a globe.
+///
+/// See `mln_globe_pan_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class GlobePanMode extends _Enum {
+  const GlobePanMode.fromRawValue(super.rawValue);
+
+  /// Holds the camera's bearing fixed while panning and zooming, stopping at
+  /// the poles.
+  static const turntable = GlobePanMode.fromRawValue(0);
+
+  /// Turns the planet freely in 3D like a trackball, turning the bearing with
+  /// the planet and crossing the poles when the bearing limit allows free
+  /// bearing at the current zoom.
+  static const trackball = GlobePanMode.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'GlobePanMode.turntable',
+    1 => 'GlobePanMode.trackball',
+    _ => 'GlobePanMode($rawValue)',
+  };
 }
 
 /// A way to share a texture's memory with another API or process.
@@ -586,6 +629,26 @@ final class GpuExportKindFlag extends _Flags<GpuExportKindFlag> {
     8: 'dxgiSharedHandle',
     16: 'opaqueFd',
   });
+}
+
+/// Which of several GPUs a device renders on.
+///
+/// See `mln_gpu_power_preference` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+final class GpuPowerPreference extends _Enum {
+  const GpuPowerPreference.fromRawValue(super.rawValue);
+
+  /// The GPU that draws the least power, such as an integrated one.
+  static const lowPower = GpuPowerPreference.fromRawValue(1);
+
+  /// The fastest GPU, such as a discrete one.
+  static const highPerformance = GpuPowerPreference.fromRawValue(2);
+  @override
+  String toString() => switch (rawValue) {
+    1 => 'GpuPowerPreference.lowPower',
+    2 => 'GpuPowerPreference.highPerformance',
+    _ => 'GpuPowerPreference($rawValue)',
+  };
 }
 
 /// How one side waits for the other's GPU work on a shared texture.
@@ -987,27 +1050,19 @@ final class PointerKind extends _Enum {
   };
 }
 
-/// A projection that a style's
-/// \[projection\](https://maplibre.org/maplibre-style-spec/projection/) names.
+/// A geographic pole.
 ///
-/// See `mln_projection_type` in the
+/// See `mln_pole` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class ProjectionType extends _Enum {
-  const ProjectionType.fromRawValue(super.rawValue);
-  static const mercator = ProjectionType.fromRawValue(0);
-
-  /// Draws the map as a globe.
-  static const verticalPerspective = ProjectionType.fromRawValue(1);
-
-  /// Draws the map as a globe at low zooms, and hands over to Mercator between
-  /// zoom 11 and 12.
-  static const globe = ProjectionType.fromRawValue(2);
+final class Pole extends _Enum {
+  const Pole.fromRawValue(super.rawValue);
+  static const north = Pole.fromRawValue(0);
+  static const south = Pole.fromRawValue(1);
   @override
   String toString() => switch (rawValue) {
-    0 => 'ProjectionType.mercator',
-    1 => 'ProjectionType.verticalPerspective',
-    2 => 'ProjectionType.globe',
-    _ => 'ProjectionType($rawValue)',
+    0 => 'Pole.north',
+    1 => 'Pole.south',
+    _ => 'Pole($rawValue)',
   };
 }
 
@@ -1816,26 +1871,6 @@ final class TerrainSkirtLength extends _Enum {
   };
 }
 
-/// How the map picks the level of detail of its tiles.
-///
-/// See `mln_tile_lod_mode` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class TileLodMode extends _Enum {
-  const TileLodMode.fromRawValue(super.rawValue);
-
-  /// Uses the most detail at the center of the screen.
-  static const defaultValue = TileLodMode.fromRawValue(0);
-
-  /// Uses the most detail closest to the camera.
-  static const distance = TileLodMode.fromRawValue(1);
-  @override
-  String toString() => switch (rawValue) {
-    0 => 'TileLodMode.defaultValue',
-    1 => 'TileLodMode.distance',
-    _ => 'TileLodMode($rawValue)',
-  };
-}
-
 /// A step in loading a tile.
 ///
 /// See `mln_tile_operation` in the
@@ -1864,6 +1899,42 @@ final class TileOperation extends _Enum {
     8 => 'TileOperation.nullValue',
     _ => 'TileOperation($rawValue)',
   };
+}
+
+/// The fields that `ViewConverterHandle.getLocationInfo()` computes.
+///
+/// See `mln_view_location_info_field` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+final class ViewLocationInfoField extends _Flags<ViewLocationInfoField> {
+  const ViewLocationInfoField.fromRawValue(super.rawValue);
+
+  /// Whether the globe hides the location from the camera.
+  static const occluded = ViewLocationInfoField.fromRawValue(1);
+
+  /// Height of the terrain that the map drew, in meters above sea level with
+  /// the terrain's exaggeration. Present in the result's `fields` only when
+  /// requested and the map drew terrain at the location.
+  static const terrainElevation = ViewLocationInfoField.fromRawValue(2);
+
+  /// Horizontal ground meters per logical screen pixel at the zoom.
+  static const metersPerPixel = ViewLocationInfoField.fromRawValue(4);
+
+  /// Where true geographic North points on screen, ignoring pitch.
+  static const northDirection = ViewLocationInfoField.fromRawValue(8);
+
+  /// No flags.
+  static const none = ViewLocationInfoField.fromRawValue(0);
+  @override
+  ViewLocationInfoField _of(int rawValue) =>
+      ViewLocationInfoField.fromRawValue(rawValue);
+  @override
+  String toString() => _describe('ViewLocationInfoField', const {
+    0: 'none',
+    1: 'occluded',
+    2: 'terrainElevation',
+    4: 'metersPerPixel',
+    8: 'northDirection',
+  });
 }
 
 /// The queue family that a borrowed image goes to after each frame.
@@ -2043,7 +2114,9 @@ final class Camera extends _Value {
   /// the rotation is from the projection's y axis, which needn't point north.
   final double bearing;
 
-  /// The tilt toward the horizon, in degrees. 0 looks straight down.
+  /// The tilt toward the horizon, in degrees. 0 looks straight down. A negative
+  /// pitch, which a gesture stretching past a flat map reaches, leans the
+  /// camera the other way, toward the bottom of the view.
   final double pitch;
 
   /// The roll, in degrees.
@@ -2244,35 +2317,66 @@ final class LogicalExtent extends _Value {
       _describe('LogicalExtent', const ['width', 'height', 'scaleFactor']);
 }
 
-/// A map's whole projection mode.
+/// Parameters of an oblique camera projection.
 ///
-/// Its members mean the same as those of `MapOptions`.
-///
-/// See `mln_projection_mode` in the
+/// See `mln_oblique_projection` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class ProjectionMode extends _Value {
-  const ProjectionMode({
-    this.axonometric = false,
-    this.xSkew = 0,
-    this.ySkew = 0,
-  });
-  final bool axonometric;
-  final double xSkew;
-  final double ySkew;
+final class ObliqueProjection extends _Value {
+  const ObliqueProjection({this.heightOffset = const ScreenPoint()});
+
+  /// Screen pixels that a point shifts per pixel of its height at camera
+  /// center, with x right and y down (so (0, -1) draws heights straight up).
+  /// Applies to the planar part of the view; spherical globe rendering always
+  /// uses perspective.
+  final ScreenPoint heightOffset;
 
   /// A copy of this value with the given members replaced.
-  ProjectionMode copyWith({bool? axonometric, double? xSkew, double? ySkew}) =>
-      ProjectionMode(
-        axonometric: axonometric ?? this.axonometric,
-        xSkew: xSkew ?? this.xSkew,
-        ySkew: ySkew ?? this.ySkew,
-      );
+  ObliqueProjection copyWith({ScreenPoint? heightOffset}) =>
+      ObliqueProjection(heightOffset: heightOffset ?? this.heightOffset);
 
   @override
-  List<Object?> get _members => [axonometric, xSkew, ySkew];
+  List<Object?> get _members => [heightOffset];
   @override
-  String toString() =>
-      _describe('ProjectionMode', const ['axonometric', 'xSkew', 'ySkew']);
+  String toString() => _describe('ObliqueProjection', const ['heightOffset']);
+}
+
+/// How the camera projects the 3D scene onto the screen.
+///
+/// A zeroed value is perspective.
+///
+/// See `mln_camera_projection` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class CameraProjection {
+  const CameraProjection._();
+  const factory CameraProjection.oblique(ObliqueProjection value) =
+      CameraProjectionOblique;
+  const factory CameraProjection.perspective() = CameraProjectionPerspective;
+}
+
+final class CameraProjectionOblique extends CameraProjection {
+  const CameraProjectionOblique(this.value) : super._();
+  final ObliqueProjection value;
+  @override
+  bool operator ==(Object other) =>
+      other is CameraProjectionOblique && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class CameraProjectionPerspective extends CameraProjection {
+  const CameraProjectionPerspective() : super._();
+  @override
+  bool operator ==(Object other) => other is CameraProjectionPerspective;
+  @override
+  int get hashCode => (CameraProjectionPerspective).hashCode;
+}
+
+final class CameraProjectionUnknown extends CameraProjection {
+  CameraProjectionUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
 }
 
 /// A map's whole viewport.
@@ -2284,64 +2388,61 @@ final class ProjectionMode extends _Value {
 final class MapViewport extends _Value {
   const MapViewport({
     this.northOrientation = const NorthOrientation.fromRawValue(0),
-    this.constrainMode = const ConstrainMode.fromRawValue(0),
     this.frustumOffset = const EdgeInsets(),
     this.centerClampedToGround = false,
-    this.globeFreeBearing = false,
+    required this.cameraProjection,
   });
   final NorthOrientation northOrientation;
-  final ConstrainMode constrainMode;
   final EdgeInsets frustumOffset;
   final bool centerClampedToGround;
-  final bool globeFreeBearing;
+  final CameraProjection cameraProjection;
 
   /// A copy of this value with the given members replaced.
   MapViewport copyWith({
     NorthOrientation? northOrientation,
-    ConstrainMode? constrainMode,
     EdgeInsets? frustumOffset,
     bool? centerClampedToGround,
-    bool? globeFreeBearing,
+    CameraProjection? cameraProjection,
   }) => MapViewport(
     northOrientation: northOrientation ?? this.northOrientation,
-    constrainMode: constrainMode ?? this.constrainMode,
     frustumOffset: frustumOffset ?? this.frustumOffset,
     centerClampedToGround: centerClampedToGround ?? this.centerClampedToGround,
-    globeFreeBearing: globeFreeBearing ?? this.globeFreeBearing,
+    cameraProjection: cameraProjection ?? this.cameraProjection,
   );
 
   @override
   List<Object?> get _members => [
     northOrientation,
-    constrainMode,
     frustumOffset,
     centerClampedToGround,
-    globeFreeBearing,
+    cameraProjection,
   ];
   @override
   String toString() => _describe('MapViewport', const [
     'northOrientation',
-    'constrainMode',
     'frustumOffset',
     'centerClampedToGround',
-    'globeFreeBearing',
+    'cameraProjection',
   ]);
 }
 
-/// A style's projection at one zoom: `from` turning into `to`.
+/// A style's evaluated map projection at one zoom: `from` turning into `to`,
+/// matching the style spec's `[from, to, transition]`.
 ///
-/// A zeroed definition is Mercator.
+/// Each name is UTF-8 and NUL-terminated, such as `"mercator"`,
+/// `"vertical-perspective"`, `"identity"`, or `"EPSG:3413"`. An empty name
+/// means `"mercator"`, so a zeroed definition is Mercator.
 ///
 /// See `mln_projection_definition` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 final class ProjectionDefinition extends _Value {
   const ProjectionDefinition({
-    this.from = const ProjectionType.fromRawValue(0),
-    this.to = const ProjectionType.fromRawValue(0),
+    this.from = '',
+    this.to = '',
     this.transition = 0,
   });
-  final ProjectionType from;
-  final ProjectionType to;
+  final String from;
+  final String to;
 
   /// How far `from` has turned into `to`, from 0 to 1. Ignored when `from`
   /// equals `to`. A value outside that range holds at the nearer end.
@@ -2349,8 +2450,8 @@ final class ProjectionDefinition extends _Value {
 
   /// A copy of this value with the given members replaced.
   ProjectionDefinition copyWith({
-    ProjectionType? from,
-    ProjectionType? to,
+    String? from,
+    String? to,
     double? transition,
   }) => ProjectionDefinition(
     from: from ?? this.from,
@@ -2365,7 +2466,7 @@ final class ProjectionDefinition extends _Value {
       _describe('ProjectionDefinition', const ['from', 'to', 'transition']);
 }
 
-/// One view of a map: its camera, size, and projection.
+/// One view of a map: its camera, size, viewport, and map projection.
 ///
 /// See `mln_map_view` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2373,46 +2474,35 @@ final class MapView extends _Value {
   const MapView({
     this.camera = const Camera(),
     this.extent = const LogicalExtent(),
-    this.projectionMode = const ProjectionMode(),
-    this.viewport = const MapViewport(),
+    required this.viewport,
     this.projection = const ProjectionDefinition(),
   });
   final Camera camera;
   final LogicalExtent extent;
-  final ProjectionMode projectionMode;
   final MapViewport viewport;
 
-  /// The style's projection at the camera's zoom.
+  /// The style's evaluated projection at the camera's zoom.
   final ProjectionDefinition projection;
 
   /// A copy of this value with the given members replaced.
   MapView copyWith({
     Camera? camera,
     LogicalExtent? extent,
-    ProjectionMode? projectionMode,
     MapViewport? viewport,
     ProjectionDefinition? projection,
   }) => MapView(
     camera: camera ?? this.camera,
     extent: extent ?? this.extent,
-    projectionMode: projectionMode ?? this.projectionMode,
     viewport: viewport ?? this.viewport,
     projection: projection ?? this.projection,
   );
 
   @override
-  List<Object?> get _members => [
-    camera,
-    extent,
-    projectionMode,
-    viewport,
-    projection,
-  ];
+  List<Object?> get _members => [camera, extent, viewport, projection];
   @override
   String toString() => _describe('MapView', const [
     'camera',
     'extent',
-    'projectionMode',
     'viewport',
     'projection',
   ]);
@@ -2477,12 +2567,11 @@ final class Mat4 extends _Value {
 ///
 /// `matrix` takes a world point to the clip coordinates where the frame drew
 /// it, with the camera's padding, roll, field of view, and center altitude, and
-/// the map's viewport and projection mode. Clip y points up, as the map draws
-/// with OpenGL, Metal, and WebGPU. The map negates clip y with Vulkan, so
-/// negate it there too. At high zooms, single precision can't tell nearby world
-/// points apart: subtract an origin near your geometry from its coordinates in
-/// double precision, and fold the origin into the matrix, before you convert to
-/// float.
+/// the map's viewport. Clip y points up, as the map draws with OpenGL, Metal,
+/// and WebGPU. The map negates clip y with Vulkan, so negate it there too. At
+/// high zooms, single precision can't tell nearby world points apart: subtract
+/// an origin near your geometry from its coordinates in double precision, and
+/// fold the origin into the matrix, before you convert to float.
 ///
 /// Clip z follows `clip_depth_range`, the convention of the device's graphics
 /// API. With the API's default depth range of 0 to 1, a fragment that you draw
@@ -2504,10 +2593,10 @@ final class Mat4 extends _Value {
 /// layers wrote no depth. `matrix` then is the map's Mercator one, which
 /// doesn't place points on the globe.
 ///
-/// See `mln_frame_projection` in the
+/// See `mln_frame_transform` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class FrameProjection extends _Value {
-  const FrameProjection({
+final class FrameTransform extends _Value {
+  const FrameTransform({
     this.matrix = const Mat4(),
     required this.clipDepthRange,
     this.nearDistance = 0,
@@ -2544,7 +2633,7 @@ final class FrameProjection extends _Value {
     globe,
   ];
   @override
-  String toString() => _describe('FrameProjection', const [
+  String toString() => _describe('FrameTransform', const [
     'matrix',
     'clipDepthRange',
     'nearDistance',
@@ -2566,8 +2655,8 @@ final class RenderFrameResult extends _Value {
     this.generation = 0,
     this.frameGeneration = 0,
     this.needsRepaint = false,
-    this.view = const MapView(),
-    required this.frameProjection,
+    required this.view,
+    required this.frameTransform,
     this.mode = const RenderMode.fromRawValue(0),
   });
   final RenderResult disposition;
@@ -2590,7 +2679,7 @@ final class RenderFrameResult extends _Value {
 
   /// Where a rendered frame drew the map, for drawing into its frame with
   /// depth. All zero for a demand that rendered nothing.
-  final FrameProjection frameProjection;
+  final FrameTransform frameTransform;
   final RenderMode mode;
 
   @override
@@ -2602,7 +2691,7 @@ final class RenderFrameResult extends _Value {
     frameGeneration,
     needsRepaint,
     view,
-    frameProjection,
+    frameTransform,
     mode,
   ];
   @override
@@ -2614,7 +2703,7 @@ final class RenderFrameResult extends _Value {
     'frameGeneration',
     'needsRepaint',
     'view',
-    'frameProjection',
+    'frameTransform',
     'mode',
   ]);
 }
@@ -3512,6 +3601,56 @@ final class GestureNotch extends _Value {
       _describe('GestureNotch', const ['spacing', 'offset', 'kind']);
 }
 
+/// Magnetic resistance around values every `spacing` from `offset`, in the
+/// part's unit, while a continuous gesture actively moves it. Bearing detents
+/// lie within one turn from `offset`, as snaps and notches do.
+///
+/// Inside `±width` of each target, movement slows smoothly down to `1 -
+/// strength` at the target (`0` is pass-through, `1` reaches zero slope at the
+/// target) with no jump on entry or exit. A setting whose bit isn't set keeps
+/// its current value.
+///
+/// See `mln_gesture_detent` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDetent extends _Value {
+  const GestureDetent({this.spacing, this.offset, this.width, this.strength});
+
+  /// Positive.
+  final double? spacing;
+
+  /// Finite.
+  final double? offset;
+
+  /// Non-negative half-width on each side of a target.
+  final double? width;
+
+  /// Resistance at the center of the well, from 0 to 1.
+  final double? strength;
+
+  /// A copy of this value with the given members replaced.
+  GestureDetent copyWith({
+    double? spacing,
+    double? offset,
+    double? width,
+    double? strength,
+  }) => GestureDetent(
+    spacing: spacing ?? this.spacing,
+    offset: offset ?? this.offset,
+    width: width ?? this.width,
+    strength: strength ?? this.strength,
+  );
+
+  @override
+  List<Object?> get _members => [spacing, offset, width, strength];
+  @override
+  String toString() => _describe('GestureDetent', const [
+    'spacing',
+    'offset',
+    'width',
+    'strength',
+  ]);
+}
+
 /// How gestures move the zoom, the bearing, or the pitch.
 ///
 /// See `mln_gesture_axis_options` in the
@@ -3524,6 +3663,8 @@ final class GestureAxisOptions extends _Value {
     this.snaps,
     this.snap,
     List<GestureNotch>? notches,
+    this.detents,
+    this.detent,
   }) : notches = notches == null ? null : List.unmodifiable(notches);
 
   /// Whether gestures move the part.
@@ -3542,6 +3683,11 @@ final class GestureAxisOptions extends _Value {
   /// report one event, with the kind of the first in the list.
   final List<GestureNotch>? notches;
 
+  /// Whether continuous gestures feel magnetic resistance around detent
+  /// targets.
+  final bool? detents;
+  final GestureDetent? detent;
+
   /// A copy of this value with the given members replaced.
   GestureAxisOptions copyWith({
     bool? enabled,
@@ -3550,6 +3696,8 @@ final class GestureAxisOptions extends _Value {
     bool? snaps,
     MomentumSnap? snap,
     List<GestureNotch>? notches,
+    bool? detents,
+    GestureDetent? detent,
   }) => GestureAxisOptions(
     enabled: enabled ?? this.enabled,
     glides: glides ?? this.glides,
@@ -3557,6 +3705,8 @@ final class GestureAxisOptions extends _Value {
     snaps: snaps ?? this.snaps,
     snap: snap ?? this.snap,
     notches: notches ?? this.notches,
+    detents: detents ?? this.detents,
+    detent: detent ?? this.detent,
   );
 
   @override
@@ -3567,6 +3717,8 @@ final class GestureAxisOptions extends _Value {
     snaps,
     snap,
     notches,
+    detents,
+    detent,
   ];
   @override
   String toString() => _describe('GestureAxisOptions', const [
@@ -3576,6 +3728,8 @@ final class GestureAxisOptions extends _Value {
     'snaps',
     'snap',
     'notches',
+    'detents',
+    'detent',
   ]);
 }
 
@@ -4069,12 +4223,14 @@ final class GestureMetrics extends _Value {
 /// - Pan stops at 10 logical pixels per second, needs a release of at least
 ///   200, and counts a release faster than 10000 as 10000.
 /// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
-///   snap, when on, settles on the nearest whole level within half a level.
+///   snap, when on, settles on the nearest whole level within half a level, and
+///   its detent, when on, applies a ±0.15 level well at 0.5 strength.
 /// - Bearing stops at 1 degree per second and needs a release of at least 60.
-///   It snaps to a bearing of 0 within 7 degrees, and has a notch of kind 0
-///   there.
+///   It snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
+///   around 0 at 0.5 strength, and has a notch of kind 0 there.
 /// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
-///   snap, when on, settles flat within 7 degrees.
+///   snap, when on, settles flat within 7 degrees, and its detent, when on,
+///   applies a ±10 degree well around flat at 0.5 strength.
 ///
 /// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
 /// right and tilt at -0.5 degrees per pixel down around the camera center, and
@@ -4606,6 +4762,7 @@ final class GestureNotchEvent extends _Value {
     this.axis = const GestureAxis.fromRawValue(0),
     this.kind = 0,
     this.value = 0,
+    this.source = const GestureNotchSource.fromRawValue(0),
   });
   final GestureAxis axis;
 
@@ -4615,11 +4772,14 @@ final class GestureNotchEvent extends _Value {
   /// In the part's unit; a bearing from 0 up to 360 degrees.
   final double value;
 
+  /// Whether the notch fired during active input or post-release motion.
+  final GestureNotchSource source;
+
   @override
-  List<Object?> get _members => [axis, kind, value];
+  List<Object?> get _members => [axis, kind, value, source];
   @override
   String toString() =>
-      _describe('GestureNotchEvent', const ['axis', 'kind', 'value']);
+      _describe('GestureNotchEvent', const ['axis', 'kind', 'value', 'source']);
 }
 
 /// A deferred drag that crossed its slop, waiting for
@@ -4845,8 +5005,10 @@ final class QueueLock {
 /// Options for `GpuDeviceHandle.create()`.
 ///
 /// Name the GPU by at most one of `adapter_index`, `adapter_uuid`, and
-/// `adapter_luid`. Without one, the device prefers a discrete GPU. An OpenGL
-/// device takes none of them: it renders on the GPU that the platform picks.
+/// `adapter_luid`. Without one, the device renders on the GPU that
+/// `power_preference` prefers, or on the backend's usual GPU. An OpenGL device
+/// takes none of them, and ignores `power_preference`: it renders on the GPU
+/// that the platform picks.
 ///
 /// See `mln_gpu_device_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -4859,6 +5021,7 @@ final class GpuDeviceOptions extends _Value {
     this.openGlClientApi,
     this.openGlSingleContext,
     this.queueLock,
+    this.powerPreference,
   }) : adapterUuid = adapterUuid == null
            ? null
            : Uint8List.fromList(adapterUuid).asUnmodifiableView(),
@@ -4901,6 +5064,11 @@ final class GpuDeviceOptions extends _Value {
   /// one.
   final QueueLock? queueLock;
 
+  /// Which GPU to render on when the options name none: for a host on a
+  /// battery, or one that would rather not run hot, the GPU that draws the
+  /// least power. Where only one GPU suits, the device renders on it.
+  final GpuPowerPreference? powerPreference;
+
   /// A copy of this value with the given members replaced.
   GpuDeviceOptions copyWith({
     RenderBackend? backend,
@@ -4910,6 +5078,7 @@ final class GpuDeviceOptions extends _Value {
     OpenGlClientApi? openGlClientApi,
     bool? openGlSingleContext,
     QueueLock? queueLock,
+    GpuPowerPreference? powerPreference,
   }) => GpuDeviceOptions(
     backend: backend ?? this.backend,
     adapterIndex: adapterIndex ?? this.adapterIndex,
@@ -4918,6 +5087,7 @@ final class GpuDeviceOptions extends _Value {
     openGlClientApi: openGlClientApi ?? this.openGlClientApi,
     openGlSingleContext: openGlSingleContext ?? this.openGlSingleContext,
     queueLock: queueLock ?? this.queueLock,
+    powerPreference: powerPreference ?? this.powerPreference,
   );
 
   @override
@@ -4929,6 +5099,7 @@ final class GpuDeviceOptions extends _Value {
     openGlClientApi,
     openGlSingleContext,
     queueLock,
+    powerPreference,
   ];
   @override
   String toString() => _describe('GpuDeviceOptions', const [
@@ -4939,6 +5110,7 @@ final class GpuDeviceOptions extends _Value {
     'openGlClientApi',
     'openGlSingleContext',
     'queueLock',
+    'powerPreference',
   ]);
 }
 
@@ -6014,7 +6186,7 @@ final class OpenGlSurfaceTarget extends _Value {
 /// `textureRingMaxDepth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, and stores them. They must have the size of
 /// `textures`, one pixel format of `GpuDeviceCapabilities.depthStencilFormats`,
@@ -6112,7 +6284,7 @@ final class VulkanBorrowedTexture extends _Value {
 /// `textureRingMaxDepth` distinct images.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, stores them, and leaves it in
 /// `depth_final_layout`, with `owner` as for the color image. They must have
@@ -6218,7 +6390,7 @@ final class VulkanBorrowedTexturesTarget extends _Value {
 /// ring holds up to `textureRingMaxDepth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, and renders the map's
 /// depth and stencil into it. They must be `GL_TEXTURE_2D` textures in the
 /// share group, with storage of the size of `textures` in a format of
@@ -6443,11 +6615,21 @@ final class ExportedRingTarget extends _Value {
 /// has one. For an OpenGL device that wraps your WebGL2 context, the canvas
 /// must be the context's own.
 ///
-/// When the browser loses a WebGPU session's device, the session fails with
-/// `Status.targetLost`, and once you release it, you can attach a new session
-/// to the canvas. After Chromium's GPU process restarts, though, an
+/// When the browser loses a session's WebGPU device or WebGL2 context, the
+/// session fails with `Status.targetLost`, and once you release it, you can
+/// attach a new session to the canvas. A new session on a canvas whose WebGL2
+/// context is still lost attaches once the browser restores the context. An
+/// OpenGL device that wraps your WebGL2 context leaves restoring it to you: the
+/// browser restores a lost context only when a `webglcontextlost` listener
+/// calls `preventDefault()`. After Chromium's GPU process restarts, though, an
 /// `OffscreenCanvas` in a Web Worker shows no new frames, and the worker gets
 /// no more animation frames: the page has to load again.
+///
+/// A WebGL2 context stays with its canvas after you release the session, so
+/// that a new session can attach to the same canvas. Browsers keep only about
+/// 16 WebGL contexts at once and lose the oldest past that, which blanks its
+/// map. When you're done with a canvas, call `loseContext()` on the
+/// `WEBGL_lose_context` extension of its "webgl2" context.
 ///
 /// See `mln_web_canvas_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -6503,7 +6685,7 @@ final class WebCanvasTarget extends _Value {
 /// there.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, stores them, and leaves it in `depth_state`. They
 /// must have the size of `textures`, one format of
@@ -6639,7 +6821,7 @@ final class D3d12CompositionTarget extends _Value {
 /// that size. The ring holds up to `textureRingMaxDepth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, and renders the map's
 /// depth and stencil into it. They must be distinct `GL_TEXTURE_2D` textures of
 /// your context, with storage of the size of `textures` in a format of
@@ -7037,7 +7219,7 @@ final class RenderAttachOptions extends _Value {
 
   /// Whether an exported ring keeps the depth and stencil of each frame for
   /// you, so that you can draw into the frame depth-tested against the map, as
-  /// `FrameProjection` says. The texture of the device's API, such as
+  /// `FrameTransform` says. The texture of the device's API, such as
   /// `AcquiredFrameTextureKind.vulkan`, has a frame's depth texture on the
   /// device, and `AcquiredFrameTextureKind.opaqueFd` shares it across APIs when
   /// `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
@@ -7591,39 +7773,298 @@ final class RenderSnapshot extends _Value {
 final class MapTileSettings extends _Value {
   const MapTileSettings({
     this.prefetchZoomDelta = 0,
-    this.lodMinRadius = 0,
-    this.lodScale = 0,
-    this.lodPitchThreshold = 0,
+    this.lodZoomTolerance = 0,
     this.lodZoomShift = 0,
-    this.lodMode = const TileLodMode.fromRawValue(0),
   });
   final int prefetchZoomDelta;
-  final double lodMinRadius;
-  final double lodScale;
-
-  /// The pitch, in degrees, above which the map lowers the detail.
-  final double lodPitchThreshold;
+  final double lodZoomTolerance;
   final double lodZoomShift;
-  final TileLodMode lodMode;
 
   @override
   List<Object?> get _members => [
     prefetchZoomDelta,
-    lodMinRadius,
-    lodScale,
-    lodPitchThreshold,
+    lodZoomTolerance,
     lodZoomShift,
-    lodMode,
   ];
   @override
   String toString() => _describe('MapTileSettings', const [
     'prefetchZoomDelta',
-    'lodMinRadius',
-    'lodScale',
-    'lodPitchThreshold',
+    'lodZoomTolerance',
     'lodZoomShift',
-    'lodMode',
   ]);
+}
+
+/// Parameters of a zoom-curved pitch ceiling.
+///
+/// See `mln_pitch_limit_curve` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class PitchLimitCurve extends _Value {
+  const PitchLimitCurve({
+    this.lowZoom = 0,
+    this.highZoom = 0,
+    this.lowPitch = 0,
+    this.highPitch = 0,
+    this.curve = const UnitBezier(),
+  });
+  final double lowZoom;
+  final double highZoom;
+
+  /// The pitch ceiling at `low_zoom` and below, in degrees.
+  final double lowPitch;
+
+  /// The pitch ceiling at `high_zoom` and above, in degrees.
+  final double highPitch;
+
+  /// Cubic Bézier curve from (0, 0) to (1, 1) over zoom progress.
+  final UnitBezier curve;
+
+  /// A copy of this value with the given members replaced.
+  PitchLimitCurve copyWith({
+    double? lowZoom,
+    double? highZoom,
+    double? lowPitch,
+    double? highPitch,
+    UnitBezier? curve,
+  }) => PitchLimitCurve(
+    lowZoom: lowZoom ?? this.lowZoom,
+    highZoom: highZoom ?? this.highZoom,
+    lowPitch: lowPitch ?? this.lowPitch,
+    highPitch: highPitch ?? this.highPitch,
+    curve: curve ?? this.curve,
+  );
+
+  @override
+  List<Object?> get _members => [lowZoom, highZoom, lowPitch, highPitch, curve];
+  @override
+  String toString() => _describe('PitchLimitCurve', const [
+    'lowZoom',
+    'highZoom',
+    'lowPitch',
+    'highPitch',
+    'curve',
+  ]);
+}
+
+/// Maximum pitch ceiling for a map's camera.
+///
+/// A zeroed value is a fixed ceiling of 0 degrees.
+///
+/// See `mln_pitch_limit` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class PitchLimit {
+  const PitchLimit._();
+
+  /// The pitch ceiling at every zoom level, in degrees.
+  const factory PitchLimit.fixed(double value) = PitchLimitFixed;
+  const factory PitchLimit.curve(PitchLimitCurve value) =
+      PitchLimitCurveVariant;
+}
+
+final class PitchLimitFixed extends PitchLimit {
+  const PitchLimitFixed(this.value) : super._();
+  final double value;
+  @override
+  bool operator ==(Object other) =>
+      other is PitchLimitFixed && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PitchLimitCurveVariant extends PitchLimit {
+  const PitchLimitCurveVariant(this.value) : super._();
+  final PitchLimitCurve value;
+  @override
+  bool operator ==(Object other) =>
+      other is PitchLimitCurveVariant && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PitchLimitUnknown extends PitchLimit {
+  PitchLimitUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
+/// Parameters of a zoom-gated bearing lock.
+///
+/// See `mln_bearing_limit_locked_below` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class BearingLimitLockedBelow extends _Value {
+  const BearingLimitLockedBelow({this.minZoom = 0, this.bearing = 0});
+
+  /// Apparent zoom below which bearing locks to `bearing`.
+  final double minZoom;
+
+  /// The locked bearing, in degrees clockwise from north.
+  final double bearing;
+
+  /// A copy of this value with the given members replaced.
+  BearingLimitLockedBelow copyWith({double? minZoom, double? bearing}) =>
+      BearingLimitLockedBelow(
+        minZoom: minZoom ?? this.minZoom,
+        bearing: bearing ?? this.bearing,
+      );
+
+  @override
+  List<Object?> get _members => [minZoom, bearing];
+  @override
+  String toString() =>
+      _describe('BearingLimitLockedBelow', const ['minZoom', 'bearing']);
+}
+
+/// Bearing constraint for a map's camera.
+///
+/// A zeroed value is unconstrained.
+///
+/// See `mln_bearing_limit` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class BearingLimit {
+  const BearingLimit._();
+
+  /// The locked bearing, in degrees clockwise from north.
+  const factory BearingLimit.locked(double value) = BearingLimitLocked;
+  const factory BearingLimit.lockedBelow(BearingLimitLockedBelow value) =
+      BearingLimitLockedBelowVariant;
+  const factory BearingLimit.free() = BearingLimitFree;
+}
+
+final class BearingLimitLocked extends BearingLimit {
+  const BearingLimitLocked(this.value) : super._();
+  final double value;
+  @override
+  bool operator ==(Object other) =>
+      other is BearingLimitLocked && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class BearingLimitLockedBelowVariant extends BearingLimit {
+  const BearingLimitLockedBelowVariant(this.value) : super._();
+  final BearingLimitLockedBelow value;
+  @override
+  bool operator ==(Object other) =>
+      other is BearingLimitLockedBelowVariant && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class BearingLimitFree extends BearingLimit {
+  const BearingLimitFree() : super._();
+  @override
+  bool operator ==(Object other) => other is BearingLimitFree;
+  @override
+  int get hashCode => (BearingLimitFree).hashCode;
+}
+
+final class BearingLimitUnknown extends BearingLimit {
+  BearingLimitUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
+/// Interactive rubber-band and spring-back parameters for a single camera axis.
+///
+/// Setting `max_overscroll` to `0` (including zero-initializing the struct)
+/// disables elasticity on that axis so interactive gestures stop hard at the
+/// resting limit.
+///
+/// See `mln_axis_elasticity` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class AxisElasticity extends _Value {
+  const AxisElasticity({
+    this.maxOverscroll = 0,
+    this.resistance = 0,
+    this.responseMs = 0,
+    this.dampingRatio = 0,
+  });
+
+  /// Asymptotic maximum overscroll past a resting limit: zoom levels for zoom,
+  /// degrees for pitch and bearing. `0` disables elasticity on this axis.
+  final double maxOverscroll;
+
+  /// Initial rubber-band slope at the resting limit, in `(0, 1]`. Lower values
+  /// feel stiffer.
+  final double resistance;
+
+  /// Natural period of the return spring, in milliseconds.
+  final int responseMs;
+
+  /// Damping ratio of the return spring (`1.0` = critically damped, `< 1.0` =
+  /// underdamped, `> 1.0` = overdamped).
+  final double dampingRatio;
+
+  /// A copy of this value with the given members replaced.
+  AxisElasticity copyWith({
+    double? maxOverscroll,
+    double? resistance,
+    int? responseMs,
+    double? dampingRatio,
+  }) => AxisElasticity(
+    maxOverscroll: maxOverscroll ?? this.maxOverscroll,
+    resistance: resistance ?? this.resistance,
+    responseMs: responseMs ?? this.responseMs,
+    dampingRatio: dampingRatio ?? this.dampingRatio,
+  );
+
+  @override
+  List<Object?> get _members => [
+    maxOverscroll,
+    resistance,
+    responseMs,
+    dampingRatio,
+  ];
+  @override
+  String toString() => _describe('AxisElasticity', const [
+    'maxOverscroll',
+    'resistance',
+    'responseMs',
+    'dampingRatio',
+  ]);
+}
+
+/// Interactive rubber-band and spring-back configuration for zoom, pitch,
+/// locked bearing, and 2D pan/bounds limits (zoom in zoom levels; pitch and
+/// bearing in degrees; pan in logical pixels).
+///
+/// A zeroed value disables elasticity on every axis.
+///
+/// See `mln_camera_elasticity` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class CameraElasticity extends _Value {
+  const CameraElasticity({
+    this.zoom = const AxisElasticity(),
+    this.pitch = const AxisElasticity(),
+    this.bearing = const AxisElasticity(),
+    this.pan = const AxisElasticity(),
+  });
+  final AxisElasticity zoom;
+  final AxisElasticity pitch;
+  final AxisElasticity bearing;
+  final AxisElasticity pan;
+
+  /// A copy of this value with the given members replaced.
+  CameraElasticity copyWith({
+    AxisElasticity? zoom,
+    AxisElasticity? pitch,
+    AxisElasticity? bearing,
+    AxisElasticity? pan,
+  }) => CameraElasticity(
+    zoom: zoom ?? this.zoom,
+    pitch: pitch ?? this.pitch,
+    bearing: bearing ?? this.bearing,
+    pan: pan ?? this.pan,
+  );
+
+  @override
+  List<Object?> get _members => [zoom, pitch, bearing, pan];
+  @override
+  String toString() =>
+      _describe('CameraElasticity', const ['zoom', 'pitch', 'bearing', 'pan']);
 }
 
 /// All the limits on a map's camera.
@@ -7636,10 +8077,14 @@ final class CameraBounds extends _Value {
   const CameraBounds({
     this.bounds = const LatLngBounds(),
     this.unbounded = false,
+    this.constrainMode = const ConstrainMode.fromRawValue(0),
     this.minZoom = 0,
     this.maxZoom = 0,
     this.minPitch = 0,
-    this.maxPitch = 0,
+    required this.maxPitch,
+    required this.bearing,
+    this.globePanMode = const GlobePanMode.fromRawValue(0),
+    this.elasticity = const CameraElasticity(),
   });
 
   /// The area that the camera's center stays within. When `unbounded` is true,
@@ -7648,32 +8093,50 @@ final class CameraBounds extends _Value {
 
   /// Whether no area limits the camera's center.
   final bool unbounded;
+  final ConstrainMode constrainMode;
   final double minZoom;
   final double maxZoom;
 
   /// The lowest pitch, in degrees.
   final double minPitch;
 
-  /// The highest pitch, in degrees.
-  final double maxPitch;
+  /// The highest pitch ceiling, fixed or curved with zoom.
+  final PitchLimit maxPitch;
+
+  /// Bearing constraint.
+  final BearingLimit bearing;
+
+  /// How pan, fling, and anchored zoom move the camera on a globe.
+  final GlobePanMode globePanMode;
+
+  /// Interactive rubber-band and spring-back parameters.
+  final CameraElasticity elasticity;
 
   @override
   List<Object?> get _members => [
     bounds,
     unbounded,
+    constrainMode,
     minZoom,
     maxZoom,
     minPitch,
     maxPitch,
+    bearing,
+    globePanMode,
+    elasticity,
   ];
   @override
   String toString() => _describe('CameraBounds', const [
     'bounds',
     'unbounded',
+    'constrainMode',
     'minZoom',
     'maxZoom',
     'minPitch',
     'maxPitch',
+    'bearing',
+    'globePanMode',
+    'elasticity',
   ]);
 }
 
@@ -7767,6 +8230,57 @@ final class MapTransitionSettings extends _Value {
   ]);
 }
 
+/// Where true geographic North points on screen, ignoring pitch perspective.
+///
+/// See `mln_north_direction` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class NorthDirection {
+  const NorthDirection._();
+
+  /// Clockwise angle in degrees from screen-up to true geographic North, in
+  /// (-180, 180\].
+  const factory NorthDirection.angleDegrees(double value) =
+      NorthDirectionAngleDegrees;
+  const factory NorthDirection.pole(Pole value) = NorthDirectionPole;
+  const factory NorthDirection.unavailable() = NorthDirectionUnavailable;
+}
+
+final class NorthDirectionAngleDegrees extends NorthDirection {
+  const NorthDirectionAngleDegrees(this.value) : super._();
+  final double value;
+  @override
+  bool operator ==(Object other) =>
+      other is NorthDirectionAngleDegrees && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class NorthDirectionPole extends NorthDirection {
+  const NorthDirectionPole(this.value) : super._();
+  final Pole value;
+  @override
+  bool operator ==(Object other) =>
+      other is NorthDirectionPole && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class NorthDirectionUnavailable extends NorthDirection {
+  const NorthDirectionUnavailable() : super._();
+  @override
+  bool operator ==(Object other) => other is NorthDirectionUnavailable;
+  @override
+  int get hashCode => (NorthDirectionUnavailable).hashCode;
+}
+
+final class NorthDirectionUnknown extends NorthDirection {
+  NorthDirectionUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
 /// A map's state, as `MapHandle.getSnapshot()` reads it.
 ///
 /// See `mln_map_snapshot` in the
@@ -7780,11 +8294,12 @@ final class MapSnapshot extends _Value {
     this.eventMask = RuntimeEventFlag.none,
     this.latestRenderUpdateGeneration = 0,
     this.tile = const MapTileSettings(),
-    this.bounds = const CameraBounds(),
+    required this.bounds,
     this.freeCamera = const FreeCamera(),
-    this.view = const MapView(),
+    required this.view,
     this.globeRendering = false,
     this.transitions = const MapTransitionSettings(),
+    required this.northDirection,
   });
 
   /// Grows with each change to the map's state.
@@ -7810,6 +8325,10 @@ final class MapSnapshot extends _Value {
   final bool globeRendering;
   final MapTransitionSettings transitions;
 
+  /// Where true geographic North points on screen at the camera's center,
+  /// ignoring pitch perspective.
+  final NorthDirection northDirection;
+
   @override
   List<Object?> get _members => [
     generation,
@@ -7824,6 +8343,7 @@ final class MapSnapshot extends _Value {
     view,
     globeRendering,
     transitions,
+    northDirection,
   ];
   @override
   String toString() => _describe('MapSnapshot', const [
@@ -7839,6 +8359,7 @@ final class MapSnapshot extends _Value {
     'view',
     'globeRendering',
     'transitions',
+    'northDirection',
   ]);
 }
 
@@ -8076,46 +8597,6 @@ final class StyleLayerInfo extends _Value {
     'minZoom',
     'maxZoom',
     'visibility',
-  ]);
-}
-
-/// A projection's camera, as `MapProjectionHandle.getCamera()` reports it.
-///
-/// See `mln_map_projection_camera_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-final class MapProjectionCameraResult extends _Value {
-  const MapProjectionCameraResult({this.camera = const Camera()});
-  final Camera camera;
-
-  @override
-  List<Object?> get _members => [camera];
-  @override
-  String toString() => _describe('MapProjectionCameraResult', const ['camera']);
-}
-
-/// The height of the ground at a coordinate.
-///
-/// See `mln_map_projection_terrain_elevation_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-final class MapProjectionTerrainElevationResult extends _Value {
-  const MapProjectionTerrainElevationResult({
-    this.hasElevation = false,
-    this.elevationMeters = 0,
-  });
-
-  /// Whether the map drew terrain at the coordinate.
-  final bool hasElevation;
-
-  /// Meters above sea level, with the terrain's exaggeration. 0 without
-  /// `has_elevation`.
-  final double elevationMeters;
-
-  @override
-  List<Object?> get _members => [hasElevation, elevationMeters];
-  @override
-  String toString() => _describe('MapProjectionTerrainElevationResult', const [
-    'hasElevation',
-    'elevationMeters',
   ]);
 }
 
@@ -8468,8 +8949,11 @@ final class JsonDocumentText extends JsonDocument {
 /// projects its view, which tiles it loads, which events it reports, and how
 /// its style's transitions run.
 ///
-/// The `lod_` members lower the level of detail away from the camera, so the
-/// map loads fewer tiles when the pitch is high.
+/// The map loads each tile at a zoom of its own. A tile in the middle of the
+/// view loads at the map's zoom. One that the view shows larger or smaller than
+/// that, as a pitched view, a globe, and terrain do, can load at a finer or a
+/// coarser zoom, which keeps the map sharp near the camera and loads fewer
+/// tiles far from it. The `lod_` members set how readily the map does that.
 ///
 /// See `mln_map_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -8479,24 +8963,22 @@ final class MapOptions extends _Value {
     this.constrainMode,
     this.frustumOffset,
     this.centerClampedToGround,
-    this.globeFreeBearing,
+    this.globePanMode,
     this.prefetchZoomDelta,
-    this.lodMinRadius,
-    this.lodScale,
-    this.lodPitchThreshold,
+    this.lodZoomTolerance,
     this.lodZoomShift,
-    this.lodMode,
     this.bounds,
     this.minZoom,
     this.maxZoom,
     this.minPitch,
     this.maxPitch,
-    this.axonometric,
-    this.xSkew,
-    this.ySkew,
+    this.cameraProjection,
     this.eventMask,
     this.transitionEasing,
     this.enablePlacementTransitions,
+    this.bearingLimit,
+    this.boundsAnimation,
+    this.elasticity,
     this.unbounded = false,
   });
   final NorthOrientation? northOrientation;
@@ -8507,29 +8989,32 @@ final class MapOptions extends _Value {
   /// altitude it's given, the style's included. On by default.
   final bool? centerClampedToGround;
 
-  /// Whether drags and zooms on a globe turn the bearing to keep the planet's
-  /// orientation, which lets a drag carry the camera over a pole. Off by
-  /// default.
-  final bool? globeFreeBearing;
+  /// How pan, fling, and anchored zoom gestures move the camera on a globe.
+  final GlobePanMode? globePanMode;
 
   /// How many zoom levels lower the map also loads tiles for, so it can show a
   /// coarse map while the current tiles load. 0 loads only the current tiles.
   final int? prefetchZoomDelta;
 
-  /// The radius around the view point, in tiles, that keeps full detail.
-  final double? lodMinRadius;
+  /// How many zoom levels a tile's zoom may be from the zoom its size in the
+  /// view calls for before the map loads the tile at another zoom. It isn't
+  /// negative, and is 2.5 by default, which keeps a view pitched up to 60
+  /// degrees at one zoom.
+  ///
+  /// At 0, every tile loads at the zoom its size calls for, finer near the
+  /// camera and coarser far from it. A higher tolerance keeps more of the view
+  /// at the map's zoom, with every layer and feature that zoom shows, and loads
+  /// more tiles. A vector tile at a coarser zoom leaves out the layers whose
+  /// `minzoom` is above it, such as buildings far from the camera.
+  ///
+  /// On a globe zoomed out until a source's tiles are at zoom 4 or below, the
+  /// tolerance has no effect on that source: the view's tiles are all at that
+  /// zoom.
+  final double? lodZoomTolerance;
 
-  /// Scales the distance to the view point. Above 1 lowers the detail.
-  final double? lodScale;
-
-  /// The pitch, in degrees, above which the map lowers the detail.
-  final double? lodPitchThreshold;
-
-  /// Zoom levels to add for picking the detail. Below 0 loads fewer tiles.
+  /// Zoom levels to add to the map's zoom for picking every tile's zoom. Below
+  /// 0 loads fewer, coarser tiles.
   final double? lodZoomShift;
-
-  /// `TileLodMode.distance` ignores `lod_min_radius`.
-  final TileLodMode? lodMode;
 
   /// The area that the camera's center stays within.
   final LatLngBounds? bounds;
@@ -8539,13 +9024,11 @@ final class MapOptions extends _Value {
   /// The lowest pitch, in degrees.
   final double? minPitch;
 
-  /// The highest pitch, in degrees.
-  final double? maxPitch;
+  /// The highest pitch ceiling, fixed or curved with zoom.
+  final PitchLimit? maxPitch;
 
-  /// Whether the map draws without perspective.
-  final bool? axonometric;
-  final double? xSkew;
-  final double? ySkew;
+  /// How the camera projects the 3D scene onto the screen.
+  final CameraProjection? cameraProjection;
 
   /// The events that the map reports.
   final RuntimeEventFlag? eventMask;
@@ -8560,6 +9043,16 @@ final class MapOptions extends _Value {
   /// Whether symbols fade in and out as the map places them. On by default.
   final bool? enablePlacementTransitions;
 
+  /// Bearing constraint.
+  final BearingLimit? bearingLimit;
+
+  /// Optional animation used when moving the camera inside newly tightened
+  /// limits.
+  final AnimationOptions? boundsAnimation;
+
+  /// Interactive rubber-band and spring-back parameters.
+  final CameraElasticity? elasticity;
+
   /// Removes the area that limits the camera's center.
   final bool unbounded;
 
@@ -8569,49 +9062,45 @@ final class MapOptions extends _Value {
     ConstrainMode? constrainMode,
     EdgeInsets? frustumOffset,
     bool? centerClampedToGround,
-    bool? globeFreeBearing,
+    GlobePanMode? globePanMode,
     int? prefetchZoomDelta,
-    double? lodMinRadius,
-    double? lodScale,
-    double? lodPitchThreshold,
+    double? lodZoomTolerance,
     double? lodZoomShift,
-    TileLodMode? lodMode,
     LatLngBounds? bounds,
     double? minZoom,
     double? maxZoom,
     double? minPitch,
-    double? maxPitch,
-    bool? axonometric,
-    double? xSkew,
-    double? ySkew,
+    PitchLimit? maxPitch,
+    CameraProjection? cameraProjection,
     RuntimeEventFlag? eventMask,
     UnitBezier? transitionEasing,
     bool? enablePlacementTransitions,
+    BearingLimit? bearingLimit,
+    AnimationOptions? boundsAnimation,
+    CameraElasticity? elasticity,
     bool? unbounded,
   }) => MapOptions(
     northOrientation: northOrientation ?? this.northOrientation,
     constrainMode: constrainMode ?? this.constrainMode,
     frustumOffset: frustumOffset ?? this.frustumOffset,
     centerClampedToGround: centerClampedToGround ?? this.centerClampedToGround,
-    globeFreeBearing: globeFreeBearing ?? this.globeFreeBearing,
+    globePanMode: globePanMode ?? this.globePanMode,
     prefetchZoomDelta: prefetchZoomDelta ?? this.prefetchZoomDelta,
-    lodMinRadius: lodMinRadius ?? this.lodMinRadius,
-    lodScale: lodScale ?? this.lodScale,
-    lodPitchThreshold: lodPitchThreshold ?? this.lodPitchThreshold,
+    lodZoomTolerance: lodZoomTolerance ?? this.lodZoomTolerance,
     lodZoomShift: lodZoomShift ?? this.lodZoomShift,
-    lodMode: lodMode ?? this.lodMode,
     bounds: bounds ?? this.bounds,
     minZoom: minZoom ?? this.minZoom,
     maxZoom: maxZoom ?? this.maxZoom,
     minPitch: minPitch ?? this.minPitch,
     maxPitch: maxPitch ?? this.maxPitch,
-    axonometric: axonometric ?? this.axonometric,
-    xSkew: xSkew ?? this.xSkew,
-    ySkew: ySkew ?? this.ySkew,
+    cameraProjection: cameraProjection ?? this.cameraProjection,
     eventMask: eventMask ?? this.eventMask,
     transitionEasing: transitionEasing ?? this.transitionEasing,
     enablePlacementTransitions:
         enablePlacementTransitions ?? this.enablePlacementTransitions,
+    bearingLimit: bearingLimit ?? this.bearingLimit,
+    boundsAnimation: boundsAnimation ?? this.boundsAnimation,
+    elasticity: elasticity ?? this.elasticity,
     unbounded: unbounded ?? this.unbounded,
   );
 
@@ -8621,24 +9110,22 @@ final class MapOptions extends _Value {
     constrainMode,
     frustumOffset,
     centerClampedToGround,
-    globeFreeBearing,
+    globePanMode,
     prefetchZoomDelta,
-    lodMinRadius,
-    lodScale,
-    lodPitchThreshold,
+    lodZoomTolerance,
     lodZoomShift,
-    lodMode,
     bounds,
     minZoom,
     maxZoom,
     minPitch,
     maxPitch,
-    axonometric,
-    xSkew,
-    ySkew,
+    cameraProjection,
     eventMask,
     transitionEasing,
     enablePlacementTransitions,
+    bearingLimit,
+    boundsAnimation,
+    elasticity,
     unbounded,
   ];
   @override
@@ -8647,24 +9134,22 @@ final class MapOptions extends _Value {
     'constrainMode',
     'frustumOffset',
     'centerClampedToGround',
-    'globeFreeBearing',
+    'globePanMode',
     'prefetchZoomDelta',
-    'lodMinRadius',
-    'lodScale',
-    'lodPitchThreshold',
+    'lodZoomTolerance',
     'lodZoomShift',
-    'lodMode',
     'bounds',
     'minZoom',
     'maxZoom',
     'minPitch',
     'maxPitch',
-    'axonometric',
-    'xSkew',
-    'ySkew',
+    'cameraProjection',
     'eventMask',
     'transitionEasing',
     'enablePlacementTransitions',
+    'bearingLimit',
+    'boundsAnimation',
+    'elasticity',
     'unbounded',
   ]);
 }
@@ -9226,7 +9711,7 @@ final class PluginSourceTypeOptionsKindOptionsRaster
 /// A 2D point in a coordinate reference system's planar coordinates.
 ///
 /// See `mln_crs_point` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 final class CrsPoint extends _Value {
   const CrsPoint({this.x = 0, this.y = 0});
   final double x;
@@ -9242,7 +9727,7 @@ final class CrsPoint extends _Value {
 /// max.y`, with `y` growing north/up).
 ///
 /// See `mln_crs_bounds` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 final class CrsBounds extends _Value {
   const CrsBounds({this.min = const CrsPoint(), this.max = const CrsPoint()});
   final CrsPoint min;
@@ -11054,6 +11539,123 @@ final class PluginTileResponseMissing extends PluginTileResponse {
   int get hashCode => (PluginTileResponseMissing).hashCode;
 }
 
+/// A bearing result, as `ViewConverterHandle.getBearingForHeading()` reports
+/// it.
+///
+/// See `mln_view_converter_bearing_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+final class ViewConverterBearingResult extends _Value {
+  const ViewConverterBearingResult({this.hasBearing = false, this.bearing = 0});
+
+  /// Whether a bearing is defined at the queried coordinate.
+  final bool hasBearing;
+
+  /// Camera bearing in degrees clockwise in (-180, 180\] that aligns the
+  /// requested geographic heading with the map's up axis. 0 without
+  /// `has_bearing`.
+  final double bearing;
+
+  @override
+  List<Object?> get _members => [hasBearing, bearing];
+  @override
+  String toString() =>
+      _describe('ViewConverterBearingResult', const ['hasBearing', 'bearing']);
+}
+
+/// A converter's camera, as `ViewConverterHandle.getCamera()` reports it.
+///
+/// See `mln_view_converter_camera_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+final class ViewConverterCameraResult extends _Value {
+  const ViewConverterCameraResult({this.camera = const Camera()});
+  final Camera camera;
+
+  @override
+  List<Object?> get _members => [camera];
+  @override
+  String toString() => _describe('ViewConverterCameraResult', const ['camera']);
+}
+
+/// Properties of one location in a view, as
+/// `ViewConverterHandle.getLocationInfo()` reads them.
+///
+/// See `mln_view_location_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+final class ViewLocationInfo extends _Value {
+  const ViewLocationInfo({
+    this.isGeographic = false,
+    this.occluded,
+    this.elevationMeters,
+    this.metersPerPixel,
+    this.northDirection,
+  });
+
+  /// Whether the converter's projection represents geographic coordinates with
+  /// a meaningful North direction (true on Mercator, the globe, and spherical
+  /// registered projections; false on planar projections such as `identity` or
+  /// `org.maplibre.planar`). Always populated.
+  final bool isGeographic;
+
+  /// Whether the globe hides the location from the camera. False on planar
+  /// projections.
+  final bool? occluded;
+
+  /// Height of the terrain that the map drew, in meters above sea level with
+  /// the terrain's exaggeration. Present in `fields` only when requested and
+  /// terrain was drawn at the location.
+  final double? elevationMeters;
+
+  /// How many meters a screen pixel covers at the converter's zoom, ignoring
+  /// pitch. In a registered projection, where a pixel can cover more meters in
+  /// one direction than in another, it is the meters that a pixel covers from
+  /// left to right on screen.
+  final double? metersPerPixel;
+
+  /// Where true geographic North points on screen, ignoring pitch perspective.
+  final NorthDirection? northDirection;
+
+  @override
+  List<Object?> get _members => [
+    isGeographic,
+    occluded,
+    elevationMeters,
+    metersPerPixel,
+    northDirection,
+  ];
+  @override
+  String toString() => _describe('ViewLocationInfo', const [
+    'isGeographic',
+    'occluded',
+    'elevationMeters',
+    'metersPerPixel',
+    'northDirection',
+  ]);
+}
+
+/// A point in a map projection's world square: (0, 0) is the top-left corner of
+/// tile 0/0/0, (1, 1) is its bottom-right corner, and `y` grows down.
+///
+/// This is the horizontal coordinate space of `FrameTransform.matrix` and
+/// `FreeCamera.position`. In a wrapping projection such as Web Mercator, `x`
+/// extends past \[0, 1\] into neighboring world copies.
+///
+/// See `mln_world_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+final class WorldPoint extends _Value {
+  const WorldPoint({this.x = 0, this.y = 0});
+  final double x;
+  final double y;
+
+  /// A copy of this value with the given members replaced.
+  WorldPoint copyWith({double? x, double? y}) =>
+      WorldPoint(x: x ?? this.x, y: y ?? this.y);
+
+  @override
+  List<Object?> get _members => [x, y];
+  @override
+  String toString() => _describe('WorldPoint', const ['x', 'y']);
+}
+
 /// The size of a diagnostic message in bytes, with its terminator.
 ///
 /// See `MLN_DIAGNOSTIC_MESSAGE_CAPACITY` in the
@@ -11080,6 +11682,12 @@ const int frameDemandTokenStillImage = 0xFFFFFFFFFFFFFFFF;
 /// See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 const int gestureResultEventCapacity = 4;
+
+/// Maximum byte length of a projection name, including its NUL terminator.
+///
+/// See `MLN_PROJECTION_NAME_CAPACITY` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+const int projectionNameCapacity = 128;
 
 /// The most textures that a map's texture ring can have.
 ///

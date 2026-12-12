@@ -168,19 +168,19 @@ func camera(ctx context.Context, m *maplibre.MapHandle) error {
 	}
 
 	// #region convert
-	projection, err := m.ProjectionCreate(nil)
+	converter, err := m.ViewConverterCreate(nil)
 	if err != nil {
 		return err
 	}
-	defer projection.Dispose()
+	defer converter.Dispose()
 
-	coordinates, err := projection.LatLngsForPixels(
+	coordinates, err := converter.LatLngsForPixels(
 		[]maplibre.ScreenPoint{{X: 100, Y: 200}}, true,
 	)
 	if err != nil {
 		return err
 	}
-	points, err := projection.PixelsForLatLngs(coordinates)
+	points, err := converter.PixelsForLatLngs(coordinates)
 	if err != nil {
 		return err
 	}

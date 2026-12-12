@@ -33,8 +33,6 @@ import type {
   LogicalExtent,
   MapCreateOptions,
   MapOptions,
-  MapProjectionCameraResult,
-  MapProjectionTerrainElevationResult,
   MapSnapshot,
   MapView,
   NetworkMode,
@@ -70,6 +68,11 @@ import type {
   StyleExpressionOptions,
   StyleImageOptions,
   StyleSourceOptions,
+  ViewConverterBearingResult,
+  ViewConverterCameraResult,
+  ViewLocationInfo,
+  ViewLocationInfoField,
+  WorldPoint,
 } from "./generated_values.ts";
 import type { NativeCompletion } from "./internal/addon.ts";
 
@@ -254,34 +257,6 @@ export interface NativeOperations {
     layerId: string,
     beforeLayerId: string | undefined,
     completion: NativeCompletion | undefined,
-  ): void;
-  mln_map_projection_create(map: bigint, view: MapView | undefined): bigint;
-  mln_map_projection_dispose(handle: bigint, token: object | undefined): void;
-  mln_map_projection_get_camera(projection: bigint): MapProjectionCameraResult;
-  mln_map_projection_get_meters_per_pixel(
-    projection: bigint,
-    coordinate: LatLng,
-  ): number;
-  mln_map_projection_get_terrain_elevation(
-    projection: bigint,
-    coordinate: LatLng,
-  ): MapProjectionTerrainElevationResult;
-  mln_map_projection_is_location_occluded(
-    projection: bigint,
-    coordinate: LatLng,
-  ): boolean;
-  mln_map_projection_lat_lngs_for_pixels(
-    projection: bigint,
-    points: readonly ScreenPoint[],
-    wrapped: boolean,
-  ): readonly LatLng[];
-  mln_map_projection_pixels_for_lat_lngs(
-    projection: bigint,
-    coordinates: readonly LatLng[],
-  ): readonly ScreenPoint[];
-  mln_map_projection_set_camera(
-    projection: bigint,
-    camera: CameraOptions,
   ): void;
   mln_map_query_rendered_features(
     map: bigint,
@@ -545,6 +520,38 @@ export interface NativeOperations {
     response: PluginTileResponse,
   ): void;
   mln_tile_request_dispose(handle: bigint, token: object | undefined): void;
+  mln_view_converter_create(map: bigint, view: MapView | undefined): bigint;
+  mln_view_converter_dispose(handle: bigint, token: object | undefined): void;
+  mln_view_converter_get_bearing_for_heading(
+    converter: bigint,
+    coordinate: LatLng | undefined,
+    headingDegrees: number,
+  ): ViewConverterBearingResult;
+  mln_view_converter_get_camera(converter: bigint): ViewConverterCameraResult;
+  mln_view_converter_get_location_info(
+    converter: bigint,
+    coordinate: LatLng | undefined,
+    fields: ViewLocationInfoField,
+  ): ViewLocationInfo;
+  mln_view_converter_lat_lngs_for_pixels(
+    converter: bigint,
+    points: readonly ScreenPoint[],
+    wrapped: boolean,
+  ): readonly LatLng[];
+  mln_view_converter_lat_lngs_for_world_points(
+    converter: bigint,
+    points: readonly WorldPoint[],
+    wrapped: boolean,
+  ): readonly LatLng[];
+  mln_view_converter_pixels_for_lat_lngs(
+    converter: bigint,
+    coordinates: readonly LatLng[],
+  ): readonly ScreenPoint[];
+  mln_view_converter_set_camera(converter: bigint, camera: CameraOptions): void;
+  mln_view_converter_world_points_for_lat_lngs(
+    converter: bigint,
+    coordinates: readonly LatLng[],
+  ): readonly WorldPoint[];
   mln_web_alloc(size: bigint, align: bigint): bigint;
   mln_web_free(pointer: bigint, size: bigint, align: bigint): void;
   mln_web_object_release(object: number): void;

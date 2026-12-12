@@ -14,8 +14,8 @@ namespace Maplibre.NativeFfi;
 /// ring holds up to <c>MaplibreNative.TextureRingMaxDepth</c> distinct
 /// textures.</para>
 /// <para>Give the ring <c>depth_textures</c> to draw into each frame
-/// depth-tested against the map, as <c>FrameProjection</c> says: one for each
-/// of <c>textures</c>, at the same index, or none. Each frame clears the one at
+/// depth-tested against the map, as <c>FrameTransform</c> says: one for each of
+/// <c>textures</c>, at the same index, or none. Each frame clears the one at
 /// its slot, renders the map's depth and stencil into it, and stores them. They
 /// must have the size of <c>textures</c>, one pixel format of
 /// <c>GpuDeviceCapabilities.DepthStencilFormats</c>, one sample,

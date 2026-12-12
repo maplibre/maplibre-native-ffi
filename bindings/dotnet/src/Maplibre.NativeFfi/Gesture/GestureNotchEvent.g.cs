@@ -15,4 +15,12 @@ namespace Maplibre.NativeFfi;
 /// <param name="Value">
 /// In the part's unit; a bearing from 0 up to 360 degrees.
 /// </param>
-public readonly partial record struct GestureNotchEvent(GestureAxis Axis, uint Kind, double Value);
+/// <param name="Source">
+/// Whether the notch fired during active input or post-release motion.
+/// </param>
+public readonly partial record struct GestureNotchEvent(
+    GestureAxis Axis,
+    uint Kind,
+    double Value,
+    GestureNotchSource Source
+);

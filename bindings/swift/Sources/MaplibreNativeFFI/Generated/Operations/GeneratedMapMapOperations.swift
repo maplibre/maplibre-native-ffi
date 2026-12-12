@@ -93,7 +93,7 @@ public extension MapHandle {
       raw,
       &value0,
       diagnostic
-    ) } result: { MapSnapshot(raw: value0) }
+    ) } result: { try MapSnapshot(raw: value0) }
   }
 
   /// Reads the URL of the map's style.
@@ -323,9 +323,9 @@ public extension MapHandle {
   @discardableResult
   func setOptions(_ bindingArg0: MapOptions) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
-      mln_map_set_options(
+      try mln_map_set_options(
         raw,
-        arena.store(bindingArg0.nativeValue()),
+        arena.store(bindingArg0.nativeValue(arena: arena)),
         completion,
         diagnostic
       )
@@ -445,9 +445,9 @@ public extension MapHandleDiscarding {
   }
 
   func setOptions(_ bindingArg0: MapOptions) throws {
-    try owner.nativeInvoke { raw, arena, diagnostic in mln_map_set_options(
+    try owner.nativeInvoke { raw, arena, diagnostic in try mln_map_set_options(
       raw,
-      arena.store(bindingArg0.nativeValue()),
+      arena.store(bindingArg0.nativeValue(arena: arena)),
       nil,
       diagnostic
     ) }

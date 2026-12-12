@@ -16,20 +16,20 @@ void main() {
     () async {
       final fixture = await openRuntime();
       final map = await fixture.openMap();
-      final projection = map.projectionCreate();
+      final converter = map.viewConverterCreate();
 
-      expect(projection.id, isNot(0));
-      expect(projection.isClosed, isFalse);
+      expect(converter.id, isNot(0));
+      expect(converter.isClosed, isFalse);
       expect(
-        projection.toString(),
-        _describes('MapProjectionHandle', projection.id, closed: false),
+        converter.toString(),
+        _describes('ViewConverterHandle', converter.id, closed: false),
       );
-      projection.dispose();
-      expect(projection.isClosed, isTrue);
-      projection.dispose();
+      converter.dispose();
+      expect(converter.isClosed, isTrue);
+      converter.dispose();
       expect(
-        '$projection',
-        _describes('MapProjectionHandle', projection.id, closed: true),
+        '$converter',
+        _describes('ViewConverterHandle', converter.id, closed: true),
       );
     },
   );

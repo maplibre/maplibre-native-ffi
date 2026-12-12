@@ -68,6 +68,48 @@ mln_status mln_device_wrap(
             1,
         )
 
+    def test_inline_text_is_a_string_that_fails_the_call_when_it_does_not_fit(
+        self,
+    ):
+        api = parse(
+            """
+typedef uint64_t mln_probe BIND("kind=handle;release=mln_probe_release");
+void mln_probe_release(mln_probe probe);
+typedef struct mln_probe_label { char name[16]; double weight; } mln_probe_label;
+mln_status mln_probe_label_set(
+  mln_probe probe, const mln_probe_label* label, mln_diagnostic* out_diagnostic
+);
+mln_status mln_probe_label_get(
+  mln_probe probe, mln_probe_label* out_label BIND("direction=out"),
+  mln_diagnostic* out_diagnostic
+);
+""",
+            defines=("MLN_PROTOCOL_STANDARD_TYPES",),
+        )
+        validate(api)
+        self.assertEqual(gobject.lower(api).unsupported, {})
+        lowered = emitted(gobject, api)
+        values_c = lowered["src/maplibre-native-ffi-values.c"]
+        handles_c = lowered["src/maplibre-native-ffi-handles.c"]
+        # The member is ordinary text, which a new value holds empty.
+        self.assertIn(
+            "const char* maplibre_native_ffi_probe_label_get_name(",
+            lowered["src/maplibre-native-ffi-values.h"],
+        )
+        self.assertIn('self->name = g_strdup("");', values_c)
+        # Text that doesn't fit fails the call before it reaches native code.
+        self.assertIn(
+            "maplibre_native_ffi_call_copy_text(call, out->name, sizeof out->name,"
+            ' self->name, "MaplibreNativeFfiProbeLabel.name");',
+            " ".join(values_c.split()).replace("( ", "(").replace(" )", ")"),
+        )
+        self.assertIn("maplibre_native_ffi_call_check(&call_, error)", handles_c)
+        # A read stops at the first NUL, or at the end of the array.
+        self.assertIn(
+            "maplibre_native_ffi_text_new_sized(in->name, sizeof in->name)",
+            values_c,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

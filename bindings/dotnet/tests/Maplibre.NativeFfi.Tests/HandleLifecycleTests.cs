@@ -48,17 +48,14 @@ public sealed class HandleLifecycleTests
     public async Task AHandleNamesItsIdAndWhetherItIsClosed()
     {
         await using var fixture = await NativeFixture.CreateAsync();
-        var projection = fixture.Map.ProjectionCreate();
-        var projectionId = $"0x{projection.Id:x}";
-        Assert.False(projection.IsClosed);
-        Assert.Equal(
-            $"MapProjectionHandle(id={projectionId}, closed=false)",
-            projection.ToString()
-        );
-        projection.Dispose();
-        Assert.True(projection.IsClosed);
-        Assert.Equal($"MapProjectionHandle(id={projectionId}, closed=true)", projection.ToString());
-        ((IDisposable)projection).Dispose();
+        var converter = fixture.Map.ViewConverterCreate();
+        var converterId = $"0x{converter.Id:x}";
+        Assert.False(converter.IsClosed);
+        Assert.Equal($"ViewConverterHandle(id={converterId}, closed=false)", converter.ToString());
+        converter.Dispose();
+        Assert.True(converter.IsClosed);
+        Assert.Equal($"ViewConverterHandle(id={converterId}, closed=true)", converter.ToString());
+        ((IDisposable)converter).Dispose();
 
         var runtime = RuntimeHandle.Create(new RuntimeOptions());
         var runtimeId = $"0x{runtime.Id:x}";

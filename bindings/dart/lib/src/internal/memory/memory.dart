@@ -149,3 +149,33 @@ NativeStringView nativeStringView(String value, Allocator allocator) {
   view.ref.size = bytes.length;
   return NativeStringView(view.ref, bytes.length);
 }
+
+/// Writes [value] as NUL-terminated UTF-8 text into [array], a fixed array of
+/// [extent] bytes in zeroed storage.
+void writeInlineUtf8(String value, Array<Char> array, int extent) {
+  if (value.contains('\u0000')) {
+    throwInvalidArgument('inline text must not contain embedded NUL');
+  }
+  final bytes = utf8.encode(value);
+  if (bytes.length >= extent) {
+    throwInvalidArgument('inline text must fit in ${extent - 1} UTF-8 bytes');
+  }
+  for (var index = 0; index < bytes.length; index++) {
+    array[index] = bytes[index];
+  }
+  array[bytes.length] = 0;
+}
+
+/// Copies the UTF-8 text in [array] up to its first NUL, or all of it.
+String readInlineUtf8(Array<Char> array, {bool allowMalformed = false}) {
+  final elements = array.elements;
+  final bytes = <int>[];
+  for (var index = 0; index < elements.length; index++) {
+    final byte = elements[index] & 0xff;
+    if (byte == 0) {
+      break;
+    }
+    bytes.add(byte);
+  }
+  return utf8.decode(bytes, allowMalformed: allowMalformed);
+}

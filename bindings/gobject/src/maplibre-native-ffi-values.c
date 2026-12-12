@@ -37,6 +37,9 @@ G_STATIC_ASSERT(
   MLN_GESTURE_RESULT_EVENT_CAPACITY
 );
 G_STATIC_ASSERT(
+  MAPLIBRE_NATIVE_FFI_PROJECTION_NAME_CAPACITY == MLN_PROJECTION_NAME_CAPACITY
+);
+G_STATIC_ASSERT(
   MAPLIBRE_NATIVE_FFI_TEXTURE_RING_MAX_DEPTH == MLN_TEXTURE_RING_MAX_DEPTH
 );
 G_STATIC_ASSERT(
@@ -1889,6 +1892,257 @@ void maplibre_native_ffi_animation_options_to_native(
 }
 
 G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiAxisElasticity, maplibre_native_ffi_axis_elasticity,
+  maplibre_native_ffi_axis_elasticity_copy,
+  maplibre_native_ffi_axis_elasticity_free
+)
+
+MaplibreNativeFfiAxisElasticity* maplibre_native_ffi_axis_elasticity_copy(
+  const MaplibreNativeFfiAxisElasticity* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_axis_elasticity_free(
+  MaplibreNativeFfiAxisElasticity* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiAxisElasticity) == sizeof(mln_axis_elasticity)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiAxisElasticity, mln_axis_elasticity, max_overscroll
+);
+SAME_MEMBER(MaplibreNativeFfiAxisElasticity, mln_axis_elasticity, resistance);
+SAME_MEMBER(MaplibreNativeFfiAxisElasticity, mln_axis_elasticity, response_ms);
+SAME_MEMBER(
+  MaplibreNativeFfiAxisElasticity, mln_axis_elasticity, damping_ratio
+);
+
+void maplibre_native_ffi_axis_elasticity_to_native(
+  const MaplibreNativeFfiAxisElasticity* self, mln_axis_elasticity* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+void maplibre_native_ffi_axis_elasticity_read(
+  MaplibreNativeFfiAxisElasticity* out, const mln_axis_elasticity* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiAxisElasticity*
+maplibre_native_ffi_axis_elasticity_from_native(const mln_axis_elasticity* in) {
+  MaplibreNativeFfiAxisElasticity* self =
+    g_new0(MaplibreNativeFfiAxisElasticity, 1);
+  maplibre_native_ffi_axis_elasticity_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiBearingLimitLockedBelow,
+  maplibre_native_ffi_bearing_limit_locked_below,
+  maplibre_native_ffi_bearing_limit_locked_below_copy,
+  maplibre_native_ffi_bearing_limit_locked_below_free
+)
+
+MaplibreNativeFfiBearingLimitLockedBelow*
+maplibre_native_ffi_bearing_limit_locked_below_copy(
+  const MaplibreNativeFfiBearingLimitLockedBelow* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_bearing_limit_locked_below_free(
+  MaplibreNativeFfiBearingLimitLockedBelow* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiBearingLimitLockedBelow) ==
+  sizeof(mln_bearing_limit_locked_below)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiBearingLimitLockedBelow, mln_bearing_limit_locked_below,
+  min_zoom
+);
+SAME_MEMBER(
+  MaplibreNativeFfiBearingLimitLockedBelow, mln_bearing_limit_locked_below,
+  bearing
+);
+
+void maplibre_native_ffi_bearing_limit_locked_below_to_native(
+  const MaplibreNativeFfiBearingLimitLockedBelow* self,
+  mln_bearing_limit_locked_below* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+void maplibre_native_ffi_bearing_limit_locked_below_read(
+  MaplibreNativeFfiBearingLimitLockedBelow* out,
+  const mln_bearing_limit_locked_below* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiBearingLimitLockedBelow*
+maplibre_native_ffi_bearing_limit_locked_below_from_native(
+  const mln_bearing_limit_locked_below* in
+) {
+  MaplibreNativeFfiBearingLimitLockedBelow* self =
+    g_new0(MaplibreNativeFfiBearingLimitLockedBelow, 1);
+  maplibre_native_ffi_bearing_limit_locked_below_read(self, in);
+  return self;
+}
+
+struct _MaplibreNativeFfiBearingLimit {
+  gint64 tag;
+  gdouble locked;
+  MaplibreNativeFfiBearingLimitLockedBelow locked_below;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiBearingLimit, maplibre_native_ffi_bearing_limit,
+  maplibre_native_ffi_bearing_limit_copy, maplibre_native_ffi_bearing_limit_free
+)
+
+MaplibreNativeFfiBearingLimit* maplibre_native_ffi_bearing_limit_copy(
+  const MaplibreNativeFfiBearingLimit* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiBearingLimit* copy = g_memdup2(self, sizeof *self);
+  return copy;
+}
+
+void maplibre_native_ffi_bearing_limit_free(
+  MaplibreNativeFfiBearingLimit* self
+) {
+  if (self == NULL) return;
+  g_free(self);
+}
+
+MaplibreNativeFfiBearingLimit* maplibre_native_ffi_bearing_limit_new_locked(
+  gdouble value
+) {
+  MaplibreNativeFfiBearingLimit* self =
+    g_new0(MaplibreNativeFfiBearingLimit, 1);
+  self->tag = MLN_BEARING_LIMIT_KIND_LOCKED;
+  self->locked = value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_bearing_limit_is_locked(
+  const MaplibreNativeFfiBearingLimit* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_BEARING_LIMIT_KIND_LOCKED;
+}
+
+gdouble maplibre_native_ffi_bearing_limit_get_locked(
+  const MaplibreNativeFfiBearingLimit* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  g_return_val_if_fail(self->tag == MLN_BEARING_LIMIT_KIND_LOCKED, 0);
+  return self->locked;
+}
+
+MaplibreNativeFfiBearingLimit*
+maplibre_native_ffi_bearing_limit_new_locked_below(
+  const MaplibreNativeFfiBearingLimitLockedBelow* value
+) {
+  g_return_val_if_fail(value != NULL, NULL);
+  MaplibreNativeFfiBearingLimit* self =
+    g_new0(MaplibreNativeFfiBearingLimit, 1);
+  self->tag = MLN_BEARING_LIMIT_KIND_LOCKED_BELOW;
+  self->locked_below = *value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_bearing_limit_is_locked_below(
+  const MaplibreNativeFfiBearingLimit* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_BEARING_LIMIT_KIND_LOCKED_BELOW;
+}
+
+MaplibreNativeFfiBearingLimitLockedBelow*
+maplibre_native_ffi_bearing_limit_get_locked_below(
+  const MaplibreNativeFfiBearingLimit* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_BEARING_LIMIT_KIND_LOCKED_BELOW, NULL);
+  return (MaplibreNativeFfiBearingLimitLockedBelow*)&self->locked_below;
+}
+
+MaplibreNativeFfiBearingLimit* maplibre_native_ffi_bearing_limit_new_free(
+  void
+) {
+  MaplibreNativeFfiBearingLimit* self =
+    g_new0(MaplibreNativeFfiBearingLimit, 1);
+  self->tag = MLN_BEARING_LIMIT_KIND_FREE;
+  return self;
+}
+
+gboolean maplibre_native_ffi_bearing_limit_is_free(
+  const MaplibreNativeFfiBearingLimit* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_BEARING_LIMIT_KIND_FREE;
+}
+
+void maplibre_native_ffi_bearing_limit_to_native(
+  const MaplibreNativeFfiBearingLimit* self, mln_bearing_limit* out,
+  MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  out->kind = (mln_bearing_limit_kind)self->tag;
+  mln_bearing_limit_data* data = &out->data;
+  switch (self->tag) {
+    case MLN_BEARING_LIMIT_KIND_LOCKED:
+      data->locked = (double)(self->locked);
+      break;
+    case MLN_BEARING_LIMIT_KIND_LOCKED_BELOW:
+      maplibre_native_ffi_bearing_limit_locked_below_to_native(
+        &self->locked_below, &data->locked_below, call
+      );
+      break;
+    default:
+      break;
+  }
+}
+
+MaplibreNativeFfiBearingLimit* maplibre_native_ffi_bearing_limit_from_native(
+  const mln_bearing_limit* in
+) {
+  gint64 tag = (gint64)in->kind;
+  const mln_bearing_limit_data* data = &in->data;
+  MaplibreNativeFfiBearingLimit* self =
+    g_new0(MaplibreNativeFfiBearingLimit, 1);
+  self->tag = tag;
+  switch (tag) {
+    case MLN_BEARING_LIMIT_KIND_LOCKED:
+      self->locked = (gdouble)(data->locked);
+      break;
+    case MLN_BEARING_LIMIT_KIND_LOCKED_BELOW:
+      maplibre_native_ffi_bearing_limit_locked_below_read(
+        &self->locked_below, &data->locked_below
+      );
+      break;
+    default:
+      break;
+  }
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiLatLng, maplibre_native_ffi_lat_lng,
   maplibre_native_ffi_lat_lng_copy, maplibre_native_ffi_lat_lng_free
 )
@@ -2099,40 +2353,362 @@ MaplibreNativeFfiLatLngBounds* maplibre_native_ffi_lat_lng_bounds_from_native(
 }
 
 G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiCameraBounds, maplibre_native_ffi_camera_bounds,
-  maplibre_native_ffi_camera_bounds_copy, maplibre_native_ffi_camera_bounds_free
+  MaplibreNativeFfiPitchLimitCurve, maplibre_native_ffi_pitch_limit_curve,
+  maplibre_native_ffi_pitch_limit_curve_copy,
+  maplibre_native_ffi_pitch_limit_curve_free
 )
 
-MaplibreNativeFfiCameraBounds* maplibre_native_ffi_camera_bounds_copy(
-  const MaplibreNativeFfiCameraBounds* self
+MaplibreNativeFfiPitchLimitCurve* maplibre_native_ffi_pitch_limit_curve_copy(
+  const MaplibreNativeFfiPitchLimitCurve* self
 ) {
   g_return_val_if_fail(self != NULL, NULL);
   return g_memdup2(self, sizeof *self);
 }
 
-void maplibre_native_ffi_camera_bounds_free(
-  MaplibreNativeFfiCameraBounds* self
+void maplibre_native_ffi_pitch_limit_curve_free(
+  MaplibreNativeFfiPitchLimitCurve* self
 ) {
   g_free(self);
 }
 
-void maplibre_native_ffi_camera_bounds_read(
-  MaplibreNativeFfiCameraBounds* out, const mln_camera_bounds* in
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiPitchLimitCurve) == sizeof(mln_pitch_limit_curve)
+);
+SAME_MEMBER(MaplibreNativeFfiPitchLimitCurve, mln_pitch_limit_curve, low_zoom);
+SAME_MEMBER(MaplibreNativeFfiPitchLimitCurve, mln_pitch_limit_curve, high_zoom);
+SAME_MEMBER(MaplibreNativeFfiPitchLimitCurve, mln_pitch_limit_curve, low_pitch);
+SAME_MEMBER(
+  MaplibreNativeFfiPitchLimitCurve, mln_pitch_limit_curve, high_pitch
+);
+SAME_MEMBER(MaplibreNativeFfiPitchLimitCurve, mln_pitch_limit_curve, curve);
+
+void maplibre_native_ffi_pitch_limit_curve_to_native(
+  const MaplibreNativeFfiPitchLimitCurve* self, mln_pitch_limit_curve* out,
+  MaplibreNativeFfiCall* call
 ) {
-  maplibre_native_ffi_lat_lng_bounds_read(&out->bounds, &in->bounds);
-  out->unbounded = (in->unbounded) ? TRUE : FALSE;
-  out->min_zoom = (gdouble)(in->min_zoom);
-  out->max_zoom = (gdouble)(in->max_zoom);
-  out->min_pitch = (gdouble)(in->min_pitch);
-  out->max_pitch = (gdouble)(in->max_pitch);
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+void maplibre_native_ffi_pitch_limit_curve_read(
+  MaplibreNativeFfiPitchLimitCurve* out, const mln_pitch_limit_curve* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiPitchLimitCurve*
+maplibre_native_ffi_pitch_limit_curve_from_native(
+  const mln_pitch_limit_curve* in
+) {
+  MaplibreNativeFfiPitchLimitCurve* self =
+    g_new0(MaplibreNativeFfiPitchLimitCurve, 1);
+  maplibre_native_ffi_pitch_limit_curve_read(self, in);
+  return self;
+}
+
+struct _MaplibreNativeFfiPitchLimit {
+  gint64 tag;
+  gdouble fixed;
+  MaplibreNativeFfiPitchLimitCurve curve;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiPitchLimit, maplibre_native_ffi_pitch_limit,
+  maplibre_native_ffi_pitch_limit_copy, maplibre_native_ffi_pitch_limit_free
+)
+
+MaplibreNativeFfiPitchLimit* maplibre_native_ffi_pitch_limit_copy(
+  const MaplibreNativeFfiPitchLimit* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiPitchLimit* copy = g_memdup2(self, sizeof *self);
+  return copy;
+}
+
+void maplibre_native_ffi_pitch_limit_free(MaplibreNativeFfiPitchLimit* self) {
+  if (self == NULL) return;
+  g_free(self);
+}
+
+MaplibreNativeFfiPitchLimit* maplibre_native_ffi_pitch_limit_new_fixed(
+  gdouble value
+) {
+  MaplibreNativeFfiPitchLimit* self = g_new0(MaplibreNativeFfiPitchLimit, 1);
+  self->tag = MLN_PITCH_LIMIT_KIND_FIXED;
+  self->fixed = value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_pitch_limit_is_fixed(
+  const MaplibreNativeFfiPitchLimit* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_PITCH_LIMIT_KIND_FIXED;
+}
+
+gdouble maplibre_native_ffi_pitch_limit_get_fixed(
+  const MaplibreNativeFfiPitchLimit* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  g_return_val_if_fail(self->tag == MLN_PITCH_LIMIT_KIND_FIXED, 0);
+  return self->fixed;
+}
+
+MaplibreNativeFfiPitchLimit* maplibre_native_ffi_pitch_limit_new_curve(
+  const MaplibreNativeFfiPitchLimitCurve* value
+) {
+  g_return_val_if_fail(value != NULL, NULL);
+  MaplibreNativeFfiPitchLimit* self = g_new0(MaplibreNativeFfiPitchLimit, 1);
+  self->tag = MLN_PITCH_LIMIT_KIND_CURVE;
+  self->curve = *value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_pitch_limit_is_curve(
+  const MaplibreNativeFfiPitchLimit* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_PITCH_LIMIT_KIND_CURVE;
+}
+
+MaplibreNativeFfiPitchLimitCurve* maplibre_native_ffi_pitch_limit_get_curve(
+  const MaplibreNativeFfiPitchLimit* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_PITCH_LIMIT_KIND_CURVE, NULL);
+  return (MaplibreNativeFfiPitchLimitCurve*)&self->curve;
+}
+
+void maplibre_native_ffi_pitch_limit_to_native(
+  const MaplibreNativeFfiPitchLimit* self, mln_pitch_limit* out,
+  MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  out->kind = (mln_pitch_limit_kind)self->tag;
+  mln_pitch_limit_data* data = &out->data;
+  switch (self->tag) {
+    case MLN_PITCH_LIMIT_KIND_FIXED:
+      data->fixed = (double)(self->fixed);
+      break;
+    case MLN_PITCH_LIMIT_KIND_CURVE:
+      maplibre_native_ffi_pitch_limit_curve_to_native(
+        &self->curve, &data->curve, call
+      );
+      break;
+    default:
+      break;
+  }
+}
+
+MaplibreNativeFfiPitchLimit* maplibre_native_ffi_pitch_limit_from_native(
+  const mln_pitch_limit* in
+) {
+  gint64 tag = (gint64)in->kind;
+  const mln_pitch_limit_data* data = &in->data;
+  MaplibreNativeFfiPitchLimit* self = g_new0(MaplibreNativeFfiPitchLimit, 1);
+  self->tag = tag;
+  switch (tag) {
+    case MLN_PITCH_LIMIT_KIND_FIXED:
+      self->fixed = (gdouble)(data->fixed);
+      break;
+    case MLN_PITCH_LIMIT_KIND_CURVE:
+      maplibre_native_ffi_pitch_limit_curve_read(&self->curve, &data->curve);
+      break;
+    default:
+      break;
+  }
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiCameraElasticity, maplibre_native_ffi_camera_elasticity,
+  maplibre_native_ffi_camera_elasticity_copy,
+  maplibre_native_ffi_camera_elasticity_free
+)
+
+MaplibreNativeFfiCameraElasticity* maplibre_native_ffi_camera_elasticity_copy(
+  const MaplibreNativeFfiCameraElasticity* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_camera_elasticity_free(
+  MaplibreNativeFfiCameraElasticity* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiCameraElasticity) == sizeof(mln_camera_elasticity)
+);
+SAME_MEMBER(MaplibreNativeFfiCameraElasticity, mln_camera_elasticity, zoom);
+SAME_MEMBER(MaplibreNativeFfiCameraElasticity, mln_camera_elasticity, pitch);
+SAME_MEMBER(MaplibreNativeFfiCameraElasticity, mln_camera_elasticity, bearing);
+SAME_MEMBER(MaplibreNativeFfiCameraElasticity, mln_camera_elasticity, pan);
+
+void maplibre_native_ffi_camera_elasticity_to_native(
+  const MaplibreNativeFfiCameraElasticity* self, mln_camera_elasticity* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+void maplibre_native_ffi_camera_elasticity_read(
+  MaplibreNativeFfiCameraElasticity* out, const mln_camera_elasticity* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiCameraElasticity*
+maplibre_native_ffi_camera_elasticity_from_native(
+  const mln_camera_elasticity* in
+) {
+  MaplibreNativeFfiCameraElasticity* self =
+    g_new0(MaplibreNativeFfiCameraElasticity, 1);
+  maplibre_native_ffi_camera_elasticity_read(self, in);
+  return self;
+}
+
+struct _MaplibreNativeFfiCameraBounds {
+  MaplibreNativeFfiLatLngBounds bounds;
+  gboolean unbounded;
+  MaplibreNativeFfiConstrainMode constrain_mode;
+  gdouble min_zoom;
+  gdouble max_zoom;
+  gdouble min_pitch;
+  MaplibreNativeFfiPitchLimit* max_pitch;
+  MaplibreNativeFfiBearingLimit* bearing;
+  MaplibreNativeFfiGlobePanMode globe_pan_mode;
+  MaplibreNativeFfiCameraElasticity elasticity;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiCameraBounds, maplibre_native_ffi_camera_bounds,
+  maplibre_native_ffi_camera_bounds_copy, maplibre_native_ffi_camera_bounds_free
+)
+
+MaplibreNativeFfiCameraBounds* maplibre_native_ffi_camera_bounds_new(void) {
+  MaplibreNativeFfiCameraBounds* self =
+    g_new0(MaplibreNativeFfiCameraBounds, 1);
+  return self;
+}
+
+MaplibreNativeFfiCameraBounds* maplibre_native_ffi_camera_bounds_copy(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiCameraBounds* copy = g_memdup2(self, sizeof *self);
+  copy->max_pitch = self->max_pitch != NULL
+                      ? maplibre_native_ffi_pitch_limit_copy(self->max_pitch)
+                      : NULL;
+  copy->bearing = self->bearing != NULL
+                    ? maplibre_native_ffi_bearing_limit_copy(self->bearing)
+                    : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_camera_bounds_free(
+  MaplibreNativeFfiCameraBounds* self
+) {
+  if (self == NULL) return;
+  g_clear_pointer(&self->max_pitch, maplibre_native_ffi_pitch_limit_free);
+  g_clear_pointer(&self->bearing, maplibre_native_ffi_bearing_limit_free);
+  g_free(self);
+}
+
+MaplibreNativeFfiLatLngBounds* maplibre_native_ffi_camera_bounds_get_bounds(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiLatLngBounds*)&self->bounds;
+}
+
+gboolean maplibre_native_ffi_camera_bounds_get_unbounded(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->unbounded;
+}
+
+MaplibreNativeFfiConstrainMode
+maplibre_native_ffi_camera_bounds_get_constrain_mode(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, (MaplibreNativeFfiConstrainMode)0);
+  return self->constrain_mode;
+}
+
+gdouble maplibre_native_ffi_camera_bounds_get_min_zoom(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->min_zoom;
+}
+
+gdouble maplibre_native_ffi_camera_bounds_get_max_zoom(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->max_zoom;
+}
+
+gdouble maplibre_native_ffi_camera_bounds_get_min_pitch(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->min_pitch;
+}
+
+MaplibreNativeFfiPitchLimit* maplibre_native_ffi_camera_bounds_get_max_pitch(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->max_pitch;
+}
+
+MaplibreNativeFfiBearingLimit* maplibre_native_ffi_camera_bounds_get_bearing(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->bearing;
+}
+
+MaplibreNativeFfiGlobePanMode
+maplibre_native_ffi_camera_bounds_get_globe_pan_mode(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, (MaplibreNativeFfiGlobePanMode)0);
+  return self->globe_pan_mode;
+}
+
+MaplibreNativeFfiCameraElasticity*
+maplibre_native_ffi_camera_bounds_get_elasticity(
+  const MaplibreNativeFfiCameraBounds* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiCameraElasticity*)&self->elasticity;
 }
 
 MaplibreNativeFfiCameraBounds* maplibre_native_ffi_camera_bounds_from_native(
   const mln_camera_bounds* in
 ) {
-  MaplibreNativeFfiCameraBounds* self =
-    g_new0(MaplibreNativeFfiCameraBounds, 1);
-  maplibre_native_ffi_camera_bounds_read(self, in);
+  MaplibreNativeFfiCameraBounds* self = maplibre_native_ffi_camera_bounds_new();
+  maplibre_native_ffi_lat_lng_bounds_read(&self->bounds, &in->bounds);
+  self->unbounded = (in->unbounded) ? TRUE : FALSE;
+  self->constrain_mode = (MaplibreNativeFfiConstrainMode)(in->constrain_mode);
+  self->min_zoom = (gdouble)(in->min_zoom);
+  self->max_zoom = (gdouble)(in->max_zoom);
+  self->min_pitch = (gdouble)(in->min_pitch);
+  g_clear_pointer(&self->max_pitch, maplibre_native_ffi_pitch_limit_free);
+  self->max_pitch = maplibre_native_ffi_pitch_limit_from_native(&in->max_pitch);
+  g_clear_pointer(&self->bearing, maplibre_native_ffi_bearing_limit_free);
+  self->bearing = maplibre_native_ffi_bearing_limit_from_native(&in->bearing);
+  self->globe_pan_mode = (MaplibreNativeFfiGlobePanMode)(in->globe_pan_mode);
+  maplibre_native_ffi_camera_elasticity_read(
+    &self->elasticity, &in->elasticity
+  );
   return self;
 }
 
@@ -3796,6 +4372,164 @@ MaplibreNativeFfiCameraOptions* maplibre_native_ffi_camera_options_from_native(
   }
   if ((in->fields & MLN_CAMERA_OPTION_FOV) != 0) {
     self->field_of_view = (gdouble)(in->field_of_view);
+  }
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiObliqueProjection, maplibre_native_ffi_oblique_projection,
+  maplibre_native_ffi_oblique_projection_copy,
+  maplibre_native_ffi_oblique_projection_free
+)
+
+MaplibreNativeFfiObliqueProjection* maplibre_native_ffi_oblique_projection_copy(
+  const MaplibreNativeFfiObliqueProjection* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_oblique_projection_free(
+  MaplibreNativeFfiObliqueProjection* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiObliqueProjection) == sizeof(mln_oblique_projection)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiObliqueProjection, mln_oblique_projection, height_offset
+);
+
+void maplibre_native_ffi_oblique_projection_to_native(
+  const MaplibreNativeFfiObliqueProjection* self, mln_oblique_projection* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+void maplibre_native_ffi_oblique_projection_read(
+  MaplibreNativeFfiObliqueProjection* out, const mln_oblique_projection* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiObliqueProjection*
+maplibre_native_ffi_oblique_projection_from_native(
+  const mln_oblique_projection* in
+) {
+  MaplibreNativeFfiObliqueProjection* self =
+    g_new0(MaplibreNativeFfiObliqueProjection, 1);
+  maplibre_native_ffi_oblique_projection_read(self, in);
+  return self;
+}
+
+struct _MaplibreNativeFfiCameraProjection {
+  gint64 tag;
+  MaplibreNativeFfiObliqueProjection oblique;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiCameraProjection, maplibre_native_ffi_camera_projection,
+  maplibre_native_ffi_camera_projection_copy,
+  maplibre_native_ffi_camera_projection_free
+)
+
+MaplibreNativeFfiCameraProjection* maplibre_native_ffi_camera_projection_copy(
+  const MaplibreNativeFfiCameraProjection* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiCameraProjection* copy = g_memdup2(self, sizeof *self);
+  return copy;
+}
+
+void maplibre_native_ffi_camera_projection_free(
+  MaplibreNativeFfiCameraProjection* self
+) {
+  if (self == NULL) return;
+  g_free(self);
+}
+
+MaplibreNativeFfiCameraProjection*
+maplibre_native_ffi_camera_projection_new_oblique(
+  const MaplibreNativeFfiObliqueProjection* value
+) {
+  g_return_val_if_fail(value != NULL, NULL);
+  MaplibreNativeFfiCameraProjection* self =
+    g_new0(MaplibreNativeFfiCameraProjection, 1);
+  self->tag = MLN_CAMERA_PROJECTION_KIND_OBLIQUE;
+  self->oblique = *value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_camera_projection_is_oblique(
+  const MaplibreNativeFfiCameraProjection* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_CAMERA_PROJECTION_KIND_OBLIQUE;
+}
+
+MaplibreNativeFfiObliqueProjection*
+maplibre_native_ffi_camera_projection_get_oblique(
+  const MaplibreNativeFfiCameraProjection* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_CAMERA_PROJECTION_KIND_OBLIQUE, NULL);
+  return (MaplibreNativeFfiObliqueProjection*)&self->oblique;
+}
+
+MaplibreNativeFfiCameraProjection*
+maplibre_native_ffi_camera_projection_new_perspective(void) {
+  MaplibreNativeFfiCameraProjection* self =
+    g_new0(MaplibreNativeFfiCameraProjection, 1);
+  self->tag = MLN_CAMERA_PROJECTION_KIND_PERSPECTIVE;
+  return self;
+}
+
+gboolean maplibre_native_ffi_camera_projection_is_perspective(
+  const MaplibreNativeFfiCameraProjection* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_CAMERA_PROJECTION_KIND_PERSPECTIVE;
+}
+
+void maplibre_native_ffi_camera_projection_to_native(
+  const MaplibreNativeFfiCameraProjection* self, mln_camera_projection* out,
+  MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  out->kind = (mln_camera_projection_kind)self->tag;
+  mln_camera_projection_data* data = &out->data;
+  switch (self->tag) {
+    case MLN_CAMERA_PROJECTION_KIND_OBLIQUE:
+      maplibre_native_ffi_oblique_projection_to_native(
+        &self->oblique, &data->oblique, call
+      );
+      break;
+    default:
+      break;
+  }
+}
+
+MaplibreNativeFfiCameraProjection*
+maplibre_native_ffi_camera_projection_from_native(
+  const mln_camera_projection* in
+) {
+  gint64 tag = (gint64)in->kind;
+  const mln_camera_projection_data* data = &in->data;
+  MaplibreNativeFfiCameraProjection* self =
+    g_new0(MaplibreNativeFfiCameraProjection, 1);
+  self->tag = tag;
+  switch (tag) {
+    case MLN_CAMERA_PROJECTION_KIND_OBLIQUE:
+      maplibre_native_ffi_oblique_projection_read(
+        &self->oblique, &data->oblique
+      );
+      break;
+    default:
+      break;
   }
   return self;
 }
@@ -6285,26 +7019,26 @@ MaplibreNativeFfiMat4* maplibre_native_ffi_mat4_from_native(
 }
 
 G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiFrameProjection, maplibre_native_ffi_frame_projection,
-  maplibre_native_ffi_frame_projection_copy,
-  maplibre_native_ffi_frame_projection_free
+  MaplibreNativeFfiFrameTransform, maplibre_native_ffi_frame_transform,
+  maplibre_native_ffi_frame_transform_copy,
+  maplibre_native_ffi_frame_transform_free
 )
 
-MaplibreNativeFfiFrameProjection* maplibre_native_ffi_frame_projection_copy(
-  const MaplibreNativeFfiFrameProjection* self
+MaplibreNativeFfiFrameTransform* maplibre_native_ffi_frame_transform_copy(
+  const MaplibreNativeFfiFrameTransform* self
 ) {
   g_return_val_if_fail(self != NULL, NULL);
   return g_memdup2(self, sizeof *self);
 }
 
-void maplibre_native_ffi_frame_projection_free(
-  MaplibreNativeFfiFrameProjection* self
+void maplibre_native_ffi_frame_transform_free(
+  MaplibreNativeFfiFrameTransform* self
 ) {
   g_free(self);
 }
 
-void maplibre_native_ffi_frame_projection_read(
-  MaplibreNativeFfiFrameProjection* out, const mln_frame_projection* in
+void maplibre_native_ffi_frame_transform_read(
+  MaplibreNativeFfiFrameTransform* out, const mln_frame_transform* in
 ) {
   maplibre_native_ffi_mat4_read(&out->matrix, &in->matrix);
   out->clip_depth_range =
@@ -6315,13 +7049,11 @@ void maplibre_native_ffi_frame_projection_read(
   out->globe = (in->globe) ? TRUE : FALSE;
 }
 
-MaplibreNativeFfiFrameProjection*
-maplibre_native_ffi_frame_projection_from_native(
-  const mln_frame_projection* in
-) {
-  MaplibreNativeFfiFrameProjection* self =
-    g_new0(MaplibreNativeFfiFrameProjection, 1);
-  maplibre_native_ffi_frame_projection_read(self, in);
+MaplibreNativeFfiFrameTransform*
+maplibre_native_ffi_frame_transform_from_native(const mln_frame_transform* in) {
+  MaplibreNativeFfiFrameTransform* self =
+    g_new0(MaplibreNativeFfiFrameTransform, 1);
+  maplibre_native_ffi_frame_transform_read(self, in);
   return self;
 }
 
@@ -7667,6 +8399,256 @@ void maplibre_native_ffi_gesture_notch_to_native(
   memcpy(out, self, sizeof *out);
 }
 
+struct _MaplibreNativeFfiGestureDetent {
+  GObject parent_instance;
+  guint64 fields;
+  gdouble spacing;
+  gdouble offset;
+  gdouble width;
+  gdouble strength;
+};
+
+enum {
+  GESTURE_DETENT_PROP_0,
+  GESTURE_DETENT_PROP_SPACING,
+  GESTURE_DETENT_PROP_OFFSET,
+  GESTURE_DETENT_PROP_WIDTH,
+  GESTURE_DETENT_PROP_STRENGTH,
+  GESTURE_DETENT_N_PROPERTIES
+};
+
+static GParamSpec* gesture_detent_properties[GESTURE_DETENT_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiGestureDetent, maplibre_native_ffi_gesture_detent,
+  G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_gesture_detent_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiGestureDetent* self =
+    MAPLIBRE_NATIVE_FFI_GESTURE_DETENT(object);
+  switch (id) {
+    case GESTURE_DETENT_PROP_SPACING:
+      g_value_set_double(value, self->spacing);
+      break;
+    case GESTURE_DETENT_PROP_OFFSET:
+      g_value_set_double(value, self->offset);
+      break;
+    case GESTURE_DETENT_PROP_WIDTH:
+      g_value_set_double(value, self->width);
+      break;
+    case GESTURE_DETENT_PROP_STRENGTH:
+      g_value_set_double(value, self->strength);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_gesture_detent_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiGestureDetent* self =
+    MAPLIBRE_NATIVE_FFI_GESTURE_DETENT(object);
+  switch (id) {
+    case GESTURE_DETENT_PROP_SPACING:
+      maplibre_native_ffi_gesture_detent_set_spacing(
+        self, g_value_get_double(value)
+      );
+      break;
+    case GESTURE_DETENT_PROP_OFFSET:
+      maplibre_native_ffi_gesture_detent_set_offset(
+        self, g_value_get_double(value)
+      );
+      break;
+    case GESTURE_DETENT_PROP_WIDTH:
+      maplibre_native_ffi_gesture_detent_set_width(
+        self, g_value_get_double(value)
+      );
+      break;
+    case GESTURE_DETENT_PROP_STRENGTH:
+      maplibre_native_ffi_gesture_detent_set_strength(
+        self, g_value_get_double(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_gesture_detent_class_init(
+  MaplibreNativeFfiGestureDetentClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->get_property = maplibre_native_ffi_gesture_detent_get_property;
+  object_class->set_property = maplibre_native_ffi_gesture_detent_set_property;
+  gesture_detent_properties[GESTURE_DETENT_PROP_SPACING] = g_param_spec_double(
+    "spacing", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
+  );
+  gesture_detent_properties[GESTURE_DETENT_PROP_OFFSET] = g_param_spec_double(
+    "offset", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
+  );
+  gesture_detent_properties[GESTURE_DETENT_PROP_WIDTH] = g_param_spec_double(
+    "width", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
+  );
+  gesture_detent_properties[GESTURE_DETENT_PROP_STRENGTH] = g_param_spec_double(
+    "strength", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
+  );
+  g_object_class_install_properties(
+    object_class, GESTURE_DETENT_N_PROPERTIES, gesture_detent_properties
+  );
+}
+
+static void maplibre_native_ffi_gesture_detent_init(
+  MaplibreNativeFfiGestureDetent* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiGestureDetent* maplibre_native_ffi_gesture_detent_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DETENT, NULL);
+}
+
+gdouble maplibre_native_ffi_gesture_detent_get_spacing(
+  MaplibreNativeFfiGestureDetent* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self), 0);
+  return self->spacing;
+}
+
+gboolean maplibre_native_ffi_gesture_detent_has_spacing(
+  MaplibreNativeFfiGestureDetent* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self), FALSE);
+  return (self->fields & MLN_GESTURE_DETENT_SPACING) != 0;
+}
+
+void maplibre_native_ffi_gesture_detent_set_spacing(
+  MaplibreNativeFfiGestureDetent* self, gdouble value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self));
+  gboolean was_set = (self->fields & MLN_GESTURE_DETENT_SPACING) != 0;
+  gboolean changed = self->spacing != value;
+  self->spacing = value;
+  self->fields |= MLN_GESTURE_DETENT_SPACING;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), gesture_detent_properties[GESTURE_DETENT_PROP_SPACING]
+    );
+}
+
+gdouble maplibre_native_ffi_gesture_detent_get_offset(
+  MaplibreNativeFfiGestureDetent* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self), 0);
+  return self->offset;
+}
+
+gboolean maplibre_native_ffi_gesture_detent_has_offset(
+  MaplibreNativeFfiGestureDetent* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self), FALSE);
+  return (self->fields & MLN_GESTURE_DETENT_OFFSET) != 0;
+}
+
+void maplibre_native_ffi_gesture_detent_set_offset(
+  MaplibreNativeFfiGestureDetent* self, gdouble value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self));
+  gboolean was_set = (self->fields & MLN_GESTURE_DETENT_OFFSET) != 0;
+  gboolean changed = self->offset != value;
+  self->offset = value;
+  self->fields |= MLN_GESTURE_DETENT_OFFSET;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), gesture_detent_properties[GESTURE_DETENT_PROP_OFFSET]
+    );
+}
+
+gdouble maplibre_native_ffi_gesture_detent_get_width(
+  MaplibreNativeFfiGestureDetent* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self), 0);
+  return self->width;
+}
+
+gboolean maplibre_native_ffi_gesture_detent_has_width(
+  MaplibreNativeFfiGestureDetent* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self), FALSE);
+  return (self->fields & MLN_GESTURE_DETENT_WIDTH) != 0;
+}
+
+void maplibre_native_ffi_gesture_detent_set_width(
+  MaplibreNativeFfiGestureDetent* self, gdouble value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self));
+  gboolean was_set = (self->fields & MLN_GESTURE_DETENT_WIDTH) != 0;
+  gboolean changed = self->width != value;
+  self->width = value;
+  self->fields |= MLN_GESTURE_DETENT_WIDTH;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), gesture_detent_properties[GESTURE_DETENT_PROP_WIDTH]
+    );
+}
+
+gdouble maplibre_native_ffi_gesture_detent_get_strength(
+  MaplibreNativeFfiGestureDetent* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self), 0);
+  return self->strength;
+}
+
+gboolean maplibre_native_ffi_gesture_detent_has_strength(
+  MaplibreNativeFfiGestureDetent* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self), FALSE);
+  return (self->fields & MLN_GESTURE_DETENT_STRENGTH) != 0;
+}
+
+void maplibre_native_ffi_gesture_detent_set_strength(
+  MaplibreNativeFfiGestureDetent* self, gdouble value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(self));
+  gboolean was_set = (self->fields & MLN_GESTURE_DETENT_STRENGTH) != 0;
+  gboolean changed = self->strength != value;
+  self->strength = value;
+  self->fields |= MLN_GESTURE_DETENT_STRENGTH;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), gesture_detent_properties[GESTURE_DETENT_PROP_STRENGTH]
+    );
+}
+
+MaplibreNativeFfiGestureDetent* maplibre_native_ffi_gesture_detent_copy(
+  const MaplibreNativeFfiGestureDetent* self
+) {
+  MaplibreNativeFfiGestureDetent* copy =
+    maplibre_native_ffi_gesture_detent_new();
+  copy->fields = self->fields;
+  copy->spacing = self->spacing;
+  copy->offset = self->offset;
+  copy->width = self->width;
+  copy->strength = self->strength;
+  return copy;
+}
+
+void maplibre_native_ffi_gesture_detent_to_native(
+  const MaplibreNativeFfiGestureDetent* self, mln_gesture_detent* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->fields = (mln_gesture_detent_fields)self->fields;
+  out->spacing = (double)(self->spacing);
+  out->offset = (double)(self->offset);
+  out->width = (double)(self->width);
+  out->strength = (double)(self->strength);
+}
+
 struct _MaplibreNativeFfiGestureAxisOptions {
   GObject parent_instance;
   guint64 fields;
@@ -7676,6 +8658,8 @@ struct _MaplibreNativeFfiGestureAxisOptions {
   gboolean snaps;
   MaplibreNativeFfiMomentumSnap* snap;
   GPtrArray* notches;
+  gboolean detents;
+  MaplibreNativeFfiGestureDetent* detent;
 };
 
 enum {
@@ -7685,6 +8669,8 @@ enum {
   GESTURE_AXIS_OPTIONS_PROP_MOMENTUM,
   GESTURE_AXIS_OPTIONS_PROP_SNAPS,
   GESTURE_AXIS_OPTIONS_PROP_SNAP,
+  GESTURE_AXIS_OPTIONS_PROP_DETENTS,
+  GESTURE_AXIS_OPTIONS_PROP_DETENT,
   GESTURE_AXIS_OPTIONS_N_PROPERTIES
 };
 
@@ -7702,6 +8688,7 @@ static void maplibre_native_ffi_gesture_axis_options_finalize(GObject* object) {
   g_clear_object(&self->momentum);
   g_clear_object(&self->snap);
   g_clear_pointer(&self->notches, g_ptr_array_unref);
+  g_clear_object(&self->detent);
   G_OBJECT_CLASS(maplibre_native_ffi_gesture_axis_options_parent_class)
     ->finalize(object);
 }
@@ -7726,6 +8713,12 @@ static void maplibre_native_ffi_gesture_axis_options_get_property(
       break;
     case GESTURE_AXIS_OPTIONS_PROP_SNAP:
       g_value_set_object(value, self->snap);
+      break;
+    case GESTURE_AXIS_OPTIONS_PROP_DETENTS:
+      g_value_set_boolean(value, self->detents);
+      break;
+    case GESTURE_AXIS_OPTIONS_PROP_DETENT:
+      g_value_set_object(value, self->detent);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
@@ -7763,6 +8756,16 @@ static void maplibre_native_ffi_gesture_axis_options_set_property(
         self, g_value_get_object(value)
       );
       break;
+    case GESTURE_AXIS_OPTIONS_PROP_DETENTS:
+      maplibre_native_ffi_gesture_axis_options_set_detents(
+        self, g_value_get_boolean(value)
+      );
+      break;
+    case GESTURE_AXIS_OPTIONS_PROP_DETENT:
+      maplibre_native_ffi_gesture_axis_options_set_detent(
+        self, g_value_get_object(value)
+      );
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -7792,6 +8795,13 @@ static void maplibre_native_ffi_gesture_axis_options_class_init(
     g_param_spec_object(
       "snap", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_SNAP, PROPERTY_FLAGS
     );
+  gesture_axis_options_properties[GESTURE_AXIS_OPTIONS_PROP_DETENTS] =
+    g_param_spec_boolean("detents", NULL, NULL, FALSE, PROPERTY_FLAGS);
+  gesture_axis_options_properties[GESTURE_AXIS_OPTIONS_PROP_DETENT] =
+    g_param_spec_object(
+      "detent", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DETENT,
+      PROPERTY_FLAGS
+    );
   g_object_class_install_properties(
     object_class, GESTURE_AXIS_OPTIONS_N_PROPERTIES,
     gesture_axis_options_properties
@@ -7806,6 +8816,7 @@ static void maplibre_native_ffi_gesture_axis_options_init(
   self->notches = g_ptr_array_new_with_free_func(
     (GDestroyNotify)maplibre_native_ffi_gesture_notch_free
   );
+  self->detent = maplibre_native_ffi_gesture_detent_new();
 }
 
 MaplibreNativeFfiGestureAxisOptions*
@@ -8012,6 +9023,72 @@ void maplibre_native_ffi_gesture_axis_options_set_notches(
   self->fields |= MLN_GESTURE_AXIS_OPTION_NOTCHES;
 }
 
+gboolean maplibre_native_ffi_gesture_axis_options_get_detents(
+  MaplibreNativeFfiGestureAxisOptions* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_GESTURE_AXIS_OPTIONS(self), FALSE
+  );
+  return self->detents;
+}
+
+gboolean maplibre_native_ffi_gesture_axis_options_has_detents(
+  MaplibreNativeFfiGestureAxisOptions* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_GESTURE_AXIS_OPTIONS(self), FALSE
+  );
+  return (self->fields & MLN_GESTURE_AXIS_OPTION_DETENTS) != 0;
+}
+
+void maplibre_native_ffi_gesture_axis_options_set_detents(
+  MaplibreNativeFfiGestureAxisOptions* self, gboolean value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_AXIS_OPTIONS(self));
+  gboolean was_set = (self->fields & MLN_GESTURE_AXIS_OPTION_DETENTS) != 0;
+  gboolean changed = self->detents != value;
+  self->detents = value;
+  self->fields |= MLN_GESTURE_AXIS_OPTION_DETENTS;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      gesture_axis_options_properties[GESTURE_AXIS_OPTIONS_PROP_DETENTS]
+    );
+}
+
+MaplibreNativeFfiGestureDetent*
+maplibre_native_ffi_gesture_axis_options_get_detent(
+  MaplibreNativeFfiGestureAxisOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_AXIS_OPTIONS(self), NULL);
+  return self->detent;
+}
+
+gboolean maplibre_native_ffi_gesture_axis_options_has_detent(
+  MaplibreNativeFfiGestureAxisOptions* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_GESTURE_AXIS_OPTIONS(self), FALSE
+  );
+  return (self->fields & MLN_GESTURE_AXIS_OPTION_DETENT) != 0;
+}
+
+void maplibre_native_ffi_gesture_axis_options_set_detent(
+  MaplibreNativeFfiGestureAxisOptions* self,
+  MaplibreNativeFfiGestureDetent* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_AXIS_OPTIONS(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_DETENT(value));
+  MaplibreNativeFfiGestureDetent* previous = self->detent;
+  self->detent = maplibre_native_ffi_gesture_detent_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  self->fields |= MLN_GESTURE_AXIS_OPTION_DETENT;
+  g_object_notify_by_pspec(
+    G_OBJECT(self),
+    gesture_axis_options_properties[GESTURE_AXIS_OPTIONS_PROP_DETENT]
+  );
+}
+
 MaplibreNativeFfiGestureAxisOptions*
 maplibre_native_ffi_gesture_axis_options_copy(
   const MaplibreNativeFfiGestureAxisOptions* self
@@ -8041,6 +9118,11 @@ maplibre_native_ffi_gesture_axis_options_copy(
     g_ptr_array_set_free_func(
       copy->notches, (GDestroyNotify)maplibre_native_ffi_gesture_notch_free
     );
+  copy->detents = self->detents;
+  g_clear_object(&copy->detent);
+  copy->detent = self->detent != NULL
+                   ? maplibre_native_ffi_gesture_detent_copy(self->detent)
+                   : NULL;
   return copy;
 }
 
@@ -8070,6 +9152,11 @@ void maplibre_native_ffi_gesture_axis_options_to_native(
     out->notches = items;
     out->notch_count = self->notches->len;
   }
+  out->detents = (self->detents) != FALSE;
+  if (self->detent != NULL)
+    maplibre_native_ffi_gesture_detent_to_native(
+      self->detent, &out->detent, call
+    );
 }
 
 struct _MaplibreNativeFfiGestureAxes {
@@ -10680,6 +11767,9 @@ G_STATIC_ASSERT(
 SAME_MEMBER(MaplibreNativeFfiGestureNotchEvent, mln_gesture_notch_event, axis);
 SAME_MEMBER(MaplibreNativeFfiGestureNotchEvent, mln_gesture_notch_event, kind);
 SAME_MEMBER(MaplibreNativeFfiGestureNotchEvent, mln_gesture_notch_event, value);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureNotchEvent, mln_gesture_notch_event, source
+);
 
 void maplibre_native_ffi_gesture_notch_event_read(
   MaplibreNativeFfiGestureNotchEvent* out, const mln_gesture_notch_event* in
@@ -13671,6 +14761,7 @@ struct _MaplibreNativeFfiGpuDeviceOptions {
   MaplibreNativeFfiOpenGlClientApi open_gl_client_api;
   gboolean open_gl_single_context;
   MaplibreNativeFfiQueueLock* queue_lock;
+  MaplibreNativeFfiGpuPowerPreference power_preference;
 };
 
 enum {
@@ -13682,6 +14773,7 @@ enum {
   GPU_DEVICE_OPTIONS_PROP_OPEN_GL_CLIENT_API,
   GPU_DEVICE_OPTIONS_PROP_OPEN_GL_SINGLE_CONTEXT,
   GPU_DEVICE_OPTIONS_PROP_QUEUE_LOCK,
+  GPU_DEVICE_OPTIONS_PROP_POWER_PREFERENCE,
   GPU_DEVICE_OPTIONS_N_PROPERTIES
 };
 
@@ -13730,6 +14822,9 @@ static void maplibre_native_ffi_gpu_device_options_get_property(
     case GPU_DEVICE_OPTIONS_PROP_QUEUE_LOCK:
       g_value_set_boxed(value, self->queue_lock);
       break;
+    case GPU_DEVICE_OPTIONS_PROP_POWER_PREFERENCE:
+      g_value_set_enum(value, self->power_preference);
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -13776,6 +14871,11 @@ static void maplibre_native_ffi_gpu_device_options_set_property(
         self, g_value_get_boxed(value)
       );
       break;
+    case GPU_DEVICE_OPTIONS_PROP_POWER_PREFERENCE:
+      maplibre_native_ffi_gpu_device_options_set_power_preference(
+        self, g_value_get_enum(value)
+      );
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -13820,6 +14920,12 @@ static void maplibre_native_ffi_gpu_device_options_class_init(
     g_param_spec_boxed(
       "queue-lock", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_QUEUE_LOCK,
       PROPERTY_FLAGS
+    );
+  gpu_device_options_properties[GPU_DEVICE_OPTIONS_PROP_POWER_PREFERENCE] =
+    g_param_spec_enum(
+      "power-preference", NULL, NULL,
+      MAPLIBRE_NATIVE_FFI_TYPE_GPU_POWER_PREFERENCE,
+      MAPLIBRE_NATIVE_FFI_GPU_POWER_PREFERENCE_LOW_POWER, PROPERTY_FLAGS
     );
   g_object_class_install_properties(
     object_class, GPU_DEVICE_OPTIONS_N_PROPERTIES, gpu_device_options_properties
@@ -14052,6 +15158,41 @@ void maplibre_native_ffi_gpu_device_options_set_queue_lock(
   );
 }
 
+MaplibreNativeFfiGpuPowerPreference
+maplibre_native_ffi_gpu_device_options_get_power_preference(
+  MaplibreNativeFfiGpuDeviceOptions* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_GPU_DEVICE_OPTIONS(self),
+    (MaplibreNativeFfiGpuPowerPreference)0
+  );
+  return self->power_preference;
+}
+
+gboolean maplibre_native_ffi_gpu_device_options_has_power_preference(
+  MaplibreNativeFfiGpuDeviceOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_DEVICE_OPTIONS(self), FALSE);
+  return (self->fields & MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE) != 0;
+}
+
+void maplibre_native_ffi_gpu_device_options_set_power_preference(
+  MaplibreNativeFfiGpuDeviceOptions* self,
+  MaplibreNativeFfiGpuPowerPreference value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_DEVICE_OPTIONS(self));
+  gboolean was_set =
+    (self->fields & MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE) != 0;
+  gboolean changed = self->power_preference != value;
+  self->power_preference = value;
+  self->fields |= MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      gpu_device_options_properties[GPU_DEVICE_OPTIONS_PROP_POWER_PREFERENCE]
+    );
+}
+
 void maplibre_native_ffi_gpu_device_options_to_native(
   const MaplibreNativeFfiGpuDeviceOptions* self, mln_gpu_device_options* out,
   MaplibreNativeFfiCall* call
@@ -14069,6 +15210,7 @@ void maplibre_native_ffi_gpu_device_options_to_native(
     maplibre_native_ffi_queue_lock_to_native(
       self->queue_lock, &out->queue_lock, call
     );
+  out->power_preference = (mln_gpu_power_preference)(self->power_preference);
 }
 
 G_DEFINE_BOXED_TYPE(
@@ -15733,24 +16875,22 @@ struct _MaplibreNativeFfiMapOptions {
   MaplibreNativeFfiConstrainMode constrain_mode;
   MaplibreNativeFfiEdgeInsets frustum_offset;
   gboolean center_clamped_to_ground;
-  gboolean globe_free_bearing;
+  MaplibreNativeFfiGlobePanMode globe_pan_mode;
   guint32 prefetch_zoom_delta;
-  gdouble lod_min_radius;
-  gdouble lod_scale;
-  gdouble lod_pitch_threshold;
+  gdouble lod_zoom_tolerance;
   gdouble lod_zoom_shift;
-  MaplibreNativeFfiTileLodMode lod_mode;
   MaplibreNativeFfiLatLngBounds bounds;
   gdouble min_zoom;
   gdouble max_zoom;
   gdouble min_pitch;
-  gdouble max_pitch;
-  gboolean axonometric;
-  gdouble x_skew;
-  gdouble y_skew;
+  MaplibreNativeFfiPitchLimit* max_pitch;
+  MaplibreNativeFfiCameraProjection* camera_projection;
   MaplibreNativeFfiRuntimeEventFlag event_mask;
   MaplibreNativeFfiUnitBezier transition_easing;
   gboolean enable_placement_transitions;
+  MaplibreNativeFfiBearingLimit* bearing_limit;
+  MaplibreNativeFfiAnimationOptions* bounds_animation;
+  MaplibreNativeFfiCameraElasticity elasticity;
 };
 
 enum {
@@ -15759,24 +16899,22 @@ enum {
   MAP_OPTIONS_PROP_CONSTRAIN_MODE,
   MAP_OPTIONS_PROP_FRUSTUM_OFFSET,
   MAP_OPTIONS_PROP_CENTER_CLAMPED_TO_GROUND,
-  MAP_OPTIONS_PROP_GLOBE_FREE_BEARING,
+  MAP_OPTIONS_PROP_GLOBE_PAN_MODE,
   MAP_OPTIONS_PROP_PREFETCH_ZOOM_DELTA,
-  MAP_OPTIONS_PROP_LOD_MIN_RADIUS,
-  MAP_OPTIONS_PROP_LOD_SCALE,
-  MAP_OPTIONS_PROP_LOD_PITCH_THRESHOLD,
+  MAP_OPTIONS_PROP_LOD_ZOOM_TOLERANCE,
   MAP_OPTIONS_PROP_LOD_ZOOM_SHIFT,
-  MAP_OPTIONS_PROP_LOD_MODE,
   MAP_OPTIONS_PROP_BOUNDS,
   MAP_OPTIONS_PROP_MIN_ZOOM,
   MAP_OPTIONS_PROP_MAX_ZOOM,
   MAP_OPTIONS_PROP_MIN_PITCH,
   MAP_OPTIONS_PROP_MAX_PITCH,
-  MAP_OPTIONS_PROP_AXONOMETRIC,
-  MAP_OPTIONS_PROP_X_SKEW,
-  MAP_OPTIONS_PROP_Y_SKEW,
+  MAP_OPTIONS_PROP_CAMERA_PROJECTION,
   MAP_OPTIONS_PROP_EVENT_MASK,
   MAP_OPTIONS_PROP_TRANSITION_EASING,
   MAP_OPTIONS_PROP_ENABLE_PLACEMENT_TRANSITIONS,
+  MAP_OPTIONS_PROP_BEARING_LIMIT,
+  MAP_OPTIONS_PROP_BOUNDS_ANIMATION,
+  MAP_OPTIONS_PROP_ELASTICITY,
   MAP_OPTIONS_N_PROPERTIES
 };
 
@@ -15785,6 +16923,18 @@ static GParamSpec* map_options_properties[MAP_OPTIONS_N_PROPERTIES];
 G_DEFINE_FINAL_TYPE(
   MaplibreNativeFfiMapOptions, maplibre_native_ffi_map_options, G_TYPE_OBJECT
 )
+
+static void maplibre_native_ffi_map_options_finalize(GObject* object) {
+  MaplibreNativeFfiMapOptions* self = MAPLIBRE_NATIVE_FFI_MAP_OPTIONS(object);
+  g_clear_pointer(&self->max_pitch, maplibre_native_ffi_pitch_limit_free);
+  g_clear_pointer(
+    &self->camera_projection, maplibre_native_ffi_camera_projection_free
+  );
+  g_clear_pointer(&self->bearing_limit, maplibre_native_ffi_bearing_limit_free);
+  g_clear_object(&self->bounds_animation);
+  G_OBJECT_CLASS(maplibre_native_ffi_map_options_parent_class)
+    ->finalize(object);
+}
 
 static void maplibre_native_ffi_map_options_get_property(
   GObject* object, guint id, GValue* value, GParamSpec* pspec
@@ -15803,26 +16953,17 @@ static void maplibre_native_ffi_map_options_get_property(
     case MAP_OPTIONS_PROP_CENTER_CLAMPED_TO_GROUND:
       g_value_set_boolean(value, self->center_clamped_to_ground);
       break;
-    case MAP_OPTIONS_PROP_GLOBE_FREE_BEARING:
-      g_value_set_boolean(value, self->globe_free_bearing);
+    case MAP_OPTIONS_PROP_GLOBE_PAN_MODE:
+      g_value_set_enum(value, self->globe_pan_mode);
       break;
     case MAP_OPTIONS_PROP_PREFETCH_ZOOM_DELTA:
       g_value_set_uint(value, self->prefetch_zoom_delta);
       break;
-    case MAP_OPTIONS_PROP_LOD_MIN_RADIUS:
-      g_value_set_double(value, self->lod_min_radius);
-      break;
-    case MAP_OPTIONS_PROP_LOD_SCALE:
-      g_value_set_double(value, self->lod_scale);
-      break;
-    case MAP_OPTIONS_PROP_LOD_PITCH_THRESHOLD:
-      g_value_set_double(value, self->lod_pitch_threshold);
+    case MAP_OPTIONS_PROP_LOD_ZOOM_TOLERANCE:
+      g_value_set_double(value, self->lod_zoom_tolerance);
       break;
     case MAP_OPTIONS_PROP_LOD_ZOOM_SHIFT:
       g_value_set_double(value, self->lod_zoom_shift);
-      break;
-    case MAP_OPTIONS_PROP_LOD_MODE:
-      g_value_set_enum(value, self->lod_mode);
       break;
     case MAP_OPTIONS_PROP_BOUNDS:
       g_value_set_boxed(value, &self->bounds);
@@ -15837,16 +16978,10 @@ static void maplibre_native_ffi_map_options_get_property(
       g_value_set_double(value, self->min_pitch);
       break;
     case MAP_OPTIONS_PROP_MAX_PITCH:
-      g_value_set_double(value, self->max_pitch);
+      g_value_set_boxed(value, self->max_pitch);
       break;
-    case MAP_OPTIONS_PROP_AXONOMETRIC:
-      g_value_set_boolean(value, self->axonometric);
-      break;
-    case MAP_OPTIONS_PROP_X_SKEW:
-      g_value_set_double(value, self->x_skew);
-      break;
-    case MAP_OPTIONS_PROP_Y_SKEW:
-      g_value_set_double(value, self->y_skew);
+    case MAP_OPTIONS_PROP_CAMERA_PROJECTION:
+      g_value_set_boxed(value, self->camera_projection);
       break;
     case MAP_OPTIONS_PROP_EVENT_MASK:
       g_value_set_flags(value, self->event_mask);
@@ -15856,6 +16991,15 @@ static void maplibre_native_ffi_map_options_get_property(
       break;
     case MAP_OPTIONS_PROP_ENABLE_PLACEMENT_TRANSITIONS:
       g_value_set_boolean(value, self->enable_placement_transitions);
+      break;
+    case MAP_OPTIONS_PROP_BEARING_LIMIT:
+      g_value_set_boxed(value, self->bearing_limit);
+      break;
+    case MAP_OPTIONS_PROP_BOUNDS_ANIMATION:
+      g_value_set_object(value, self->bounds_animation);
+      break;
+    case MAP_OPTIONS_PROP_ELASTICITY:
+      g_value_set_boxed(value, &self->elasticity);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
@@ -15887,9 +17031,9 @@ static void maplibre_native_ffi_map_options_set_property(
         self, g_value_get_boolean(value)
       );
       break;
-    case MAP_OPTIONS_PROP_GLOBE_FREE_BEARING:
-      maplibre_native_ffi_map_options_set_globe_free_bearing(
-        self, g_value_get_boolean(value)
+    case MAP_OPTIONS_PROP_GLOBE_PAN_MODE:
+      maplibre_native_ffi_map_options_set_globe_pan_mode(
+        self, g_value_get_enum(value)
       );
       break;
     case MAP_OPTIONS_PROP_PREFETCH_ZOOM_DELTA:
@@ -15897,29 +17041,14 @@ static void maplibre_native_ffi_map_options_set_property(
         self, g_value_get_uint(value)
       );
       break;
-    case MAP_OPTIONS_PROP_LOD_MIN_RADIUS:
-      maplibre_native_ffi_map_options_set_lod_min_radius(
-        self, g_value_get_double(value)
-      );
-      break;
-    case MAP_OPTIONS_PROP_LOD_SCALE:
-      maplibre_native_ffi_map_options_set_lod_scale(
-        self, g_value_get_double(value)
-      );
-      break;
-    case MAP_OPTIONS_PROP_LOD_PITCH_THRESHOLD:
-      maplibre_native_ffi_map_options_set_lod_pitch_threshold(
+    case MAP_OPTIONS_PROP_LOD_ZOOM_TOLERANCE:
+      maplibre_native_ffi_map_options_set_lod_zoom_tolerance(
         self, g_value_get_double(value)
       );
       break;
     case MAP_OPTIONS_PROP_LOD_ZOOM_SHIFT:
       maplibre_native_ffi_map_options_set_lod_zoom_shift(
         self, g_value_get_double(value)
-      );
-      break;
-    case MAP_OPTIONS_PROP_LOD_MODE:
-      maplibre_native_ffi_map_options_set_lod_mode(
-        self, g_value_get_enum(value)
       );
       break;
     case MAP_OPTIONS_PROP_BOUNDS:
@@ -15944,22 +17073,12 @@ static void maplibre_native_ffi_map_options_set_property(
       break;
     case MAP_OPTIONS_PROP_MAX_PITCH:
       maplibre_native_ffi_map_options_set_max_pitch(
-        self, g_value_get_double(value)
+        self, g_value_get_boxed(value)
       );
       break;
-    case MAP_OPTIONS_PROP_AXONOMETRIC:
-      maplibre_native_ffi_map_options_set_axonometric(
-        self, g_value_get_boolean(value)
-      );
-      break;
-    case MAP_OPTIONS_PROP_X_SKEW:
-      maplibre_native_ffi_map_options_set_x_skew(
-        self, g_value_get_double(value)
-      );
-      break;
-    case MAP_OPTIONS_PROP_Y_SKEW:
-      maplibre_native_ffi_map_options_set_y_skew(
-        self, g_value_get_double(value)
+    case MAP_OPTIONS_PROP_CAMERA_PROJECTION:
+      maplibre_native_ffi_map_options_set_camera_projection(
+        self, g_value_get_boxed(value)
       );
       break;
     case MAP_OPTIONS_PROP_EVENT_MASK:
@@ -15977,6 +17096,21 @@ static void maplibre_native_ffi_map_options_set_property(
         self, g_value_get_boolean(value)
       );
       break;
+    case MAP_OPTIONS_PROP_BEARING_LIMIT:
+      maplibre_native_ffi_map_options_set_bearing_limit(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    case MAP_OPTIONS_PROP_BOUNDS_ANIMATION:
+      maplibre_native_ffi_map_options_set_bounds_animation(
+        self, g_value_get_object(value)
+      );
+      break;
+    case MAP_OPTIONS_PROP_ELASTICITY:
+      maplibre_native_ffi_map_options_set_elasticity(
+        self, g_value_get_boxed(value)
+      );
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -15986,6 +17120,7 @@ static void maplibre_native_ffi_map_options_class_init(
   MaplibreNativeFfiMapOptionsClass* klass
 ) {
   GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_map_options_finalize;
   object_class->get_property = maplibre_native_ffi_map_options_get_property;
   object_class->set_property = maplibre_native_ffi_map_options_set_property;
   map_options_properties[MAP_OPTIONS_PROP_NORTH_ORIENTATION] =
@@ -16005,30 +17140,20 @@ static void maplibre_native_ffi_map_options_class_init(
     g_param_spec_boolean(
       "center-clamped-to-ground", NULL, NULL, FALSE, PROPERTY_FLAGS
     );
-  map_options_properties[MAP_OPTIONS_PROP_GLOBE_FREE_BEARING] =
-    g_param_spec_boolean(
-      "globe-free-bearing", NULL, NULL, FALSE, PROPERTY_FLAGS
-    );
+  map_options_properties[MAP_OPTIONS_PROP_GLOBE_PAN_MODE] = g_param_spec_enum(
+    "globe-pan-mode", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_GLOBE_PAN_MODE, 0,
+    PROPERTY_FLAGS
+  );
   map_options_properties[MAP_OPTIONS_PROP_PREFETCH_ZOOM_DELTA] =
     g_param_spec_uint(
       "prefetch-zoom-delta", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS
     );
-  map_options_properties[MAP_OPTIONS_PROP_LOD_MIN_RADIUS] = g_param_spec_double(
-    "lod-min-radius", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
-  );
-  map_options_properties[MAP_OPTIONS_PROP_LOD_SCALE] = g_param_spec_double(
-    "lod-scale", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
-  );
-  map_options_properties[MAP_OPTIONS_PROP_LOD_PITCH_THRESHOLD] =
+  map_options_properties[MAP_OPTIONS_PROP_LOD_ZOOM_TOLERANCE] =
     g_param_spec_double(
-      "lod-pitch-threshold", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
+      "lod-zoom-tolerance", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
     );
   map_options_properties[MAP_OPTIONS_PROP_LOD_ZOOM_SHIFT] = g_param_spec_double(
     "lod-zoom-shift", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
-  );
-  map_options_properties[MAP_OPTIONS_PROP_LOD_MODE] = g_param_spec_enum(
-    "lod-mode", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_TILE_LOD_MODE, 0,
-    PROPERTY_FLAGS
   );
   map_options_properties[MAP_OPTIONS_PROP_BOUNDS] = g_param_spec_boxed(
     "bounds", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_LAT_LNG_BOUNDS,
@@ -16043,17 +17168,15 @@ static void maplibre_native_ffi_map_options_class_init(
   map_options_properties[MAP_OPTIONS_PROP_MIN_PITCH] = g_param_spec_double(
     "min-pitch", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
   );
-  map_options_properties[MAP_OPTIONS_PROP_MAX_PITCH] = g_param_spec_double(
-    "max-pitch", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
+  map_options_properties[MAP_OPTIONS_PROP_MAX_PITCH] = g_param_spec_boxed(
+    "max-pitch", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_PITCH_LIMIT,
+    PROPERTY_FLAGS
   );
-  map_options_properties[MAP_OPTIONS_PROP_AXONOMETRIC] =
-    g_param_spec_boolean("axonometric", NULL, NULL, FALSE, PROPERTY_FLAGS);
-  map_options_properties[MAP_OPTIONS_PROP_X_SKEW] = g_param_spec_double(
-    "x-skew", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
-  );
-  map_options_properties[MAP_OPTIONS_PROP_Y_SKEW] = g_param_spec_double(
-    "y-skew", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
-  );
+  map_options_properties[MAP_OPTIONS_PROP_CAMERA_PROJECTION] =
+    g_param_spec_boxed(
+      "camera-projection", NULL, NULL,
+      MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_PROJECTION, PROPERTY_FLAGS
+    );
   map_options_properties[MAP_OPTIONS_PROP_EVENT_MASK] = g_param_spec_flags(
     "event-mask", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_RUNTIME_EVENT_FLAG, 0,
     PROPERTY_FLAGS
@@ -16067,6 +17190,19 @@ static void maplibre_native_ffi_map_options_class_init(
     g_param_spec_boolean(
       "enable-placement-transitions", NULL, NULL, FALSE, PROPERTY_FLAGS
     );
+  map_options_properties[MAP_OPTIONS_PROP_BEARING_LIMIT] = g_param_spec_boxed(
+    "bearing-limit", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_BEARING_LIMIT,
+    PROPERTY_FLAGS
+  );
+  map_options_properties[MAP_OPTIONS_PROP_BOUNDS_ANIMATION] =
+    g_param_spec_object(
+      "bounds-animation", NULL, NULL,
+      MAPLIBRE_NATIVE_FFI_TYPE_ANIMATION_OPTIONS, PROPERTY_FLAGS
+    );
+  map_options_properties[MAP_OPTIONS_PROP_ELASTICITY] = g_param_spec_boxed(
+    "elasticity", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_ELASTICITY,
+    PROPERTY_FLAGS
+  );
   g_object_class_install_properties(
     object_class, MAP_OPTIONS_N_PROPERTIES, map_options_properties
   );
@@ -16075,7 +17211,7 @@ static void maplibre_native_ffi_map_options_class_init(
 static void maplibre_native_ffi_map_options_init(
   MaplibreNativeFfiMapOptions* self
 ) {
-  (void)self;
+  self->bounds_animation = maplibre_native_ffi_animation_options_new();
 }
 
 MaplibreNativeFfiMapOptions* maplibre_native_ffi_map_options_new(void) {
@@ -16205,32 +17341,34 @@ void maplibre_native_ffi_map_options_set_center_clamped_to_ground(
     );
 }
 
-gboolean maplibre_native_ffi_map_options_get_globe_free_bearing(
+MaplibreNativeFfiGlobePanMode
+maplibre_native_ffi_map_options_get_globe_pan_mode(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), (MaplibreNativeFfiGlobePanMode)0
+  );
+  return self->globe_pan_mode;
+}
+
+gboolean maplibre_native_ffi_map_options_has_globe_pan_mode(
   MaplibreNativeFfiMapOptions* self
 ) {
   g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
-  return self->globe_free_bearing;
+  return (self->fields & MLN_MAP_OPTION_GLOBE_PAN_MODE) != 0;
 }
 
-gboolean maplibre_native_ffi_map_options_has_globe_free_bearing(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
-  return (self->fields & MLN_MAP_OPTION_GLOBE_FREE_BEARING) != 0;
-}
-
-void maplibre_native_ffi_map_options_set_globe_free_bearing(
-  MaplibreNativeFfiMapOptions* self, gboolean value
+void maplibre_native_ffi_map_options_set_globe_pan_mode(
+  MaplibreNativeFfiMapOptions* self, MaplibreNativeFfiGlobePanMode value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
-  gboolean was_set = (self->fields & MLN_MAP_OPTION_GLOBE_FREE_BEARING) != 0;
-  gboolean changed = self->globe_free_bearing != value;
-  self->globe_free_bearing = value;
-  self->fields |= MLN_MAP_OPTION_GLOBE_FREE_BEARING;
+  gboolean was_set = (self->fields & MLN_MAP_OPTION_GLOBE_PAN_MODE) != 0;
+  gboolean changed = self->globe_pan_mode != value;
+  self->globe_pan_mode = value;
+  self->fields |= MLN_MAP_OPTION_GLOBE_PAN_MODE;
   if (changed || !was_set)
     g_object_notify_by_pspec(
-      G_OBJECT(self),
-      map_options_properties[MAP_OPTIONS_PROP_GLOBE_FREE_BEARING]
+      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_GLOBE_PAN_MODE]
     );
 }
 
@@ -16263,88 +17401,32 @@ void maplibre_native_ffi_map_options_set_prefetch_zoom_delta(
     );
 }
 
-gdouble maplibre_native_ffi_map_options_get_lod_min_radius(
+gdouble maplibre_native_ffi_map_options_get_lod_zoom_tolerance(
   MaplibreNativeFfiMapOptions* self
 ) {
   g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), 0);
-  return self->lod_min_radius;
+  return self->lod_zoom_tolerance;
 }
 
-gboolean maplibre_native_ffi_map_options_has_lod_min_radius(
+gboolean maplibre_native_ffi_map_options_has_lod_zoom_tolerance(
   MaplibreNativeFfiMapOptions* self
 ) {
   g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
-  return (self->fields & MLN_MAP_OPTION_LOD_MIN_RADIUS) != 0;
+  return (self->fields & MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE) != 0;
 }
 
-void maplibre_native_ffi_map_options_set_lod_min_radius(
+void maplibre_native_ffi_map_options_set_lod_zoom_tolerance(
   MaplibreNativeFfiMapOptions* self, gdouble value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
-  gboolean was_set = (self->fields & MLN_MAP_OPTION_LOD_MIN_RADIUS) != 0;
-  gboolean changed = self->lod_min_radius != value;
-  self->lod_min_radius = value;
-  self->fields |= MLN_MAP_OPTION_LOD_MIN_RADIUS;
-  if (changed || !was_set)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_LOD_MIN_RADIUS]
-    );
-}
-
-gdouble maplibre_native_ffi_map_options_get_lod_scale(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), 0);
-  return self->lod_scale;
-}
-
-gboolean maplibre_native_ffi_map_options_has_lod_scale(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
-  return (self->fields & MLN_MAP_OPTION_LOD_SCALE) != 0;
-}
-
-void maplibre_native_ffi_map_options_set_lod_scale(
-  MaplibreNativeFfiMapOptions* self, gdouble value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
-  gboolean was_set = (self->fields & MLN_MAP_OPTION_LOD_SCALE) != 0;
-  gboolean changed = self->lod_scale != value;
-  self->lod_scale = value;
-  self->fields |= MLN_MAP_OPTION_LOD_SCALE;
-  if (changed || !was_set)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_LOD_SCALE]
-    );
-}
-
-gdouble maplibre_native_ffi_map_options_get_lod_pitch_threshold(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), 0);
-  return self->lod_pitch_threshold;
-}
-
-gboolean maplibre_native_ffi_map_options_has_lod_pitch_threshold(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
-  return (self->fields & MLN_MAP_OPTION_LOD_PITCH_THRESHOLD) != 0;
-}
-
-void maplibre_native_ffi_map_options_set_lod_pitch_threshold(
-  MaplibreNativeFfiMapOptions* self, gdouble value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
-  gboolean was_set = (self->fields & MLN_MAP_OPTION_LOD_PITCH_THRESHOLD) != 0;
-  gboolean changed = self->lod_pitch_threshold != value;
-  self->lod_pitch_threshold = value;
-  self->fields |= MLN_MAP_OPTION_LOD_PITCH_THRESHOLD;
+  gboolean was_set = (self->fields & MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE) != 0;
+  gboolean changed = self->lod_zoom_tolerance != value;
+  self->lod_zoom_tolerance = value;
+  self->fields |= MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE;
   if (changed || !was_set)
     g_object_notify_by_pspec(
       G_OBJECT(self),
-      map_options_properties[MAP_OPTIONS_PROP_LOD_PITCH_THRESHOLD]
+      map_options_properties[MAP_OPTIONS_PROP_LOD_ZOOM_TOLERANCE]
     );
 }
 
@@ -16373,36 +17455,6 @@ void maplibre_native_ffi_map_options_set_lod_zoom_shift(
   if (changed || !was_set)
     g_object_notify_by_pspec(
       G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_LOD_ZOOM_SHIFT]
-    );
-}
-
-MaplibreNativeFfiTileLodMode maplibre_native_ffi_map_options_get_lod_mode(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(
-    MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), (MaplibreNativeFfiTileLodMode)0
-  );
-  return self->lod_mode;
-}
-
-gboolean maplibre_native_ffi_map_options_has_lod_mode(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
-  return (self->fields & MLN_MAP_OPTION_LOD_MODE) != 0;
-}
-
-void maplibre_native_ffi_map_options_set_lod_mode(
-  MaplibreNativeFfiMapOptions* self, MaplibreNativeFfiTileLodMode value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
-  gboolean was_set = (self->fields & MLN_MAP_OPTION_LOD_MODE) != 0;
-  gboolean changed = self->lod_mode != value;
-  self->lod_mode = value;
-  self->fields |= MLN_MAP_OPTION_LOD_MODE;
-  if (changed || !was_set)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_LOD_MODE]
     );
 }
 
@@ -16519,10 +17571,10 @@ void maplibre_native_ffi_map_options_set_min_pitch(
     );
 }
 
-gdouble maplibre_native_ffi_map_options_get_max_pitch(
+MaplibreNativeFfiPitchLimit* maplibre_native_ffi_map_options_get_max_pitch(
   MaplibreNativeFfiMapOptions* self
 ) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), 0);
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), NULL);
   return self->max_pitch;
 }
 
@@ -16534,101 +17586,47 @@ gboolean maplibre_native_ffi_map_options_has_max_pitch(
 }
 
 void maplibre_native_ffi_map_options_set_max_pitch(
-  MaplibreNativeFfiMapOptions* self, gdouble value
+  MaplibreNativeFfiMapOptions* self, const MaplibreNativeFfiPitchLimit* value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
-  gboolean was_set = (self->fields & MLN_MAP_OPTION_MAX_PITCH) != 0;
-  gboolean changed = self->max_pitch != value;
-  self->max_pitch = value;
+  g_return_if_fail(value != NULL);
+  MaplibreNativeFfiPitchLimit* previous = self->max_pitch;
+  self->max_pitch = maplibre_native_ffi_pitch_limit_copy(value);
+  if (previous != NULL) maplibre_native_ffi_pitch_limit_free(previous);
   self->fields |= MLN_MAP_OPTION_MAX_PITCH;
-  if (changed || !was_set)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_MAX_PITCH]
-    );
+  g_object_notify_by_pspec(
+    G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_MAX_PITCH]
+  );
 }
 
-gboolean maplibre_native_ffi_map_options_get_axonometric(
+MaplibreNativeFfiCameraProjection*
+maplibre_native_ffi_map_options_get_camera_projection(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), NULL);
+  return self->camera_projection;
+}
+
+gboolean maplibre_native_ffi_map_options_has_camera_projection(
   MaplibreNativeFfiMapOptions* self
 ) {
   g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
-  return self->axonometric;
+  return (self->fields & MLN_MAP_OPTION_CAMERA_PROJECTION) != 0;
 }
 
-gboolean maplibre_native_ffi_map_options_has_axonometric(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
-  return (self->fields & MLN_MAP_OPTION_AXONOMETRIC) != 0;
-}
-
-void maplibre_native_ffi_map_options_set_axonometric(
-  MaplibreNativeFfiMapOptions* self, gboolean value
+void maplibre_native_ffi_map_options_set_camera_projection(
+  MaplibreNativeFfiMapOptions* self,
+  const MaplibreNativeFfiCameraProjection* value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
-  gboolean was_set = (self->fields & MLN_MAP_OPTION_AXONOMETRIC) != 0;
-  gboolean changed = self->axonometric != value;
-  self->axonometric = value;
-  self->fields |= MLN_MAP_OPTION_AXONOMETRIC;
-  if (changed || !was_set)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_AXONOMETRIC]
-    );
-}
-
-gdouble maplibre_native_ffi_map_options_get_x_skew(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), 0);
-  return self->x_skew;
-}
-
-gboolean maplibre_native_ffi_map_options_has_x_skew(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
-  return (self->fields & MLN_MAP_OPTION_X_SKEW) != 0;
-}
-
-void maplibre_native_ffi_map_options_set_x_skew(
-  MaplibreNativeFfiMapOptions* self, gdouble value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
-  gboolean was_set = (self->fields & MLN_MAP_OPTION_X_SKEW) != 0;
-  gboolean changed = self->x_skew != value;
-  self->x_skew = value;
-  self->fields |= MLN_MAP_OPTION_X_SKEW;
-  if (changed || !was_set)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_X_SKEW]
-    );
-}
-
-gdouble maplibre_native_ffi_map_options_get_y_skew(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), 0);
-  return self->y_skew;
-}
-
-gboolean maplibre_native_ffi_map_options_has_y_skew(
-  MaplibreNativeFfiMapOptions* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
-  return (self->fields & MLN_MAP_OPTION_Y_SKEW) != 0;
-}
-
-void maplibre_native_ffi_map_options_set_y_skew(
-  MaplibreNativeFfiMapOptions* self, gdouble value
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
-  gboolean was_set = (self->fields & MLN_MAP_OPTION_Y_SKEW) != 0;
-  gboolean changed = self->y_skew != value;
-  self->y_skew = value;
-  self->fields |= MLN_MAP_OPTION_Y_SKEW;
-  if (changed || !was_set)
-    g_object_notify_by_pspec(
-      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_Y_SKEW]
-    );
+  g_return_if_fail(value != NULL);
+  MaplibreNativeFfiCameraProjection* previous = self->camera_projection;
+  self->camera_projection = maplibre_native_ffi_camera_projection_copy(value);
+  if (previous != NULL) maplibre_native_ffi_camera_projection_free(previous);
+  self->fields |= MLN_MAP_OPTION_CAMERA_PROJECTION;
+  g_object_notify_by_pspec(
+    G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_CAMERA_PROJECTION]
+  );
 }
 
 MaplibreNativeFfiRuntimeEventFlag
@@ -16725,6 +17723,96 @@ void maplibre_native_ffi_map_options_set_enable_placement_transitions(
     );
 }
 
+MaplibreNativeFfiBearingLimit*
+maplibre_native_ffi_map_options_get_bearing_limit(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), NULL);
+  return self->bearing_limit;
+}
+
+gboolean maplibre_native_ffi_map_options_has_bearing_limit(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
+  return (self->fields & MLN_MAP_OPTION_BEARING_LIMIT) != 0;
+}
+
+void maplibre_native_ffi_map_options_set_bearing_limit(
+  MaplibreNativeFfiMapOptions* self, const MaplibreNativeFfiBearingLimit* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
+  g_return_if_fail(value != NULL);
+  MaplibreNativeFfiBearingLimit* previous = self->bearing_limit;
+  self->bearing_limit = maplibre_native_ffi_bearing_limit_copy(value);
+  if (previous != NULL) maplibre_native_ffi_bearing_limit_free(previous);
+  self->fields |= MLN_MAP_OPTION_BEARING_LIMIT;
+  g_object_notify_by_pspec(
+    G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_BEARING_LIMIT]
+  );
+}
+
+MaplibreNativeFfiAnimationOptions*
+maplibre_native_ffi_map_options_get_bounds_animation(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), NULL);
+  return self->bounds_animation;
+}
+
+gboolean maplibre_native_ffi_map_options_has_bounds_animation(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
+  return (self->fields & MLN_MAP_OPTION_BOUNDS_ANIMATION) != 0;
+}
+
+void maplibre_native_ffi_map_options_set_bounds_animation(
+  MaplibreNativeFfiMapOptions* self, MaplibreNativeFfiAnimationOptions* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_ANIMATION_OPTIONS(value));
+  MaplibreNativeFfiAnimationOptions* previous = self->bounds_animation;
+  self->bounds_animation = maplibre_native_ffi_animation_options_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  self->fields |= MLN_MAP_OPTION_BOUNDS_ANIMATION;
+  g_object_notify_by_pspec(
+    G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_BOUNDS_ANIMATION]
+  );
+}
+
+MaplibreNativeFfiCameraElasticity*
+maplibre_native_ffi_map_options_get_elasticity(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), NULL);
+  return (MaplibreNativeFfiCameraElasticity*)&self->elasticity;
+}
+
+gboolean maplibre_native_ffi_map_options_has_elasticity(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
+  return (self->fields & MLN_MAP_OPTION_ELASTICITY) != 0;
+}
+
+void maplibre_native_ffi_map_options_set_elasticity(
+  MaplibreNativeFfiMapOptions* self,
+  const MaplibreNativeFfiCameraElasticity* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
+  g_return_if_fail(value != NULL);
+  gboolean was_set = (self->fields & MLN_MAP_OPTION_ELASTICITY) != 0;
+  gboolean changed =
+    memcmp(&self->elasticity, value, sizeof self->elasticity) != 0;
+  self->elasticity = *value;
+  self->fields |= MLN_MAP_OPTION_ELASTICITY;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_ELASTICITY]
+    );
+}
+
 void maplibre_native_ffi_map_options_to_native(
   const MaplibreNativeFfiMapOptions* self, mln_map_options* out,
   MaplibreNativeFfiCall* call
@@ -16738,106 +17826,41 @@ void maplibre_native_ffi_map_options_to_native(
     &self->frustum_offset, &out->frustum_offset, call
   );
   out->center_clamped_to_ground = (self->center_clamped_to_ground) != FALSE;
-  out->globe_free_bearing = (self->globe_free_bearing) != FALSE;
+  out->globe_pan_mode = (mln_globe_pan_mode)(self->globe_pan_mode);
   out->prefetch_zoom_delta = (uint32_t)(self->prefetch_zoom_delta);
-  out->lod_min_radius = (double)(self->lod_min_radius);
-  out->lod_scale = (double)(self->lod_scale);
-  out->lod_pitch_threshold = (double)(self->lod_pitch_threshold);
+  out->lod_zoom_tolerance = (double)(self->lod_zoom_tolerance);
   out->lod_zoom_shift = (double)(self->lod_zoom_shift);
-  out->lod_mode = (mln_tile_lod_mode)(self->lod_mode);
   maplibre_native_ffi_lat_lng_bounds_to_native(
     &self->bounds, &out->bounds, call
   );
   out->min_zoom = (double)(self->min_zoom);
   out->max_zoom = (double)(self->max_zoom);
   out->min_pitch = (double)(self->min_pitch);
-  out->max_pitch = (double)(self->max_pitch);
-  out->axonometric = (self->axonometric) != FALSE;
-  out->x_skew = (double)(self->x_skew);
-  out->y_skew = (double)(self->y_skew);
+  if (self->max_pitch != NULL)
+    maplibre_native_ffi_pitch_limit_to_native(
+      self->max_pitch, &out->max_pitch, call
+    );
+  if (self->camera_projection != NULL)
+    maplibre_native_ffi_camera_projection_to_native(
+      self->camera_projection, &out->camera_projection, call
+    );
   out->event_mask = (mln_runtime_event_flags)(self->event_mask);
   maplibre_native_ffi_unit_bezier_to_native(
     &self->transition_easing, &out->transition_easing, call
   );
   out->enable_placement_transitions =
     (self->enable_placement_transitions) != FALSE;
-}
-
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiMapProjectionCameraResult,
-  maplibre_native_ffi_map_projection_camera_result,
-  maplibre_native_ffi_map_projection_camera_result_copy,
-  maplibre_native_ffi_map_projection_camera_result_free
-)
-
-MaplibreNativeFfiMapProjectionCameraResult*
-maplibre_native_ffi_map_projection_camera_result_copy(
-  const MaplibreNativeFfiMapProjectionCameraResult* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
-}
-
-void maplibre_native_ffi_map_projection_camera_result_free(
-  MaplibreNativeFfiMapProjectionCameraResult* self
-) {
-  g_free(self);
-}
-
-void maplibre_native_ffi_map_projection_camera_result_read(
-  MaplibreNativeFfiMapProjectionCameraResult* out,
-  const mln_map_projection_camera_result* in
-) {
-  maplibre_native_ffi_camera_read(&out->camera, &in->camera);
-}
-
-MaplibreNativeFfiMapProjectionCameraResult*
-maplibre_native_ffi_map_projection_camera_result_from_native(
-  const mln_map_projection_camera_result* in
-) {
-  MaplibreNativeFfiMapProjectionCameraResult* self =
-    g_new0(MaplibreNativeFfiMapProjectionCameraResult, 1);
-  maplibre_native_ffi_map_projection_camera_result_read(self, in);
-  return self;
-}
-
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiMapProjectionTerrainElevationResult,
-  maplibre_native_ffi_map_projection_terrain_elevation_result,
-  maplibre_native_ffi_map_projection_terrain_elevation_result_copy,
-  maplibre_native_ffi_map_projection_terrain_elevation_result_free
-)
-
-MaplibreNativeFfiMapProjectionTerrainElevationResult*
-maplibre_native_ffi_map_projection_terrain_elevation_result_copy(
-  const MaplibreNativeFfiMapProjectionTerrainElevationResult* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
-}
-
-void maplibre_native_ffi_map_projection_terrain_elevation_result_free(
-  MaplibreNativeFfiMapProjectionTerrainElevationResult* self
-) {
-  g_free(self);
-}
-
-void maplibre_native_ffi_map_projection_terrain_elevation_result_read(
-  MaplibreNativeFfiMapProjectionTerrainElevationResult* out,
-  const mln_map_projection_terrain_elevation_result* in
-) {
-  out->has_elevation = (in->has_elevation) ? TRUE : FALSE;
-  out->elevation_meters = (gdouble)(in->elevation_meters);
-}
-
-MaplibreNativeFfiMapProjectionTerrainElevationResult*
-maplibre_native_ffi_map_projection_terrain_elevation_result_from_native(
-  const mln_map_projection_terrain_elevation_result* in
-) {
-  MaplibreNativeFfiMapProjectionTerrainElevationResult* self =
-    g_new0(MaplibreNativeFfiMapProjectionTerrainElevationResult, 1);
-  maplibre_native_ffi_map_projection_terrain_elevation_result_read(self, in);
-  return self;
+  if (self->bearing_limit != NULL)
+    maplibre_native_ffi_bearing_limit_to_native(
+      self->bearing_limit, &out->bearing_limit, call
+    );
+  if (self->bounds_animation != NULL)
+    maplibre_native_ffi_animation_options_to_native(
+      self->bounds_animation, &out->bounds_animation, call
+    );
+  maplibre_native_ffi_camera_elasticity_to_native(
+    &self->elasticity, &out->elasticity, call
+  );
 }
 
 G_DEFINE_BOXED_TYPE(
@@ -16866,16 +17889,11 @@ SAME_MEMBER(
   MaplibreNativeFfiMapTileSettings, mln_map_tile_settings, prefetch_zoom_delta
 );
 SAME_MEMBER(
-  MaplibreNativeFfiMapTileSettings, mln_map_tile_settings, lod_min_radius
-);
-SAME_MEMBER(MaplibreNativeFfiMapTileSettings, mln_map_tile_settings, lod_scale);
-SAME_MEMBER(
-  MaplibreNativeFfiMapTileSettings, mln_map_tile_settings, lod_pitch_threshold
+  MaplibreNativeFfiMapTileSettings, mln_map_tile_settings, lod_zoom_tolerance
 );
 SAME_MEMBER(
   MaplibreNativeFfiMapTileSettings, mln_map_tile_settings, lod_zoom_shift
 );
-SAME_MEMBER(MaplibreNativeFfiMapTileSettings, mln_map_tile_settings, lod_mode);
 
 void maplibre_native_ffi_map_tile_settings_read(
   MaplibreNativeFfiMapTileSettings* out, const mln_map_tile_settings* in
@@ -16893,152 +17911,479 @@ maplibre_native_ffi_map_tile_settings_from_native(
   return self;
 }
 
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiProjectionMode, maplibre_native_ffi_projection_mode,
-  maplibre_native_ffi_projection_mode_copy,
-  maplibre_native_ffi_projection_mode_free
+struct _MaplibreNativeFfiMapViewport {
+  GObject parent_instance;
+  MaplibreNativeFfiNorthOrientation north_orientation;
+  MaplibreNativeFfiEdgeInsets frustum_offset;
+  gboolean center_clamped_to_ground;
+  MaplibreNativeFfiCameraProjection* camera_projection;
+};
+
+enum {
+  MAP_VIEWPORT_PROP_0,
+  MAP_VIEWPORT_PROP_NORTH_ORIENTATION,
+  MAP_VIEWPORT_PROP_FRUSTUM_OFFSET,
+  MAP_VIEWPORT_PROP_CENTER_CLAMPED_TO_GROUND,
+  MAP_VIEWPORT_PROP_CAMERA_PROJECTION,
+  MAP_VIEWPORT_N_PROPERTIES
+};
+
+static GParamSpec* map_viewport_properties[MAP_VIEWPORT_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiMapViewport, maplibre_native_ffi_map_viewport, G_TYPE_OBJECT
 )
 
-MaplibreNativeFfiProjectionMode* maplibre_native_ffi_projection_mode_copy(
-  const MaplibreNativeFfiProjectionMode* self
+static void maplibre_native_ffi_map_viewport_finalize(GObject* object) {
+  MaplibreNativeFfiMapViewport* self = MAPLIBRE_NATIVE_FFI_MAP_VIEWPORT(object);
+  g_clear_pointer(
+    &self->camera_projection, maplibre_native_ffi_camera_projection_free
+  );
+  G_OBJECT_CLASS(maplibre_native_ffi_map_viewport_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_map_viewport_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
 ) {
-  g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
+  MaplibreNativeFfiMapViewport* self = MAPLIBRE_NATIVE_FFI_MAP_VIEWPORT(object);
+  switch (id) {
+    case MAP_VIEWPORT_PROP_NORTH_ORIENTATION:
+      g_value_set_enum(value, self->north_orientation);
+      break;
+    case MAP_VIEWPORT_PROP_FRUSTUM_OFFSET:
+      g_value_set_boxed(value, &self->frustum_offset);
+      break;
+    case MAP_VIEWPORT_PROP_CENTER_CLAMPED_TO_GROUND:
+      g_value_set_boolean(value, self->center_clamped_to_ground);
+      break;
+    case MAP_VIEWPORT_PROP_CAMERA_PROJECTION:
+      g_value_set_boxed(value, self->camera_projection);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
 }
 
-void maplibre_native_ffi_projection_mode_free(
-  MaplibreNativeFfiProjectionMode* self
+static void maplibre_native_ffi_map_viewport_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
 ) {
-  g_free(self);
+  MaplibreNativeFfiMapViewport* self = MAPLIBRE_NATIVE_FFI_MAP_VIEWPORT(object);
+  switch (id) {
+    case MAP_VIEWPORT_PROP_NORTH_ORIENTATION:
+      maplibre_native_ffi_map_viewport_set_north_orientation(
+        self, g_value_get_enum(value)
+      );
+      break;
+    case MAP_VIEWPORT_PROP_FRUSTUM_OFFSET:
+      maplibre_native_ffi_map_viewport_set_frustum_offset(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    case MAP_VIEWPORT_PROP_CENTER_CLAMPED_TO_GROUND:
+      maplibre_native_ffi_map_viewport_set_center_clamped_to_ground(
+        self, g_value_get_boolean(value)
+      );
+      break;
+    case MAP_VIEWPORT_PROP_CAMERA_PROJECTION:
+      maplibre_native_ffi_map_viewport_set_camera_projection(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
 }
 
-void maplibre_native_ffi_projection_mode_to_native(
-  const MaplibreNativeFfiProjectionMode* self, mln_projection_mode* out,
-  MaplibreNativeFfiCall* call
+static void maplibre_native_ffi_map_viewport_class_init(
+  MaplibreNativeFfiMapViewportClass* klass
 ) {
-  (void)call;
-  memset(out, 0, sizeof *out);
-  out->axonometric = (self->axonometric) != FALSE;
-  out->x_skew = (double)(self->x_skew);
-  out->y_skew = (double)(self->y_skew);
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_map_viewport_finalize;
+  object_class->get_property = maplibre_native_ffi_map_viewport_get_property;
+  object_class->set_property = maplibre_native_ffi_map_viewport_set_property;
+  map_viewport_properties[MAP_VIEWPORT_PROP_NORTH_ORIENTATION] =
+    g_param_spec_enum(
+      "north-orientation", NULL, NULL,
+      MAPLIBRE_NATIVE_FFI_TYPE_NORTH_ORIENTATION, 0, PROPERTY_FLAGS
+    );
+  map_viewport_properties[MAP_VIEWPORT_PROP_FRUSTUM_OFFSET] =
+    g_param_spec_boxed(
+      "frustum-offset", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_EDGE_INSETS,
+      PROPERTY_FLAGS
+    );
+  map_viewport_properties[MAP_VIEWPORT_PROP_CENTER_CLAMPED_TO_GROUND] =
+    g_param_spec_boolean(
+      "center-clamped-to-ground", NULL, NULL, FALSE, PROPERTY_FLAGS
+    );
+  map_viewport_properties[MAP_VIEWPORT_PROP_CAMERA_PROJECTION] =
+    g_param_spec_boxed(
+      "camera-projection", NULL, NULL,
+      MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_PROJECTION, PROPERTY_FLAGS
+    );
+  g_object_class_install_properties(
+    object_class, MAP_VIEWPORT_N_PROPERTIES, map_viewport_properties
+  );
 }
 
-void maplibre_native_ffi_projection_mode_read(
-  MaplibreNativeFfiProjectionMode* out, const mln_projection_mode* in
+static void maplibre_native_ffi_map_viewport_init(
+  MaplibreNativeFfiMapViewport* self
 ) {
-  out->axonometric = (in->axonometric) ? TRUE : FALSE;
-  out->x_skew = (gdouble)(in->x_skew);
-  out->y_skew = (gdouble)(in->y_skew);
+  (void)self;
 }
 
-MaplibreNativeFfiProjectionMode*
-maplibre_native_ffi_projection_mode_from_native(const mln_projection_mode* in) {
-  MaplibreNativeFfiProjectionMode* self =
-    g_new0(MaplibreNativeFfiProjectionMode, 1);
-  maplibre_native_ffi_projection_mode_read(self, in);
-  return self;
+MaplibreNativeFfiMapViewport* maplibre_native_ffi_map_viewport_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_MAP_VIEWPORT, NULL);
 }
 
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiMapViewport, maplibre_native_ffi_map_viewport,
-  maplibre_native_ffi_map_viewport_copy, maplibre_native_ffi_map_viewport_free
-)
+MaplibreNativeFfiNorthOrientation
+maplibre_native_ffi_map_viewport_get_north_orientation(
+  MaplibreNativeFfiMapViewport* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT(self),
+    (MaplibreNativeFfiNorthOrientation)0
+  );
+  return self->north_orientation;
+}
+
+void maplibre_native_ffi_map_viewport_set_north_orientation(
+  MaplibreNativeFfiMapViewport* self, MaplibreNativeFfiNorthOrientation value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT(self));
+  gboolean changed = self->north_orientation != value;
+  self->north_orientation = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      map_viewport_properties[MAP_VIEWPORT_PROP_NORTH_ORIENTATION]
+    );
+}
+
+MaplibreNativeFfiEdgeInsets*
+maplibre_native_ffi_map_viewport_get_frustum_offset(
+  MaplibreNativeFfiMapViewport* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT(self), NULL);
+  return (MaplibreNativeFfiEdgeInsets*)&self->frustum_offset;
+}
+
+void maplibre_native_ffi_map_viewport_set_frustum_offset(
+  MaplibreNativeFfiMapViewport* self, const MaplibreNativeFfiEdgeInsets* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT(self));
+  g_return_if_fail(value != NULL);
+  gboolean changed =
+    memcmp(&self->frustum_offset, value, sizeof self->frustum_offset) != 0;
+  self->frustum_offset = *value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), map_viewport_properties[MAP_VIEWPORT_PROP_FRUSTUM_OFFSET]
+    );
+}
+
+gboolean maplibre_native_ffi_map_viewport_get_center_clamped_to_ground(
+  MaplibreNativeFfiMapViewport* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT(self), FALSE);
+  return self->center_clamped_to_ground;
+}
+
+void maplibre_native_ffi_map_viewport_set_center_clamped_to_ground(
+  MaplibreNativeFfiMapViewport* self, gboolean value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT(self));
+  gboolean changed = self->center_clamped_to_ground != value;
+  self->center_clamped_to_ground = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      map_viewport_properties[MAP_VIEWPORT_PROP_CENTER_CLAMPED_TO_GROUND]
+    );
+}
+
+MaplibreNativeFfiCameraProjection*
+maplibre_native_ffi_map_viewport_get_camera_projection(
+  MaplibreNativeFfiMapViewport* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT(self), NULL);
+  return self->camera_projection;
+}
+
+void maplibre_native_ffi_map_viewport_set_camera_projection(
+  MaplibreNativeFfiMapViewport* self,
+  const MaplibreNativeFfiCameraProjection* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT(self));
+  g_return_if_fail(value != NULL);
+  MaplibreNativeFfiCameraProjection* previous = self->camera_projection;
+  self->camera_projection = maplibre_native_ffi_camera_projection_copy(value);
+  if (previous != NULL) maplibre_native_ffi_camera_projection_free(previous);
+  g_object_notify_by_pspec(
+    G_OBJECT(self), map_viewport_properties[MAP_VIEWPORT_PROP_CAMERA_PROJECTION]
+  );
+}
 
 MaplibreNativeFfiMapViewport* maplibre_native_ffi_map_viewport_copy(
   const MaplibreNativeFfiMapViewport* self
 ) {
-  g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
-}
-
-void maplibre_native_ffi_map_viewport_free(MaplibreNativeFfiMapViewport* self) {
-  g_free(self);
+  MaplibreNativeFfiMapViewport* copy = maplibre_native_ffi_map_viewport_new();
+  copy->north_orientation = self->north_orientation;
+  copy->frustum_offset = self->frustum_offset;
+  copy->center_clamped_to_ground = self->center_clamped_to_ground;
+  copy->camera_projection =
+    self->camera_projection != NULL
+      ? maplibre_native_ffi_camera_projection_copy(self->camera_projection)
+      : NULL;
+  return copy;
 }
 
 void maplibre_native_ffi_map_viewport_to_native(
   const MaplibreNativeFfiMapViewport* self, mln_map_viewport* out,
   MaplibreNativeFfiCall* call
 ) {
-  (void)call;
   memset(out, 0, sizeof *out);
   out->north_orientation = (mln_north_orientation)(self->north_orientation);
-  out->constrain_mode = (mln_constrain_mode)(self->constrain_mode);
   maplibre_native_ffi_edge_insets_to_native(
     &self->frustum_offset, &out->frustum_offset, call
   );
   out->center_clamped_to_ground = (self->center_clamped_to_ground) != FALSE;
-  out->globe_free_bearing = (self->globe_free_bearing) != FALSE;
-}
-
-void maplibre_native_ffi_map_viewport_read(
-  MaplibreNativeFfiMapViewport* out, const mln_map_viewport* in
-) {
-  out->north_orientation =
-    (MaplibreNativeFfiNorthOrientation)(in->north_orientation);
-  out->constrain_mode = (MaplibreNativeFfiConstrainMode)(in->constrain_mode);
-  maplibre_native_ffi_edge_insets_read(
-    &out->frustum_offset, &in->frustum_offset
-  );
-  out->center_clamped_to_ground = (in->center_clamped_to_ground) ? TRUE : FALSE;
-  out->globe_free_bearing = (in->globe_free_bearing) ? TRUE : FALSE;
+  if (self->camera_projection != NULL)
+    maplibre_native_ffi_camera_projection_to_native(
+      self->camera_projection, &out->camera_projection, call
+    );
 }
 
 MaplibreNativeFfiMapViewport* maplibre_native_ffi_map_viewport_from_native(
   const mln_map_viewport* in
 ) {
-  MaplibreNativeFfiMapViewport* self = g_new0(MaplibreNativeFfiMapViewport, 1);
-  maplibre_native_ffi_map_viewport_read(self, in);
+  MaplibreNativeFfiMapViewport* self = maplibre_native_ffi_map_viewport_new();
+  self->north_orientation =
+    (MaplibreNativeFfiNorthOrientation)(in->north_orientation);
+  maplibre_native_ffi_edge_insets_read(
+    &self->frustum_offset, &in->frustum_offset
+  );
+  self->center_clamped_to_ground =
+    (in->center_clamped_to_ground) ? TRUE : FALSE;
+  g_clear_pointer(
+    &self->camera_projection, maplibre_native_ffi_camera_projection_free
+  );
+  self->camera_projection =
+    maplibre_native_ffi_camera_projection_from_native(&in->camera_projection);
   return self;
 }
 
-G_DEFINE_BOXED_TYPE(
+struct _MaplibreNativeFfiProjectionDefinition {
+  GObject parent_instance;
+  char* from;
+  char* to;
+  gdouble transition;
+};
+
+enum {
+  PROJECTION_DEFINITION_PROP_0,
+  PROJECTION_DEFINITION_PROP_FROM,
+  PROJECTION_DEFINITION_PROP_TO,
+  PROJECTION_DEFINITION_PROP_TRANSITION,
+  PROJECTION_DEFINITION_N_PROPERTIES
+};
+
+static GParamSpec*
+  projection_definition_properties[PROJECTION_DEFINITION_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
   MaplibreNativeFfiProjectionDefinition,
-  maplibre_native_ffi_projection_definition,
-  maplibre_native_ffi_projection_definition_copy,
-  maplibre_native_ffi_projection_definition_free
+  maplibre_native_ffi_projection_definition, G_TYPE_OBJECT
 )
+
+static void maplibre_native_ffi_projection_definition_finalize(
+  GObject* object
+) {
+  MaplibreNativeFfiProjectionDefinition* self =
+    MAPLIBRE_NATIVE_FFI_PROJECTION_DEFINITION(object);
+  g_free(self->from);
+  g_free(self->to);
+  G_OBJECT_CLASS(maplibre_native_ffi_projection_definition_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_projection_definition_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiProjectionDefinition* self =
+    MAPLIBRE_NATIVE_FFI_PROJECTION_DEFINITION(object);
+  switch (id) {
+    case PROJECTION_DEFINITION_PROP_FROM:
+      g_value_set_string(value, self->from);
+      break;
+    case PROJECTION_DEFINITION_PROP_TO:
+      g_value_set_string(value, self->to);
+      break;
+    case PROJECTION_DEFINITION_PROP_TRANSITION:
+      g_value_set_double(value, self->transition);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_projection_definition_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiProjectionDefinition* self =
+    MAPLIBRE_NATIVE_FFI_PROJECTION_DEFINITION(object);
+  switch (id) {
+    case PROJECTION_DEFINITION_PROP_FROM:
+      maplibre_native_ffi_projection_definition_set_from(
+        self, g_value_get_string(value)
+      );
+      break;
+    case PROJECTION_DEFINITION_PROP_TO:
+      maplibre_native_ffi_projection_definition_set_to(
+        self, g_value_get_string(value)
+      );
+      break;
+    case PROJECTION_DEFINITION_PROP_TRANSITION:
+      maplibre_native_ffi_projection_definition_set_transition(
+        self, g_value_get_double(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_projection_definition_class_init(
+  MaplibreNativeFfiProjectionDefinitionClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_projection_definition_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_projection_definition_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_projection_definition_set_property;
+  projection_definition_properties[PROJECTION_DEFINITION_PROP_FROM] =
+    g_param_spec_string("from", NULL, NULL, "", PROPERTY_FLAGS);
+  projection_definition_properties[PROJECTION_DEFINITION_PROP_TO] =
+    g_param_spec_string("to", NULL, NULL, "", PROPERTY_FLAGS);
+  projection_definition_properties[PROJECTION_DEFINITION_PROP_TRANSITION] =
+    g_param_spec_double(
+      "transition", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
+    );
+  g_object_class_install_properties(
+    object_class, PROJECTION_DEFINITION_N_PROPERTIES,
+    projection_definition_properties
+  );
+}
+
+static void maplibre_native_ffi_projection_definition_init(
+  MaplibreNativeFfiProjectionDefinition* self
+) {
+  self->from = g_strdup("");
+  self->to = g_strdup("");
+}
+
+MaplibreNativeFfiProjectionDefinition*
+maplibre_native_ffi_projection_definition_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_PROJECTION_DEFINITION, NULL);
+}
+
+const char* maplibre_native_ffi_projection_definition_get_from(
+  MaplibreNativeFfiProjectionDefinition* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_PROJECTION_DEFINITION(self), NULL
+  );
+  return self->from;
+}
+
+void maplibre_native_ffi_projection_definition_set_from(
+  MaplibreNativeFfiProjectionDefinition* self, const char* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PROJECTION_DEFINITION(self));
+  char* previous = self->from;
+  self->from = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->from) != 0;
+  g_free(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      projection_definition_properties[PROJECTION_DEFINITION_PROP_FROM]
+    );
+}
+
+const char* maplibre_native_ffi_projection_definition_get_to(
+  MaplibreNativeFfiProjectionDefinition* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_PROJECTION_DEFINITION(self), NULL
+  );
+  return self->to;
+}
+
+void maplibre_native_ffi_projection_definition_set_to(
+  MaplibreNativeFfiProjectionDefinition* self, const char* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PROJECTION_DEFINITION(self));
+  char* previous = self->to;
+  self->to = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->to) != 0;
+  g_free(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      projection_definition_properties[PROJECTION_DEFINITION_PROP_TO]
+    );
+}
+
+gdouble maplibre_native_ffi_projection_definition_get_transition(
+  MaplibreNativeFfiProjectionDefinition* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_PROJECTION_DEFINITION(self), 0);
+  return self->transition;
+}
+
+void maplibre_native_ffi_projection_definition_set_transition(
+  MaplibreNativeFfiProjectionDefinition* self, gdouble value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PROJECTION_DEFINITION(self));
+  gboolean changed = self->transition != value;
+  self->transition = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      projection_definition_properties[PROJECTION_DEFINITION_PROP_TRANSITION]
+    );
+}
 
 MaplibreNativeFfiProjectionDefinition*
 maplibre_native_ffi_projection_definition_copy(
   const MaplibreNativeFfiProjectionDefinition* self
 ) {
-  g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
+  MaplibreNativeFfiProjectionDefinition* copy =
+    maplibre_native_ffi_projection_definition_new();
+  g_free(copy->from);
+  copy->from = g_strdup(self->from);
+  g_free(copy->to);
+  copy->to = g_strdup(self->to);
+  copy->transition = self->transition;
+  return copy;
 }
-
-void maplibre_native_ffi_projection_definition_free(
-  MaplibreNativeFfiProjectionDefinition* self
-) {
-  g_free(self);
-}
-
-G_STATIC_ASSERT(
-  sizeof(MaplibreNativeFfiProjectionDefinition) ==
-  sizeof(mln_projection_definition)
-);
-SAME_MEMBER(
-  MaplibreNativeFfiProjectionDefinition, mln_projection_definition, from
-);
-SAME_MEMBER(
-  MaplibreNativeFfiProjectionDefinition, mln_projection_definition, to
-);
-SAME_MEMBER(
-  MaplibreNativeFfiProjectionDefinition, mln_projection_definition, transition
-);
 
 void maplibre_native_ffi_projection_definition_to_native(
   const MaplibreNativeFfiProjectionDefinition* self,
   mln_projection_definition* out, MaplibreNativeFfiCall* call
 ) {
-  (void)call;
-  memcpy(out, self, sizeof *out);
-}
-
-void maplibre_native_ffi_projection_definition_read(
-  MaplibreNativeFfiProjectionDefinition* out,
-  const mln_projection_definition* in
-) {
-  memcpy(out, in, sizeof *out);
+  memset(out, 0, sizeof *out);
+  maplibre_native_ffi_call_copy_text(
+    call, out->from, sizeof out->from, self->from,
+    "MaplibreNativeFfiProjectionDefinition.from"
+  );
+  maplibre_native_ffi_call_copy_text(
+    call, out->to, sizeof out->to, self->to,
+    "MaplibreNativeFfiProjectionDefinition.to"
+  );
+  out->transition = (double)(self->transition);
 }
 
 MaplibreNativeFfiProjectionDefinition*
@@ -17046,68 +18391,257 @@ maplibre_native_ffi_projection_definition_from_native(
   const mln_projection_definition* in
 ) {
   MaplibreNativeFfiProjectionDefinition* self =
-    g_new0(MaplibreNativeFfiProjectionDefinition, 1);
-  maplibre_native_ffi_projection_definition_read(self, in);
+    maplibre_native_ffi_projection_definition_new();
+  g_free(self->from);
+  self->from = maplibre_native_ffi_text_new_sized(in->from, sizeof in->from);
+  g_free(self->to);
+  self->to = maplibre_native_ffi_text_new_sized(in->to, sizeof in->to);
+  self->transition = (gdouble)(in->transition);
   return self;
 }
 
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiMapView, maplibre_native_ffi_map_view,
-  maplibre_native_ffi_map_view_copy, maplibre_native_ffi_map_view_free
+struct _MaplibreNativeFfiMapView {
+  GObject parent_instance;
+  MaplibreNativeFfiCamera camera;
+  MaplibreNativeFfiLogicalExtent extent;
+  MaplibreNativeFfiMapViewport* viewport;
+  MaplibreNativeFfiProjectionDefinition* projection;
+};
+
+enum {
+  MAP_VIEW_PROP_0,
+  MAP_VIEW_PROP_CAMERA,
+  MAP_VIEW_PROP_EXTENT,
+  MAP_VIEW_PROP_VIEWPORT,
+  MAP_VIEW_PROP_PROJECTION,
+  MAP_VIEW_N_PROPERTIES
+};
+
+static GParamSpec* map_view_properties[MAP_VIEW_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiMapView, maplibre_native_ffi_map_view, G_TYPE_OBJECT
 )
+
+static void maplibre_native_ffi_map_view_finalize(GObject* object) {
+  MaplibreNativeFfiMapView* self = MAPLIBRE_NATIVE_FFI_MAP_VIEW(object);
+  g_clear_object(&self->viewport);
+  g_clear_object(&self->projection);
+  G_OBJECT_CLASS(maplibre_native_ffi_map_view_parent_class)->finalize(object);
+}
+
+static void maplibre_native_ffi_map_view_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiMapView* self = MAPLIBRE_NATIVE_FFI_MAP_VIEW(object);
+  switch (id) {
+    case MAP_VIEW_PROP_CAMERA:
+      g_value_set_boxed(value, &self->camera);
+      break;
+    case MAP_VIEW_PROP_EXTENT:
+      g_value_set_boxed(value, &self->extent);
+      break;
+    case MAP_VIEW_PROP_VIEWPORT:
+      g_value_set_object(value, self->viewport);
+      break;
+    case MAP_VIEW_PROP_PROJECTION:
+      g_value_set_object(value, self->projection);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_map_view_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiMapView* self = MAPLIBRE_NATIVE_FFI_MAP_VIEW(object);
+  switch (id) {
+    case MAP_VIEW_PROP_CAMERA:
+      maplibre_native_ffi_map_view_set_camera(self, g_value_get_boxed(value));
+      break;
+    case MAP_VIEW_PROP_EXTENT:
+      maplibre_native_ffi_map_view_set_extent(self, g_value_get_boxed(value));
+      break;
+    case MAP_VIEW_PROP_VIEWPORT:
+      maplibre_native_ffi_map_view_set_viewport(
+        self, g_value_get_object(value)
+      );
+      break;
+    case MAP_VIEW_PROP_PROJECTION:
+      maplibre_native_ffi_map_view_set_projection(
+        self, g_value_get_object(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_map_view_class_init(
+  MaplibreNativeFfiMapViewClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_map_view_finalize;
+  object_class->get_property = maplibre_native_ffi_map_view_get_property;
+  object_class->set_property = maplibre_native_ffi_map_view_set_property;
+  map_view_properties[MAP_VIEW_PROP_CAMERA] = g_param_spec_boxed(
+    "camera", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_CAMERA, PROPERTY_FLAGS
+  );
+  map_view_properties[MAP_VIEW_PROP_EXTENT] = g_param_spec_boxed(
+    "extent", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_LOGICAL_EXTENT,
+    PROPERTY_FLAGS
+  );
+  map_view_properties[MAP_VIEW_PROP_VIEWPORT] = g_param_spec_object(
+    "viewport", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_MAP_VIEWPORT,
+    PROPERTY_FLAGS
+  );
+  map_view_properties[MAP_VIEW_PROP_PROJECTION] = g_param_spec_object(
+    "projection", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_PROJECTION_DEFINITION,
+    PROPERTY_FLAGS
+  );
+  g_object_class_install_properties(
+    object_class, MAP_VIEW_N_PROPERTIES, map_view_properties
+  );
+}
+
+static void maplibre_native_ffi_map_view_init(MaplibreNativeFfiMapView* self) {
+  self->viewport = maplibre_native_ffi_map_viewport_new();
+  self->projection = maplibre_native_ffi_projection_definition_new();
+}
+
+MaplibreNativeFfiMapView* maplibre_native_ffi_map_view_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_MAP_VIEW, NULL);
+}
+
+MaplibreNativeFfiCamera* maplibre_native_ffi_map_view_get_camera(
+  MaplibreNativeFfiMapView* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(self), NULL);
+  return (MaplibreNativeFfiCamera*)&self->camera;
+}
+
+void maplibre_native_ffi_map_view_set_camera(
+  MaplibreNativeFfiMapView* self, const MaplibreNativeFfiCamera* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(self));
+  g_return_if_fail(value != NULL);
+  gboolean changed = memcmp(&self->camera, value, sizeof self->camera) != 0;
+  self->camera = *value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), map_view_properties[MAP_VIEW_PROP_CAMERA]
+    );
+}
+
+MaplibreNativeFfiLogicalExtent* maplibre_native_ffi_map_view_get_extent(
+  MaplibreNativeFfiMapView* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(self), NULL);
+  return (MaplibreNativeFfiLogicalExtent*)&self->extent;
+}
+
+void maplibre_native_ffi_map_view_set_extent(
+  MaplibreNativeFfiMapView* self, const MaplibreNativeFfiLogicalExtent* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(self));
+  g_return_if_fail(value != NULL);
+  gboolean changed = memcmp(&self->extent, value, sizeof self->extent) != 0;
+  self->extent = *value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), map_view_properties[MAP_VIEW_PROP_EXTENT]
+    );
+}
+
+MaplibreNativeFfiMapViewport* maplibre_native_ffi_map_view_get_viewport(
+  MaplibreNativeFfiMapView* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(self), NULL);
+  return self->viewport;
+}
+
+void maplibre_native_ffi_map_view_set_viewport(
+  MaplibreNativeFfiMapView* self, MaplibreNativeFfiMapViewport* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEWPORT(value));
+  MaplibreNativeFfiMapViewport* previous = self->viewport;
+  self->viewport = maplibre_native_ffi_map_viewport_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  g_object_notify_by_pspec(
+    G_OBJECT(self), map_view_properties[MAP_VIEW_PROP_VIEWPORT]
+  );
+}
+
+MaplibreNativeFfiProjectionDefinition*
+maplibre_native_ffi_map_view_get_projection(MaplibreNativeFfiMapView* self) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(self), NULL);
+  return self->projection;
+}
+
+void maplibre_native_ffi_map_view_set_projection(
+  MaplibreNativeFfiMapView* self, MaplibreNativeFfiProjectionDefinition* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PROJECTION_DEFINITION(value));
+  MaplibreNativeFfiProjectionDefinition* previous = self->projection;
+  self->projection = maplibre_native_ffi_projection_definition_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  g_object_notify_by_pspec(
+    G_OBJECT(self), map_view_properties[MAP_VIEW_PROP_PROJECTION]
+  );
+}
 
 MaplibreNativeFfiMapView* maplibre_native_ffi_map_view_copy(
   const MaplibreNativeFfiMapView* self
 ) {
-  g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
-}
-
-void maplibre_native_ffi_map_view_free(MaplibreNativeFfiMapView* self) {
-  g_free(self);
+  MaplibreNativeFfiMapView* copy = maplibre_native_ffi_map_view_new();
+  copy->camera = self->camera;
+  copy->extent = self->extent;
+  g_clear_object(&copy->viewport);
+  copy->viewport = self->viewport != NULL
+                     ? maplibre_native_ffi_map_viewport_copy(self->viewport)
+                     : NULL;
+  g_clear_object(&copy->projection);
+  copy->projection =
+    self->projection != NULL
+      ? maplibre_native_ffi_projection_definition_copy(self->projection)
+      : NULL;
+  return copy;
 }
 
 void maplibre_native_ffi_map_view_to_native(
   const MaplibreNativeFfiMapView* self, mln_map_view* out,
   MaplibreNativeFfiCall* call
 ) {
-  (void)call;
   memset(out, 0, sizeof *out);
   out->size = sizeof *out;
   maplibre_native_ffi_camera_to_native(&self->camera, &out->camera, call);
   maplibre_native_ffi_logical_extent_to_native(
     &self->extent, &out->extent, call
   );
-  maplibre_native_ffi_projection_mode_to_native(
-    &self->projection_mode, &out->projection_mode, call
-  );
-  maplibre_native_ffi_map_viewport_to_native(
-    &self->viewport, &out->viewport, call
-  );
-  maplibre_native_ffi_projection_definition_to_native(
-    &self->projection, &out->projection, call
-  );
-}
-
-void maplibre_native_ffi_map_view_read(
-  MaplibreNativeFfiMapView* out, const mln_map_view* in
-) {
-  maplibre_native_ffi_camera_read(&out->camera, &in->camera);
-  maplibre_native_ffi_logical_extent_read(&out->extent, &in->extent);
-  maplibre_native_ffi_projection_mode_read(
-    &out->projection_mode, &in->projection_mode
-  );
-  maplibre_native_ffi_map_viewport_read(&out->viewport, &in->viewport);
-  maplibre_native_ffi_projection_definition_read(
-    &out->projection, &in->projection
-  );
+  if (self->viewport != NULL)
+    maplibre_native_ffi_map_viewport_to_native(
+      self->viewport, &out->viewport, call
+    );
+  if (self->projection != NULL)
+    maplibre_native_ffi_projection_definition_to_native(
+      self->projection, &out->projection, call
+    );
 }
 
 MaplibreNativeFfiMapView* maplibre_native_ffi_map_view_from_native(
   const mln_map_view* in
 ) {
-  MaplibreNativeFfiMapView* self = g_new0(MaplibreNativeFfiMapView, 1);
-  maplibre_native_ffi_map_view_read(self, in);
+  MaplibreNativeFfiMapView* self = maplibre_native_ffi_map_view_new();
+  maplibre_native_ffi_camera_read(&self->camera, &in->camera);
+  maplibre_native_ffi_logical_extent_read(&self->extent, &in->extent);
+  g_clear_object(&self->viewport);
+  self->viewport = maplibre_native_ffi_map_viewport_from_native(&in->viewport);
+  g_clear_object(&self->projection);
+  self->projection =
+    maplibre_native_ffi_projection_definition_from_native(&in->projection);
   return self;
 }
 
@@ -17151,47 +18685,267 @@ maplibre_native_ffi_map_transition_settings_from_native(
   return self;
 }
 
+struct _MaplibreNativeFfiNorthDirection {
+  gint64 tag;
+  gdouble angle_degrees;
+  MaplibreNativeFfiPole pole;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiNorthDirection, maplibre_native_ffi_north_direction,
+  maplibre_native_ffi_north_direction_copy,
+  maplibre_native_ffi_north_direction_free
+)
+
+MaplibreNativeFfiNorthDirection* maplibre_native_ffi_north_direction_copy(
+  const MaplibreNativeFfiNorthDirection* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiNorthDirection* copy = g_memdup2(self, sizeof *self);
+  return copy;
+}
+
+void maplibre_native_ffi_north_direction_free(
+  MaplibreNativeFfiNorthDirection* self
+) {
+  if (self == NULL) return;
+  g_free(self);
+}
+
+gboolean maplibre_native_ffi_north_direction_is_angle_degrees(
+  const MaplibreNativeFfiNorthDirection* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_NORTH_DIRECTION_ANGLE;
+}
+
+gdouble maplibre_native_ffi_north_direction_get_angle_degrees(
+  const MaplibreNativeFfiNorthDirection* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  g_return_val_if_fail(self->tag == MLN_NORTH_DIRECTION_ANGLE, 0);
+  return self->angle_degrees;
+}
+
+gboolean maplibre_native_ffi_north_direction_is_pole(
+  const MaplibreNativeFfiNorthDirection* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_NORTH_DIRECTION_AT_POLE;
+}
+
+MaplibreNativeFfiPole maplibre_native_ffi_north_direction_get_pole(
+  const MaplibreNativeFfiNorthDirection* self
+) {
+  g_return_val_if_fail(self != NULL, (MaplibreNativeFfiPole)0);
+  g_return_val_if_fail(
+    self->tag == MLN_NORTH_DIRECTION_AT_POLE, (MaplibreNativeFfiPole)0
+  );
+  return self->pole;
+}
+
+gboolean maplibre_native_ffi_north_direction_is_unavailable(
+  const MaplibreNativeFfiNorthDirection* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_NORTH_DIRECTION_UNAVAILABLE;
+}
+
+MaplibreNativeFfiNorthDirection*
+maplibre_native_ffi_north_direction_from_native(const mln_north_direction* in) {
+  gint64 tag = (gint64)in->kind;
+  const mln_north_direction_data* data = &in->data;
+  MaplibreNativeFfiNorthDirection* self =
+    g_new0(MaplibreNativeFfiNorthDirection, 1);
+  self->tag = tag;
+  switch (tag) {
+    case MLN_NORTH_DIRECTION_ANGLE:
+      self->angle_degrees = (gdouble)(data->angle_degrees);
+      break;
+    case MLN_NORTH_DIRECTION_AT_POLE:
+      self->pole = (MaplibreNativeFfiPole)(data->pole);
+      break;
+    default:
+      break;
+  }
+  return self;
+}
+
+struct _MaplibreNativeFfiMapSnapshot {
+  guint64 generation;
+  gboolean fully_loaded;
+  gboolean gesture_in_progress;
+  gboolean transition_in_progress;
+  MaplibreNativeFfiRuntimeEventFlag event_mask;
+  guint64 latest_render_update_generation;
+  MaplibreNativeFfiMapTileSettings tile;
+  MaplibreNativeFfiCameraBounds* bounds;
+  MaplibreNativeFfiFreeCamera free_camera;
+  MaplibreNativeFfiMapView* view;
+  gboolean globe_rendering;
+  MaplibreNativeFfiMapTransitionSettings transitions;
+  MaplibreNativeFfiNorthDirection* north_direction;
+};
+
 G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiMapSnapshot, maplibre_native_ffi_map_snapshot,
   maplibre_native_ffi_map_snapshot_copy, maplibre_native_ffi_map_snapshot_free
 )
 
+MaplibreNativeFfiMapSnapshot* maplibre_native_ffi_map_snapshot_new(void) {
+  MaplibreNativeFfiMapSnapshot* self = g_new0(MaplibreNativeFfiMapSnapshot, 1);
+  self->bounds = maplibre_native_ffi_camera_bounds_new();
+  self->view = maplibre_native_ffi_map_view_new();
+  return self;
+}
+
 MaplibreNativeFfiMapSnapshot* maplibre_native_ffi_map_snapshot_copy(
   const MaplibreNativeFfiMapSnapshot* self
 ) {
   g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
+  MaplibreNativeFfiMapSnapshot* copy = g_memdup2(self, sizeof *self);
+  copy->bounds = self->bounds != NULL
+                   ? maplibre_native_ffi_camera_bounds_copy(self->bounds)
+                   : NULL;
+  copy->view =
+    self->view != NULL ? maplibre_native_ffi_map_view_copy(self->view) : NULL;
+  copy->north_direction =
+    self->north_direction != NULL
+      ? maplibre_native_ffi_north_direction_copy(self->north_direction)
+      : NULL;
+  return copy;
 }
 
 void maplibre_native_ffi_map_snapshot_free(MaplibreNativeFfiMapSnapshot* self) {
+  if (self == NULL) return;
+  g_clear_pointer(&self->bounds, maplibre_native_ffi_camera_bounds_free);
+  g_clear_object(&self->view);
+  g_clear_pointer(
+    &self->north_direction, maplibre_native_ffi_north_direction_free
+  );
   g_free(self);
 }
 
-void maplibre_native_ffi_map_snapshot_read(
-  MaplibreNativeFfiMapSnapshot* out, const mln_map_snapshot* in
+guint64 maplibre_native_ffi_map_snapshot_get_generation(
+  const MaplibreNativeFfiMapSnapshot* self
 ) {
-  out->generation = (guint64)(in->generation);
-  out->fully_loaded = (in->fully_loaded) ? TRUE : FALSE;
-  out->gesture_in_progress = (in->gesture_in_progress) ? TRUE : FALSE;
-  out->transition_in_progress = (in->transition_in_progress) ? TRUE : FALSE;
-  out->event_mask = (MaplibreNativeFfiRuntimeEventFlag)(in->event_mask);
-  out->latest_render_update_generation =
-    (guint64)(in->latest_render_update_generation);
-  maplibre_native_ffi_map_tile_settings_read(&out->tile, &in->tile);
-  maplibre_native_ffi_camera_bounds_read(&out->bounds, &in->bounds);
-  maplibre_native_ffi_free_camera_read(&out->free_camera, &in->free_camera);
-  maplibre_native_ffi_map_view_read(&out->view, &in->view);
-  out->globe_rendering = (in->globe_rendering) ? TRUE : FALSE;
-  maplibre_native_ffi_map_transition_settings_read(
-    &out->transitions, &in->transitions
-  );
+  g_return_val_if_fail(self != NULL, 0);
+  return self->generation;
+}
+
+gboolean maplibre_native_ffi_map_snapshot_get_fully_loaded(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->fully_loaded;
+}
+
+gboolean maplibre_native_ffi_map_snapshot_get_gesture_in_progress(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->gesture_in_progress;
+}
+
+gboolean maplibre_native_ffi_map_snapshot_get_transition_in_progress(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->transition_in_progress;
+}
+
+MaplibreNativeFfiRuntimeEventFlag
+maplibre_native_ffi_map_snapshot_get_event_mask(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, (MaplibreNativeFfiRuntimeEventFlag)0);
+  return self->event_mask;
+}
+
+guint64 maplibre_native_ffi_map_snapshot_get_latest_render_update_generation(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->latest_render_update_generation;
+}
+
+MaplibreNativeFfiMapTileSettings* maplibre_native_ffi_map_snapshot_get_tile(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiMapTileSettings*)&self->tile;
+}
+
+MaplibreNativeFfiCameraBounds* maplibre_native_ffi_map_snapshot_get_bounds(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->bounds;
+}
+
+MaplibreNativeFfiFreeCamera* maplibre_native_ffi_map_snapshot_get_free_camera(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiFreeCamera*)&self->free_camera;
+}
+
+MaplibreNativeFfiMapView* maplibre_native_ffi_map_snapshot_get_view(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->view;
+}
+
+gboolean maplibre_native_ffi_map_snapshot_get_globe_rendering(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->globe_rendering;
+}
+
+MaplibreNativeFfiMapTransitionSettings*
+maplibre_native_ffi_map_snapshot_get_transitions(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiMapTransitionSettings*)&self->transitions;
+}
+
+MaplibreNativeFfiNorthDirection*
+maplibre_native_ffi_map_snapshot_get_north_direction(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->north_direction;
 }
 
 MaplibreNativeFfiMapSnapshot* maplibre_native_ffi_map_snapshot_from_native(
   const mln_map_snapshot* in
 ) {
-  MaplibreNativeFfiMapSnapshot* self = g_new0(MaplibreNativeFfiMapSnapshot, 1);
-  maplibre_native_ffi_map_snapshot_read(self, in);
+  MaplibreNativeFfiMapSnapshot* self = maplibre_native_ffi_map_snapshot_new();
+  self->generation = (guint64)(in->generation);
+  self->fully_loaded = (in->fully_loaded) ? TRUE : FALSE;
+  self->gesture_in_progress = (in->gesture_in_progress) ? TRUE : FALSE;
+  self->transition_in_progress = (in->transition_in_progress) ? TRUE : FALSE;
+  self->event_mask = (MaplibreNativeFfiRuntimeEventFlag)(in->event_mask);
+  self->latest_render_update_generation =
+    (guint64)(in->latest_render_update_generation);
+  maplibre_native_ffi_map_tile_settings_read(&self->tile, &in->tile);
+  g_clear_pointer(&self->bounds, maplibre_native_ffi_camera_bounds_free);
+  self->bounds = maplibre_native_ffi_camera_bounds_from_native(&in->bounds);
+  maplibre_native_ffi_free_camera_read(&self->free_camera, &in->free_camera);
+  g_clear_object(&self->view);
+  self->view = maplibre_native_ffi_map_view_from_native(&in->view);
+  self->globe_rendering = (in->globe_rendering) ? TRUE : FALSE;
+  maplibre_native_ffi_map_transition_settings_read(
+    &self->transitions, &in->transitions
+  );
+  g_clear_pointer(
+    &self->north_direction, maplibre_native_ffi_north_direction_free
+  );
+  self->north_direction =
+    maplibre_native_ffi_north_direction_from_native(&in->north_direction);
   return self;
 }
 
@@ -22945,40 +24699,115 @@ maplibre_native_ffi_render_capabilities_from_native(
   return self;
 }
 
+struct _MaplibreNativeFfiRenderFrameResult {
+  MaplibreNativeFfiRenderResult disposition;
+  guint64 token;
+  guint64 map_update_generation;
+  guint64 generation;
+  guint64 frame_generation;
+  gboolean needs_repaint;
+  MaplibreNativeFfiMapView* view;
+  MaplibreNativeFfiFrameTransform frame_transform;
+  MaplibreNativeFfiRenderMode mode;
+};
+
 G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiRenderFrameResult, maplibre_native_ffi_render_frame_result,
   maplibre_native_ffi_render_frame_result_copy,
   maplibre_native_ffi_render_frame_result_free
 )
 
+MaplibreNativeFfiRenderFrameResult* maplibre_native_ffi_render_frame_result_new(
+  void
+) {
+  MaplibreNativeFfiRenderFrameResult* self =
+    g_new0(MaplibreNativeFfiRenderFrameResult, 1);
+  self->view = maplibre_native_ffi_map_view_new();
+  return self;
+}
+
 MaplibreNativeFfiRenderFrameResult*
 maplibre_native_ffi_render_frame_result_copy(
   const MaplibreNativeFfiRenderFrameResult* self
 ) {
   g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
+  MaplibreNativeFfiRenderFrameResult* copy = g_memdup2(self, sizeof *self);
+  copy->view =
+    self->view != NULL ? maplibre_native_ffi_map_view_copy(self->view) : NULL;
+  return copy;
 }
 
 void maplibre_native_ffi_render_frame_result_free(
   MaplibreNativeFfiRenderFrameResult* self
 ) {
+  if (self == NULL) return;
+  g_clear_object(&self->view);
   g_free(self);
 }
 
-void maplibre_native_ffi_render_frame_result_read(
-  MaplibreNativeFfiRenderFrameResult* out, const mln_render_frame_result* in
+MaplibreNativeFfiRenderResult
+maplibre_native_ffi_render_frame_result_get_disposition(
+  const MaplibreNativeFfiRenderFrameResult* self
 ) {
-  out->disposition = (MaplibreNativeFfiRenderResult)(in->disposition);
-  out->token = (guint64)(in->token);
-  out->map_update_generation = (guint64)(in->map_update_generation);
-  out->generation = (guint64)(in->generation);
-  out->frame_generation = (guint64)(in->frame_generation);
-  out->needs_repaint = (in->needs_repaint) ? TRUE : FALSE;
-  maplibre_native_ffi_map_view_read(&out->view, &in->view);
-  maplibre_native_ffi_frame_projection_read(
-    &out->frame_projection, &in->frame_projection
-  );
-  out->mode = (MaplibreNativeFfiRenderMode)(in->mode);
+  g_return_val_if_fail(self != NULL, (MaplibreNativeFfiRenderResult)0);
+  return self->disposition;
+}
+
+guint64 maplibre_native_ffi_render_frame_result_get_token(
+  const MaplibreNativeFfiRenderFrameResult* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->token;
+}
+
+guint64 maplibre_native_ffi_render_frame_result_get_map_update_generation(
+  const MaplibreNativeFfiRenderFrameResult* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->map_update_generation;
+}
+
+guint64 maplibre_native_ffi_render_frame_result_get_generation(
+  const MaplibreNativeFfiRenderFrameResult* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->generation;
+}
+
+guint64 maplibre_native_ffi_render_frame_result_get_frame_generation(
+  const MaplibreNativeFfiRenderFrameResult* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->frame_generation;
+}
+
+gboolean maplibre_native_ffi_render_frame_result_get_needs_repaint(
+  const MaplibreNativeFfiRenderFrameResult* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->needs_repaint;
+}
+
+MaplibreNativeFfiMapView* maplibre_native_ffi_render_frame_result_get_view(
+  const MaplibreNativeFfiRenderFrameResult* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->view;
+}
+
+MaplibreNativeFfiFrameTransform*
+maplibre_native_ffi_render_frame_result_get_frame_transform(
+  const MaplibreNativeFfiRenderFrameResult* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiFrameTransform*)&self->frame_transform;
+}
+
+MaplibreNativeFfiRenderMode maplibre_native_ffi_render_frame_result_get_mode(
+  const MaplibreNativeFfiRenderFrameResult* self
+) {
+  g_return_val_if_fail(self != NULL, (MaplibreNativeFfiRenderMode)0);
+  return self->mode;
 }
 
 MaplibreNativeFfiRenderFrameResult*
@@ -22986,8 +24815,19 @@ maplibre_native_ffi_render_frame_result_from_native(
   const mln_render_frame_result* in
 ) {
   MaplibreNativeFfiRenderFrameResult* self =
-    g_new0(MaplibreNativeFfiRenderFrameResult, 1);
-  maplibre_native_ffi_render_frame_result_read(self, in);
+    maplibre_native_ffi_render_frame_result_new();
+  self->disposition = (MaplibreNativeFfiRenderResult)(in->disposition);
+  self->token = (guint64)(in->token);
+  self->map_update_generation = (guint64)(in->map_update_generation);
+  self->generation = (guint64)(in->generation);
+  self->frame_generation = (guint64)(in->frame_generation);
+  self->needs_repaint = (in->needs_repaint) ? TRUE : FALSE;
+  g_clear_object(&self->view);
+  self->view = maplibre_native_ffi_map_view_from_native(&in->view);
+  maplibre_native_ffi_frame_transform_read(
+    &self->frame_transform, &in->frame_transform
+  );
+  self->mode = (MaplibreNativeFfiRenderMode)(in->mode);
   return self;
 }
 
@@ -31289,5 +33129,260 @@ maplibre_native_ffi_texture_readback_result_from_native(
   g_clear_pointer(&self->data, g_bytes_unref);
   self->data = maplibre_native_ffi_bytes_new(in->data.data, in->data.size);
   maplibre_native_ffi_texture_image_info_read(&self->info, &in->info);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiViewConverterBearingResult,
+  maplibre_native_ffi_view_converter_bearing_result,
+  maplibre_native_ffi_view_converter_bearing_result_copy,
+  maplibre_native_ffi_view_converter_bearing_result_free
+)
+
+MaplibreNativeFfiViewConverterBearingResult*
+maplibre_native_ffi_view_converter_bearing_result_copy(
+  const MaplibreNativeFfiViewConverterBearingResult* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_view_converter_bearing_result_free(
+  MaplibreNativeFfiViewConverterBearingResult* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_view_converter_bearing_result_read(
+  MaplibreNativeFfiViewConverterBearingResult* out,
+  const mln_view_converter_bearing_result* in
+) {
+  out->has_bearing = (in->has_bearing) ? TRUE : FALSE;
+  out->bearing = (gdouble)(in->bearing);
+}
+
+MaplibreNativeFfiViewConverterBearingResult*
+maplibre_native_ffi_view_converter_bearing_result_from_native(
+  const mln_view_converter_bearing_result* in
+) {
+  MaplibreNativeFfiViewConverterBearingResult* self =
+    g_new0(MaplibreNativeFfiViewConverterBearingResult, 1);
+  maplibre_native_ffi_view_converter_bearing_result_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiViewConverterCameraResult,
+  maplibre_native_ffi_view_converter_camera_result,
+  maplibre_native_ffi_view_converter_camera_result_copy,
+  maplibre_native_ffi_view_converter_camera_result_free
+)
+
+MaplibreNativeFfiViewConverterCameraResult*
+maplibre_native_ffi_view_converter_camera_result_copy(
+  const MaplibreNativeFfiViewConverterCameraResult* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_view_converter_camera_result_free(
+  MaplibreNativeFfiViewConverterCameraResult* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_view_converter_camera_result_read(
+  MaplibreNativeFfiViewConverterCameraResult* out,
+  const mln_view_converter_camera_result* in
+) {
+  maplibre_native_ffi_camera_read(&out->camera, &in->camera);
+}
+
+MaplibreNativeFfiViewConverterCameraResult*
+maplibre_native_ffi_view_converter_camera_result_from_native(
+  const mln_view_converter_camera_result* in
+) {
+  MaplibreNativeFfiViewConverterCameraResult* self =
+    g_new0(MaplibreNativeFfiViewConverterCameraResult, 1);
+  maplibre_native_ffi_view_converter_camera_result_read(self, in);
+  return self;
+}
+
+struct _MaplibreNativeFfiViewLocationInfo {
+  guint64 fields;
+  gboolean is_geographic;
+  gboolean occluded;
+  gdouble elevation_meters;
+  gdouble meters_per_pixel;
+  MaplibreNativeFfiNorthDirection* north_direction;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiViewLocationInfo, maplibre_native_ffi_view_location_info,
+  maplibre_native_ffi_view_location_info_copy,
+  maplibre_native_ffi_view_location_info_free
+)
+
+MaplibreNativeFfiViewLocationInfo* maplibre_native_ffi_view_location_info_new(
+  void
+) {
+  MaplibreNativeFfiViewLocationInfo* self =
+    g_new0(MaplibreNativeFfiViewLocationInfo, 1);
+  return self;
+}
+
+MaplibreNativeFfiViewLocationInfo* maplibre_native_ffi_view_location_info_copy(
+  const MaplibreNativeFfiViewLocationInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiViewLocationInfo* copy = g_memdup2(self, sizeof *self);
+  copy->north_direction =
+    self->north_direction != NULL
+      ? maplibre_native_ffi_north_direction_copy(self->north_direction)
+      : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_view_location_info_free(
+  MaplibreNativeFfiViewLocationInfo* self
+) {
+  if (self == NULL) return;
+  g_clear_pointer(
+    &self->north_direction, maplibre_native_ffi_north_direction_free
+  );
+  g_free(self);
+}
+
+gboolean maplibre_native_ffi_view_location_info_get_is_geographic(
+  const MaplibreNativeFfiViewLocationInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->is_geographic;
+}
+
+gboolean maplibre_native_ffi_view_location_info_get_occluded(
+  const MaplibreNativeFfiViewLocationInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->occluded;
+}
+
+gboolean maplibre_native_ffi_view_location_info_has_occluded(
+  const MaplibreNativeFfiViewLocationInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return (self->fields & MLN_VIEW_LOCATION_INFO_OCCLUDED) != 0;
+}
+
+gdouble maplibre_native_ffi_view_location_info_get_elevation_meters(
+  const MaplibreNativeFfiViewLocationInfo* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->elevation_meters;
+}
+
+gboolean maplibre_native_ffi_view_location_info_has_elevation_meters(
+  const MaplibreNativeFfiViewLocationInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return (self->fields & MLN_VIEW_LOCATION_INFO_TERRAIN_ELEVATION) != 0;
+}
+
+gdouble maplibre_native_ffi_view_location_info_get_meters_per_pixel(
+  const MaplibreNativeFfiViewLocationInfo* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->meters_per_pixel;
+}
+
+gboolean maplibre_native_ffi_view_location_info_has_meters_per_pixel(
+  const MaplibreNativeFfiViewLocationInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return (self->fields & MLN_VIEW_LOCATION_INFO_METERS_PER_PIXEL) != 0;
+}
+
+MaplibreNativeFfiNorthDirection*
+maplibre_native_ffi_view_location_info_get_north_direction(
+  const MaplibreNativeFfiViewLocationInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->north_direction;
+}
+
+gboolean maplibre_native_ffi_view_location_info_has_north_direction(
+  const MaplibreNativeFfiViewLocationInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return (self->fields & MLN_VIEW_LOCATION_INFO_NORTH_DIRECTION) != 0;
+}
+
+MaplibreNativeFfiViewLocationInfo*
+maplibre_native_ffi_view_location_info_from_native(
+  const mln_view_location_info* in
+) {
+  MaplibreNativeFfiViewLocationInfo* self =
+    maplibre_native_ffi_view_location_info_new();
+  self->fields = (guint64)in->fields;
+  self->is_geographic = (in->is_geographic) ? TRUE : FALSE;
+  if ((in->fields & MLN_VIEW_LOCATION_INFO_OCCLUDED) != 0) {
+    self->occluded = (in->occluded) ? TRUE : FALSE;
+  }
+  if ((in->fields & MLN_VIEW_LOCATION_INFO_TERRAIN_ELEVATION) != 0) {
+    self->elevation_meters = (gdouble)(in->elevation_meters);
+  }
+  if ((in->fields & MLN_VIEW_LOCATION_INFO_METERS_PER_PIXEL) != 0) {
+    self->meters_per_pixel = (gdouble)(in->meters_per_pixel);
+  }
+  if ((in->fields & MLN_VIEW_LOCATION_INFO_NORTH_DIRECTION) != 0) {
+    g_clear_pointer(
+      &self->north_direction, maplibre_native_ffi_north_direction_free
+    );
+    self->north_direction =
+      maplibre_native_ffi_north_direction_from_native(&in->north_direction);
+  }
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiWorldPoint, maplibre_native_ffi_world_point,
+  maplibre_native_ffi_world_point_copy, maplibre_native_ffi_world_point_free
+)
+
+MaplibreNativeFfiWorldPoint* maplibre_native_ffi_world_point_copy(
+  const MaplibreNativeFfiWorldPoint* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_world_point_free(MaplibreNativeFfiWorldPoint* self) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(sizeof(MaplibreNativeFfiWorldPoint) == sizeof(mln_world_point));
+SAME_MEMBER(MaplibreNativeFfiWorldPoint, mln_world_point, x);
+SAME_MEMBER(MaplibreNativeFfiWorldPoint, mln_world_point, y);
+
+void maplibre_native_ffi_world_point_to_native(
+  const MaplibreNativeFfiWorldPoint* self, mln_world_point* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+void maplibre_native_ffi_world_point_read(
+  MaplibreNativeFfiWorldPoint* out, const mln_world_point* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiWorldPoint* maplibre_native_ffi_world_point_from_native(
+  const mln_world_point* in
+) {
+  MaplibreNativeFfiWorldPoint* self = g_new0(MaplibreNativeFfiWorldPoint, 1);
+  maplibre_native_ffi_world_point_read(self, in);
   return self;
 }

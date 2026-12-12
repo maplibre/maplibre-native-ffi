@@ -1340,43 +1340,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Creates a projection that converts coordinates as a map does, for one
-    /// view of it.
-    /// </summary>
-    /// <remarks>
-    /// <para><c>view</c> is the view to convert for, such as a frame result's,
-    /// or null for the map's current view. A view records only a built-in
-    /// projection, so while the map draws in a registered projection, the
-    /// projection converts in that one instead of in
-    /// <c>view-&gt;projection</c>. Over terrain, coordinates convert on the
-    /// ground that the map drew. The projection doesn't follow the map, so
-    /// create a new one after the map's view or terrain changes.</para>
-    /// <para>See <c>mln_map_projection_create</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.</para>
-    /// <para>Errors:</para>
-    /// <list type="bullet">
-    /// <item><description><c>Status.InvalidState</c> until
-    /// <c>RuntimeHandle.CreateMap()</c> completes with
-    /// <c>Status.Ok</c>.</description></item>
-    /// </list>
-    /// </remarks>
-    public MapProjectionHandle ProjectionCreate(MapView? view = null)
-    {
-        using var call = Enter(this);
-        var nativeView = view is null ? default(mln_map_view) : NativeMapView(view.Value);
-        MlnMapProjection outProjection = default;
-        Check(
-            NativeMethods.mln_map_projection_create(
-                NativeHandle,
-                view is null ? null : &nativeView,
-                &outProjection,
-                Diagnostic
-            )
-        );
-        return MapProjectionHandle.Adopt(outProjection);
-    }
-
-    /// <summary>
     /// Finds the features that the map drew in an area of the screen.
     /// </summary>
     /// <remarks>
@@ -1491,6 +1454,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
 
     /// <summary>
     /// Frees memory that the map's renderer can rebuild, such as caches.
+    /// Shaders that failed to build are built again when the map next draws
+    /// them, which the freed memory may let succeed.
     /// </summary>
     /// <remarks>
     /// <para>See <c>mln_map_reduce_memory_use</c> in the <see
@@ -2103,7 +2068,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     public Task<CommandCompletion> SetOptionsAsync(MapOptions options)
     {
         using var scope = new NativeCallScope(this);
-        var nativeOptions = NativeMapOptions(options);
+        var nativeOptions = NativeMapOptions(options, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_set_options(
             NativeHandle,
@@ -2453,6 +2418,43 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
+    /// Creates a converter between coordinates and screen points for one view
+    /// of <c>map</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para><c>view</c> is the view to convert for, such as a frame result's
+    /// or snapshot's, or null for the map's current view. Any projection named
+    /// in <c>view-&gt;projection</c> is resolved against <c>map</c>'s registry.
+    /// Over terrain, coordinates convert on the ground that the map drew when
+    /// <c>view</c> shares its coordinate system. The converter doesn't follow
+    /// the map, so create a new one after the map's view or terrain
+    /// changes.</para>
+    /// <para>See <c>mln_view_converter_create</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidState</c> until
+    /// <c>RuntimeHandle.CreateMap()</c> completes with
+    /// <c>Status.Ok</c>.</description></item>
+    /// </list>
+    /// </remarks>
+    public ViewConverterHandle ViewConverterCreate(MapView? view = null)
+    {
+        using var call = Enter(this);
+        var nativeView = view is null ? default(mln_map_view) : NativeMapView(view.Value);
+        MlnViewConverter outConverter = default;
+        Check(
+            NativeMethods.mln_view_converter_create(
+                NativeHandle,
+                view is null ? null : &nativeView,
+                &outConverter,
+                Diagnostic
+            )
+        );
+        return ViewConverterHandle.Adopt(outConverter);
+    }
+
+    /// <summary>
     /// Submits each command without a completion. Native logs a failure as
     /// a warning, and the caller sees none.
     /// </summary>
@@ -2774,7 +2776,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
-            var nativeOptions = NativeMapOptions(options);
+            var nativeOptions = NativeMapOptions(options, scope);
             Check(
                 NativeMethods.mln_map_set_options(receiverHandle, &nativeOptions, null, Diagnostic)
             );

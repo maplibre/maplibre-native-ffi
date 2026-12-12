@@ -10,10 +10,24 @@ namespace Maplibre.NativeFfi;
 /// <para>See <c>mln_map_viewport</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
 /// </remarks>
-public readonly partial record struct MapViewport(
-    NorthOrientation NorthOrientation,
-    ConstrainMode ConstrainMode,
-    EdgeInsets FrustumOffset,
-    bool CenterClampedToGround,
-    bool GlobeFreeBearing
-);
+public readonly partial record struct MapViewport
+{
+    [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
+    public MapViewport(
+        NorthOrientation NorthOrientation,
+        EdgeInsets FrustumOffset,
+        bool CenterClampedToGround,
+        CameraProjection CameraProjection
+    )
+    {
+        this.NorthOrientation = NorthOrientation;
+        this.FrustumOffset = FrustumOffset;
+        this.CenterClampedToGround = CenterClampedToGround;
+        this.CameraProjection = CameraProjection;
+    }
+
+    public NorthOrientation NorthOrientation { get; init; }
+    public EdgeInsets FrustumOffset { get; init; }
+    public bool CenterClampedToGround { get; init; }
+    public required CameraProjection CameraProjection { get; init; }
+}

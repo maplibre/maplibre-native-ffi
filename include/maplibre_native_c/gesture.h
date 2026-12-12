@@ -154,6 +154,39 @@ typedef struct mln_momentum_snap {
     MLN_BINDING("mask=fields;bit=MLN_MOMENTUM_SNAP_DURATION_MS");
 } mln_momentum_snap;
 
+/** The fields that mln_gesture_detent sets. */
+typedef enum MLN_BINDING("kind=bitmask") mln_gesture_detent_field : uint32_t {
+  MLN_GESTURE_DETENT_SPACING = 1U << 0U,
+  MLN_GESTURE_DETENT_OFFSET = 1U << 1U,
+  MLN_GESTURE_DETENT_WIDTH = 1U << 2U,
+  MLN_GESTURE_DETENT_STRENGTH = 1U << 3U,
+} mln_gesture_detent_field;
+
+/** A set of mln_gesture_detent_field bits. */
+typedef uint32_t mln_gesture_detent_fields;
+
+/**
+ * Magnetic resistance around values every `spacing` from `offset`, in the
+ * part's unit, while a continuous gesture actively moves it. Bearing detents
+ * lie within one turn from `offset`, as snaps and notches do.
+ *
+ * Inside `±width` of each target, movement slows smoothly down to
+ * `1 - strength` at the target (`0` is pass-through, `1` reaches zero slope at
+ * the target) with no jump on entry or exit. A setting whose bit isn't set
+ * keeps its current value.
+ */
+typedef struct mln_gesture_detent {
+  mln_gesture_detent_fields fields;
+  /** Positive. */
+  double spacing MLN_BINDING("mask=fields;bit=MLN_GESTURE_DETENT_SPACING");
+  /** Finite. */
+  double offset MLN_BINDING("mask=fields;bit=MLN_GESTURE_DETENT_OFFSET");
+  /** Non-negative half-width on each side of a target. */
+  double width MLN_BINDING("mask=fields;bit=MLN_GESTURE_DETENT_WIDTH");
+  /** Resistance at the center of the well, from 0 to 1. */
+  double strength MLN_BINDING("mask=fields;bit=MLN_GESTURE_DETENT_STRENGTH");
+} mln_gesture_detent;
+
 /**
  * Values every `spacing` from `offset`, in the part's unit, that report an
  * MLN_GESTURE_EVENT_NOTCH as a gesture moves the part to or across one, for
@@ -210,6 +243,8 @@ typedef enum MLN_BINDING(
   MLN_GESTURE_AXIS_OPTION_SNAPS = 1U << 3U,
   MLN_GESTURE_AXIS_OPTION_SNAP = 1U << 4U,
   MLN_GESTURE_AXIS_OPTION_NOTCHES = 1U << 5U,
+  MLN_GESTURE_AXIS_OPTION_DETENTS = 1U << 6U,
+  MLN_GESTURE_AXIS_OPTION_DETENT = 1U << 7U,
 } mln_gesture_axis_option_field;
 
 /** A set of mln_gesture_axis_option_field bits. */
@@ -237,6 +272,13 @@ typedef struct mln_gesture_axis_options {
     "length=notch_count;mask=fields;bit=MLN_GESTURE_AXIS_OPTION_NOTCHES"
   );
   size_t notch_count;
+  /**
+   * Whether continuous gestures feel magnetic resistance around detent
+   * targets.
+   */
+  bool detents MLN_BINDING("mask=fields;bit=MLN_GESTURE_AXIS_OPTION_DETENTS");
+  mln_gesture_detent detent
+    MLN_BINDING("mask=fields;bit=MLN_GESTURE_AXIS_OPTION_DETENT");
 } mln_gesture_axis_options;
 
 /** Camera-level rules for each part of the camera. */
@@ -518,12 +560,14 @@ typedef struct mln_gesture_metrics {
  * - Pan stops at 10 logical pixels per second, needs a release of at least
  *   200, and counts a release faster than 10000 as 10000.
  * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
- *   snap, when on, settles on the nearest whole level within half a level.
+ *   snap, when on, settles on the nearest whole level within half a level, and
+ *   its detent, when on, applies a ±0.15 level well at 0.5 strength.
  * - Bearing stops at 1 degree per second and needs a release of at least 60.
- *   It snaps to a bearing of 0 within 7 degrees, and has a notch of kind 0
- *   there.
+ *   It snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
+ *   around 0 at 0.5 strength, and has a notch of kind 0 there.
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
- *   snap, when on, settles flat within 7 degrees.
+ *   snap, when on, settles flat within 7 degrees, and its detent, when on,
+ *   applies a ±10 degree well around flat at 0.5 strength.
  *
  * Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
  * right and tilt at -0.5 degrees per pixel down around the camera center, and
@@ -854,6 +898,14 @@ typedef enum mln_gesture_axis : uint32_t {
   MLN_GESTURE_AXIS_PITCH = 2,
 } mln_gesture_axis;
 
+/** Whether a notch fired during active gesture input or post-release motion. */
+typedef enum mln_gesture_notch_source : uint32_t {
+  /** Reached while pointers or deltas actively moved the camera. */
+  MLN_GESTURE_NOTCH_SOURCE_ACTIVE = 0,
+  /** Reached during post-release momentum glide, snap, or spring settling. */
+  MLN_GESTURE_NOTCH_SOURCE_MOMENTUM = 1,
+} mln_gesture_notch_source;
+
 /** A notch that a part reached. */
 typedef struct mln_gesture_notch_event {
   mln_gesture_axis axis;
@@ -861,6 +913,8 @@ typedef struct mln_gesture_notch_event {
   uint32_t kind;
   /** In the part's unit; a bearing from 0 up to 360 degrees. */
   double value;
+  /** Whether the notch fired during active input or post-release motion. */
+  mln_gesture_notch_source source;
 } mln_gesture_notch_event;
 
 /**

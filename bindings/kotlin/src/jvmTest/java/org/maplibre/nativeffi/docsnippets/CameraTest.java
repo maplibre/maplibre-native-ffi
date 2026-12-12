@@ -28,10 +28,10 @@ import org.maplibre.nativeffi.LatLng;
 import org.maplibre.nativeffi.LatLngBounds;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapOptions;
-import org.maplibre.nativeffi.MapProjectionHandle;
 import org.maplibre.nativeffi.MapSnapshot;
 import org.maplibre.nativeffi.PointerKind;
 import org.maplibre.nativeffi.ScreenPoint;
+import org.maplibre.nativeffi.ViewConverterHandle;
 
 public class CameraTest {
   private Camera camera;
@@ -182,15 +182,15 @@ public class CameraTest {
 
       // #region convert
       ScreenPoint point;
-      try (MapProjectionHandle projection =
-          map.projectionCreate(null)) {
+      try (ViewConverterHandle converter =
+          map.viewConverterCreate(null)) {
         LatLng coordinate =
-            projection
+            converter
                 .latLngsForPixels(
                     List.of(new ScreenPoint(100.0, 200.0)), true)
                 .get(0);
         point =
-            projection.pixelsForLatLngs(List.of(coordinate)).get(0);
+            converter.pixelsForLatLngs(List.of(coordinate)).get(0);
       }
       // #endregion convert
       usePoint(point);

@@ -316,6 +316,8 @@ class Values:
         )
 
     def copy(self, plan: ValuePlan, expr: str, *, scope: str = "value") -> str:
+        # A bare argument stays bare; any other use parenthesizes it.
+        argument = expr[1:-1] if expr.startswith("(*") and expr.endswith(")") else expr
         expr = f"({expr})" if expr.startswith(("*", "unsafe ")) else expr
         if plan.kind == "native_pointer":
             pointer = (
@@ -341,7 +343,9 @@ class Values:
                 + ", tag => generated_unknown_variant(py, tag)? }"
             )
         if plan.kind in {"scalar", "enum"}:
-            return f"generated_value(py, {expr})?"
+            return f"generated_value(py, {argument})?"
+        if plan.kind == "buffer" and plan.buffer_form == "inline":
+            return f"generated_inline_text(py, &{expr})?"
         if plan.kind == "buffer":
             if plan.ctype.pointee:
                 if plan.length != "nul":
@@ -361,9 +365,6 @@ class Values:
                         scope=scope,
                     )
                 return f"unsafe {{ generated_c_string(py, {expr}, {str(optional(plan)).lower()}) }}?"
-            argument = (
-                expr[1:-1] if expr.startswith("(*") and expr.endswith(")") else expr
-            )
             body = (
                 f"generated_text(py, {argument})?"
                 if plan.encoding == "utf8"
@@ -484,6 +485,8 @@ class Values:
             if plan.ctype.pointee:
                 self.fail(plan, "JSON requires a view")
             return f"storage.json({expr}, {str(member).lower()})?"
+        if plan.kind == "buffer" and plan.buffer_form == "inline":
+            return f"generated_input_inline_text(&{expr})?"
         if plan.kind == "buffer":
             if plan.length == "nul":
                 self.fail(plan, "terminated text needs a view")

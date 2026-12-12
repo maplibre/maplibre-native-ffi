@@ -676,6 +676,103 @@ napi_value mln_ts_read_android_hardware_buffer_frame(
   return result;
 }
 
+napi_value mln_ts_read_axis_elasticity(
+  napi_env env, const mln_axis_elasticity* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "maxOverscroll",
+        mln_ts_number(env, (double)(source->max_overscroll))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "resistance",
+        mln_ts_number(env, (double)(source->resistance))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "responseMs",
+        mln_ts_u64(env, (uint64_t)(source->response_ms))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "dampingRatio",
+        mln_ts_number(env, (double)(source->damping_ratio))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_bearing_limit(
+  napi_env env, const mln_bearing_limit* source, size_t size
+) {
+  return mln_ts_read_bearing_limit_data(env, source, size);
+}
+
+napi_value mln_ts_read_bearing_limit_data(
+  napi_env env, const mln_bearing_limit* source, size_t size
+) {
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  switch (source->kind) {
+    case MLN_BEARING_LIMIT_KIND_LOCKED:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "locked", 6)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_number(env, (double)(source->data.locked))
+          ))
+        return NULL;
+      return result;
+    case MLN_BEARING_LIMIT_KIND_LOCKED_BELOW:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "lockedBelow", 11)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_bearing_limit_locked_below(
+              env, &(source->data.locked_below),
+              sizeof(source->data.locked_below)
+            )
+          ))
+        return NULL;
+      return result;
+    case MLN_BEARING_LIMIT_KIND_FREE:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "free", 4)))
+        return NULL;
+      return result;
+    default:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "unknown", 7)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "tag", mln_ts_number(env, (double)source->kind)
+          ))
+        return NULL;
+      // The bytes of the whole record, as far as its stride reaches.
+      if (!mln_ts_set(env, result, "bytes", mln_ts_bytes(env, source, size)))
+        return NULL;
+      return result;
+  }
+}
+
+napi_value mln_ts_read_bearing_limit_locked_below(
+  napi_env env, const mln_bearing_limit_locked_below* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "minZoom", mln_ts_number(env, (double)(source->min_zoom))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "bearing", mln_ts_number(env, (double)(source->bearing))
+      ))
+    return NULL;
+  return result;
+}
+
 napi_value mln_ts_read_camera(
   napi_env env, const mln_camera* source, size_t size
 ) {
@@ -741,6 +838,11 @@ napi_value mln_ts_read_camera_bounds(
       ))
     return NULL;
   if (!mln_ts_set(
+        env, result, "constrainMode",
+        mln_ts_number(env, (double)(source->constrain_mode))
+      ))
+    return NULL;
+  if (!mln_ts_set(
         env, result, "minZoom", mln_ts_number(env, (double)(source->min_zoom))
       ))
     return NULL;
@@ -753,7 +855,62 @@ napi_value mln_ts_read_camera_bounds(
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "maxPitch", mln_ts_number(env, (double)(source->max_pitch))
+        env, result, "maxPitch",
+        mln_ts_read_pitch_limit(
+          env, &(source->max_pitch), sizeof(source->max_pitch)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "bearing",
+        mln_ts_read_bearing_limit(
+          env, &(source->bearing), sizeof(source->bearing)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "globePanMode",
+        mln_ts_number(env, (double)(source->globe_pan_mode))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "elasticity",
+        mln_ts_read_camera_elasticity(
+          env, &(source->elasticity), sizeof(source->elasticity)
+        )
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_camera_elasticity(
+  napi_env env, const mln_camera_elasticity* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "zoom",
+        mln_ts_read_axis_elasticity(env, &(source->zoom), sizeof(source->zoom))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pitch",
+        mln_ts_read_axis_elasticity(
+          env, &(source->pitch), sizeof(source->pitch)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "bearing",
+        mln_ts_read_axis_elasticity(
+          env, &(source->bearing), sizeof(source->bearing)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pan",
+        mln_ts_read_axis_elasticity(env, &(source->pan), sizeof(source->pan))
       ))
     return NULL;
   return result;
@@ -829,6 +986,47 @@ napi_value mln_ts_read_camera_options(
       return NULL;
   }
   return result;
+}
+
+napi_value mln_ts_read_camera_projection(
+  napi_env env, const mln_camera_projection* source, size_t size
+) {
+  return mln_ts_read_camera_projection_data(env, source, size);
+}
+
+napi_value mln_ts_read_camera_projection_data(
+  napi_env env, const mln_camera_projection* source, size_t size
+) {
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  switch (source->kind) {
+    case MLN_CAMERA_PROJECTION_KIND_OBLIQUE:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "oblique", 7)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_oblique_projection(
+              env, &(source->data.oblique), sizeof(source->data.oblique)
+            )
+          ))
+        return NULL;
+      return result;
+    case MLN_CAMERA_PROJECTION_KIND_PERSPECTIVE:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "perspective", 11)))
+        return NULL;
+      return result;
+    default:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "unknown", 7)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "tag", mln_ts_number(env, (double)source->kind)
+          ))
+        return NULL;
+      // The bytes of the whole record, as far as its stride reaches.
+      if (!mln_ts_set(env, result, "bytes", mln_ts_bytes(env, source, size)))
+        return NULL;
+      return result;
+  }
 }
 
 napi_value mln_ts_read_camera_query_result(
@@ -1108,8 +1306,8 @@ napi_value mln_ts_read_event_batch_view_events(
   return result;
 }
 
-napi_value mln_ts_read_frame_projection(
-  napi_env env, const mln_frame_projection* source, size_t size
+napi_value mln_ts_read_frame_transform(
+  napi_env env, const mln_frame_transform* source, size_t size
 ) {
   (void)size;
   napi_value result = mln_ts_object(env);
@@ -1310,6 +1508,10 @@ napi_value mln_ts_read_gesture_notch_event(
     return NULL;
   if (!mln_ts_set(
         env, result, "value", mln_ts_number(env, (double)(source->value))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "source", mln_ts_number(env, (double)(source->source))
       ))
     return NULL;
   return result;
@@ -1587,6 +1789,20 @@ napi_value mln_ts_read_items_screen_point(
   return result;
 }
 
+napi_value mln_ts_read_items_world_point(
+  napi_env env, mln_world_point const* items, size_t count
+) {
+  napi_value result = mln_ts_array(env, count);
+  if (result == NULL) return NULL;
+  for (size_t index = 0; index < count; index++) {
+    napi_value element =
+      mln_ts_read_world_point(env, &(items[index]), sizeof(items[index]));
+    if (element == NULL) return NULL;
+    if (!mln_ts_set_index(env, result, (uint32_t)index, element)) return NULL;
+  }
+  return result;
+}
+
 napi_value mln_ts_read_lat_lng(
   napi_env env, const mln_lat_lng* source, size_t size
 ) {
@@ -1669,39 +1885,6 @@ napi_value mln_ts_read_logical_extent(
   return result;
 }
 
-napi_value mln_ts_read_map_projection_camera_result(
-  napi_env env, const mln_map_projection_camera_result* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "camera",
-        mln_ts_read_camera(env, &(source->camera), sizeof(source->camera))
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_map_projection_terrain_elevation_result(
-  napi_env env, const mln_map_projection_terrain_elevation_result* source,
-  size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "hasElevation", mln_ts_bool(env, source->has_elevation)
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "elevationMeters",
-        mln_ts_number(env, (double)(source->elevation_meters))
-      ))
-    return NULL;
-  return result;
-}
-
 napi_value mln_ts_read_map_snapshot(
   napi_env env, const mln_map_snapshot* source, size_t size
 ) {
@@ -1774,6 +1957,13 @@ napi_value mln_ts_read_map_snapshot(
         )
       ))
     return NULL;
+  if (!mln_ts_set(
+        env, result, "northDirection",
+        mln_ts_read_north_direction(
+          env, &(source->north_direction), sizeof(source->north_direction)
+        )
+      ))
+    return NULL;
   return result;
 }
 
@@ -1789,26 +1979,13 @@ napi_value mln_ts_read_map_tile_settings(
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "lodMinRadius",
-        mln_ts_number(env, (double)(source->lod_min_radius))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "lodScale", mln_ts_number(env, (double)(source->lod_scale))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "lodPitchThreshold",
-        mln_ts_number(env, (double)(source->lod_pitch_threshold))
+        env, result, "lodZoomTolerance",
+        mln_ts_number(env, (double)(source->lod_zoom_tolerance))
       ))
     return NULL;
   if (!mln_ts_set(
         env, result, "lodZoomShift",
         mln_ts_number(env, (double)(source->lod_zoom_shift))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "lodMode", mln_ts_number(env, (double)(source->lod_mode))
       ))
     return NULL;
   return result;
@@ -1852,13 +2029,6 @@ napi_value mln_ts_read_map_view(
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "projectionMode",
-        mln_ts_read_projection_mode(
-          env, &(source->projection_mode), sizeof(source->projection_mode)
-        )
-      ))
-    return NULL;
-  if (!mln_ts_set(
         env, result, "viewport",
         mln_ts_read_map_viewport(
           env, &(source->viewport), sizeof(source->viewport)
@@ -1887,11 +2057,6 @@ napi_value mln_ts_read_map_viewport(
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "constrainMode",
-        mln_ts_number(env, (double)(source->constrain_mode))
-      ))
-    return NULL;
-  if (!mln_ts_set(
         env, result, "frustumOffset",
         mln_ts_read_edge_insets(
           env, &(source->frustum_offset), sizeof(source->frustum_offset)
@@ -1904,8 +2069,10 @@ napi_value mln_ts_read_map_viewport(
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "globeFreeBearing",
-        mln_ts_bool(env, source->globe_free_bearing)
+        env, result, "cameraProjection",
+        mln_ts_read_camera_projection(
+          env, &(source->camera_projection), sizeof(source->camera_projection)
+        )
       ))
     return NULL;
   return result;
@@ -1980,6 +2147,72 @@ napi_value mln_ts_read_network_state(
     return NULL;
   if (!mln_ts_set(
         env, result, "status", mln_ts_number(env, (double)(source->status))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_north_direction(
+  napi_env env, const mln_north_direction* source, size_t size
+) {
+  return mln_ts_read_north_direction_data(env, source, size);
+}
+
+napi_value mln_ts_read_north_direction_data(
+  napi_env env, const mln_north_direction* source, size_t size
+) {
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  switch (source->kind) {
+    case MLN_NORTH_DIRECTION_ANGLE:
+      if (!mln_ts_set(
+            env, result, "kind", mln_ts_text(env, "angleDegrees", 12)
+          ))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_number(env, (double)(source->data.angle_degrees))
+          ))
+        return NULL;
+      return result;
+    case MLN_NORTH_DIRECTION_AT_POLE:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "pole", 4)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_number(env, (double)(source->data.pole))
+          ))
+        return NULL;
+      return result;
+    case MLN_NORTH_DIRECTION_UNAVAILABLE:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "unavailable", 11)))
+        return NULL;
+      return result;
+    default:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "unknown", 7)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "tag", mln_ts_number(env, (double)source->kind)
+          ))
+        return NULL;
+      // The bytes of the whole record, as far as its stride reaches.
+      if (!mln_ts_set(env, result, "bytes", mln_ts_bytes(env, source, size)))
+        return NULL;
+      return result;
+  }
+}
+
+napi_value mln_ts_read_oblique_projection(
+  napi_env env, const mln_oblique_projection* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "heightOffset",
+        mln_ts_read_screen_point(
+          env, &(source->height_offset), sizeof(source->height_offset)
+        )
       ))
     return NULL;
   return result;
@@ -2240,6 +2473,83 @@ napi_value mln_ts_read_open_gl_texture_frame(
   return result;
 }
 
+napi_value mln_ts_read_pitch_limit(
+  napi_env env, const mln_pitch_limit* source, size_t size
+) {
+  return mln_ts_read_pitch_limit_data(env, source, size);
+}
+
+napi_value mln_ts_read_pitch_limit_curve(
+  napi_env env, const mln_pitch_limit_curve* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "lowZoom", mln_ts_number(env, (double)(source->low_zoom))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "highZoom", mln_ts_number(env, (double)(source->high_zoom))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "lowPitch", mln_ts_number(env, (double)(source->low_pitch))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "highPitch",
+        mln_ts_number(env, (double)(source->high_pitch))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "curve",
+        mln_ts_read_unit_bezier(env, &(source->curve), sizeof(source->curve))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_pitch_limit_data(
+  napi_env env, const mln_pitch_limit* source, size_t size
+) {
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  switch (source->kind) {
+    case MLN_PITCH_LIMIT_KIND_FIXED:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "fixed", 5)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_number(env, (double)(source->data.fixed))
+          ))
+        return NULL;
+      return result;
+    case MLN_PITCH_LIMIT_KIND_CURVE:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "curve", 5)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_pitch_limit_curve(
+              env, &(source->data.curve), sizeof(source->data.curve)
+            )
+          ))
+        return NULL;
+      return result;
+    default:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "unknown", 7)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "tag", mln_ts_number(env, (double)source->kind)
+          ))
+        return NULL;
+      // The bytes of the whole record, as far as its stride reaches.
+      if (!mln_ts_set(env, result, "bytes", mln_ts_bytes(env, source, size)))
+        return NULL;
+      return result;
+  }
+}
+
 napi_value mln_ts_read_plugin_tile_cancel_info(
   napi_env env, const mln_plugin_tile_cancel_info* source, size_t size
 ) {
@@ -2322,35 +2632,14 @@ napi_value mln_ts_read_projection_definition(
   napi_value result = mln_ts_object(env);
   if (result == NULL) return NULL;
   if (!mln_ts_set(
-        env, result, "from", mln_ts_number(env, (double)(source->from))
+        env, result, "from", mln_ts_inline_text(env, source->from, 128)
       ))
     return NULL;
-  if (!mln_ts_set(env, result, "to", mln_ts_number(env, (double)(source->to))))
+  if (!mln_ts_set(env, result, "to", mln_ts_inline_text(env, source->to, 128)))
     return NULL;
   if (!mln_ts_set(
         env, result, "transition",
         mln_ts_number(env, (double)(source->transition))
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_projection_mode(
-  napi_env env, const mln_projection_mode* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "axonometric", mln_ts_bool(env, source->axonometric)
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "xSkew", mln_ts_number(env, (double)(source->x_skew))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "ySkew", mln_ts_number(env, (double)(source->y_skew))
       ))
     return NULL;
   return result;
@@ -2498,9 +2787,9 @@ napi_value mln_ts_read_render_frame_result(
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "frameProjection",
-        mln_ts_read_frame_projection(
-          env, &(source->frame_projection), sizeof(source->frame_projection)
+        env, result, "frameTransform",
+        mln_ts_read_frame_transform(
+          env, &(source->frame_transform), sizeof(source->frame_transform)
         )
       ))
     return NULL;
@@ -3471,6 +3760,79 @@ napi_value mln_ts_read_vec4(napi_env env, const mln_vec4* source, size_t size) {
   return result;
 }
 
+napi_value mln_ts_read_view_converter_bearing_result(
+  napi_env env, const mln_view_converter_bearing_result* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "hasBearing", mln_ts_bool(env, source->has_bearing)
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "bearing", mln_ts_number(env, (double)(source->bearing))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_view_converter_camera_result(
+  napi_env env, const mln_view_converter_camera_result* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "camera",
+        mln_ts_read_camera(env, &(source->camera), sizeof(source->camera))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_view_location_info(
+  napi_env env, const mln_view_location_info* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "isGeographic", mln_ts_bool(env, source->is_geographic)
+      ))
+    return NULL;
+  if ((source->fields & MLN_VIEW_LOCATION_INFO_OCCLUDED) != 0) {
+    if (!mln_ts_set(
+          env, result, "occluded", mln_ts_bool(env, source->occluded)
+        ))
+      return NULL;
+  }
+  if ((source->fields & MLN_VIEW_LOCATION_INFO_TERRAIN_ELEVATION) != 0) {
+    if (!mln_ts_set(
+          env, result, "elevationMeters",
+          mln_ts_number(env, (double)(source->elevation_meters))
+        ))
+      return NULL;
+  }
+  if ((source->fields & MLN_VIEW_LOCATION_INFO_METERS_PER_PIXEL) != 0) {
+    if (!mln_ts_set(
+          env, result, "metersPerPixel",
+          mln_ts_number(env, (double)(source->meters_per_pixel))
+        ))
+      return NULL;
+  }
+  if ((source->fields & MLN_VIEW_LOCATION_INFO_NORTH_DIRECTION) != 0) {
+    if (!mln_ts_set(
+          env, result, "northDirection",
+          mln_ts_read_north_direction(
+            env, &(source->north_direction), sizeof(source->north_direction)
+          )
+        ))
+      return NULL;
+  }
+  return result;
+}
+
 napi_value mln_ts_read_vulkan_context_descriptor(
   napi_env env, const mln_vulkan_context_descriptor* source, size_t size
 ) {
@@ -3588,6 +3950,19 @@ napi_value mln_ts_read_web_gl_texture_frame(
   return result;
 }
 
+napi_value mln_ts_read_world_point(
+  napi_env env, const mln_world_point* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "x", mln_ts_number(env, (double)(source->x))))
+    return NULL;
+  if (!mln_ts_set(env, result, "y", mln_ts_number(env, (double)(source->y))))
+    return NULL;
+  return result;
+}
+
 bool mln_ts_write_android_window_target(
   mln_ts_call* call, napi_value value, mln_android_window_target* out,
   const char* path
@@ -3685,6 +4060,110 @@ bool mln_ts_write_animation_options(
           call, member, &out->end_handler, child
         ))
       return false;
+  }
+  return true;
+}
+
+bool mln_ts_write_axis_elasticity(
+  mln_ts_call* call, napi_value value, mln_axis_elasticity* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "maxOverscroll", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "maxOverscroll");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->max_overscroll = (double)number;
+  }
+  if (!mln_ts_member(call, value, "resistance", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "resistance");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->resistance = (double)number;
+  }
+  if (!mln_ts_member(call, value, "responseMs", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "responseMs");
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, member, &number, child)) return false;
+    out->response_ms = (uint64_t)number;
+  }
+  if (!mln_ts_member(call, value, "dampingRatio", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "dampingRatio");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->damping_ratio = (double)number;
+  }
+  return true;
+}
+
+bool mln_ts_write_bearing_limit(
+  mln_ts_call* call, napi_value value, mln_bearing_limit* out, const char* path
+) {
+  if (!mln_ts_read_record(call, value, path)) return false;
+  {
+    static const char* const kinds[] = {"locked", "lockedBelow", "free"};
+    napi_value arm;
+    char arm_path[256];
+    (void)arm;
+    (void)arm_path;
+    switch (mln_ts_read_kind(call, value, kinds, 3, path)) {
+      case 0:
+        out->kind = MLN_BEARING_LIMIT_KIND_LOCKED;
+        if (!mln_ts_member(call, value, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, path, "value");
+        {
+          double number = 0;
+          if (!mln_ts_read_double(call, arm, &number, arm_path)) return false;
+          out->data.locked = (double)number;
+        }
+        break;
+      case 1:
+        out->kind = MLN_BEARING_LIMIT_KIND_LOCKED_BELOW;
+        if (!mln_ts_member(call, value, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, path, "value");
+        memset(&out->data.locked_below, 0, sizeof out->data.locked_below);
+        if (!mln_ts_read_record(call, arm, arm_path)) return false;
+        if (!mln_ts_write_bearing_limit_locked_below(
+              call, arm, &out->data.locked_below, arm_path
+            ))
+          return false;
+        break;
+      case 2:
+        out->kind = MLN_BEARING_LIMIT_KIND_FREE;
+        break;
+      default:
+        return false;
+    }
+  }
+  return true;
+}
+
+bool mln_ts_write_bearing_limit_locked_below(
+  mln_ts_call* call, napi_value value, mln_bearing_limit_locked_below* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "minZoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "minZoom");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->min_zoom = (double)number;
+  }
+  if (!mln_ts_member(call, value, "bearing", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "bearing");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->bearing = (double)number;
   }
   return true;
 }
@@ -3813,6 +4292,40 @@ bool mln_ts_write_camera_delta(
     if (!mln_ts_write_animation_options(call, member, &out->animation, child))
       return false;
   }
+  return true;
+}
+
+bool mln_ts_write_camera_elasticity(
+  mln_ts_call* call, napi_value value, mln_camera_elasticity* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "zoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "zoom");
+  memset(&out->zoom, 0, sizeof out->zoom);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_elasticity(call, member, &out->zoom, child))
+    return false;
+  if (!mln_ts_member(call, value, "pitch", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pitch");
+  memset(&out->pitch, 0, sizeof out->pitch);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_elasticity(call, member, &out->pitch, child))
+    return false;
+  if (!mln_ts_member(call, value, "bearing", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "bearing");
+  memset(&out->bearing, 0, sizeof out->bearing);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_elasticity(call, member, &out->bearing, child))
+    return false;
+  if (!mln_ts_member(call, value, "pan", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pan");
+  memset(&out->pan, 0, sizeof out->pan);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_elasticity(call, member, &out->pan, child))
+    return false;
   return true;
 }
 
@@ -4078,6 +4591,39 @@ bool mln_ts_write_camera_options(
       out->field_of_view = (double)number;
     }
     out->fields |= MLN_CAMERA_OPTION_FOV;
+  }
+  return true;
+}
+
+bool mln_ts_write_camera_projection(
+  mln_ts_call* call, napi_value value, mln_camera_projection* out,
+  const char* path
+) {
+  if (!mln_ts_read_record(call, value, path)) return false;
+  {
+    static const char* const kinds[] = {"oblique", "perspective"};
+    napi_value arm;
+    char arm_path[256];
+    (void)arm;
+    (void)arm_path;
+    switch (mln_ts_read_kind(call, value, kinds, 2, path)) {
+      case 0:
+        out->kind = MLN_CAMERA_PROJECTION_KIND_OBLIQUE;
+        if (!mln_ts_member(call, value, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, path, "value");
+        memset(&out->data.oblique, 0, sizeof out->data.oblique);
+        if (!mln_ts_read_record(call, arm, arm_path)) return false;
+        if (!mln_ts_write_oblique_projection(
+              call, arm, &out->data.oblique, arm_path
+            ))
+          return false;
+        break;
+      case 1:
+        out->kind = MLN_CAMERA_PROJECTION_KIND_PERSPECTIVE;
+        break;
+      default:
+        return false;
+    }
   }
   return true;
 }
@@ -4823,6 +5369,25 @@ bool mln_ts_write_gesture_axis_options(
     }
     out->fields |= MLN_GESTURE_AXIS_OPTION_NOTCHES;
   }
+  if (!mln_ts_member(call, value, "detents", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "detents");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->detents = flag;
+    }
+    out->fields |= MLN_GESTURE_AXIS_OPTION_DETENTS;
+  }
+  if (!mln_ts_member(call, value, "detent", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "detent");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->detent, 0, sizeof out->detent);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_gesture_detent(call, member, &out->detent, child))
+      return false;
+    out->fields |= MLN_GESTURE_AXIS_OPTION_DETENT;
+  }
   return true;
 }
 
@@ -5083,6 +5648,55 @@ bool mln_ts_write_gesture_delta_options(
       out->idle_ms = (double)number;
     }
     out->fields |= MLN_GESTURE_DELTA_OPTION_IDLE_MS;
+  }
+  return true;
+}
+
+bool mln_ts_write_gesture_detent(
+  mln_ts_call* call, napi_value value, mln_gesture_detent* out, const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "spacing", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "spacing");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->spacing = (double)number;
+    }
+    out->fields |= MLN_GESTURE_DETENT_SPACING;
+  }
+  if (!mln_ts_member(call, value, "offset", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "offset");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->offset = (double)number;
+    }
+    out->fields |= MLN_GESTURE_DETENT_OFFSET;
+  }
+  if (!mln_ts_member(call, value, "width", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "width");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->width = (double)number;
+    }
+    out->fields |= MLN_GESTURE_DETENT_WIDTH;
+  }
+  if (!mln_ts_member(call, value, "strength", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "strength");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->strength = (double)number;
+    }
+    out->fields |= MLN_GESTURE_DETENT_STRENGTH;
   }
   return true;
 }
@@ -5983,6 +6597,17 @@ bool mln_ts_write_gpu_device_options(
         (mln_user_data_release)(uintptr_t)fields[3];
     }
   }
+  if (!mln_ts_member(call, value, "powerPreference", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "powerPreference");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->power_preference = (mln_gpu_power_preference)number;
+    }
+    out->fields |= MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE;
+  }
   return true;
 }
 
@@ -6501,6 +7126,29 @@ bool mln_ts_write_list_web_object(
   return true;
 }
 
+bool mln_ts_write_list_world_point(
+  mln_ts_call* call, napi_value value, size_t maximum, mln_world_point** out,
+  size_t* out_count, const char* path
+) {
+  mln_world_point* items = NULL;
+  if (!mln_ts_read_list(
+        call, value, sizeof *items, maximum, (void**)&items, out_count, path
+      ))
+    return false;
+  for (size_t index = 0; index < *out_count; index++) {
+    napi_value element;
+    char item_path[256];
+    if (!mln_ts_element(call, value, index, &element)) return false;
+    mln_ts_index_path(item_path, sizeof item_path, path, index);
+    memset(&items[index], 0, sizeof items[index]);
+    if (!mln_ts_read_record(call, element, item_path)) return false;
+    if (!mln_ts_write_world_point(call, element, &items[index], item_path))
+      return false;
+  }
+  *out = items;
+  return true;
+}
+
 bool mln_ts_write_log_handler(
   mln_ts_call* call, napi_value value, mln_log_handler* out, const char* path
 ) {
@@ -6738,15 +7386,16 @@ bool mln_ts_write_map_options(
     }
     out->fields |= MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND;
   }
-  if (!mln_ts_member(call, value, "globeFreeBearing", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "globeFreeBearing");
+  if (!mln_ts_member(call, value, "globePanMode", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "globePanMode");
   if (!mln_ts_is_absent(call, member)) {
     {
-      bool flag = false;
-      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
-      out->globe_free_bearing = flag;
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->globe_pan_mode = (mln_globe_pan_mode)number;
     }
-    out->fields |= MLN_MAP_OPTION_GLOBE_FREE_BEARING;
+    out->fields |= MLN_MAP_OPTION_GLOBE_PAN_MODE;
   }
   if (!mln_ts_member(call, value, "prefetchZoomDelta", &member)) return false;
   mln_ts_path(child, sizeof child, path, "prefetchZoomDelta");
@@ -6759,35 +7408,15 @@ bool mln_ts_write_map_options(
     }
     out->fields |= MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA;
   }
-  if (!mln_ts_member(call, value, "lodMinRadius", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "lodMinRadius");
+  if (!mln_ts_member(call, value, "lodZoomTolerance", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "lodZoomTolerance");
   if (!mln_ts_is_absent(call, member)) {
     {
       double number = 0;
       if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->lod_min_radius = (double)number;
+      out->lod_zoom_tolerance = (double)number;
     }
-    out->fields |= MLN_MAP_OPTION_LOD_MIN_RADIUS;
-  }
-  if (!mln_ts_member(call, value, "lodScale", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "lodScale");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->lod_scale = (double)number;
-    }
-    out->fields |= MLN_MAP_OPTION_LOD_SCALE;
-  }
-  if (!mln_ts_member(call, value, "lodPitchThreshold", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "lodPitchThreshold");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->lod_pitch_threshold = (double)number;
-    }
-    out->fields |= MLN_MAP_OPTION_LOD_PITCH_THRESHOLD;
+    out->fields |= MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE;
   }
   if (!mln_ts_member(call, value, "lodZoomShift", &member)) return false;
   mln_ts_path(child, sizeof child, path, "lodZoomShift");
@@ -6798,17 +7427,6 @@ bool mln_ts_write_map_options(
       out->lod_zoom_shift = (double)number;
     }
     out->fields |= MLN_MAP_OPTION_LOD_ZOOM_SHIFT;
-  }
-  if (!mln_ts_member(call, value, "lodMode", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "lodMode");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      int64_t number = 0;
-      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-        return false;
-      out->lod_mode = (mln_tile_lod_mode)number;
-    }
-    out->fields |= MLN_MAP_OPTION_LOD_MODE;
   }
   if (!mln_ts_member(call, value, "bounds", &member)) return false;
   mln_ts_path(child, sizeof child, path, "bounds");
@@ -6852,42 +7470,22 @@ bool mln_ts_write_map_options(
   if (!mln_ts_member(call, value, "maxPitch", &member)) return false;
   mln_ts_path(child, sizeof child, path, "maxPitch");
   if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->max_pitch = (double)number;
-    }
+    memset(&out->max_pitch, 0, sizeof out->max_pitch);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_pitch_limit(call, member, &out->max_pitch, child))
+      return false;
     out->fields |= MLN_MAP_OPTION_MAX_PITCH;
   }
-  if (!mln_ts_member(call, value, "axonometric", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "axonometric");
+  if (!mln_ts_member(call, value, "cameraProjection", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "cameraProjection");
   if (!mln_ts_is_absent(call, member)) {
-    {
-      bool flag = false;
-      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
-      out->axonometric = flag;
-    }
-    out->fields |= MLN_MAP_OPTION_AXONOMETRIC;
-  }
-  if (!mln_ts_member(call, value, "xSkew", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "xSkew");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->x_skew = (double)number;
-    }
-    out->fields |= MLN_MAP_OPTION_X_SKEW;
-  }
-  if (!mln_ts_member(call, value, "ySkew", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "ySkew");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->y_skew = (double)number;
-    }
-    out->fields |= MLN_MAP_OPTION_Y_SKEW;
+    memset(&out->camera_projection, 0, sizeof out->camera_projection);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_camera_projection(
+          call, member, &out->camera_projection, child
+        ))
+      return false;
+    out->fields |= MLN_MAP_OPTION_CAMERA_PROJECTION;
   }
   if (!mln_ts_member(call, value, "eventMask", &member)) return false;
   mln_ts_path(child, sizeof child, path, "eventMask");
@@ -6919,6 +7517,35 @@ bool mln_ts_write_map_options(
     }
     out->fields |= MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS;
   }
+  if (!mln_ts_member(call, value, "bearingLimit", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "bearingLimit");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->bearing_limit, 0, sizeof out->bearing_limit);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_bearing_limit(call, member, &out->bearing_limit, child))
+      return false;
+    out->fields |= MLN_MAP_OPTION_BEARING_LIMIT;
+  }
+  if (!mln_ts_member(call, value, "boundsAnimation", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "boundsAnimation");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->bounds_animation, 0, sizeof out->bounds_animation);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_animation_options(
+          call, member, &out->bounds_animation, child
+        ))
+      return false;
+    out->fields |= MLN_MAP_OPTION_BOUNDS_ANIMATION;
+  }
+  if (!mln_ts_member(call, value, "elasticity", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "elasticity");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->elasticity, 0, sizeof out->elasticity);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_camera_elasticity(call, member, &out->elasticity, child))
+      return false;
+    out->fields |= MLN_MAP_OPTION_ELASTICITY;
+  }
   if (!mln_ts_member(call, value, "unbounded", &member)) return false;
   mln_ts_path(child, sizeof child, path, "unbounded");
   if (!mln_ts_is_absent(call, member)) {
@@ -6945,12 +7572,6 @@ bool mln_ts_write_map_view(
   memset(&out->extent, 0, sizeof out->extent);
   if (!mln_ts_read_record(call, member, child)) return false;
   if (!mln_ts_write_logical_extent(call, member, &out->extent, child))
-    return false;
-  if (!mln_ts_member(call, value, "projectionMode", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "projectionMode");
-  memset(&out->projection_mode, 0, sizeof out->projection_mode);
-  if (!mln_ts_read_record(call, member, child)) return false;
-  if (!mln_ts_write_projection_mode(call, member, &out->projection_mode, child))
     return false;
   if (!mln_ts_member(call, value, "viewport", &member)) return false;
   mln_ts_path(child, sizeof child, path, "viewport");
@@ -6983,14 +7604,6 @@ bool mln_ts_write_map_viewport(
       return false;
     out->north_orientation = (mln_north_orientation)number;
   }
-  if (!mln_ts_member(call, value, "constrainMode", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "constrainMode");
-  {
-    int64_t number = 0;
-    if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-      return false;
-    out->constrain_mode = (mln_constrain_mode)number;
-  }
   if (!mln_ts_member(call, value, "frustumOffset", &member)) return false;
   mln_ts_path(child, sizeof child, path, "frustumOffset");
   memset(&out->frustum_offset, 0, sizeof out->frustum_offset);
@@ -7005,13 +7618,14 @@ bool mln_ts_write_map_viewport(
     if (!mln_ts_read_bool(call, member, &flag, child)) return false;
     out->center_clamped_to_ground = flag;
   }
-  if (!mln_ts_member(call, value, "globeFreeBearing", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "globeFreeBearing");
-  {
-    bool flag = false;
-    if (!mln_ts_read_bool(call, member, &flag, child)) return false;
-    out->globe_free_bearing = flag;
-  }
+  if (!mln_ts_member(call, value, "cameraProjection", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "cameraProjection");
+  memset(&out->camera_projection, 0, sizeof out->camera_projection);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_camera_projection(
+        call, member, &out->camera_projection, child
+      ))
+    return false;
   return true;
 }
 
@@ -7280,6 +7894,22 @@ bool mln_ts_write_momentum_snap(
   return true;
 }
 
+bool mln_ts_write_oblique_projection(
+  mln_ts_call* call, napi_value value, mln_oblique_projection* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "heightOffset", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "heightOffset");
+  memset(&out->height_offset, 0, sizeof out->height_offset);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_screen_point(call, member, &out->height_offset, child))
+    return false;
+  return true;
+}
+
 bool mln_ts_write_offline_region_definition(
   mln_ts_call* call, napi_value value, mln_offline_region_definition* out,
   const char* path
@@ -7525,6 +8155,88 @@ bool mln_ts_write_open_gl_surface_target(
     if (!mln_ts_read_u64(call, member, &number, child)) return false;
     out->surface = (void*)(uintptr_t)number;
   }
+  return true;
+}
+
+bool mln_ts_write_pitch_limit(
+  mln_ts_call* call, napi_value value, mln_pitch_limit* out, const char* path
+) {
+  if (!mln_ts_read_record(call, value, path)) return false;
+  {
+    static const char* const kinds[] = {"fixed", "curve"};
+    napi_value arm;
+    char arm_path[256];
+    (void)arm;
+    (void)arm_path;
+    switch (mln_ts_read_kind(call, value, kinds, 2, path)) {
+      case 0:
+        out->kind = MLN_PITCH_LIMIT_KIND_FIXED;
+        if (!mln_ts_member(call, value, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, path, "value");
+        {
+          double number = 0;
+          if (!mln_ts_read_double(call, arm, &number, arm_path)) return false;
+          out->data.fixed = (double)number;
+        }
+        break;
+      case 1:
+        out->kind = MLN_PITCH_LIMIT_KIND_CURVE;
+        if (!mln_ts_member(call, value, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, path, "value");
+        memset(&out->data.curve, 0, sizeof out->data.curve);
+        if (!mln_ts_read_record(call, arm, arm_path)) return false;
+        if (!mln_ts_write_pitch_limit_curve(
+              call, arm, &out->data.curve, arm_path
+            ))
+          return false;
+        break;
+      default:
+        return false;
+    }
+  }
+  return true;
+}
+
+bool mln_ts_write_pitch_limit_curve(
+  mln_ts_call* call, napi_value value, mln_pitch_limit_curve* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "lowZoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "lowZoom");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->low_zoom = (double)number;
+  }
+  if (!mln_ts_member(call, value, "highZoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "highZoom");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->high_zoom = (double)number;
+  }
+  if (!mln_ts_member(call, value, "lowPitch", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "lowPitch");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->low_pitch = (double)number;
+  }
+  if (!mln_ts_member(call, value, "highPitch", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "highPitch");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->high_pitch = (double)number;
+  }
+  if (!mln_ts_member(call, value, "curve", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "curve");
+  memset(&out->curve, 0, sizeof out->curve);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_unit_bezier(call, member, &out->curve, child)) return false;
   return true;
 }
 
@@ -8124,57 +8836,17 @@ bool mln_ts_write_projection_definition(
   (void)child;
   if (!mln_ts_member(call, value, "from", &member)) return false;
   mln_ts_path(child, sizeof child, path, "from");
-  {
-    int64_t number = 0;
-    if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-      return false;
-    out->from = (mln_projection_type)number;
-  }
+  if (!mln_ts_read_inline_text(call, member, out->from, 128, child))
+    return false;
   if (!mln_ts_member(call, value, "to", &member)) return false;
   mln_ts_path(child, sizeof child, path, "to");
-  {
-    int64_t number = 0;
-    if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-      return false;
-    out->to = (mln_projection_type)number;
-  }
+  if (!mln_ts_read_inline_text(call, member, out->to, 128, child)) return false;
   if (!mln_ts_member(call, value, "transition", &member)) return false;
   mln_ts_path(child, sizeof child, path, "transition");
   {
     double number = 0;
     if (!mln_ts_read_double(call, member, &number, child)) return false;
     out->transition = (double)number;
-  }
-  return true;
-}
-
-bool mln_ts_write_projection_mode(
-  mln_ts_call* call, napi_value value, mln_projection_mode* out,
-  const char* path
-) {
-  napi_value member;
-  char child[256];
-  (void)child;
-  if (!mln_ts_member(call, value, "axonometric", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "axonometric");
-  {
-    bool flag = false;
-    if (!mln_ts_read_bool(call, member, &flag, child)) return false;
-    out->axonometric = flag;
-  }
-  if (!mln_ts_member(call, value, "xSkew", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "xSkew");
-  {
-    double number = 0;
-    if (!mln_ts_read_double(call, member, &number, child)) return false;
-    out->x_skew = (double)number;
-  }
-  if (!mln_ts_member(call, value, "ySkew", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "ySkew");
-  {
-    double number = 0;
-    if (!mln_ts_read_double(call, member, &number, child)) return false;
-    out->y_skew = (double)number;
   }
   return true;
 }
@@ -10011,6 +10683,29 @@ bool mln_ts_write_win32_window_target(
     uint64_t number = 0;
     if (!mln_ts_read_u64(call, member, &number, child)) return false;
     out->window = (void*)(uintptr_t)number;
+  }
+  return true;
+}
+
+bool mln_ts_write_world_point(
+  mln_ts_call* call, napi_value value, mln_world_point* out, const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "x", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "x");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->x = (double)number;
+  }
+  if (!mln_ts_member(call, value, "y", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "y");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->y = (double)number;
   }
   return true;
 }

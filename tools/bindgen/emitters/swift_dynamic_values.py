@@ -33,7 +33,7 @@ def public(values, value):
 
 def encode_throws(value):
     if value.kind == "buffer":
-        return value.length == "nul"
+        return value.length == "nul" or value.buffer_form == "inline"
     if value.kind == "reference":
         return encode_throws(value.element)
     if value.kind == "array":
@@ -82,6 +82,9 @@ def encode(values, value, source):
     if value.kind == "buffer":
         if value.length == "nul":
             return f"try arena.cString({source})"
+        if value.buffer_form == "inline":
+            # Swift imports a fixed C array as a tuple, which the runtime fills.
+            return f"try NativeString.inlineCString({source})"
         if value.buffer_form != "view":
             pointee = (
                 "CChar"
@@ -207,6 +210,8 @@ def decode(values, value, source, context="raw"):
     if value.kind == "buffer":
         if value.length == "nul":
             return f"try NativeString.copyCString({source})"
+        if value.buffer_form == "inline":
+            return f"try NativeString.copyInlineUTF8({source})"
         copier = "copyUTF8" if value.encoding in TEXT_ENCODINGS else "copyData"
         if value.buffer_form != "view":
             count = (
@@ -339,7 +344,7 @@ def declaration(values, value):
             encode_lines.append(
                 f'    guard self.{local}.count <= {f.value.extent} else {{ throw MaplibreError.invalidArgument("too many elements for a fixed array") }}'
             )
-        elif f.value.extent is not None:
+        elif f.value.kind == "array" and f.value.extent is not None:
             encode_lines.append(
                 f'    guard self.{local}.count == {f.value.length} else {{ throw MaplibreError.invalidArgument("incorrect fixed array length") }}'
             )

@@ -101,13 +101,19 @@ public struct GestureAxisOptions: Equatable, Hashable, Sendable {
   /// snaps move it, replacing the ones it had. Several notches at one value
   /// report one event, with the kind of the first in the list.
   public var notches: [GestureNotch]?
+  /// Whether continuous gestures feel magnetic resistance around detent
+  /// targets.
+  public var detents: Bool?
+  public var detent: GestureDetent?
   public init(
     enabled: Bool? = nil,
     glides: Bool? = nil,
     momentum: MomentumDecay? = nil,
     snaps: Bool? = nil,
     snap: MomentumSnap? = nil,
-    notches: [GestureNotch]? = nil
+    notches: [GestureNotch]? = nil,
+    detents: Bool? = nil,
+    detent: GestureDetent? = nil
   ) {
     self.enabled = enabled
     self.glides = glides
@@ -115,6 +121,8 @@ public struct GestureAxisOptions: Equatable, Hashable, Sendable {
     self.snaps = snaps
     self.snap = snap
     self.notches = notches
+    self.detents = detents
+    self.detent = detent
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_gesture_axis_options {
@@ -143,6 +151,14 @@ public struct GestureAxisOptions: Equatable, Hashable, Sendable {
         .notches = arena.array(item.map { $0.nativeValue() })
     }
     raw.notch_count = try NativeInputArena.count(notches?.count ?? 0)
+    if let item = detents {
+      raw.fields |= MLN_GESTURE_AXIS_OPTION_DETENTS.rawValue; raw
+        .detents = item
+    }
+    if let item = detent {
+      raw.fields |= MLN_GESTURE_AXIS_OPTION_DETENT.rawValue; raw.detent = item
+        .nativeValue()
+    }
     return raw
   }
 }
@@ -414,6 +430,68 @@ public struct GestureDeltaOptions: Equatable, Hashable, Sendable {
     if let item = idleMs {
       raw.fields |= MLN_GESTURE_DELTA_OPTION_IDLE_MS.rawValue; raw
         .idle_ms = item
+    }
+    return raw
+  }
+}
+
+/// Magnetic resistance around values every `spacing` from `offset`, in the
+/// part's unit, while a continuous gesture actively moves it. Bearing detents
+/// lie within one turn from `offset`, as snaps and notches do.
+///
+/// Inside `±width` of each target, movement slows smoothly down to `1 -
+/// strength` at the target (`0` is pass-through, `1` reaches zero slope at the
+/// target) with no jump on entry or exit. A setting whose bit isn't set keeps
+/// its current value.
+///
+/// See `mln_gesture_detent` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureDetent: Equatable, Hashable, Sendable {
+  /// Positive.
+  public var spacing: Double?
+  /// Finite.
+  public var offset: Double?
+  /// Non-negative half-width on each side of a target.
+  public var width: Double?
+  /// Resistance at the center of the well, from 0 to 1.
+  public var strength: Double?
+  public init(
+    spacing: Double? = nil,
+    offset: Double? = nil,
+    width: Double? = nil,
+    strength: Double? = nil
+  ) {
+    self.spacing = spacing
+    self.offset = offset
+    self.width = width
+    self.strength = strength
+  }
+
+  init(raw: mln_gesture_detent) {
+    spacing = raw.fields & MLN_GESTURE_DETENT_SPACING.rawValue != 0 ? raw
+      .spacing : nil
+    offset = raw.fields & MLN_GESTURE_DETENT_OFFSET.rawValue != 0 ? raw
+      .offset : nil
+    width = raw.fields & MLN_GESTURE_DETENT_WIDTH.rawValue != 0 ? raw
+      .width : nil
+    strength = raw.fields & MLN_GESTURE_DETENT_STRENGTH.rawValue != 0 ? raw
+      .strength : nil
+  }
+
+  func nativeValue() -> mln_gesture_detent {
+    var raw = mln_gesture_detent()
+    raw.fields = 0
+    if let item = spacing {
+      raw.fields |= MLN_GESTURE_DETENT_SPACING.rawValue; raw.spacing = item
+    }
+    if let item = offset {
+      raw.fields |= MLN_GESTURE_DETENT_OFFSET.rawValue; raw.offset = item
+    }
+    if let item = width {
+      raw.fields |= MLN_GESTURE_DETENT_WIDTH.rawValue; raw.width = item
+    }
+    if let item = strength {
+      raw.fields |= MLN_GESTURE_DETENT_STRENGTH.rawValue; raw.strength = item
     }
     return raw
   }
@@ -949,20 +1027,50 @@ public struct GestureNotchEvent: Equatable, Hashable, Sendable {
   public var kind: UInt32
   /// In the part's unit; a bearing from 0 up to 360 degrees.
   public var value: Double
+  /// Whether the notch fired during active input or post-release motion.
+  public var source: GestureNotchSource
   public init(
     axis: GestureAxis = .init(rawValue: 0),
     kind: UInt32 = 0,
-    value: Double = 0
+    value: Double = 0,
+    source: GestureNotchSource = .init(rawValue: 0)
   ) {
     self.axis = axis
     self.kind = kind
     self.value = value
+    self.source = source
   }
 
   init(raw: mln_gesture_notch_event) {
     axis = GestureAxis(rawValue: raw.axis.rawValue)
     kind = raw.kind
     value = raw.value
+    source = GestureNotchSource(rawValue: raw.source.rawValue)
+  }
+}
+
+/// Whether a notch fired during active gesture input or post-release motion.
+///
+/// See `mln_gesture_notch_source` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+public struct GestureNotchSource: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// Reached while pointers or deltas actively moved the camera.
+  public static let active: GestureNotchSource = .init(rawValue: 0)
+  /// Reached during post-release momentum glide, snap, or spring settling.
+  public static let momentum: GestureNotchSource = .init(rawValue: 1)
+  public var description: String {
+    switch rawValue {
+    case 0: return "active"
+    case 1: return "momentum"
+    default: return "GestureNotchSource(\(rawValue))"
+    }
   }
 }
 
@@ -976,12 +1084,14 @@ public struct GestureNotchEvent: Equatable, Hashable, Sendable {
 /// - Pan stops at 10 logical pixels per second, needs a release of at least
 ///   200, and counts a release faster than 10000 as 10000.
 /// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
-///   snap, when on, settles on the nearest whole level within half a level.
+///   snap, when on, settles on the nearest whole level within half a level, and
+///   its detent, when on, applies a ±0.15 level well at 0.5 strength.
 /// - Bearing stops at 1 degree per second and needs a release of at least 60.
-///   It snaps to a bearing of 0 within 7 degrees, and has a notch of kind 0
-///   there.
+///   It snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
+///   around 0 at 0.5 strength, and has a notch of kind 0 there.
 /// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
-///   snap, when on, settles flat within 7 degrees.
+///   snap, when on, settles flat within 7 degrees, and its detent, when on,
+///   applies a ±10 degree well around flat at 0.5 strength.
 ///
 /// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
 /// right and tilt at -0.5 degrees per pixel down around the camera center, and

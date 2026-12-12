@@ -322,6 +322,33 @@ bool mln_ts_read_text(
   return true;
 }
 
+bool mln_ts_read_inline_text(
+  mln_ts_call* call, napi_value value, char* out, size_t extent,
+  const char* path
+) {
+  size_t length = 0;
+  if (
+    type_of(call, value) != napi_string ||
+    napi_get_value_string_utf8(call->env, value, NULL, 0, &length) != napi_ok
+  ) {
+    return fail_type(call, path, "a string");
+  }
+  if (length >= extent) {
+    char expected[64];
+    snprintf(
+      expected, sizeof expected, "a string of at most %zu UTF-8 bytes",
+      extent - 1
+    );
+    return fail_as(call, true, path, expected);
+  }
+  memset(out, 0, extent);
+  napi_get_value_string_utf8(call->env, value, out, extent, &length);
+  if (memchr(out, '\0', length) != NULL) {
+    return fail_type(call, path, "a string without NUL characters");
+  }
+  return true;
+}
+
 static napi_value call_json(
   napi_env env, const char* name, napi_value argument
 ) {
@@ -494,6 +521,11 @@ napi_value mln_ts_text(napi_env env, const void* data, size_t size) {
   napi_value result = NULL;
   napi_create_string_utf8(env, size == 0 ? "" : data, size, &result);
   return result;
+}
+
+napi_value mln_ts_inline_text(napi_env env, const char* data, size_t extent) {
+  const char* end = memchr(data, '\0', extent);
+  return mln_ts_text(env, data, end != NULL ? (size_t)(end - data) : extent);
 }
 
 napi_value mln_ts_json(napi_env env, const void* data, size_t size) {

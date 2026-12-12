@@ -130,13 +130,13 @@ Future<void> camera(MapHandle map) async {
   recognizer.dispose();
 
   // #region convert
-  final projection = map.projectionCreate();
+  final converter = map.viewConverterCreate();
 
-  final coordinate = projection.latLngsForPixels(const [
+  final coordinate = converter.latLngsForPixels(const [
     ScreenPoint(x: 100, y: 200),
   ], true).single;
-  final point = projection.pixelsForLatLngs([coordinate]).single;
+  final point = converter.pixelsForLatLngs([coordinate]).single;
 
-  projection.dispose();
+  converter.dispose();
   // #endregion convert
 }

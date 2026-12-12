@@ -202,20 +202,20 @@ void mln_doc_camera(mln_map map) {
   mln_handle_dispose(recognizer, NULL);
 
   // #region convert
-  mln_map_projection projection = MLN_HANDLE_NULL;
-  mln_map_projection_create(map, NULL, &projection, NULL);
+  mln_view_converter converter = MLN_HANDLE_NULL;
+  mln_view_converter_create(map, NULL, &converter, NULL);
 
   const mln_screen_point screen_point = {.x = 100, .y = 200};
   mln_lat_lng coordinate;
-  mln_map_projection_lat_lngs_for_pixels(
-    projection, &screen_point, 1, true, &coordinate, NULL
+  mln_view_converter_lat_lngs_for_pixels(
+    converter, &screen_point, 1, true, &coordinate, NULL
   );
 
   mln_screen_point point;
-  mln_map_projection_pixels_for_lat_lngs(
-    projection, &coordinate, 1, &point, NULL
+  mln_view_converter_pixels_for_lat_lngs(
+    converter, &coordinate, 1, &point, NULL
   );
 
-  mln_handle_dispose(projection, NULL);
+  mln_handle_dispose(converter, NULL);
   // #endregion convert
 }

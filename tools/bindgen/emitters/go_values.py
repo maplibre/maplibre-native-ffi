@@ -130,6 +130,8 @@ class Values:
         elif value.kind == "buffer":
             if value.encoding not in {"utf8", "bytes", "json"}:
                 self.fail(value, "buffer requires encoding")
+            if value.buffer_form == "inline" and not is_text(value):
+                self.fail(value, "a fixed char array holds only text")
         elif value.kind in {"reference", "array"} and value.element:
             self.require(value.element, input)
         elif value.kind == "record":
@@ -206,7 +208,7 @@ class Values:
                     case
                     + f"bindingUnionStore({dest}[:], {converter}(variant.Value, arena))"
                 )
-            elif variant.value.kind == "buffer" and not variant.value.ctype.pointee:
+            elif variant.value.kind == "buffer" and variant.value.buffer_form == "view":
                 # A buffer view carries its own size, so its conversion writes
                 # nothing outside the variant.
                 converted = self.native(variant.value, "variant.Value", "converted")
@@ -308,6 +310,15 @@ class Values:
             if value.nullable:
                 return f"func() {self.type(value)} {{ if {expr} == nil {{ return nil }}; value := {converted}; return &value }}()"
             return converted
+        if value.kind == "buffer" and value.buffer_form == "inline":
+            # Text that its record holds in place ends at its first NUL, or
+            # fills the array.
+            copy = f"bindingInlineText({expr}[:])"
+            return (
+                f"func() *string {{ value := {copy}; return &value }}()"
+                if value.nullable
+                else copy
+            )
         if value.kind == "buffer":
             if value.length == "nul":
                 copy = f"C.GoString({expr})"
@@ -383,6 +394,10 @@ class Values:
         return f"switch {tag} {{ {'; '.join(arms)} }}; return UnknownVariant{{Tag: uint32({tag})}}"
 
     def native(self, value, expr, dest, scope="raw"):
+        if value.kind == "buffer" and value.buffer_form == "inline":
+            if value.nullable:
+                return f"if {expr} != nil {{ arena.inlineText({dest}[:], *{expr}) }}"
+            return f"arena.inlineText({dest}[:], {expr})"
         if value.kind == "buffer" and value.nullable:
             converted = self.native(
                 replace(value, nullable=False), f"(*{expr})", dest, scope

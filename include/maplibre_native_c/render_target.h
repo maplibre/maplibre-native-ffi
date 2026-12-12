@@ -241,7 +241,7 @@ typedef struct mln_render_attach_options {
   /**
    * Whether an exported ring keeps the depth and stencil of each frame for
    * you, so that you can draw into the frame depth-tested against the map, as
-   * mln_frame_projection says. The texture of the device's API, such as
+   * mln_frame_transform says. The texture of the device's API, such as
    * MLN_ACQUIRED_FRAME_TEXTURE_KIND_VULKAN, has a frame's depth texture on the
    * device, and MLN_ACQUIRED_FRAME_TEXTURE_KIND_OPAQUE_FD shares it across APIs
    * when mln_gpu_device_capabilities.depth_export_kinds has the ring's kind.
@@ -463,11 +463,21 @@ typedef struct mln_ohos_window_target {
  * has one. For an OpenGL device that wraps your WebGL2 context, the canvas must
  * be the context's own.
  *
- * When the browser loses a WebGPU session's device, the session fails with
- * MLN_STATUS_TARGET_LOST, and once you release it, you can attach a new session
- * to the canvas. After Chromium's GPU process restarts, though, an
+ * When the browser loses a session's WebGPU device or WebGL2 context, the
+ * session fails with MLN_STATUS_TARGET_LOST, and once you release it, you can
+ * attach a new session to the canvas. A new session on a canvas whose WebGL2
+ * context is still lost attaches once the browser restores the context. An
+ * OpenGL device that wraps your WebGL2 context leaves restoring it to you: the
+ * browser restores a lost context only when a `webglcontextlost` listener
+ * calls `preventDefault()`. After Chromium's GPU process restarts, though, an
  * `OffscreenCanvas` in a Web Worker shows no new frames, and the worker gets no
  * more animation frames: the page has to load again.
+ *
+ * A WebGL2 context stays with its canvas after you release the session, so
+ * that a new session can attach to the same canvas. Browsers keep only about
+ * 16 WebGL contexts at once and lose the oldest past that, which blanks its
+ * map. When you're done with a canvas, call `loseContext()` on the
+ * `WEBGL_lose_context` extension of its "webgl2" context.
  */
 typedef struct mln_web_canvas_target {
   mln_logical_size logical_size MLN_BINDING("required=true");
@@ -526,7 +536,7 @@ typedef struct mln_open_gl_surface_target {
  * MLN_TEXTURE_RING_MAX_DEPTH distinct textures.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as mln_frame_projection says: one for each of `textures`, at the
+ * the map, as mln_frame_transform says: one for each of `textures`, at the
  * same index, or none. Each frame clears the one at its slot, renders the
  * map's depth and stencil into it, and stores them. They must have the size of
  * `textures`, one pixel format of
@@ -581,7 +591,7 @@ typedef enum mln_vulkan_image_owner : uint32_t {
  * MLN_TEXTURE_RING_MAX_DEPTH distinct images.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as mln_frame_projection says: one for each of `textures`, at the
+ * the map, as mln_frame_transform says: one for each of `textures`, at the
  * same index, or none. Each frame clears the one at its slot, renders the
  * map's depth and stencil into it, stores them, and leaves it in
  * `depth_final_layout`, with `owner` as for the color image. They must have the
@@ -623,7 +633,7 @@ typedef struct mln_vulkan_borrowed_textures_target {
  * ring holds up to MLN_TEXTURE_RING_MAX_DEPTH distinct textures.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as mln_frame_projection says: one for each of `textures`, at the
+ * the map, as mln_frame_transform says: one for each of `textures`, at the
  * same index, or none. Each frame clears the one at its slot, and renders the
  * map's depth and stencil into it. They must be `GL_TEXTURE_2D` textures in the
  * share group, with storage of the size of `textures` in a format of
@@ -656,7 +666,7 @@ typedef struct mln_open_gl_borrowed_textures_target {
  * textures.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as mln_frame_projection says: one for each of `textures`, at the
+ * the map, as mln_frame_transform says: one for each of `textures`, at the
  * same index, or none. Each frame clears the one at its slot, and renders the
  * map's depth and stencil into it. They must be distinct `GL_TEXTURE_2D`
  * textures of your context, with storage of the size of `textures` in a format
@@ -692,7 +702,7 @@ typedef struct mln_web_gl_borrowed_textures_target {
  * there.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as mln_frame_projection says: one for each of `textures`, at the
+ * the map, as mln_frame_transform says: one for each of `textures`, at the
  * same index, or none. Each frame clears the one at its slot, renders the
  * map's depth and stencil into it, stores them, and leaves it in
  * `depth_state`. They must have the size of `textures`, one format of
@@ -1021,7 +1031,7 @@ typedef struct mln_render_frame_result {
    * Where a rendered frame drew the map, for drawing into its frame with
    * depth. All zero for a demand that rendered nothing.
    */
-  mln_frame_projection frame_projection;
+  mln_frame_transform frame_transform;
   mln_render_mode mode;
 } mln_render_frame_result;
 
@@ -1497,7 +1507,9 @@ MLN_API mln_status mln_map_render_barrier(
 ) MLN_NOEXCEPT;
 
 /**
- * Frees memory that the map's renderer can rebuild, such as caches.
+ * Frees memory that the map's renderer can rebuild, such as caches. Shaders
+ * that failed to build are built again when the map next draws them, which
+ * the freed memory may let succeed.
  *
  * Completes with:
  * - MLN_STATUS_TARGET_LOST when the map loses its target before the work runs.

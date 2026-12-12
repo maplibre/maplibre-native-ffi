@@ -8,8 +8,12 @@ namespace Maplibre.NativeFfi;
 /// reports, and how its style's transitions run.
 /// </summary>
 /// <remarks>
-/// <para>The <c>lod_</c> members lower the level of detail away from the
-/// camera, so the map loads fewer tiles when the pitch is high.</para>
+/// <para>The map loads each tile at a zoom of its own. A tile in the middle of
+/// the view loads at the map's zoom. One that the view shows larger or smaller
+/// than that, as a pitched view, a globe, and terrain do, can load at a finer
+/// or a coarser zoom, which keeps the map sharp near the camera and loads fewer
+/// tiles far from it. The <c>lod_</c> members set how readily the map does
+/// that.</para>
 /// <para>See <c>mln_map_options</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
 /// </remarks>
@@ -26,11 +30,9 @@ public sealed record MapOptions
     public bool? CenterClampedToGround { get; init; }
 
     /// <summary>
-    /// Whether drags and zooms on a globe turn the bearing to keep the planet's
-    /// orientation, which lets a drag carry the camera over a pole. Off by
-    /// default.
+    /// How pan, fling, and anchored zoom gestures move the camera on a globe.
     /// </summary>
-    public bool? GlobeFreeBearing { get; init; }
+    public GlobePanMode? GlobePanMode { get; init; }
 
     /// <summary>
     /// How many zoom levels lower the map also loads tiles for, so it can show
@@ -40,29 +42,29 @@ public sealed record MapOptions
     public uint? PrefetchZoomDelta { get; init; }
 
     /// <summary>
-    /// The radius around the view point, in tiles, that keeps full detail.
+    /// How many zoom levels a tile's zoom may be from the zoom its size in the
+    /// view calls for before the map loads the tile at another zoom. It isn't
+    /// negative, and is 2.5 by default, which keeps a view pitched up to 60
+    /// degrees at one zoom.
     /// </summary>
-    public double? LodMinRadius { get; init; }
+    /// <remarks>
+    /// <para>At 0, every tile loads at the zoom its size calls for, finer near
+    /// the camera and coarser far from it. A higher tolerance keeps more of the
+    /// view at the map's zoom, with every layer and feature that zoom shows,
+    /// and loads more tiles. A vector tile at a coarser zoom leaves out the
+    /// layers whose <c>minzoom</c> is above it, such as buildings far from the
+    /// camera.</para>
+    /// <para>On a globe zoomed out until a source's tiles are at zoom 4 or
+    /// below, the tolerance has no effect on that source: the view's tiles are
+    /// all at that zoom.</para>
+    /// </remarks>
+    public double? LodZoomTolerance { get; init; }
 
     /// <summary>
-    /// Scales the distance to the view point. Above 1 lowers the detail.
-    /// </summary>
-    public double? LodScale { get; init; }
-
-    /// <summary>
-    /// The pitch, in degrees, above which the map lowers the detail.
-    /// </summary>
-    public double? LodPitchThreshold { get; init; }
-
-    /// <summary>
-    /// Zoom levels to add for picking the detail. Below 0 loads fewer tiles.
+    /// Zoom levels to add to the map's zoom for picking every tile's zoom.
+    /// Below 0 loads fewer, coarser tiles.
     /// </summary>
     public double? LodZoomShift { get; init; }
-
-    /// <summary>
-    /// <c>TileLodMode.Distance</c> ignores <c>lod_min_radius</c>.
-    /// </summary>
-    public TileLodMode? LodMode { get; init; }
 
     /// <summary>
     /// The area that the camera's center stays within.
@@ -77,16 +79,14 @@ public sealed record MapOptions
     public double? MinPitch { get; init; }
 
     /// <summary>
-    /// The highest pitch, in degrees.
+    /// The highest pitch ceiling, fixed or curved with zoom.
     /// </summary>
-    public double? MaxPitch { get; init; }
+    public PitchLimit? MaxPitch { get; init; }
 
     /// <summary>
-    /// Whether the map draws without perspective.
+    /// How the camera projects the 3D scene onto the screen.
     /// </summary>
-    public bool? Axonometric { get; init; }
-    public double? XSkew { get; init; }
-    public double? YSkew { get; init; }
+    public CameraProjection? CameraProjection { get; init; }
 
     /// <summary>
     /// The events that the map reports.
@@ -106,6 +106,22 @@ public sealed record MapOptions
     /// Whether symbols fade in and out as the map places them. On by default.
     /// </summary>
     public bool? EnablePlacementTransitions { get; init; }
+
+    /// <summary>
+    /// Bearing constraint.
+    /// </summary>
+    public BearingLimit? BearingLimit { get; init; }
+
+    /// <summary>
+    /// Optional animation used when moving the camera inside newly tightened
+    /// limits.
+    /// </summary>
+    public AnimationOptions? BoundsAnimation { get; init; }
+
+    /// <summary>
+    /// Interactive rubber-band and spring-back parameters.
+    /// </summary>
+    public CameraElasticity? Elasticity { get; init; }
 
     /// <summary>
     /// Removes the area that limits the camera's center.

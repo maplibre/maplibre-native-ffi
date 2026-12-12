@@ -109,12 +109,7 @@ def converter(values, value):
     """A function value that converts one binding value and the arena to native."""
     if value.kind == "record":
         return f"native{public(value.native)}"
-    if (
-        value.kind == "buffer"
-        and not value.nullable
-        and not value.ctype.pointee
-        and value.length != "nul"
-    ):
+    if value.kind == "buffer" and value.buffer_form == "view" and not value.nullable:
         return f"bindingView[{values.type(value)}]"
     native = (
         f"C.{value.native}"
@@ -128,7 +123,7 @@ def copier(values, value):
     """A function value that copies one native value to its binding value."""
     if value.kind == "record":
         return f"copy{public(value.native)}"
-    if value.kind == "buffer" and not value.ctype.pointee and value.length != "nul":
+    if value.kind == "buffer" and value.buffer_form == "view":
         text = "Text" if is_text(value) else "Bytes"
         if not value.nullable:
             return f"copyView{text}"
@@ -139,6 +134,8 @@ def copies_borrowed(value):
     if value.kind == "array" and value.extent is not None:
         # An inline array is part of its record's own storage.
         return copies_borrowed(value.element)
+    if value.kind == "buffer" and value.buffer_form == "inline":
+        return False
     if value.kind in {"array", "buffer", "reference"}:
         return True
     return any(copies_borrowed(field.value) for field in value.fields)

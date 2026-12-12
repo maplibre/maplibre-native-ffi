@@ -40,6 +40,16 @@ pub fn cString(allocator: std.mem.Allocator, bytes: []const u8) status.Error![*:
     return (try allocator.dupeSentinel(u8, bytes, 0)).ptr;
 }
 
+/// Text in a fixed `char` array that a record holds in place: the bytes, a
+/// NUL terminator, and zeros up to the array's length.
+pub fn inlineText(comptime capacity: usize, bytes: []const u8) status.Error![capacity]u8 {
+    if (std.mem.indexOfScalar(u8, bytes, 0) != null) return error.InvalidString;
+    if (bytes.len >= capacity) return error.InvalidArgument;
+    var text = std.mem.zeroes([capacity]u8);
+    @memcpy(text[0..bytes.len], bytes);
+    return text;
+}
+
 pub fn store(allocator: std.mem.Allocator, value: anytype) status.Error!*const @TypeOf(value) {
     const pointer = try allocator.create(@TypeOf(value));
     pointer.* = value;

@@ -1945,316 +1945,6 @@ done:
   return mln_ts_end(call);
 }
 
-static napi_value mln_ts_export_mln_map_projection_create(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_map arg_map = 0;
-  mln_map_view arg_view;
-  const void* present_view = NULL;
-  mln_map_projection arg_out_projection = MLN_HANDLE_NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
-    arg_map = (mln_map)number;
-  }
-  if (!mln_ts_is_absent(call, call->argv[1])) {
-    memset(&arg_view, 0, sizeof arg_view);
-    arg_view.size = sizeof arg_view;
-    if (!mln_ts_read_record(call, call->argv[1], "view")) goto done;
-    if (!mln_ts_write_map_view(call, call->argv[1], &arg_view, "view"))
-      goto done;
-    present_view = &arg_view;
-  }
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_map_projection_create(
-    arg_map, present_view, &arg_out_projection, &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_u64(env, (uint64_t)arg_out_projection);
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_map_projection_dispose(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  uint64_t arg_handle = 0;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "handle")) goto done;
-    arg_handle = (uint64_t)number;
-  }
-  if (!mln_ts_read_owner(call, call->argv[1])) goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_handle_dispose(arg_handle, &diagnostic);
-  if (status == MLN_STATUS_OK) mln_ts_consume(call);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_map_projection_get_camera(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_map_projection arg_projection = 0;
-  mln_map_projection_camera_result arg_out_result;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 1)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "projection")) goto done;
-    arg_projection = (mln_map_projection)number;
-  }
-  memset(&arg_out_result, 0, sizeof arg_out_result);
-  arg_out_result.size = sizeof arg_out_result;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status =
-    mln_map_projection_get_camera(arg_projection, &arg_out_result, &diagnostic);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_read_map_projection_camera_result(
-    env, &(arg_out_result), sizeof(arg_out_result)
-  );
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_map_projection_get_meters_per_pixel(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_map_projection arg_projection = 0;
-  mln_lat_lng arg_coordinate;
-  double arg_out_meters_per_pixel;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "projection")) goto done;
-    arg_projection = (mln_map_projection)number;
-  }
-  memset(&arg_coordinate, 0, sizeof arg_coordinate);
-  if (!mln_ts_read_record(call, call->argv[1], "coordinate")) goto done;
-  if (!mln_ts_write_lat_lng(call, call->argv[1], &arg_coordinate, "coordinate"))
-    goto done;
-  memset(&arg_out_meters_per_pixel, 0, sizeof arg_out_meters_per_pixel);
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_map_projection_get_meters_per_pixel(
-    arg_projection, arg_coordinate, &arg_out_meters_per_pixel, &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_number(env, (double)(arg_out_meters_per_pixel));
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_map_projection_get_terrain_elevation(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_map_projection arg_projection = 0;
-  mln_lat_lng arg_coordinate;
-  mln_map_projection_terrain_elevation_result arg_out_result;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "projection")) goto done;
-    arg_projection = (mln_map_projection)number;
-  }
-  memset(&arg_coordinate, 0, sizeof arg_coordinate);
-  if (!mln_ts_read_record(call, call->argv[1], "coordinate")) goto done;
-  if (!mln_ts_write_lat_lng(call, call->argv[1], &arg_coordinate, "coordinate"))
-    goto done;
-  memset(&arg_out_result, 0, sizeof arg_out_result);
-  arg_out_result.size = sizeof arg_out_result;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_map_projection_get_terrain_elevation(
-    arg_projection, arg_coordinate, &arg_out_result, &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_read_map_projection_terrain_elevation_result(
-    env, &(arg_out_result), sizeof(arg_out_result)
-  );
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_map_projection_is_location_occluded(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_map_projection arg_projection = 0;
-  mln_lat_lng arg_coordinate;
-  bool arg_out_occluded;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "projection")) goto done;
-    arg_projection = (mln_map_projection)number;
-  }
-  memset(&arg_coordinate, 0, sizeof arg_coordinate);
-  if (!mln_ts_read_record(call, call->argv[1], "coordinate")) goto done;
-  if (!mln_ts_write_lat_lng(call, call->argv[1], &arg_coordinate, "coordinate"))
-    goto done;
-  memset(&arg_out_occluded, 0, sizeof arg_out_occluded);
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_map_projection_is_location_occluded(
-    arg_projection, arg_coordinate, &arg_out_occluded, &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result = mln_ts_bool(env, arg_out_occluded);
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_map_projection_lat_lngs_for_pixels(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_map_projection arg_projection = 0;
-  size_t count_points = 0;
-  mln_screen_point* arg_points = NULL;
-  bool arg_wrapped;
-  mln_lat_lng* arg_out_coordinates = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 3)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "projection")) goto done;
-    arg_projection = (mln_map_projection)number;
-  }
-  {
-    mln_screen_point* items = NULL;
-    size_t count = 0;
-    if (!mln_ts_write_list_screen_point(
-          call, call->argv[1], UINT32_MAX, &items, &count, "points"
-        ))
-      goto done;
-    arg_points = items;
-    count_points = (size_t)count;
-  }
-  memset(&arg_wrapped, 0, sizeof arg_wrapped);
-  {
-    bool flag = false;
-    if (!mln_ts_read_bool(call, call->argv[2], &flag, "wrapped")) goto done;
-    arg_wrapped = flag;
-  }
-  arg_out_coordinates =
-    mln_ts_allocate(call, sizeof *arg_out_coordinates * count_points);
-  if (arg_out_coordinates == NULL) goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_map_projection_lat_lngs_for_pixels(
-    arg_projection, arg_points, (size_t)count_points, arg_wrapped,
-    arg_out_coordinates, &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result =
-    mln_ts_read_items_lat_lng(env, arg_out_coordinates, count_points);
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_map_projection_pixels_for_lat_lngs(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_map_projection arg_projection = 0;
-  size_t count_coordinates = 0;
-  mln_lat_lng* arg_coordinates = NULL;
-  mln_screen_point* arg_out_points = NULL;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "projection")) goto done;
-    arg_projection = (mln_map_projection)number;
-  }
-  {
-    mln_lat_lng* items = NULL;
-    size_t count = 0;
-    if (!mln_ts_write_list_lat_lng(
-          call, call->argv[1], UINT32_MAX, &items, &count, "coordinates"
-        ))
-      goto done;
-    arg_coordinates = items;
-    count_coordinates = (size_t)count;
-  }
-  arg_out_points =
-    mln_ts_allocate(call, sizeof *arg_out_points * count_coordinates);
-  if (arg_out_points == NULL) goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status = mln_map_projection_pixels_for_lat_lngs(
-    arg_projection, arg_coordinates, (size_t)count_coordinates, arg_out_points,
-    &diagnostic
-  );
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-  call->result =
-    mln_ts_read_items_screen_point(env, arg_out_points, count_coordinates);
-done:
-  return mln_ts_end(call);
-}
-
-static napi_value mln_ts_export_mln_map_projection_set_camera(
-  napi_env env, napi_callback_info info
-) {
-  mln_ts_call call_state;
-  mln_ts_call* call = &call_state;
-  mln_map_projection arg_projection = 0;
-  mln_camera_options arg_camera;
-  mln_diagnostic diagnostic;
-  mln_status status;
-  if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  {
-    uint64_t number = 0;
-    if (!mln_ts_read_u64(call, call->argv[0], &number, "projection")) goto done;
-    arg_projection = (mln_map_projection)number;
-  }
-  memset(&arg_camera, 0, sizeof arg_camera);
-  arg_camera.size = sizeof arg_camera;
-  if (!mln_ts_read_record(call, call->argv[1], "camera")) goto done;
-  if (!mln_ts_write_camera_options(call, call->argv[1], &arg_camera, "camera"))
-    goto done;
-  diagnostic.size = sizeof diagnostic;
-  diagnostic.message[0] = '\0';
-  status =
-    mln_map_projection_set_camera(arg_projection, &arg_camera, &diagnostic);
-  if (!mln_ts_check(call, status, &diagnostic)) goto done;
-done:
-  return mln_ts_end(call);
-}
-
 static napi_value mln_ts_export_mln_map_query_rendered_features(
   napi_env env, napi_callback_info info
 ) {
@@ -4612,6 +4302,411 @@ done:
   return mln_ts_end(call);
 }
 
+static napi_value mln_ts_export_mln_view_converter_create(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_map_view arg_view;
+  const void* present_view = NULL;
+  mln_view_converter arg_out_converter = MLN_HANDLE_NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_is_absent(call, call->argv[1])) {
+    memset(&arg_view, 0, sizeof arg_view);
+    arg_view.size = sizeof arg_view;
+    if (!mln_ts_read_record(call, call->argv[1], "view")) goto done;
+    if (!mln_ts_write_map_view(call, call->argv[1], &arg_view, "view"))
+      goto done;
+    present_view = &arg_view;
+  }
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_view_converter_create(
+    arg_map, present_view, &arg_out_converter, &diagnostic
+  );
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result = mln_ts_u64(env, (uint64_t)arg_out_converter);
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_view_converter_dispose(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  uint64_t arg_handle = 0;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "handle")) goto done;
+    arg_handle = (uint64_t)number;
+  }
+  if (!mln_ts_read_owner(call, call->argv[1])) goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_handle_dispose(arg_handle, &diagnostic);
+  if (status == MLN_STATUS_OK) mln_ts_consume(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_view_converter_get_bearing_for_heading(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_view_converter arg_converter = 0;
+  mln_lat_lng arg_coordinate;
+  const void* present_coordinate = NULL;
+  double arg_heading_degrees;
+  mln_view_converter_bearing_result arg_out_result;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 3)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "converter")) goto done;
+    arg_converter = (mln_view_converter)number;
+  }
+  if (!mln_ts_is_absent(call, call->argv[1])) {
+    memset(&arg_coordinate, 0, sizeof arg_coordinate);
+    if (!mln_ts_read_record(call, call->argv[1], "coordinate")) goto done;
+    if (!mln_ts_write_lat_lng(
+          call, call->argv[1], &arg_coordinate, "coordinate"
+        ))
+      goto done;
+    present_coordinate = &arg_coordinate;
+  }
+  memset(&arg_heading_degrees, 0, sizeof arg_heading_degrees);
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, call->argv[2], &number, "headingDegrees"))
+      goto done;
+    arg_heading_degrees = (double)number;
+  }
+  memset(&arg_out_result, 0, sizeof arg_out_result);
+  arg_out_result.size = sizeof arg_out_result;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_view_converter_get_bearing_for_heading(
+    arg_converter, present_coordinate, arg_heading_degrees, &arg_out_result,
+    &diagnostic
+  );
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result = mln_ts_read_view_converter_bearing_result(
+    env, &(arg_out_result), sizeof(arg_out_result)
+  );
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_view_converter_get_camera(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_view_converter arg_converter = 0;
+  mln_view_converter_camera_result arg_out_result;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 1)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "converter")) goto done;
+    arg_converter = (mln_view_converter)number;
+  }
+  memset(&arg_out_result, 0, sizeof arg_out_result);
+  arg_out_result.size = sizeof arg_out_result;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status =
+    mln_view_converter_get_camera(arg_converter, &arg_out_result, &diagnostic);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result = mln_ts_read_view_converter_camera_result(
+    env, &(arg_out_result), sizeof(arg_out_result)
+  );
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_view_converter_get_location_info(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_view_converter arg_converter = 0;
+  mln_lat_lng arg_coordinate;
+  const void* present_coordinate = NULL;
+  mln_view_location_info_fields arg_fields;
+  mln_view_location_info arg_out_result;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 3)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "converter")) goto done;
+    arg_converter = (mln_view_converter)number;
+  }
+  if (!mln_ts_is_absent(call, call->argv[1])) {
+    memset(&arg_coordinate, 0, sizeof arg_coordinate);
+    if (!mln_ts_read_record(call, call->argv[1], "coordinate")) goto done;
+    if (!mln_ts_write_lat_lng(
+          call, call->argv[1], &arg_coordinate, "coordinate"
+        ))
+      goto done;
+    present_coordinate = &arg_coordinate;
+  }
+  memset(&arg_fields, 0, sizeof arg_fields);
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(
+          call, call->argv[2], 0LL, 4294967295LL, &number, "fields"
+        ))
+      goto done;
+    arg_fields = (mln_view_location_info_fields)number;
+  }
+  memset(&arg_out_result, 0, sizeof arg_out_result);
+  arg_out_result.size = sizeof arg_out_result;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_view_converter_get_location_info(
+    arg_converter, present_coordinate, arg_fields, &arg_out_result, &diagnostic
+  );
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result = mln_ts_read_view_location_info(
+    env, &(arg_out_result), sizeof(arg_out_result)
+  );
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_view_converter_lat_lngs_for_pixels(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_view_converter arg_converter = 0;
+  size_t count_points = 0;
+  mln_screen_point* arg_points = NULL;
+  bool arg_wrapped;
+  mln_lat_lng* arg_out_coordinates = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 3)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "converter")) goto done;
+    arg_converter = (mln_view_converter)number;
+  }
+  {
+    mln_screen_point* items = NULL;
+    size_t count = 0;
+    if (!mln_ts_write_list_screen_point(
+          call, call->argv[1], UINT32_MAX, &items, &count, "points"
+        ))
+      goto done;
+    arg_points = items;
+    count_points = (size_t)count;
+  }
+  memset(&arg_wrapped, 0, sizeof arg_wrapped);
+  {
+    bool flag = false;
+    if (!mln_ts_read_bool(call, call->argv[2], &flag, "wrapped")) goto done;
+    arg_wrapped = flag;
+  }
+  arg_out_coordinates =
+    mln_ts_allocate(call, sizeof *arg_out_coordinates * count_points);
+  if (arg_out_coordinates == NULL) goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_view_converter_lat_lngs_for_pixels(
+    arg_converter, arg_points, (size_t)count_points, arg_wrapped,
+    arg_out_coordinates, &diagnostic
+  );
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result =
+    mln_ts_read_items_lat_lng(env, arg_out_coordinates, count_points);
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_view_converter_lat_lngs_for_world_points(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_view_converter arg_converter = 0;
+  size_t count_points = 0;
+  mln_world_point* arg_points = NULL;
+  bool arg_wrapped;
+  mln_lat_lng* arg_out_coordinates = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 3)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "converter")) goto done;
+    arg_converter = (mln_view_converter)number;
+  }
+  {
+    mln_world_point* items = NULL;
+    size_t count = 0;
+    if (!mln_ts_write_list_world_point(
+          call, call->argv[1], UINT32_MAX, &items, &count, "points"
+        ))
+      goto done;
+    arg_points = items;
+    count_points = (size_t)count;
+  }
+  memset(&arg_wrapped, 0, sizeof arg_wrapped);
+  {
+    bool flag = false;
+    if (!mln_ts_read_bool(call, call->argv[2], &flag, "wrapped")) goto done;
+    arg_wrapped = flag;
+  }
+  arg_out_coordinates =
+    mln_ts_allocate(call, sizeof *arg_out_coordinates * count_points);
+  if (arg_out_coordinates == NULL) goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_view_converter_lat_lngs_for_world_points(
+    arg_converter, arg_points, (size_t)count_points, arg_wrapped,
+    arg_out_coordinates, &diagnostic
+  );
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result =
+    mln_ts_read_items_lat_lng(env, arg_out_coordinates, count_points);
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_view_converter_pixels_for_lat_lngs(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_view_converter arg_converter = 0;
+  size_t count_coordinates = 0;
+  mln_lat_lng* arg_coordinates = NULL;
+  mln_screen_point* arg_out_points = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "converter")) goto done;
+    arg_converter = (mln_view_converter)number;
+  }
+  {
+    mln_lat_lng* items = NULL;
+    size_t count = 0;
+    if (!mln_ts_write_list_lat_lng(
+          call, call->argv[1], UINT32_MAX, &items, &count, "coordinates"
+        ))
+      goto done;
+    arg_coordinates = items;
+    count_coordinates = (size_t)count;
+  }
+  arg_out_points =
+    mln_ts_allocate(call, sizeof *arg_out_points * count_coordinates);
+  if (arg_out_points == NULL) goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_view_converter_pixels_for_lat_lngs(
+    arg_converter, arg_coordinates, (size_t)count_coordinates, arg_out_points,
+    &diagnostic
+  );
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result =
+    mln_ts_read_items_screen_point(env, arg_out_points, count_coordinates);
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_view_converter_set_camera(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_view_converter arg_converter = 0;
+  mln_camera_options arg_camera;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "converter")) goto done;
+    arg_converter = (mln_view_converter)number;
+  }
+  memset(&arg_camera, 0, sizeof arg_camera);
+  arg_camera.size = sizeof arg_camera;
+  if (!mln_ts_read_record(call, call->argv[1], "camera")) goto done;
+  if (!mln_ts_write_camera_options(call, call->argv[1], &arg_camera, "camera"))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status =
+    mln_view_converter_set_camera(arg_converter, &arg_camera, &diagnostic);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_view_converter_world_points_for_lat_lngs(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_view_converter arg_converter = 0;
+  size_t count_coordinates = 0;
+  mln_lat_lng* arg_coordinates = NULL;
+  mln_world_point* arg_out_points = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 2)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "converter")) goto done;
+    arg_converter = (mln_view_converter)number;
+  }
+  {
+    mln_lat_lng* items = NULL;
+    size_t count = 0;
+    if (!mln_ts_write_list_lat_lng(
+          call, call->argv[1], UINT32_MAX, &items, &count, "coordinates"
+        ))
+      goto done;
+    arg_coordinates = items;
+    count_coordinates = (size_t)count;
+  }
+  arg_out_points =
+    mln_ts_allocate(call, sizeof *arg_out_points * count_coordinates);
+  if (arg_out_points == NULL) goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_view_converter_world_points_for_lat_lngs(
+    arg_converter, arg_coordinates, (size_t)count_coordinates, arg_out_points,
+    &diagnostic
+  );
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+  call->result =
+    mln_ts_read_items_world_point(env, arg_out_points, count_coordinates);
+done:
+  return mln_ts_end(call);
+}
+
 static napi_value mln_ts_export_mln_web_alloc(
   napi_env env, napi_callback_info info
 ) {
@@ -4809,22 +4904,6 @@ static const mln_ts_export exports[] = {
   {"mln_map_list_style_layers", mln_ts_export_mln_map_list_style_layers},
   {"mln_map_list_style_sources", mln_ts_export_mln_map_list_style_sources},
   {"mln_map_move_style_layer", mln_ts_export_mln_map_move_style_layer},
-  {"mln_map_projection_create", mln_ts_export_mln_map_projection_create},
-  {"mln_map_projection_dispose", mln_ts_export_mln_map_projection_dispose},
-  {"mln_map_projection_get_camera",
-   mln_ts_export_mln_map_projection_get_camera},
-  {"mln_map_projection_get_meters_per_pixel",
-   mln_ts_export_mln_map_projection_get_meters_per_pixel},
-  {"mln_map_projection_get_terrain_elevation",
-   mln_ts_export_mln_map_projection_get_terrain_elevation},
-  {"mln_map_projection_is_location_occluded",
-   mln_ts_export_mln_map_projection_is_location_occluded},
-  {"mln_map_projection_lat_lngs_for_pixels",
-   mln_ts_export_mln_map_projection_lat_lngs_for_pixels},
-  {"mln_map_projection_pixels_for_lat_lngs",
-   mln_ts_export_mln_map_projection_pixels_for_lat_lngs},
-  {"mln_map_projection_set_camera",
-   mln_ts_export_mln_map_projection_set_camera},
   {"mln_map_query_rendered_features",
    mln_ts_export_mln_map_query_rendered_features},
   {"mln_map_query_source_features",
@@ -4923,6 +5002,24 @@ static const mln_ts_export exports[] = {
    mln_ts_export_mln_style_expression_get_info},
   {"mln_tile_request_deliver", mln_ts_export_mln_tile_request_deliver},
   {"mln_tile_request_dispose", mln_ts_export_mln_tile_request_dispose},
+  {"mln_view_converter_create", mln_ts_export_mln_view_converter_create},
+  {"mln_view_converter_dispose", mln_ts_export_mln_view_converter_dispose},
+  {"mln_view_converter_get_bearing_for_heading",
+   mln_ts_export_mln_view_converter_get_bearing_for_heading},
+  {"mln_view_converter_get_camera",
+   mln_ts_export_mln_view_converter_get_camera},
+  {"mln_view_converter_get_location_info",
+   mln_ts_export_mln_view_converter_get_location_info},
+  {"mln_view_converter_lat_lngs_for_pixels",
+   mln_ts_export_mln_view_converter_lat_lngs_for_pixels},
+  {"mln_view_converter_lat_lngs_for_world_points",
+   mln_ts_export_mln_view_converter_lat_lngs_for_world_points},
+  {"mln_view_converter_pixels_for_lat_lngs",
+   mln_ts_export_mln_view_converter_pixels_for_lat_lngs},
+  {"mln_view_converter_set_camera",
+   mln_ts_export_mln_view_converter_set_camera},
+  {"mln_view_converter_world_points_for_lat_lngs",
+   mln_ts_export_mln_view_converter_world_points_for_lat_lngs},
   {"mln_web_alloc", mln_ts_export_mln_web_alloc},
   {"mln_web_free", mln_ts_export_mln_web_free},
   {"mln_web_object_release", mln_ts_export_mln_web_object_release},

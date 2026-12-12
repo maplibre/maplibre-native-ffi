@@ -160,6 +160,9 @@ def result_converter(
 
 
 def borrows_memory(value):
+    if value.kind == "buffer" and value.buffer_form == "inline":
+        # Inline text is part of its record's own storage.
+        return False
     if value.kind == "array" and value.extent is not None:
         # An inline array is part of its record's own storage.
         return borrows_memory(value.element)

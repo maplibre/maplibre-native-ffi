@@ -8,6 +8,7 @@ allocates and writes one, and `readX` copies one into its Kotlin value.
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 
 from .. import docs
@@ -283,6 +284,10 @@ class Values:
             if not self.scalar(value):
                 raise Unsupported("enum underlying scalar is unsupported")
             self.used[value.native] = value
+            return
+        if value.kind == "buffer" and value.buffer_form == "inline":
+            if not is_text(value) or value.nullable:
+                raise Unsupported("inline buffer needs non-null text")
             return
         if value.kind == "buffer" and (value.buffer_form == "view" or value.length):
             return
@@ -655,9 +660,26 @@ class Values:
                 )
             )
 
+        # Inside the interface, a variant's name hides a top-level type of the
+        # same name, so a payload of that type names its package.
+        hidden = {variant_name(v) for v in union.fields} | {
+            pascal(stem) for stem, _, _ in empty_variant_names(union)
+        }
+
+        def payload(value):
+            return re.sub(
+                r"\b[A-Za-z_][A-Za-z0-9_]*\b",
+                lambda m: (
+                    f"org.maplibre.nativeffi.{m.group()}"
+                    if m.group() in hidden
+                    else m.group()
+                ),
+                self.public(value),
+            )
+
         variants = [
             doc(self.bound, f"{union.native}.{v.name}", "  ")
-            + variant(variant_name(v), [("value", self.public(v.value))])
+            + variant(variant_name(v), [("value", payload(v.value))])
             for v in union.fields
         ]
         for stem, constant, _ in empty_variant_names(union):
@@ -815,6 +837,8 @@ class Values:
             return f"{self.put(value)}({address}, {expression})"
         if value.kind == "buffer" and value.buffer_form == "view":
             return f"putView({address}, {expression})"
+        if value.kind == "buffer" and value.buffer_form == "inline":
+            return f"writeInlineText({address}, {expression}, {value.extent})"
         if value.kind in {"scalar", "enum"}:
             raw = expression + (".rawValue" if value.kind == "enum" else "")
             return self.write_scalar(value, address, raw)
@@ -903,7 +927,7 @@ class Values:
 
     def field_write(self, record, field, expression):
         value = field.value
-        if value.extent is not None:
+        if value.kind == "array" and value.extent is not None:
             raise Unsupported(f"{record.native}.{field.name}: inline array input")
         lines = [self.place(value, self.at("target", record, field.name), expression)]
         if value.kind == "array" or (
@@ -1025,6 +1049,8 @@ class Values:
                 if value.nullable
                 else f"readCString(readAddress({address}))"
             )
+        if value.kind == "buffer" and value.buffer_form == "inline":
+            return f"readInlineText({address}, {value.extent})"
         if value.kind == "buffer" and value.buffer_form == "view":
             text = is_text(value)
             if value.nullable:

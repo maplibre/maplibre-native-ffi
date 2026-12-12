@@ -217,8 +217,10 @@ public enum GpuDeviceNativeContext: Equatable, Hashable, Sendable {
 /// Options for `GpuDeviceHandle.create()`.
 ///
 /// Name the GPU by at most one of `adapter_index`, `adapter_uuid`, and
-/// `adapter_luid`. Without one, the device prefers a discrete GPU. An OpenGL
-/// device takes none of them: it renders on the GPU that the platform picks.
+/// `adapter_luid`. Without one, the device renders on the GPU that
+/// `power_preference` prefers, or on the backend's usual GPU. An OpenGL device
+/// takes none of them, and ignores `power_preference`: it renders on the GPU
+/// that the platform picks.
 ///
 /// See `mln_gpu_device_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -251,6 +253,10 @@ public struct GpuDeviceOptions: Sendable {
   /// `GpuDeviceHandle.getNativeContext()` reports. Only a Vulkan device takes
   /// one.
   public var queueLock: QueueLock
+  /// Which GPU to render on when the options name none: for a host on a
+  /// battery, or one that would rather not run hot, the GPU that draws the
+  /// least power. Where only one GPU suits, the device renders on it.
+  public var powerPreference: GpuPowerPreference?
   public init(
     backend: RenderBackend? = nil,
     adapterIndex: UInt32? = nil,
@@ -258,7 +264,8 @@ public struct GpuDeviceOptions: Sendable {
     adapterLuid: Data? = nil,
     openGlClientApi: OpenGlClientApi? = nil,
     openGlSingleContext: Bool? = nil,
-    queueLock: QueueLock = .init()
+    queueLock: QueueLock = .init(),
+    powerPreference: GpuPowerPreference? = nil
   ) {
     self.backend = backend
     self.adapterIndex = adapterIndex
@@ -267,6 +274,7 @@ public struct GpuDeviceOptions: Sendable {
     self.openGlClientApi = openGlClientApi
     self.openGlSingleContext = openGlSingleContext
     self.queueLock = queueLock
+    self.powerPreference = powerPreference
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_gpu_device_options {
@@ -298,7 +306,36 @@ public struct GpuDeviceOptions: Sendable {
         .open_gl_single_context = item
     }
     raw.queue_lock = try queueLock.nativeValue(arena: arena)
+    if let item = powerPreference {
+      raw.fields |= MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE.rawValue; raw
+        .power_preference = mln_gpu_power_preference(rawValue: item.rawValue)
+    }
     return raw
+  }
+}
+
+/// Which of several GPUs a device renders on.
+///
+/// See `mln_gpu_power_preference` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+public struct GpuPowerPreference: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// The GPU that draws the least power, such as an integrated one.
+  public static let lowPower: GpuPowerPreference = .init(rawValue: 1)
+  /// The fastest GPU, such as a discrete one.
+  public static let highPerformance: GpuPowerPreference = .init(rawValue: 2)
+  public var description: String {
+    switch rawValue {
+    case 1: return "lowPower"
+    case 2: return "highPerformance"
+    default: return "GpuPowerPreference(\(rawValue))"
+    }
   }
 }
 

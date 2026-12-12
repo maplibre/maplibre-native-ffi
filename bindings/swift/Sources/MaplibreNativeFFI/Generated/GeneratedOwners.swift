@@ -241,57 +241,6 @@ public final class MapHandle: @unchecked Sendable, NativeReceiver, Identifiable,
   }
 }
 
-struct NativeMapProjectionHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
-}
-
-/// A camera view for converting between screen points and coordinates.
-///
-/// See `mln_map_projection` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-public final class MapProjectionHandle: @unchecked Sendable, NativeReceiver,
-  Identifiable, Hashable, CustomStringConvertible
-{
-  let handle: NativeHandleState<NativeMapProjectionHandle>
-  init(adopting raw: mln_map_projection) throws {
-    handle = try NativeHandleState(
-      typeName: "MapProjectionHandle",
-      handle: NativeMapProjectionHandle(raw: raw)
-    )
-  }
-
-  /// The native handle, which no later handle in the process reuses.
-  /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
-  /// Whether the binding has accepted a release, dispose, or discard of this
-  /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
-  public static func == (lhs: MapProjectionHandle,
-                         rhs: MapProjectionHandle) -> Bool
-  {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
-}
-
 struct NativeRegistryHandle: NativeHandle {
   let raw: UInt64; func disposeAbandoned() -> Bool {
     mln_handle_dispose(
@@ -656,6 +605,57 @@ public final class TileRequestHandle: @unchecked Sendable, NativeReceiver,
 
   public static func == (lhs: TileRequestHandle,
                          rhs: TileRequestHandle) -> Bool
+  {
+    lhs.id == rhs.id
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(id)
+  }
+}
+
+struct NativeViewConverterHandle: NativeHandle {
+  let raw: UInt64; func disposeAbandoned() -> Bool {
+    mln_handle_dispose(
+      raw,
+      nil
+    ) == MLN_STATUS_OK
+  }
+}
+
+/// A frozen map view for converting between screen points and coordinates.
+///
+/// See `mln_view_converter` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+public final class ViewConverterHandle: @unchecked Sendable, NativeReceiver,
+  Identifiable, Hashable, CustomStringConvertible
+{
+  let handle: NativeHandleState<NativeViewConverterHandle>
+  init(adopting raw: mln_view_converter) throws {
+    handle = try NativeHandleState(
+      typeName: "ViewConverterHandle",
+      handle: NativeViewConverterHandle(raw: raw)
+    )
+  }
+
+  /// The native handle, which no later handle in the process reuses.
+  /// It stays valid after the handle is released.
+  public var id: UInt64 {
+    handle.value.raw
+  }
+
+  /// Whether the binding has accepted a release, dispose, or discard of this
+  /// handle.
+  public var isClosed: Bool {
+    handle.isClosed
+  }
+
+  public var description: String {
+    handle.description
+  }
+
+  public static func == (lhs: ViewConverterHandle,
+                         rhs: ViewConverterHandle) -> Bool
   {
     lhs.id == rhs.id
   }

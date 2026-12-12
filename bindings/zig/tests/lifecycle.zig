@@ -14,20 +14,20 @@ test "copied handles report native invalid state after release" {
     defer fixture.destroy();
     var map_copy = fixture.map;
     var runtime_copy = fixture.runtime;
-    var projection = try fixture.map.projectionCreate(null, null);
-    var projection_copy = projection;
+    var converter = try fixture.map.viewConverterCreate(null, null);
+    var converter_copy = converter;
 
-    try projection.dispose(null);
-    try testing.expect(!projection_copy.isClosed());
-    try testing.expectError(error.InvalidState, projection_copy.getCamera(null));
+    try converter.dispose(null);
+    try testing.expect(!converter_copy.isClosed());
+    try testing.expectError(error.InvalidState, converter_copy.getCamera(null));
     // Disposing of a handle that was already disposed does nothing.
-    try projection_copy.dispose(null);
+    try converter_copy.dispose(null);
 
     try fixture.releaseMap();
     try testing.expectError(error.InvalidState, support.releaseMapHandle(&map_copy));
     try testing.expect(!map_copy.isClosed());
     var diagnostic: maplibre.Diagnostic = .{};
-    try testing.expectError(error.InvalidState, map_copy.getSnapshot(&diagnostic));
+    try testing.expectError(error.InvalidState, map_copy.getSnapshot(testing.allocator, &diagnostic));
     try testing.expectEqual(.invalid_state, diagnostic.status);
     try testing.expect(diagnostic.message().len != 0);
 
@@ -73,20 +73,20 @@ test "a disposed handle is closed and a second dispose does nothing" {
 }
 
 // A handle disposed with `dispose` or `deinit` is closed after either call.
-test "a disposed projection is closed and a second dispose or deinit does nothing" {
+test "a disposed view converter is closed and a second dispose or deinit does nothing" {
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
-    var projection = try fixture.map.projectionCreate(null, null);
-    try testing.expect(!projection.isClosed());
-    try testing.expect(projection.id() != 0);
+    var converter = try fixture.map.viewConverterCreate(null, null);
+    try testing.expect(!converter.isClosed());
+    try testing.expect(converter.id() != 0);
 
-    try projection.dispose(null);
-    try testing.expect(projection.isClosed());
-    try projection.dispose(null);
-    projection.deinit();
-    try expectFormat("MapProjection(id=0x{x}, closed=true)", projection);
+    try converter.dispose(null);
+    try testing.expect(converter.isClosed());
+    try converter.dispose(null);
+    converter.deinit();
+    try expectFormat("ViewConverter(id=0x{x}, closed=true)", converter);
 
-    var scoped = try fixture.map.projectionCreate(null, null);
+    var scoped = try fixture.map.viewConverterCreate(null, null);
     scoped.deinit();
     try testing.expect(scoped.isClosed());
     scoped.deinit();
