@@ -76,8 +76,9 @@ fn tick(recognizer: maplibre.GestureRecognizer, time_ms: f64) !void {
 
 fn camera(map: maplibre.Map) !void {
     // #region read
-    const snapshot = try map.getSnapshot(null);
-    useCamera(snapshot.view.camera);
+    var snapshot = try map.getSnapshot(allocator, null);
+    defer snapshot.deinit();
+    useCamera(snapshot.value.view.camera);
 
     const result = try (try map.getCamera(null)).await(null);
     useCamera(result.camera);
@@ -133,17 +134,17 @@ fn camera(map: maplibre.Map) !void {
     try tick(recognizer, 32);
 
     // #region convert
-    var projection = try map.projectionCreate(null, null);
-    defer projection.deinit();
+    var converter = try map.viewConverterCreate(null, null);
+    defer converter.deinit();
 
-    var coordinates = try projection.latLngsForPixels(
+    var coordinates = try converter.latLngsForPixels(
         allocator,
         &.{.{ .x = 100, .y = 200 }},
         true,
         null,
     );
     defer coordinates.deinit();
-    var points = try projection.pixelsForLatLngs(
+    var points = try converter.pixelsForLatLngs(
         allocator,
         &.{coordinates.value[0]},
         null,

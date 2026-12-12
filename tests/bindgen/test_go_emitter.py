@@ -21,7 +21,6 @@ class GoEmitterTests(unittest.TestCase):
                 "GPUDeviceHandle",
                 "GestureRecognizerHandle",
                 "MapHandle",
-                "MapProjectionHandle",
                 "RegistryBuilderHandle",
                 "RegistryHandle",
                 "ResourceRequestHandle",
@@ -29,6 +28,7 @@ class GoEmitterTests(unittest.TestCase):
                 "RuntimeHandle",
                 "StyleExpressionHandle",
                 "TileRequestHandle",
+                "ViewConverterHandle",
             },
         )
 

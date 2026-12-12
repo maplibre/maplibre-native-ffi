@@ -32,7 +32,7 @@ namespace Window {
 
 	void drain_frame_results () throws GLib.Error {
 		foreach (var result in map.drain_frame_results ()) {
-			if (result.disposition == RenderResult.FAILED) {
+			if (result.get_disposition () == RenderResult.FAILED) {
 				// Detach the target and attach a new one.
 				reattach_target ();
 				return;

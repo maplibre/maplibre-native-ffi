@@ -8,7 +8,6 @@ from ._generated_operations import (
     _GestureRecognizerHandleOperations,
     _GpuDeviceHandleOperations,
     _MapHandleOperations,
-    _MapProjectionHandleOperations,
     _RegistryBuilderHandleOperations,
     _RegistryHandleOperations,
     _ResourceRequestHandleOperations,
@@ -16,6 +15,7 @@ from ._generated_operations import (
     _RuntimeHandleOperations,
     _StyleExpressionHandleOperations,
     _TileRequestHandleOperations,
+    _ViewConverterHandleOperations,
 )
 from ._lifecycle import NativeHandleMixin, ScopedHandleMixin
 
@@ -197,55 +197,6 @@ class MapHandle(_MapHandleOperations, ScopedHandleMixin):
         It stays readable after release, so events drained later still match
         the handle that produced them.
         """
-        return int(self._native.id)
-
-    def dispose(self) -> None:
-        """Frees the object behind a handle of any kind.
-
-        Use it for handles that have no release function, and from
-        destructors and finalizers. It accepts a handle in any state, and
-        waits only for work already in flight to finish, such as a map's
-        render call on another thread or a GPU device saving its pipeline
-        cache. A runtime finishes its teardown in the background once its
-        maps are released. A map detaches or abandons any attached target,
-        which ends the frames you hold from it, and finishes in the
-        background. Disposing of `None`, or of a handle that was released or
-        disposed of already, does nothing.
-
-        See `mln_handle_dispose` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-
-        Errors:
-
-        - `Status.INVALID_ARGUMENT` when `handle` isn't one that the library
-          created.
-        """
-        self._native._dispose()
-
-
-class MapProjectionHandle(_MapProjectionHandleOperations, ScopedHandleMixin):
-    """A camera view for converting between screen points and coordinates.
-
-    See `mln_map_projection` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-    """
-
-    __module__ = "maplibre_native_ffi"
-    _handle_name = "MapProjectionHandle"
-
-    def __init__(self):
-        raise TypeError("native handles are returned by their owning operations")
-
-    @classmethod
-    def _from_native(cls, native, parent=None):
-        owner = cls.__new__(cls)
-        owner._native = native
-        owner._parent = parent
-        return owner
-
-    @property
-    def id(self) -> int:
-        """The native handle value. It stays readable after release."""
         return int(self._native.id)
 
     def dispose(self) -> None:
@@ -595,6 +546,55 @@ class TileRequestHandle(_TileRequestHandleOperations, ScopedHandleMixin):
 
     __module__ = "maplibre_native_ffi"
     _handle_name = "TileRequestHandle"
+
+    def __init__(self):
+        raise TypeError("native handles are returned by their owning operations")
+
+    @classmethod
+    def _from_native(cls, native, parent=None):
+        owner = cls.__new__(cls)
+        owner._native = native
+        owner._parent = parent
+        return owner
+
+    @property
+    def id(self) -> int:
+        """The native handle value. It stays readable after release."""
+        return int(self._native.id)
+
+    def dispose(self) -> None:
+        """Frees the object behind a handle of any kind.
+
+        Use it for handles that have no release function, and from
+        destructors and finalizers. It accepts a handle in any state, and
+        waits only for work already in flight to finish, such as a map's
+        render call on another thread or a GPU device saving its pipeline
+        cache. A runtime finishes its teardown in the background once its
+        maps are released. A map detaches or abandons any attached target,
+        which ends the frames you hold from it, and finishes in the
+        background. Disposing of `None`, or of a handle that was released or
+        disposed of already, does nothing.
+
+        See `mln_handle_dispose` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `handle` isn't one that the library
+          created.
+        """
+        self._native._dispose()
+
+
+class ViewConverterHandle(_ViewConverterHandleOperations, ScopedHandleMixin):
+    """A frozen map view for converting between screen points and coordinates.
+
+    See `mln_view_converter` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+    """
+
+    __module__ = "maplibre_native_ffi"
+    _handle_name = "ViewConverterHandle"
 
     def __init__(self):
         raise TypeError("native handles are returned by their owning operations")

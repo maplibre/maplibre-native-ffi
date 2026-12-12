@@ -56,6 +56,23 @@ def _bytes(value):
 
 
 @dataclass(frozen=True, slots=True)
+class CameraProjectionObliqueVariant:
+    value: ObliqueProjection
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(ObliqueProjection._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class CameraProjectionPerspectiveVariant:
+    """Standard perspective projection."""
+
+    _tag = 0
+
+
+@dataclass(frozen=True, slots=True)
 class AcquiredFrameTextureMetalVariant:
     value: MetalTextureFrame
     _tag = 1
@@ -690,6 +707,91 @@ class FeatureIdDoubleValueVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class PitchLimitFixedVariant:
+    """The pitch ceiling at every zoom level, in degrees."""
+
+    value: float
+    _tag = 0
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(raw)
+
+
+@dataclass(frozen=True, slots=True)
+class PitchLimitCurveVariant:
+    value: PitchLimitCurve
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(PitchLimitCurve._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class BearingLimitLockedVariant:
+    """The locked bearing, in degrees clockwise from north."""
+
+    value: float
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(raw)
+
+
+@dataclass(frozen=True, slots=True)
+class BearingLimitLockedBelowVariant:
+    value: BearingLimitLockedBelow
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(BearingLimitLockedBelow._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class BearingLimitFreeVariant:
+    """Bearing is unconstrained at every zoom level."""
+
+    _tag = 0
+
+
+@dataclass(frozen=True, slots=True)
+class NorthDirectionAngleDegreesVariant:
+    """Clockwise angle in degrees from screen-up to true geographic North, in
+    (-180, 180\\].
+    """
+
+    value: float
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(raw)
+
+
+@dataclass(frozen=True, slots=True)
+class NorthDirectionPoleVariant:
+    value: Pole
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(Pole(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class NorthDirectionUnavailableVariant:
+    """The active projection has no geographic North (for example, a planar
+    projection), or the queried point is out of domain or occluded on the far
+    side of the globe.
+    """
+
+    _tag = 0
+
+
+@dataclass(frozen=True, slots=True)
 class SourceTileSelectionTileVariant:
     value: CanonicalTileId
     _tag = 2
@@ -1248,6 +1350,17 @@ class GestureNextTick(UnknownIntEnum):
     AT = 2
 
 
+class GestureNotchSource(UnknownIntEnum):
+    """Whether a notch fired during active gesture input or post-release motion.
+
+    See `mln_gesture_notch_source` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    ACTIVE = 0
+    MOMENTUM = 1
+
+
 class GesturePointerFlag(IntFlag):
     """Per-pointer gesture capabilities on `GestureInputPointerDownVariant`.
 
@@ -1258,6 +1371,17 @@ class GesturePointerFlag(IntFlag):
     ALLOW_PINCH = 1
     ALLOW_TAP_DRAG = 2
     ZOOM_OUT = 4
+
+
+class GlobePanMode(UnknownIntEnum):
+    """How pan, fling, and anchored zoom gestures move the camera on a globe.
+
+    See `mln_globe_pan_mode` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+    """
+
+    TURNTABLE = 0
+    TRACKBALL = 1
 
 
 class GpuExportKind(UnknownIntEnum):
@@ -1287,6 +1411,17 @@ class GpuExportKindFlag(IntFlag):
     ANDROID_HARDWARE_BUFFER = 4
     DXGI_SHARED_HANDLE = 8
     OPAQUE_FD = 16
+
+
+class GpuPowerPreference(UnknownIntEnum):
+    """Which of several GPUs a device renders on.
+
+    See `mln_gpu_power_preference` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+    """
+
+    LOW_POWER = 1
+    HIGH_PERFORMANCE = 2
 
 
 class GpuSyncKind(UnknownIntEnum):
@@ -1506,18 +1641,15 @@ class PointerKind(UnknownIntEnum):
     PEN = 2
 
 
-class ProjectionType(UnknownIntEnum):
-    """A projection that a style's
-    \\[projection\\](https://maplibre.org/maplibre-style-spec/projection/)
-    names.
+class Pole(UnknownIntEnum):
+    """A geographic pole.
 
-    See `mln_projection_type` in the
+    See `mln_pole` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     """
 
-    MERCATOR = 0
-    VERTICAL_PERSPECTIVE = 1
-    GLOBE = 2
+    NORTH = 0
+    SOUTH = 1
 
 
 class RenderAbandonDisposition(UnknownIntEnum):
@@ -1943,17 +2075,6 @@ class TerrainSkirtLength(UnknownIntEnum):
     NONE = 1
 
 
-class TileLodMode(UnknownIntEnum):
-    """How the map picks the level of detail of its tiles.
-
-    See `mln_tile_lod_mode` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-    """
-
-    DEFAULT = 0
-    DISTANCE = 1
-
-
 class TileOperation(UnknownIntEnum):
     """A step in loading a tile.
 
@@ -1970,6 +2091,19 @@ class TileOperation(UnknownIntEnum):
     ERROR = 6
     CANCELLED = 7
     NULL = 8
+
+
+class ViewLocationInfoField(IntFlag):
+    """The fields that `ViewConverterHandle.get_location_info()` computes.
+
+    See `mln_view_location_info_field` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    """
+
+    OCCLUDED = 1
+    TERRAIN_ELEVATION = 2
+    METERS_PER_PIXEL = 4
+    NORTH_DIRECTION = 8
 
 
 class VulkanImageOwner(UnknownIntEnum):
@@ -2140,6 +2274,81 @@ class AnimationOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class AxisElasticity:
+    """Interactive rubber-band and spring-back parameters for a single camera
+    axis.
+
+    Setting `max_overscroll` to `0` (including zero-initializing the struct)
+    disables elasticity on that axis so interactive gestures stop hard at the
+    resting limit.
+
+    See `mln_axis_elasticity` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+    """
+
+    max_overscroll: float = 0.0
+    """Asymptotic maximum overscroll past a resting limit: zoom levels for zoom,
+    degrees for pitch and bearing. `0` disables elasticity on this axis.
+    """
+
+    resistance: float = 0.0
+    """Initial rubber-band slope at the resting limit, in `(0, 1]`. Lower values
+    feel stiffer.
+    """
+
+    response_ms: int = 0
+    """Natural period of the return spring, in milliseconds."""
+
+    damping_ratio: float = 0.0
+    """Damping ratio of the return spring (`1.0` = critically damped, `< 1.0` =
+    underdamped, `> 1.0` = overdamped).
+    """
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            max_overscroll=raw["max_overscroll"],
+            resistance=raw["resistance"],
+            response_ms=raw["response_ms"],
+            damping_ratio=raw["damping_ratio"],
+        )
+
+
+type BearingLimit = (
+    BearingLimitLockedVariant
+    | BearingLimitLockedBelowVariant
+    | BearingLimitFreeVariant
+    | UnknownVariant
+)
+"""Bearing constraint for a map's camera.
+
+A zeroed value is unconstrained.
+
+See `mln_bearing_limit` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class BearingLimitLockedBelow:
+    """Parameters of a zoom-gated bearing lock.
+
+    See `mln_bearing_limit_locked_below` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+    """
+
+    min_zoom: float = 0.0
+    """Apparent zoom below which bearing locks to `bearing`."""
+
+    bearing: float = 0.0
+    """The locked bearing, in degrees clockwise from north."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(min_zoom=raw["min_zoom"], bearing=raw["bearing"])
+
+
+@dataclass(frozen=True, slots=True)
 class Camera:
     """A map's whole camera.
 
@@ -2164,7 +2373,10 @@ class Camera:
     """
 
     pitch: float = 0.0
-    """The tilt toward the horizon, in degrees. 0 looks straight down."""
+    """The tilt toward the horizon, in degrees. 0 looks straight down. A
+    negative pitch, which a gesture stretching past a flat map reaches, leans
+    the camera the other way, toward the bottom of the view.
+    """
 
     roll: float = 0.0
     """The roll, in degrees."""
@@ -2219,6 +2431,8 @@ class CameraBounds:
     unbounded: bool
     """Whether no area limits the camera's center."""
 
+    constrain_mode: ConstrainMode
+
     min_zoom: float
 
     max_zoom: float
@@ -2226,18 +2440,41 @@ class CameraBounds:
     min_pitch: float
     """The lowest pitch, in degrees."""
 
-    max_pitch: float
-    """The highest pitch, in degrees."""
+    max_pitch: PitchLimit
+    """The highest pitch ceiling, fixed or curved with zoom."""
+
+    bearing: BearingLimit
+    """Bearing constraint."""
+
+    globe_pan_mode: GlobePanMode
+    """How pan, fling, and anchored zoom move the camera on a globe."""
+
+    elasticity: CameraElasticity
+    """Interactive rubber-band and spring-back parameters."""
 
     @classmethod
     def _from_native(cls, raw):
         return cls(
             bounds=LatLngBounds._from_native(raw["bounds"]),
             unbounded=raw["unbounded"],
+            constrain_mode=ConstrainMode(raw["constrain_mode"]),
             min_zoom=raw["min_zoom"],
             max_zoom=raw["max_zoom"],
             min_pitch=raw["min_pitch"],
-            max_pitch=raw["max_pitch"],
+            max_pitch=_copy_variant(
+                raw["max_pitch"],
+                {"fixed": PitchLimitFixedVariant, "curve": PitchLimitCurveVariant},
+            ),
+            bearing=_copy_variant(
+                raw["bearing"],
+                {
+                    "locked": BearingLimitLockedVariant,
+                    "locked_below": BearingLimitLockedBelowVariant,
+                },
+                {0: BearingLimitFreeVariant},
+            ),
+            globe_pan_mode=GlobePanMode(raw["globe_pan_mode"]),
+            elasticity=CameraElasticity._from_native(raw["elasticity"]),
         )
 
 
@@ -2278,6 +2515,36 @@ class CameraDelta:
             pitch=raw["pitch"],
             anchor=_maybe(ScreenPoint._from_native, raw["anchor"]),
             animation=AnimationOptions._from_native(raw["animation"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class CameraElasticity:
+    """Interactive rubber-band and spring-back configuration for zoom, pitch,
+    locked bearing, and 2D pan/bounds limits (zoom in zoom levels; pitch and
+    bearing in degrees; pan in logical pixels).
+
+    A zeroed value disables elasticity on every axis.
+
+    See `mln_camera_elasticity` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+    """
+
+    zoom: AxisElasticity = field(default_factory=lambda: AxisElasticity())
+
+    pitch: AxisElasticity = field(default_factory=lambda: AxisElasticity())
+
+    bearing: AxisElasticity = field(default_factory=lambda: AxisElasticity())
+
+    pan: AxisElasticity = field(default_factory=lambda: AxisElasticity())
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            zoom=AxisElasticity._from_native(raw["zoom"]),
+            pitch=AxisElasticity._from_native(raw["pitch"]),
+            bearing=AxisElasticity._from_native(raw["bearing"]),
+            pan=AxisElasticity._from_native(raw["pan"]),
         )
 
 
@@ -2443,6 +2710,18 @@ class CameraOptions:
         )
 
 
+type CameraProjection = (
+    CameraProjectionObliqueVariant | CameraProjectionPerspectiveVariant | UnknownVariant
+)
+"""How the camera projects the 3D scene onto the screen.
+
+A zeroed value is perspective.
+
+See `mln_camera_projection` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+"""
+
+
 @dataclass(frozen=True, slots=True)
 class CameraQueryResult:
     """A map's camera, with the snapshot generation that it matches.
@@ -2584,7 +2863,7 @@ class CrsBounds:
     max.y`, with `y` growing north/up).
 
     See `mln_crs_bounds` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
     """
 
     min: CrsPoint
@@ -2603,7 +2882,7 @@ class CrsPoint:
     """A 2D point in a coordinate reference system's planar coordinates.
 
     See `mln_crs_point` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
     """
 
     x: float
@@ -2633,10 +2912,10 @@ class D3d12BorrowedTexturesTarget:
     it there.
 
     Give the ring `depth_textures` to draw into each frame depth-tested
-    against the map, as `FrameProjection` says: one for each of `textures`,
-    at the same index, or none. Each frame clears the one at its slot,
-    renders the map's depth and stencil into it, stores them, and leaves it
-    in `depth_state`. They must have the size of `textures`, one format of
+    against the map, as `FrameTransform` says: one for each of `textures`, at
+    the same index, or none. Each frame clears the one at its slot, renders
+    the map's depth and stencil into it, stores them, and leaves it in
+    `depth_state`. They must have the size of `textures`, one format of
     `GpuDeviceCapabilities.depth_stencil_formats`
     (DXGI_FORMAT_D24_UNORM_S8_UINT or DXGI_FORMAT_D32_FLOAT_S8X24_UINT), one
     sample, and `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`.
@@ -3162,7 +3441,7 @@ class FramePacingOptions:
 
 
 @dataclass(frozen=True, slots=True)
-class FrameProjection:
+class FrameTransform:
     """Where a frame drew the map, and the depth that it wrote there.
 
     World coordinates are Web Mercator's. x runs from 0 at 180° west to 1 at
@@ -3180,12 +3459,12 @@ class FrameProjection:
 
     `matrix` takes a world point to the clip coordinates where the frame drew
     it, with the camera's padding, roll, field of view, and center altitude,
-    and the map's viewport and projection mode. Clip y points up, as the map
-    draws with OpenGL, Metal, and WebGPU. The map negates clip y with Vulkan,
-    so negate it there too. At high zooms, single precision can't tell nearby
-    world points apart: subtract an origin near your geometry from its
-    coordinates in double precision, and fold the origin into the matrix,
-    before you convert to float.
+    and the map's viewport. Clip y points up, as the map draws with OpenGL,
+    Metal, and WebGPU. The map negates clip y with Vulkan, so negate it there
+    too. At high zooms, single precision can't tell nearby world points
+    apart: subtract an origin near your geometry from its coordinates in
+    double precision, and fold the origin into the matrix, before you convert
+    to float.
 
     Clip z follows `clip_depth_range`, the convention of the device's
     graphics API. With the API's default depth range of 0 to 1, a fragment
@@ -3208,7 +3487,7 @@ class FrameProjection:
     layers wrote no depth. `matrix` then is the map's Mercator one, which
     doesn't place points on the globe.
 
-    See `mln_frame_projection` in the
+    See `mln_frame_transform` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     """
 
@@ -3354,6 +3633,13 @@ class GestureAxisOptions:
     report one event, with the kind of the first in the list.
     """
 
+    detents: bool | None = None
+    """Whether continuous gestures feel magnetic resistance around detent
+    targets.
+    """
+
+    detent: GestureDetent | None = None
+
     def __post_init__(self):
         object.__setattr__(self, "notches", _sequence(self.notches))
 
@@ -3368,6 +3654,8 @@ class GestureAxisOptions:
             notches=None
             if raw["notches"] is None
             else (tuple(GestureNotch._from_native(item) for item in raw["notches"])),
+            detents=raw["detents"],
+            detent=_maybe(GestureDetent._from_native, raw["detent"]),
         )
 
 
@@ -3566,6 +3854,43 @@ class GestureDeltaOptions:
             step_duration_ms=raw["step_duration_ms"],
             max_step_zoom=raw["max_step_zoom"],
             idle_ms=raw["idle_ms"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class GestureDetent:
+    """Magnetic resistance around values every `spacing` from `offset`, in the
+    part's unit, while a continuous gesture actively moves it. Bearing
+    detents lie within one turn from `offset`, as snaps and notches do.
+
+    Inside `±width` of each target, movement slows smoothly down to `1 -
+    strength` at the target (`0` is pass-through, `1` reaches zero slope at
+    the target) with no jump on entry or exit. A setting whose bit isn't set
+    keeps its current value.
+
+    See `mln_gesture_detent` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    spacing: float | None = None
+    """Positive."""
+
+    offset: float | None = None
+    """Finite."""
+
+    width: float | None = None
+    """Non-negative half-width on each side of a target."""
+
+    strength: float | None = None
+    """Resistance at the center of the well, from 0 to 1."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            spacing=raw["spacing"],
+            offset=raw["offset"],
+            width=raw["width"],
+            strength=raw["strength"],
         )
 
 
@@ -3831,9 +4156,17 @@ class GestureNotchEvent:
     value: float
     """In the part's unit; a bearing from 0 up to 360 degrees."""
 
+    source: GestureNotchSource
+    """Whether the notch fired during active input or post-release motion."""
+
     @classmethod
     def _from_native(cls, raw):
-        return cls(axis=GestureAxis(raw["axis"]), kind=raw["kind"], value=raw["value"])
+        return cls(
+            axis=GestureAxis(raw["axis"]),
+            kind=raw["kind"],
+            value=raw["value"],
+            source=GestureNotchSource(raw["source"]),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -3849,12 +4182,14 @@ class GestureOptions:
     - Pan stops at 10 logical pixels per second, needs a release of at least
       200, and counts a release faster than 10000 as 10000.
     - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
-      snap, when on, settles on the nearest whole level within half a level.
+      snap, when on, settles on the nearest whole level within half a level,
+      and its detent, when on, applies a ±0.15 level well at 0.5 strength.
     - Bearing stops at 1 degree per second and needs a release of at least
-      60. It snaps to a bearing of 0 within 7 degrees, and has a notch of
-      kind 0 there.
+      60. It snaps to a bearing of 0 within 7 degrees, applies a ±12 degree
+      detent around 0 at 0.5 strength, and has a notch of kind 0 there.
     - Pitch stops at 1 degree per second and needs a release of at least 5.
-      Its snap, when on, settles flat within 7 degrees.
+      Its snap, when on, settles flat within 7 degrees, and its detent, when
+      on, applies a ±10 degree well around flat at 0.5 strength.
 
     Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per
     pixel right and tilt at -0.5 degrees per pixel down around the camera
@@ -4224,8 +4559,10 @@ class GpuDeviceOptions:
     """Options for `GpuDeviceHandle.create()`.
 
     Name the GPU by at most one of `adapter_index`, `adapter_uuid`, and
-    `adapter_luid`. Without one, the device prefers a discrete GPU. An OpenGL
-    device takes none of them: it renders on the GPU that the platform picks.
+    `adapter_luid`. Without one, the device renders on the GPU that
+    `power_preference` prefers, or on the backend's usual GPU. An OpenGL
+    device takes none of them, and ignores `power_preference`: it renders on
+    the GPU that the platform picks.
 
     See `mln_gpu_device_options` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -4274,6 +4611,12 @@ class GpuDeviceOptions:
     takes one.
     """
 
+    power_preference: GpuPowerPreference | None = None
+    """Which GPU to render on when the options name none: for a host on a
+    battery, or one that would rather not run hot, the GPU that draws the
+    least power. Where only one GPU suits, the device renders on it.
+    """
+
     def __post_init__(self):
         object.__setattr__(self, "adapter_uuid", _bytes(self.adapter_uuid))
         object.__setattr__(self, "adapter_luid", _bytes(self.adapter_luid))
@@ -4288,6 +4631,7 @@ class GpuDeviceOptions:
             open_gl_client_api=_maybe(OpenGlClientApi, raw["open_gl_client_api"]),
             open_gl_single_context=raw["open_gl_single_context"],
             queue_lock=QueueLock(),
+            power_preference=_maybe(GpuPowerPreference, raw["power_preference"]),
         )
 
 
@@ -4649,8 +4993,12 @@ class MapOptions:
     and projects its view, which tiles it loads, which events it reports, and
     how its style's transitions run.
 
-    The `lod_` members lower the level of detail away from the camera, so the
-    map loads fewer tiles when the pitch is high.
+    The map loads each tile at a zoom of its own. A tile in the middle of the
+    view loads at the map's zoom. One that the view shows larger or smaller
+    than that, as a pitched view, a globe, and terrain do, can load at a
+    finer or a coarser zoom, which keeps the map sharp near the camera and
+    loads fewer tiles far from it. The `lod_` members set how readily the map
+    does that.
 
     See `mln_map_options` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -4667,31 +5015,35 @@ class MapOptions:
     altitude it's given, the style's included. On by default.
     """
 
-    globe_free_bearing: bool | None = None
-    """Whether drags and zooms on a globe turn the bearing to keep the planet's
-    orientation, which lets a drag carry the camera over a pole. Off by
-    default.
-    """
+    globe_pan_mode: GlobePanMode | None = None
+    """How pan, fling, and anchored zoom gestures move the camera on a globe."""
 
     prefetch_zoom_delta: int | None = None
     """How many zoom levels lower the map also loads tiles for, so it can show a
     coarse map while the current tiles load. 0 loads only the current tiles.
     """
 
-    lod_min_radius: float | None = None
-    """The radius around the view point, in tiles, that keeps full detail."""
+    lod_zoom_tolerance: float | None = None
+    """How many zoom levels a tile's zoom may be from the zoom its size in the
+    view calls for before the map loads the tile at another zoom. It isn't
+    negative, and is 2.5 by default, which keeps a view pitched up to 60
+    degrees at one zoom.
 
-    lod_scale: float | None = None
-    """Scales the distance to the view point. Above 1 lowers the detail."""
+    At 0, every tile loads at the zoom its size calls for, finer near the
+    camera and coarser far from it. A higher tolerance keeps more of the view
+    at the map's zoom, with every layer and feature that zoom shows, and
+    loads more tiles. A vector tile at a coarser zoom leaves out the layers
+    whose `minzoom` is above it, such as buildings far from the camera.
 
-    lod_pitch_threshold: float | None = None
-    """The pitch, in degrees, above which the map lowers the detail."""
+    On a globe zoomed out until a source's tiles are at zoom 4 or below, the
+    tolerance has no effect on that source: the view's tiles are all at that
+    zoom.
+    """
 
     lod_zoom_shift: float | None = None
-    """Zoom levels to add for picking the detail. Below 0 loads fewer tiles."""
-
-    lod_mode: TileLodMode | None = None
-    """`TileLodMode.DISTANCE` ignores `lod_min_radius`."""
+    """Zoom levels to add to the map's zoom for picking every tile's zoom. Below
+    0 loads fewer, coarser tiles.
+    """
 
     bounds: LatLngBounds | None = None
     """The area that the camera's center stays within."""
@@ -4703,15 +5055,11 @@ class MapOptions:
     min_pitch: float | None = None
     """The lowest pitch, in degrees."""
 
-    max_pitch: float | None = None
-    """The highest pitch, in degrees."""
+    max_pitch: PitchLimit | None = None
+    """The highest pitch ceiling, fixed or curved with zoom."""
 
-    axonometric: bool | None = None
-    """Whether the map draws without perspective."""
-
-    x_skew: float | None = None
-
-    y_skew: float | None = None
+    camera_projection: CameraProjection | None = None
+    """How the camera projects the 3D scene onto the screen."""
 
     event_mask: RuntimeEventFlag | None = None
     """The events that the map reports."""
@@ -4727,6 +5075,17 @@ class MapOptions:
     enable_placement_transitions: bool | None = None
     """Whether symbols fade in and out as the map places them. On by default."""
 
+    bearing_limit: BearingLimit | None = None
+    """Bearing constraint."""
+
+    bounds_animation: AnimationOptions | None = None
+    """Optional animation used when moving the camera inside newly tightened
+    limits.
+    """
+
+    elasticity: CameraElasticity | None = None
+    """Interactive rubber-band and spring-back parameters."""
+
     unbounded: bool = False
 
     @classmethod
@@ -4736,63 +5095,51 @@ class MapOptions:
             constrain_mode=_maybe(ConstrainMode, raw["constrain_mode"]),
             frustum_offset=_maybe(EdgeInsets._from_native, raw["frustum_offset"]),
             center_clamped_to_ground=raw["center_clamped_to_ground"],
-            globe_free_bearing=raw["globe_free_bearing"],
+            globe_pan_mode=_maybe(GlobePanMode, raw["globe_pan_mode"]),
             prefetch_zoom_delta=raw["prefetch_zoom_delta"],
-            lod_min_radius=raw["lod_min_radius"],
-            lod_scale=raw["lod_scale"],
-            lod_pitch_threshold=raw["lod_pitch_threshold"],
+            lod_zoom_tolerance=raw["lod_zoom_tolerance"],
             lod_zoom_shift=raw["lod_zoom_shift"],
-            lod_mode=_maybe(TileLodMode, raw["lod_mode"]),
             bounds=_maybe(LatLngBounds._from_native, raw["bounds"]),
             min_zoom=raw["min_zoom"],
             max_zoom=raw["max_zoom"],
             min_pitch=raw["min_pitch"],
-            max_pitch=raw["max_pitch"],
-            axonometric=raw["axonometric"],
-            x_skew=raw["x_skew"],
-            y_skew=raw["y_skew"],
+            max_pitch=None
+            if raw["max_pitch"] is None
+            else (
+                _copy_variant(
+                    raw["max_pitch"],
+                    {"fixed": PitchLimitFixedVariant, "curve": PitchLimitCurveVariant},
+                )
+            ),
+            camera_projection=None
+            if raw["camera_projection"] is None
+            else (
+                _copy_variant(
+                    raw["camera_projection"],
+                    {"oblique": CameraProjectionObliqueVariant},
+                    {0: CameraProjectionPerspectiveVariant},
+                )
+            ),
             event_mask=_maybe(RuntimeEventFlag, raw["event_mask"]),
             transition_easing=_maybe(UnitBezier._from_native, raw["transition_easing"]),
             enable_placement_transitions=raw["enable_placement_transitions"],
+            bearing_limit=None
+            if raw["bearing_limit"] is None
+            else (
+                _copy_variant(
+                    raw["bearing_limit"],
+                    {
+                        "locked": BearingLimitLockedVariant,
+                        "locked_below": BearingLimitLockedBelowVariant,
+                    },
+                    {0: BearingLimitFreeVariant},
+                )
+            ),
+            bounds_animation=_maybe(
+                AnimationOptions._from_native, raw["bounds_animation"]
+            ),
+            elasticity=_maybe(CameraElasticity._from_native, raw["elasticity"]),
             unbounded=raw["unbounded"],
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class MapProjectionCameraResult:
-    """A projection's camera, as `MapProjectionHandle.get_camera()` reports it.
-
-    See `mln_map_projection_camera_result` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-    """
-
-    camera: Camera
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(camera=Camera._from_native(raw["camera"]))
-
-
-@dataclass(frozen=True, slots=True)
-class MapProjectionTerrainElevationResult:
-    """The height of the ground at a coordinate.
-
-    See `mln_map_projection_terrain_elevation_result` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-    """
-
-    has_elevation: bool
-    """Whether the map drew terrain at the coordinate."""
-
-    elevation_meters: float
-    """Meters above sea level, with the terrain's exaggeration. 0 without
-    `has_elevation`.
-    """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            has_elevation=raw["has_elevation"], elevation_meters=raw["elevation_meters"]
         )
 
 
@@ -4835,6 +5182,11 @@ class MapSnapshot:
 
     transitions: MapTransitionSettings
 
+    north_direction: NorthDirection
+    """Where true geographic North points on screen at the camera's center,
+    ignoring pitch perspective.
+    """
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
@@ -4850,6 +5202,14 @@ class MapSnapshot:
             view=MapView._from_native(raw["view"]),
             globe_rendering=raw["globe_rendering"],
             transitions=MapTransitionSettings._from_native(raw["transitions"]),
+            north_direction=_copy_variant(
+                raw["north_direction"],
+                {
+                    "angle_degrees": NorthDirectionAngleDegreesVariant,
+                    "pole": NorthDirectionPoleVariant,
+                },
+                {0: NorthDirectionUnavailableVariant},
+            ),
         )
 
 
@@ -4865,26 +5225,16 @@ class MapTileSettings:
 
     prefetch_zoom_delta: int
 
-    lod_min_radius: float
-
-    lod_scale: float
-
-    lod_pitch_threshold: float
-    """The pitch, in degrees, above which the map lowers the detail."""
+    lod_zoom_tolerance: float
 
     lod_zoom_shift: float
-
-    lod_mode: TileLodMode
 
     @classmethod
     def _from_native(cls, raw):
         return cls(
             prefetch_zoom_delta=raw["prefetch_zoom_delta"],
-            lod_min_radius=raw["lod_min_radius"],
-            lod_scale=raw["lod_scale"],
-            lod_pitch_threshold=raw["lod_pitch_threshold"],
+            lod_zoom_tolerance=raw["lod_zoom_tolerance"],
             lod_zoom_shift=raw["lod_zoom_shift"],
-            lod_mode=TileLodMode(raw["lod_mode"]),
         )
 
 
@@ -4912,31 +5262,28 @@ class MapTransitionSettings:
 
 @dataclass(frozen=True, slots=True)
 class MapView:
-    """One view of a map: its camera, size, and projection.
+    """One view of a map: its camera, size, viewport, and map projection.
 
     See `mln_map_view` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     """
 
+    viewport: MapViewport
+
     camera: Camera = field(default_factory=lambda: Camera())
 
     extent: LogicalExtent = field(default_factory=lambda: LogicalExtent())
 
-    projection_mode: ProjectionMode = field(default_factory=lambda: ProjectionMode())
-
-    viewport: MapViewport = field(default_factory=lambda: MapViewport())
-
     projection: ProjectionDefinition = field(
         default_factory=lambda: ProjectionDefinition()
     )
-    """The style's projection at the camera's zoom."""
+    """The style's evaluated projection at the camera's zoom."""
 
     @classmethod
     def _from_native(cls, raw):
         return cls(
             camera=Camera._from_native(raw["camera"]),
             extent=LogicalExtent._from_native(raw["extent"]),
-            projection_mode=ProjectionMode._from_native(raw["projection_mode"]),
             viewport=MapViewport._from_native(raw["viewport"]),
             projection=ProjectionDefinition._from_native(raw["projection"]),
         )
@@ -4952,24 +5299,25 @@ class MapViewport:
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     """
 
-    north_orientation: NorthOrientation = NorthOrientation.UP
+    camera_projection: CameraProjection
 
-    constrain_mode: ConstrainMode = ConstrainMode.NONE
+    north_orientation: NorthOrientation = NorthOrientation.UP
 
     frustum_offset: EdgeInsets = field(default_factory=lambda: EdgeInsets())
 
     center_clamped_to_ground: bool = False
 
-    globe_free_bearing: bool = False
-
     @classmethod
     def _from_native(cls, raw):
         return cls(
             north_orientation=NorthOrientation(raw["north_orientation"]),
-            constrain_mode=ConstrainMode(raw["constrain_mode"]),
             frustum_offset=EdgeInsets._from_native(raw["frustum_offset"]),
             center_clamped_to_ground=raw["center_clamped_to_ground"],
-            globe_free_bearing=raw["globe_free_bearing"],
+            camera_projection=_copy_variant(
+                raw["camera_projection"],
+                {"oblique": CameraProjectionObliqueVariant},
+                {0: CameraProjectionPerspectiveVariant},
+            ),
         )
 
 
@@ -5014,10 +5362,10 @@ class MetalBorrowedTexturesTarget:
     to `TEXTURE_RING_MAX_DEPTH` distinct textures.
 
     Give the ring `depth_textures` to draw into each frame depth-tested
-    against the map, as `FrameProjection` says: one for each of `textures`,
-    at the same index, or none. Each frame clears the one at its slot,
-    renders the map's depth and stencil into it, and stores them. They must
-    have the size of `textures`, one pixel format of
+    against the map, as `FrameTransform` says: one for each of `textures`, at
+    the same index, or none. Each frame clears the one at its slot, renders
+    the map's depth and stencil into it, and stores them. They must have the
+    size of `textures`, one pixel format of
     `GpuDeviceCapabilities.depth_stencil_formats`, one sample,
     `MTLTextureUsageRenderTarget`, and a storage mode other than
     `MTLStorageModeMemoryless`.
@@ -5260,6 +5608,39 @@ class NetworkState:
     @classmethod
     def _from_native(cls, raw):
         return cls(mode=NetworkMode(raw["mode"]), status=NetworkStatus(raw["status"]))
+
+
+type NorthDirection = (
+    NorthDirectionAngleDegreesVariant
+    | NorthDirectionPoleVariant
+    | NorthDirectionUnavailableVariant
+    | UnknownVariant
+)
+"""Where true geographic North points on screen, ignoring pitch perspective.
+
+See `mln_north_direction` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class ObliqueProjection:
+    """Parameters of an oblique camera projection.
+
+    See `mln_oblique_projection` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+    """
+
+    height_offset: ScreenPoint = field(default_factory=lambda: ScreenPoint())
+    """Screen pixels that a point shifts per pixel of its height at camera
+    center, with x right and y down (so (0, -1) draws heights straight up).
+    Applies to the planar part of the view; spherical globe rendering always
+    uses perspective.
+    """
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(height_offset=ScreenPoint._from_native(raw["height_offset"]))
 
 
 @dataclass(frozen=True, slots=True)
@@ -5586,8 +5967,8 @@ class OpenGlBorrowedTexturesTarget:
     size. The ring holds up to `TEXTURE_RING_MAX_DEPTH` distinct textures.
 
     Give the ring `depth_textures` to draw into each frame depth-tested
-    against the map, as `FrameProjection` says: one for each of `textures`,
-    at the same index, or none. Each frame clears the one at its slot, and
+    against the map, as `FrameTransform` says: one for each of `textures`, at
+    the same index, or none. Each frame clears the one at its slot, and
     renders the map's depth and stencil into it. They must be `GL_TEXTURE_2D`
     textures in the share group, with storage of the size of `textures` in a
     format of `GpuDeviceCapabilities.depth_stencil_formats`.
@@ -5691,6 +6072,48 @@ class OpenGlTextureFrame:
             target=raw["target"],
             depth_texture=raw["depth_texture"],
             depth_internal_format=raw["depth_internal_format"],
+        )
+
+
+type PitchLimit = PitchLimitFixedVariant | PitchLimitCurveVariant | UnknownVariant
+"""Maximum pitch ceiling for a map's camera.
+
+A zeroed value is a fixed ceiling of 0 degrees.
+
+See `mln_pitch_limit` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class PitchLimitCurve:
+    """Parameters of a zoom-curved pitch ceiling.
+
+    See `mln_pitch_limit_curve` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+    """
+
+    low_zoom: float = 0.0
+
+    high_zoom: float = 0.0
+
+    low_pitch: float = 0.0
+    """The pitch ceiling at `low_zoom` and below, in degrees."""
+
+    high_pitch: float = 0.0
+    """The pitch ceiling at `high_zoom` and above, in degrees."""
+
+    curve: UnitBezier = field(default_factory=lambda: UnitBezier())
+    """Cubic Bézier curve from (0, 0) to (1, 1) over zoom progress."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            low_zoom=raw["low_zoom"],
+            high_zoom=raw["high_zoom"],
+            low_pitch=raw["low_pitch"],
+            high_pitch=raw["high_pitch"],
+            curve=UnitBezier._from_native(raw["curve"]),
         )
 
 
@@ -6130,17 +6553,20 @@ class PremultipliedRgba8Image:
 
 @dataclass(frozen=True, slots=True)
 class ProjectionDefinition:
-    """A style's projection at one zoom: `from` turning into `to`.
+    """A style's evaluated map projection at one zoom: `from` turning into `to`,
+    matching the style spec's `[from, to, transition]`.
 
-    A zeroed definition is Mercator.
+    Each name is UTF-8 and NUL-terminated, such as `"mercator"`,
+    `"vertical-perspective"`, `"identity"`, or `"EPSG:3413"`. An empty name
+    means `"mercator"`, so a zeroed definition is Mercator.
 
     See `mln_projection_definition` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     """
 
-    from_: ProjectionType = ProjectionType.MERCATOR
+    from_: str = ""
 
-    to: ProjectionType = ProjectionType.MERCATOR
+    to: str = ""
 
     transition: float = 0.0
     """How far `from` has turned into `to`, from 0 to 1. Ignored when `from`
@@ -6149,34 +6575,7 @@ class ProjectionDefinition:
 
     @classmethod
     def _from_native(cls, raw):
-        return cls(
-            from_=ProjectionType(raw["from_"]),
-            to=ProjectionType(raw["to"]),
-            transition=raw["transition"],
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class ProjectionMode:
-    """A map's whole projection mode.
-
-    Its members mean the same as those of `MapOptions`.
-
-    See `mln_projection_mode` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-    """
-
-    axonometric: bool = False
-
-    x_skew: float = 0.0
-
-    y_skew: float = 0.0
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            axonometric=raw["axonometric"], x_skew=raw["x_skew"], y_skew=raw["y_skew"]
-        )
+        return cls(from_=raw["from_"], to=raw["to"], transition=raw["transition"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -6341,7 +6740,7 @@ class RenderAttachOptions:
     keep_depth: bool = False
     """Whether an exported ring keeps the depth and stencil of each frame for
     you, so that you can draw into the frame depth-tested against the map, as
-    `FrameProjection` says. The texture of the device's API, such as
+    `FrameTransform` says. The texture of the device's API, such as
     `AcquiredFrameTextureKind.VULKAN`, has a frame's depth texture on the
     device, and `AcquiredFrameTextureKind.OPAQUE_FD` shares it across APIs
     when `GpuDeviceCapabilities.depth_export_kinds` has the ring's kind.
@@ -6435,7 +6834,7 @@ class RenderFrameResult:
     view: MapView
     """The camera and extent that a rendered frame shows."""
 
-    frame_projection: FrameProjection
+    frame_transform: FrameTransform
     """Where a rendered frame drew the map, for drawing into its frame with
     depth. All zero for a demand that rendered nothing.
     """
@@ -6452,7 +6851,7 @@ class RenderFrameResult:
             frame_generation=raw["frame_generation"],
             needs_repaint=raw["needs_repaint"],
             view=MapView._from_native(raw["view"]),
-            frame_projection=FrameProjection._from_native(raw["frame_projection"]),
+            frame_transform=FrameTransform._from_native(raw["frame_transform"]),
             mode=RenderMode(raw["mode"]),
         )
 
@@ -7872,6 +8271,103 @@ class Vec4:
 
 
 @dataclass(frozen=True, slots=True)
+class ViewConverterBearingResult:
+    """A bearing result, as `ViewConverterHandle.get_bearing_for_heading()`
+    reports it.
+
+    See `mln_view_converter_bearing_result` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    """
+
+    has_bearing: bool
+    """Whether a bearing is defined at the queried coordinate."""
+
+    bearing: float
+    """Camera bearing in degrees clockwise in (-180, 180\\] that aligns the
+    requested geographic heading with the map's up axis. 0 without
+    `has_bearing`.
+    """
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(has_bearing=raw["has_bearing"], bearing=raw["bearing"])
+
+
+@dataclass(frozen=True, slots=True)
+class ViewConverterCameraResult:
+    """A converter's camera, as `ViewConverterHandle.get_camera()` reports it.
+
+    See `mln_view_converter_camera_result` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    """
+
+    camera: Camera
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(camera=Camera._from_native(raw["camera"]))
+
+
+@dataclass(frozen=True, slots=True)
+class ViewLocationInfo:
+    """Properties of one location in a view, as
+    `ViewConverterHandle.get_location_info()` reads them.
+
+    See `mln_view_location_info` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    """
+
+    is_geographic: bool
+    """Whether the converter's projection represents geographic coordinates with
+    a meaningful North direction (true on Mercator, the globe, and spherical
+    registered projections; false on planar projections such as `identity` or
+    `org.maplibre.planar`). Always populated.
+    """
+
+    occluded: bool | None
+    """Whether the globe hides the location from the camera. False on planar
+    projections.
+    """
+
+    elevation_meters: float | None
+    """Height of the terrain that the map drew, in meters above sea level with
+    the terrain's exaggeration. Present in `fields` only when requested and
+    terrain was drawn at the location.
+    """
+
+    meters_per_pixel: float | None
+    """How many meters a screen pixel covers at the converter's zoom, ignoring
+    pitch. In a registered projection, where a pixel can cover more meters in
+    one direction than in another, it is the meters that a pixel covers from
+    left to right on screen.
+    """
+
+    north_direction: NorthDirection | None
+    """Where true geographic North points on screen, ignoring pitch perspective."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            is_geographic=raw["is_geographic"],
+            occluded=raw["occluded"],
+            elevation_meters=raw["elevation_meters"],
+            meters_per_pixel=raw["meters_per_pixel"],
+            north_direction=None
+            if raw["north_direction"] is None
+            else (
+                _copy_variant(
+                    raw["north_direction"],
+                    {
+                        "angle_degrees": NorthDirectionAngleDegreesVariant,
+                        "pole": NorthDirectionPoleVariant,
+                    },
+                    {0: NorthDirectionUnavailableVariant},
+                )
+            ),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class VulkanBorrowedTexture:
     """A Vulkan image of a borrowed ring.
 
@@ -7902,11 +8398,11 @@ class VulkanBorrowedTexturesTarget:
     `TEXTURE_RING_MAX_DEPTH` distinct images.
 
     Give the ring `depth_textures` to draw into each frame depth-tested
-    against the map, as `FrameProjection` says: one for each of `textures`,
-    at the same index, or none. Each frame clears the one at its slot,
-    renders the map's depth and stencil into it, stores them, and leaves it
-    in `depth_final_layout`, with `owner` as for the color image. They must
-    have the size of `textures`, `depth_format`, one sample, and
+    against the map, as `FrameTransform` says: one for each of `textures`, at
+    the same index, or none. Each frame clears the one at its slot, renders
+    the map's depth and stencil into it, stores them, and leaves it in
+    `depth_final_layout`, with `owner` as for the color image. They must have
+    the size of `textures`, `depth_format`, one sample, and
     `VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT`, and their views both the
     depth and the stencil aspect.
 
@@ -8231,11 +8727,22 @@ class WebCanvasTarget:
     attaches once it has one. For an OpenGL device that wraps your WebGL2
     context, the canvas must be the context's own.
 
-    When the browser loses a WebGPU session's device, the session fails with
-    `Status.TARGET_LOST`, and once you release it, you can attach a new
-    session to the canvas. After Chromium's GPU process restarts, though, an
-    `OffscreenCanvas` in a Web Worker shows no new frames, and the worker
-    gets no more animation frames: the page has to load again.
+    When the browser loses a session's WebGPU device or WebGL2 context, the
+    session fails with `Status.TARGET_LOST`, and once you release it, you can
+    attach a new session to the canvas. A new session on a canvas whose
+    WebGL2 context is still lost attaches once the browser restores the
+    context. An OpenGL device that wraps your WebGL2 context leaves restoring
+    it to you: the browser restores a lost context only when a
+    `webglcontextlost` listener calls `preventDefault()`. After Chromium's
+    GPU process restarts, though, an `OffscreenCanvas` in a Web Worker shows
+    no new frames, and the worker gets no more animation frames: the page has
+    to load again.
+
+    A WebGL2 context stays with its canvas after you release the session, so
+    that a new session can attach to the same canvas. Browsers keep only
+    about 16 WebGL contexts at once and lose the oldest past that, which
+    blanks its map. When you're done with a canvas, call `loseContext()` on
+    the `WEBGL_lose_context` extension of its "webgl2" context.
 
     See `mln_web_canvas_target` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -8277,8 +8784,8 @@ class WebGlBorrowedTexturesTarget:
     distinct textures.
 
     Give the ring `depth_textures` to draw into each frame depth-tested
-    against the map, as `FrameProjection` says: one for each of `textures`,
-    at the same index, or none. Each frame clears the one at its slot, and
+    against the map, as `FrameTransform` says: one for each of `textures`, at
+    the same index, or none. Each frame clears the one at its slot, and
     renders the map's depth and stencil into it. They must be distinct
     `GL_TEXTURE_2D` textures of your context, with storage of the size of
     `textures` in a format of `GpuDeviceCapabilities.depth_stencil_formats`.
@@ -8408,6 +8915,28 @@ class Win32WindowTarget:
             logical_size=LogicalSize._from_native(raw["logical_size"]),
             window=raw["window"],
         )
+
+
+@dataclass(frozen=True, slots=True)
+class WorldPoint:
+    """A point in a map projection's world square: (0, 0) is the top-left corner
+    of tile 0/0/0, (1, 1) is its bottom-right corner, and `y` grows down.
+
+    This is the horizontal coordinate space of `FrameTransform.matrix` and
+    `FreeCamera.position`. In a wrapping projection such as Web Mercator, `x`
+    extends past \\[0, 1\\] into neighboring world copies.
+
+    See `mln_world_point` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    """
+
+    x: float = 0.0
+
+    y: float = 0.0
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(x=raw["x"], y=raw["y"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -8594,6 +9123,13 @@ GESTURE_RESULT_EVENT_CAPACITY: Final[int] = 4
 
 See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+"""
+
+PROJECTION_NAME_CAPACITY: Final[int] = 128
+"""Maximum byte length of a projection name, including its NUL terminator.
+
+See `MLN_PROJECTION_NAME_CAPACITY` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 """
 
 TEXTURE_RING_MAX_DEPTH: Final[int] = 8

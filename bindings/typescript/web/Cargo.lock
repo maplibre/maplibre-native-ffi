@@ -646,6 +646,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "geo-straight-skeleton"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0fa81297af607f4dfc27767c772b82022282574b739bcf126751a568ff50db56"
+
+[[package]]
 name = "geo-traits"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1480,12 +1486,13 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-builtins"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "bytemuck",
  "earcut",
  "etagere",
  "geo-index",
+ "geo-straight-skeleton",
  "geo-types",
  "geojson",
  "glam",
@@ -1504,7 +1511,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-c"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "geo-types",
  "geojson",
@@ -1516,6 +1523,7 @@ dependencies = [
  "mln-rs-engine",
  "mln-rs-gfx",
  "mln-rs-gl",
+ "mln-rs-plugin",
  "mln-rs-plugin-abi",
  "mln-rs-runtime",
  "mln-rs-style",
@@ -1532,7 +1540,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-engine"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "ab_glyph_rasterizer",
  "block2",
@@ -1597,7 +1605,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-gfx"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "bytemuck",
  "foldhash 0.2.0",
@@ -1612,7 +1620,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-gl"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "bytemuck",
  "glow",
@@ -1632,11 +1640,11 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-plugin"
-version = "0.0.25"
+version = "0.0.26"
 
 [[package]]
 name = "mln-rs-plugin-abi"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "mln-rs-wire",
  "serde",
@@ -1645,7 +1653,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-runtime"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "geo-types",
  "geojson",
@@ -1666,7 +1674,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-style"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "cheap-ruler",
  "fixed_decimal",
@@ -1701,7 +1709,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-style-derive"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -1711,7 +1719,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-webgpu"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "js-sys",
  "mln-rs-gfx",
@@ -1726,7 +1734,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-wire"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "bytemuck",
  "foldhash 0.2.0",
@@ -1740,7 +1748,7 @@ dependencies = [
 
 [[package]]
 name = "mln-rs-wire-derive"
-version = "0.0.25"
+version = "0.0.26"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",

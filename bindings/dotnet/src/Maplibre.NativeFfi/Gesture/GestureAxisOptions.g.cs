@@ -39,4 +39,11 @@ public sealed record GestureAxisOptions
         init => NotchesStorage = ValueArray.FromOptional(value);
     }
     internal ValueArray<GestureNotch>? NotchesStorage { get; init; }
+
+    /// <summary>
+    /// Whether continuous gestures feel magnetic resistance around detent
+    /// targets.
+    /// </summary>
+    public bool? Detents { get; init; }
+    public GestureDetent? Detent { get; init; }
 }

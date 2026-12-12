@@ -197,24 +197,55 @@ LogicalExtent _readLogicalExtent(raw.mln_logical_extent source) =>
       scaleFactor: source.scale_factor,
     );
 
-Pointer<raw.mln_projection_mode> _writeProjectionMode(
-  ProjectionMode value,
+Pointer<raw.mln_oblique_projection> _writeObliqueProjection(
+  ObliqueProjection value,
   Allocator arena, {
-  Pointer<raw.mln_projection_mode>? into,
+  Pointer<raw.mln_oblique_projection>? into,
 }) {
-  final result = into ?? arena<raw.mln_projection_mode>();
-  result.ref.axonometric = value.axonometric;
-  result.ref.x_skew = value.xSkew;
-  result.ref.y_skew = value.ySkew;
+  final result = into ?? arena<raw.mln_oblique_projection>();
+  result.ref.height_offset = _writeScreenPoint(value.heightOffset, arena).ref;
   return result;
 }
 
-ProjectionMode _readProjectionMode(raw.mln_projection_mode source) =>
-    ProjectionMode(
-      axonometric: source.axonometric,
-      xSkew: source.x_skew,
-      ySkew: source.y_skew,
-    );
+ObliqueProjection _readObliqueProjection(raw.mln_oblique_projection source) =>
+    ObliqueProjection(heightOffset: _readScreenPoint(source.height_offset));
+
+Pointer<raw.mln_camera_projection> _writeCameraProjection(
+  CameraProjection value,
+  Allocator arena, {
+  Pointer<raw.mln_camera_projection>? into,
+}) {
+  final result = into ?? arena<raw.mln_camera_projection>();
+
+  switch (value) {
+    case CameraProjectionOblique():
+      result.ref.kind = 1;
+      result.ref.data.oblique = _writeObliqueProjection(value.value, arena).ref;
+    case CameraProjectionPerspective():
+      result.ref.kind = 0;
+    case CameraProjectionUnknown():
+      throwInvalidArgument('unknown native union variant cannot be submitted');
+  }
+  return result;
+}
+
+CameraProjection _readCameraProjection(
+  raw.mln_camera_projection source, {
+  Uint8List Function()? rawRecord,
+}) => switch (source.kind) {
+  1 => CameraProjection.oblique(_readObliqueProjection(source.data.oblique)),
+  0 => const CameraProjection.perspective(),
+  final tag => CameraProjectionUnknown(
+    tag,
+    rawRecord?.call() ??
+        withNativeArena((arena) {
+          final copy = arena<raw.mln_camera_projection>()..ref = source;
+          return Uint8List.fromList(
+            copy.cast<Uint8>().asTypedList(sizeOf<raw.mln_camera_projection>()),
+          );
+        }),
+  ),
+};
 
 Pointer<raw.mln_map_viewport> _writeMapViewport(
   MapViewport value,
@@ -223,19 +254,20 @@ Pointer<raw.mln_map_viewport> _writeMapViewport(
 }) {
   final result = into ?? arena<raw.mln_map_viewport>();
   result.ref.north_orientation = value.northOrientation.rawValue;
-  result.ref.constrain_mode = value.constrainMode.rawValue;
   result.ref.frustum_offset = _writeEdgeInsets(value.frustumOffset, arena).ref;
   result.ref.center_clamped_to_ground = value.centerClampedToGround;
-  result.ref.globe_free_bearing = value.globeFreeBearing;
+  result.ref.camera_projection = _writeCameraProjection(
+    value.cameraProjection,
+    arena,
+  ).ref;
   return result;
 }
 
 MapViewport _readMapViewport(raw.mln_map_viewport source) => MapViewport(
   northOrientation: NorthOrientation.fromRawValue(source.north_orientation),
-  constrainMode: ConstrainMode.fromRawValue(source.constrain_mode),
   frustumOffset: _readEdgeInsets(source.frustum_offset),
   centerClampedToGround: source.center_clamped_to_ground,
-  globeFreeBearing: source.globe_free_bearing,
+  cameraProjection: _readCameraProjection(source.camera_projection),
 );
 
 Pointer<raw.mln_projection_definition> _writeProjectionDefinition(
@@ -244,8 +276,8 @@ Pointer<raw.mln_projection_definition> _writeProjectionDefinition(
   Pointer<raw.mln_projection_definition>? into,
 }) {
   final result = into ?? arena<raw.mln_projection_definition>();
-  result.ref.from = value.from.rawValue;
-  result.ref.to = value.to.rawValue;
+  writeInlineUtf8(value.from, result.ref.from, 128);
+  writeInlineUtf8(value.to, result.ref.to, 128);
   result.ref.transition = value.transition;
   return result;
 }
@@ -253,8 +285,8 @@ Pointer<raw.mln_projection_definition> _writeProjectionDefinition(
 ProjectionDefinition _readProjectionDefinition(
   raw.mln_projection_definition source,
 ) => ProjectionDefinition(
-  from: ProjectionType.fromRawValue(source.from),
-  to: ProjectionType.fromRawValue(source.to),
+  from: readInlineUtf8(source.from),
+  to: readInlineUtf8(source.to),
   transition: source.transition,
 );
 
@@ -267,10 +299,6 @@ Pointer<raw.mln_map_view> _writeMapView(
   result.ref.size = sizeOf<raw.mln_map_view>();
   result.ref.camera = _writeCamera(value.camera, arena).ref;
   result.ref.extent = _writeLogicalExtent(value.extent, arena).ref;
-  result.ref.projection_mode = _writeProjectionMode(
-    value.projectionMode,
-    arena,
-  ).ref;
   result.ref.viewport = _writeMapViewport(value.viewport, arena).ref;
   result.ref.projection = _writeProjectionDefinition(
     value.projection,
@@ -282,7 +310,6 @@ Pointer<raw.mln_map_view> _writeMapView(
 MapView _readMapView(raw.mln_map_view source) => MapView(
   camera: _readCamera(source.camera),
   extent: _readLogicalExtent(source.extent),
-  projectionMode: _readProjectionMode(source.projection_mode),
   viewport: _readMapViewport(source.viewport),
   projection: _readProjectionDefinition(source.projection),
 );
@@ -297,8 +324,8 @@ Mat4 _readMat4(raw.mln_mat4 source) => Mat4(
   w: _readVec4(source.w),
 );
 
-FrameProjection _readFrameProjection(raw.mln_frame_projection source) =>
-    FrameProjection(
+FrameTransform _readFrameTransform(raw.mln_frame_transform source) =>
+    FrameTransform(
       matrix: _readMat4(source.matrix),
       clipDepthRange: ClipDepthRange.fromRawValue(source.clip_depth_range),
       nearDistance: source.near_distance,
@@ -316,7 +343,7 @@ RenderFrameResult _readRenderFrameResult(raw.mln_render_frame_result source) =>
       frameGeneration: source.frame_generation,
       needsRepaint: source.needs_repaint,
       view: _readMapView(source.view),
-      frameProjection: _readFrameProjection(source.frame_projection),
+      frameTransform: _readFrameTransform(source.frame_transform),
       mode: RenderMode.fromRawValue(source.mode),
     );
 
@@ -571,6 +598,31 @@ Pointer<raw.mln_gesture_notch> _writeGestureNotch(
   return result;
 }
 
+Pointer<raw.mln_gesture_detent> _writeGestureDetent(
+  GestureDetent value,
+  Allocator arena, {
+  Pointer<raw.mln_gesture_detent>? into,
+}) {
+  final result = into ?? arena<raw.mln_gesture_detent>();
+  if (value.spacing != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DETENT_SPACING;
+    result.ref.spacing = value.spacing!;
+  }
+  if (value.offset != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DETENT_OFFSET;
+    result.ref.offset = value.offset!;
+  }
+  if (value.width != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DETENT_WIDTH;
+    result.ref.width = value.width!;
+  }
+  if (value.strength != null) {
+    result.ref.fields |= raw.MLN_GESTURE_DETENT_STRENGTH;
+    result.ref.strength = value.strength!;
+  }
+  return result;
+}
+
 Pointer<raw.mln_gesture_axis_options> _writeGestureAxisOptions(
   GestureAxisOptions value,
   Allocator arena, {
@@ -610,6 +662,14 @@ Pointer<raw.mln_gesture_axis_options> _writeGestureAxisOptions(
         into: result.ref.notches + index,
       );
     }
+  }
+  if (value.detents != null) {
+    result.ref.fields |= raw.MLN_GESTURE_AXIS_OPTION_DETENTS;
+    result.ref.detents = value.detents!;
+  }
+  if (value.detent != null) {
+    result.ref.fields |= raw.MLN_GESTURE_AXIS_OPTION_DETENT;
+    result.ref.detent = _writeGestureDetent(value.detent!, arena).ref;
   }
   return result;
 }
@@ -1019,6 +1079,7 @@ GestureNotchEvent _readGestureNotchEvent(raw.mln_gesture_notch_event source) =>
       axis: GestureAxis.fromRawValue(source.axis),
       kind: source.kind,
       value: source.value,
+      source: GestureNotchSource.fromRawValue(source.source),
     );
 
 GestureDragPending _readGestureDragPending(
@@ -1123,6 +1184,10 @@ Pointer<raw.mln_gpu_device_options> _writeGpuDeviceOptions(
     result.ref.queue_lock = registrations
         .add(_prepareQueueLock(value.queueLock!))
         .ref;
+  }
+  if (value.powerPreference != null) {
+    result.ref.fields |= raw.MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE;
+    result.ref.power_preference = value.powerPreference!.rawValue;
   }
   return result;
 }
@@ -2362,20 +2427,185 @@ RenderSnapshot _readRenderSnapshot(raw.mln_render_snapshot source) =>
 MapTileSettings _readMapTileSettings(raw.mln_map_tile_settings source) =>
     MapTileSettings(
       prefetchZoomDelta: source.prefetch_zoom_delta,
-      lodMinRadius: source.lod_min_radius,
-      lodScale: source.lod_scale,
-      lodPitchThreshold: source.lod_pitch_threshold,
+      lodZoomTolerance: source.lod_zoom_tolerance,
       lodZoomShift: source.lod_zoom_shift,
-      lodMode: TileLodMode.fromRawValue(source.lod_mode),
+    );
+
+Pointer<raw.mln_pitch_limit_curve> _writePitchLimitCurve(
+  PitchLimitCurve value,
+  Allocator arena, {
+  Pointer<raw.mln_pitch_limit_curve>? into,
+}) {
+  final result = into ?? arena<raw.mln_pitch_limit_curve>();
+  result.ref.low_zoom = value.lowZoom;
+  result.ref.high_zoom = value.highZoom;
+  result.ref.low_pitch = value.lowPitch;
+  result.ref.high_pitch = value.highPitch;
+  result.ref.curve = _writeUnitBezier(value.curve, arena).ref;
+  return result;
+}
+
+PitchLimitCurve _readPitchLimitCurve(raw.mln_pitch_limit_curve source) =>
+    PitchLimitCurve(
+      lowZoom: source.low_zoom,
+      highZoom: source.high_zoom,
+      lowPitch: source.low_pitch,
+      highPitch: source.high_pitch,
+      curve: _readUnitBezier(source.curve),
+    );
+
+Pointer<raw.mln_pitch_limit> _writePitchLimit(
+  PitchLimit value,
+  Allocator arena, {
+  Pointer<raw.mln_pitch_limit>? into,
+}) {
+  final result = into ?? arena<raw.mln_pitch_limit>();
+
+  switch (value) {
+    case PitchLimitFixed():
+      result.ref.kind = 0;
+      result.ref.data.fixed = value.value;
+    case PitchLimitCurveVariant():
+      result.ref.kind = 1;
+      result.ref.data.curve = _writePitchLimitCurve(value.value, arena).ref;
+    case PitchLimitUnknown():
+      throwInvalidArgument('unknown native union variant cannot be submitted');
+  }
+  return result;
+}
+
+PitchLimit _readPitchLimit(
+  raw.mln_pitch_limit source, {
+  Uint8List Function()? rawRecord,
+}) => switch (source.kind) {
+  0 => PitchLimit.fixed(source.data.fixed),
+  1 => PitchLimit.curve(_readPitchLimitCurve(source.data.curve)),
+  final tag => PitchLimitUnknown(
+    tag,
+    rawRecord?.call() ??
+        withNativeArena((arena) {
+          final copy = arena<raw.mln_pitch_limit>()..ref = source;
+          return Uint8List.fromList(
+            copy.cast<Uint8>().asTypedList(sizeOf<raw.mln_pitch_limit>()),
+          );
+        }),
+  ),
+};
+
+Pointer<raw.mln_bearing_limit_locked_below> _writeBearingLimitLockedBelow(
+  BearingLimitLockedBelow value,
+  Allocator arena, {
+  Pointer<raw.mln_bearing_limit_locked_below>? into,
+}) {
+  final result = into ?? arena<raw.mln_bearing_limit_locked_below>();
+  result.ref.min_zoom = value.minZoom;
+  result.ref.bearing = value.bearing;
+  return result;
+}
+
+BearingLimitLockedBelow _readBearingLimitLockedBelow(
+  raw.mln_bearing_limit_locked_below source,
+) => BearingLimitLockedBelow(minZoom: source.min_zoom, bearing: source.bearing);
+
+Pointer<raw.mln_bearing_limit> _writeBearingLimit(
+  BearingLimit value,
+  Allocator arena, {
+  Pointer<raw.mln_bearing_limit>? into,
+}) {
+  final result = into ?? arena<raw.mln_bearing_limit>();
+
+  switch (value) {
+    case BearingLimitLocked():
+      result.ref.kind = 1;
+      result.ref.data.locked = value.value;
+    case BearingLimitLockedBelowVariant():
+      result.ref.kind = 2;
+      result.ref.data.locked_below = _writeBearingLimitLockedBelow(
+        value.value,
+        arena,
+      ).ref;
+    case BearingLimitFree():
+      result.ref.kind = 0;
+    case BearingLimitUnknown():
+      throwInvalidArgument('unknown native union variant cannot be submitted');
+  }
+  return result;
+}
+
+BearingLimit _readBearingLimit(
+  raw.mln_bearing_limit source, {
+  Uint8List Function()? rawRecord,
+}) => switch (source.kind) {
+  1 => BearingLimit.locked(source.data.locked),
+  2 => BearingLimit.lockedBelow(
+    _readBearingLimitLockedBelow(source.data.locked_below),
+  ),
+  0 => const BearingLimit.free(),
+  final tag => BearingLimitUnknown(
+    tag,
+    rawRecord?.call() ??
+        withNativeArena((arena) {
+          final copy = arena<raw.mln_bearing_limit>()..ref = source;
+          return Uint8List.fromList(
+            copy.cast<Uint8>().asTypedList(sizeOf<raw.mln_bearing_limit>()),
+          );
+        }),
+  ),
+};
+
+Pointer<raw.mln_axis_elasticity> _writeAxisElasticity(
+  AxisElasticity value,
+  Allocator arena, {
+  Pointer<raw.mln_axis_elasticity>? into,
+}) {
+  final result = into ?? arena<raw.mln_axis_elasticity>();
+  result.ref.max_overscroll = value.maxOverscroll;
+  result.ref.resistance = value.resistance;
+  result.ref.response_ms = value.responseMs;
+  result.ref.damping_ratio = value.dampingRatio;
+  return result;
+}
+
+AxisElasticity _readAxisElasticity(raw.mln_axis_elasticity source) =>
+    AxisElasticity(
+      maxOverscroll: source.max_overscroll,
+      resistance: source.resistance,
+      responseMs: source.response_ms,
+      dampingRatio: source.damping_ratio,
+    );
+
+Pointer<raw.mln_camera_elasticity> _writeCameraElasticity(
+  CameraElasticity value,
+  Allocator arena, {
+  Pointer<raw.mln_camera_elasticity>? into,
+}) {
+  final result = into ?? arena<raw.mln_camera_elasticity>();
+  result.ref.zoom = _writeAxisElasticity(value.zoom, arena).ref;
+  result.ref.pitch = _writeAxisElasticity(value.pitch, arena).ref;
+  result.ref.bearing = _writeAxisElasticity(value.bearing, arena).ref;
+  result.ref.pan = _writeAxisElasticity(value.pan, arena).ref;
+  return result;
+}
+
+CameraElasticity _readCameraElasticity(raw.mln_camera_elasticity source) =>
+    CameraElasticity(
+      zoom: _readAxisElasticity(source.zoom),
+      pitch: _readAxisElasticity(source.pitch),
+      bearing: _readAxisElasticity(source.bearing),
+      pan: _readAxisElasticity(source.pan),
     );
 
 CameraBounds _readCameraBounds(raw.mln_camera_bounds source) => CameraBounds(
   bounds: _readLatLngBounds(source.bounds),
   unbounded: source.unbounded,
+  constrainMode: ConstrainMode.fromRawValue(source.constrain_mode),
   minZoom: source.min_zoom,
   maxZoom: source.max_zoom,
   minPitch: source.min_pitch,
-  maxPitch: source.max_pitch,
+  maxPitch: _readPitchLimit(source.max_pitch),
+  bearing: _readBearingLimit(source.bearing),
+  globePanMode: GlobePanMode.fromRawValue(source.globe_pan_mode),
+  elasticity: _readCameraElasticity(source.elasticity),
 );
 
 Pointer<raw.mln_vec3> _writeVec3(
@@ -2421,6 +2651,25 @@ MapTransitionSettings _readMapTransitionSettings(
   enablePlacementTransitions: source.enable_placement_transitions,
 );
 
+NorthDirection _readNorthDirection(
+  raw.mln_north_direction source, {
+  Uint8List Function()? rawRecord,
+}) => switch (source.kind) {
+  1 => NorthDirection.angleDegrees(source.data.angle_degrees),
+  2 => NorthDirection.pole(Pole.fromRawValue(source.data.pole)),
+  0 => const NorthDirection.unavailable(),
+  final tag => NorthDirectionUnknown(
+    tag,
+    rawRecord?.call() ??
+        withNativeArena((arena) {
+          final copy = arena<raw.mln_north_direction>()..ref = source;
+          return Uint8List.fromList(
+            copy.cast<Uint8>().asTypedList(sizeOf<raw.mln_north_direction>()),
+          );
+        }),
+  ),
+};
+
 MapSnapshot _readMapSnapshot(raw.mln_map_snapshot source) => MapSnapshot(
   generation: source.generation,
   fullyLoaded: source.fully_loaded,
@@ -2434,6 +2683,7 @@ MapSnapshot _readMapSnapshot(raw.mln_map_snapshot source) => MapSnapshot(
   view: _readMapView(source.view),
   globeRendering: source.globe_rendering,
   transitions: _readMapTransitionSettings(source.transitions),
+  northDirection: _readNorthDirection(source.north_direction),
 );
 
 Pointer<raw.mln_image_stretch> _writeImageStretch(
@@ -2547,17 +2797,6 @@ StyleLayerInfo _readStyleLayerInfo(raw.mln_style_layer_info source) =>
       maxZoom: source.max_zoom,
       visibility: StyleLayerVisibility.fromRawValue(source.visibility),
     );
-
-MapProjectionCameraResult _readMapProjectionCameraResult(
-  raw.mln_map_projection_camera_result source,
-) => MapProjectionCameraResult(camera: _readCamera(source.camera));
-
-MapProjectionTerrainElevationResult _readMapProjectionTerrainElevationResult(
-  raw.mln_map_projection_terrain_elevation_result source,
-) => MapProjectionTerrainElevationResult(
-  hasElevation: source.has_elevation,
-  elevationMeters: source.elevation_meters,
-);
 
 Pointer<raw.mln_screen_line_string> _writeScreenLineString(
   ScreenLineString value,
@@ -2742,7 +2981,8 @@ Pointer<raw.mln_json_document> _writeJsonDocument(
 
 Pointer<raw.mln_map_options> _writeMapOptions(
   MapOptions value,
-  Allocator arena, {
+  Allocator arena,
+  _NativeRegistrations registrations, {
   Pointer<raw.mln_map_options>? into,
 }) {
   final result = into ?? arena<raw.mln_map_options>();
@@ -2769,9 +3009,9 @@ Pointer<raw.mln_map_options> _writeMapOptions(
     result.ref.fields |= raw.MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND;
     result.ref.center_clamped_to_ground = value.centerClampedToGround!;
   }
-  if (value.globeFreeBearing != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_GLOBE_FREE_BEARING;
-    result.ref.globe_free_bearing = value.globeFreeBearing!;
+  if (value.globePanMode != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_GLOBE_PAN_MODE;
+    result.ref.globe_pan_mode = value.globePanMode!.rawValue;
   }
   if (value.prefetchZoomDelta != null) {
     result.ref.fields |= raw.MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA;
@@ -2781,25 +3021,13 @@ Pointer<raw.mln_map_options> _writeMapOptions(
       4294967295,
     );
   }
-  if (value.lodMinRadius != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_LOD_MIN_RADIUS;
-    result.ref.lod_min_radius = value.lodMinRadius!;
-  }
-  if (value.lodScale != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_LOD_SCALE;
-    result.ref.lod_scale = value.lodScale!;
-  }
-  if (value.lodPitchThreshold != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_LOD_PITCH_THRESHOLD;
-    result.ref.lod_pitch_threshold = value.lodPitchThreshold!;
+  if (value.lodZoomTolerance != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE;
+    result.ref.lod_zoom_tolerance = value.lodZoomTolerance!;
   }
   if (value.lodZoomShift != null) {
     result.ref.fields |= raw.MLN_MAP_OPTION_LOD_ZOOM_SHIFT;
     result.ref.lod_zoom_shift = value.lodZoomShift!;
-  }
-  if (value.lodMode != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_LOD_MODE;
-    result.ref.lod_mode = value.lodMode!.rawValue;
   }
   if (value.bounds != null) {
     result.ref.fields |= raw.MLN_MAP_OPTION_BOUNDS;
@@ -2819,19 +3047,14 @@ Pointer<raw.mln_map_options> _writeMapOptions(
   }
   if (value.maxPitch != null) {
     result.ref.fields |= raw.MLN_MAP_OPTION_MAX_PITCH;
-    result.ref.max_pitch = value.maxPitch!;
+    result.ref.max_pitch = _writePitchLimit(value.maxPitch!, arena).ref;
   }
-  if (value.axonometric != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_AXONOMETRIC;
-    result.ref.axonometric = value.axonometric!;
-  }
-  if (value.xSkew != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_X_SKEW;
-    result.ref.x_skew = value.xSkew!;
-  }
-  if (value.ySkew != null) {
-    result.ref.fields |= raw.MLN_MAP_OPTION_Y_SKEW;
-    result.ref.y_skew = value.ySkew!;
+  if (value.cameraProjection != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_CAMERA_PROJECTION;
+    result.ref.camera_projection = _writeCameraProjection(
+      value.cameraProjection!,
+      arena,
+    ).ref;
   }
   if (value.eventMask != null) {
     result.ref.fields |= raw.MLN_MAP_OPTION_EVENT_MASK;
@@ -2847,6 +3070,28 @@ Pointer<raw.mln_map_options> _writeMapOptions(
   if (value.enablePlacementTransitions != null) {
     result.ref.fields |= raw.MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS;
     result.ref.enable_placement_transitions = value.enablePlacementTransitions!;
+  }
+  if (value.bearingLimit != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_BEARING_LIMIT;
+    result.ref.bearing_limit = _writeBearingLimit(
+      value.bearingLimit!,
+      arena,
+    ).ref;
+  }
+  if (value.boundsAnimation != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_BOUNDS_ANIMATION;
+    result.ref.bounds_animation = _writeAnimationOptions(
+      value.boundsAnimation!,
+      arena,
+      registrations,
+    ).ref;
+  }
+  if (value.elasticity != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_ELASTICITY;
+    result.ref.elasticity = _writeCameraElasticity(
+      value.elasticity!,
+      arena,
+    ).ref;
   }
   return result;
 }
@@ -4139,6 +4384,51 @@ Pointer<raw.mln_plugin_tile_response> _writePluginTileResponse(
   return result;
 }
 
+ViewConverterBearingResult _readViewConverterBearingResult(
+  raw.mln_view_converter_bearing_result source,
+) => ViewConverterBearingResult(
+  hasBearing: source.has_bearing,
+  bearing: source.bearing,
+);
+
+ViewConverterCameraResult _readViewConverterCameraResult(
+  raw.mln_view_converter_camera_result source,
+) => ViewConverterCameraResult(camera: _readCamera(source.camera));
+
+ViewLocationInfo _readViewLocationInfo(raw.mln_view_location_info source) =>
+    ViewLocationInfo(
+      isGeographic: source.is_geographic,
+      occluded: (source.fields & raw.MLN_VIEW_LOCATION_INFO_OCCLUDED) != 0
+          ? source.occluded
+          : null,
+      elevationMeters:
+          (source.fields & raw.MLN_VIEW_LOCATION_INFO_TERRAIN_ELEVATION) != 0
+          ? source.elevation_meters
+          : null,
+      metersPerPixel:
+          (source.fields & raw.MLN_VIEW_LOCATION_INFO_METERS_PER_PIXEL) != 0
+          ? source.meters_per_pixel
+          : null,
+      northDirection:
+          (source.fields & raw.MLN_VIEW_LOCATION_INFO_NORTH_DIRECTION) != 0
+          ? _readNorthDirection(source.north_direction)
+          : null,
+    );
+
+Pointer<raw.mln_world_point> _writeWorldPoint(
+  WorldPoint value,
+  Allocator arena, {
+  Pointer<raw.mln_world_point>? into,
+}) {
+  final result = into ?? arena<raw.mln_world_point>();
+  result.ref.x = value.x;
+  result.ref.y = value.y;
+  return result;
+}
+
+WorldPoint _readWorldPoint(raw.mln_world_point source) =>
+    WorldPoint(x: source.x, y: source.y);
+
 final _resultCameraOptions = _CompletionValue(
   sizeOf<raw.mln_camera_options>(),
   (element) => _readCameraOptions(element.cast<raw.mln_camera_options>().ref),
@@ -5006,14 +5296,17 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void setOptions(MapOptions options) => _discard(
-    (arena, completion) => raw.mln_map_set_options(
-      _handle.raw,
-      _writeMapOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
+  void setOptions(MapOptions options) => _discard((arena, completion) {
+    final registrations = _NativeRegistrations(_callbackRoots);
+    return registrations.run(
+      () => raw.mln_map_set_options(
+        _handle.raw,
+        _writeMapOptions(options, arena, registrations),
+        completion,
+        nativeDiagnostic,
+      ),
+    );
+  });
   void setStyle(JsonDocument style) => _discard(
     (arena, completion) => raw.mln_map_set_style(
       _handle.raw,
@@ -6074,44 +6367,6 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Creates a projection that converts coordinates as a map does, for one view
-  /// of it.
-  ///
-  /// `view` is the view to convert for, such as a frame result's, or null for
-  /// the map's current view. A view records only a built-in projection, so
-  /// while the map draws in a registered projection, the projection converts in
-  /// that one instead of in `view->projection`. Over terrain, coordinates
-  /// convert on the ground that the map drew. The projection doesn't follow the
-  /// map, so create a new one after the map's view or terrain changes.
-  ///
-  /// See `mln_map_projection_create` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  ///
-  /// Errors:
-  ///
-  /// - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
-  ///   `Status.ok`.
-  MapProjectionHandle projectionCreate({MapView? view}) =>
-      withNativeArena((arena) {
-        final outProjection = arena<Uint64>();
-        _check(
-          raw.mln_map_projection_create(
-            _handle.raw,
-            view == null ? nullptr : _writeMapView(view, arena),
-            outProjection,
-            nativeDiagnostic,
-          ),
-        );
-        return _adoptOwned(
-          outProjection.value,
-          () =>
-              MapProjectionHandle._(_NativeMapProjection(outProjection.value)),
-          (handle) {
-            _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
-          },
-        );
-      });
-
   /// Finds the features that the map drew in an area of the screen.
   ///
   /// The query reads the last frame that the map rendered. A feature that
@@ -6176,7 +6431,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         raw.mln_map_read_texture(_handle.raw, completion, nativeDiagnostic),
   );
 
-  /// Frees memory that the map's renderer can rebuild, such as caches.
+  /// Frees memory that the map's renderer can rebuild, such as caches. Shaders
+  /// that failed to build are built again when the map next draws them, which
+  /// the freed memory may let succeed.
   ///
   /// See `mln_map_reduce_memory_use` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -6604,14 +6861,18 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///   be above the maximum zoom, the minimum pitch above the maximum pitch, or
   ///   the maximum zoom below the lowest zoom the map can show at its size with
   ///   the new settings.
-  Future<CommandCompletion> setOptions(MapOptions options) => _command(
-    (arena, completion) => raw.mln_map_set_options(
-      _handle.raw,
-      _writeMapOptions(options, arena),
-      completion,
-      nativeDiagnostic,
-    ),
-  );
+  Future<CommandCompletion> setOptions(MapOptions options) =>
+      _command((arena, completion) {
+        final registrations = _NativeRegistrations(_callbackRoots);
+        return registrations.run(
+          () => raw.mln_map_set_options(
+            _handle.raw,
+            _writeMapOptions(options, arena, registrations),
+            completion,
+            nativeDiagnostic,
+          ),
+        );
+      });
 
   /// Loads the map's style from `style`, a style document's URL or its JSON.
   ///
@@ -6862,230 +7123,43 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
       nativeDiagnostic,
     ),
   );
-}
 
-/// Issued native handle id.
-extension type const _NativeMapProjection(int raw) implements NativeHandle {}
-
-/// Owner of one native handle.
-///
-/// A camera view for converting between screen points and coordinates.
-///
-/// See `mln_map_projection` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-final class MapProjectionHandle implements Finalizable {
-  MapProjectionHandle._(_NativeMapProjection handle)
-    : _state = NativeHandleState(handle, 'MapProjectionHandle');
-  final NativeHandleState<_NativeMapProjection> _state;
-  _NativeMapProjection get _handle => _state.handle;
-
-  /// The native handle id.
-  int get id => _state.handleId;
-
-  /// Whether the binding has accepted a release, dispose, or discard of
-  /// this handle.
-  bool get isClosed => _state.isClosed;
-
-  @override
-  String toString() =>
-      'MapProjectionHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
-
-  /// Frees the object behind a handle of any kind.
+  /// Creates a converter between coordinates and screen points for one view of
+  /// `map`.
   ///
-  /// Use it for handles that have no release function, and from destructors and
-  /// finalizers. It accepts a handle in any state, and waits only for work
-  /// already in flight to finish, such as a map's render call on another thread
-  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
-  /// in the background once its maps are released. A map detaches or abandons
-  /// any attached target, which ends the frames you hold from it, and finishes
-  /// in the background. Disposing of `null`, or of a handle that was released
-  /// or disposed of already, does nothing.
+  /// `view` is the view to convert for, such as a frame result's or snapshot's,
+  /// or null for the map's current view. Any projection named in
+  /// `view->projection` is resolved against `map`'s registry. Over terrain,
+  /// coordinates convert on the ground that the map drew when `view` shares its
+  /// coordinate system. The converter doesn't follow the map, so create a new
+  /// one after the map's view or terrain changes.
   ///
-  /// See `mln_handle_dispose` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  /// See `mln_view_converter_create` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when `handle` isn't one that the library
-  ///   created.
-  void dispose() => _state.close(
-    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
-  );
-
-  /// Reads the projection's camera.
-  ///
-  /// See `mln_map_projection_get_camera` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  MapProjectionCameraResult getCamera() => withNativeArena((arena) {
-    final outResult = arena<raw.mln_map_projection_camera_result>();
-    outResult.ref.size = sizeOf<raw.mln_map_projection_camera_result>();
-    _check(
-      raw.mln_map_projection_get_camera(
-        _handle.raw,
-        outResult,
-        nativeDiagnostic,
-      ),
-    );
-    return _readMapProjectionCameraResult(outResult.ref);
-  });
-
-  /// Reads how many meters a screen pixel covers at a coordinate, at the
-  /// projection's zoom.
-  ///
-  /// The result ignores the camera's pitch. In a registered projection, where a
-  /// pixel can cover more meters in one direction than in another, it is the
-  /// meters that a pixel covers from left to right on the screen.
-  ///
-  /// See `mln_map_projection_get_meters_per_pixel` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  double getMetersPerPixel(LatLng coordinate) => withNativeArena((arena) {
-    final outMetersPerPixel = arena<Double>();
-    _check(
-      raw.mln_map_projection_get_meters_per_pixel(
-        _handle.raw,
-        _writeLatLng(coordinate, arena).ref,
-        outMetersPerPixel,
-        nativeDiagnostic,
-      ),
-    );
-    return outMetersPerPixel.value;
-  });
-
-  /// Reads the height of the terrain that the map drew at a coordinate.
-  ///
-  /// See `mln_map_projection_get_terrain_elevation` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  MapProjectionTerrainElevationResult getTerrainElevation(LatLng coordinate) =>
+  /// - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
+  ///   `Status.ok`.
+  ViewConverterHandle viewConverterCreate({MapView? view}) =>
       withNativeArena((arena) {
-        final outResult =
-            arena<raw.mln_map_projection_terrain_elevation_result>();
-        outResult.ref.size =
-            sizeOf<raw.mln_map_projection_terrain_elevation_result>();
+        final outConverter = arena<Uint64>();
         _check(
-          raw.mln_map_projection_get_terrain_elevation(
+          raw.mln_view_converter_create(
             _handle.raw,
-            _writeLatLng(coordinate, arena).ref,
-            outResult,
+            view == null ? nullptr : _writeMapView(view, arena),
+            outConverter,
             nativeDiagnostic,
           ),
         );
-        return _readMapProjectionTerrainElevationResult(outResult.ref);
-      });
-
-  /// Reports whether the globe hides a coordinate from the camera.
-  ///
-  /// Mercator hides nothing, so this reports false unless the view's style
-  /// projection draws a globe.
-  ///
-  /// See `mln_map_projection_is_location_occluded` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  bool isLocationOccluded(LatLng coordinate) => withNativeArena((arena) {
-    final outOccluded = arena<Bool>();
-    _check(
-      raw.mln_map_projection_is_location_occluded(
-        _handle.raw,
-        _writeLatLng(coordinate, arena).ref,
-        outOccluded,
-        nativeDiagnostic,
-      ),
-    );
-    return outOccluded.value;
-  });
-
-  /// Finds the coordinates at screen points.
-  ///
-  /// When `wrapped` is true, each longitude stays between -180 and 180. When
-  /// it's false, a longitude can fall outside that range, to show which copy of
-  /// the world the point is in.
-  ///
-  /// See `mln_map_projection_lat_lngs_for_pixels` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  List<LatLng> latLngsForPixels(List<ScreenPoint> points, bool wrapped) =>
-      withNativeArena((arena) {
-        final nativepoints = arena<raw.mln_screen_point>(
-          points.isEmpty ? 1 : points.length,
-        );
-        for (var index = 0; index < points.length; index++) {
-          _writeScreenPoint(points[index], arena, into: nativepoints + index);
-        }
-        final outCoordinates = arena<raw.mln_lat_lng>(
-          points.isEmpty ? 1 : points.length,
-        );
-        _check(
-          raw.mln_map_projection_lat_lngs_for_pixels(
-            _handle.raw,
-            nativepoints,
-            points.length,
-            wrapped,
-            outCoordinates,
-            nativeDiagnostic,
-          ),
-        );
-        return List<LatLng>.unmodifiable(
-          List.generate(
-            points.length,
-            (index) => _readLatLng(outCoordinates[index]),
-          ),
+        return _adoptOwned(
+          outConverter.value,
+          () => ViewConverterHandle._(_NativeViewConverter(outConverter.value)),
+          (handle) {
+            _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
+          },
         );
       });
-
-  /// Finds the screen points of coordinates.
-  ///
-  /// Each point is in the copy of the world nearest the camera's center. On a
-  /// globe, a coordinate on the far side also gets a point;
-  /// `MapProjectionHandle.isLocationOccluded()` says whether the globe hides
-  /// it.
-  ///
-  /// See `mln_map_projection_pixels_for_lat_lngs` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  List<ScreenPoint> pixelsForLatLngs(List<LatLng> coordinates) =>
-      withNativeArena((arena) {
-        final nativecoordinates = arena<raw.mln_lat_lng>(
-          coordinates.isEmpty ? 1 : coordinates.length,
-        );
-        for (var index = 0; index < coordinates.length; index++) {
-          _writeLatLng(
-            coordinates[index],
-            arena,
-            into: nativecoordinates + index,
-          );
-        }
-        final outPoints = arena<raw.mln_screen_point>(
-          coordinates.isEmpty ? 1 : coordinates.length,
-        );
-        _check(
-          raw.mln_map_projection_pixels_for_lat_lngs(
-            _handle.raw,
-            nativecoordinates,
-            coordinates.length,
-            outPoints,
-            nativeDiagnostic,
-          ),
-        );
-        return List<ScreenPoint>.unmodifiable(
-          List.generate(
-            coordinates.length,
-            (index) => _readScreenPoint(outPoints[index]),
-          ),
-        );
-      });
-
-  /// Moves the projection's camera, without changing the map.
-  ///
-  /// Camera fields that `camera` doesn't set keep their values. The style
-  /// projection stays as the view had it, even at another zoom.
-  ///
-  /// See `mln_map_projection_set_camera` in the
-  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-  void setCamera(CameraOptions camera) => withNativeArena((arena) {
-    _check(
-      raw.mln_map_projection_set_camera(
-        _handle.raw,
-        _writeCameraOptions(camera, arena),
-        nativeDiagnostic,
-      ),
-    );
-  });
 }
 
 /// Issued native handle id.
@@ -8236,6 +8310,302 @@ final class TileRequestHandle implements Finalizable {
       ),
     ),
   );
+}
+
+/// Issued native handle id.
+extension type const _NativeViewConverter(int raw) implements NativeHandle {}
+
+/// Owner of one native handle.
+///
+/// A frozen map view for converting between screen points and coordinates.
+///
+/// See `mln_view_converter` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+final class ViewConverterHandle implements Finalizable {
+  ViewConverterHandle._(_NativeViewConverter handle)
+    : _state = NativeHandleState(handle, 'ViewConverterHandle');
+  final NativeHandleState<_NativeViewConverter> _state;
+  _NativeViewConverter get _handle => _state.handle;
+
+  /// The native handle id.
+  int get id => _state.handleId;
+
+  /// Whether the binding has accepted a release, dispose, or discard of
+  /// this handle.
+  bool get isClosed => _state.isClosed;
+
+  @override
+  String toString() =>
+      'ViewConverterHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
+
+  /// Frees the object behind a handle of any kind.
+  ///
+  /// Use it for handles that have no release function, and from destructors and
+  /// finalizers. It accepts a handle in any state, and waits only for work
+  /// already in flight to finish, such as a map's render call on another thread
+  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
+  /// in the background once its maps are released. A map detaches or abandons
+  /// any attached target, which ends the frames you hold from it, and finishes
+  /// in the background. Disposing of `null`, or of a handle that was released
+  /// or disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
+
+  /// Computes the camera `bearing` (degrees clockwise in (-180, 180\]) that
+  /// aligns geographic `headingDegrees` (degrees clockwise from true North)
+  /// with the map's up axis at `coordinate` (or the converter's camera center
+  /// when `coordinate` is null), when centered there on the globe or anywhere
+  /// on flat projections.
+  ///
+  /// Pass `0.0` to align true North with map-up (for example, when resetting a
+  /// compass), or a course heading for heading-up navigation. Reports
+  /// `has_bearing = false` on non-geographic projections, at either pole, or
+  /// outside the projection's domain.
+  ///
+  /// See `mln_view_converter_get_bearing_for_heading` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+  ViewConverterBearingResult getBearingForHeading(
+    double headingDegrees, {
+    LatLng? coordinate,
+  }) => withNativeArena((arena) {
+    final outResult = arena<raw.mln_view_converter_bearing_result>();
+    outResult.ref.size = sizeOf<raw.mln_view_converter_bearing_result>();
+    _check(
+      raw.mln_view_converter_get_bearing_for_heading(
+        _handle.raw,
+        coordinate == null ? nullptr : _writeLatLng(coordinate, arena),
+        headingDegrees,
+        outResult,
+        nativeDiagnostic,
+      ),
+    );
+    return _readViewConverterBearingResult(outResult.ref);
+  });
+
+  /// Reads the converter's camera.
+  ///
+  /// See `mln_view_converter_get_camera` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+  ViewConverterCameraResult getCamera() => withNativeArena((arena) {
+    final outResult = arena<raw.mln_view_converter_camera_result>();
+    outResult.ref.size = sizeOf<raw.mln_view_converter_camera_result>();
+    _check(
+      raw.mln_view_converter_get_camera(
+        _handle.raw,
+        outResult,
+        nativeDiagnostic,
+      ),
+    );
+    return _readViewConverterCameraResult(outResult.ref);
+  });
+
+  /// Reads properties of `coordinate` (or the converter's camera center when
+  /// `coordinate` is null) in the view.
+  ///
+  /// Computes only the properties requested in `fields` (`0` reads only
+  /// `is_geographic`). Fails with `Status.invalidArgument` if `fields` sets
+  /// unknown bits or `coordinate` is invalid.
+  ///
+  /// See `mln_view_converter_get_location_info` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+  ViewLocationInfo getLocationInfo(
+    ViewLocationInfoField fields, {
+    LatLng? coordinate,
+  }) => withNativeArena((arena) {
+    final outResult = arena<raw.mln_view_location_info>();
+    outResult.ref.size = sizeOf<raw.mln_view_location_info>();
+    _check(
+      raw.mln_view_converter_get_location_info(
+        _handle.raw,
+        coordinate == null ? nullptr : _writeLatLng(coordinate, arena),
+        fields.rawValue,
+        outResult,
+        nativeDiagnostic,
+      ),
+    );
+    return _readViewLocationInfo(outResult.ref);
+  });
+
+  /// Finds the coordinates at screen points.
+  ///
+  /// When `wrapped` is true, each longitude stays between -180 and 180. When
+  /// it's false, a longitude can fall outside that range, to show which copy of
+  /// the world the point is in.
+  ///
+  /// See `mln_view_converter_lat_lngs_for_pixels` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+  List<LatLng> latLngsForPixels(List<ScreenPoint> points, bool wrapped) =>
+      withNativeArena((arena) {
+        final nativepoints = arena<raw.mln_screen_point>(
+          points.isEmpty ? 1 : points.length,
+        );
+        for (var index = 0; index < points.length; index++) {
+          _writeScreenPoint(points[index], arena, into: nativepoints + index);
+        }
+        final outCoordinates = arena<raw.mln_lat_lng>(
+          points.isEmpty ? 1 : points.length,
+        );
+        _check(
+          raw.mln_view_converter_lat_lngs_for_pixels(
+            _handle.raw,
+            nativepoints,
+            points.length,
+            wrapped,
+            outCoordinates,
+            nativeDiagnostic,
+          ),
+        );
+        return List<LatLng>.unmodifiable(
+          List.generate(
+            points.length,
+            (index) => _readLatLng(outCoordinates[index]),
+          ),
+        );
+      });
+
+  /// Finds the coordinates of world-square points in the converter's
+  /// projection.
+  ///
+  /// When `wrapped` is true and the projection wraps, each longitude stays
+  /// between -180 and 180. When `wrapped` is false, a longitude can fall
+  /// outside that range to show which copy of the world the point is in.
+  ///
+  /// See `mln_view_converter_lat_lngs_for_world_points` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+  List<LatLng> latLngsForWorldPoints(List<WorldPoint> points, bool wrapped) =>
+      withNativeArena((arena) {
+        final nativepoints = arena<raw.mln_world_point>(
+          points.isEmpty ? 1 : points.length,
+        );
+        for (var index = 0; index < points.length; index++) {
+          _writeWorldPoint(points[index], arena, into: nativepoints + index);
+        }
+        final outCoordinates = arena<raw.mln_lat_lng>(
+          points.isEmpty ? 1 : points.length,
+        );
+        _check(
+          raw.mln_view_converter_lat_lngs_for_world_points(
+            _handle.raw,
+            nativepoints,
+            points.length,
+            wrapped,
+            outCoordinates,
+            nativeDiagnostic,
+          ),
+        );
+        return List<LatLng>.unmodifiable(
+          List.generate(
+            points.length,
+            (index) => _readLatLng(outCoordinates[index]),
+          ),
+        );
+      });
+
+  /// Finds the screen points of coordinates.
+  ///
+  /// Each point is in the copy of the world nearest the camera's center. On a
+  /// globe, a coordinate on the far side also gets a point;
+  /// `ViewConverterHandle.getLocationInfo()` with
+  /// `ViewLocationInfoField.occluded` says whether the globe hides it.
+  ///
+  /// See `mln_view_converter_pixels_for_lat_lngs` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+  List<ScreenPoint> pixelsForLatLngs(List<LatLng> coordinates) =>
+      withNativeArena((arena) {
+        final nativecoordinates = arena<raw.mln_lat_lng>(
+          coordinates.isEmpty ? 1 : coordinates.length,
+        );
+        for (var index = 0; index < coordinates.length; index++) {
+          _writeLatLng(
+            coordinates[index],
+            arena,
+            into: nativecoordinates + index,
+          );
+        }
+        final outPoints = arena<raw.mln_screen_point>(
+          coordinates.isEmpty ? 1 : coordinates.length,
+        );
+        _check(
+          raw.mln_view_converter_pixels_for_lat_lngs(
+            _handle.raw,
+            nativecoordinates,
+            coordinates.length,
+            outPoints,
+            nativeDiagnostic,
+          ),
+        );
+        return List<ScreenPoint>.unmodifiable(
+          List.generate(
+            coordinates.length,
+            (index) => _readScreenPoint(outPoints[index]),
+          ),
+        );
+      });
+
+  /// Moves the converter's camera, without changing the map.
+  ///
+  /// Camera fields that `camera` doesn't set keep their values. The map
+  /// projection stays as the view had it, even at another zoom.
+  ///
+  /// See `mln_view_converter_set_camera` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+  void setCamera(CameraOptions camera) => withNativeArena((arena) {
+    _check(
+      raw.mln_view_converter_set_camera(
+        _handle.raw,
+        _writeCameraOptions(camera, arena),
+        nativeDiagnostic,
+      ),
+    );
+  });
+
+  /// Finds the world-square points of coordinates in the converter's
+  /// projection.
+  ///
+  /// Components are NaN where the projection has no place for a coordinate.
+  ///
+  /// See `mln_view_converter_world_points_for_lat_lngs` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+  List<WorldPoint> worldPointsForLatLngs(List<LatLng> coordinates) =>
+      withNativeArena((arena) {
+        final nativecoordinates = arena<raw.mln_lat_lng>(
+          coordinates.isEmpty ? 1 : coordinates.length,
+        );
+        for (var index = 0; index < coordinates.length; index++) {
+          _writeLatLng(
+            coordinates[index],
+            arena,
+            into: nativecoordinates + index,
+          );
+        }
+        final outPoints = arena<raw.mln_world_point>(
+          coordinates.isEmpty ? 1 : coordinates.length,
+        );
+        _check(
+          raw.mln_view_converter_world_points_for_lat_lngs(
+            _handle.raw,
+            nativecoordinates,
+            coordinates.length,
+            outPoints,
+            nativeDiagnostic,
+          ),
+        );
+        return List<WorldPoint>.unmodifiable(
+          List.generate(
+            coordinates.length,
+            (index) => _readWorldPoint(outPoints[index]),
+          ),
+        );
+      });
 }
 
 /// A `GpuSync` whose native objects are readable only while the

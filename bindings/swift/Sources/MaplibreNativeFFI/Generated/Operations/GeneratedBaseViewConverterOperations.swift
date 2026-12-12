@@ -3,7 +3,7 @@
 internal import MaplibreNativeC
 import Foundation
 
-public extension MapProjectionHandle {
+public extension ViewConverterHandle {
   /// Frees the object behind a handle of any kind.
   ///
   /// Use it for handles that have no release function, and from destructors and

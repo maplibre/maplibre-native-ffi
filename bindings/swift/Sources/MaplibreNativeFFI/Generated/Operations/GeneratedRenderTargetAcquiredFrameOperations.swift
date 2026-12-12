@@ -50,7 +50,7 @@ public extension AcquiredFrameHandle {
         &value0,
         diagnostic
       )
-    } result: { RenderFrameResult(raw: value0) }
+    } result: { try RenderFrameResult(raw: value0) }
   }
 }
 

@@ -95,7 +95,7 @@ public readonly partial record struct RenderAttachOptions
     /// <summary>
     /// Whether an exported ring keeps the depth and stencil of each frame for
     /// you, so that you can draw into the frame depth-tested against the map,
-    /// as <c>FrameProjection</c> says. The texture of the device's API, such as
+    /// as <c>FrameTransform</c> says. The texture of the device's API, such as
     /// <c>AcquiredFrameTextureKind.Vulkan</c>, has a frame's depth texture on
     /// the device, and <c>AcquiredFrameTextureKind.OpaqueFd</c> shares it
     /// across APIs when <c>GpuDeviceCapabilities.DepthExportKinds</c> has the

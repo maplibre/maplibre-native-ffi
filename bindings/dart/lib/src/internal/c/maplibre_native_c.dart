@@ -1,9 +1,9 @@
-import 'dart:convert';
 import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
 
 import '../../error/maplibre_exception.dart';
+import '../memory/memory.dart';
 import '../status/status.dart';
 import 'maplibre_native_c.g.dart' as generated;
 
@@ -32,19 +32,9 @@ final class _NativeDiagnostic implements Finalizable {
 }
 
 /// Copies the message of the last status-returning call from this isolate.
-String nativeDiagnosticMessage() {
-  final message = _diagnostic.pointer.ref.message.elements;
-  final bytes = <int>[];
-  for (var index = 0; index < message.length; index++) {
-    final byte = message[index] & 0xff;
-    if (byte == 0) {
-      break;
-    }
-    bytes.add(byte);
-  }
-  // Truncation can split a multibyte sequence.
-  return utf8.decode(bytes, allowMalformed: true);
-}
+String nativeDiagnosticMessage() =>
+    // Truncation can split a multibyte sequence.
+    readInlineUtf8(_diagnostic.pointer.ref.message, allowMalformed: true);
 
 /// Throws the public exception for a failed status-returning call, carrying
 /// the message that call wrote to [nativeDiagnostic].

@@ -6,7 +6,6 @@ package maplibre
 import "C"
 
 import (
-	"bytes"
 	"fmt"
 	"sync"
 	"unsafe"
@@ -66,9 +65,5 @@ func checkNative(call func(*C.mln_diagnostic) int32) error {
 	if status == int32(C.MLN_STATUS_OK) {
 		return nil
 	}
-	message := unsafe.Slice((*byte)(unsafe.Pointer(&diagnostic.message[0])), len(diagnostic.message))
-	if end := bytes.IndexByte(message, 0); end >= 0 {
-		message = message[:end]
-	}
-	return newStatusError(status, string(message))
+	return newStatusError(status, bindingInlineText(diagnostic.message[:]))
 }

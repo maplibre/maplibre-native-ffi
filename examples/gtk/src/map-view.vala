@@ -555,7 +555,7 @@ namespace Example {
 				var results = maplibre_map.drain_frame_results ();
 				demands_in_flight -= (int) results.length;
 				foreach (unowned var result in results) {
-					if (result.disposition == RenderResult.FAILED) {
+					if (result.get_disposition () == RenderResult.FAILED) {
 						fail (maplibre_map.get_render_failure ());
 					}
 				}

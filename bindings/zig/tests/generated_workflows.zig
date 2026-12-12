@@ -9,8 +9,9 @@ test "discarded commands are fenced and synchronous rejection returns an error" 
     try fixture.map.discarding().setOptions(.{ .event_mask = .{ .map_idle = true } }, null);
     // A later command on the same map completes after the discarded one.
     _ = try (try fixture.map.requestRepaint(null)).await(null);
-    const snapshot = try fixture.map.getSnapshot(null);
-    try testing.expectEqual(maplibre.RuntimeEventFlag{ .map_idle = true }, snapshot.event_mask);
+    var snapshot = try fixture.map.getSnapshot(testing.allocator, null);
+    defer snapshot.deinit();
+    try testing.expectEqual(maplibre.RuntimeEventFlag{ .map_idle = true }, snapshot.value.event_mask);
     try testing.expectError(error.InvalidArgument, fixture.map.discarding().resize(.{ .width = 0, .height = 8 }, null));
 }
 

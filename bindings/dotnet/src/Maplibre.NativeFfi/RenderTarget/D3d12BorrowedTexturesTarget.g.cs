@@ -19,8 +19,8 @@ namespace Maplibre.NativeFfi;
 /// <para>Each texture is in <c>state</c> when the session has it, and each
 /// frame leaves it there.</para>
 /// <para>Give the ring <c>depth_textures</c> to draw into each frame
-/// depth-tested against the map, as <c>FrameProjection</c> says: one for each
-/// of <c>textures</c>, at the same index, or none. Each frame clears the one at
+/// depth-tested against the map, as <c>FrameTransform</c> says: one for each of
+/// <c>textures</c>, at the same index, or none. Each frame clears the one at
 /// its slot, renders the map's depth and stencil into it, stores them, and
 /// leaves it in <c>depth_state</c>. They must have the size of <c>textures</c>,
 /// one format of <c>GpuDeviceCapabilities.DepthStencilFormats</c>

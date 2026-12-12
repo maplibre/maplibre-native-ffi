@@ -5,7 +5,8 @@ zeroed, with its sizes set, so a member that the object leaves out keeps its
 zero default. A reader builds a
 JavaScript object from a borrowed C record. A completion decoder reads the
 value of a successful completion. Converters check only the shape that the
-binding owns: the JavaScript type, the integer range, and NUL termination.
+binding owns: the JavaScript type, the integer range, NUL termination, and the
+room that a fixed char array holds, which native code cannot check.
 A JSON value converts through the realm's `JSON.stringify` and `JSON.parse`,
 with `undefined` for an empty view.
 
@@ -132,6 +133,10 @@ class NativeValues:
                 f"{{ {carrier} number = 0; if (!{reader}(call, {js}, &number, {path})) {fail}; {target} = ({ctype})number; }}"
             ]
         if value.kind == "buffer":
+            if value.buffer_form == "inline":
+                return [
+                    f"if (!mln_ts_read_inline_text(call, {js}, {target}, {value.extent}, {path})) {fail};"
+                ]
             if value.buffer_form == "view":
                 reader = {
                     "bytes": "mln_ts_read_bytes_view",
@@ -566,6 +571,8 @@ class NativeValues:
                 return f"mln_ts_u64(env, (uint64_t)({source}))"
             return f"mln_ts_i64(env, (int64_t)({source}))"
         if value.kind == "buffer":
+            if value.buffer_form == "inline":
+                return f"mln_ts_inline_text(env, {source}, {value.extent})"
             if value.buffer_form == "view":
                 convert = {"bytes": "mln_ts_bytes", "json": "mln_ts_json"}.get(
                     value.encoding, "mln_ts_text"

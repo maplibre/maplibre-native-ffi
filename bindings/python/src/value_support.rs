@@ -412,6 +412,37 @@ fn generated_view<P>(data: *const P, count: impl TryInto<usize>) -> PyResult<sys
     })
 }
 
+/// Copies text that a record holds in a fixed `char` array, up to its first
+/// NUL or the whole array when it has none.
+fn generated_inline_text(py: Python<'_>, text: &[c_char]) -> PyResult<Py<PyAny>> {
+    let size = text.iter().position(|&c| c == 0).unwrap_or(text.len());
+    generated_text(
+        py,
+        sys::mln_buffer_view {
+            data: text.as_ptr().cast(),
+            size,
+        },
+    )
+}
+
+/// Converts Python text to a fixed `char` array that holds it with a NUL
+/// terminator. Native code can't detect an overflow, so text with a NUL, or
+/// that needs more than `N - 1` bytes, is an invalid argument.
+fn generated_input_inline_text<const N: usize>(value: &Bound<'_, PyAny>) -> PyResult<[c_char; N]> {
+    let text = value.extract::<&str>()?.as_bytes();
+    if text.len() >= N || text.contains(&0) {
+        return Err(map_error(Error::invalid_argument(format!(
+            "text must hold no NUL and fit in {} UTF-8 bytes",
+            N - 1
+        ))));
+    }
+    let mut array = [0; N];
+    for (target, &byte) in array.iter_mut().zip(text) {
+        *target = byte as c_char;
+    }
+    Ok(array)
+}
+
 fn generated_length<C: TryFrom<usize>>(length: usize) -> PyResult<C> {
     C::try_from(length)
         .map_err(|_| pyo3::exceptions::PyOverflowError::new_err("length exceeds native count"))

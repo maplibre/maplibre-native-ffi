@@ -8,6 +8,6 @@ namespace Maplibre.NativeFfi;
 /// </summary>
 /// <remarks>
 /// See <c>mln_crs_bounds</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html">C API reference</see>.
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html">C API reference</see>.
 /// </remarks>
 public readonly partial record struct CrsBounds(CrsPoint Min, CrsPoint Max);

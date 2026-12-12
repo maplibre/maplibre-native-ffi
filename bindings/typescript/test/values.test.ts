@@ -143,6 +143,42 @@ test("JSON crosses as JSON.stringify and JSON.parse values", async () => {
   );
 });
 
+test("text in a fixed-size field round-trips and must fit", async () => {
+  const fixture = await openRuntime();
+  const map = await fixture.openStyledMap({
+    ...backgroundStyle(),
+    projection: { type: "vertical-perspective" },
+  });
+  const { view } = map.getSnapshot();
+  assert.equal(view.projection.from, "vertical-perspective");
+  map.viewConverterCreate(view).dispose();
+
+  // The field holds 127 UTF-8 bytes and its terminator: 64 two-byte
+  // characters don't fit.
+  assert.throws(
+    () =>
+      map.viewConverterCreate({
+        ...view,
+        projection: { ...view.projection, from: "é".repeat(64) },
+      }),
+    (error) =>
+      error instanceof RangeError &&
+      error.message ===
+        "view.projection.from: expected a string of at most 127 UTF-8 bytes",
+  );
+  assert.throws(
+    () =>
+      map.viewConverterCreate({
+        ...view,
+        projection: { ...view.projection, to: "mercator\u0000globe" },
+      }),
+    (error) =>
+      error instanceof TypeError &&
+      error.message ===
+        "view.projection.to: expected a string without NUL characters",
+  );
+});
+
 test("integer narrowing is checked and 64-bit carriers round-trip", async () => {
   const fixture = await openRuntime();
   const map = await fixture.openStyledMap();
@@ -213,33 +249,33 @@ test("an array input is copied when the call submits it", async () => {
 test("a synchronous call fills a caller-sized output array in input order", async () => {
   const fixture = await openRuntime();
   const map = await fixture.openMap();
-  const projection = map.projectionCreate();
+  const converter = map.viewConverterCreate();
   try {
     const coordinates: LatLng[] = [
       { latitude: 0, longitude: 0 },
       { latitude: 10, longitude: 20 },
       { latitude: -12, longitude: -30 },
     ];
-    const points = projection.pixelsForLatLngs(coordinates);
+    const points = converter.pixelsForLatLngs(coordinates);
     assert.deepEqual(
       points,
       coordinates.flatMap((coordinate) =>
-        projection.pixelsForLatLngs([coordinate]),
+        converter.pixelsForLatLngs([coordinate]),
       ),
     );
     assert.deepEqual(
-      projection.latLngsForPixels(points, true),
-      points.flatMap((point) => projection.latLngsForPixels([point], true)),
+      converter.latLngsForPixels(points, true),
+      points.flatMap((point) => converter.latLngsForPixels([point], true)),
     );
     assert.deepEqual(
-      projection.latLngsForPixels(points, false),
-      points.flatMap((point) => projection.latLngsForPixels([point], false)),
+      converter.latLngsForPixels(points, false),
+      points.flatMap((point) => converter.latLngsForPixels([point], false)),
     );
-    assert.deepEqual(projection.pixelsForLatLngs([]), []);
-    assert.deepEqual(projection.latLngsForPixels([], true), []);
-    assert.deepEqual(projection.latLngsForPixels([], false), []);
+    assert.deepEqual(converter.pixelsForLatLngs([]), []);
+    assert.deepEqual(converter.latLngsForPixels([], true), []);
+    assert.deepEqual(converter.latLngsForPixels([], false), []);
   } finally {
-    projection.dispose();
+    converter.dispose();
   }
 });
 

@@ -77,19 +77,20 @@ slops and timeouts of your platform.
 <Snippet page="camera" region="gesture" />
 
 On a globe, drags and zooms keep the bearing by default. If your users can
-rotate the map, turn on [](api:mln_map_options.globe_free_bearing) with
-[](api:mln_map_set_options) so they turn the bearing with the planet instead,
-and a drag can cross a pole.
+rotate the map, set [](api:mln_map_options.globe_pan_mode) to
+[](api:MLN_GLOBE_PAN_MODE_TRACKBALL) with [](api:mln_map_set_options) so they
+turn the bearing with the planet instead. A drag crosses a pole at zooms where
+[](api:mln_map_options.bearing_limit) leaves the bearing free.
 
 ## Convert coordinates
 
-A [](api:mln_map_projection) converts between screen points and coordinates for
+A [](api:mln_view_converter) converts between screen points and coordinates for
 one view of the map. Create it for the map's current view, or for the view of a
 frame result, and create a new one after the camera moves. Over terrain, it
-converts on the ground that the map drew, and
-[](api:mln_map_projection_get_terrain_elevation) reads the ground's height.
-Release it when you're done. On a globe, a coordinate on the far side still has
-a screen point, so check [](api:mln_map_projection_is_location_occluded) before
-you draw at it.
+converts on the ground that the map drew.
+[](api:mln_view_converter_get_location_info) reads the ground's height at a
+coordinate, whether the globe hides it, and which way north points there.
+Release the converter when you're done. On a globe, a coordinate on the far side
+still has a screen point, so check that it isn't occluded before you draw at it.
 
 <Snippet page="camera" region="convert" />

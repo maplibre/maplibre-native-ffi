@@ -173,7 +173,7 @@ test "disposing a map retires its attached target and acquired frame" {
     // destroys them, also when a check fails.
     {
         errdefer fixture.releaseRuntimeWhenChildless() catch {};
-        try testing.expectError(error.InvalidState, frame.getResult(null));
+        try testing.expectError(error.InvalidState, frame.getResult(testing.allocator, null));
         try testing.expectError(error.InvalidState, map_copy.getRenderSnapshot(null));
     }
     try fixture.releaseRuntimeWhenChildless();

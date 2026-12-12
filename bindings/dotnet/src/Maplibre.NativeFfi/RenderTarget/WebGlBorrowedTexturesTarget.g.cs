@@ -13,8 +13,8 @@ namespace Maplibre.NativeFfi;
 /// with <c>RGBA8</c> storage of that size. The ring holds up to
 /// <c>MaplibreNative.TextureRingMaxDepth</c> distinct textures.</para>
 /// <para>Give the ring <c>depth_textures</c> to draw into each frame
-/// depth-tested against the map, as <c>FrameProjection</c> says: one for each
-/// of <c>textures</c>, at the same index, or none. Each frame clears the one at
+/// depth-tested against the map, as <c>FrameTransform</c> says: one for each of
+/// <c>textures</c>, at the same index, or none. Each frame clears the one at
 /// its slot, and renders the map's depth and stencil into it. They must be
 /// distinct <c>GL_TEXTURE_2D</c> textures of your context, with storage of the
 /// size of <c>textures</c> in a format of

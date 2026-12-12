@@ -3,18 +3,29 @@
  * JavaScript objects, linear memory, and browser module hooks.
  *
  * In a browser, each WebAssembly instance runs on one thread with its own
- * memory. Beside the functions below, the module's JavaScript bindings export
- * two setup hooks to call before creating the first runtime:
+ * memory, and requires `OffscreenCanvas` (Safari 16.4+, Chromium, Firefox) for
+ * image decoding and local glyph rasterization. Beside the functions below, the
+ * module's JavaScript bindings export hooks for tile workers and font shaping:
  *
  * - `mlnWebConfigureTileWorkers(count, spawn, dataCacheBytes)` sets how tile
- *   workers start. Each worker is created by `spawn()`. Without `spawn`, tiles
- *   load on the runtime's thread. The default cache budget divides 32 MiB
- *   among the workers for each map, with a 4 MiB minimum per worker. The
- *   worker receives `{module, port, dataCacheBytes}` per map and initializes
- *   the bindings on its first message. It serves each port with
- *   `mlnWebServeTileWorker(port, registry, dataCacheBytes)`. Omit `registry` or
- *   pass `0n` for built-ins. Pass an `mln_registry` handle for custom
- *   registrations.
+ *   workers start before creating the first runtime. Each worker is created by
+ *   `spawn(instance)`, returning a `Worker`. Without a `spawn`, tiles load on
+ *   the runtime's thread. Workers terminate automatically once the last
+ *   connected map disconnects. The default cache budget divides 32 MiB among
+ *   the workers for each map, with a 4 MiB minimum per worker. Sessions
+ *   multiplex over `Worker.postMessage` (no transferred `MessagePort`s): the
+ *   worker receives `{session, module, dataCacheBytes}` per map (initializing
+ *   the bindings on its first message and calling
+ *   `mlnWebServeTileWorker(session, registry, dataCacheBytes)`), plus
+ *   `[session, frame]`, `[session, null]`, and `{ping}` messages forwarded to
+ *   `mlnWebTileWorkerMessage(data)`. Omit `registry` or pass `0n` for
+ *   built-ins. Pass an `mln_registry` handle for custom registrations.
+ * - `mlnWebEnsureTileWorkers(timeoutMs)` pings active tile workers over
+ *   `Worker.postMessage` (answered from the worker's pump slice) and restarts
+ *   any worker that does not answer within `timeoutMs` (default 500 ms),
+ *   recovering from silent background worker preemption. On window scopes this
+ *   runs automatically when `document` returns to `visible`; worker-hosted maps
+ *   and WebView hosts can call it directly on foreground resume.
  * - `mlnWebSetShaperLoader(loader)` supplies an async function returning the
  *   initialized font-face shaper module bindings when a style declares font
  *   faces.

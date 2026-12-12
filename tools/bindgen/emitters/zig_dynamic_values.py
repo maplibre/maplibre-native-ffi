@@ -67,6 +67,8 @@ def encode(values, value, source, depth=0):
         )
         return f"if ({source}) |{item}| {encode(values, replace(value, nullable=False), item, depth + 1)} else {fallback}"
     if value.kind == "buffer":
+        if value.buffer_form == "inline":
+            return f"try marshal.inlineText({value.extent}, {source})"
         if value.length == "nul":
             return f"try marshal.cString(allocator, {source})"
         return (
@@ -154,6 +156,10 @@ def borrows(values, value):
     allocator: none of its arrays has a length that varies."""
     if slice_of(values, value):
         return False
+    if value.kind == "buffer":
+        # Text that a record holds in place lives in the record's copy, which
+        # `fromNative` takes by value.
+        return value.buffer_form != "inline"
     if value.kind == "array":
         return fixed(value) and borrows(values, value.element)
     if value.kind == "reference":
@@ -201,6 +207,9 @@ def decode(values, value, source, context="raw", borrowed=False):
         )
         return f"if ({absent}) null else {decode(values, replace(value, nullable=False), source, context, borrowed)}"
     if value.kind == "buffer":
+        if value.buffer_form == "inline":
+            # The text ends at the first NUL, or fills the array without one.
+            return f"try allocator.dupe(u8, std.mem.sliceTo(&{source}, 0))"
         if value.length == "nul":
             span = f"std.mem.span({source} orelse return error.NativeError)"
             return span if borrowed else f"try allocator.dupe(u8, {span})"

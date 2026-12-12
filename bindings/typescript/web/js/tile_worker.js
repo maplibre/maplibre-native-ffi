@@ -1,38 +1,64 @@
 // The script of the module's tile worker Web Workers: mln-rs's
 // (third_party/mln-rs/ffi/c/web-package/tile_worker.js), over this
 // package's bindings, which wasm-bindgen copies three directories above it.
-// Each message is {module, port} from a map's instance: the first instantiates
-// the module, and each port gets tile workers of its own.
+// Sessions multiplex over `Worker.postMessage`: each map sends
+// `{session, module, dataCacheBytes}`, then `[session, frame]` requests and
+// `[session, null]` disconnects, plus `{ping}` liveness checks. The first
+// message instantiates the module, and messages that arrive before then wait.
 //
 // A panic aborts the instance, and nothing may call into it after that: the
-// Web Worker sends {fatal: message} over each port instead.
+// Web Worker sends `{fatal: message}` instead.
 
-import init, { mlnWebServeTileWorker } from "../../../maplibre_native_ffi.js";
+import init, {
+  mlnWebServeTileWorker,
+  mlnWebTileWorkerMessage,
+} from "../../../maplibre_native_ffi.js";
 
-const ports = [];
 let ready = null;
+let instantiated = false;
 let dead = false;
+const pending = [];
 
 function fatal(error) {
   if (dead) return;
   dead = true;
-  for (const port of ports) {
-    port.postMessage({ fatal: self.mlnPanic ?? String(error) });
-  }
+  pending.length = 0;
+  postMessage({ fatal: self.mlnPanic ?? String(error) });
 }
 
 addEventListener("error", (event) => fatal(event.error ?? event.message));
 addEventListener("unhandledrejection", (event) => fatal(event.reason));
 
-onmessage = ({ data }) => {
-  ports.push(data.port);
-  ready ??= init({ module_or_path: data.module });
-  ready.then(() => {
-    if (dead) return;
-    try {
-      mlnWebServeTileWorker(data.port);
-    } catch (error) {
-      fatal(error);
+function handleMessage(data) {
+  if (dead) return;
+  try {
+    if (Array.isArray(data) || data?.ping !== undefined) {
+      mlnWebTileWorkerMessage(data);
+    } else if (data?.session !== undefined) {
+      mlnWebServeTileWorker(data.session, undefined, data.dataCacheBytes);
     }
-  }, fatal);
+  } catch (error) {
+    fatal(error);
+  }
+}
+
+onmessage = ({ data }) => {
+  if (dead) {
+    postMessage({ fatal: self.mlnPanic ?? "tile worker died" });
+    return;
+  }
+  if (instantiated) {
+    handleMessage(data);
+    return;
+  }
+  pending.push(data);
+  if (ready === null && data?.module) {
+    ready = init({ module_or_path: data.module })
+      .then(() => {
+        if (dead) return;
+        instantiated = true;
+        for (const queued of pending.splice(0)) handleMessage(queued);
+      })
+      .catch(fatal);
+  }
 };

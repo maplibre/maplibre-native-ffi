@@ -12,6 +12,7 @@ global using static Maplibre.NativeFfi.Internal.C.mln_free_camera_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_gesture_axis_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_gesture_box_zoom_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_gesture_delta_option_field;
+global using static Maplibre.NativeFfi.Internal.C.mln_gesture_detent_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_gesture_drag_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_gesture_metric_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_gesture_pan_option_field;
@@ -40,6 +41,7 @@ global using static Maplibre.NativeFfi.Internal.C.mln_style_expression_option_fi
 global using static Maplibre.NativeFfi.Internal.C.mln_style_image_info_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_style_image_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_style_source_option_field;
+global using static Maplibre.NativeFfi.Internal.C.mln_view_location_info_field;
 global using Maplibre.NativeFfi.Internal.Callback;
 global using Maplibre.NativeFfi.Internal.Memory;
 global using Maplibre.NativeFfi.Internal.Pointer;

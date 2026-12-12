@@ -1,6 +1,4 @@
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Text;
 using Maplibre.NativeFfi.Internal.C;
 
 // Completion submissions and releases declare an mln_diagnostic on their stack,
@@ -34,11 +32,6 @@ internal static unsafe class NativeDiagnostic
         return diagnostic;
     }
 
-    internal static string Message(mln_diagnostic* diagnostic)
-    {
-        ReadOnlySpan<sbyte> message = diagnostic->message;
-        var bytes = MemoryMarshal.AsBytes(message);
-        var length = bytes.IndexOf((byte)0);
-        return Encoding.UTF8.GetString(length < 0 ? bytes : bytes[..length]);
-    }
+    internal static string Message(mln_diagnostic* diagnostic) =>
+        RuntimeStructs.CopyInlineUtf8(diagnostic->message);
 }

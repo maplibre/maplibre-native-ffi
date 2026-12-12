@@ -69,6 +69,39 @@ enum NativeString {
     return text
   }
 
+  /// Copies the UTF-8 text that a fixed C array holds, up to its first NUL or
+  /// through the whole array when it has none.
+  static func copyInlineUTF8<Storage>(_ storage: Storage) throws -> String {
+    try withUnsafeBytes(of: storage) { bytes in
+      try copyUTF8(
+        data: bytes.baseAddress,
+        size: bytes.firstIndex(of: 0) ?? bytes.count
+      )
+    }
+  }
+
+  /// Makes the fixed C array, which Swift imports as a tuple, that holds
+  /// `value` as NUL-terminated UTF-8 followed by zeros.
+  static func inlineCString<Storage>(_ value: String) throws -> Storage {
+    let capacity = MemoryLayout<Storage>.size
+    guard !value.utf8.contains(0)
+    else { throw MaplibreError.invalidArgument("embedded null in C string") }
+    guard value.utf8.count < capacity else {
+      throw MaplibreError.invalidArgument(
+        "text needs more than \(capacity - 1) UTF-8 bytes"
+      )
+    }
+    return withUnsafeTemporaryAllocation(
+      of: Storage.self,
+      capacity: 1
+    ) { buffer in
+      let bytes = UnsafeMutableRawBufferPointer(buffer)
+      bytes.initializeMemory(as: UInt8.self, repeating: 0)
+      bytes.copyBytes(from: value.utf8)
+      return bytes.load(as: Storage.self)
+    }
+  }
+
   static func copyCString(_ data: UnsafePointer<CChar>?) throws -> String {
     guard let data, let value = String(validatingCString: data) else {
       throw MaplibreError

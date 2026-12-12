@@ -12,11 +12,21 @@ namespace Maplibre.NativeFfi;
 /// backend: a WebGPU build asks the browser for a device, and attaches once it
 /// has one. For an OpenGL device that wraps your WebGL2 context, the canvas
 /// must be the context's own.</para>
-/// <para>When the browser loses a WebGPU session's device, the session fails
-/// with <c>Status.TargetLost</c>, and once you release it, you can attach a new
-/// session to the canvas. After Chromium's GPU process restarts, though, an
-/// <c>OffscreenCanvas</c> in a Web Worker shows no new frames, and the worker
-/// gets no more animation frames: the page has to load again.</para>
+/// <para>When the browser loses a session's WebGPU device or WebGL2 context,
+/// the session fails with <c>Status.TargetLost</c>, and once you release it,
+/// you can attach a new session to the canvas. A new session on a canvas whose
+/// WebGL2 context is still lost attaches once the browser restores the context.
+/// An OpenGL device that wraps your WebGL2 context leaves restoring it to you:
+/// the browser restores a lost context only when a <c>webglcontextlost</c>
+/// listener calls <c>preventDefault()</c>. After Chromium's GPU process
+/// restarts, though, an <c>OffscreenCanvas</c> in a Web Worker shows no new
+/// frames, and the worker gets no more animation frames: the page has to load
+/// again.</para>
+/// <para>A WebGL2 context stays with its canvas after you release the session,
+/// so that a new session can attach to the same canvas. Browsers keep only
+/// about 16 WebGL contexts at once and lose the oldest past that, which blanks
+/// its map. When you're done with a canvas, call <c>loseContext()</c> on the
+/// <c>WEBGL_lose_context</c> extension of its "webgl2" context.</para>
 /// <para>See <c>mln_web_canvas_target</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html">C API reference</see>.</para>
 /// </remarks>

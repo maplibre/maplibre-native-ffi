@@ -141,10 +141,10 @@ def camera(map_handle: mln.MapHandle) -> None:
         tick(recognizer, 32)
 
     # #region convert
-    with map_handle.projection_create() as projection:
-        (coordinate,) = projection.lat_lngs_for_pixels(
+    with map_handle.view_converter_create() as converter:
+        (coordinate,) = converter.lat_lngs_for_pixels(
             [mln.ScreenPoint(x=100, y=200)], True
         )
-        (point,) = projection.pixels_for_lat_lngs([coordinate])
+        (point,) = converter.pixels_for_lat_lngs([coordinate])
     # #endregion convert
     del point

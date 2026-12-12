@@ -14,8 +14,8 @@ namespace Maplibre.NativeFfi;
 /// <c>VkDevice</c>. The ring holds up to
 /// <c>MaplibreNative.TextureRingMaxDepth</c> distinct images.</para>
 /// <para>Give the ring <c>depth_textures</c> to draw into each frame
-/// depth-tested against the map, as <c>FrameProjection</c> says: one for each
-/// of <c>textures</c>, at the same index, or none. Each frame clears the one at
+/// depth-tested against the map, as <c>FrameTransform</c> says: one for each of
+/// <c>textures</c>, at the same index, or none. Each frame clears the one at
 /// its slot, renders the map's depth and stencil into it, stores them, and
 /// leaves it in <c>depth_final_layout</c>, with <c>owner</c> as for the color
 /// image. They must have the size of <c>textures</c>, <c>depth_format</c>, one

@@ -1014,6 +1014,49 @@ public class GestureNextTick(@get:JvmName("getRawValue") public val rawValue: UI
 }
 
 /**
+ * Whether a notch fired during active gesture input or post-release motion.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_gesture_notch_source` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+public class GestureNotchSource(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      0u -> "ACTIVE"
+      1u -> "MOMENTUM"
+      else -> "GestureNotchSource($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean =
+    other is GestureNotchSource && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    /** Reached while pointers or deltas actively moved the camera. */
+    @JvmField public val ACTIVE: GestureNotchSource = GestureNotchSource(ACTIVE_VALUE)
+    /** The `rawValue` of [ACTIVE]. */
+    public const val ACTIVE_VALUE: UInt = 0u
+    /** Reached during post-release momentum glide, snap, or spring settling. */
+    @JvmField public val MOMENTUM: GestureNotchSource = GestureNotchSource(MOMENTUM_VALUE)
+    /** The `rawValue` of [MOMENTUM]. */
+    public const val MOMENTUM_VALUE: UInt = 1u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): GestureNotchSource =
+      when (rawValue) {
+        ACTIVE_VALUE -> ACTIVE
+        MOMENTUM_VALUE -> MOMENTUM
+        else -> GestureNotchSource(rawValue)
+      }
+  }
+}
+
+/**
  * Per-pointer gesture capabilities on `GestureInput.PointerDown`.
  *
  * Later versions may add flags; unknown bits keep their place in `rawValue`.
@@ -1077,6 +1120,51 @@ public class GesturePointerFlag(@get:JvmName("getRawValue") public val rawValue:
         ALLOW_TAP_DRAG_VALUE -> ALLOW_TAP_DRAG
         ZOOM_OUT_VALUE -> ZOOM_OUT
         else -> GesturePointerFlag(rawValue)
+      }
+  }
+}
+
+/**
+ * How pan, fling, and anchored zoom gestures move the camera on a globe.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_globe_pan_mode` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public class GlobePanMode(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      0u -> "TURNTABLE"
+      1u -> "TRACKBALL"
+      else -> "GlobePanMode($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean = other is GlobePanMode && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    /** Holds the camera's bearing fixed while panning and zooming, stopping at the poles. */
+    @JvmField public val TURNTABLE: GlobePanMode = GlobePanMode(TURNTABLE_VALUE)
+    /** The `rawValue` of [TURNTABLE]. */
+    public const val TURNTABLE_VALUE: UInt = 0u
+    /**
+     * Turns the planet freely in 3D like a trackball, turning the bearing with the planet and
+     * crossing the poles when the bearing limit allows free bearing at the current zoom.
+     */
+    @JvmField public val TRACKBALL: GlobePanMode = GlobePanMode(TRACKBALL_VALUE)
+    /** The `rawValue` of [TRACKBALL]. */
+    public const val TRACKBALL_VALUE: UInt = 1u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): GlobePanMode =
+      when (rawValue) {
+        TURNTABLE_VALUE -> TURNTABLE
+        TRACKBALL_VALUE -> TRACKBALL
+        else -> GlobePanMode(rawValue)
       }
   }
 }
@@ -1221,6 +1309,50 @@ public class GpuExportKindFlag(@get:JvmName("getRawValue") public val rawValue: 
         DXGI_SHARED_HANDLE_VALUE -> DXGI_SHARED_HANDLE
         OPAQUE_FD_VALUE -> OPAQUE_FD
         else -> GpuExportKindFlag(rawValue)
+      }
+  }
+}
+
+/**
+ * Which of several GPUs a device renders on.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_gpu_power_preference` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+public class GpuPowerPreference(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      1u -> "LOW_POWER"
+      2u -> "HIGH_PERFORMANCE"
+      else -> "GpuPowerPreference($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean =
+    other is GpuPowerPreference && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    /** The GPU that draws the least power, such as an integrated one. */
+    @JvmField public val LOW_POWER: GpuPowerPreference = GpuPowerPreference(LOW_POWER_VALUE)
+    /** The `rawValue` of [LOW_POWER]. */
+    public const val LOW_POWER_VALUE: UInt = 1u
+    /** The fastest GPU, such as a discrete one. */
+    @JvmField
+    public val HIGH_PERFORMANCE: GpuPowerPreference = GpuPowerPreference(HIGH_PERFORMANCE_VALUE)
+    /** The `rawValue` of [HIGH_PERFORMANCE]. */
+    public const val HIGH_PERFORMANCE_VALUE: UInt = 2u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): GpuPowerPreference =
+      when (rawValue) {
+        LOW_POWER_VALUE -> LOW_POWER
+        HIGH_PERFORMANCE_VALUE -> HIGH_PERFORMANCE
+        else -> GpuPowerPreference(rawValue)
       }
   }
 }
@@ -2127,50 +2259,41 @@ public class PointerKind(@get:JvmName("getRawValue") public val rawValue: UInt) 
 }
 
 /**
- * A projection that a style's
- * &#91;projection&#93;(https://maplibre.org/maplibre-style-spec/projection/) names.
+ * A geographic pole.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
- * See `mln_projection_type` in the
+ * See `mln_pole` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-public class ProjectionType(@get:JvmName("getRawValue") public val rawValue: UInt) {
+public class Pole(@get:JvmName("getRawValue") public val rawValue: UInt) {
   override fun toString(): String =
     when (rawValue) {
-      0u -> "MERCATOR"
-      1u -> "VERTICAL_PERSPECTIVE"
-      2u -> "GLOBE"
-      else -> "ProjectionType($rawValue)"
+      0u -> "NORTH"
+      1u -> "SOUTH"
+      else -> "Pole($rawValue)"
     }
 
-  override fun equals(other: Any?): Boolean = other is ProjectionType && other.rawValue == rawValue
+  override fun equals(other: Any?): Boolean = other is Pole && other.rawValue == rawValue
 
   override fun hashCode(): Int = rawValue.hashCode()
 
   public companion object {
-    @JvmField public val MERCATOR: ProjectionType = ProjectionType(MERCATOR_VALUE)
-    /** The `rawValue` of [MERCATOR]. */
-    public const val MERCATOR_VALUE: UInt = 0u
-    /** Draws the map as a globe. */
-    @JvmField
-    public val VERTICAL_PERSPECTIVE: ProjectionType = ProjectionType(VERTICAL_PERSPECTIVE_VALUE)
-    /** The `rawValue` of [VERTICAL_PERSPECTIVE]. */
-    public const val VERTICAL_PERSPECTIVE_VALUE: UInt = 1u
-    /** Draws the map as a globe at low zooms, and hands over to Mercator between zoom 11 and 12. */
-    @JvmField public val GLOBE: ProjectionType = ProjectionType(GLOBE_VALUE)
-    /** The `rawValue` of [GLOBE]. */
-    public const val GLOBE_VALUE: UInt = 2u
+    @JvmField public val NORTH: Pole = Pole(NORTH_VALUE)
+    /** The `rawValue` of [NORTH]. */
+    public const val NORTH_VALUE: UInt = 0u
+    @JvmField public val SOUTH: Pole = Pole(SOUTH_VALUE)
+    /** The `rawValue` of [SOUTH]. */
+    public const val SOUTH_VALUE: UInt = 1u
 
     /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
     @JvmStatic
     @JvmName("of")
-    public fun of(rawValue: UInt): ProjectionType =
+    public fun of(rawValue: UInt): Pole =
       when (rawValue) {
-        MERCATOR_VALUE -> MERCATOR
-        VERTICAL_PERSPECTIVE_VALUE -> VERTICAL_PERSPECTIVE
-        GLOBE_VALUE -> GLOBE
-        else -> ProjectionType(rawValue)
+        NORTH_VALUE -> NORTH
+        SOUTH_VALUE -> SOUTH
+        else -> Pole(rawValue)
       }
   }
 }
@@ -4101,48 +4224,6 @@ public class TerrainSkirtLength(@get:JvmName("getRawValue") public val rawValue:
 }
 
 /**
- * How the map picks the level of detail of its tiles.
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_tile_lod_mode` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-public class TileLodMode(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      0u -> "DEFAULT"
-      1u -> "DISTANCE"
-      else -> "TileLodMode($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean = other is TileLodMode && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    /** Uses the most detail at the center of the screen. */
-    @JvmField public val DEFAULT: TileLodMode = TileLodMode(DEFAULT_VALUE)
-    /** The `rawValue` of [DEFAULT]. */
-    public const val DEFAULT_VALUE: UInt = 0u
-    /** Uses the most detail closest to the camera. */
-    @JvmField public val DISTANCE: TileLodMode = TileLodMode(DISTANCE_VALUE)
-    /** The `rawValue` of [DISTANCE]. */
-    public const val DISTANCE_VALUE: UInt = 1u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): TileLodMode =
-      when (rawValue) {
-        DEFAULT_VALUE -> DEFAULT
-        DISTANCE_VALUE -> DISTANCE
-        else -> TileLodMode(rawValue)
-      }
-  }
-}
-
-/**
  * A step in loading a tile.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
@@ -4215,6 +4296,89 @@ public class TileOperation(@get:JvmName("getRawValue") public val rawValue: UInt
         CANCELLED_VALUE -> CANCELLED
         NULL_VALUE -> NULL
         else -> TileOperation(rawValue)
+      }
+  }
+}
+
+/**
+ * The fields that `ViewConverterHandle.getLocationInfo()` computes.
+ *
+ * Later versions may add flags; unknown bits keep their place in `rawValue`.
+ *
+ * See `mln_view_location_info_field` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+public class ViewLocationInfoField(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  public infix fun or(other: ViewLocationInfoField): ViewLocationInfoField =
+    of(rawValue or other.rawValue)
+
+  public infix fun and(other: ViewLocationInfoField): ViewLocationInfoField =
+    of(rawValue and other.rawValue)
+
+  public operator fun contains(other: ViewLocationInfoField): Boolean =
+    (rawValue and other.rawValue) == other.rawValue
+
+  override fun toString(): String =
+    flagLabel(
+      rawValue.toULong(),
+      "NONE",
+      listOf(
+        1uL to "OCCLUDED",
+        2uL to "TERRAIN_ELEVATION",
+        4uL to "METERS_PER_PIXEL",
+        8uL to "NORTH_DIRECTION",
+      ),
+    )
+
+  override fun equals(other: Any?): Boolean =
+    other is ViewLocationInfoField && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    /** No flags. */
+    @JvmField public val NONE: ViewLocationInfoField = ViewLocationInfoField(NONE_VALUE)
+    /** The `rawValue` of [NONE]. */
+    public const val NONE_VALUE: UInt = 0u
+    /** Whether the globe hides the location from the camera. */
+    @JvmField public val OCCLUDED: ViewLocationInfoField = ViewLocationInfoField(OCCLUDED_VALUE)
+    /** The `rawValue` of [OCCLUDED]. */
+    public const val OCCLUDED_VALUE: UInt = 1u
+    /**
+     * Height of the terrain that the map drew, in meters above sea level with the terrain's
+     * exaggeration. Present in the result's `fields` only when requested and the map drew terrain
+     * at the location.
+     */
+    @JvmField
+    public val TERRAIN_ELEVATION: ViewLocationInfoField =
+      ViewLocationInfoField(TERRAIN_ELEVATION_VALUE)
+    /** The `rawValue` of [TERRAIN_ELEVATION]. */
+    public const val TERRAIN_ELEVATION_VALUE: UInt = 2u
+    /** Horizontal ground meters per logical screen pixel at the zoom. */
+    @JvmField
+    public val METERS_PER_PIXEL: ViewLocationInfoField =
+      ViewLocationInfoField(METERS_PER_PIXEL_VALUE)
+    /** The `rawValue` of [METERS_PER_PIXEL]. */
+    public const val METERS_PER_PIXEL_VALUE: UInt = 4u
+    /** Where true geographic North points on screen, ignoring pitch. */
+    @JvmField
+    public val NORTH_DIRECTION: ViewLocationInfoField = ViewLocationInfoField(NORTH_DIRECTION_VALUE)
+    /** The `rawValue` of [NORTH_DIRECTION]. */
+    public const val NORTH_DIRECTION_VALUE: UInt = 8u
+
+    /**
+     * Returns the constant whose `rawValue` is [rawValue], or a new flag set that holds its bits.
+     */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): ViewLocationInfoField =
+      when (rawValue) {
+        NONE_VALUE -> NONE
+        OCCLUDED_VALUE -> OCCLUDED
+        TERRAIN_ELEVATION_VALUE -> TERRAIN_ELEVATION
+        METERS_PER_PIXEL_VALUE -> METERS_PER_PIXEL
+        NORTH_DIRECTION_VALUE -> NORTH_DIRECTION
+        else -> ViewLocationInfoField(rawValue)
       }
   }
 }
@@ -4426,7 +4590,11 @@ public data class Camera(
    * the projection's y axis, which needn't point north.
    */
   public val bearing: Double = 0.0,
-  /** The tilt toward the horizon, in degrees. 0 looks straight down. */
+  /**
+   * The tilt toward the horizon, in degrees. 0 looks straight down. A negative pitch, which a
+   * gesture stretching past a flat map reaches, leans the camera the other way, toward the bottom
+   * of the view.
+   */
   public val pitch: Double = 0.0,
   /** The roll, in degrees. */
   public val roll: Double = 0.0,
@@ -4592,32 +4760,64 @@ public data class LogicalExtent(
 }
 
 /**
- * A map's whole projection mode.
+ * Parameters of an oblique camera projection.
  *
- * Its members mean the same as those of `MapOptions`.
- *
- * See `mln_projection_mode` in the
+ * See `mln_oblique_projection` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-public data class ProjectionMode(
-  public val axonometric: Boolean = false,
-  public val xSkew: Double = 0.0,
-  public val ySkew: Double = 0.0,
+public data class ObliqueProjection(
+  /**
+   * Screen pixels that a point shifts per pixel of its height at camera center, with x right and y
+   * down (so (0, -1) draws heights straight up). Applies to the planar part of the view; spherical
+   * globe rendering always uses perspective.
+   */
+  public val heightOffset: ScreenPoint = ScreenPoint(),
 ) {
   @PublishedApi
-  internal fun withAxonometric(axonometric: Boolean): ProjectionMode =
-    copy(axonometric = axonometric)
-
-  @PublishedApi internal fun withXSkew(xSkew: Double): ProjectionMode = copy(xSkew = xSkew)
-
-  @PublishedApi internal fun withYSkew(ySkew: Double): ProjectionMode = copy(ySkew = ySkew)
+  internal fun withHeightOffset(heightOffset: ScreenPoint): ObliqueProjection =
+    copy(heightOffset = heightOffset)
 
   public companion object {
     /**
      * Creates a value from the members without defaults, for Java, which sets the others with the
      * `withX` methods.
      */
-    @JvmStatic @PublishedApi internal fun of(): ProjectionMode = ProjectionMode()
+    @JvmStatic @PublishedApi internal fun of(): ObliqueProjection = ObliqueProjection()
+  }
+}
+
+/**
+ * How the camera projects the 3D scene onto the screen.
+ *
+ * A zeroed value is perspective.
+ *
+ * See `mln_camera_projection` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public sealed interface CameraProjection {
+  public data class Oblique(public val value: ObliqueProjection) : CameraProjection
+
+  /** Standard perspective projection. */
+  public data object Perspective : CameraProjection
+
+  public data class Unknown(
+    @get:JvmName("getTag") public val tag: UInt,
+    public val bytes: ByteArray,
+  ) : CameraProjection {
+    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+    public companion object {
+      /** Creates a value, for Java, which can't call the constructor. */
+      @JvmStatic
+      @PublishedApi
+      internal fun of(tag: Int, bytes: ByteArray): Unknown =
+        Unknown(tag = tag.toUInt(), bytes = bytes)
+    }
   }
 }
 
@@ -4631,18 +4831,13 @@ public data class ProjectionMode(
  */
 public data class MapViewport(
   public val northOrientation: NorthOrientation = NorthOrientation.UP,
-  public val constrainMode: ConstrainMode = ConstrainMode.NONE,
   public val frustumOffset: EdgeInsets = EdgeInsets(),
   public val centerClampedToGround: Boolean = false,
-  public val globeFreeBearing: Boolean = false,
+  public val cameraProjection: CameraProjection,
 ) {
   @PublishedApi
   internal fun withNorthOrientation(northOrientation: NorthOrientation): MapViewport =
     copy(northOrientation = northOrientation)
-
-  @PublishedApi
-  internal fun withConstrainMode(constrainMode: ConstrainMode): MapViewport =
-    copy(constrainMode = constrainMode)
 
   @PublishedApi
   internal fun withFrustumOffset(frustumOffset: EdgeInsets): MapViewport =
@@ -4652,40 +4847,41 @@ public data class MapViewport(
   internal fun withCenterClampedToGround(centerClampedToGround: Boolean): MapViewport =
     copy(centerClampedToGround = centerClampedToGround)
 
-  @PublishedApi
-  internal fun withGlobeFreeBearing(globeFreeBearing: Boolean): MapViewport =
-    copy(globeFreeBearing = globeFreeBearing)
-
   public companion object {
     /**
      * Creates a value from the members without defaults, for Java, which sets the others with the
      * `withX` methods.
      */
-    @JvmStatic @PublishedApi internal fun of(): MapViewport = MapViewport()
+    @JvmStatic
+    @PublishedApi
+    internal fun of(cameraProjection: CameraProjection): MapViewport =
+      MapViewport(cameraProjection = cameraProjection)
   }
 }
 
 /**
- * A style's projection at one zoom: `from` turning into `to`.
+ * A style's evaluated map projection at one zoom: `from` turning into `to`, matching the style
+ * spec's `[from, to, transition]`.
  *
- * A zeroed definition is Mercator.
+ * Each name is UTF-8 and NUL-terminated, such as `"mercator"`, `"vertical-perspective"`,
+ * `"identity"`, or `"EPSG:3413"`. An empty name means `"mercator"`, so a zeroed definition is
+ * Mercator.
  *
  * See `mln_projection_definition` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 public data class ProjectionDefinition(
-  public val from: ProjectionType = ProjectionType.MERCATOR,
-  public val to: ProjectionType = ProjectionType.MERCATOR,
+  public val from: String = "",
+  public val to: String = "",
   /**
    * How far `from` has turned into `to`, from 0 to 1. Ignored when `from` equals `to`. A value
    * outside that range holds at the nearer end.
    */
   public val transition: Double = 0.0,
 ) {
-  @PublishedApi
-  internal fun withFrom(from: ProjectionType): ProjectionDefinition = copy(from = from)
+  @PublishedApi internal fun withFrom(from: String): ProjectionDefinition = copy(from = from)
 
-  @PublishedApi internal fun withTo(to: ProjectionType): ProjectionDefinition = copy(to = to)
+  @PublishedApi internal fun withTo(to: String): ProjectionDefinition = copy(to = to)
 
   @PublishedApi
   internal fun withTransition(transition: Double): ProjectionDefinition =
@@ -4701,7 +4897,7 @@ public data class ProjectionDefinition(
 }
 
 /**
- * One view of a map: its camera, size, and projection.
+ * One view of a map: its camera, size, viewport, and map projection.
  *
  * See `mln_map_view` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -4709,21 +4905,13 @@ public data class ProjectionDefinition(
 public data class MapView(
   public val camera: Camera = Camera(),
   public val extent: LogicalExtent = LogicalExtent(),
-  public val projectionMode: ProjectionMode = ProjectionMode(),
-  public val viewport: MapViewport = MapViewport(),
-  /** The style's projection at the camera's zoom. */
+  public val viewport: MapViewport,
+  /** The style's evaluated projection at the camera's zoom. */
   public val projection: ProjectionDefinition = ProjectionDefinition(),
 ) {
   @PublishedApi internal fun withCamera(camera: Camera): MapView = copy(camera = camera)
 
   @PublishedApi internal fun withExtent(extent: LogicalExtent): MapView = copy(extent = extent)
-
-  @PublishedApi
-  internal fun withProjectionMode(projectionMode: ProjectionMode): MapView =
-    copy(projectionMode = projectionMode)
-
-  @PublishedApi
-  internal fun withViewport(viewport: MapViewport): MapView = copy(viewport = viewport)
 
   @PublishedApi
   internal fun withProjection(projection: ProjectionDefinition): MapView =
@@ -4734,7 +4922,9 @@ public data class MapView(
      * Creates a value from the members without defaults, for Java, which sets the others with the
      * `withX` methods.
      */
-    @JvmStatic @PublishedApi internal fun of(): MapView = MapView()
+    @JvmStatic
+    @PublishedApi
+    internal fun of(viewport: MapViewport): MapView = MapView(viewport = viewport)
   }
 }
 
@@ -4780,11 +4970,11 @@ public data class Mat4(
  * to 90° of longitude and of latitude.
  *
  * `matrix` takes a world point to the clip coordinates where the frame drew it, with the camera's
- * padding, roll, field of view, and center altitude, and the map's viewport and projection mode.
- * Clip y points up, as the map draws with OpenGL, Metal, and WebGPU. The map negates clip y with
- * Vulkan, so negate it there too. At high zooms, single precision can't tell nearby world points
- * apart: subtract an origin near your geometry from its coordinates in double precision, and fold
- * the origin into the matrix, before you convert to float.
+ * padding, roll, field of view, and center altitude, and the map's viewport. Clip y points up, as
+ * the map draws with OpenGL, Metal, and WebGPU. The map negates clip y with Vulkan, so negate it
+ * there too. At high zooms, single precision can't tell nearby world points apart: subtract an
+ * origin near your geometry from its coordinates in double precision, and fold the origin into the
+ * matrix, before you convert to float.
  *
  * Clip z follows `clip_depth_range`, the convention of the device's graphics API. With the API's
  * default depth range of 0 to 1, a fragment that you draw through `matrix` gets the depth that the
@@ -4802,10 +4992,10 @@ public data class Mat4(
  * While `globe` is true, the frame drew the map onto a globe, and its 2D layers wrote no depth.
  * `matrix` then is the map's Mercator one, which doesn't place points on the globe.
  *
- * See `mln_frame_projection` in the
+ * See `mln_frame_transform` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-public data class FrameProjection(
+public data class FrameTransform(
   public val matrix: Mat4,
   public val clipDepthRange: ClipDepthRange,
   /**
@@ -4849,7 +5039,7 @@ public data class RenderFrameResult(
    * Where a rendered frame drew the map, for drawing into its frame with depth. All zero for a
    * demand that rendered nothing.
    */
-  public val frameProjection: FrameProjection,
+  public val frameTransform: FrameTransform,
   public val mode: RenderMode,
 ) {
   public companion object {
@@ -4864,7 +5054,7 @@ public data class RenderFrameResult(
       frameGeneration: Long,
       needsRepaint: Boolean,
       view: MapView,
-      frameProjection: FrameProjection,
+      frameTransform: FrameTransform,
       mode: RenderMode,
     ): RenderFrameResult =
       RenderFrameResult(
@@ -4875,7 +5065,7 @@ public data class RenderFrameResult(
         frameGeneration = frameGeneration.toULong(),
         needsRepaint = needsRepaint,
         view = view,
-        frameProjection = frameProjection,
+        frameTransform = frameTransform,
         mode = mode,
       )
   }
@@ -5521,8 +5711,9 @@ public sealed interface AcquiredFrameTexture {
  * Options for `GpuDeviceHandle.create()`.
  *
  * Name the GPU by at most one of `adapter_index`, `adapter_uuid`, and `adapter_luid`. Without one,
- * the device prefers a discrete GPU. An OpenGL device takes none of them: it renders on the GPU
- * that the platform picks.
+ * the device renders on the GPU that `power_preference` prefers, or on the backend's usual GPU. An
+ * OpenGL device takes none of them, and ignores `power_preference`: it renders on the GPU that the
+ * platform picks.
  *
  * See `mln_gpu_device_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -5567,6 +5758,12 @@ public data class GpuDeviceOptions(
    * `GpuDeviceHandle.getNativeContext()` reports. Only a Vulkan device takes one.
    */
   public val queueLock: QueueLock = QueueLock(),
+  /**
+   * Which GPU to render on when the options name none: for a host on a battery, or one that would
+   * rather not run hot, the GPU that draws the least power. Where only one GPU suits, the device
+   * renders on it.
+   */
+  public val powerPreference: GpuPowerPreference? = null,
 ) {
   private fun contentFields(): Array<Any?> =
     arrayOf(
@@ -5577,6 +5774,7 @@ public data class GpuDeviceOptions(
       openGlClientApi,
       openGlSingleContext,
       queueLock,
+      powerPreference,
     )
 
   override fun equals(other: Any?): Boolean =
@@ -5614,6 +5812,10 @@ public data class GpuDeviceOptions(
 
   @PublishedApi
   internal fun withQueueLock(queueLock: QueueLock): GpuDeviceOptions = copy(queueLock = queueLock)
+
+  @PublishedApi
+  internal fun withPowerPreference(powerPreference: GpuPowerPreference): GpuDeviceOptions =
+    copy(powerPreference = powerPreference)
 
   public companion object {
     /**
@@ -6231,6 +6433,46 @@ public data class GestureNotch(
 }
 
 /**
+ * Magnetic resistance around values every `spacing` from `offset`, in the part's unit, while a
+ * continuous gesture actively moves it. Bearing detents lie within one turn from `offset`, as snaps
+ * and notches do.
+ *
+ * Inside `±width` of each target, movement slows smoothly down to `1 - strength` at the target (`0`
+ * is pass-through, `1` reaches zero slope at the target) with no jump on entry or exit. A setting
+ * whose bit isn't set keeps its current value.
+ *
+ * See `mln_gesture_detent` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+public data class GestureDetent(
+  /** Positive. */
+  public val spacing: Double? = null,
+  /** Finite. */
+  public val offset: Double? = null,
+  /** Non-negative half-width on each side of a target. */
+  public val width: Double? = null,
+  /** Resistance at the center of the well, from 0 to 1. */
+  public val strength: Double? = null,
+) {
+  @PublishedApi internal fun withSpacing(spacing: Double): GestureDetent = copy(spacing = spacing)
+
+  @PublishedApi internal fun withOffset(offset: Double): GestureDetent = copy(offset = offset)
+
+  @PublishedApi internal fun withWidth(width: Double): GestureDetent = copy(width = width)
+
+  @PublishedApi
+  internal fun withStrength(strength: Double): GestureDetent = copy(strength = strength)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): GestureDetent = GestureDetent()
+  }
+}
+
+/**
  * How gestures move the zoom, the bearing, or the pitch.
  *
  * See `mln_gesture_axis_options` in the
@@ -6251,6 +6493,9 @@ public data class GestureAxisOptions(
    * the list.
    */
   public val notches: List<GestureNotch>? = null,
+  /** Whether continuous gestures feel magnetic resistance around detent targets. */
+  public val detents: Boolean? = null,
+  public val detent: GestureDetent? = null,
 ) {
   @PublishedApi
   internal fun withEnabled(enabled: Boolean): GestureAxisOptions = copy(enabled = enabled)
@@ -6267,6 +6512,12 @@ public data class GestureAxisOptions(
   @PublishedApi
   internal fun withNotches(notches: List<GestureNotch>): GestureAxisOptions =
     copy(notches = notches)
+
+  @PublishedApi
+  internal fun withDetents(detents: Boolean): GestureAxisOptions = copy(detents = detents)
+
+  @PublishedApi
+  internal fun withDetent(detent: GestureDetent): GestureAxisOptions = copy(detent = detent)
 
   public companion object {
     /**
@@ -6676,11 +6927,14 @@ public data class GestureMetrics(
  * - Pan stops at 10 logical pixels per second, needs a release of at least 200, and counts a
  *   release faster than 10000 as 10000.
  * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its snap, when on, settles
- *   on the nearest whole level within half a level.
+ *   on the nearest whole level within half a level, and its detent, when on, applies a ±0.15 level
+ *   well at 0.5 strength.
  * - Bearing stops at 1 degree per second and needs a release of at least 60. It snaps to a bearing
- *   of 0 within 7 degrees, and has a notch of kind 0 there.
+ *   of 0 within 7 degrees, applies a ±12 degree detent around 0 at 0.5 strength, and has a notch of
+ *   kind 0 there.
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its snap, when on,
- *   settles flat within 7 degrees.
+ *   settles flat within 7 degrees, and its detent, when on, applies a ±10 degree well around flat
+ *   at 0.5 strength.
  *
  * Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel right and tilt at
  * -0.5 degrees per pixel down around the camera center, and box-zoom over 500 ms. Two-finger
@@ -7074,7 +7328,7 @@ public data class OpenGlSurfaceTarget(
  * to `TEXTURE_RING_MAX_DEPTH` distinct textures.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against the map, as
- * `FrameProjection` says: one for each of `textures`, at the same index, or none. Each frame clears
+ * `FrameTransform` says: one for each of `textures`, at the same index, or none. Each frame clears
  * the one at its slot, renders the map's depth and stencil into it, and stores them. They must have
  * the size of `textures`, one pixel format of `GpuDeviceCapabilities.depthStencilFormats`, one
  * sample, `MTLTextureUsageRenderTarget`, and a storage mode other than `MTLStorageModeMemoryless`.
@@ -7165,7 +7419,7 @@ public data class VulkanBorrowedTexture(
  * to `TEXTURE_RING_MAX_DEPTH` distinct images.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against the map, as
- * `FrameProjection` says: one for each of `textures`, at the same index, or none. Each frame clears
+ * `FrameTransform` says: one for each of `textures`, at the same index, or none. Each frame clears
  * the one at its slot, renders the map's depth and stencil into it, stores them, and leaves it in
  * `depth_final_layout`, with `owner` as for the color image. They must have the size of `textures`,
  * `depth_format`, one sample, and `VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT`, and their views
@@ -7270,7 +7524,7 @@ public data class VulkanBorrowedTexturesTarget(
  * with RGBA8 storage of that size. The ring holds up to `TEXTURE_RING_MAX_DEPTH` distinct textures.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against the map, as
- * `FrameProjection` says: one for each of `textures`, at the same index, or none. Each frame clears
+ * `FrameTransform` says: one for each of `textures`, at the same index, or none. Each frame clears
  * the one at its slot, and renders the map's depth and stencil into it. They must be
  * `GL_TEXTURE_2D` textures in the share group, with storage of the size of `textures` in a format
  * of `GpuDeviceCapabilities.depthStencilFormats`.
@@ -7505,10 +7759,18 @@ public data class ExportedRingTarget(
  * it has one. For an OpenGL device that wraps your WebGL2 context, the canvas must be the context's
  * own.
  *
- * When the browser loses a WebGPU session's device, the session fails with `Status.TARGET_LOST`,
- * and once you release it, you can attach a new session to the canvas. After Chromium's GPU process
- * restarts, though, an `OffscreenCanvas` in a Web Worker shows no new frames, and the worker gets
- * no more animation frames: the page has to load again.
+ * When the browser loses a session's WebGPU device or WebGL2 context, the session fails with
+ * `Status.TARGET_LOST`, and once you release it, you can attach a new session to the canvas. A new
+ * session on a canvas whose WebGL2 context is still lost attaches once the browser restores the
+ * context. An OpenGL device that wraps your WebGL2 context leaves restoring it to you: the browser
+ * restores a lost context only when a `webglcontextlost` listener calls `preventDefault()`. After
+ * Chromium's GPU process restarts, though, an `OffscreenCanvas` in a Web Worker shows no new
+ * frames, and the worker gets no more animation frames: the page has to load again.
+ *
+ * A WebGL2 context stays with its canvas after you release the session, so that a new session can
+ * attach to the same canvas. Browsers keep only about 16 WebGL contexts at once and lose the oldest
+ * past that, which blanks its map. When you're done with a canvas, call `loseContext()` on the
+ * `WEBGL_lose_context` extension of its "webgl2" context.
  *
  * See `mln_web_canvas_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -7560,7 +7822,7 @@ public data class WebCanvasTarget(
  * Each texture is in `state` when the session has it, and each frame leaves it there.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against the map, as
- * `FrameProjection` says: one for each of `textures`, at the same index, or none. Each frame clears
+ * `FrameTransform` says: one for each of `textures`, at the same index, or none. Each frame clears
  * the one at its slot, renders the map's depth and stencil into it, stores them, and leaves it in
  * `depth_state`. They must have the size of `textures`, one format of
  * `GpuDeviceCapabilities.depthStencilFormats` (DXGI_FORMAT_D24_UNORM_S8_UINT or
@@ -7670,7 +7932,7 @@ public data class D3d12CompositionTarget(
  * distinct textures.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against the map, as
- * `FrameProjection` says: one for each of `textures`, at the same index, or none. Each frame clears
+ * `FrameTransform` says: one for each of `textures`, at the same index, or none. Each frame clears
  * the one at its slot, and renders the map's depth and stencil into it. They must be distinct
  * `GL_TEXTURE_2D` textures of your context, with storage of the size of `textures` in a format of
  * `GpuDeviceCapabilities.depthStencilFormats`.
@@ -7850,7 +8112,7 @@ public data class RenderAttachOptions(
   public val driverWorkWake: Wake = Wake(),
   /**
    * Whether an exported ring keeps the depth and stencil of each frame for you, so that you can
-   * draw into the frame depth-tested against the map, as `FrameProjection` says. The texture of the
+   * draw into the frame depth-tested against the map, as `FrameTransform` says. The texture of the
    * device's API, such as `AcquiredFrameTextureKind.VULKAN`, has a frame's depth texture on the
    * device, and `AcquiredFrameTextureKind.OPAQUE_FD` shares it across APIs when
    * `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping depth costs memory
@@ -8319,12 +8581,8 @@ public data class RenderSnapshot(
  */
 public data class MapTileSettings(
   @get:JvmName("getPrefetchZoomDelta") public val prefetchZoomDelta: UInt,
-  public val lodMinRadius: Double,
-  public val lodScale: Double,
-  /** The pitch, in degrees, above which the map lowers the detail. */
-  public val lodPitchThreshold: Double,
+  public val lodZoomTolerance: Double,
   public val lodZoomShift: Double,
-  public val lodMode: TileLodMode,
 ) {
   public companion object {
     /** Creates a value, for Java, which can't call the constructor. */
@@ -8332,20 +8590,251 @@ public data class MapTileSettings(
     @PublishedApi
     internal fun of(
       prefetchZoomDelta: Int,
-      lodMinRadius: Double,
-      lodScale: Double,
-      lodPitchThreshold: Double,
+      lodZoomTolerance: Double,
       lodZoomShift: Double,
-      lodMode: TileLodMode,
     ): MapTileSettings =
       MapTileSettings(
         prefetchZoomDelta = prefetchZoomDelta.toUInt(),
-        lodMinRadius = lodMinRadius,
-        lodScale = lodScale,
-        lodPitchThreshold = lodPitchThreshold,
+        lodZoomTolerance = lodZoomTolerance,
         lodZoomShift = lodZoomShift,
-        lodMode = lodMode,
       )
+  }
+}
+
+/**
+ * Parameters of a zoom-curved pitch ceiling.
+ *
+ * See `mln_pitch_limit_curve` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class PitchLimitCurve(
+  public val lowZoom: Double = 0.0,
+  public val highZoom: Double = 0.0,
+  /** The pitch ceiling at `low_zoom` and below, in degrees. */
+  public val lowPitch: Double = 0.0,
+  /** The pitch ceiling at `high_zoom` and above, in degrees. */
+  public val highPitch: Double = 0.0,
+  /** Cubic Bézier curve from (0, 0) to (1, 1) over zoom progress. */
+  public val curve: UnitBezier = UnitBezier(),
+) {
+  @PublishedApi internal fun withLowZoom(lowZoom: Double): PitchLimitCurve = copy(lowZoom = lowZoom)
+
+  @PublishedApi
+  internal fun withHighZoom(highZoom: Double): PitchLimitCurve = copy(highZoom = highZoom)
+
+  @PublishedApi
+  internal fun withLowPitch(lowPitch: Double): PitchLimitCurve = copy(lowPitch = lowPitch)
+
+  @PublishedApi
+  internal fun withHighPitch(highPitch: Double): PitchLimitCurve = copy(highPitch = highPitch)
+
+  @PublishedApi internal fun withCurve(curve: UnitBezier): PitchLimitCurve = copy(curve = curve)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): PitchLimitCurve = PitchLimitCurve()
+  }
+}
+
+/**
+ * Maximum pitch ceiling for a map's camera.
+ *
+ * A zeroed value is a fixed ceiling of 0 degrees.
+ *
+ * See `mln_pitch_limit` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public sealed interface PitchLimit {
+  /** The pitch ceiling at every zoom level, in degrees. */
+  public data class Fixed(public val value: Double) : PitchLimit
+
+  public data class Curve(public val value: PitchLimitCurve) : PitchLimit
+
+  public data class Unknown(
+    @get:JvmName("getTag") public val tag: UInt,
+    public val bytes: ByteArray,
+  ) : PitchLimit {
+    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+    public companion object {
+      /** Creates a value, for Java, which can't call the constructor. */
+      @JvmStatic
+      @PublishedApi
+      internal fun of(tag: Int, bytes: ByteArray): Unknown =
+        Unknown(tag = tag.toUInt(), bytes = bytes)
+    }
+  }
+}
+
+/**
+ * Parameters of a zoom-gated bearing lock.
+ *
+ * See `mln_bearing_limit_locked_below` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class BearingLimitLockedBelow(
+  /** Apparent zoom below which bearing locks to `bearing`. */
+  public val minZoom: Double = 0.0,
+  /** The locked bearing, in degrees clockwise from north. */
+  public val bearing: Double = 0.0,
+) {
+  @PublishedApi
+  internal fun withMinZoom(minZoom: Double): BearingLimitLockedBelow = copy(minZoom = minZoom)
+
+  @PublishedApi
+  internal fun withBearing(bearing: Double): BearingLimitLockedBelow = copy(bearing = bearing)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): BearingLimitLockedBelow = BearingLimitLockedBelow()
+  }
+}
+
+/**
+ * Bearing constraint for a map's camera.
+ *
+ * A zeroed value is unconstrained.
+ *
+ * See `mln_bearing_limit` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public sealed interface BearingLimit {
+  /** The locked bearing, in degrees clockwise from north. */
+  public data class Locked(public val value: Double) : BearingLimit
+
+  public data class LockedBelow(public val value: BearingLimitLockedBelow) : BearingLimit
+
+  /** Bearing is unconstrained at every zoom level. */
+  public data object Free : BearingLimit
+
+  public data class Unknown(
+    @get:JvmName("getTag") public val tag: UInt,
+    public val bytes: ByteArray,
+  ) : BearingLimit {
+    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+    public companion object {
+      /** Creates a value, for Java, which can't call the constructor. */
+      @JvmStatic
+      @PublishedApi
+      internal fun of(tag: Int, bytes: ByteArray): Unknown =
+        Unknown(tag = tag.toUInt(), bytes = bytes)
+    }
+  }
+}
+
+/**
+ * Interactive rubber-band and spring-back parameters for a single camera axis.
+ *
+ * Setting `max_overscroll` to `0` (including zero-initializing the struct) disables elasticity on
+ * that axis so interactive gestures stop hard at the resting limit.
+ *
+ * See `mln_axis_elasticity` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class AxisElasticity(
+  /**
+   * Asymptotic maximum overscroll past a resting limit: zoom levels for zoom, degrees for pitch and
+   * bearing. `0` disables elasticity on this axis.
+   */
+  public val maxOverscroll: Double = 0.0,
+  /** Initial rubber-band slope at the resting limit, in `(0, 1]`. Lower values feel stiffer. */
+  public val resistance: Double = 0.0,
+  /** Natural period of the return spring, in milliseconds. */
+  @get:JvmName("getResponseMs") public val responseMs: ULong = 0uL,
+  /**
+   * Damping ratio of the return spring (`1.0` = critically damped, `< 1.0` = underdamped, `> 1.0` =
+   * overdamped).
+   */
+  public val dampingRatio: Double = 0.0,
+) {
+  @PublishedApi
+  internal fun withMaxOverscroll(maxOverscroll: Double): AxisElasticity =
+    copy(maxOverscroll = maxOverscroll)
+
+  @PublishedApi
+  internal fun withResistance(resistance: Double): AxisElasticity = copy(resistance = resistance)
+
+  @PublishedApi
+  internal fun withResponseMs(responseMs: Long): AxisElasticity =
+    copy(responseMs = responseMs.toULong())
+
+  @PublishedApi
+  internal fun withDampingRatio(dampingRatio: Double): AxisElasticity =
+    copy(dampingRatio = dampingRatio)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): AxisElasticity = AxisElasticity()
+
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      maxOverscroll: Double,
+      resistance: Double,
+      responseMs: Long,
+      dampingRatio: Double,
+    ): AxisElasticity =
+      AxisElasticity(
+        maxOverscroll = maxOverscroll,
+        resistance = resistance,
+        responseMs = responseMs.toULong(),
+        dampingRatio = dampingRatio,
+      )
+  }
+}
+
+/**
+ * Interactive rubber-band and spring-back configuration for zoom, pitch, locked bearing, and 2D
+ * pan/bounds limits (zoom in zoom levels; pitch and bearing in degrees; pan in logical pixels).
+ *
+ * A zeroed value disables elasticity on every axis.
+ *
+ * See `mln_camera_elasticity` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class CameraElasticity(
+  public val zoom: AxisElasticity = AxisElasticity(),
+  public val pitch: AxisElasticity = AxisElasticity(),
+  public val bearing: AxisElasticity = AxisElasticity(),
+  public val pan: AxisElasticity = AxisElasticity(),
+) {
+  @PublishedApi internal fun withZoom(zoom: AxisElasticity): CameraElasticity = copy(zoom = zoom)
+
+  @PublishedApi
+  internal fun withPitch(pitch: AxisElasticity): CameraElasticity = copy(pitch = pitch)
+
+  @PublishedApi
+  internal fun withBearing(bearing: AxisElasticity): CameraElasticity = copy(bearing = bearing)
+
+  @PublishedApi internal fun withPan(pan: AxisElasticity): CameraElasticity = copy(pan = pan)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): CameraElasticity = CameraElasticity()
   }
 }
 
@@ -8365,12 +8854,19 @@ public data class CameraBounds(
   public val bounds: LatLngBounds,
   /** Whether no area limits the camera's center. */
   public val unbounded: Boolean,
+  public val constrainMode: ConstrainMode,
   public val minZoom: Double,
   public val maxZoom: Double,
   /** The lowest pitch, in degrees. */
   public val minPitch: Double,
-  /** The highest pitch, in degrees. */
-  public val maxPitch: Double,
+  /** The highest pitch ceiling, fixed or curved with zoom. */
+  public val maxPitch: PitchLimit,
+  /** Bearing constraint. */
+  public val bearing: BearingLimit,
+  /** How pan, fling, and anchored zoom move the camera on a globe. */
+  public val globePanMode: GlobePanMode,
+  /** Interactive rubber-band and spring-back parameters. */
+  public val elasticity: CameraElasticity,
 )
 
 /**
@@ -8455,6 +8951,45 @@ public data class MapTransitionSettings(
 )
 
 /**
+ * Where true geographic North points on screen, ignoring pitch perspective.
+ *
+ * See `mln_north_direction` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public sealed interface NorthDirection {
+  /** Clockwise angle in degrees from screen-up to true geographic North, in (-180, 180&#93;. */
+  public data class AngleDegrees(public val value: Double) : NorthDirection
+
+  public data class Pole(public val value: org.maplibre.nativeffi.Pole) : NorthDirection
+
+  /**
+   * The active projection has no geographic North (for example, a planar projection), or the
+   * queried point is out of domain or occluded on the far side of the globe.
+   */
+  public data object Unavailable : NorthDirection
+
+  public data class Unknown(
+    @get:JvmName("getTag") public val tag: UInt,
+    public val bytes: ByteArray,
+  ) : NorthDirection {
+    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+    public companion object {
+      /** Creates a value, for Java, which can't call the constructor. */
+      @JvmStatic
+      @PublishedApi
+      internal fun of(tag: Int, bytes: ByteArray): Unknown =
+        Unknown(tag = tag.toUInt(), bytes = bytes)
+    }
+  }
+}
+
+/**
  * A map's state, as `MapHandle.getSnapshot()` reads it.
  *
  * See `mln_map_snapshot` in the
@@ -8478,6 +9013,11 @@ public data class MapSnapshot(
   /** Whether the map draws as a globe, alone or blending into Mercator. */
   public val globeRendering: Boolean,
   public val transitions: MapTransitionSettings,
+  /**
+   * Where true geographic North points on screen at the camera's center, ignoring pitch
+   * perspective.
+   */
+  public val northDirection: NorthDirection,
 ) {
   public companion object {
     /** Creates a value, for Java, which can't call the constructor. */
@@ -8496,6 +9036,7 @@ public data class MapSnapshot(
       view: MapView,
       globeRendering: Boolean,
       transitions: MapTransitionSettings,
+      northDirection: NorthDirection,
     ): MapSnapshot =
       MapSnapshot(
         generation = generation.toULong(),
@@ -8510,6 +9051,7 @@ public data class MapSnapshot(
         view = view,
         globeRendering = globeRendering,
         transitions = transitions,
+        northDirection = northDirection,
       )
   }
 }
@@ -9007,8 +9549,10 @@ public sealed interface JsonDocument {
  * Settings of a map, for `MapHandle.setOptions()`: how it orients, limits, and projects its view,
  * which tiles it loads, which events it reports, and how its style's transitions run.
  *
- * The `lod_` members lower the level of detail away from the camera, so the map loads fewer tiles
- * when the pitch is high.
+ * The map loads each tile at a zoom of its own. A tile in the middle of the view loads at the map's
+ * zoom. One that the view shows larger or smaller than that, as a pitched view, a globe, and
+ * terrain do, can load at a finer or a coarser zoom, which keeps the map sharp near the camera and
+ * loads fewer tiles far from it. The `lod_` members set how readily the map does that.
  *
  * See `mln_map_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -9022,38 +9566,42 @@ public data class MapOptions(
    * the style's included. On by default.
    */
   public val centerClampedToGround: Boolean? = null,
-  /**
-   * Whether drags and zooms on a globe turn the bearing to keep the planet's orientation, which
-   * lets a drag carry the camera over a pole. Off by default.
-   */
-  public val globeFreeBearing: Boolean? = null,
+  /** How pan, fling, and anchored zoom gestures move the camera on a globe. */
+  public val globePanMode: GlobePanMode? = null,
   /**
    * How many zoom levels lower the map also loads tiles for, so it can show a coarse map while the
    * current tiles load. 0 loads only the current tiles.
    */
   @get:JvmSynthetic public val prefetchZoomDelta: UInt? = null,
-  /** The radius around the view point, in tiles, that keeps full detail. */
-  public val lodMinRadius: Double? = null,
-  /** Scales the distance to the view point. Above 1 lowers the detail. */
-  public val lodScale: Double? = null,
-  /** The pitch, in degrees, above which the map lowers the detail. */
-  public val lodPitchThreshold: Double? = null,
-  /** Zoom levels to add for picking the detail. Below 0 loads fewer tiles. */
+  /**
+   * How many zoom levels a tile's zoom may be from the zoom its size in the view calls for before
+   * the map loads the tile at another zoom. It isn't negative, and is 2.5 by default, which keeps a
+   * view pitched up to 60 degrees at one zoom.
+   *
+   * At 0, every tile loads at the zoom its size calls for, finer near the camera and coarser far
+   * from it. A higher tolerance keeps more of the view at the map's zoom, with every layer and
+   * feature that zoom shows, and loads more tiles. A vector tile at a coarser zoom leaves out the
+   * layers whose `minzoom` is above it, such as buildings far from the camera.
+   *
+   * On a globe zoomed out until a source's tiles are at zoom 4 or below, the tolerance has no
+   * effect on that source: the view's tiles are all at that zoom.
+   */
+  public val lodZoomTolerance: Double? = null,
+  /**
+   * Zoom levels to add to the map's zoom for picking every tile's zoom. Below 0 loads fewer,
+   * coarser tiles.
+   */
   public val lodZoomShift: Double? = null,
-  /** `TileLodMode.DISTANCE` ignores `lod_min_radius`. */
-  public val lodMode: TileLodMode? = null,
   /** The area that the camera's center stays within. */
   public val bounds: LatLngBounds? = null,
   public val minZoom: Double? = null,
   public val maxZoom: Double? = null,
   /** The lowest pitch, in degrees. */
   public val minPitch: Double? = null,
-  /** The highest pitch, in degrees. */
-  public val maxPitch: Double? = null,
-  /** Whether the map draws without perspective. */
-  public val axonometric: Boolean? = null,
-  public val xSkew: Double? = null,
-  public val ySkew: Double? = null,
+  /** The highest pitch ceiling, fixed or curved with zoom. */
+  public val maxPitch: PitchLimit? = null,
+  /** How the camera projects the 3D scene onto the screen. */
+  public val cameraProjection: CameraProjection? = null,
   /** The events that the map reports. */
   public val eventMask: RuntimeEventFlag? = null,
   /**
@@ -9065,6 +9613,12 @@ public data class MapOptions(
   public val transitionEasing: UnitBezier? = null,
   /** Whether symbols fade in and out as the map places them. On by default. */
   public val enablePlacementTransitions: Boolean? = null,
+  /** Bearing constraint. */
+  public val bearingLimit: BearingLimit? = null,
+  /** Optional animation used when moving the camera inside newly tightened limits. */
+  public val boundsAnimation: AnimationOptions? = null,
+  /** Interactive rubber-band and spring-back parameters. */
+  public val elasticity: CameraElasticity? = null,
   /** Removes the area that limits the camera's center. */
   public val unbounded: Boolean = false,
 ) {
@@ -9089,28 +9643,20 @@ public data class MapOptions(
     copy(centerClampedToGround = centerClampedToGround)
 
   @PublishedApi
-  internal fun withGlobeFreeBearing(globeFreeBearing: Boolean): MapOptions =
-    copy(globeFreeBearing = globeFreeBearing)
+  internal fun withGlobePanMode(globePanMode: GlobePanMode): MapOptions =
+    copy(globePanMode = globePanMode)
 
   @PublishedApi
   internal fun withPrefetchZoomDelta(prefetchZoomDelta: Int): MapOptions =
     copy(prefetchZoomDelta = prefetchZoomDelta.toUInt())
 
   @PublishedApi
-  internal fun withLodMinRadius(lodMinRadius: Double): MapOptions =
-    copy(lodMinRadius = lodMinRadius)
-
-  @PublishedApi internal fun withLodScale(lodScale: Double): MapOptions = copy(lodScale = lodScale)
-
-  @PublishedApi
-  internal fun withLodPitchThreshold(lodPitchThreshold: Double): MapOptions =
-    copy(lodPitchThreshold = lodPitchThreshold)
+  internal fun withLodZoomTolerance(lodZoomTolerance: Double): MapOptions =
+    copy(lodZoomTolerance = lodZoomTolerance)
 
   @PublishedApi
   internal fun withLodZoomShift(lodZoomShift: Double): MapOptions =
     copy(lodZoomShift = lodZoomShift)
-
-  @PublishedApi internal fun withLodMode(lodMode: TileLodMode): MapOptions = copy(lodMode = lodMode)
 
   @PublishedApi internal fun withBounds(bounds: LatLngBounds): MapOptions = copy(bounds = bounds)
 
@@ -9120,14 +9666,12 @@ public data class MapOptions(
 
   @PublishedApi internal fun withMinPitch(minPitch: Double): MapOptions = copy(minPitch = minPitch)
 
-  @PublishedApi internal fun withMaxPitch(maxPitch: Double): MapOptions = copy(maxPitch = maxPitch)
+  @PublishedApi
+  internal fun withMaxPitch(maxPitch: PitchLimit): MapOptions = copy(maxPitch = maxPitch)
 
   @PublishedApi
-  internal fun withAxonometric(axonometric: Boolean): MapOptions = copy(axonometric = axonometric)
-
-  @PublishedApi internal fun withXSkew(xSkew: Double): MapOptions = copy(xSkew = xSkew)
-
-  @PublishedApi internal fun withYSkew(ySkew: Double): MapOptions = copy(ySkew = ySkew)
+  internal fun withCameraProjection(cameraProjection: CameraProjection): MapOptions =
+    copy(cameraProjection = cameraProjection)
 
   @PublishedApi
   internal fun withEventMask(eventMask: RuntimeEventFlag): MapOptions = copy(eventMask = eventMask)
@@ -9139,6 +9683,18 @@ public data class MapOptions(
   @PublishedApi
   internal fun withEnablePlacementTransitions(enablePlacementTransitions: Boolean): MapOptions =
     copy(enablePlacementTransitions = enablePlacementTransitions)
+
+  @PublishedApi
+  internal fun withBearingLimit(bearingLimit: BearingLimit): MapOptions =
+    copy(bearingLimit = bearingLimit)
+
+  @PublishedApi
+  internal fun withBoundsAnimation(boundsAnimation: AnimationOptions): MapOptions =
+    copy(boundsAnimation = boundsAnimation)
+
+  @PublishedApi
+  internal fun withElasticity(elasticity: CameraElasticity): MapOptions =
+    copy(elasticity = elasticity)
 
   @PublishedApi
   internal fun withUnbounded(unbounded: Boolean): MapOptions = copy(unbounded = unbounded)
@@ -9709,13 +10265,20 @@ public data class GestureNotchEvent(
   @get:JvmName("getKind") public val kind: UInt,
   /** In the part's unit; a bearing from 0 up to 360 degrees. */
   public val value: Double,
+  /** Whether the notch fired during active input or post-release motion. */
+  public val source: GestureNotchSource,
 ) {
   public companion object {
     /** Creates a value, for Java, which can't call the constructor. */
     @JvmStatic
     @PublishedApi
-    internal fun of(axis: GestureAxis, kind: Int, value: Double): GestureNotchEvent =
-      GestureNotchEvent(axis = axis, kind = kind.toUInt(), value = value)
+    internal fun of(
+      axis: GestureAxis,
+      kind: Int,
+      value: Double,
+      source: GestureNotchSource,
+    ): GestureNotchEvent =
+      GestureNotchEvent(axis = axis, kind = kind.toUInt(), value = value, source = source)
   }
 }
 
@@ -9883,29 +10446,6 @@ public sealed interface GpuDeviceNativeContext {
     }
   }
 }
-
-/**
- * A projection's camera, as `MapProjectionHandle.getCamera()` reports it.
- *
- * See `mln_map_projection_camera_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- */
-public data class MapProjectionCameraResult(
-  public val camera: Camera,
-)
-
-/**
- * The height of the ground at a coordinate.
- *
- * See `mln_map_projection_terrain_elevation_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- */
-public data class MapProjectionTerrainElevationResult(
-  /** Whether the map drew terrain at the coordinate. */
-  public val hasElevation: Boolean,
-  /** Meters above sea level, with the terrain's exaggeration. 0 without `has_elevation`. */
-  public val elevationMeters: Double,
-)
 
 /**
  * A plugin loaded from a shared library file on disk.
@@ -10209,7 +10749,7 @@ public data class PluginSourceTypeOptions(
  * A 2D point in a coordinate reference system's planar coordinates.
  *
  * See `mln_crs_point` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 public data class CrsPoint(
   public val x: Double,
@@ -10221,7 +10761,7 @@ public data class CrsPoint(
  * north/up).
  *
  * See `mln_crs_bounds` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 public data class CrsBounds(
   public val min: CrsPoint,
@@ -11485,6 +12025,90 @@ public sealed interface PluginTileResponse {
 }
 
 /**
+ * A bearing result, as `ViewConverterHandle.getBearingForHeading()` reports it.
+ *
+ * See `mln_view_converter_bearing_result` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+public data class ViewConverterBearingResult(
+  /** Whether a bearing is defined at the queried coordinate. */
+  public val hasBearing: Boolean,
+  /**
+   * Camera bearing in degrees clockwise in (-180, 180&#93; that aligns the requested geographic
+   * heading with the map's up axis. 0 without `has_bearing`.
+   */
+  public val bearing: Double,
+)
+
+/**
+ * A converter's camera, as `ViewConverterHandle.getCamera()` reports it.
+ *
+ * See `mln_view_converter_camera_result` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+public data class ViewConverterCameraResult(
+  public val camera: Camera,
+)
+
+/**
+ * Properties of one location in a view, as `ViewConverterHandle.getLocationInfo()` reads them.
+ *
+ * See `mln_view_location_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+public data class ViewLocationInfo(
+  /**
+   * Whether the converter's projection represents geographic coordinates with a meaningful North
+   * direction (true on Mercator, the globe, and spherical registered projections; false on planar
+   * projections such as `identity` or `org.maplibre.planar`). Always populated.
+   */
+  public val isGeographic: Boolean,
+  /** Whether the globe hides the location from the camera. False on planar projections. */
+  public val occluded: Boolean?,
+  /**
+   * Height of the terrain that the map drew, in meters above sea level with the terrain's
+   * exaggeration. Present in `fields` only when requested and terrain was drawn at the location.
+   */
+  public val elevationMeters: Double?,
+  /**
+   * How many meters a screen pixel covers at the converter's zoom, ignoring pitch. In a registered
+   * projection, where a pixel can cover more meters in one direction than in another, it is the
+   * meters that a pixel covers from left to right on screen.
+   */
+  public val metersPerPixel: Double?,
+  /** Where true geographic North points on screen, ignoring pitch perspective. */
+  public val northDirection: NorthDirection?,
+)
+
+/**
+ * A point in a map projection's world square: (0, 0) is the top-left corner of tile 0/0/0, (1, 1)
+ * is its bottom-right corner, and `y` grows down.
+ *
+ * This is the horizontal coordinate space of `FrameTransform.matrix` and `FreeCamera.position`. In
+ * a wrapping projection such as Web Mercator, `x` extends past &#91;0, 1&#93; into neighboring
+ * world copies.
+ *
+ * See `mln_world_point` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+public data class WorldPoint(
+  public val x: Double = 0.0,
+  public val y: Double = 0.0,
+) {
+  @PublishedApi internal fun withX(x: Double): WorldPoint = copy(x = x)
+
+  @PublishedApi internal fun withY(y: Double): WorldPoint = copy(y = y)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): WorldPoint = WorldPoint()
+  }
+}
+
+/**
  * Your lock on a Vulkan queue that you and the maps attached to a GPU device all submit to.
  *
  * A map holds the lock only while it submits or presents to the queue, or submits the empty batch
@@ -11918,6 +12542,14 @@ public const val FRAME_DEMAND_TOKEN_STILL_IMAGE: ULong = 18446744073709551615uL
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 public const val GESTURE_RESULT_EVENT_CAPACITY: Int = 4
+
+/**
+ * Maximum byte length of a projection name, including its NUL terminator.
+ *
+ * See `MLN_PROJECTION_NAME_CAPACITY` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public const val PROJECTION_NAME_CAPACITY: UInt = 128u
 
 /**
  * The most textures that a map's texture ring can have.

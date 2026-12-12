@@ -218,7 +218,7 @@ public extension MapHandle {
         value1.results,
         count: value1.result_count,
         stride: value1.result_size
-      ) { item, _ in RenderFrameResult(raw: item) }
+      ) { item, bytes in try RenderFrameResult(raw: item, recordBytes: bytes) }
     }
   }
 
@@ -281,7 +281,9 @@ public extension MapHandle {
     ) } result: { RenderSnapshot(raw: value0) }
   }
 
-  /// Frees memory that the map's renderer can rebuild, such as caches.
+  /// Frees memory that the map's renderer can rebuild, such as caches. Shaders
+  /// that failed to build are built again when the map next draws them, which
+  /// the freed memory may let succeed.
   ///
   /// See `mln_map_reduce_memory_use` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).

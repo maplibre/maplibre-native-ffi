@@ -186,6 +186,73 @@ export interface AnimationOptions {
 }
 
 /**
+ * Interactive rubber-band and spring-back parameters for a single camera axis.
+ *
+ * Setting `max_overscroll` to `0` (including zero-initializing the struct)
+ * disables elasticity on that axis so interactive gestures stop hard at the
+ * resting limit.
+ *
+ * See `mln_axis_elasticity` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface AxisElasticity {
+  /**
+   * Asymptotic maximum overscroll past a resting limit: zoom levels for zoom,
+   * degrees for pitch and bearing. `0` disables elasticity on this axis.
+   */
+  maxOverscroll: number;
+  /**
+   * Initial rubber-band slope at the resting limit, in `(0, 1]`. Lower values
+   * feel stiffer.
+   */
+  resistance: number;
+  /**
+   * Natural period of the return spring, in milliseconds.
+   */
+  responseMs: bigint;
+  /**
+   * Damping ratio of the return spring (`1.0` = critically damped, `< 1.0` =
+   * underdamped, `> 1.0` = overdamped).
+   */
+  dampingRatio: number;
+}
+
+/**
+ * Bearing constraint for a map's camera.
+ *
+ * A zeroed value is unconstrained.
+ *
+ * See `mln_bearing_limit` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export type BearingLimit =
+  | { readonly kind: "locked"; readonly value: number }
+  | { readonly kind: "lockedBelow"; readonly value: BearingLimitLockedBelow }
+  | { readonly kind: "free" }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
+
+/**
+ * Parameters of a zoom-gated bearing lock.
+ *
+ * See `mln_bearing_limit_locked_below` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface BearingLimitLockedBelow {
+  /**
+   * Apparent zoom below which bearing locks to `bearing`.
+   */
+  minZoom: number;
+  /**
+   * The locked bearing, in degrees clockwise from north.
+   */
+  bearing: number;
+}
+
+/**
  * A maintenance action on a runtime's cache database.
  *
  * The cache database is the file that `RuntimeOptions.cachePath` names. It
@@ -247,7 +314,9 @@ export interface Camera {
    */
   bearing: number;
   /**
-   * The tilt toward the horizon, in degrees. 0 looks straight down.
+   * The tilt toward the horizon, in degrees. 0 looks straight down. A negative
+   * pitch, which a gesture stretching past a flat map reaches, leans the camera
+   * the other way, toward the bottom of the view.
    */
   pitch: number;
   /**
@@ -294,6 +363,7 @@ export interface CameraBounds {
    * Whether no area limits the camera's center.
    */
   readonly unbounded: boolean;
+  readonly constrainMode: ConstrainMode;
   readonly minZoom: number;
   readonly maxZoom: number;
   /**
@@ -301,9 +371,21 @@ export interface CameraBounds {
    */
   readonly minPitch: number;
   /**
-   * The highest pitch, in degrees.
+   * The highest pitch ceiling, fixed or curved with zoom.
    */
-  readonly maxPitch: number;
+  readonly maxPitch: PitchLimit;
+  /**
+   * Bearing constraint.
+   */
+  readonly bearing: BearingLimit;
+  /**
+   * How pan, fling, and anchored zoom move the camera on a globe.
+   */
+  readonly globePanMode: GlobePanMode;
+  /**
+   * Interactive rubber-band and spring-back parameters.
+   */
+  readonly elasticity: CameraElasticity;
 }
 
 /**
@@ -400,6 +482,23 @@ export interface CameraDelta {
    */
   anchor?: ScreenPoint;
   animation?: AnimationOptions;
+}
+
+/**
+ * Interactive rubber-band and spring-back configuration for zoom, pitch, locked
+ * bearing, and 2D pan/bounds limits (zoom in zoom levels; pitch and bearing in
+ * degrees; pan in logical pixels).
+ *
+ * A zeroed value disables elasticity on every axis.
+ *
+ * See `mln_camera_elasticity` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface CameraElasticity {
+  zoom: AxisElasticity;
+  pitch: AxisElasticity;
+  bearing: AxisElasticity;
+  pan: AxisElasticity;
 }
 
 /**
@@ -522,6 +621,23 @@ export interface CameraOptions {
    */
   fieldOfView?: number;
 }
+
+/**
+ * How the camera projects the 3D scene onto the screen.
+ *
+ * A zeroed value is perspective.
+ *
+ * See `mln_camera_projection` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export type CameraProjection =
+  | { readonly kind: "oblique"; readonly value: ObliqueProjection }
+  | { readonly kind: "perspective" }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
 
 /**
  * A map's camera, with the snapshot generation that it matches.
@@ -731,7 +847,7 @@ export type ConstrainMode =
  * max.y`, with `y` growing north/up).
  *
  * See `mln_crs_bounds` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 export interface CrsBounds {
   readonly min: CrsPoint;
@@ -742,7 +858,7 @@ export interface CrsBounds {
  * A 2D point in a coordinate reference system's planar coordinates.
  *
  * See `mln_crs_point` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 export interface CrsPoint {
   readonly x: number;
@@ -765,7 +881,7 @@ export interface CrsPoint {
  * there.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as `FrameProjection` says: one for each of `textures`, at the same
+ * the map, as `FrameTransform` says: one for each of `textures`, at the same
  * index, or none. Each frame clears the one at its slot, renders the map's
  * depth and stencil into it, stores them, and leaves it in `depth_state`. They
  * must have the size of `textures`, one format of
@@ -1266,11 +1382,11 @@ export interface FramePacingOptions {
  *
  * `matrix` takes a world point to the clip coordinates where the frame drew it,
  * with the camera's padding, roll, field of view, and center altitude, and the
- * map's viewport and projection mode. Clip y points up, as the map draws with
- * OpenGL, Metal, and WebGPU. The map negates clip y with Vulkan, so negate it
- * there too. At high zooms, single precision can't tell nearby world points
- * apart: subtract an origin near your geometry from its coordinates in double
- * precision, and fold the origin into the matrix, before you convert to float.
+ * map's viewport. Clip y points up, as the map draws with OpenGL, Metal, and
+ * WebGPU. The map negates clip y with Vulkan, so negate it there too. At high
+ * zooms, single precision can't tell nearby world points apart: subtract an
+ * origin near your geometry from its coordinates in double precision, and fold
+ * the origin into the matrix, before you convert to float.
  *
  * Clip z follows `clip_depth_range`, the convention of the device's graphics
  * API. With the API's default depth range of 0 to 1, a fragment that you draw
@@ -1292,10 +1408,10 @@ export interface FramePacingOptions {
  * wrote no depth. `matrix` then is the map's Mercator one, which doesn't place
  * points on the globe.
  *
- * See `mln_frame_projection` in the
+ * See `mln_frame_transform` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-export interface FrameProjection {
+export interface FrameTransform {
   readonly matrix: Mat4;
   readonly clipDepthRange: ClipDepthRange;
   /**
@@ -1435,6 +1551,11 @@ export interface GestureAxisOptions {
    * report one event, with the kind of the first in the list.
    */
   notches?: readonly GestureNotch[];
+  /**
+   * Whether continuous gestures feel magnetic resistance around detent targets.
+   */
+  detents?: boolean;
+  detent?: GestureDetent;
 }
 
 /**
@@ -1572,6 +1693,38 @@ export interface GestureDeltaOptions {
    * ends. Not negative.
    */
   idleMs?: number;
+}
+
+/**
+ * Magnetic resistance around values every `spacing` from `offset`, in the
+ * part's unit, while a continuous gesture actively moves it. Bearing detents
+ * lie within one turn from `offset`, as snaps and notches do.
+ *
+ * Inside `±width` of each target, movement slows smoothly down to `1 -
+ * strength` at the target (`0` is pass-through, `1` reaches zero slope at the
+ * target) with no jump on entry or exit. A setting whose bit isn't set keeps
+ * its current value.
+ *
+ * See `mln_gesture_detent` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureDetent {
+  /**
+   * Positive.
+   */
+  spacing?: number;
+  /**
+   * Finite.
+   */
+  offset?: number;
+  /**
+   * Non-negative half-width on each side of a target.
+   */
+  width?: number;
+  /**
+   * Resistance at the center of the well, from 0 to 1.
+   */
+  strength?: number;
 }
 
 /**
@@ -1892,7 +2045,32 @@ export interface GestureNotchEvent {
    * In the part's unit; a bearing from 0 up to 360 degrees.
    */
   readonly value: number;
+  /**
+   * Whether the notch fired during active input or post-release motion.
+   */
+  readonly source: GestureNotchSource;
 }
+
+/**
+ * Whether a notch fired during active gesture input or post-release motion.
+ *
+ * See `mln_gesture_notch_source` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export const GestureNotchSource = {
+  /**
+   * Reached while pointers or deltas actively moved the camera.
+   */
+  active: 0,
+  /**
+   * Reached during post-release momentum glide, snap, or spring settling.
+   */
+  momentum: 1,
+} as const;
+/** One of the GestureNotchSource values, or a value this binding does not know. */
+export type GestureNotchSource =
+  | (typeof GestureNotchSource)[keyof typeof GestureNotchSource]
+  | (number & {});
 
 /**
  * How a gesture recognizer moves each part of the camera, interprets gestures,
@@ -1905,11 +2083,14 @@ export interface GestureNotchEvent {
  * - Pan stops at 10 logical pixels per second, needs a release of at least 200,
  *   and counts a release faster than 10000 as 10000.
  * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
- *   snap, when on, settles on the nearest whole level within half a level.
+ *   snap, when on, settles on the nearest whole level within half a level, and
+ *   its detent, when on, applies a ±0.15 level well at 0.5 strength.
  * - Bearing stops at 1 degree per second and needs a release of at least 60. It
- *   snaps to a bearing of 0 within 7 degrees, and has a notch of kind 0 there.
+ *   snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
+ *   around 0 at 0.5 strength, and has a notch of kind 0 there.
  * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
- *   snap, when on, settles flat within 7 degrees.
+ *   snap, when on, settles flat within 7 degrees, and its detent, when on,
+ *   applies a ±10 degree well around flat at 0.5 strength.
  *
  * Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
  * right and tilt at -0.5 degrees per pixel down around the camera center, and
@@ -2138,6 +2319,30 @@ export interface GestureTapZoomOptions {
 }
 
 /**
+ * How pan, fling, and anchored zoom gestures move the camera on a globe.
+ *
+ * See `mln_globe_pan_mode` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export const GlobePanMode = {
+  /**
+   * Holds the camera's bearing fixed while panning and zooming, stopping at the
+   * poles.
+   */
+  turntable: 0,
+  /**
+   * Turns the planet freely in 3D like a trackball, turning the bearing with
+   * the planet and crossing the poles when the bearing limit allows free
+   * bearing at the current zoom.
+   */
+  trackball: 1,
+} as const;
+/** One of the GlobePanMode values, or a value this binding does not know. */
+export type GlobePanMode =
+  | (typeof GlobePanMode)[keyof typeof GlobePanMode]
+  | (number & {});
+
+/**
  * What a GPU device can do.
  *
  * See `mln_gpu_device_capabilities` in the
@@ -2206,8 +2411,10 @@ export type GpuDeviceNativeContext =
  * Options for `GpuDeviceHandle.create()`.
  *
  * Name the GPU by at most one of `adapter_index`, `adapter_uuid`, and
- * `adapter_luid`. Without one, the device prefers a discrete GPU. An OpenGL
- * device takes none of them: it renders on the GPU that the platform picks.
+ * `adapter_luid`. Without one, the device renders on the GPU that
+ * `power_preference` prefers, or on the backend's usual GPU. An OpenGL device
+ * takes none of them, and ignores `power_preference`: it renders on the GPU
+ * that the platform picks.
  *
  * See `mln_gpu_device_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -2254,6 +2461,12 @@ export interface GpuDeviceOptions {
    * one.
    */
   queueLock?: QueueLock;
+  /**
+   * Which GPU to render on when the options name none: for a host on a battery,
+   * or one that would rather not run hot, the GPU that draws the least power.
+   * Where only one GPU suits, the device renders on it.
+   */
+  powerPreference?: GpuPowerPreference;
 }
 
 /**
@@ -2308,6 +2521,27 @@ export const GpuExportKindFlag = {
 } as const;
 /** A bitwise OR of GpuExportKindFlag flags. */
 export type GpuExportKindFlag = number;
+
+/**
+ * Which of several GPUs a device renders on.
+ *
+ * See `mln_gpu_power_preference` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+export const GpuPowerPreference = {
+  /**
+   * The GPU that draws the least power, such as an integrated one.
+   */
+  lowPower: 1,
+  /**
+   * The fastest GPU, such as a discrete one.
+   */
+  highPerformance: 2,
+} as const;
+/** One of the GpuPowerPreference values, or a value this binding does not know. */
+export type GpuPowerPreference =
+  | (typeof GpuPowerPreference)[keyof typeof GpuPowerPreference]
+  | (number & {});
 
 /**
  * A point in GPU work that the other side waits for before using a texture.
@@ -2746,8 +2980,11 @@ export type MapMode = (typeof MapMode)[keyof typeof MapMode] | (number & {});
  * projects its view, which tiles it loads, which events it reports, and how its
  * style's transitions run.
  *
- * The `lod_` members lower the level of detail away from the camera, so the map
- * loads fewer tiles when the pitch is high.
+ * The map loads each tile at a zoom of its own. A tile in the middle of the
+ * view loads at the map's zoom. One that the view shows larger or smaller than
+ * that, as a pitched view, a globe, and terrain do, can load at a finer or a
+ * coarser zoom, which keeps the map sharp near the camera and loads fewer tiles
+ * far from it. The `lod_` members set how readily the map does that.
  *
  * See `mln_map_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2762,36 +2999,36 @@ export interface MapOptions {
    */
   centerClampedToGround?: boolean;
   /**
-   * Whether drags and zooms on a globe turn the bearing to keep the planet's
-   * orientation, which lets a drag carry the camera over a pole. Off by
-   * default.
+   * How pan, fling, and anchored zoom gestures move the camera on a globe.
    */
-  globeFreeBearing?: boolean;
+  globePanMode?: GlobePanMode;
   /**
    * How many zoom levels lower the map also loads tiles for, so it can show a
    * coarse map while the current tiles load. 0 loads only the current tiles.
    */
   prefetchZoomDelta?: number;
   /**
-   * The radius around the view point, in tiles, that keeps full detail.
+   * How many zoom levels a tile's zoom may be from the zoom its size in the
+   * view calls for before the map loads the tile at another zoom. It isn't
+   * negative, and is 2.5 by default, which keeps a view pitched up to 60
+   * degrees at one zoom.
+   *
+   * At 0, every tile loads at the zoom its size calls for, finer near the
+   * camera and coarser far from it. A higher tolerance keeps more of the view
+   * at the map's zoom, with every layer and feature that zoom shows, and loads
+   * more tiles. A vector tile at a coarser zoom leaves out the layers whose
+   * `minzoom` is above it, such as buildings far from the camera.
+   *
+   * On a globe zoomed out until a source's tiles are at zoom 4 or below, the
+   * tolerance has no effect on that source: the view's tiles are all at that
+   * zoom.
    */
-  lodMinRadius?: number;
+  lodZoomTolerance?: number;
   /**
-   * Scales the distance to the view point. Above 1 lowers the detail.
-   */
-  lodScale?: number;
-  /**
-   * The pitch, in degrees, above which the map lowers the detail.
-   */
-  lodPitchThreshold?: number;
-  /**
-   * Zoom levels to add for picking the detail. Below 0 loads fewer tiles.
+   * Zoom levels to add to the map's zoom for picking every tile's zoom. Below 0
+   * loads fewer, coarser tiles.
    */
   lodZoomShift?: number;
-  /**
-   * `TileLodMode.distance` ignores `lod_min_radius`.
-   */
-  lodMode?: TileLodMode;
   /**
    * The area that the camera's center stays within.
    */
@@ -2803,15 +3040,13 @@ export interface MapOptions {
    */
   minPitch?: number;
   /**
-   * The highest pitch, in degrees.
+   * The highest pitch ceiling, fixed or curved with zoom.
    */
-  maxPitch?: number;
+  maxPitch?: PitchLimit;
   /**
-   * Whether the map draws without perspective.
+   * How the camera projects the 3D scene onto the screen.
    */
-  axonometric?: boolean;
-  xSkew?: number;
-  ySkew?: number;
+  cameraProjection?: CameraProjection;
   /**
    * The events that the map reports.
    */
@@ -2829,37 +3064,22 @@ export interface MapOptions {
    */
   enablePlacementTransitions?: boolean;
   /**
+   * Bearing constraint.
+   */
+  bearingLimit?: BearingLimit;
+  /**
+   * Optional animation used when moving the camera inside newly tightened
+   * limits.
+   */
+  boundsAnimation?: AnimationOptions;
+  /**
+   * Interactive rubber-band and spring-back parameters.
+   */
+  elasticity?: CameraElasticity;
+  /**
    * Removes the area that limits the camera's center.
    */
   unbounded?: boolean;
-}
-
-/**
- * A projection's camera, as `MapProjectionHandle.getCamera()` reports it.
- *
- * See `mln_map_projection_camera_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- */
-export interface MapProjectionCameraResult {
-  readonly camera: Camera;
-}
-
-/**
- * The height of the ground at a coordinate.
- *
- * See `mln_map_projection_terrain_elevation_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- */
-export interface MapProjectionTerrainElevationResult {
-  /**
-   * Whether the map drew terrain at the coordinate.
-   */
-  readonly hasElevation: boolean;
-  /**
-   * Meters above sea level, with the terrain's exaggeration. 0 without
-   * `has_elevation`.
-   */
-  readonly elevationMeters: number;
 }
 
 /**
@@ -2897,6 +3117,11 @@ export interface MapSnapshot {
    */
   readonly globeRendering: boolean;
   readonly transitions: MapTransitionSettings;
+  /**
+   * Where true geographic North points on screen at the camera's center,
+   * ignoring pitch perspective.
+   */
+  readonly northDirection: NorthDirection;
 }
 
 /**
@@ -2909,14 +3134,8 @@ export interface MapSnapshot {
  */
 export interface MapTileSettings {
   readonly prefetchZoomDelta: number;
-  readonly lodMinRadius: number;
-  readonly lodScale: number;
-  /**
-   * The pitch, in degrees, above which the map lowers the detail.
-   */
-  readonly lodPitchThreshold: number;
+  readonly lodZoomTolerance: number;
   readonly lodZoomShift: number;
-  readonly lodMode: TileLodMode;
 }
 
 /**
@@ -2933,7 +3152,7 @@ export interface MapTransitionSettings {
 }
 
 /**
- * One view of a map: its camera, size, and projection.
+ * One view of a map: its camera, size, viewport, and map projection.
  *
  * See `mln_map_view` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2941,10 +3160,9 @@ export interface MapTransitionSettings {
 export interface MapView {
   camera: Camera;
   extent: LogicalExtent;
-  projectionMode: ProjectionMode;
   viewport: MapViewport;
   /**
-   * The style's projection at the camera's zoom.
+   * The style's evaluated projection at the camera's zoom.
    */
   projection: ProjectionDefinition;
 }
@@ -2959,10 +3177,9 @@ export interface MapView {
  */
 export interface MapViewport {
   northOrientation: NorthOrientation;
-  constrainMode: ConstrainMode;
   frustumOffset: EdgeInsets;
   centerClampedToGround: boolean;
-  globeFreeBearing: boolean;
+  cameraProjection: CameraProjection;
 }
 
 /**
@@ -2992,7 +3209,7 @@ export interface Mat4 {
  * `TEXTURE_RING_MAX_DEPTH` distinct textures.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as `FrameProjection` says: one for each of `textures`, at the same
+ * the map, as `FrameTransform` says: one for each of `textures`, at the same
  * index, or none. Each frame clears the one at its slot, renders the map's
  * depth and stencil into it, and stores them. They must have the size of
  * `textures`, one pixel format of `GpuDeviceCapabilities.depthStencilFormats`,
@@ -3261,6 +3478,22 @@ export type NetworkStatus =
   | (number & {});
 
 /**
+ * Where true geographic North points on screen, ignoring pitch perspective.
+ *
+ * See `mln_north_direction` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export type NorthDirection =
+  | { readonly kind: "angleDegrees"; readonly value: number }
+  | { readonly kind: "pole"; readonly value: Pole }
+  | { readonly kind: "unavailable" }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
+
+/**
  * The screen direction that north points to when the bearing is 0. In a
  * registered projection, the direction that its y axis points to.
  *
@@ -3277,6 +3510,22 @@ export const NorthOrientation = {
 export type NorthOrientation =
   | (typeof NorthOrientation)[keyof typeof NorthOrientation]
   | (number & {});
+
+/**
+ * Parameters of an oblique camera projection.
+ *
+ * See `mln_oblique_projection` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface ObliqueProjection {
+  /**
+   * Screen pixels that a point shifts per pixel of its height at camera center,
+   * with x right and y down (so (0, -1) draws heights straight up). Applies to
+   * the planar part of the view; spherical globe rendering always uses
+   * perspective.
+   */
+  heightOffset: ScreenPoint;
+}
 
 /**
  * The area, zoom range, and style that an offline region covers.
@@ -3547,7 +3796,7 @@ export interface OpaqueFdFrame {
  * ring holds up to `TEXTURE_RING_MAX_DEPTH` distinct textures.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as `FrameProjection` says: one for each of `textures`, at the same
+ * the map, as `FrameTransform` says: one for each of `textures`, at the same
  * index, or none. Each frame clears the one at its slot, and renders the map's
  * depth and stencil into it. They must be `GL_TEXTURE_2D` textures in the share
  * group, with storage of the size of `textures` in a format of
@@ -3651,6 +3900,46 @@ export interface OpenGlTextureFrame {
    * for a borrowed ring's.
    */
   readonly depthInternalFormat: number;
+}
+
+/**
+ * Maximum pitch ceiling for a map's camera.
+ *
+ * A zeroed value is a fixed ceiling of 0 degrees.
+ *
+ * See `mln_pitch_limit` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export type PitchLimit =
+  | { readonly kind: "fixed"; readonly value: number }
+  | { readonly kind: "curve"; readonly value: PitchLimitCurve }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
+
+/**
+ * Parameters of a zoom-curved pitch ceiling.
+ *
+ * See `mln_pitch_limit_curve` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface PitchLimitCurve {
+  lowZoom: number;
+  highZoom: number;
+  /**
+   * The pitch ceiling at `low_zoom` and below, in degrees.
+   */
+  lowPitch: number;
+  /**
+   * The pitch ceiling at `high_zoom` and above, in degrees.
+   */
+  highPitch: number;
+  /**
+   * Cubic Bézier curve from (0, 0) to (1, 1) over zoom progress.
+   */
+  curve: UnitBezier;
 }
 
 /**
@@ -4000,6 +4289,19 @@ export type PointerKind =
   | (number & {});
 
 /**
+ * A geographic pole.
+ *
+ * See `mln_pole` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export const Pole = {
+  north: 0,
+  south: 1,
+} as const;
+/** One of the Pole values, or a value this binding does not know. */
+export type Pole = (typeof Pole)[keyof typeof Pole] | (number & {});
+
+/**
  * An image of 8-bit RGBA pixels whose colors are multiplied by their alpha.
  *
  * See `mln_premultiplied_rgba8_image` in the
@@ -4020,61 +4322,25 @@ export interface PremultipliedRgba8Image {
 }
 
 /**
- * A style's projection at one zoom: `from` turning into `to`.
+ * A style's evaluated map projection at one zoom: `from` turning into `to`,
+ * matching the style spec's `[from, to, transition]`.
  *
- * A zeroed definition is Mercator.
+ * Each name is UTF-8 and NUL-terminated, such as `"mercator"`,
+ * `"vertical-perspective"`, `"identity"`, or `"EPSG:3413"`. An empty name means
+ * `"mercator"`, so a zeroed definition is Mercator.
  *
  * See `mln_projection_definition` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 export interface ProjectionDefinition {
-  from: ProjectionType;
-  to: ProjectionType;
+  from: string;
+  to: string;
   /**
    * How far `from` has turned into `to`, from 0 to 1. Ignored when `from`
    * equals `to`. A value outside that range holds at the nearer end.
    */
   transition: number;
 }
-
-/**
- * A map's whole projection mode.
- *
- * Its members mean the same as those of `MapOptions`.
- *
- * See `mln_projection_mode` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export interface ProjectionMode {
-  axonometric: boolean;
-  xSkew: number;
-  ySkew: number;
-}
-
-/**
- * A projection that a style's
- * &#91;projection&#93;(https://maplibre.org/maplibre-style-spec/projection/)
- * names.
- *
- * See `mln_projection_type` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export const ProjectionType = {
-  mercator: 0,
-  /**
-   * Draws the map as a globe.
-   */
-  verticalPerspective: 1,
-  /**
-   * Draws the map as a globe at low zooms, and hands over to Mercator between
-   * zoom 11 and 12.
-   */
-  globe: 2,
-} as const;
-/** One of the ProjectionType values, or a value this binding does not know. */
-export type ProjectionType =
-  | (typeof ProjectionType)[keyof typeof ProjectionType]
-  | (number & {});
 
 /**
  * A rotation, as a quaternion.
@@ -4222,7 +4488,7 @@ export interface RenderAttachOptions {
   /**
    * Whether an exported ring keeps the depth and stencil of each frame for you,
    * so that you can draw into the frame depth-tested against the map, as
-   * `FrameProjection` says. The texture of the device's API, such as
+   * `FrameTransform` says. The texture of the device's API, such as
    * `AcquiredFrameTextureKind.vulkan`, has a frame's depth texture on the
    * device, and `AcquiredFrameTextureKind.opaqueFd` shares it across APIs when
    * `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping depth
@@ -4380,7 +4646,7 @@ export interface RenderFrameResult {
    * Where a rendered frame drew the map, for drawing into its frame with depth.
    * All zero for a demand that rendered nothing.
    */
-  readonly frameProjection: FrameProjection;
+  readonly frameTransform: FrameTransform;
   readonly mode: RenderMode;
 }
 
@@ -5911,27 +6177,6 @@ export interface TileId {
 }
 
 /**
- * How the map picks the level of detail of its tiles.
- *
- * See `mln_tile_lod_mode` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-export const TileLodMode = {
-  /**
-   * Uses the most detail at the center of the screen.
-   */
-  default: 0,
-  /**
-   * Uses the most detail closest to the camera.
-   */
-  distance: 1,
-} as const;
-/** One of the TileLodMode values, or a value this binding does not know. */
-export type TileLodMode =
-  | (typeof TileLodMode)[keyof typeof TileLodMode]
-  | (number & {});
-
-/**
  * A step in loading a tile.
  *
  * See `mln_tile_operation` in the
@@ -5995,6 +6240,103 @@ export interface Vec4 {
 }
 
 /**
+ * A bearing result, as `ViewConverterHandle.getBearingForHeading()` reports it.
+ *
+ * See `mln_view_converter_bearing_result` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+export interface ViewConverterBearingResult {
+  /**
+   * Whether a bearing is defined at the queried coordinate.
+   */
+  readonly hasBearing: boolean;
+  /**
+   * Camera bearing in degrees clockwise in (-180, 180&#93; that aligns the
+   * requested geographic heading with the map's up axis. 0 without
+   * `has_bearing`.
+   */
+  readonly bearing: number;
+}
+
+/**
+ * A converter's camera, as `ViewConverterHandle.getCamera()` reports it.
+ *
+ * See `mln_view_converter_camera_result` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+export interface ViewConverterCameraResult {
+  readonly camera: Camera;
+}
+
+/**
+ * Properties of one location in a view, as
+ * `ViewConverterHandle.getLocationInfo()` reads them.
+ *
+ * See `mln_view_location_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+export interface ViewLocationInfo {
+  /**
+   * Whether the converter's projection represents geographic coordinates with a
+   * meaningful North direction (true on Mercator, the globe, and spherical
+   * registered projections; false on planar projections such as `identity` or
+   * `org.maplibre.planar`). Always populated.
+   */
+  readonly isGeographic: boolean;
+  /**
+   * Whether the globe hides the location from the camera. False on planar
+   * projections.
+   */
+  readonly occluded?: boolean;
+  /**
+   * Height of the terrain that the map drew, in meters above sea level with the
+   * terrain's exaggeration. Present in `fields` only when requested and terrain
+   * was drawn at the location.
+   */
+  readonly elevationMeters?: number;
+  /**
+   * How many meters a screen pixel covers at the converter's zoom, ignoring
+   * pitch. In a registered projection, where a pixel can cover more meters in
+   * one direction than in another, it is the meters that a pixel covers from
+   * left to right on screen.
+   */
+  readonly metersPerPixel?: number;
+  /**
+   * Where true geographic North points on screen, ignoring pitch perspective.
+   */
+  readonly northDirection?: NorthDirection;
+}
+
+/**
+ * The fields that `ViewConverterHandle.getLocationInfo()` computes.
+ *
+ * See `mln_view_location_info_field` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+export const ViewLocationInfoField = {
+  /**
+   * Whether the globe hides the location from the camera.
+   */
+  occluded: 1,
+  /**
+   * Height of the terrain that the map drew, in meters above sea level with the
+   * terrain's exaggeration. Present in the result's `fields` only when
+   * requested and the map drew terrain at the location.
+   */
+  terrainElevation: 2,
+  /**
+   * Horizontal ground meters per logical screen pixel at the zoom.
+   */
+  metersPerPixel: 4,
+  /**
+   * Where true geographic North points on screen, ignoring pitch.
+   */
+  northDirection: 8,
+} as const;
+/** A bitwise OR of ViewLocationInfoField flags. */
+export type ViewLocationInfoField = number;
+
+/**
  * A Vulkan image of a borrowed ring.
  *
  * See `mln_vulkan_borrowed_texture` in the
@@ -6022,7 +6364,7 @@ export interface VulkanBorrowedTexture {
  * distinct images.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as `FrameProjection` says: one for each of `textures`, at the same
+ * the map, as `FrameTransform` says: one for each of `textures`, at the same
  * index, or none. Each frame clears the one at its slot, renders the map's
  * depth and stencil into it, stores them, and leaves it in
  * `depth_final_layout`, with `owner` as for the color image. They must have the
@@ -6298,11 +6640,21 @@ export interface WaylandSurfaceTarget {
  * an OpenGL device that wraps your WebGL2 context, the canvas must be the
  * context's own.
  *
- * When the browser loses a WebGPU session's device, the session fails with
- * `Status.targetLost`, and once you release it, you can attach a new session to
- * the canvas. After Chromium's GPU process restarts, though, an
+ * When the browser loses a session's WebGPU device or WebGL2 context, the
+ * session fails with `Status.targetLost`, and once you release it, you can
+ * attach a new session to the canvas. A new session on a canvas whose WebGL2
+ * context is still lost attaches once the browser restores the context. An
+ * OpenGL device that wraps your WebGL2 context leaves restoring it to you: the
+ * browser restores a lost context only when a `webglcontextlost` listener calls
+ * `preventDefault()`. After Chromium's GPU process restarts, though, an
  * `OffscreenCanvas` in a Web Worker shows no new frames, and the worker gets no
  * more animation frames: the page has to load again.
+ *
+ * A WebGL2 context stays with its canvas after you release the session, so that
+ * a new session can attach to the same canvas. Browsers keep only about 16
+ * WebGL contexts at once and lose the oldest past that, which blanks its map.
+ * When you're done with a canvas, call `loseContext()` on the
+ * `WEBGL_lose_context` extension of its "webgl2" context.
  *
  * See `mln_web_canvas_target` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -6333,7 +6685,7 @@ export interface WebCanvasTarget {
  * that size. The ring holds up to `TEXTURE_RING_MAX_DEPTH` distinct textures.
  *
  * Give the ring `depth_textures` to draw into each frame depth-tested against
- * the map, as `FrameProjection` says: one for each of `textures`, at the same
+ * the map, as `FrameTransform` says: one for each of `textures`, at the same
  * index, or none. Each frame clears the one at its slot, and renders the map's
  * depth and stencil into it. They must be distinct `GL_TEXTURE_2D` textures of
  * your context, with storage of the size of `textures` in a format of
@@ -6433,6 +6785,22 @@ export interface Win32WindowTarget {
 }
 
 /**
+ * A point in a map projection's world square: (0, 0) is the top-left corner of
+ * tile 0/0/0, (1, 1) is its bottom-right corner, and `y` grows down.
+ *
+ * This is the horizontal coordinate space of `FrameTransform.matrix` and
+ * `FreeCamera.position`. In a wrapping projection such as Web Mercator, `x`
+ * extends past &#91;0, 1&#93; into neighboring world copies.
+ *
+ * See `mln_world_point` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ */
+export interface WorldPoint {
+  x: number;
+  y: number;
+}
+
+/**
  * An X11 window to present to, through Xlib.
  *
  * Keep the display connected until the session's detach completes.
@@ -6486,6 +6854,14 @@ export const FRAME_DEMAND_TOKEN_STILL_IMAGE: bigint = 18446744073709551615n;
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 export const GESTURE_RESULT_EVENT_CAPACITY: number = 4;
+
+/**
+ * Maximum byte length of a projection name, including its NUL terminator.
+ *
+ * See `MLN_PROJECTION_NAME_CAPACITY` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export const PROJECTION_NAME_CAPACITY: number = 128;
 
 /**
  * The most textures that a map's texture ring can have.

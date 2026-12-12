@@ -255,55 +255,6 @@ internal expect object C {
     outDiagnostic: Long,
   ): Int
 
-  fun mln_map_projection_create(
-    map: Long,
-    view: Long,
-    outProjection: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_map_projection_get_camera(projection: Long, outResult: Long, outDiagnostic: Long): Int
-
-  fun mln_map_projection_get_meters_per_pixel(
-    projection: Long,
-    coordinate: Long,
-    outMetersPerPixel: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_map_projection_get_terrain_elevation(
-    projection: Long,
-    coordinate: Long,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_map_projection_is_location_occluded(
-    projection: Long,
-    coordinate: Long,
-    outOccluded: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_map_projection_lat_lngs_for_pixels(
-    projection: Long,
-    points: Long,
-    pointCount: Long,
-    wrapped: Boolean,
-    outCoordinates: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_map_projection_pixels_for_lat_lngs(
-    projection: Long,
-    coordinates: Long,
-    coordinateCount: Long,
-    outPoints: Long,
-    outDiagnostic: Long,
-  ): Int
-
-  fun mln_map_projection_set_camera(projection: Long, camera: Long, outDiagnostic: Long): Int
-
   fun mln_map_query_rendered_features(
     map: Long,
     geometry: Long,
@@ -609,6 +560,62 @@ internal expect object C {
   fun mln_style_expression_get_info(expression: Long, outInfo: Long, outDiagnostic: Long): Int
 
   fun mln_tile_request_deliver(request: Long, response: Long, outDiagnostic: Long): Int
+
+  fun mln_view_converter_create(map: Long, view: Long, outConverter: Long, outDiagnostic: Long): Int
+
+  fun mln_view_converter_get_bearing_for_heading(
+    converter: Long,
+    coordinate: Long,
+    headingDegrees: Double,
+    outResult: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_view_converter_get_camera(converter: Long, outResult: Long, outDiagnostic: Long): Int
+
+  fun mln_view_converter_get_location_info(
+    converter: Long,
+    coordinate: Long,
+    fields: Int,
+    outResult: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_view_converter_lat_lngs_for_pixels(
+    converter: Long,
+    points: Long,
+    pointCount: Long,
+    wrapped: Boolean,
+    outCoordinates: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_view_converter_lat_lngs_for_world_points(
+    converter: Long,
+    points: Long,
+    pointCount: Long,
+    wrapped: Boolean,
+    outCoordinates: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_view_converter_pixels_for_lat_lngs(
+    converter: Long,
+    coordinates: Long,
+    coordinateCount: Long,
+    outPoints: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_view_converter_set_camera(converter: Long, camera: Long, outDiagnostic: Long): Int
+
+  fun mln_view_converter_world_points_for_lat_lngs(
+    converter: Long,
+    coordinates: Long,
+    coordinateCount: Long,
+    outPoints: Long,
+    outDiagnostic: Long,
+  ): Int
 
   fun mln_web_alloc(size: Long, align: Long): Long
 

@@ -9,33 +9,76 @@ namespace Maplibre.NativeFfi;
 /// See <c>mln_map_snapshot</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.
 /// </remarks>
-/// <param name="Generation">
-/// Grows with each change to the map's state.
-/// </param>
-/// <param name="FullyLoaded">
-/// Whether the style and every resource that the view needs have loaded.
-/// </param>
-/// <param name="GestureInProgress">
-/// Whether a gesture recognizer's gesture, or the glide and snap after it,
-/// moves the camera.
-/// </param>
-/// <param name="LatestRenderUpdateGeneration">
-/// Counts the render updates that the map has published.
-/// </param>
-/// <param name="GlobeRendering">
-/// Whether the map draws as a globe, alone or blending into Mercator.
-/// </param>
-public readonly partial record struct MapSnapshot(
-    ulong Generation,
-    bool FullyLoaded,
-    bool GestureInProgress,
-    bool TransitionInProgress,
-    RuntimeEventFlag EventMask,
-    ulong LatestRenderUpdateGeneration,
-    MapTileSettings Tile,
-    CameraBounds Bounds,
-    FreeCamera FreeCamera,
-    MapView View,
-    bool GlobeRendering,
-    MapTransitionSettings Transitions
-);
+public readonly partial record struct MapSnapshot
+{
+    [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
+    public MapSnapshot(
+        ulong Generation,
+        bool FullyLoaded,
+        bool GestureInProgress,
+        bool TransitionInProgress,
+        RuntimeEventFlag EventMask,
+        ulong LatestRenderUpdateGeneration,
+        MapTileSettings Tile,
+        CameraBounds Bounds,
+        FreeCamera FreeCamera,
+        MapView View,
+        bool GlobeRendering,
+        MapTransitionSettings Transitions,
+        NorthDirection NorthDirection
+    )
+    {
+        this.Generation = Generation;
+        this.FullyLoaded = FullyLoaded;
+        this.GestureInProgress = GestureInProgress;
+        this.TransitionInProgress = TransitionInProgress;
+        this.EventMask = EventMask;
+        this.LatestRenderUpdateGeneration = LatestRenderUpdateGeneration;
+        this.Tile = Tile;
+        this.Bounds = Bounds;
+        this.FreeCamera = FreeCamera;
+        this.View = View;
+        this.GlobeRendering = GlobeRendering;
+        this.Transitions = Transitions;
+        this.NorthDirection = NorthDirection;
+    }
+
+    /// <summary>
+    /// Grows with each change to the map's state.
+    /// </summary>
+    public ulong Generation { get; init; }
+
+    /// <summary>
+    /// Whether the style and every resource that the view needs have loaded.
+    /// </summary>
+    public bool FullyLoaded { get; init; }
+
+    /// <summary>
+    /// Whether a gesture recognizer's gesture, or the glide and snap after it,
+    /// moves the camera.
+    /// </summary>
+    public bool GestureInProgress { get; init; }
+    public bool TransitionInProgress { get; init; }
+    public RuntimeEventFlag EventMask { get; init; }
+
+    /// <summary>
+    /// Counts the render updates that the map has published.
+    /// </summary>
+    public ulong LatestRenderUpdateGeneration { get; init; }
+    public MapTileSettings Tile { get; init; }
+    public required CameraBounds Bounds { get; init; }
+    public FreeCamera FreeCamera { get; init; }
+    public required MapView View { get; init; }
+
+    /// <summary>
+    /// Whether the map draws as a globe, alone or blending into Mercator.
+    /// </summary>
+    public bool GlobeRendering { get; init; }
+    public MapTransitionSettings Transitions { get; init; }
+
+    /// <summary>
+    /// Where true geographic North points on screen at the camera's center,
+    /// ignoring pitch perspective.
+    /// </summary>
+    public required NorthDirection NorthDirection { get; init; }
+}

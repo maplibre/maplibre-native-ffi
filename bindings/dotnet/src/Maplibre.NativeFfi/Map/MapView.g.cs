@@ -3,19 +3,36 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// One view of a map: its camera, size, and projection.
+/// One view of a map: its camera, size, viewport, and map projection.
 /// </summary>
 /// <remarks>
 /// See <c>mln_map_view</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.
 /// </remarks>
-/// <param name="Projection">
-/// The style's projection at the camera's zoom.
-/// </param>
-public readonly partial record struct MapView(
-    Camera Camera,
-    LogicalExtent Extent,
-    ProjectionMode ProjectionMode,
-    MapViewport Viewport,
-    ProjectionDefinition Projection
-);
+public readonly partial record struct MapView
+{
+    public MapView() { }
+
+    [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
+    public MapView(
+        Camera Camera,
+        LogicalExtent Extent,
+        MapViewport Viewport,
+        ProjectionDefinition Projection
+    )
+    {
+        this.Camera = Camera;
+        this.Extent = Extent;
+        this.Viewport = Viewport;
+        this.Projection = Projection;
+    }
+
+    public Camera Camera { get; init; }
+    public LogicalExtent Extent { get; init; }
+    public required MapViewport Viewport { get; init; }
+
+    /// <summary>
+    /// The style's evaluated projection at the camera's zoom.
+    /// </summary>
+    public ProjectionDefinition Projection { get; init; } = new();
+}

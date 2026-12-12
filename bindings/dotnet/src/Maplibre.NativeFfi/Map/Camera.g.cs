@@ -20,7 +20,9 @@ namespace Maplibre.NativeFfi;
 /// the rotation is from the projection's y axis, which needn't point north.
 /// </param>
 /// <param name="Pitch">
-/// The tilt toward the horizon, in degrees. 0 looks straight down.
+/// The tilt toward the horizon, in degrees. 0 looks straight down. A negative
+/// pitch, which a gesture stretching past a flat map reaches, leans the camera
+/// the other way, toward the bottom of the view.
 /// </param>
 /// <param name="Roll">
 /// The roll, in degrees.

@@ -10,7 +10,6 @@
 #include "maplibre_native_c/map.h"
 #include "maplibre_native_c/platform/android.h"
 #include "maplibre_native_c/plugin_source.h"
-#include "maplibre_native_c/projection.h"
 #include "maplibre_native_c/query.h"
 #include "maplibre_native_c/registry.h"
 #include "maplibre_native_c/render_target.h"
@@ -18,6 +17,7 @@
 #include "maplibre_native_c/style.h"
 #include "maplibre_native_c/style_expression.h"
 #include "maplibre_native_c/texture.h"
+#include "maplibre_native_c/view_converter.h"
 #include "maplibre_native_c/web.h"
 #include "runtime.h"
 
@@ -127,14 +127,35 @@ napi_value mln_ts_read_acquired_frame_texture_data(
 napi_value mln_ts_read_android_hardware_buffer_frame(
   napi_env env, const mln_android_hardware_buffer_frame* source, size_t size
 );
+napi_value mln_ts_read_axis_elasticity(
+  napi_env env, const mln_axis_elasticity* source, size_t size
+);
+napi_value mln_ts_read_bearing_limit(
+  napi_env env, const mln_bearing_limit* source, size_t size
+);
+napi_value mln_ts_read_bearing_limit_data(
+  napi_env env, const mln_bearing_limit* source, size_t size
+);
+napi_value mln_ts_read_bearing_limit_locked_below(
+  napi_env env, const mln_bearing_limit_locked_below* source, size_t size
+);
 napi_value mln_ts_read_camera(
   napi_env env, const mln_camera* source, size_t size
 );
 napi_value mln_ts_read_camera_bounds(
   napi_env env, const mln_camera_bounds* source, size_t size
 );
+napi_value mln_ts_read_camera_elasticity(
+  napi_env env, const mln_camera_elasticity* source, size_t size
+);
 napi_value mln_ts_read_camera_options(
   napi_env env, const mln_camera_options* source, size_t size
+);
+napi_value mln_ts_read_camera_projection(
+  napi_env env, const mln_camera_projection* source, size_t size
+);
+napi_value mln_ts_read_camera_projection_data(
+  napi_env env, const mln_camera_projection* source, size_t size
 );
 napi_value mln_ts_read_camera_query_result(
   napi_env env, const mln_camera_query_result* source, size_t size
@@ -178,8 +199,8 @@ napi_value mln_ts_read_event_batch_view(
 napi_value mln_ts_read_event_batch_view_events(
   napi_env env, const mln_event_batch_view* source
 );
-napi_value mln_ts_read_frame_projection(
-  napi_env env, const mln_frame_projection* source, size_t size
+napi_value mln_ts_read_frame_transform(
+  napi_env env, const mln_frame_transform* source, size_t size
 );
 napi_value mln_ts_read_free_camera(
   napi_env env, const mln_free_camera* source, size_t size
@@ -232,6 +253,9 @@ napi_value mln_ts_read_items_lat_lng(
 napi_value mln_ts_read_items_screen_point(
   napi_env env, mln_screen_point const* items, size_t count
 );
+napi_value mln_ts_read_items_world_point(
+  napi_env env, mln_world_point const* items, size_t count
+);
 napi_value mln_ts_read_lat_lng(
   napi_env env, const mln_lat_lng* source, size_t size
 );
@@ -243,13 +267,6 @@ napi_value mln_ts_read_library_capabilities(
 );
 napi_value mln_ts_read_logical_extent(
   napi_env env, const mln_logical_extent* source, size_t size
-);
-napi_value mln_ts_read_map_projection_camera_result(
-  napi_env env, const mln_map_projection_camera_result* source, size_t size
-);
-napi_value mln_ts_read_map_projection_terrain_elevation_result(
-  napi_env env, const mln_map_projection_terrain_elevation_result* source,
-  size_t size
 );
 napi_value mln_ts_read_map_snapshot(
   napi_env env, const mln_map_snapshot* source, size_t size
@@ -273,6 +290,15 @@ napi_value mln_ts_read_metal_texture_frame(
 napi_value mln_ts_read_network_state(
   napi_env env, const mln_network_state* source, size_t size
 );
+napi_value mln_ts_read_north_direction(
+  napi_env env, const mln_north_direction* source, size_t size
+);
+napi_value mln_ts_read_north_direction_data(
+  napi_env env, const mln_north_direction* source, size_t size
+);
+napi_value mln_ts_read_oblique_projection(
+  napi_env env, const mln_oblique_projection* source, size_t size
+);
 napi_value mln_ts_read_offline_region_definition(
   napi_env env, const mln_offline_region_definition* source, size_t size
 );
@@ -294,6 +320,15 @@ napi_value mln_ts_read_opaque_fd_frame(
 napi_value mln_ts_read_open_gl_texture_frame(
   napi_env env, const mln_open_gl_texture_frame* source, size_t size
 );
+napi_value mln_ts_read_pitch_limit(
+  napi_env env, const mln_pitch_limit* source, size_t size
+);
+napi_value mln_ts_read_pitch_limit_curve(
+  napi_env env, const mln_pitch_limit_curve* source, size_t size
+);
+napi_value mln_ts_read_pitch_limit_data(
+  napi_env env, const mln_pitch_limit* source, size_t size
+);
 napi_value mln_ts_read_plugin_tile_cancel_info(
   napi_env env, const mln_plugin_tile_cancel_info* source, size_t size
 );
@@ -302,9 +337,6 @@ napi_value mln_ts_read_plugin_tile_fetch_info(
 );
 napi_value mln_ts_read_projection_definition(
   napi_env env, const mln_projection_definition* source, size_t size
-);
-napi_value mln_ts_read_projection_mode(
-  napi_env env, const mln_projection_mode* source, size_t size
 );
 napi_value mln_ts_read_quaternion(
   napi_env env, const mln_quaternion* source, size_t size
@@ -418,6 +450,15 @@ napi_value mln_ts_read_unit_bezier(
 );
 napi_value mln_ts_read_vec3(napi_env env, const mln_vec3* source, size_t size);
 napi_value mln_ts_read_vec4(napi_env env, const mln_vec4* source, size_t size);
+napi_value mln_ts_read_view_converter_bearing_result(
+  napi_env env, const mln_view_converter_bearing_result* source, size_t size
+);
+napi_value mln_ts_read_view_converter_camera_result(
+  napi_env env, const mln_view_converter_camera_result* source, size_t size
+);
+napi_value mln_ts_read_view_location_info(
+  napi_env env, const mln_view_location_info* source, size_t size
+);
 napi_value mln_ts_read_vulkan_context_descriptor(
   napi_env env, const mln_vulkan_context_descriptor* source, size_t size
 );
@@ -427,6 +468,9 @@ napi_value mln_ts_read_vulkan_texture_frame(
 napi_value mln_ts_read_web_gl_texture_frame(
   napi_env env, const mln_web_gl_texture_frame* source, size_t size
 );
+napi_value mln_ts_read_world_point(
+  napi_env env, const mln_world_point* source, size_t size
+);
 bool mln_ts_write_android_window_target(
   mln_ts_call* call, napi_value value, mln_android_window_target* out,
   const char* path
@@ -435,11 +479,26 @@ bool mln_ts_write_animation_options(
   mln_ts_call* call, napi_value value, mln_animation_options* out,
   const char* path
 );
+bool mln_ts_write_axis_elasticity(
+  mln_ts_call* call, napi_value value, mln_axis_elasticity* out,
+  const char* path
+);
+bool mln_ts_write_bearing_limit(
+  mln_ts_call* call, napi_value value, mln_bearing_limit* out, const char* path
+);
+bool mln_ts_write_bearing_limit_locked_below(
+  mln_ts_call* call, napi_value value, mln_bearing_limit_locked_below* out,
+  const char* path
+);
 bool mln_ts_write_camera(
   mln_ts_call* call, napi_value value, mln_camera* out, const char* path
 );
 bool mln_ts_write_camera_delta(
   mln_ts_call* call, napi_value value, mln_camera_delta* out, const char* path
+);
+bool mln_ts_write_camera_elasticity(
+  mln_ts_call* call, napi_value value, mln_camera_elasticity* out,
+  const char* path
 );
 bool mln_ts_write_camera_fit_area(
   mln_ts_call* call, napi_value value, mln_camera_fit_area* out,
@@ -459,6 +518,10 @@ bool mln_ts_write_camera_fit_update(
 );
 bool mln_ts_write_camera_options(
   mln_ts_call* call, napi_value value, mln_camera_options* out, const char* path
+);
+bool mln_ts_write_camera_projection(
+  mln_ts_call* call, napi_value value, mln_camera_projection* out,
+  const char* path
 );
 bool mln_ts_write_camera_transition_handler(
   mln_ts_call* call, napi_value value, mln_camera_transition_handler* out,
@@ -552,6 +615,9 @@ bool mln_ts_write_gesture_delta_end(
 bool mln_ts_write_gesture_delta_options(
   mln_ts_call* call, napi_value value, mln_gesture_delta_options* out,
   const char* path
+);
+bool mln_ts_write_gesture_detent(
+  mln_ts_call* call, napi_value value, mln_gesture_detent* out, const char* path
 );
 bool mln_ts_write_gesture_drag_decision(
   mln_ts_call* call, napi_value value, mln_gesture_drag_decision* out,
@@ -683,6 +749,10 @@ bool mln_ts_write_list_web_object(
   mln_ts_call* call, napi_value value, size_t maximum, mln_web_object** out,
   size_t* out_count, const char* path
 );
+bool mln_ts_write_list_world_point(
+  mln_ts_call* call, napi_value value, size_t maximum, mln_world_point** out,
+  size_t* out_count, const char* path
+);
 bool mln_ts_write_log_handler(
   mln_ts_call* call, napi_value value, mln_log_handler* out, const char* path
 );
@@ -723,6 +793,10 @@ bool mln_ts_write_momentum_decay(
 bool mln_ts_write_momentum_snap(
   mln_ts_call* call, napi_value value, mln_momentum_snap* out, const char* path
 );
+bool mln_ts_write_oblique_projection(
+  mln_ts_call* call, napi_value value, mln_oblique_projection* out,
+  const char* path
+);
 bool mln_ts_write_offline_region_definition(
   mln_ts_call* call, napi_value value, mln_offline_region_definition* out,
   const char* path
@@ -745,6 +819,13 @@ bool mln_ts_write_open_gl_borrowed_textures_target(
 );
 bool mln_ts_write_open_gl_surface_target(
   mln_ts_call* call, napi_value value, mln_open_gl_surface_target* out,
+  const char* path
+);
+bool mln_ts_write_pitch_limit(
+  mln_ts_call* call, napi_value value, mln_pitch_limit* out, const char* path
+);
+bool mln_ts_write_pitch_limit_curve(
+  mln_ts_call* call, napi_value value, mln_pitch_limit_curve* out,
   const char* path
 );
 bool mln_ts_write_plugin_entry_point_module(
@@ -804,10 +885,6 @@ bool mln_ts_write_premultiplied_rgba8_image(
 );
 bool mln_ts_write_projection_definition(
   mln_ts_call* call, napi_value value, mln_projection_definition* out,
-  const char* path
-);
-bool mln_ts_write_projection_mode(
-  mln_ts_call* call, napi_value value, mln_projection_mode* out,
   const char* path
 );
 bool mln_ts_write_quaternion(
@@ -957,6 +1034,9 @@ bool mln_ts_write_wgl_context_descriptor(
 bool mln_ts_write_win32_window_target(
   mln_ts_call* call, napi_value value, mln_win32_window_target* out,
   const char* path
+);
+bool mln_ts_write_world_point(
+  mln_ts_call* call, napi_value value, mln_world_point* out, const char* path
 );
 bool mln_ts_write_xlib_window_target(
   mln_ts_call* call, napi_value value, mln_xlib_window_target* out,

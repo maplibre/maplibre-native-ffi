@@ -155,6 +155,15 @@ bool mln_ts_read_json_view(
 bool mln_ts_read_bytes_view(
   mln_ts_call* call, napi_value value, mln_buffer_view* out, const char* path
 );
+/**
+ * A string into a fixed char array of `extent` bytes, NUL-terminated and
+ * zero-filled, which rejects an embedded NUL and text that leaves no room for
+ * the terminator.
+ */
+bool mln_ts_read_inline_text(
+  mln_ts_call* call, napi_value value, char* out, size_t extent,
+  const char* path
+);
 /** Bytes or text, as mln_ts_read_bytes_view or mln_ts_read_text_view. */
 bool mln_ts_read_sized(
   mln_ts_call* call, napi_value value, bool bytes, size_t maximum,
@@ -236,6 +245,8 @@ napi_value mln_ts_number(napi_env env, double value);
 napi_value mln_ts_u64(napi_env env, uint64_t value);
 napi_value mln_ts_i64(napi_env env, int64_t value);
 napi_value mln_ts_text(napi_env env, const void* data, size_t size);
+/** The text of a fixed char array, up to its first NUL or its extent. */
+napi_value mln_ts_inline_text(napi_env env, const char* data, size_t extent);
 /** The JSON.parse value of UTF-8 JSON, or undefined for empty text. */
 napi_value mln_ts_json(napi_env env, const void* data, size_t size);
 napi_value mln_ts_bytes(napi_env env, const void* data, size_t size);

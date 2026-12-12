@@ -106,46 +106,46 @@ func TestArrayInputsAreCopiedAtSubmission(t *testing.T) {
 
 func TestSynchronousCallsFillCallerSizedOutputsInInputOrder(t *testing.T) {
 	f := newFixture(t)
-	projection, err := f.m.ProjectionCreate(nil)
+	converter, err := f.m.ViewConverterCreate(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer projection.Dispose()
+	defer converter.Dispose()
 	coordinates := []LatLng{{Latitude: 0, Longitude: 0}, {Latitude: 10, Longitude: 20}, {Latitude: -12, Longitude: -30}}
-	points, err := projection.PixelsForLatLngs(coordinates)
+	points, err := converter.PixelsForLatLngs(coordinates)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(points) != len(coordinates) {
 		t.Fatalf("got %d points", len(points))
 	}
-	wrapped, err := projection.LatLngsForPixels(points, true)
+	wrapped, err := converter.LatLngsForPixels(points, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	unwrapped, err := projection.LatLngsForPixels(points, false)
+	unwrapped, err := converter.LatLngsForPixels(points, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for index, coordinate := range coordinates {
-		singlePoint, err := projection.PixelsForLatLngs([]LatLng{coordinate})
+		singlePoint, err := converter.PixelsForLatLngs([]LatLng{coordinate})
 		if err != nil || len(singlePoint) != 1 || singlePoint[0] != points[index] {
 			t.Fatalf("point %d: %+v, %v", index, singlePoint, err)
 		}
-		single, err := projection.LatLngsForPixels([]ScreenPoint{points[index]}, true)
+		single, err := converter.LatLngsForPixels([]ScreenPoint{points[index]}, true)
 		if err != nil || len(single) != 1 || single[0] != wrapped[index] {
 			t.Fatalf("coordinate %d: %+v, %v", index, single, err)
 		}
-		single, err = projection.LatLngsForPixels([]ScreenPoint{points[index]}, false)
+		single, err = converter.LatLngsForPixels([]ScreenPoint{points[index]}, false)
 		if err != nil || len(single) != 1 || single[0] != unwrapped[index] {
 			t.Fatalf("unwrapped coordinate %d: %+v, %v", index, single, err)
 		}
 	}
-	emptyPoints, err := projection.PixelsForLatLngs(nil)
+	emptyPoints, err := converter.PixelsForLatLngs(nil)
 	if err != nil || len(emptyPoints) != 0 {
 		t.Fatalf("empty points: %+v, %v", emptyPoints, err)
 	}
-	emptyCoordinates, err := projection.LatLngsForPixels(nil, true)
+	emptyCoordinates, err := converter.LatLngsForPixels(nil, true)
 	if err != nil || len(emptyCoordinates) != 0 {
 		t.Fatalf("empty coordinates: %+v, %v", emptyCoordinates, err)
 	}

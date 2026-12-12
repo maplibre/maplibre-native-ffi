@@ -19,12 +19,12 @@ namespace Maplibre.NativeFfi;
 /// 90° of longitude and of latitude.</para>
 /// <para><c>matrix</c> takes a world point to the clip coordinates where the
 /// frame drew it, with the camera's padding, roll, field of view, and center
-/// altitude, and the map's viewport and projection mode. Clip y points up, as
-/// the map draws with OpenGL, Metal, and WebGPU. The map negates clip y with
-/// Vulkan, so negate it there too. At high zooms, single precision can't tell
-/// nearby world points apart: subtract an origin near your geometry from its
-/// coordinates in double precision, and fold the origin into the matrix, before
-/// you convert to float.</para>
+/// altitude, and the map's viewport. Clip y points up, as the map draws with
+/// OpenGL, Metal, and WebGPU. The map negates clip y with Vulkan, so negate it
+/// there too. At high zooms, single precision can't tell nearby world points
+/// apart: subtract an origin near your geometry from its coordinates in double
+/// precision, and fold the origin into the matrix, before you convert to
+/// float.</para>
 /// <para>Clip z follows <c>clip_depth_range</c>, the convention of the device's
 /// graphics API. With the API's default depth range of 0 to 1, a fragment that
 /// you draw through <c>matrix</c> gets the depth that the map's 3D layers, such
@@ -43,7 +43,7 @@ namespace Maplibre.NativeFfi;
 /// <para>While <c>globe</c> is true, the frame drew the map onto a globe, and
 /// its 2D layers wrote no depth. <c>matrix</c> then is the map's Mercator one,
 /// which doesn't place points on the globe.</para>
-/// <para>See <c>mln_frame_projection</c> in the <see
+/// <para>See <c>mln_frame_transform</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
 /// </remarks>
 /// <param name="NearDistance">
@@ -61,7 +61,7 @@ namespace Maplibre.NativeFfi;
 /// <param name="Globe">
 /// Whether the frame drew the map as a globe, alone or blending into Mercator.
 /// </param>
-public readonly partial record struct FrameProjection(
+public readonly partial record struct FrameTransform(
     Mat4 Matrix,
     ClipDepthRange ClipDepthRange,
     double NearDistance,

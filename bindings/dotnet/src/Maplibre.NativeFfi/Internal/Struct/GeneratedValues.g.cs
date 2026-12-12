@@ -92,6 +92,70 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static AxisElasticity CopyAxisElasticity(mln_axis_elasticity value) =>
+        new(value.max_overscroll, value.resistance, value.response_ms, value.damping_ratio);
+
+    internal static mln_axis_elasticity NativeAxisElasticity(AxisElasticity value)
+    {
+        var native = new mln_axis_elasticity();
+        native.max_overscroll = value.MaxOverscroll;
+        native.resistance = value.Resistance;
+        native.response_ms = value.ResponseMs;
+        native.damping_ratio = value.DampingRatio;
+        return native;
+    }
+
+    internal static BearingLimit CopyBearingLimit(mln_bearing_limit value) =>
+        value.kind switch
+        {
+            mln_bearing_limit_kind.MLN_BEARING_LIMIT_KIND_LOCKED => new BearingLimit.Locked(
+                value.data.locked
+            ),
+            mln_bearing_limit_kind.MLN_BEARING_LIMIT_KIND_LOCKED_BELOW =>
+                new BearingLimit.LockedBelow(CopyBearingLimitLockedBelow(value.data.locked_below)),
+            mln_bearing_limit_kind.MLN_BEARING_LIMIT_KIND_FREE => new BearingLimit.Free(),
+            _ => new BearingLimit.Unknown(
+                (uint)value.kind,
+                NativeCallScope.CopyValueBytes(value.data)
+            ),
+        };
+
+    internal static mln_bearing_limit NativeBearingLimit(BearingLimit value)
+    {
+        var native = new mln_bearing_limit();
+        switch (value)
+        {
+            case BearingLimit.Locked selected:
+                native.kind = mln_bearing_limit_kind.MLN_BEARING_LIMIT_KIND_LOCKED;
+                native.data.locked = selected.Value;
+                break;
+            case BearingLimit.LockedBelow selected:
+                native.kind = mln_bearing_limit_kind.MLN_BEARING_LIMIT_KIND_LOCKED_BELOW;
+                native.data.locked_below = NativeBearingLimitLockedBelow(selected.Value);
+                break;
+            case BearingLimit.Free:
+                native.kind = mln_bearing_limit_kind.MLN_BEARING_LIMIT_KIND_FREE;
+                break;
+            default:
+                throw new ArgumentException("A union variant is required.", nameof(value));
+        }
+        return native;
+    }
+
+    internal static BearingLimitLockedBelow CopyBearingLimitLockedBelow(
+        mln_bearing_limit_locked_below value
+    ) => new(value.min_zoom, value.bearing);
+
+    internal static mln_bearing_limit_locked_below NativeBearingLimitLockedBelow(
+        BearingLimitLockedBelow value
+    )
+    {
+        var native = new mln_bearing_limit_locked_below();
+        native.min_zoom = value.MinZoom;
+        native.bearing = value.Bearing;
+        return native;
+    }
+
     internal static Camera CopyCamera(mln_camera value) =>
         new(
             CopyLatLng(value.center),
@@ -119,14 +183,19 @@ internal static unsafe class GeneratedValues
     }
 
     internal static CameraBounds CopyCameraBounds(mln_camera_bounds value) =>
-        new(
-            CopyLatLngBounds(value.bounds),
-            value.unbounded != 0,
-            value.min_zoom,
-            value.max_zoom,
-            value.min_pitch,
-            value.max_pitch
-        );
+        default(CameraBounds) with
+        {
+            Bounds = CopyLatLngBounds(value.bounds),
+            Unbounded = value.unbounded != 0,
+            ConstrainMode = (global::Maplibre.NativeFfi.ConstrainMode)value.constrain_mode,
+            MinZoom = value.min_zoom,
+            MaxZoom = value.max_zoom,
+            MinPitch = value.min_pitch,
+            MaxPitch = CopyPitchLimit(value.max_pitch),
+            Bearing = CopyBearingLimit(value.bearing),
+            GlobePanMode = (global::Maplibre.NativeFfi.GlobePanMode)value.globe_pan_mode,
+            Elasticity = CopyCameraElasticity(value.elasticity),
+        };
 
     internal static mln_camera_delta NativeCameraDelta(CameraDelta value, NativeCallScope scope)
     {
@@ -150,6 +219,24 @@ internal static unsafe class GeneratedValues
             NativeScreenPoint
         );
         native.animation = NativeAnimationOptions(value.Animation, scope);
+        return native;
+    }
+
+    internal static CameraElasticity CopyCameraElasticity(mln_camera_elasticity value) =>
+        new(
+            CopyAxisElasticity(value.zoom),
+            CopyAxisElasticity(value.pitch),
+            CopyAxisElasticity(value.bearing),
+            CopyAxisElasticity(value.pan)
+        );
+
+    internal static mln_camera_elasticity NativeCameraElasticity(CameraElasticity value)
+    {
+        var native = new mln_camera_elasticity();
+        native.zoom = NativeAxisElasticity(value.Zoom);
+        native.pitch = NativeAxisElasticity(value.Pitch);
+        native.bearing = NativeAxisElasticity(value.Bearing);
+        native.pan = NativeAxisElasticity(value.Pan);
         return native;
     }
 
@@ -287,6 +374,37 @@ internal static unsafe class GeneratedValues
         native.fields |= Put(value.Pitch, ref native.pitch, MLN_CAMERA_OPTION_PITCH);
         native.fields |= Put(value.Roll, ref native.roll, MLN_CAMERA_OPTION_ROLL);
         native.fields |= Put(value.FieldOfView, ref native.field_of_view, MLN_CAMERA_OPTION_FOV);
+        return native;
+    }
+
+    internal static CameraProjection CopyCameraProjection(mln_camera_projection value) =>
+        value.kind switch
+        {
+            mln_camera_projection_kind.MLN_CAMERA_PROJECTION_KIND_OBLIQUE =>
+                new CameraProjection.Oblique(CopyObliqueProjection(value.data.oblique)),
+            mln_camera_projection_kind.MLN_CAMERA_PROJECTION_KIND_PERSPECTIVE =>
+                new CameraProjection.Perspective(),
+            _ => new CameraProjection.Unknown(
+                (uint)value.kind,
+                NativeCallScope.CopyValueBytes(value.data)
+            ),
+        };
+
+    internal static mln_camera_projection NativeCameraProjection(CameraProjection value)
+    {
+        var native = new mln_camera_projection();
+        switch (value)
+        {
+            case CameraProjection.Oblique selected:
+                native.kind = mln_camera_projection_kind.MLN_CAMERA_PROJECTION_KIND_OBLIQUE;
+                native.data.oblique = NativeObliqueProjection(selected.Value);
+                break;
+            case CameraProjection.Perspective:
+                native.kind = mln_camera_projection_kind.MLN_CAMERA_PROJECTION_KIND_PERSPECTIVE;
+                break;
+            default:
+                throw new ArgumentException("A union variant is required.", nameof(value));
+        }
         return native;
     }
 
@@ -620,7 +738,7 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
-    internal static FrameProjection CopyFrameProjection(mln_frame_projection value) =>
+    internal static FrameTransform CopyFrameTransform(mln_frame_transform value) =>
         new(
             CopyMat4(value.matrix),
             (global::Maplibre.NativeFfi.ClipDepthRange)value.clip_depth_range,
@@ -713,6 +831,18 @@ internal static unsafe class GeneratedValues
             );
             native.notch_count = checked((nuint)fieldNotches.Length);
         }
+        native.fields |= Put(
+            value.Detents,
+            ref native.detents,
+            MLN_GESTURE_AXIS_OPTION_DETENTS,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.Detent,
+            ref native.detent,
+            MLN_GESTURE_AXIS_OPTION_DETENT,
+            NativeGestureDetent
+        );
         return native;
     }
 
@@ -801,6 +931,17 @@ internal static unsafe class GeneratedValues
             MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM
         );
         native.fields |= Put(value.IdleMs, ref native.idle_ms, MLN_GESTURE_DELTA_OPTION_IDLE_MS);
+        return native;
+    }
+
+    internal static mln_gesture_detent NativeGestureDetent(GestureDetent value)
+    {
+        var native = new mln_gesture_detent();
+        native.fields = 0;
+        native.fields |= Put(value.Spacing, ref native.spacing, MLN_GESTURE_DETENT_SPACING);
+        native.fields |= Put(value.Offset, ref native.offset, MLN_GESTURE_DETENT_OFFSET);
+        native.fields |= Put(value.Width, ref native.width, MLN_GESTURE_DETENT_WIDTH);
+        native.fields |= Put(value.Strength, ref native.strength, MLN_GESTURE_DETENT_STRENGTH);
         return native;
     }
 
@@ -992,7 +1133,12 @@ internal static unsafe class GeneratedValues
     }
 
     internal static GestureNotchEvent CopyGestureNotchEvent(mln_gesture_notch_event value) =>
-        new((global::Maplibre.NativeFfi.GestureAxis)value.axis, value.kind, value.value);
+        new(
+            (global::Maplibre.NativeFfi.GestureAxis)value.axis,
+            value.kind,
+            value.value,
+            (global::Maplibre.NativeFfi.GestureNotchSource)value.source
+        );
 
     internal static mln_gesture_options NativeGestureOptions(
         GestureOptions value,
@@ -1297,6 +1443,12 @@ internal static unsafe class GeneratedValues
             static present => (byte)(present ? 1 : 0)
         );
         native.queue_lock = NativeQueueLock(value.QueueLock, scope);
+        native.fields |= Put(
+            value.PowerPreference,
+            ref native.power_preference,
+            MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE,
+            static present => (mln_gpu_power_preference)present
+        );
         return native;
     }
 
@@ -1541,7 +1693,7 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
-    internal static mln_map_options NativeMapOptions(MapOptions value)
+    internal static mln_map_options NativeMapOptions(MapOptions value, NativeCallScope scope)
     {
         var native = new mln_map_options();
         native.fields = 0;
@@ -1571,10 +1723,10 @@ internal static unsafe class GeneratedValues
             static present => (byte)(present ? 1 : 0)
         );
         native.fields |= Put(
-            value.GlobeFreeBearing,
-            ref native.globe_free_bearing,
-            MLN_MAP_OPTION_GLOBE_FREE_BEARING,
-            static present => (byte)(present ? 1 : 0)
+            value.GlobePanMode,
+            ref native.globe_pan_mode,
+            MLN_MAP_OPTION_GLOBE_PAN_MODE,
+            static present => (mln_globe_pan_mode)present
         );
         native.fields |= Put(
             value.PrefetchZoomDelta,
@@ -1582,26 +1734,14 @@ internal static unsafe class GeneratedValues
             MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA
         );
         native.fields |= Put(
-            value.LodMinRadius,
-            ref native.lod_min_radius,
-            MLN_MAP_OPTION_LOD_MIN_RADIUS
-        );
-        native.fields |= Put(value.LodScale, ref native.lod_scale, MLN_MAP_OPTION_LOD_SCALE);
-        native.fields |= Put(
-            value.LodPitchThreshold,
-            ref native.lod_pitch_threshold,
-            MLN_MAP_OPTION_LOD_PITCH_THRESHOLD
+            value.LodZoomTolerance,
+            ref native.lod_zoom_tolerance,
+            MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE
         );
         native.fields |= Put(
             value.LodZoomShift,
             ref native.lod_zoom_shift,
             MLN_MAP_OPTION_LOD_ZOOM_SHIFT
-        );
-        native.fields |= Put(
-            value.LodMode,
-            ref native.lod_mode,
-            MLN_MAP_OPTION_LOD_MODE,
-            static present => (mln_tile_lod_mode)present
         );
         native.fields |= Put(
             value.Bounds,
@@ -1612,15 +1752,18 @@ internal static unsafe class GeneratedValues
         native.fields |= Put(value.MinZoom, ref native.min_zoom, MLN_MAP_OPTION_MIN_ZOOM);
         native.fields |= Put(value.MaxZoom, ref native.max_zoom, MLN_MAP_OPTION_MAX_ZOOM);
         native.fields |= Put(value.MinPitch, ref native.min_pitch, MLN_MAP_OPTION_MIN_PITCH);
-        native.fields |= Put(value.MaxPitch, ref native.max_pitch, MLN_MAP_OPTION_MAX_PITCH);
         native.fields |= Put(
-            value.Axonometric,
-            ref native.axonometric,
-            MLN_MAP_OPTION_AXONOMETRIC,
-            static present => (byte)(present ? 1 : 0)
+            value.MaxPitch,
+            ref native.max_pitch,
+            MLN_MAP_OPTION_MAX_PITCH,
+            NativePitchLimit
         );
-        native.fields |= Put(value.XSkew, ref native.x_skew, MLN_MAP_OPTION_X_SKEW);
-        native.fields |= Put(value.YSkew, ref native.y_skew, MLN_MAP_OPTION_Y_SKEW);
+        native.fields |= Put(
+            value.CameraProjection,
+            ref native.camera_projection,
+            MLN_MAP_OPTION_CAMERA_PROJECTION,
+            NativeCameraProjection
+        );
         native.fields |= Put(
             value.EventMask,
             ref native.event_mask,
@@ -1639,57 +1782,63 @@ internal static unsafe class GeneratedValues
             MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS,
             static present => (byte)(present ? 1 : 0)
         );
+        native.fields |= Put(
+            value.BearingLimit,
+            ref native.bearing_limit,
+            MLN_MAP_OPTION_BEARING_LIMIT,
+            NativeBearingLimit
+        );
+        native.fields |= Put(
+            value.BoundsAnimation,
+            ref native.bounds_animation,
+            MLN_MAP_OPTION_BOUNDS_ANIMATION,
+            scope,
+            static (present, scope) => NativeAnimationOptions(present, scope)
+        );
+        native.fields |= Put(
+            value.Elasticity,
+            ref native.elasticity,
+            MLN_MAP_OPTION_ELASTICITY,
+            NativeCameraElasticity
+        );
         if (value.Unbounded)
             native.fields |= MLN_MAP_OPTION_UNBOUNDED;
         return native;
     }
 
-    internal static MapProjectionCameraResult CopyMapProjectionCameraResult(
-        mln_map_projection_camera_result value
-    ) => new(CopyCamera(value.camera));
-
-    internal static MapProjectionTerrainElevationResult CopyMapProjectionTerrainElevationResult(
-        mln_map_projection_terrain_elevation_result value
-    ) => new(value.has_elevation != 0, value.elevation_meters);
-
     internal static MapSnapshot CopyMapSnapshot(mln_map_snapshot value) =>
-        new(
-            value.generation,
-            value.fully_loaded != 0,
-            value.gesture_in_progress != 0,
-            value.transition_in_progress != 0,
-            (global::Maplibre.NativeFfi.RuntimeEventFlag)value.event_mask,
-            value.latest_render_update_generation,
-            CopyMapTileSettings(value.tile),
-            CopyCameraBounds(value.bounds),
-            CopyFreeCamera(value.free_camera),
-            CopyMapView(value.view),
-            value.globe_rendering != 0,
-            CopyMapTransitionSettings(value.transitions)
-        );
+        default(MapSnapshot) with
+        {
+            Generation = value.generation,
+            FullyLoaded = value.fully_loaded != 0,
+            GestureInProgress = value.gesture_in_progress != 0,
+            TransitionInProgress = value.transition_in_progress != 0,
+            EventMask = (global::Maplibre.NativeFfi.RuntimeEventFlag)value.event_mask,
+            LatestRenderUpdateGeneration = value.latest_render_update_generation,
+            Tile = CopyMapTileSettings(value.tile),
+            Bounds = CopyCameraBounds(value.bounds),
+            FreeCamera = CopyFreeCamera(value.free_camera),
+            View = CopyMapView(value.view),
+            GlobeRendering = value.globe_rendering != 0,
+            Transitions = CopyMapTransitionSettings(value.transitions),
+            NorthDirection = CopyNorthDirection(value.north_direction),
+        };
 
     internal static MapTileSettings CopyMapTileSettings(mln_map_tile_settings value) =>
-        new(
-            value.prefetch_zoom_delta,
-            value.lod_min_radius,
-            value.lod_scale,
-            value.lod_pitch_threshold,
-            value.lod_zoom_shift,
-            (global::Maplibre.NativeFfi.TileLodMode)value.lod_mode
-        );
+        new(value.prefetch_zoom_delta, value.lod_zoom_tolerance, value.lod_zoom_shift);
 
     internal static MapTransitionSettings CopyMapTransitionSettings(
         mln_map_transition_settings value
     ) => new(CopyUnitBezier(value.easing), value.enable_placement_transitions != 0);
 
     internal static MapView CopyMapView(mln_map_view value) =>
-        new(
-            CopyCamera(value.camera),
-            CopyLogicalExtent(value.extent),
-            CopyProjectionMode(value.projection_mode),
-            CopyMapViewport(value.viewport),
-            CopyProjectionDefinition(value.projection)
-        );
+        default(MapView) with
+        {
+            Camera = CopyCamera(value.camera),
+            Extent = CopyLogicalExtent(value.extent),
+            Viewport = CopyMapViewport(value.viewport),
+            Projection = CopyProjectionDefinition(value.projection),
+        };
 
     internal static mln_map_view NativeMapView(MapView value)
     {
@@ -1697,29 +1846,28 @@ internal static unsafe class GeneratedValues
         native.size = (uint)sizeof(mln_map_view);
         native.camera = NativeCamera(value.Camera);
         native.extent = NativeLogicalExtent(value.Extent);
-        native.projection_mode = NativeProjectionMode(value.ProjectionMode);
         native.viewport = NativeMapViewport(value.Viewport);
         native.projection = NativeProjectionDefinition(value.Projection);
         return native;
     }
 
     internal static MapViewport CopyMapViewport(mln_map_viewport value) =>
-        new(
-            (global::Maplibre.NativeFfi.NorthOrientation)value.north_orientation,
-            (global::Maplibre.NativeFfi.ConstrainMode)value.constrain_mode,
-            CopyEdgeInsets(value.frustum_offset),
-            value.center_clamped_to_ground != 0,
-            value.globe_free_bearing != 0
-        );
+        default(MapViewport) with
+        {
+            NorthOrientation = (global::Maplibre.NativeFfi.NorthOrientation)value.north_orientation,
+            FrustumOffset = CopyEdgeInsets(value.frustum_offset),
+            CenterClampedToGround = value.center_clamped_to_ground != 0,
+            CameraProjection = CopyCameraProjection(value.camera_projection),
+        };
 
     internal static mln_map_viewport NativeMapViewport(MapViewport value)
     {
+        Required(value.CameraProjection, "MapViewport.CameraProjection must not be null.");
         var native = new mln_map_viewport();
         native.north_orientation = (mln_north_orientation)value.NorthOrientation;
-        native.constrain_mode = (mln_constrain_mode)value.ConstrainMode;
         native.frustum_offset = NativeEdgeInsets(value.FrustumOffset);
         native.center_clamped_to_ground = (byte)(value.CenterClampedToGround ? 1 : 0);
-        native.globe_free_bearing = (byte)(value.GlobeFreeBearing ? 1 : 0);
+        native.camera_projection = NativeCameraProjection(value.CameraProjection);
         return native;
     }
 
@@ -1843,6 +1991,33 @@ internal static unsafe class GeneratedValues
             (global::Maplibre.NativeFfi.NetworkMode)value.mode,
             (global::Maplibre.NativeFfi.NetworkStatus)value.status
         );
+
+    internal static NorthDirection CopyNorthDirection(mln_north_direction value) =>
+        value.kind switch
+        {
+            mln_north_direction_kind.MLN_NORTH_DIRECTION_ANGLE => new NorthDirection.AngleDegrees(
+                value.data.angle_degrees
+            ),
+            mln_north_direction_kind.MLN_NORTH_DIRECTION_AT_POLE => new NorthDirection.Pole(
+                (global::Maplibre.NativeFfi.Pole)value.data.pole
+            ),
+            mln_north_direction_kind.MLN_NORTH_DIRECTION_UNAVAILABLE =>
+                new NorthDirection.Unavailable(),
+            _ => new NorthDirection.Unknown(
+                (uint)value.kind,
+                NativeCallScope.CopyValueBytes(value.data)
+            ),
+        };
+
+    internal static ObliqueProjection CopyObliqueProjection(mln_oblique_projection value) =>
+        new(CopyScreenPoint(value.height_offset));
+
+    internal static mln_oblique_projection NativeObliqueProjection(ObliqueProjection value)
+    {
+        var native = new mln_oblique_projection();
+        native.height_offset = NativeScreenPoint(value.HeightOffset);
+        return native;
+    }
 
     internal static OfflineRegionDefinition CopyOfflineRegionDefinition(
         mln_offline_region_definition value
@@ -2027,6 +2202,60 @@ internal static unsafe class GeneratedValues
 
     internal static OpenGlTextureFrame CopyOpenGlTextureFrame(mln_open_gl_texture_frame value) =>
         new(value.texture, value.target, value.depth_texture, value.depth_internal_format);
+
+    internal static PitchLimit CopyPitchLimit(mln_pitch_limit value) =>
+        value.kind switch
+        {
+            mln_pitch_limit_kind.MLN_PITCH_LIMIT_KIND_FIXED => new PitchLimit.Fixed(
+                value.data.@fixed
+            ),
+            mln_pitch_limit_kind.MLN_PITCH_LIMIT_KIND_CURVE => new PitchLimit.Curve(
+                CopyPitchLimitCurve(value.data.curve)
+            ),
+            _ => new PitchLimit.Unknown(
+                (uint)value.kind,
+                NativeCallScope.CopyValueBytes(value.data)
+            ),
+        };
+
+    internal static mln_pitch_limit NativePitchLimit(PitchLimit value)
+    {
+        var native = new mln_pitch_limit();
+        switch (value)
+        {
+            case PitchLimit.Fixed selected:
+                native.kind = mln_pitch_limit_kind.MLN_PITCH_LIMIT_KIND_FIXED;
+                native.data.@fixed = selected.Value;
+                break;
+            case PitchLimit.Curve selected:
+                native.kind = mln_pitch_limit_kind.MLN_PITCH_LIMIT_KIND_CURVE;
+                native.data.curve = NativePitchLimitCurve(selected.Value);
+                break;
+            default:
+                throw new ArgumentException("A union variant is required.", nameof(value));
+        }
+        return native;
+    }
+
+    internal static PitchLimitCurve CopyPitchLimitCurve(mln_pitch_limit_curve value) =>
+        new(
+            value.low_zoom,
+            value.high_zoom,
+            value.low_pitch,
+            value.high_pitch,
+            CopyUnitBezier(value.curve)
+        );
+
+    internal static mln_pitch_limit_curve NativePitchLimitCurve(PitchLimitCurve value)
+    {
+        var native = new mln_pitch_limit_curve();
+        native.low_zoom = value.LowZoom;
+        native.high_zoom = value.HighZoom;
+        native.low_pitch = value.LowPitch;
+        native.high_pitch = value.HighPitch;
+        native.curve = NativeUnitBezier(value.Curve);
+        return native;
+    }
 
     internal static mln_plugin_entry_point_module NativePluginEntryPointModule(
         PluginEntryPointModule value,
@@ -2405,29 +2634,19 @@ internal static unsafe class GeneratedValues
         mln_projection_definition value
     ) =>
         new(
-            (global::Maplibre.NativeFfi.ProjectionType)value.from,
-            (global::Maplibre.NativeFfi.ProjectionType)value.to,
+            RuntimeStructs.CopyInlineUtf8(value.from),
+            RuntimeStructs.CopyInlineUtf8(value.to),
             value.transition
         );
 
     internal static mln_projection_definition NativeProjectionDefinition(ProjectionDefinition value)
     {
+        Required(value.From, "ProjectionDefinition.From must not be null.");
+        Required(value.To, "ProjectionDefinition.To must not be null.");
         var native = new mln_projection_definition();
-        native.from = (mln_projection_type)value.From;
-        native.to = (mln_projection_type)value.To;
+        RuntimeStructs.WriteInlineUtf8(value.From, native.from);
+        RuntimeStructs.WriteInlineUtf8(value.To, native.to);
         native.transition = value.Transition;
-        return native;
-    }
-
-    internal static ProjectionMode CopyProjectionMode(mln_projection_mode value) =>
-        new(value.axonometric != 0, value.x_skew, value.y_skew);
-
-    internal static mln_projection_mode NativeProjectionMode(ProjectionMode value)
-    {
-        var native = new mln_projection_mode();
-        native.axonometric = (byte)(value.Axonometric ? 1 : 0);
-        native.x_skew = value.XSkew;
-        native.y_skew = value.YSkew;
         return native;
     }
 
@@ -2554,17 +2773,18 @@ internal static unsafe class GeneratedValues
         byte* record = null,
         nuint recordSize = 0
     ) =>
-        new(
-            (global::Maplibre.NativeFfi.RenderResult)value.disposition,
-            value.token,
-            value.map_update_generation,
-            value.generation,
-            value.frame_generation,
-            value.needs_repaint != 0,
-            CopyMapView(value.view),
-            CopyFrameProjection(value.frame_projection),
-            (global::Maplibre.NativeFfi.RenderMode)value.mode
-        );
+        default(RenderFrameResult) with
+        {
+            Disposition = (global::Maplibre.NativeFfi.RenderResult)value.disposition,
+            Token = value.token,
+            MapUpdateGeneration = value.map_update_generation,
+            Generation = value.generation,
+            FrameGeneration = value.frame_generation,
+            NeedsRepaint = value.needs_repaint != 0,
+            View = CopyMapView(value.view),
+            FrameTransform = CopyFrameTransform(value.frame_transform),
+            Mode = (global::Maplibre.NativeFfi.RenderMode)value.mode,
+        };
 
     internal static RenderSnapshot CopyRenderSnapshot(mln_render_snapshot value) =>
         new(
@@ -3547,6 +3767,32 @@ internal static unsafe class GeneratedValues
 
     internal static Vec4 CopyVec4(mln_vec4 value) => new(value.x, value.y, value.z, value.w);
 
+    internal static ViewConverterBearingResult CopyViewConverterBearingResult(
+        mln_view_converter_bearing_result value
+    ) => new(value.has_bearing != 0, value.bearing);
+
+    internal static ViewConverterCameraResult CopyViewConverterCameraResult(
+        mln_view_converter_camera_result value
+    ) => new(CopyCamera(value.camera));
+
+    internal static ViewLocationInfo CopyViewLocationInfo(mln_view_location_info value) =>
+        new()
+        {
+            IsGeographic = value.is_geographic != 0,
+            Occluded = value.fields.HasFlag(MLN_VIEW_LOCATION_INFO_OCCLUDED)
+                ? value.occluded != 0
+                : null,
+            ElevationMeters = value.fields.HasFlag(MLN_VIEW_LOCATION_INFO_TERRAIN_ELEVATION)
+                ? value.elevation_meters
+                : null,
+            MetersPerPixel = value.fields.HasFlag(MLN_VIEW_LOCATION_INFO_METERS_PER_PIXEL)
+                ? value.meters_per_pixel
+                : null,
+            NorthDirection = value.fields.HasFlag(MLN_VIEW_LOCATION_INFO_NORTH_DIRECTION)
+                ? CopyNorthDirection(value.north_direction)
+                : null,
+        };
+
     internal static mln_vulkan_borrowed_texture NativeVulkanBorrowedTexture(
         VulkanBorrowedTexture value
     )
@@ -3760,6 +4006,16 @@ internal static unsafe class GeneratedValues
         var native = new mln_win32_window_target();
         native.logical_size = NativeLogicalSize(value.LogicalSize);
         native.window = (void*)value.Window.Address;
+        return native;
+    }
+
+    internal static WorldPoint CopyWorldPoint(mln_world_point value) => new(value.x, value.y);
+
+    internal static mln_world_point NativeWorldPoint(WorldPoint value)
+    {
+        var native = new mln_world_point();
+        native.x = value.X;
+        native.y = value.Y;
         return native;
     }
 

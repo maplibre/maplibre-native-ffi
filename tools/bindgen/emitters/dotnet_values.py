@@ -170,6 +170,8 @@ class Values:
         if plan.kind == "scalar":
             self.native_type(plan)
             return
+        if plan.kind == "buffer" and plan.buffer_form == "inline":
+            return
         if plan.kind == "buffer" and plan.encoding in {"utf8", "bytes", "json"}:
             return
         if plan.kind in {"array", "reference"} and plan.element:
@@ -240,6 +242,17 @@ class Values:
                 else f"{public_name(plan.native)}.{name}Value"
             )
         return self.public_type(field.value)
+
+    def variant_type(self, union: ValuePlan, variant: FieldPlan) -> str:
+        """The type of a variant's value, qualified when a variant record of
+        the same name would hide it."""
+        type_ = self.public_type(variant.value)
+        hidden = {pascal(field.name) for field in union.fields} | {
+            pascal(empty) for empty, _, _ in empty_variant_names(union)
+        }
+        if re.split(r"\W", type_, maxsplit=1)[0] in hidden | {"Unknown"}:
+            return "global::Maplibre.NativeFfi." + type_
+        return type_
 
     def public_type(self, plan: ValuePlan) -> str:
         if plan.kind == "handle":
@@ -357,6 +370,9 @@ class Values:
                 f"{expression}.{member(array.value.length)}",
             )
         if plan.kind == "buffer":
+            if plan.buffer_form == "inline":
+                # The record's fixed array converts to a span in place.
+                return f"RuntimeStructs.CopyInlineUtf8({expression})"
             if plan.length == "nul":
                 return (
                     f"{expression} == null ? null : NativeCallScope.CopyCString({expression})"
@@ -414,6 +430,10 @@ class Values:
             scope = ", scope" if self.needs_scope(plan) else ""
             return f"Native{public_name(plan.native)}({expression}{scope})"
         if plan.kind == "buffer":
+            if plan.buffer_form == "inline":
+                raise Unsupported(
+                    f"{plan.native}: inline text is written in place by its record"
+                )
             if plan.length == "nul":
                 return (
                     f"{expression} is null ? null : scope.CString({expression})"
@@ -500,6 +520,8 @@ class Values:
         return self.typed_constant(self.mask_type(plan, mask), bit)
 
     def needs_scope(self, plan: ValuePlan) -> bool:
+        if plan.buffer_form == "inline":
+            return False
         return (
             bool(plan.registration)
             or plan.kind in {"buffer", "array", "reference", "handle"}
@@ -920,6 +942,12 @@ class Values:
             )
             encoded.append(f"{indent}}}")
             return encoded
+        if field.value.buffer_form == "inline":
+            # The record's fixed array converts to a span in place.
+            encoded.append(
+                f"{indent}RuntimeStructs.WriteInlineUtf8({expression}, native.{member(field.name)});"
+            )
+            return encoded
         if (
             field.value.kind == "buffer"
             and field.value.ctype.pointee
@@ -954,14 +982,17 @@ class Values:
     def put(self, plan: ValuePlan, presence, field, expression: str) -> str | None:
         """One line that stores a present member and marks its bit.
 
-        A union, a counted buffer, or a native pointer, which no generic
-        argument can be, keeps its explicit branch.
+        A union, a counted or inline buffer, or a native pointer, which no
+        generic argument can be, keeps its explicit branch.
         """
         value = field.value
         if (
             not self.mask_enum(plan, presence.mask)
             or value.kind in {"union", "array", "callback", "native_pointer"}
-            or (value.kind == "buffer" and value.ctype.pointee)
+            or (
+                value.kind == "buffer"
+                and (value.ctype.pointee or value.buffer_form == "inline")
+            )
         ):
             return None
         encoded = self.encode(value, "present")
@@ -1228,7 +1259,7 @@ class Values:
                         "Value",
                         "    ",
                     )
-                    + f"    public sealed record {pascal(field.name)}({self.public_type(field.value)} Value) : {name};\n"
+                    + f"    public sealed record {pascal(field.name)}({self.variant_type(union, field)} Value) : {name};\n"
                     for field in union.fields
                 )
                 + "".join(
@@ -1263,7 +1294,7 @@ class Values:
                         "Value",
                         "        ",
                     )
-                    + f"        public sealed record {pascal(variant.name)}({self.public_type(variant.value)} Value) : {name}Value;\n"
+                    + f"        public sealed record {pascal(variant.name)}({self.variant_type(union, variant)} Value) : {name}Value;\n"
                     for variant in union.fields
                 )
                 + "".join(

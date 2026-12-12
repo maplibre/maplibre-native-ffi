@@ -59,25 +59,42 @@ class GeneratedShapesTest {
   @Test
   fun synchronousCallsFillCallerSizedOutputsInInputOrder() = runSuspendTest {
     withMap {
-      val projection = map.projectionCreate()
+      val converter = map.viewConverterCreate()
       try {
         val coordinates = listOf(LatLng(0.0, 0.0), LatLng(10.0, 20.0), LatLng(-12.0, -30.0))
-        val points = projection.pixelsForLatLngs(coordinates)
-        assertEquals(coordinates.map { projection.pixelsForLatLngs(listOf(it)).single() }, points)
+        val points = converter.pixelsForLatLngs(coordinates)
+        assertEquals(coordinates.map { converter.pixelsForLatLngs(listOf(it)).single() }, points)
         assertEquals(
-          points.map { projection.latLngsForPixels(listOf(it), wrapped = true).single() },
-          projection.latLngsForPixels(points, wrapped = true),
+          points.map { converter.latLngsForPixels(listOf(it), wrapped = true).single() },
+          converter.latLngsForPixels(points, wrapped = true),
         )
         assertEquals(
-          points.map { projection.latLngsForPixels(listOf(it), wrapped = false).single() },
-          projection.latLngsForPixels(points, wrapped = false),
+          points.map { converter.latLngsForPixels(listOf(it), wrapped = false).single() },
+          converter.latLngsForPixels(points, wrapped = false),
         )
-        assertEquals(emptyList(), projection.pixelsForLatLngs(emptyList()))
-        assertEquals(emptyList(), projection.latLngsForPixels(emptyList(), wrapped = true))
-        assertEquals(emptyList(), projection.latLngsForPixels(emptyList(), wrapped = false))
+        assertEquals(emptyList(), converter.pixelsForLatLngs(emptyList()))
+        assertEquals(emptyList(), converter.latLngsForPixels(emptyList(), wrapped = true))
+        assertEquals(emptyList(), converter.latLngsForPixels(emptyList(), wrapped = false))
       } finally {
-        projection.dispose()
+        converter.dispose()
       }
+    }
+  }
+
+  @Test
+  fun inlineTextFieldsRoundTripAndRefuseTextThatOverflowsThem() = runSuspendTest {
+    withMap {
+      loadStyle(
+        """{"version":8,"projection":{"type":"identity"},"sources":{},"layers":[]}""",
+      )
+      val view = map.getSnapshot().view
+      assertEquals("identity", view.projection.from)
+      assertEquals("identity", view.projection.to)
+      map.viewConverterCreate(view).dispose()
+
+      // 128 bytes leave no room for the terminator.
+      val overlong = view.copy(projection = view.projection.copy(from = "é".repeat(64)))
+      assertFailsWith<IllegalArgumentException> { map.viewConverterCreate(overlong) }
     }
   }
 
@@ -133,17 +150,18 @@ class GeneratedShapesTest {
   @Test
   fun presenceFieldsRoundTripSetAndAbsentValues() = runSuspendTest {
     withMap {
-      val camera = CameraOptions(center = LatLng(12.0, 34.0), zoom = 4.0, bearing = 25.0)
+      val camera = CameraOptions(center = LatLng(12.0, 34.0), zoom = 8.0, bearing = 25.0)
       map.updateCamera(CameraUpdate(camera = camera)).await()
       val view = map.getSnapshot().view
       assertEquals(12.0, view.camera.center.latitude, 1e-6)
       assertEquals(34.0, view.camera.center.longitude, 1e-6)
-      assertEquals(4.0, view.camera.zoom, 1e-6)
+      assertEquals(8.0, view.camera.zoom, 1e-6)
 
-      // An update that sets only the zoom leaves every other field where it was.
-      map.updateCamera(CameraUpdate(camera = CameraOptions(zoom = 6.0))).await()
+      // An update that sets only the zoom leaves every other field where it was. Both zooms stay
+      // above the default bearing limit, which locks the bearing to north at low zoom.
+      map.updateCamera(CameraUpdate(camera = CameraOptions(zoom = 10.0))).await()
       val updated = map.getSnapshot().view.camera
-      assertEquals(6.0, updated.zoom, 1e-6)
+      assertEquals(10.0, updated.zoom, 1e-6)
       assertEquals(25.0, updated.bearing, 1e-6)
 
       // A selector's optional state key narrows a removal to one member.

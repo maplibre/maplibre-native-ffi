@@ -28,24 +28,24 @@ public sealed class GeneratedValueTests
     public async Task SynchronousCallsFillCallerSizedOutputsInInputOrder()
     {
         await using var fixture = await NativeFixture.CreateAsync();
-        using var projection = fixture.Map.ProjectionCreate();
+        using var converter = fixture.Map.ViewConverterCreate();
         LatLng[] coordinates = [new(0, 0), new(10, 20), new(-12, -30)];
-        var points = projection.PixelsForLatLngs(coordinates);
+        var points = converter.PixelsForLatLngs(coordinates);
         Assert.Equal(
-            coordinates.Select(coordinate => projection.PixelsForLatLngs([coordinate])[0]),
+            coordinates.Select(coordinate => converter.PixelsForLatLngs([coordinate])[0]),
             points
         );
         Assert.Equal(
-            points.Select(point => projection.LatLngsForPixels([point], true)[0]),
-            projection.LatLngsForPixels(points, true)
+            points.Select(point => converter.LatLngsForPixels([point], true)[0]),
+            converter.LatLngsForPixels(points, true)
         );
         Assert.Equal(
-            points.Select(point => projection.LatLngsForPixels([point], false)[0]),
-            projection.LatLngsForPixels(points, false)
+            points.Select(point => converter.LatLngsForPixels([point], false)[0]),
+            converter.LatLngsForPixels(points, false)
         );
-        Assert.Empty(projection.PixelsForLatLngs([]));
-        Assert.Empty(projection.LatLngsForPixels([], true));
-        Assert.Empty(projection.LatLngsForPixels([], false));
+        Assert.Empty(converter.PixelsForLatLngs([]));
+        Assert.Empty(converter.LatLngsForPixels([], true));
+        Assert.Empty(converter.LatLngsForPixels([], false));
     }
 
     private const string EmptyGeoJsonSource =
@@ -78,10 +78,11 @@ public sealed class GeneratedValueTests
         await fixture.Map.UpdateCameraAsync(
             new CameraUpdate
             {
-                Camera = new CameraOptions { Center = new LatLng(10, 20), Zoom = 3 },
+                Camera = new CameraOptions { Center = new LatLng(10, 20), Zoom = 8 },
             }
         );
-        // Only the bearing is present, so the center and zoom stay as they were.
+        // Only the bearing is present, so the center and zoom stay as they were. The zoom is
+        // above the one where a map's default bearing limit locks the bearing.
         await fixture.Map.UpdateCameraAsync(
             new CameraUpdate { Camera = new CameraOptions { Bearing = 30 } }
         );
@@ -89,7 +90,7 @@ public sealed class GeneratedValueTests
 
         Assert.Equal(10, camera.Center.Latitude, 6);
         Assert.Equal(20, camera.Center.Longitude, 6);
-        Assert.Equal(3, camera.Zoom, 6);
+        Assert.Equal(8, camera.Zoom, 6);
         Assert.Equal(30, camera.Bearing, 6);
     }
 
@@ -101,6 +102,26 @@ public sealed class GeneratedValueTests
         Assert.Equal(new ResourceTransformResponse("", []), new ResourceTransformResponse());
         Assert.Equal(new CameraOptions(), new CameraUpdate().Camera);
         Assert.Equal("", new HttpHeader { Name = "Accept" }.Value);
+    }
+
+    // A projection name fills a fixed array that keeps its last byte for the terminator.
+    [Fact]
+    public void InlineTextRoundTripsAndRejectsTextItsArrayCannotHold()
+    {
+        var longest = new string('é', 63) + "x";
+        var definition = new ProjectionDefinition(longest, "", 0.5);
+        Assert.Equal(
+            definition,
+            GeneratedValues.CopyProjectionDefinition(
+                GeneratedValues.NativeProjectionDefinition(definition)
+            )
+        );
+        Assert.Throws<ArgumentException>(() =>
+            GeneratedValues.NativeProjectionDefinition(definition with { From = longest + "x" })
+        );
+        Assert.Throws<ArgumentException>(() =>
+            GeneratedValues.NativeProjectionDefinition(definition with { To = "a\0b" })
+        );
     }
 
     [Fact]

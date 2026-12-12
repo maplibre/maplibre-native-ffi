@@ -105,6 +105,30 @@ internal fun readCString(pointer: Long): String {
 internal fun readCStringOrNull(pointer: Long): String? =
   if (pointer == 0L) null else readCString(pointer)
 
+/**
+ * Copies the UTF-8 text in a record's [capacity]-byte `char` array, up to its first NUL or the
+ * whole array without one.
+ */
+internal fun readInlineText(address: Long, capacity: Int): String {
+  val bytes = NativeMemory.getBytes(address, capacity)
+  val length = bytes.indexOf(0).let { if (it < 0) capacity else it }
+  return bytes.decodeToString(0, length)
+}
+
+/**
+ * Writes [value] into a record's [capacity]-byte `char` array as NUL-terminated UTF-8, zeroing the
+ * rest, and refuses text that C would truncate or that would overflow the array.
+ */
+internal fun writeInlineText(address: Long, value: String, capacity: Int) {
+  require('\u0000' !in value) { "text contains an embedded NUL" }
+  val bytes = value.encodeToByteArray()
+  require(bytes.size < capacity) {
+    "text takes ${bytes.size} UTF-8 bytes, over the limit of ${capacity - 1}"
+  }
+  NativeMemory.putBytes(address, bytes)
+  NativeMemory.clear(address + bytes.size, (capacity - bytes.size).toLong())
+}
+
 /** The bytes of the `mln_buffer_view` at [address]. */
 internal fun readView(address: Long): ByteArray =
   readBytes(readAddress(address), readSize(address + NativeMemory.addressSize))

@@ -435,71 +435,6 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_projection_create(
-        MlnMap map,
-        mln_map_view* view,
-        MlnMapProjection* out_projection,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_projection_get_camera(
-        MlnMapProjection projection,
-        mln_map_projection_camera_result* out_result,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_projection_get_meters_per_pixel(
-        MlnMapProjection projection,
-        mln_lat_lng coordinate,
-        double* out_meters_per_pixel,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_projection_get_terrain_elevation(
-        MlnMapProjection projection,
-        mln_lat_lng coordinate,
-        mln_map_projection_terrain_elevation_result* out_result,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_projection_is_location_occluded(
-        MlnMapProjection projection,
-        mln_lat_lng coordinate,
-        bool* out_occluded,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_projection_lat_lngs_for_pixels(
-        MlnMapProjection projection,
-        mln_screen_point* points,
-        nuint point_count,
-        byte wrapped,
-        mln_lat_lng* out_coordinates,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_projection_pixels_for_lat_lngs(
-        MlnMapProjection projection,
-        mln_lat_lng* coordinates,
-        nuint coordinate_count,
-        mln_screen_point* out_points,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_map_projection_set_camera(
-        MlnMapProjection projection,
-        mln_camera_options* camera,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_map_query_rendered_features(
         MlnMap map,
         mln_rendered_query_geometry* geometry,
@@ -968,6 +903,84 @@ internal static unsafe partial class NativeMethods
     internal static partial mln_status mln_tile_request_deliver(
         MlnTileRequest request,
         mln_plugin_tile_response* response,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_view_converter_create(
+        MlnMap map,
+        mln_map_view* view,
+        MlnViewConverter* out_converter,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_view_converter_get_bearing_for_heading(
+        MlnViewConverter converter,
+        mln_lat_lng* coordinate,
+        double heading_degrees,
+        mln_view_converter_bearing_result* out_result,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_view_converter_get_camera(
+        MlnViewConverter converter,
+        mln_view_converter_camera_result* out_result,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_view_converter_get_location_info(
+        MlnViewConverter converter,
+        mln_lat_lng* coordinate,
+        uint fields,
+        mln_view_location_info* out_result,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_view_converter_lat_lngs_for_pixels(
+        MlnViewConverter converter,
+        mln_screen_point* points,
+        nuint point_count,
+        byte wrapped,
+        mln_lat_lng* out_coordinates,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_view_converter_lat_lngs_for_world_points(
+        MlnViewConverter converter,
+        mln_world_point* points,
+        nuint point_count,
+        byte wrapped,
+        mln_lat_lng* out_coordinates,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_view_converter_pixels_for_lat_lngs(
+        MlnViewConverter converter,
+        mln_lat_lng* coordinates,
+        nuint coordinate_count,
+        mln_screen_point* out_points,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_view_converter_set_camera(
+        MlnViewConverter converter,
+        mln_camera_options* camera,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_view_converter_world_points_for_lat_lngs(
+        MlnViewConverter converter,
+        mln_lat_lng* coordinates,
+        nuint coordinate_count,
+        mln_world_point* out_points,
         mln_diagnostic* out_diagnostic
     );
 }

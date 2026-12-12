@@ -1796,35 +1796,6 @@ maplibre_native_ffi_map_move_style_layer_finish(
 );
 
 /**
- * maplibre_native_ffi_map_projection_create:
- * @view: (nullable): the value, or %NULL
- *
- * Creates a projection that converts coordinates as a map does, for one view of
- * it.
- *
- * `view` is the view to convert for, such as a frame result's, or null for the
- * map's current view. A view records only a built-in projection, so while the
- * map draws in a registered projection, the projection converts in that one
- * instead of in `view->projection`. Over terrain, coordinates convert on the
- * ground that the map drew. The projection doesn't follow the map, so create a
- * new one after the map's view or terrain changes.
- *
- * See `mln_map_projection_create` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` until
- *   `maplibre_native_ffi_runtime_create_map()` completes with `0`.
- *
- * Returns: (transfer full): the object
- */
-MaplibreNativeFfiMapProjection* maplibre_native_ffi_map_projection_create(
-  MaplibreNativeFfiMap* self, const MaplibreNativeFfiMapView* view,
-  GError** error
-);
-
-/**
  * maplibre_native_ffi_map_query_rendered_features_async:
  * @options: (nullable): the value, or %NULL
  * @callback: (scope async) (nullable): the callback to call when the call finishes
@@ -1930,7 +1901,9 @@ maplibre_native_ffi_map_read_texture_finish(
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Frees memory that the map's renderer can rebuild, such as caches.
+ * Frees memory that the map's renderer can rebuild, such as caches. Shaders
+ * that failed to build are built again when the map next draws them, which the
+ * freed memory may let succeed.
  *
  * See `mln_map_reduce_memory_use` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -3038,6 +3011,34 @@ maplibre_native_ffi_map_update_image_source_finish(
 );
 
 /**
+ * maplibre_native_ffi_map_view_converter_create:
+ * @view: (nullable): the value, or %NULL
+ *
+ * Creates a converter between coordinates and screen points for one view of
+ * `map`.
+ *
+ * `view` is the view to convert for, such as a frame result's or snapshot's, or
+ * null for the map's current view. Any projection named in `view->projection`
+ * is resolved against `map`'s registry. Over terrain, coordinates convert on
+ * the ground that the map drew when `view` shares its coordinate system. The
+ * converter doesn't follow the map, so create a new one after the map's view or
+ * terrain changes.
+ *
+ * See `mln_view_converter_create` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` until
+ *   `maplibre_native_ffi_runtime_create_map()` completes with `0`.
+ *
+ * Returns: (transfer full): the object
+ */
+MaplibreNativeFfiViewConverter* maplibre_native_ffi_map_view_converter_create(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapView* view, GError** error
+);
+
+/**
  * maplibre_native_ffi_map_ready_async:
  * @callback: (scope async) (nullable): the callback to call when the handle is ready
  * @user_data: the data to pass to `callback`
@@ -3076,191 +3077,6 @@ gboolean maplibre_native_ffi_map_ready_finish(
  */
 gboolean maplibre_native_ffi_map_is_event_source(
   MaplibreNativeFfiMap* self, const MaplibreNativeFfiRuntimeEvent* event
-);
-
-/**
- * MaplibreNativeFfiMapProjection:
- *
- * A camera view for converting between screen points and coordinates.
- *
- * See `mln_map_projection` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
- */
-#define MAPLIBRE_NATIVE_FFI_TYPE_MAP_PROJECTION \
-  (maplibre_native_ffi_map_projection_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiMapProjection, maplibre_native_ffi_map_projection,
-  MAPLIBRE_NATIVE_FFI, MAP_PROJECTION, GObject
-)
-
-/**
- * maplibre_native_ffi_map_projection_get_id:
- *
- * The handle's ID, which runtime events name as their source.
- *
- * Returns: the ID
- */
-guint64 maplibre_native_ffi_map_projection_get_id(
-  MaplibreNativeFfiMapProjection* self
-);
-
-/**
- * maplibre_native_ffi_map_projection_dispose:
- *
- * Frees the object behind a handle of any kind.
- *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
- *
- * The object calls this when it is disposed, unless its handle was released.
- * Later calls do nothing.
- *
- * See `mln_handle_dispose` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
- *
- * It fails with these errors:
- *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
- *   the library created.
- */
-void maplibre_native_ffi_map_projection_dispose(
-  MaplibreNativeFfiMapProjection* self
-);
-
-/**
- * maplibre_native_ffi_map_projection_get_camera:
- *
- * Reads the projection's camera.
- *
- * See `mln_map_projection_get_camera` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiMapProjectionCameraResult*
-maplibre_native_ffi_map_projection_get_camera(
-  MaplibreNativeFfiMapProjection* self, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_get_meters_per_pixel:
- *
- * Reads how many meters a screen pixel covers at a coordinate, at the
- * projection's zoom.
- *
- * The result ignores the camera's pitch. In a registered projection, where a
- * pixel can cover more meters in one direction than in another, it is the
- * meters that a pixel covers from left to right on the screen.
- *
- * See `mln_map_projection_get_meters_per_pixel` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_map_projection_get_meters_per_pixel(
-  MaplibreNativeFfiMapProjection* self,
-  const MaplibreNativeFfiLatLng* coordinate, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_get_terrain_elevation:
- *
- * Reads the height of the terrain that the map drew at a coordinate.
- *
- * See `mln_map_projection_get_terrain_elevation` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: (transfer full): the value
- */
-MaplibreNativeFfiMapProjectionTerrainElevationResult*
-maplibre_native_ffi_map_projection_get_terrain_elevation(
-  MaplibreNativeFfiMapProjection* self,
-  const MaplibreNativeFfiLatLng* coordinate, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_is_location_occluded:
- *
- * Reports whether the globe hides a coordinate from the camera.
- *
- * Mercator hides nothing, so this reports false unless the view's style
- * projection draws a globe.
- *
- * See `mln_map_projection_is_location_occluded` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_map_projection_is_location_occluded(
-  MaplibreNativeFfiMapProjection* self,
-  const MaplibreNativeFfiLatLng* coordinate, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_lat_lngs_for_pixels:
- * @points: (array length=point_count): the items
- *
- * Finds the coordinates at screen points.
- *
- * When `wrapped` is true, each longitude stays between -180 and 180. When it's
- * false, a longitude can fall outside that range, to show which copy of the
- * world the point is in.
- *
- * See `mln_map_projection_lat_lngs_for_pixels` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: (transfer container) (element-type MaplibreNativeFfiLatLng): the items
- */
-GPtrArray* maplibre_native_ffi_map_projection_lat_lngs_for_pixels(
-  MaplibreNativeFfiMapProjection* self,
-  const MaplibreNativeFfiScreenPoint* points, gsize point_count,
-  gboolean wrapped, GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_pixels_for_lat_lngs:
- * @coordinates: (array length=coordinate_count): the items
- *
- * Finds the screen points of coordinates.
- *
- * Each point is in the copy of the world nearest the camera's center. On a
- * globe, a coordinate on the far side also gets a point;
- * `maplibre_native_ffi_map_projection_is_location_occluded()` says whether the
- * globe hides it.
- *
- * See `mln_map_projection_pixels_for_lat_lngs` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: (transfer container) (element-type MaplibreNativeFfiScreenPoint): the items
- */
-GPtrArray* maplibre_native_ffi_map_projection_pixels_for_lat_lngs(
-  MaplibreNativeFfiMapProjection* self,
-  const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
-  GError** error
-);
-
-/**
- * maplibre_native_ffi_map_projection_set_camera:
- *
- * Moves the projection's camera, without changing the map.
- *
- * Camera fields that `camera` doesn't set keep their values. The style
- * projection stays as the view had it, even at another zoom.
- *
- * See `mln_map_projection_set_camera` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_map_projection_set_camera(
-  MaplibreNativeFfiMapProjection* self, MaplibreNativeFfiCameraOptions* camera,
-  GError** error
 );
 
 /**
@@ -4518,6 +4334,228 @@ void maplibre_native_ffi_tile_request_dispose(
 gboolean maplibre_native_ffi_tile_request_deliver(
   MaplibreNativeFfiTileRequest* self,
   const MaplibreNativeFfiPluginTileResponse* response, GError** error
+);
+
+/**
+ * MaplibreNativeFfiViewConverter:
+ *
+ * A frozen map view for converting between screen points and coordinates.
+ *
+ * See `mln_view_converter` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+#define MAPLIBRE_NATIVE_FFI_TYPE_VIEW_CONVERTER \
+  (maplibre_native_ffi_view_converter_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiViewConverter, maplibre_native_ffi_view_converter,
+  MAPLIBRE_NATIVE_FFI, VIEW_CONVERTER, GObject
+)
+
+/**
+ * maplibre_native_ffi_view_converter_get_id:
+ *
+ * The handle's ID, which runtime events name as their source.
+ *
+ * Returns: the ID
+ */
+guint64 maplibre_native_ffi_view_converter_get_id(
+  MaplibreNativeFfiViewConverter* self
+);
+
+/**
+ * maplibre_native_ffi_view_converter_dispose:
+ *
+ * Frees the object behind a handle of any kind.
+ *
+ * Use it for handles that have no release function, and from destructors and
+ * finalizers. It accepts a handle in any state, and waits only for work already
+ * in flight to finish, such as a map's render call on another thread or a GPU
+ * device saving its pipeline cache. A runtime finishes its teardown in the
+ * background once its maps are released. A map detaches or abandons any
+ * attached target, which ends the frames you hold from it, and finishes in the
+ * background. Disposing of `NULL`, or of a handle that was released or disposed
+ * of already, does nothing.
+ *
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
+ */
+void maplibre_native_ffi_view_converter_dispose(
+  MaplibreNativeFfiViewConverter* self
+);
+
+/**
+ * maplibre_native_ffi_view_converter_get_bearing_for_heading:
+ * @coordinate: (nullable): the value, or %NULL
+ *
+ * Computes the camera `bearing` (degrees clockwise in (-180, 180\]) that aligns
+ * geographic `heading_degrees` (degrees clockwise from true North) with the
+ * map's up axis at `coordinate` (or the converter's camera center when
+ * `coordinate` is null), when centered there on the globe or anywhere on flat
+ * projections.
+ *
+ * Pass `0.0` to align true North with map-up (for example, when resetting a
+ * compass), or a course heading for heading-up navigation. Reports `has_bearing
+ * = false` on non-geographic projections, at either pole, or outside the
+ * projection's domain.
+ *
+ * See `mln_view_converter_get_bearing_for_heading` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ *
+ * Returns: (transfer full): the value
+ */
+MaplibreNativeFfiViewConverterBearingResult*
+maplibre_native_ffi_view_converter_get_bearing_for_heading(
+  MaplibreNativeFfiViewConverter* self,
+  const MaplibreNativeFfiLatLng* coordinate, gdouble heading_degrees,
+  GError** error
+);
+
+/**
+ * maplibre_native_ffi_view_converter_get_camera:
+ *
+ * Reads the converter's camera.
+ *
+ * See `mln_view_converter_get_camera` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ *
+ * Returns: (transfer full): the value
+ */
+MaplibreNativeFfiViewConverterCameraResult*
+maplibre_native_ffi_view_converter_get_camera(
+  MaplibreNativeFfiViewConverter* self, GError** error
+);
+
+/**
+ * maplibre_native_ffi_view_converter_get_location_info:
+ * @coordinate: (nullable): the value, or %NULL
+ *
+ * Reads properties of `coordinate` (or the converter's camera center when
+ * `coordinate` is null) in the view.
+ *
+ * Computes only the properties requested in `fields` (`0` reads only
+ * `is_geographic`). Fails with `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` if
+ * `fields` sets unknown bits or `coordinate` is invalid.
+ *
+ * See `mln_view_converter_get_location_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ *
+ * Returns: (transfer full): the value
+ */
+MaplibreNativeFfiViewLocationInfo*
+maplibre_native_ffi_view_converter_get_location_info(
+  MaplibreNativeFfiViewConverter* self,
+  const MaplibreNativeFfiLatLng* coordinate,
+  MaplibreNativeFfiViewLocationInfoField fields, GError** error
+);
+
+/**
+ * maplibre_native_ffi_view_converter_lat_lngs_for_pixels:
+ * @points: (array length=point_count): the items
+ *
+ * Finds the coordinates at screen points.
+ *
+ * When `wrapped` is true, each longitude stays between -180 and 180. When it's
+ * false, a longitude can fall outside that range, to show which copy of the
+ * world the point is in.
+ *
+ * See `mln_view_converter_lat_lngs_for_pixels` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ *
+ * Returns: (transfer container) (element-type MaplibreNativeFfiLatLng): the items
+ */
+GPtrArray* maplibre_native_ffi_view_converter_lat_lngs_for_pixels(
+  MaplibreNativeFfiViewConverter* self,
+  const MaplibreNativeFfiScreenPoint* points, gsize point_count,
+  gboolean wrapped, GError** error
+);
+
+/**
+ * maplibre_native_ffi_view_converter_lat_lngs_for_world_points:
+ * @points: (array length=point_count): the items
+ *
+ * Finds the coordinates of world-square points in the converter's projection.
+ *
+ * When `wrapped` is true and the projection wraps, each longitude stays between
+ * -180 and 180. When `wrapped` is false, a longitude can fall outside that
+ * range to show which copy of the world the point is in.
+ *
+ * See `mln_view_converter_lat_lngs_for_world_points` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ *
+ * Returns: (transfer container) (element-type MaplibreNativeFfiLatLng): the items
+ */
+GPtrArray* maplibre_native_ffi_view_converter_lat_lngs_for_world_points(
+  MaplibreNativeFfiViewConverter* self,
+  const MaplibreNativeFfiWorldPoint* points, gsize point_count,
+  gboolean wrapped, GError** error
+);
+
+/**
+ * maplibre_native_ffi_view_converter_pixels_for_lat_lngs:
+ * @coordinates: (array length=coordinate_count): the items
+ *
+ * Finds the screen points of coordinates.
+ *
+ * Each point is in the copy of the world nearest the camera's center. On a
+ * globe, a coordinate on the far side also gets a point;
+ * `maplibre_native_ffi_view_converter_get_location_info()` with
+ * `MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_OCCLUDED` says whether the globe
+ * hides it.
+ *
+ * See `mln_view_converter_pixels_for_lat_lngs` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ *
+ * Returns: (transfer container) (element-type MaplibreNativeFfiScreenPoint): the items
+ */
+GPtrArray* maplibre_native_ffi_view_converter_pixels_for_lat_lngs(
+  MaplibreNativeFfiViewConverter* self,
+  const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
+  GError** error
+);
+
+/**
+ * maplibre_native_ffi_view_converter_set_camera:
+ *
+ * Moves the converter's camera, without changing the map.
+ *
+ * Camera fields that `camera` doesn't set keep their values. The map projection
+ * stays as the view had it, even at another zoom.
+ *
+ * See `mln_view_converter_set_camera` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ *
+ * Returns: %TRUE on success, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_view_converter_set_camera(
+  MaplibreNativeFfiViewConverter* self, MaplibreNativeFfiCameraOptions* camera,
+  GError** error
+);
+
+/**
+ * maplibre_native_ffi_view_converter_world_points_for_lat_lngs:
+ * @coordinates: (array length=coordinate_count): the items
+ *
+ * Finds the world-square points of coordinates in the converter's projection.
+ *
+ * Components are NaN where the projection has no place for a coordinate.
+ *
+ * See `mln_view_converter_world_points_for_lat_lngs` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ *
+ * Returns: (transfer container) (element-type MaplibreNativeFfiWorldPoint): the items
+ */
+GPtrArray* maplibre_native_ffi_view_converter_world_points_for_lat_lngs(
+  MaplibreNativeFfiViewConverter* self,
+  const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
+  GError** error
 );
 
 /**

@@ -105,6 +105,17 @@ G_GNUC_INTERNAL gpointer maplibre_native_ffi_call_alloc(
 );
 
 /**
+ * Copies `text`, which may be null, into a native record's array of
+ * `capacity` bytes with its NUL terminator, zeroing the bytes after it. Text
+ * that doesn't fit makes the call record an invalid-argument error naming
+ * `field`.
+ */
+G_GNUC_INTERNAL void maplibre_native_ffi_call_copy_text(
+  MaplibreNativeFfiCall* call, char* target, size_t capacity, const char* text,
+  const char* field
+);
+
+/**
  * The context of a native registration of `closures`, which the call hands to
  * native code. With `out_queue`, it also writes the delivery queue of the
  * thread-default main context, whose dispatch runs the callbacks. When that

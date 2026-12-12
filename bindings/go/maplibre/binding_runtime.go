@@ -7,6 +7,7 @@ package maplibre
 import "C"
 
 import (
+	"bytes"
 	"errors"
 	"log/slog"
 	"runtime"
@@ -126,6 +127,20 @@ func (arena *bindingArena) cstring(value string) *C.char {
 	pointer := arena.allocate(uintptr(len(value) + 1))
 	copy(unsafe.Slice((*byte)(pointer), len(value)), value)
 	return (*C.char)(pointer)
+}
+
+// inlineText writes text into a fixed char array that its record holds in
+// place, followed by a NUL. Native can't tell where the array ends, so the
+// text must leave room for the terminator.
+func (arena *bindingArena) inlineText(storage []C.char, value string) {
+	if strings.IndexByte(value, 0) >= 0 {
+		arena.fail("text contains an embedded NUL")
+	}
+	if len(value) >= len(storage) {
+		arena.fail("text is too long for its fixed array")
+	}
+	target := unsafe.Slice((*byte)(unsafe.Pointer(unsafe.SliceData(storage))), len(storage))
+	clear(target[copy(target, value):])
 }
 
 func (arena *bindingArena) close() {
@@ -269,6 +284,16 @@ func bindingCallerSizedText(text *string, call func(storage *C.char, capacity C.
 		}
 		storage = make([]byte, bindingLength(uint64(length))+1)
 	}
+}
+
+// bindingInlineText copies text from a fixed char array: up to its first NUL,
+// or the whole array when it has none.
+func bindingInlineText(storage []C.char) string {
+	text := unsafe.Slice((*byte)(unsafe.Pointer(unsafe.SliceData(storage))), len(storage))
+	if end := bytes.IndexByte(text, 0); end >= 0 {
+		text = text[:end]
+	}
+	return string(text)
 }
 
 func bindingString(pointer unsafe.Pointer, count uint64) string {

@@ -26,25 +26,48 @@ test "native-lent text decodes, and host text with an embedded NUL is rejected" 
     try testing.expectError(error.InvalidArgument, fixture.map.addStyleSourceJson("nul\x00source", "{\"type\":\"geojson\",\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}", null));
 }
 
+// A record that holds text in a fixed array keeps room for its terminator.
+// Native can't tell an overlong name from a truncated one, so the binding
+// rejects the name, or one with a NUL, before it writes the array.
+test "text that a record holds in place round-trips up to its capacity" {
+    const capacity = maplibre.projection_name_capacity;
+    const longest: [capacity - 1]u8 = @splat('x');
+    const definition: maplibre.ProjectionDefinition = .{ .from = &longest, .to = "vertical-perspective" };
+    const raw = try definition.toNative();
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const copy = try maplibre.ProjectionDefinition.fromNative(arena.allocator(), raw);
+    try testing.expectEqualStrings(&longest, copy.from);
+    try testing.expectEqualStrings("vertical-perspective", copy.to);
+
+    const overlong: [capacity]u8 = @splat('x');
+    try testing.expectError(error.InvalidArgument, (maplibre.ProjectionDefinition{ .from = &overlong }).toNative());
+    try testing.expectError(error.InvalidString, (maplibre.ProjectionDefinition{ .to = "mer\x00cator" }).toNative());
+}
+
 // A null optional field sets no presence bit, so the command leaves that value
 // alone, and a packed mask round-trips bit for bit.
 test "optional fields and masks round-trip through presence bits" {
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
 
-    var update: maplibre.CameraUpdate = .{ .mode = .jump, .camera = .{ .zoom = 3.0, .pitch = 30.0 } };
+    // The default pitch ceiling rises with zoom, so both zooms allow the pitch.
+    var update: maplibre.CameraUpdate = .{ .mode = .jump, .camera = .{ .zoom = 16.0, .pitch = 30.0 } };
     try support.expectCommitted(try fixture.map.updateCamera(update, null));
-    update.camera = .{ .zoom = 5.0 };
+    update.camera = .{ .zoom = 17.0 };
     try support.expectCommitted(try fixture.map.updateCamera(update, null));
-    const snapshot = try fixture.map.getSnapshot(null);
-    try testing.expectEqual(@as(f64, 5.0), snapshot.view.camera.zoom);
-    try testing.expectApproxEqAbs(@as(f64, 30.0), snapshot.view.camera.pitch, 1e-9);
+    var snapshot = try fixture.map.getSnapshot(testing.allocator, null);
+    defer snapshot.deinit();
+    try testing.expectEqual(@as(f64, 17.0), snapshot.value.view.camera.zoom);
+    try testing.expectApproxEqAbs(@as(f64, 30.0), snapshot.value.view.camera.pitch, 1e-9);
 
     var mask = maplibre.RuntimeEventFlag.all;
     mask.map_tile_action = false;
     mask.offline_region_status_changed = false;
     try support.expectCommitted(try fixture.map.setOptions(.{ .event_mask = mask }, null));
-    try testing.expectEqual(mask, (try fixture.map.getSnapshot(null)).event_mask);
+    var masked = try fixture.map.getSnapshot(testing.allocator, null);
+    defer masked.deinit();
+    try testing.expectEqual(mask, masked.value.event_mask);
 }
 
 // Native steps through a batch by the stride it reports, which may exceed the
@@ -176,34 +199,34 @@ test "an array input is copied at submission" {
 test "synchronous calls fill caller-sized outputs in input order" {
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
-    var projection = try fixture.map.projectionCreate(null, null);
-    defer projection.deinit();
+    var converter = try fixture.map.viewConverterCreate(null, null);
+    defer converter.deinit();
     const coordinates = [_]maplibre.LatLng{ .{ .latitude = 0, .longitude = 0 }, .{ .latitude = 10, .longitude = 20 }, .{ .latitude = -12, .longitude = -30 } };
-    var points = try projection.pixelsForLatLngs(testing.allocator, &coordinates, null);
+    var points = try converter.pixelsForLatLngs(testing.allocator, &coordinates, null);
     defer points.deinit();
     try testing.expectEqual(coordinates.len, points.value.len);
-    var wrapped = try projection.latLngsForPixels(testing.allocator, points.value, true, null);
+    var wrapped = try converter.latLngsForPixels(testing.allocator, points.value, true, null);
     defer wrapped.deinit();
-    var unwrapped = try projection.latLngsForPixels(testing.allocator, points.value, false, null);
+    var unwrapped = try converter.latLngsForPixels(testing.allocator, points.value, false, null);
     defer unwrapped.deinit();
     for (coordinates, points.value, wrapped.value, unwrapped.value) |coordinate, point, single_wrapped, single_unwrapped| {
-        var one_point = try projection.pixelsForLatLngs(testing.allocator, &.{coordinate}, null);
+        var one_point = try converter.pixelsForLatLngs(testing.allocator, &.{coordinate}, null);
         defer one_point.deinit();
         try testing.expectEqualDeep(one_point.value[0], point);
-        var one_wrapped = try projection.latLngsForPixels(testing.allocator, &.{point}, true, null);
+        var one_wrapped = try converter.latLngsForPixels(testing.allocator, &.{point}, true, null);
         defer one_wrapped.deinit();
         try testing.expectEqualDeep(one_wrapped.value[0], single_wrapped);
-        var one_unwrapped = try projection.latLngsForPixels(testing.allocator, &.{point}, false, null);
+        var one_unwrapped = try converter.latLngsForPixels(testing.allocator, &.{point}, false, null);
         defer one_unwrapped.deinit();
         try testing.expectEqualDeep(one_unwrapped.value[0], single_unwrapped);
     }
-    var empty_points = try projection.pixelsForLatLngs(testing.allocator, &.{}, null);
+    var empty_points = try converter.pixelsForLatLngs(testing.allocator, &.{}, null);
     defer empty_points.deinit();
     try testing.expectEqual(@as(usize, 0), empty_points.value.len);
-    var empty_wrapped = try projection.latLngsForPixels(testing.allocator, &.{}, true, null);
+    var empty_wrapped = try converter.latLngsForPixels(testing.allocator, &.{}, true, null);
     defer empty_wrapped.deinit();
     try testing.expectEqual(@as(usize, 0), empty_wrapped.value.len);
-    var empty_unwrapped = try projection.latLngsForPixels(testing.allocator, &.{}, false, null);
+    var empty_unwrapped = try converter.latLngsForPixels(testing.allocator, &.{}, false, null);
     defer empty_unwrapped.deinit();
     try testing.expectEqual(@as(usize, 0), empty_unwrapped.value.len);
 }

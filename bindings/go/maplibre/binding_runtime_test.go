@@ -5,6 +5,7 @@ package maplibre
 import (
 	"errors"
 	"math"
+	"strings"
 	"testing"
 	"unsafe"
 )
@@ -80,6 +81,30 @@ func TestNativeLayoutsAreChecked(t *testing.T) {
 	text := []byte("abcdef")
 	if got := bindingString(unsafe.Pointer(&text[2]), 3); got != "cde" {
 		t.Fatalf("bindingString = %q, want cde", got)
+	}
+}
+
+// Native can't tell where a fixed char array ends, so the binding rejects text
+// that would overrun it, and reads no further than the array.
+func TestInlineTextStaysWithinItsFixedArray(t *testing.T) {
+	arena := &bindingArena{}
+	defer arena.close()
+	longest := strings.Repeat("a", 127)
+	raw := nativeProjectionDefinition(ProjectionDefinition{From: longest, To: "mercator"}, arena)
+	if got := copyProjectionDefinition(raw); got.From != longest || got.To != "mercator" {
+		t.Fatalf("projection = %+v, want the submitted names", got)
+	}
+	expectBindingError(t, StatusInvalidArgument, "text that leaves no room for its terminator", func() {
+		nativeProjectionDefinition(ProjectionDefinition{From: longest + "a"}, arena)
+	})
+	expectBindingError(t, StatusInvalidArgument, "text with an embedded NUL", func() {
+		nativeProjectionDefinition(ProjectionDefinition{From: "a\x00b"}, arena)
+	})
+	for i := range raw.from {
+		raw.from[i] = 'b'
+	}
+	if got := copyProjectionDefinition(raw).From; got != strings.Repeat("b", len(raw.from)) {
+		t.Fatalf("unterminated text = %q, want the whole array", got)
 	}
 }
 

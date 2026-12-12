@@ -9,7 +9,6 @@ import {
   type GestureRecognizerHandle,
   type GestureResult,
   type MapHandle,
-  MapProjectionHandle,
   PointerKind,
   type ScreenPoint,
 } from "../../src/index.ts";
@@ -134,15 +133,15 @@ export async function camera(map: MapHandle): Promise<ScreenPoint> {
   recognizer.dispose();
 
   // #region convert
-  const projection = map.projectionCreate();
+  const converter = map.viewConverterCreate();
 
-  const [coordinate] = projection.latLngsForPixels(
+  const [coordinate] = converter.latLngsForPixels(
     [{ x: 100, y: 200 }],
     true,
   );
-  const [point] = projection.pixelsForLatLngs([coordinate!]);
+  const [point] = converter.pixelsForLatLngs([coordinate!]);
 
-  projection.dispose();
+  converter.dispose();
   // #endregion convert
   return point!;
 }

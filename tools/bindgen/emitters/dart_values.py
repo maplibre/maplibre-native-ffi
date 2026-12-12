@@ -110,7 +110,12 @@ def union_name(value: ValuePlan, union) -> str:
 
 
 def variant_name(value: ValuePlan, union, arm) -> str:
-    return union_name(value, union) + pascal(arm.name)
+    """The class of one arm of a union. A payload record that C names after
+    its union and arm already takes that name, so the class adds `Variant`."""
+    name = union_name(value, union) + pascal(arm.name)
+    if arm.value.kind == "record" and public_name(arm.value.native) == name:
+        name += "Variant"
+    return name
 
 
 class Values:
@@ -143,6 +148,8 @@ class Values:
             return
         if value.kind == "enum":
             self.used[value.native] = value
+            return
+        if value.buffer_form == "inline":
             return
         if value.kind == "buffer" and value.encoding in {"utf8", "bytes", "json"}:
             return
@@ -359,6 +366,10 @@ class Values:
             if value.buffer_form != "view":
                 raise Unsupported(f"{value.native}: JSON outside a view")
             return f"_nativeJsonView({expression}, arena{', member: true' if member else ''})"
+        if value.buffer_form == "inline":
+            raise Unsupported(
+                f"{value.native}: inline text is written in place in its record"
+            )
         if value.registration:
             return f"{self.prepared(value, expression)}.ref"
         if value.kind == "handle":
@@ -488,6 +499,8 @@ class Values:
             if value.buffer_form != "view":
                 raise Unsupported(f"{value.native}: JSON outside a view")
             result = f"_decodeJsonView({expression})"
+        elif value.buffer_form == "inline":
+            result = f"readInlineUtf8({expression})"
         elif value.kind == "buffer":
             if value.buffer_form == "view":
                 result = f"_copyBufferView({expression})"
@@ -1439,7 +1452,11 @@ class Values:
                     ]
                 native_field = f"result.ref.{field.name}"
                 capture = None
-                if (
+                if field.value.buffer_form == "inline":
+                    write.append(
+                        f"  writeInlineUtf8({expression}, {native_field}, {field.value.extent});"
+                    )
+                elif (
                     field.value.kind == "buffer"
                     and field.value.buffer_form != "view"
                     and field.value.length not in {None, "nul", "1"}
