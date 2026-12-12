@@ -181,10 +181,7 @@ struct mln_plugin_host {
  * after-GPU cleanup notifications.
  *
  * Return `MLN_STATUS_UNSUPPORTED` for optional guest opcodes that a plugin does
- * not implement; the host applies the default no-op behavior. For
- * `MLN_PLUGIN_GUEST_OP_LAYER_BUILD_TILE_GEOMETRY`, every status other than
- * `MLN_STATUS_OK` fails the tile's build: a layer with no geometry for a tile
- * returns `MLN_STATUS_OK` and adds none.
+ * not implement; the host applies the default no-op behavior.
  */
 typedef mln_status (*mln_plugin_invoke_fn)(
   void* plugin_data, uint32_t opcode, uint64_t handle, mln_buffer_view request,
