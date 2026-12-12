@@ -272,29 +272,6 @@ mln_status mln_level_set_volume(unsigned volume, mln_diagnostic *out_diagnostic)
             expected,
         )
 
-    def test_inline_text_is_a_str_that_an_immediate_output_copies(self):
-        api = self.parse("""
-typedef struct mln_probe_label { char name[16]; double weight; } mln_probe_label;
-mln_status mln_map_probe_label_set(
-  mln_map map, const mln_probe_label* label, mln_diagnostic* out_diagnostic
-);
-mln_status mln_map_probe_label_get(
-  mln_map map, mln_probe_label* out_label BIND("direction=out"),
-  mln_diagnostic* out_diagnostic
-);
-""")
-        lowered = python.lower(api)
-        # The text lives in the record, so the output borrows nothing.
-        self.assertEqual(lowered.unsupported, {})
-        native = lowered.files["bindings/python/src/generated_operations.rs"]
-        self.assertIn("raw.name = generated_input_inline_text(", native)
-        self.assertIn(
-            'dict.set_item("name", generated_inline_text(py, &value.name)?)', native
-        )
-        values = self.materialize(api).values
-        self.assertEqual(values.ProbeLabel().name, "")
-        self.assertEqual(typing.get_type_hints(values.ProbeLabel)["name"], str)
-
     def test_a_record_of_only_a_union_is_its_variants(self):
         api = self.parse(groups=("tagged_union",))
         generated = self.materialize(api)

@@ -150,8 +150,6 @@ class Values:
             self.used[value.native] = value
             return
         if value.buffer_form == "inline":
-            if value.encoding != "utf8":
-                raise Unsupported(f"{value.native}: inline array needs UTF-8 text")
             return
         if value.kind == "buffer" and value.encoding in {"utf8", "bytes", "json"}:
             return

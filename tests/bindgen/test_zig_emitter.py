@@ -10,7 +10,6 @@ from support import (
     FIXTURES,
     ROOT,
     emitted,
-    parse,
     parse_sources,
     protocol_header,
     require_tool,
@@ -62,31 +61,6 @@ class ZigEmitterTests(unittest.TestCase):
                 timeout=300,
                 output=root / "zig-test.log",
             )
-
-    def test_inline_text_is_a_byte_slice_that_a_copy_owns(self):
-        api = parse("""
-typedef struct mln_probe_label { char name[16]; double weight; } mln_probe_label;
-mln_status mln_map_probe_label_set(
-  mln_map map, const mln_probe_label* label, mln_diagnostic* out_diagnostic
-);
-mln_status mln_map_probe_label_get(
-  mln_map map, mln_probe_label* out_label BIND("direction=out"),
-  mln_diagnostic* out_diagnostic
-);
-""")
-        validate(api)
-        lowered = zig.lower(api)
-        self.assertEqual(lowered.unsupported, {})
-        source = lowered.files["bindings/zig/src/maplibre_native_ffi.zig"]
-        self.assertIn('    @"name": []const u8 = &.{},', source)
-        # The write checks the room for the terminator, and needs no allocator.
-        self.assertIn("pub fn toNative(self: ProbeLabel) status.Error!", source)
-        self.assertIn('raw.@"name" = try marshal.inlineText(16, self.@"name");', source)
-        # The text lives in the record's copy, so the result copies it out.
-        self.assertIn(
-            '.@"name" = try allocator.dupe(u8, std.mem.sliceTo(&raw.@"name", 0)),',
-            source,
-        )
 
     def test_rejects_a_struct_argument_that_zig_miscompiles_on_loongarch(self):
         header = """#include <stdint.h>

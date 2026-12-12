@@ -107,6 +107,23 @@ import Testing
   withExtendedLifetime(arena) {}
 }
 
+/// Text in a fixed C array round-trips up to its capacity, less the
+/// terminator. The binding rejects text that wouldn't fit, or would end early,
+/// since native can't tell it from a shorter name.
+@Test func inlineTextRoundTripsAndRejectsWhatItsArrayCannotHold() throws {
+  let arena = NativeInputArena()
+  let longest = String(repeating: "é", count: 63) + "a"
+  let definition = ProjectionDefinition(from: longest, to: "mercator")
+  #expect(try ProjectionDefinition(
+    raw: definition.nativeValue(arena: arena)
+  ) == definition)
+  for name in [String(repeating: "é", count: 64), "mercator\0globe"] {
+    #expect(throws: MaplibreError.self) {
+      try ProjectionDefinition(from: name).nativeValue(arena: arena)
+    }
+  }
+}
+
 @Test func synchronousCallsFillCallerSizedOutputsInInputOrder() async throws {
   try await withMapFixture { fixture in
     let converter = try fixture.map.viewConverterCreate()

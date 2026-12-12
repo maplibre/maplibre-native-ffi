@@ -369,8 +369,6 @@ class Values:
             if value.encoding == "json" and value.buffer_form != "view":
                 raise Unsupported(f"{value.native}: JSON outside a view")
             if value.buffer_form == "inline":
-                if value.encoding != "utf8":
-                    raise Unsupported(f"{value.native}: inline buffer of bytes")
                 return
             if value.buffer_form != "view" and value.length == "nul":
                 if value.encoding == "bytes":

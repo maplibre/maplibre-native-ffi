@@ -286,8 +286,6 @@ class Values:
             self.used[value.native] = value
             return
         if value.kind == "buffer" and value.buffer_form == "inline":
-            if not is_text(value) or value.nullable:
-                raise Unsupported("inline buffer needs non-null text")
             return
         if value.kind == "buffer" and (value.buffer_form == "view" or value.length):
             return

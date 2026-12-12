@@ -1240,7 +1240,13 @@ class Binder:
             if resolved.element is None or resolved.length is None:
                 raise ModelError([f"{context}: array requires a fixed extent"])
             if resolved.element.kind in {"char_s", "char_u"}:
-                common["encoding"] = common["encoding"] or "utf8"
+                # mln-rs holds only bounded UTF-8 text in a fixed char array,
+                # always present, so every binding presents it as a string.
+                if common["encoding"] not in {None, "utf8"} or common["nullable"]:
+                    raise ModelError(
+                        [f"{context}: a fixed char array holds non-null UTF-8 text"]
+                    )
+                common["encoding"] = "utf8"
                 return ValuePlan(
                     kind="buffer",
                     buffer_form="inline",

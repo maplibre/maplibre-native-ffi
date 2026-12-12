@@ -130,8 +130,6 @@ class Values:
         elif value.kind == "buffer":
             if value.encoding not in {"utf8", "bytes", "json"}:
                 self.fail(value, "buffer requires encoding")
-            if value.buffer_form == "inline" and not is_text(value):
-                self.fail(value, "a fixed char array holds only text")
         elif value.kind in {"reference", "array"} and value.element:
             self.require(value.element, input)
         elif value.kind == "record":
@@ -313,12 +311,7 @@ class Values:
         if value.kind == "buffer" and value.buffer_form == "inline":
             # Text that its record holds in place ends at its first NUL, or
             # fills the array.
-            copy = f"bindingInlineText({expr}[:])"
-            return (
-                f"func() *string {{ value := {copy}; return &value }}()"
-                if value.nullable
-                else copy
-            )
+            return f"bindingInlineText({expr}[:])"
         if value.kind == "buffer":
             if value.length == "nul":
                 copy = f"C.GoString({expr})"
@@ -395,8 +388,6 @@ class Values:
 
     def native(self, value, expr, dest, scope="raw"):
         if value.kind == "buffer" and value.buffer_form == "inline":
-            if value.nullable:
-                return f"if {expr} != nil {{ arena.inlineText({dest}[:], *{expr}) }}"
             return f"arena.inlineText({dest}[:], {expr})"
         if value.kind == "buffer" and value.nullable:
             converted = self.native(

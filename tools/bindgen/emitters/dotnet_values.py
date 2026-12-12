@@ -171,8 +171,6 @@ class Values:
             self.native_type(plan)
             return
         if plan.kind == "buffer" and plan.buffer_form == "inline":
-            if plan.encoding not in TEXT_ENCODINGS:
-                raise Unsupported(f"{plan.native}: inline buffer requires text")
             return
         if plan.kind == "buffer" and plan.encoding in {"utf8", "bytes", "json"}:
             return
