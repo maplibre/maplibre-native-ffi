@@ -9,19 +9,21 @@
  *
  * - `mlnWebConfigureTileWorkers(count, spawn, dataCacheBytes)` sets how tile
  *   workers start before creating the first runtime. Each worker is created by
- *   `spawn(instance)`. Without `spawn`, tiles load on the runtime's thread.
- *   Workers terminate automatically once the last connected map disconnects.
- *   The default cache budget divides 32 MiB among the workers for each map,
- *   with a 4 MiB minimum per worker. The worker receives
- *   `{module, port, dataCacheBytes}` per map (initializing the bindings on its
- *   first message and serving each port with
- *   `mlnWebServeTileWorker(port, registry, dataCacheBytes)`), and `{ping}`
- *   holding a `MessagePort` to reply on and close for liveness checks. Omit
- *   `registry` or pass `0n` for built-ins. Pass an `mln_registry` handle for
- *   custom registrations.
- * - `mlnWebEnsureTileWorkers(timeoutMs)` pings active tile workers and restarts
- *   any that do not answer within `timeoutMs` (default 500 ms), recovering from
- *   browsers that silently terminate background workers. On window scopes this
+ *   `spawn(instance)`, returning a `Worker`. Without a `spawn`, tiles load on
+ *   the runtime's thread. Workers terminate automatically once the last
+ *   connected map disconnects. The default cache budget divides 32 MiB among
+ *   the workers for each map, with a 4 MiB minimum per worker. Sessions
+ *   multiplex over `Worker.postMessage` (no transferred `MessagePort`s): the
+ *   worker receives `{session, module, dataCacheBytes}` per map (initializing
+ *   the bindings on its first message and calling
+ *   `mlnWebServeTileWorker(session, registry, dataCacheBytes)`), plus
+ *   `[session, frame]`, `[session, null]`, and `{ping}` messages forwarded to
+ *   `mlnWebTileWorkerMessage(data)`. Omit `registry` or pass `0n` for
+ *   built-ins. Pass an `mln_registry` handle for custom registrations.
+ * - `mlnWebEnsureTileWorkers(timeoutMs)` pings active tile workers over
+ *   `Worker.postMessage` (answered from the worker's pump slice) and restarts
+ *   any worker that does not answer within `timeoutMs` (default 500 ms),
+ *   recovering from silent background worker preemption. On window scopes this
  *   runs automatically when `document` returns to `visible`; worker-hosted maps
  *   and WebView hosts can call it directly on foreground resume.
  * - `mlnWebSetShaperLoader(loader)` supplies an async function returning the
