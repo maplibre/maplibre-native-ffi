@@ -44,7 +44,8 @@ mln_status mln_probe_label_echo(
   mln_diagnostic* out_diagnostic
 ) {
   (void)out_diagnostic;
-  size_t end = strnlen(input.name, sizeof(input.name));
+  const char* nul = memchr(input.name, 0, sizeof(input.name));
+  size_t end = nul ? (size_t)(nul - input.name) : sizeof(input.name);
   for (size_t index = end; index < sizeof(input.name); index++) {
     if (input.name[index] != 0) {
       return MLN_STATUS_INVALID_STATE;
