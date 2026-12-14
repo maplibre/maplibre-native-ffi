@@ -1901,10 +1901,10 @@ final class TileOperation extends _Enum {
   };
 }
 
-/// The fields that `ViewConverterHandle.getLocationInfo()` computes.
+/// The fields that `MapHandle.getLocationInfo()` computes.
 ///
 /// See `mln_view_location_info_field` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
 final class ViewLocationInfoField extends _Flags<ViewLocationInfoField> {
   const ViewLocationInfoField.fromRawValue(super.rawValue);
 
@@ -2101,6 +2101,9 @@ final class Camera extends _Value {
     this.roll = 0,
     this.fieldOfView = 0,
   });
+
+  /// The center, in the copy of the world that the camera is in, so its
+  /// longitude can fall outside -180 to 180.
   final LatLng center;
 
   /// The altitude of the center, in meters above sea level.
@@ -2217,6 +2220,10 @@ final class CameraOptions extends _Value {
     this.roll,
     this.fieldOfView,
   });
+
+  /// The center. Its longitude also picks the copy of the world that the camera
+  /// is in, which the camera keeps outside -180 to 180, unless the map's bounds
+  /// or `ConstrainMode.widthAndHeight` constrain it.
   final LatLng? center;
 
   /// The altitude of the center, in meters above sea level.
@@ -3680,7 +3687,8 @@ final class GestureAxisOptions extends _Value {
 
   /// Where the part reports notches while gestures, their glides, and their
   /// snaps move it, replacing the ones it had. Several notches at one value
-  /// report one event, with the kind of the first in the list.
+  /// report one event, with the kind of the first in the list. At most
+  /// `gestureAxisNotchCapacity`.
   final List<GestureNotch>? notches;
 
   /// Whether continuous gestures feel magnetic resistance around detent
@@ -4242,7 +4250,8 @@ final class GestureMetrics extends _Value {
 /// ms (at most 1 level per step) and idle after 200 ms. Default metrics are 8
 /// px touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
 /// interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
-/// rotate threshold, and 2 px pinch pitch slop.
+/// rotate threshold, and 2 px pinch pitch slop. `gestureResolveOptions()`
+/// reports every setting that options give.
 ///
 /// See `mln_gesture_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -4963,6 +4972,559 @@ final class GestureResult extends _Value {
     'events',
     'pointerGestureActive',
   ]);
+}
+
+/// The settings of a friction glide.
+///
+/// Its members mean the same as those of `MomentumDecay`.
+///
+/// See `mln_momentum_friction` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class MomentumFriction extends _Value {
+  const MomentumFriction({this.halfLifeMs = 0, this.stopSpeed = 0});
+  final double halfLifeMs;
+  final double stopSpeed;
+
+  @override
+  List<Object?> get _members => [halfLifeMs, stopSpeed];
+  @override
+  String toString() =>
+      _describe('MomentumFriction', const ['halfLifeMs', 'stopSpeed']);
+}
+
+/// The settings of a curve glide.
+///
+/// Its members mean the same as those of `MomentumDecay`.
+///
+/// See `mln_momentum_curve` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class MomentumCurve extends _Value {
+  const MomentumCurve({
+    this.referenceSpeed = 0,
+    this.durationMs = 0,
+    this.durationExponent = 0,
+    this.easing = const UnitBezier(),
+  });
+  final double referenceSpeed;
+  final double durationMs;
+  final double durationExponent;
+  final UnitBezier easing;
+
+  @override
+  List<Object?> get _members => [
+    referenceSpeed,
+    durationMs,
+    durationExponent,
+    easing,
+  ];
+  @override
+  String toString() => _describe('MomentumCurve', const [
+    'referenceSpeed',
+    'durationMs',
+    'durationExponent',
+    'easing',
+  ]);
+}
+
+/// All the settings of how a part glides.
+///
+/// Its members mean the same as those of `MomentumDecay`.
+///
+/// See `mln_momentum_decay_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class MomentumDecaySettings {
+  const MomentumDecaySettings({
+    this.minSpeed = 0,
+    this.maxSpeed = 0,
+    this.maxDistance = 0,
+    required this.data,
+  });
+  final double minSpeed;
+  final double maxSpeed;
+  final double maxDistance;
+  final MomentumDecaySettingsData data;
+}
+
+sealed class MomentumDecaySettingsData {
+  const MomentumDecaySettingsData._();
+}
+
+final class MomentumDecaySettingsDataFriction
+    extends MomentumDecaySettingsData {
+  const MomentumDecaySettingsDataFriction(this.value) : super._();
+  final MomentumFriction value;
+}
+
+final class MomentumDecaySettingsDataCurve extends MomentumDecaySettingsData {
+  const MomentumDecaySettingsDataCurve(this.value) : super._();
+  final MomentumCurve value;
+}
+
+final class MomentumDecaySettingsDataUnknown extends MomentumDecaySettingsData {
+  MomentumDecaySettingsDataUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
+/// All the settings of how gestures pan.
+///
+/// Its members mean the same as those of `GesturePanOptions`. While `glides` is
+/// false, `momentum` is the glide that turning `glides` on starts from.
+///
+/// See `mln_gesture_pan_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GesturePanSettings extends _Value {
+  const GesturePanSettings({
+    this.enabled = false,
+    this.glides = false,
+    required this.momentum,
+  });
+  final bool enabled;
+  final bool glides;
+  final MomentumDecaySettings momentum;
+
+  @override
+  List<Object?> get _members => [enabled, glides, momentum];
+  @override
+  String toString() =>
+      _describe('GesturePanSettings', const ['enabled', 'glides', 'momentum']);
+}
+
+/// All the settings of where a part settles.
+///
+/// Its members mean the same as those of `MomentumSnap`.
+///
+/// See `mln_momentum_snap_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class MomentumSnapSettings extends _Value {
+  const MomentumSnapSettings({
+    this.spacing = 0,
+    this.offset = 0,
+    this.tolerance = 0,
+    this.durationMs = 0,
+  });
+  final double spacing;
+  final double offset;
+  final double tolerance;
+  final double durationMs;
+
+  @override
+  List<Object?> get _members => [spacing, offset, tolerance, durationMs];
+  @override
+  String toString() => _describe('MomentumSnapSettings', const [
+    'spacing',
+    'offset',
+    'tolerance',
+    'durationMs',
+  ]);
+}
+
+/// All the settings of a part's detents.
+///
+/// Its members mean the same as those of `GestureDetent`.
+///
+/// See `mln_gesture_detent_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDetentSettings extends _Value {
+  const GestureDetentSettings({
+    this.spacing = 0,
+    this.offset = 0,
+    this.width = 0,
+    this.strength = 0,
+  });
+  final double spacing;
+  final double offset;
+  final double width;
+  final double strength;
+
+  @override
+  List<Object?> get _members => [spacing, offset, width, strength];
+  @override
+  String toString() => _describe('GestureDetentSettings', const [
+    'spacing',
+    'offset',
+    'width',
+    'strength',
+  ]);
+}
+
+/// All the settings of how gestures move the zoom, the bearing, or the pitch.
+///
+/// Its members mean the same as those of `GestureAxisOptions`. While `glides`,
+/// `snaps`, or `detents` is false, `momentum`, `snap`, or `detent` is the one
+/// that turning it on starts from.
+///
+/// See `mln_gesture_axis_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureAxisSettings extends _Value {
+  GestureAxisSettings({
+    this.enabled = false,
+    this.glides = false,
+    required this.momentum,
+    this.snaps = false,
+    this.snap = const MomentumSnapSettings(),
+    List<GestureNotch> notches = const [],
+    this.detents = false,
+    this.detent = const GestureDetentSettings(),
+  }) : notches = List.unmodifiable(notches);
+  final bool enabled;
+  final bool glides;
+  final MomentumDecaySettings momentum;
+  final bool snaps;
+  final MomentumSnapSettings snap;
+  final List<GestureNotch> notches;
+  final bool detents;
+  final GestureDetentSettings detent;
+
+  @override
+  List<Object?> get _members => [
+    enabled,
+    glides,
+    momentum,
+    snaps,
+    snap,
+    notches,
+    detents,
+    detent,
+  ];
+  @override
+  String toString() => _describe('GestureAxisSettings', const [
+    'enabled',
+    'glides',
+    'momentum',
+    'snaps',
+    'snap',
+    'notches',
+    'detents',
+    'detent',
+  ]);
+}
+
+/// All the settings of each part of the camera.
+///
+/// See `mln_gesture_axes_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureAxesSettings extends _Value {
+  const GestureAxesSettings({
+    required this.pan,
+    required this.zoom,
+    required this.bearing,
+    required this.pitch,
+  });
+  final GesturePanSettings pan;
+  final GestureAxisSettings zoom;
+  final GestureAxisSettings bearing;
+  final GestureAxisSettings pitch;
+
+  @override
+  List<Object?> get _members => [pan, zoom, bearing, pitch];
+  @override
+  String toString() => _describe('GestureAxesSettings', const [
+    'pan',
+    'zoom',
+    'bearing',
+    'pitch',
+  ]);
+}
+
+/// All the settings of single-pointer drags.
+///
+/// Its members mean the same as those of `GestureDragOptions`.
+///
+/// See `mln_gesture_drag_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDragSettings extends _Value {
+  const GestureDragSettings({
+    this.pan = false,
+    this.rotateBearingPerPx = 0,
+    this.rotatePitchPerPx = 0,
+    this.rotateAnchor = const GestureAnchor.fromRawValue(0),
+  });
+  final bool pan;
+  final double rotateBearingPerPx;
+  final double rotatePitchPerPx;
+  final GestureAnchor rotateAnchor;
+
+  @override
+  List<Object?> get _members => [
+    pan,
+    rotateBearingPerPx,
+    rotatePitchPerPx,
+    rotateAnchor,
+  ];
+  @override
+  String toString() => _describe('GestureDragSettings', const [
+    'pan',
+    'rotateBearingPerPx',
+    'rotatePitchPerPx',
+    'rotateAnchor',
+  ]);
+}
+
+/// All the settings of two-pointer gestures.
+///
+/// Its members mean the same as those of `GesturePinchOptions`.
+///
+/// See `mln_gesture_pinch_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GesturePinchSettings extends _Value {
+  const GesturePinchSettings({
+    this.pan = false,
+    this.zoom = false,
+    this.rotate = false,
+    this.pitch = false,
+    this.rotateDuringZoom = false,
+    this.zoomAnchor = const GestureAnchor.fromRawValue(0),
+    this.rotateAnchor = const GestureAnchor.fromRawValue(0),
+    this.pitchPerPx = 0,
+  });
+  final bool pan;
+  final bool zoom;
+  final bool rotate;
+  final bool pitch;
+  final bool rotateDuringZoom;
+  final GestureAnchor zoomAnchor;
+  final GestureAnchor rotateAnchor;
+  final double pitchPerPx;
+
+  @override
+  List<Object?> get _members => [
+    pan,
+    zoom,
+    rotate,
+    pitch,
+    rotateDuringZoom,
+    zoomAnchor,
+    rotateAnchor,
+    pitchPerPx,
+  ];
+  @override
+  String toString() => _describe('GesturePinchSettings', const [
+    'pan',
+    'zoom',
+    'rotate',
+    'pitch',
+    'rotateDuringZoom',
+    'zoomAnchor',
+    'rotateAnchor',
+    'pitchPerPx',
+  ]);
+}
+
+/// All the settings of a double-tap drag.
+///
+/// Its members mean the same as those of `GestureTapDragOptions`.
+///
+/// See `mln_gesture_tap_drag_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureTapDragSettings extends _Value {
+  const GestureTapDragSettings({
+    this.enabled = false,
+    this.zoomPerPx = 0,
+    this.anchor = const GestureAnchor.fromRawValue(0),
+  });
+  final bool enabled;
+  final double zoomPerPx;
+  final GestureAnchor anchor;
+
+  @override
+  List<Object?> get _members => [enabled, zoomPerPx, anchor];
+  @override
+  String toString() => _describe('GestureTapDragSettings', const [
+    'enabled',
+    'zoomPerPx',
+    'anchor',
+  ]);
+}
+
+/// All the settings of a tap that zooms.
+///
+/// Its members mean the same as those of `GestureTapZoomOptions`.
+///
+/// See `mln_gesture_tap_zoom_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureTapZoomSettings extends _Value {
+  const GestureTapZoomSettings({
+    this.enabled = false,
+    this.zoomLevels = 0,
+    this.anchor = const GestureAnchor.fromRawValue(0),
+  });
+  final bool enabled;
+  final double zoomLevels;
+  final GestureAnchor anchor;
+
+  @override
+  List<Object?> get _members => [enabled, zoomLevels, anchor];
+  @override
+  String toString() => _describe('GestureTapZoomSettings', const [
+    'enabled',
+    'zoomLevels',
+    'anchor',
+  ]);
+}
+
+/// All the settings of a box-zoom drag.
+///
+/// Its members mean the same as those of `GestureBoxZoomOptions`.
+///
+/// See `mln_gesture_box_zoom_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureBoxZoomSettings extends _Value {
+  const GestureBoxZoomSettings({this.enabled = false, this.durationMs = 0});
+  final bool enabled;
+  final double durationMs;
+
+  @override
+  List<Object?> get _members => [enabled, durationMs];
+  @override
+  String toString() =>
+      _describe('GestureBoxZoomSettings', const ['enabled', 'durationMs']);
+}
+
+/// All the settings of deltas.
+///
+/// Its members mean the same as those of `GestureDeltaOptions`.
+///
+/// See `mln_gesture_delta_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDeltaSettings extends _Value {
+  const GestureDeltaSettings({
+    this.stepDurationMs = 0,
+    this.maxStepZoom = 0,
+    this.idleMs = 0,
+  });
+  final double stepDurationMs;
+  final double maxStepZoom;
+  final double idleMs;
+
+  @override
+  List<Object?> get _members => [stepDurationMs, maxStepZoom, idleMs];
+  @override
+  String toString() => _describe('GestureDeltaSettings', const [
+    'stepDurationMs',
+    'maxStepZoom',
+    'idleMs',
+  ]);
+}
+
+/// All the settings of each gesture.
+///
+/// See `mln_gesture_behavior_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureBehaviorSettings extends _Value {
+  const GestureBehaviorSettings({
+    this.drag = const GestureDragSettings(),
+    this.pinch = const GesturePinchSettings(),
+    this.tapDrag = const GestureTapDragSettings(),
+    this.doubleTap = const GestureTapZoomSettings(),
+    this.twoFingerTap = const GestureTapZoomSettings(),
+    this.boxZoom = const GestureBoxZoomSettings(),
+    this.deltas = const GestureDeltaSettings(),
+  });
+  final GestureDragSettings drag;
+  final GesturePinchSettings pinch;
+  final GestureTapDragSettings tapDrag;
+  final GestureTapZoomSettings doubleTap;
+  final GestureTapZoomSettings twoFingerTap;
+  final GestureBoxZoomSettings boxZoom;
+  final GestureDeltaSettings deltas;
+
+  @override
+  List<Object?> get _members => [
+    drag,
+    pinch,
+    tapDrag,
+    doubleTap,
+    twoFingerTap,
+    boxZoom,
+    deltas,
+  ];
+  @override
+  String toString() => _describe('GestureBehaviorSettings', const [
+    'drag',
+    'pinch',
+    'tapDrag',
+    'doubleTap',
+    'twoFingerTap',
+    'boxZoom',
+    'deltas',
+  ]);
+}
+
+/// All the platform and accessibility metrics.
+///
+/// Its members mean the same as those of `GestureMetrics`.
+///
+/// See `mln_gesture_metric_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureMetricSettings extends _Value {
+  const GestureMetricSettings({
+    this.touchSlop = 0,
+    this.pointerSlop = 0,
+    this.doubleTapSlop = 0,
+    this.doubleTapIntervalMs = 0,
+    this.longPressMs = 0,
+    this.pinchZoomThreshold = 0,
+    this.pinchRotateThreshold = 0,
+    this.pinchPitchSlop = 0,
+  });
+  final double touchSlop;
+  final double pointerSlop;
+  final double doubleTapSlop;
+  final double doubleTapIntervalMs;
+  final double longPressMs;
+  final double pinchZoomThreshold;
+  final double pinchRotateThreshold;
+  final double pinchPitchSlop;
+
+  @override
+  List<Object?> get _members => [
+    touchSlop,
+    pointerSlop,
+    doubleTapSlop,
+    doubleTapIntervalMs,
+    longPressMs,
+    pinchZoomThreshold,
+    pinchRotateThreshold,
+    pinchPitchSlop,
+  ];
+  @override
+  String toString() => _describe('GestureMetricSettings', const [
+    'touchSlop',
+    'pointerSlop',
+    'doubleTapSlop',
+    'doubleTapIntervalMs',
+    'longPressMs',
+    'pinchZoomThreshold',
+    'pinchRotateThreshold',
+    'pinchPitchSlop',
+  ]);
+}
+
+/// All the settings of a gesture recognizer, as `gestureResolveOptions()`
+/// reports them.
+///
+/// Its members mean the same as those of `GestureOptions`.
+///
+/// See `mln_gesture_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureSettings extends _Value {
+  const GestureSettings({
+    required this.axes,
+    this.gestures = const GestureBehaviorSettings(),
+    this.metrics = const GestureMetricSettings(),
+  });
+  final GestureAxesSettings axes;
+  final GestureBehaviorSettings gestures;
+  final GestureMetricSettings metrics;
+
+  @override
+  List<Object?> get _members => [axes, gestures, metrics];
+  @override
+  String toString() =>
+      _describe('GestureSettings', const ['axes', 'gestures', 'metrics']);
 }
 
 /// Your lock on a Vulkan queue that you and the maps attached to a GPU device
@@ -7481,6 +8043,28 @@ final class CameraFitUpdate extends _Value {
       _describe('CameraFitUpdate', const ['mode', 'fit', 'animation']);
 }
 
+/// A bearing result, as `MapHandle.getBearingForHeading()` reports it.
+///
+/// See `mln_view_bearing_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+final class ViewBearingResult extends _Value {
+  const ViewBearingResult({this.hasBearing = false, this.bearing = 0});
+
+  /// Whether a bearing is defined at the queried coordinate.
+  final bool hasBearing;
+
+  /// Camera bearing in degrees clockwise in (-180, 180\] that aligns the
+  /// requested geographic heading with the map's up axis. 0 without
+  /// `has_bearing`.
+  final double bearing;
+
+  @override
+  List<Object?> get _members => [hasBearing, bearing];
+  @override
+  String toString() =>
+      _describe('ViewBearingResult', const ['hasBearing', 'bearing']);
+}
+
 /// A map's camera, with the snapshot generation that it matches.
 ///
 /// See `mln_camera_query_result` in the
@@ -7652,6 +8236,113 @@ final class FeatureStateSelector extends _Value {
     'sourceLayerId',
     'featureId',
     'stateKey',
+  ]);
+}
+
+/// Where true geographic North points on screen, ignoring pitch perspective.
+///
+/// See `mln_north_direction` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class NorthDirection {
+  const NorthDirection._();
+
+  /// Clockwise angle in degrees from screen-up to true geographic North, in
+  /// (-180, 180\].
+  const factory NorthDirection.angleDegrees(double value) =
+      NorthDirectionAngleDegrees;
+  const factory NorthDirection.pole(Pole value) = NorthDirectionPole;
+  const factory NorthDirection.unavailable() = NorthDirectionUnavailable;
+}
+
+final class NorthDirectionAngleDegrees extends NorthDirection {
+  const NorthDirectionAngleDegrees(this.value) : super._();
+  final double value;
+  @override
+  bool operator ==(Object other) =>
+      other is NorthDirectionAngleDegrees && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class NorthDirectionPole extends NorthDirection {
+  const NorthDirectionPole(this.value) : super._();
+  final Pole value;
+  @override
+  bool operator ==(Object other) =>
+      other is NorthDirectionPole && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class NorthDirectionUnavailable extends NorthDirection {
+  const NorthDirectionUnavailable() : super._();
+  @override
+  bool operator ==(Object other) => other is NorthDirectionUnavailable;
+  @override
+  int get hashCode => (NorthDirectionUnavailable).hashCode;
+}
+
+final class NorthDirectionUnknown extends NorthDirection {
+  NorthDirectionUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
+/// Properties of one location in a view, as `MapHandle.getLocationInfo()` reads
+/// them.
+///
+/// See `mln_view_location_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+final class ViewLocationInfo extends _Value {
+  const ViewLocationInfo({
+    this.isGeographic = false,
+    this.occluded,
+    this.elevationMeters,
+    this.metersPerPixel,
+    this.northDirection,
+  });
+
+  /// Whether the view's projection represents geographic coordinates with a
+  /// meaningful North direction (true on Mercator, the globe, and spherical
+  /// registered projections; false on planar projections such as `identity` or
+  /// `org.maplibre.planar`). Always populated.
+  final bool isGeographic;
+
+  /// Whether the globe hides the location from the camera. False on planar
+  /// projections.
+  final bool? occluded;
+
+  /// Height of the terrain that the map drew, in meters above sea level with
+  /// the terrain's exaggeration. Present in `fields` only when requested and
+  /// terrain was drawn at the location.
+  final double? elevationMeters;
+
+  /// How many meters a screen pixel covers at the view's zoom, ignoring pitch.
+  /// In a registered projection, where a pixel can cover more meters in one
+  /// direction than in another, it is the meters that a pixel covers from left
+  /// to right on screen.
+  final double? metersPerPixel;
+
+  /// Where true geographic North points on screen, ignoring pitch perspective.
+  final NorthDirection? northDirection;
+
+  @override
+  List<Object?> get _members => [
+    isGeographic,
+    occluded,
+    elevationMeters,
+    metersPerPixel,
+    northDirection,
+  ];
+  @override
+  String toString() => _describe('ViewLocationInfo', const [
+    'isGeographic',
+    'occluded',
+    'elevationMeters',
+    'metersPerPixel',
+    'northDirection',
   ]);
 }
 
@@ -8230,57 +8921,6 @@ final class MapTransitionSettings extends _Value {
   ]);
 }
 
-/// Where true geographic North points on screen, ignoring pitch perspective.
-///
-/// See `mln_north_direction` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-sealed class NorthDirection {
-  const NorthDirection._();
-
-  /// Clockwise angle in degrees from screen-up to true geographic North, in
-  /// (-180, 180\].
-  const factory NorthDirection.angleDegrees(double value) =
-      NorthDirectionAngleDegrees;
-  const factory NorthDirection.pole(Pole value) = NorthDirectionPole;
-  const factory NorthDirection.unavailable() = NorthDirectionUnavailable;
-}
-
-final class NorthDirectionAngleDegrees extends NorthDirection {
-  const NorthDirectionAngleDegrees(this.value) : super._();
-  final double value;
-  @override
-  bool operator ==(Object other) =>
-      other is NorthDirectionAngleDegrees && other.value == value;
-  @override
-  int get hashCode => value.hashCode;
-}
-
-final class NorthDirectionPole extends NorthDirection {
-  const NorthDirectionPole(this.value) : super._();
-  final Pole value;
-  @override
-  bool operator ==(Object other) =>
-      other is NorthDirectionPole && other.value == value;
-  @override
-  int get hashCode => value.hashCode;
-}
-
-final class NorthDirectionUnavailable extends NorthDirection {
-  const NorthDirectionUnavailable() : super._();
-  @override
-  bool operator ==(Object other) => other is NorthDirectionUnavailable;
-  @override
-  int get hashCode => (NorthDirectionUnavailable).hashCode;
-}
-
-final class NorthDirectionUnknown extends NorthDirection {
-  NorthDirectionUnknown(this.tag, Uint8List rawRecord)
-    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
-      super._();
-  final int tag;
-  final Uint8List rawRecord;
-}
-
 /// A map's state, as `MapHandle.getSnapshot()` reads it.
 ///
 /// See `mln_map_snapshot` in the
@@ -8544,6 +9184,30 @@ final class SourceTileSelectionAll extends SourceTileSelection {
   bool operator ==(Object other) => other is SourceTileSelectionAll;
   @override
   int get hashCode => (SourceTileSelectionAll).hashCode;
+}
+
+/// A point in a map projection's world square: (0, 0) is the top-left corner of
+/// tile 0/0/0, (1, 1) is its bottom-right corner, and `y` grows down.
+///
+/// This is the horizontal coordinate space of `FrameTransform.matrix` and
+/// `FreeCamera.position`. In a wrapping projection such as Web Mercator, `x`
+/// extends past \[0, 1\] into neighboring world copies.
+///
+/// See `mln_world_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+final class WorldPoint extends _Value {
+  const WorldPoint({this.x = 0, this.y = 0});
+  final double x;
+  final double y;
+
+  /// A copy of this value with the given members replaced.
+  WorldPoint copyWith({double? x, double? y}) =>
+      WorldPoint(x: x ?? this.x, y: y ?? this.y);
+
+  @override
+  List<Object?> get _members => [x, y];
+  @override
+  String toString() => _describe('WorldPoint', const ['x', 'y']);
 }
 
 /// A layer in the map's style.
@@ -11539,123 +12203,6 @@ final class PluginTileResponseMissing extends PluginTileResponse {
   int get hashCode => (PluginTileResponseMissing).hashCode;
 }
 
-/// A bearing result, as `ViewConverterHandle.getBearingForHeading()` reports
-/// it.
-///
-/// See `mln_view_converter_bearing_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-final class ViewConverterBearingResult extends _Value {
-  const ViewConverterBearingResult({this.hasBearing = false, this.bearing = 0});
-
-  /// Whether a bearing is defined at the queried coordinate.
-  final bool hasBearing;
-
-  /// Camera bearing in degrees clockwise in (-180, 180\] that aligns the
-  /// requested geographic heading with the map's up axis. 0 without
-  /// `has_bearing`.
-  final double bearing;
-
-  @override
-  List<Object?> get _members => [hasBearing, bearing];
-  @override
-  String toString() =>
-      _describe('ViewConverterBearingResult', const ['hasBearing', 'bearing']);
-}
-
-/// A converter's camera, as `ViewConverterHandle.getCamera()` reports it.
-///
-/// See `mln_view_converter_camera_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-final class ViewConverterCameraResult extends _Value {
-  const ViewConverterCameraResult({this.camera = const Camera()});
-  final Camera camera;
-
-  @override
-  List<Object?> get _members => [camera];
-  @override
-  String toString() => _describe('ViewConverterCameraResult', const ['camera']);
-}
-
-/// Properties of one location in a view, as
-/// `ViewConverterHandle.getLocationInfo()` reads them.
-///
-/// See `mln_view_location_info` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-final class ViewLocationInfo extends _Value {
-  const ViewLocationInfo({
-    this.isGeographic = false,
-    this.occluded,
-    this.elevationMeters,
-    this.metersPerPixel,
-    this.northDirection,
-  });
-
-  /// Whether the converter's projection represents geographic coordinates with
-  /// a meaningful North direction (true on Mercator, the globe, and spherical
-  /// registered projections; false on planar projections such as `identity` or
-  /// `org.maplibre.planar`). Always populated.
-  final bool isGeographic;
-
-  /// Whether the globe hides the location from the camera. False on planar
-  /// projections.
-  final bool? occluded;
-
-  /// Height of the terrain that the map drew, in meters above sea level with
-  /// the terrain's exaggeration. Present in `fields` only when requested and
-  /// terrain was drawn at the location.
-  final double? elevationMeters;
-
-  /// How many meters a screen pixel covers at the converter's zoom, ignoring
-  /// pitch. In a registered projection, where a pixel can cover more meters in
-  /// one direction than in another, it is the meters that a pixel covers from
-  /// left to right on screen.
-  final double? metersPerPixel;
-
-  /// Where true geographic North points on screen, ignoring pitch perspective.
-  final NorthDirection? northDirection;
-
-  @override
-  List<Object?> get _members => [
-    isGeographic,
-    occluded,
-    elevationMeters,
-    metersPerPixel,
-    northDirection,
-  ];
-  @override
-  String toString() => _describe('ViewLocationInfo', const [
-    'isGeographic',
-    'occluded',
-    'elevationMeters',
-    'metersPerPixel',
-    'northDirection',
-  ]);
-}
-
-/// A point in a map projection's world square: (0, 0) is the top-left corner of
-/// tile 0/0/0, (1, 1) is its bottom-right corner, and `y` grows down.
-///
-/// This is the horizontal coordinate space of `FrameTransform.matrix` and
-/// `FreeCamera.position`. In a wrapping projection such as Web Mercator, `x`
-/// extends past \[0, 1\] into neighboring world copies.
-///
-/// See `mln_world_point` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-final class WorldPoint extends _Value {
-  const WorldPoint({this.x = 0, this.y = 0});
-  final double x;
-  final double y;
-
-  /// A copy of this value with the given members replaced.
-  WorldPoint copyWith({double? x, double? y}) =>
-      WorldPoint(x: x ?? this.x, y: y ?? this.y);
-
-  @override
-  List<Object?> get _members => [x, y];
-  @override
-  String toString() => _describe('WorldPoint', const ['x', 'y']);
-}
-
 /// The size of a diagnostic message in bytes, with its terminator.
 ///
 /// See `MLN_DIAGNOSTIC_MESSAGE_CAPACITY` in the
@@ -11676,6 +12223,12 @@ const int frameDemandTokenPaced = 0xFFFFFFFFFFFFFFFE;
 /// See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 const int frameDemandTokenStillImage = 0xFFFFFFFFFFFFFFFF;
+
+/// The most notches that one part of the camera has.
+///
+/// See `MLN_GESTURE_AXIS_NOTCH_CAPACITY` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+const int gestureAxisNotchCapacity = 16;
 
 /// The most events that one input reports.
 ///

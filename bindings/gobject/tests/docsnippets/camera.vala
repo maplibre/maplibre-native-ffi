@@ -128,11 +128,10 @@ namespace CameraSnippets {
 		recognizer.dispose ();
 
 		// #region convert
-		var converter = map.view_converter_create (null);
-		var coordinates = converter.lat_lngs_for_pixels (
-			{ { x: 100, y: 200 } }, true
+		var coordinates = map.lat_lngs_for_pixels (
+			null, { { x: 100, y: 200 } }, true
 		);
-		var points = converter.pixels_for_lat_lngs ({ coordinates[0] });
+		var points = map.pixels_for_lat_lngs (null, { coordinates[0] });
 		// #endregion convert
 		assert (points.length == 1);
 	}

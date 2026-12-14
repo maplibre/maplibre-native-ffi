@@ -455,6 +455,11 @@ G_GNUC_INTERNAL void maplibre_native_ffi_gesture_notch_to_native(
   const MaplibreNativeFfiGestureNotch* self, mln_gesture_notch* out,
   MaplibreNativeFfiCall* call
 );
+G_GNUC_INTERNAL MaplibreNativeFfiGestureNotch*
+maplibre_native_ffi_gesture_notch_from_native(const mln_gesture_notch* in);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_notch_read(
+  MaplibreNativeFfiGestureNotch* out, const mln_gesture_notch* in
+);
 G_GNUC_INTERNAL gpointer
 maplibre_native_ffi_gesture_notch_copy_func(gconstpointer self, gpointer data);
 G_GNUC_INTERNAL void maplibre_native_ffi_gesture_detent_to_native(
@@ -479,6 +484,54 @@ G_GNUC_INTERNAL void maplibre_native_ffi_gesture_axes_to_native(
 );
 G_GNUC_INTERNAL MaplibreNativeFfiGestureAxes*
 maplibre_native_ffi_gesture_axes_copy(const MaplibreNativeFfiGestureAxes* self);
+G_GNUC_INTERNAL MaplibreNativeFfiMomentumFriction*
+maplibre_native_ffi_momentum_friction_from_native(
+  const mln_momentum_friction* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_momentum_friction_read(
+  MaplibreNativeFfiMomentumFriction* out, const mln_momentum_friction* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiMomentumCurve*
+maplibre_native_ffi_momentum_curve_from_native(const mln_momentum_curve* in);
+G_GNUC_INTERNAL void maplibre_native_ffi_momentum_curve_read(
+  MaplibreNativeFfiMomentumCurve* out, const mln_momentum_curve* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiMomentumDecayModelData*
+maplibre_native_ffi_momentum_decay_model_data_from_native(
+  gint64 tag, const mln_momentum_decay_model_data* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiMomentumDecaySettings*
+maplibre_native_ffi_momentum_decay_settings_from_native(
+  const mln_momentum_decay_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGesturePanSettings*
+maplibre_native_ffi_gesture_pan_settings_from_native(
+  const mln_gesture_pan_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiMomentumSnapSettings*
+maplibre_native_ffi_momentum_snap_settings_from_native(
+  const mln_momentum_snap_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_momentum_snap_settings_read(
+  MaplibreNativeFfiMomentumSnapSettings* out,
+  const mln_momentum_snap_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureDetentSettings*
+maplibre_native_ffi_gesture_detent_settings_from_native(
+  const mln_gesture_detent_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_detent_settings_read(
+  MaplibreNativeFfiGestureDetentSettings* out,
+  const mln_gesture_detent_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureAxisSettings*
+maplibre_native_ffi_gesture_axis_settings_from_native(
+  const mln_gesture_axis_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureAxesSettings*
+maplibre_native_ffi_gesture_axes_settings_from_native(
+  const mln_gesture_axes_settings* in
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_gesture_drag_options_to_native(
   const MaplibreNativeFfiGestureDragOptions* self,
   mln_gesture_drag_options* out, MaplibreNativeFfiCall* call
@@ -535,6 +588,61 @@ G_GNUC_INTERNAL MaplibreNativeFfiGestureBehaviorOptions*
 maplibre_native_ffi_gesture_behavior_options_copy(
   const MaplibreNativeFfiGestureBehaviorOptions* self
 );
+G_GNUC_INTERNAL MaplibreNativeFfiGestureDragSettings*
+maplibre_native_ffi_gesture_drag_settings_from_native(
+  const mln_gesture_drag_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_drag_settings_read(
+  MaplibreNativeFfiGestureDragSettings* out, const mln_gesture_drag_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGesturePinchSettings*
+maplibre_native_ffi_gesture_pinch_settings_from_native(
+  const mln_gesture_pinch_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_pinch_settings_read(
+  MaplibreNativeFfiGesturePinchSettings* out,
+  const mln_gesture_pinch_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureTapDragSettings*
+maplibre_native_ffi_gesture_tap_drag_settings_from_native(
+  const mln_gesture_tap_drag_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_tap_drag_settings_read(
+  MaplibreNativeFfiGestureTapDragSettings* out,
+  const mln_gesture_tap_drag_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureTapZoomSettings*
+maplibre_native_ffi_gesture_tap_zoom_settings_from_native(
+  const mln_gesture_tap_zoom_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_tap_zoom_settings_read(
+  MaplibreNativeFfiGestureTapZoomSettings* out,
+  const mln_gesture_tap_zoom_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureBoxZoomSettings*
+maplibre_native_ffi_gesture_box_zoom_settings_from_native(
+  const mln_gesture_box_zoom_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_box_zoom_settings_read(
+  MaplibreNativeFfiGestureBoxZoomSettings* out,
+  const mln_gesture_box_zoom_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureDeltaSettings*
+maplibre_native_ffi_gesture_delta_settings_from_native(
+  const mln_gesture_delta_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_delta_settings_read(
+  MaplibreNativeFfiGestureDeltaSettings* out,
+  const mln_gesture_delta_settings* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureBehaviorSettings*
+maplibre_native_ffi_gesture_behavior_settings_from_native(
+  const mln_gesture_behavior_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_behavior_settings_read(
+  MaplibreNativeFfiGestureBehaviorSettings* out,
+  const mln_gesture_behavior_settings* in
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_gesture_confirm_tap_to_native(
   const MaplibreNativeFfiGestureConfirmTap* self, mln_gesture_confirm_tap* out,
   MaplibreNativeFfiCall* call
@@ -590,6 +698,14 @@ G_GNUC_INTERNAL void maplibre_native_ffi_gesture_input_to_native(
   const MaplibreNativeFfiGestureInput* self, mln_gesture_input* out,
   MaplibreNativeFfiCall* call
 );
+G_GNUC_INTERNAL MaplibreNativeFfiGestureMetricSettings*
+maplibre_native_ffi_gesture_metric_settings_from_native(
+  const mln_gesture_metric_settings* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_gesture_metric_settings_read(
+  MaplibreNativeFfiGestureMetricSettings* out,
+  const mln_gesture_metric_settings* in
+);
 G_GNUC_INTERNAL void maplibre_native_ffi_gesture_metrics_to_native(
   const MaplibreNativeFfiGestureMetrics* self, mln_gesture_metrics* out,
   MaplibreNativeFfiCall* call
@@ -613,6 +729,10 @@ G_GNUC_INTERNAL void maplibre_native_ffi_screen_box_read(
 );
 G_GNUC_INTERNAL MaplibreNativeFfiGestureResult*
 maplibre_native_ffi_gesture_result_from_native(const mln_gesture_result* in);
+G_GNUC_INTERNAL MaplibreNativeFfiGestureSettings*
+maplibre_native_ffi_gesture_settings_from_native(
+  const mln_gesture_settings* in
+);
 G_GNUC_INTERNAL MaplibreNativeFfiGpuDeviceCapabilities*
 maplibre_native_ffi_gpu_device_capabilities_from_native(
   const mln_gpu_device_capabilities* in
@@ -1306,21 +1426,12 @@ G_GNUC_INTERNAL MaplibreNativeFfiTextureReadbackResult*
 maplibre_native_ffi_texture_readback_result_from_native(
   const mln_texture_readback_result* in
 );
-G_GNUC_INTERNAL MaplibreNativeFfiViewConverterBearingResult*
-maplibre_native_ffi_view_converter_bearing_result_from_native(
-  const mln_view_converter_bearing_result* in
+G_GNUC_INTERNAL MaplibreNativeFfiViewBearingResult*
+maplibre_native_ffi_view_bearing_result_from_native(
+  const mln_view_bearing_result* in
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_view_converter_bearing_result_read(
-  MaplibreNativeFfiViewConverterBearingResult* out,
-  const mln_view_converter_bearing_result* in
-);
-G_GNUC_INTERNAL MaplibreNativeFfiViewConverterCameraResult*
-maplibre_native_ffi_view_converter_camera_result_from_native(
-  const mln_view_converter_camera_result* in
-);
-G_GNUC_INTERNAL void maplibre_native_ffi_view_converter_camera_result_read(
-  MaplibreNativeFfiViewConverterCameraResult* out,
-  const mln_view_converter_camera_result* in
+G_GNUC_INTERNAL void maplibre_native_ffi_view_bearing_result_read(
+  MaplibreNativeFfiViewBearingResult* out, const mln_view_bearing_result* in
 );
 G_GNUC_INTERNAL MaplibreNativeFfiViewLocationInfo*
 maplibre_native_ffi_view_location_info_from_native(

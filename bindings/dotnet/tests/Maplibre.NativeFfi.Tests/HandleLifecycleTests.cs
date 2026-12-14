@@ -47,15 +47,20 @@ public sealed class HandleLifecycleTests
     [Fact]
     public async Task AHandleNamesItsIdAndWhetherItIsClosed()
     {
-        await using var fixture = await NativeFixture.CreateAsync();
-        var converter = fixture.Map.ViewConverterCreate();
-        var converterId = $"0x{converter.Id:x}";
-        Assert.False(converter.IsClosed);
-        Assert.Equal($"ViewConverterHandle(id={converterId}, closed=false)", converter.ToString());
-        converter.Dispose();
-        Assert.True(converter.IsClosed);
-        Assert.Equal($"ViewConverterHandle(id={converterId}, closed=true)", converter.ToString());
-        ((IDisposable)converter).Dispose();
+        var expression = StyleExpressionHandle.Create("1");
+        var expressionId = $"0x{expression.Id:x}";
+        Assert.False(expression.IsClosed);
+        Assert.Equal(
+            $"StyleExpressionHandle(id={expressionId}, closed=false)",
+            expression.ToString()
+        );
+        expression.Dispose();
+        Assert.True(expression.IsClosed);
+        Assert.Equal(
+            $"StyleExpressionHandle(id={expressionId}, closed=true)",
+            expression.ToString()
+        );
+        ((IDisposable)expression).Dispose();
 
         var runtime = RuntimeHandle.Create(new RuntimeOptions());
         var runtimeId = $"0x{runtime.Id:x}";

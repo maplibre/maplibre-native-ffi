@@ -25,7 +25,7 @@
 #include "maplibre_native_c/style.h"             // IWYU pragma: export
 #include "maplibre_native_c/style_expression.h"  // IWYU pragma: export
 #include "maplibre_native_c/texture.h"           // IWYU pragma: export
-#include "maplibre_native_c/view_converter.h"    // IWYU pragma: export
+#include "maplibre_native_c/view.h"              // IWYU pragma: export
 #include "maplibre_native_c/wake.h"              // IWYU pragma: export
 #include "maplibre_native_c/web.h"               // IWYU pragma: export
 

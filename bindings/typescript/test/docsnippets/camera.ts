@@ -133,15 +133,12 @@ export async function camera(map: MapHandle): Promise<ScreenPoint> {
   recognizer.dispose();
 
   // #region convert
-  const converter = map.viewConverterCreate();
-
-  const [coordinate] = converter.latLngsForPixels(
+  const [coordinate] = map.latLngsForPixels(
+    undefined,
     [{ x: 100, y: 200 }],
     true,
   );
-  const [point] = converter.pixelsForLatLngs([coordinate!]);
-
-  converter.dispose();
+  const [point] = map.pixelsForLatLngs(undefined, [coordinate!]);
   // #endregion convert
   return point!;
 }

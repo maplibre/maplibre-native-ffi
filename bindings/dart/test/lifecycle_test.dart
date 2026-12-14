@@ -13,23 +13,21 @@ Matcher _describes(String typeName, int id, {required bool closed}) =>
 void main() {
   test(
     'a second dispose on a synchronous handle is a no-op and the handle reports it',
-    () async {
-      final fixture = await openRuntime();
-      final map = await fixture.openMap();
-      final converter = map.viewConverterCreate();
+    () {
+      final expression = StyleExpressionHandle.create(1);
 
-      expect(converter.id, isNot(0));
-      expect(converter.isClosed, isFalse);
+      expect(expression.id, isNot(0));
+      expect(expression.isClosed, isFalse);
       expect(
-        converter.toString(),
-        _describes('ViewConverterHandle', converter.id, closed: false),
+        expression.toString(),
+        _describes('StyleExpressionHandle', expression.id, closed: false),
       );
-      converter.dispose();
-      expect(converter.isClosed, isTrue);
-      converter.dispose();
+      expression.dispose();
+      expect(expression.isClosed, isTrue);
+      expression.dispose();
       expect(
-        '$converter',
-        _describes('ViewConverterHandle', converter.id, closed: true),
+        '$expression',
+        _describes('StyleExpressionHandle', expression.id, closed: true),
       );
     },
   );

@@ -135,16 +135,11 @@ private func camera(_ map: MapHandle) async throws {
   try recognizer.dispose()
 
   // #region convert
-  let converter = try map.viewConverterCreate()
-
-  let coordinate = try converter.latLngsForPixels(
+  let coordinate = try map.latLngsForPixels(
     points: [ScreenPoint(x: 100, y: 200)],
     wrapped: true
   )[0]
-  let point = try converter
-    .pixelsForLatLngs(coordinates: [coordinate])[0]
-
-  try converter.dispose()
+  let point = try map.pixelsForLatLngs(coordinates: [coordinate])[0]
   // #endregion convert
   _ = point
 }

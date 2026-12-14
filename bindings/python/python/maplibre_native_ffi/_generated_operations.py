@@ -40,6 +40,7 @@ from ._generated_values import (
     GestureInput,
     GestureOptions,
     GestureResult,
+    GestureSettings,
     GpuDeviceCapabilities,
     GpuDeviceDescriptor,
     GpuDeviceNativeContext,
@@ -100,8 +101,7 @@ from ._generated_values import (
     StyleLayerInfo,
     StyleSourceOptions,
     TextureReadbackResult,
-    ViewConverterBearingResult,
-    ViewConverterCameraResult,
+    ViewBearingResult,
     ViewLocationInfo,
     ViewLocationInfoField,
     WorldPoint,
@@ -120,7 +120,6 @@ if TYPE_CHECKING:
         RegistryHandle,
         RuntimeHandle,
         StyleExpressionHandle,
-        ViewConverterHandle,
     )
 
 
@@ -738,6 +737,34 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.fit_camera(area, update)
 
+    def get_bearing_for_heading(
+        self, view: MapView | None, coordinate: LatLng | None, heading_degrees: float
+    ) -> ViewBearingResult:
+        """Computes the camera `bearing` (degrees clockwise in (-180, 180\\])
+        that aligns geographic `heading_degrees` (degrees clockwise from true
+        North) with the map's up axis at `coordinate` (or the view's camera
+        center when `coordinate` is null) in `view`, or in the map's current
+        view when `view` is null.
+
+        Pass `0.0` to align true North with map-up (for example, when
+        resetting a compass), or a course heading for heading-up navigation.
+        Reports `has_bearing = false` on non-geographic projections, at
+        either pole, or outside the projection's domain.
+
+        See `mln_map_get_bearing_for_heading` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_STATE` until `RuntimeHandle.create_map()` completes
+          with `Status.OK`.
+        - `Status.INVALID_ARGUMENT` when `view`, `coordinate`, or
+          `heading_degrees` is invalid.
+        """
+        return ViewBearingResult._from_native(
+            self._native.get_bearing_for_heading(view, coordinate, heading_degrees)
+        )
+
     def get_camera(self) -> Future[CameraQueryResult]:
         """Reads the map's camera.
 
@@ -840,6 +867,34 @@ class _MapHandleOperations(GeneratedOperations):
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
         """
         return self._native.get_loaded_style_json()
+
+    def get_location_info(
+        self,
+        view: MapView | None,
+        coordinate: LatLng | None,
+        fields: ViewLocationInfoField,
+    ) -> ViewLocationInfo:
+        """Reads properties of `coordinate` (or the view's camera center when
+        `coordinate` is null) in `view`, or in the map's current view when
+        `view` is null.
+
+        Computes only the properties requested in `fields` (`0` reads only
+        `is_geographic`). Over terrain, elevation reads the ground that the
+        map drew when the view shares its coordinate system.
+
+        See `mln_map_get_location_info` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_STATE` until `RuntimeHandle.create_map()` completes
+          with `Status.OK`.
+        - `Status.INVALID_ARGUMENT` if `view` or `coordinate` is invalid, or
+          if `fields` sets unknown bits.
+        """
+        return ViewLocationInfo._from_native(
+            self._native.get_location_info(view, coordinate, fields)
+        )
 
     def get_render_capabilities(self) -> RenderCapabilities:
         """Reads what the map's attached render target supports.
@@ -1043,6 +1098,62 @@ class _MapHandleOperations(GeneratedOperations):
             lambda value: LatLngBounds._from_native(value),
         )
 
+    def lat_lngs_for_pixels(
+        self, view: MapView | None, points: Sequence[ScreenPoint], wrapped: bool
+    ) -> tuple[LatLng, ...]:
+        """Finds the coordinates at screen points in `view`, or in the map's
+        current view when `view` is null.
+
+        When `view` is null, converts in the map's view as of its latest
+        snapshot (`MapHandle.get_snapshot()`). Otherwise converts in `view`
+        (such as a frame result's or snapshot's), resolving any projection
+        named in `view->projection` against `map`'s registry. Over terrain,
+        points convert on the ground that the map drew when the view shares
+        its coordinate system.
+
+        When `wrapped` is true, each longitude stays between -180 and 180.
+        When it's false, a longitude can fall outside that range, to show
+        which copy of the world the point is in.
+
+        See `mln_map_lat_lngs_for_pixels` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_STATE` until `RuntimeHandle.create_map()` completes
+          with `Status.OK`.
+        - `Status.INVALID_ARGUMENT` when `view` or a point is invalid.
+        """
+        return tuple(
+            LatLng._from_native(item)
+            for item in self._native.lat_lngs_for_pixels(view, points, wrapped)
+        )
+
+    def lat_lngs_for_world_points(
+        self, view: MapView | None, points: Sequence[WorldPoint], wrapped: bool
+    ) -> tuple[LatLng, ...]:
+        """Finds the coordinates of world-square points in `view`'s projection,
+        or in the map's current projection when `view` is null.
+
+        When `wrapped` is true and the projection wraps, each longitude stays
+        between -180 and 180. When `wrapped` is false, a longitude can fall
+        outside that range to show which copy of the world the point is in.
+
+        See `mln_map_lat_lngs_for_world_points` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_STATE` until `RuntimeHandle.create_map()` completes
+          with `Status.OK`.
+        - `Status.INVALID_ARGUMENT` when `view` is invalid or the projection
+          has no coordinate at a point.
+        """
+        return tuple(
+            LatLng._from_native(item)
+            for item in self._native.lat_lngs_for_world_points(view, points, wrapped)
+        )
+
     def list_style_layers(self) -> Future[tuple[StyleLayerInfo, ...]]:
         """Lists the layers of the map's style, from bottom to top.
 
@@ -1083,6 +1194,38 @@ class _MapHandleOperations(GeneratedOperations):
           `MapHandle.set_style()` describes.
         """
         return self._native.move_style_layer(layer_id, before_layer_id)
+
+    def pixels_for_lat_lngs(
+        self, view: MapView | None, coordinates: Sequence[LatLng]
+    ) -> tuple[ScreenPoint, ...]:
+        """Finds the screen points of coordinates in `view`, or in the map's
+        current view when `view` is null.
+
+        When `view` is null, converts in the map's view as of its latest
+        snapshot (`MapHandle.get_snapshot()`). Otherwise converts in `view`
+        (such as a frame result's or snapshot's), resolving any projection
+        named in `view->projection` against `map`'s registry. Over terrain,
+        coordinates convert on the ground that the map drew when the view
+        shares its coordinate system.
+
+        Each point is in the copy of the world nearest the camera's center.
+        On a globe, a coordinate on the far side also gets a point;
+        `MapHandle.get_location_info()` with `ViewLocationInfoField.OCCLUDED`
+        says whether the globe hides it.
+
+        See `mln_map_pixels_for_lat_lngs` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_STATE` until `RuntimeHandle.create_map()` completes
+          with `Status.OK`.
+        - `Status.INVALID_ARGUMENT` when `view` or a coordinate is invalid.
+        """
+        return tuple(
+            ScreenPoint._from_native(item)
+            for item in self._native.pixels_for_lat_lngs(view, coordinates)
+        )
 
     def query_rendered_features(
         self,
@@ -1410,8 +1553,9 @@ class _MapHandleOperations(GeneratedOperations):
         On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a
         thread of its own. With `FramePacingOptions.view`, call it on the
         main thread. The library asks the system for the frame rate limit's
-        refresh rate. On iPhone, a rate above 60 needs
-        `CADisableMinimumFrameDurationOnPhone` in the app's `Info.plist`.
+        refresh rate, or without a limit, for up to the display's highest. On
+        iPhone, a rate above 60 needs `CADisableMinimumFrameDurationOnPhone`
+        in the app's `Info.plist`.
 
         On Android, the library uses `AChoreographer` on a thread of its own,
         from any thread. `AChoreographer` can stop while the phone's display
@@ -1744,27 +1888,27 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.update_image_source(source_id, options)
 
-    def view_converter_create(self, view: MapView | None = None) -> ViewConverterHandle:
-        """Creates a converter between coordinates and screen points for one
-        view of `map`.
+    def world_points_for_lat_lngs(
+        self, view: MapView | None, coordinates: Sequence[LatLng]
+    ) -> tuple[WorldPoint, ...]:
+        """Finds the world-square points of coordinates in `view`'s projection,
+        or in the map's current projection when `view` is null.
 
-        `view` is the view to convert for, such as a frame result's or
-        snapshot's, or null for the map's current view. Any projection named
-        in `view->projection` is resolved against `map`'s registry. Over
-        terrain, coordinates convert on the ground that the map drew when
-        `view` shares its coordinate system. The converter doesn't follow the
-        map, so create a new one after the map's view or terrain changes.
+        Components are NaN where the projection has no place for a
+        coordinate.
 
-        See `mln_view_converter_create` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+        See `mln_map_world_points_for_lat_lngs` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
 
         Errors:
 
         - `Status.INVALID_STATE` until `RuntimeHandle.create_map()` completes
           with `Status.OK`.
+        - `Status.INVALID_ARGUMENT` when `view` or a coordinate is invalid.
         """
-        return _adopt_value(
-            self._native.view_converter_create(view), "ViewConverterHandle", None
+        return tuple(
+            WorldPoint._from_native(item)
+            for item in self._native.world_points_for_lat_lngs(view, coordinates)
         )
 
     @property
@@ -2304,137 +2448,6 @@ class _TileRequestHandleOperations(GeneratedOperations):
         return _answer(self, lambda: self._native.deliver(response))
 
 
-class _ViewConverterHandleOperations(GeneratedOperations):
-    _native: _native._ViewConverterHandle
-
-    def get_bearing_for_heading(
-        self, coordinate: LatLng | None, heading_degrees: float
-    ) -> ViewConverterBearingResult:
-        """Computes the camera `bearing` (degrees clockwise in (-180, 180\\])
-        that aligns geographic `heading_degrees` (degrees clockwise from true
-        North) with the map's up axis at `coordinate` (or the converter's
-        camera center when `coordinate` is null), when centered there on the
-        globe or anywhere on flat projections.
-
-        Pass `0.0` to align true North with map-up (for example, when
-        resetting a compass), or a course heading for heading-up navigation.
-        Reports `has_bearing = false` on non-geographic projections, at
-        either pole, or outside the projection's domain.
-
-        See `mln_view_converter_get_bearing_for_heading` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-        """
-        return ViewConverterBearingResult._from_native(
-            self._native.get_bearing_for_heading(coordinate, heading_degrees)
-        )
-
-    def get_camera(self) -> ViewConverterCameraResult:
-        """Reads the converter's camera.
-
-        See `mln_view_converter_get_camera` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-        """
-        return ViewConverterCameraResult._from_native(self._native.get_camera())
-
-    def get_location_info(
-        self, coordinate: LatLng | None, fields: ViewLocationInfoField
-    ) -> ViewLocationInfo:
-        """Reads properties of `coordinate` (or the converter's camera center
-        when `coordinate` is null) in the view.
-
-        Computes only the properties requested in `fields` (`0` reads only
-        `is_geographic`). Fails with `Status.INVALID_ARGUMENT` if `fields`
-        sets unknown bits or `coordinate` is invalid.
-
-        See `mln_view_converter_get_location_info` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-        """
-        return ViewLocationInfo._from_native(
-            self._native.get_location_info(coordinate, fields)
-        )
-
-    def lat_lngs_for_pixels(
-        self, points: Sequence[ScreenPoint], wrapped: bool
-    ) -> tuple[LatLng, ...]:
-        """Finds the coordinates at screen points.
-
-        When `wrapped` is true, each longitude stays between -180 and 180.
-        When it's false, a longitude can fall outside that range, to show
-        which copy of the world the point is in.
-
-        See `mln_view_converter_lat_lngs_for_pixels` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-        """
-        return tuple(
-            LatLng._from_native(item)
-            for item in self._native.lat_lngs_for_pixels(points, wrapped)
-        )
-
-    def lat_lngs_for_world_points(
-        self, points: Sequence[WorldPoint], wrapped: bool
-    ) -> tuple[LatLng, ...]:
-        """Finds the coordinates of world-square points in the converter's
-        projection.
-
-        When `wrapped` is true and the projection wraps, each longitude stays
-        between -180 and 180. When `wrapped` is false, a longitude can fall
-        outside that range to show which copy of the world the point is in.
-
-        See `mln_view_converter_lat_lngs_for_world_points` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-        """
-        return tuple(
-            LatLng._from_native(item)
-            for item in self._native.lat_lngs_for_world_points(points, wrapped)
-        )
-
-    def pixels_for_lat_lngs(
-        self, coordinates: Sequence[LatLng]
-    ) -> tuple[ScreenPoint, ...]:
-        """Finds the screen points of coordinates.
-
-        Each point is in the copy of the world nearest the camera's center.
-        On a globe, a coordinate on the far side also gets a point;
-        `ViewConverterHandle.get_location_info()` with
-        `ViewLocationInfoField.OCCLUDED` says whether the globe hides it.
-
-        See `mln_view_converter_pixels_for_lat_lngs` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-        """
-        return tuple(
-            ScreenPoint._from_native(item)
-            for item in self._native.pixels_for_lat_lngs(coordinates)
-        )
-
-    def set_camera(self, camera: CameraOptions) -> None:
-        """Moves the converter's camera, without changing the map.
-
-        Camera fields that `camera` doesn't set keep their values. The map
-        projection stays as the view had it, even at another zoom.
-
-        See `mln_view_converter_set_camera` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-        """
-        return self._native.set_camera(camera)
-
-    def world_points_for_lat_lngs(
-        self, coordinates: Sequence[LatLng]
-    ) -> tuple[WorldPoint, ...]:
-        """Finds the world-square points of coordinates in the converter's
-        projection.
-
-        Components are NaN where the projection has no place for a
-        coordinate.
-
-        See `mln_view_converter_world_points_for_lat_lngs` in the
-        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-        """
-        return tuple(
-            WorldPoint._from_native(item)
-            for item in self._native.world_points_for_lat_lngs(coordinates)
-        )
-
-
 def init_android(jni_env: int, context: int) -> None:
     """Gives the library the Java VM and the app context that it needs on
     Android.
@@ -2460,6 +2473,21 @@ def c_version() -> int:
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
     """
     return _native.c_version()
+
+
+def gesture_resolve_options(options: GestureOptions | None = None) -> GestureSettings:
+    """Reports every setting of a recognizer created with `options`, without
+    a map: the settings that `options` sets, and the defaults for the
+    rest. `options` may be null for every default.
+
+    See `mln_gesture_resolve_options` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+
+    Errors:
+
+    - `Status.INVALID_ARGUMENT` when an option is out of range.
+    """
+    return GestureSettings._from_native(_native.gesture_resolve_options(options))
 
 
 def get_library_capabilities() -> LibraryCapabilities:

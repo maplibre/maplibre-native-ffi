@@ -84,13 +84,12 @@ turn the bearing with the planet instead. A drag crosses a pole at zooms where
 
 ## Convert coordinates
 
-A [](api:mln_view_converter) converts between screen points and coordinates for
-one view of the map. Create it for the map's current view, or for the view of a
-frame result, and create a new one after the camera moves. Over terrain, it
-converts on the ground that the map drew.
-[](api:mln_view_converter_get_location_info) reads the ground's height at a
-coordinate, whether the globe hides it, and which way north points there.
-Release the converter when you're done. On a globe, a coordinate on the far side
-still has a screen point, so check that it isn't occluded before you draw at it.
+[](api:mln_map_lat_lngs_for_pixels) and [](api:mln_map_pixels_for_lat_lngs)
+convert between screen points and coordinates in the map's current view, or in
+the view of a frame result that you pass. Over terrain, they convert on the
+ground that the map drew. [](api:mln_map_get_location_info) reads the ground's
+height at a coordinate, whether the globe hides it, and which way north points
+there. On a globe, a coordinate on the far side still has a screen point, so
+check that it isn't occluded before you draw at it.
 
 <Snippet page="camera" region="convert" />

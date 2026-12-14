@@ -354,6 +354,26 @@ class GestureEventDragPendingVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class MomentumDecaySettingsFrictionVariant:
+    value: MomentumFriction
+    _tag = 0
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(MomentumFriction._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumDecaySettingsCurveVariant:
+    value: MomentumCurve
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(MomentumCurve._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
 class GpuDeviceNativeContextVulkanVariant:
     """The Vulkan instance, device, and graphics queue. The sessions on the
     device share the queue. To submit to it yourself, create the device with
@@ -707,6 +727,40 @@ class FeatureIdDoubleValueVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class NorthDirectionAngleDegreesVariant:
+    """Clockwise angle in degrees from screen-up to true geographic North, in
+    (-180, 180\\].
+    """
+
+    value: float
+    _tag = 1
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(raw)
+
+
+@dataclass(frozen=True, slots=True)
+class NorthDirectionPoleVariant:
+    value: Pole
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(Pole(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class NorthDirectionUnavailableVariant:
+    """The active projection has no geographic North (for example, a planar
+    projection), or the queried point is out of domain or occluded on the far
+    side of the globe.
+    """
+
+    _tag = 0
+
+
+@dataclass(frozen=True, slots=True)
 class PitchLimitFixedVariant:
     """The pitch ceiling at every zoom level, in degrees."""
 
@@ -753,40 +807,6 @@ class BearingLimitLockedBelowVariant:
 @dataclass(frozen=True, slots=True)
 class BearingLimitFreeVariant:
     """Bearing is unconstrained at every zoom level."""
-
-    _tag = 0
-
-
-@dataclass(frozen=True, slots=True)
-class NorthDirectionAngleDegreesVariant:
-    """Clockwise angle in degrees from screen-up to true geographic North, in
-    (-180, 180\\].
-    """
-
-    value: float
-    _tag = 1
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(raw)
-
-
-@dataclass(frozen=True, slots=True)
-class NorthDirectionPoleVariant:
-    value: Pole
-    _tag = 2
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(Pole(raw))
-
-
-@dataclass(frozen=True, slots=True)
-class NorthDirectionUnavailableVariant:
-    """The active projection has no geographic North (for example, a planar
-    projection), or the queried point is out of domain or occluded on the far
-    side of the globe.
-    """
 
     _tag = 0
 
@@ -2094,10 +2114,10 @@ class TileOperation(UnknownIntEnum):
 
 
 class ViewLocationInfoField(IntFlag):
-    """The fields that `ViewConverterHandle.get_location_info()` computes.
+    """The fields that `MapHandle.get_location_info()` computes.
 
     See `mln_view_location_info_field` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
     """
 
     OCCLUDED = 1
@@ -2357,6 +2377,9 @@ class Camera:
     """
 
     center: LatLng = field(default_factory=lambda: LatLng())
+    """The center, in the copy of the world that the camera is in, so its
+    longitude can fall outside -180 to 180.
+    """
 
     center_altitude: float = 0.0
     """The altitude of the center, in meters above sea level."""
@@ -2666,6 +2689,10 @@ class CameraOptions:
     """
 
     center: LatLng | None = None
+    """The center. Its longitude also picks the copy of the world that the
+    camera is in, which the camera keeps outside -180 to 180, unless the
+    map's bounds or `ConstrainMode.WIDTH_AND_HEIGHT` constrain it.
+    """
 
     center_altitude: float | None = None
     """The altitude of the center, in meters above sea level."""
@@ -3607,6 +3634,32 @@ class GestureAxes:
 
 
 @dataclass(frozen=True, slots=True)
+class GestureAxesSettings:
+    """All the settings of each part of the camera.
+
+    See `mln_gesture_axes_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    pan: GesturePanSettings
+
+    zoom: GestureAxisSettings
+
+    bearing: GestureAxisSettings
+
+    pitch: GestureAxisSettings
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            pan=GesturePanSettings._from_native(raw["pan"]),
+            zoom=GestureAxisSettings._from_native(raw["zoom"]),
+            bearing=GestureAxisSettings._from_native(raw["bearing"]),
+            pitch=GestureAxisSettings._from_native(raw["pitch"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class GestureAxisOptions:
     """How gestures move the zoom, the bearing, or the pitch.
 
@@ -3630,7 +3683,8 @@ class GestureAxisOptions:
     notches: Sequence[GestureNotch] | None = None
     """Where the part reports notches while gestures, their glides, and their
     snaps move it, replacing the ones it had. Several notches at one value
-    report one event, with the kind of the first in the list.
+    report one event, with the kind of the first in the list. At most
+    `GESTURE_AXIS_NOTCH_CAPACITY`.
     """
 
     detents: bool | None = None
@@ -3656,6 +3710,49 @@ class GestureAxisOptions:
             else (tuple(GestureNotch._from_native(item) for item in raw["notches"])),
             detents=raw["detents"],
             detent=_maybe(GestureDetent._from_native, raw["detent"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class GestureAxisSettings:
+    """All the settings of how gestures move the zoom, the bearing, or the
+    pitch.
+
+    Its members mean the same as those of `GestureAxisOptions`. While
+    `glides`, `snaps`, or `detents` is false, `momentum`, `snap`, or `detent`
+    is the one that turning it on starts from.
+
+    See `mln_gesture_axis_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    enabled: bool
+
+    glides: bool
+
+    momentum: MomentumDecaySettings
+
+    snaps: bool
+
+    snap: MomentumSnapSettings
+
+    notches: tuple[GestureNotch, ...]
+
+    detents: bool
+
+    detent: GestureDetentSettings
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            enabled=raw["enabled"],
+            glides=raw["glides"],
+            momentum=MomentumDecaySettings._from_native(raw["momentum"]),
+            snaps=raw["snaps"],
+            snap=MomentumSnapSettings._from_native(raw["snap"]),
+            notches=tuple(GestureNotch._from_native(item) for item in raw["notches"]),
+            detents=raw["detents"],
+            detent=GestureDetentSettings._from_native(raw["detent"]),
         )
 
 
@@ -3703,6 +3800,41 @@ class GestureBehaviorOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class GestureBehaviorSettings:
+    """All the settings of each gesture.
+
+    See `mln_gesture_behavior_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    drag: GestureDragSettings
+
+    pinch: GesturePinchSettings
+
+    tap_drag: GestureTapDragSettings
+
+    double_tap: GestureTapZoomSettings
+
+    two_finger_tap: GestureTapZoomSettings
+
+    box_zoom: GestureBoxZoomSettings
+
+    deltas: GestureDeltaSettings
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            drag=GestureDragSettings._from_native(raw["drag"]),
+            pinch=GesturePinchSettings._from_native(raw["pinch"]),
+            tap_drag=GestureTapDragSettings._from_native(raw["tap_drag"]),
+            double_tap=GestureTapZoomSettings._from_native(raw["double_tap"]),
+            two_finger_tap=GestureTapZoomSettings._from_native(raw["two_finger_tap"]),
+            box_zoom=GestureBoxZoomSettings._from_native(raw["box_zoom"]),
+            deltas=GestureDeltaSettings._from_native(raw["deltas"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class GestureBoxZoomOptions:
     """How a box-zoom drag zooms the camera.
 
@@ -3715,6 +3847,25 @@ class GestureBoxZoomOptions:
 
     duration_ms: float | None = None
     """Ease duration in milliseconds; zero jumps immediately. Not negative."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(enabled=raw["enabled"], duration_ms=raw["duration_ms"])
+
+
+@dataclass(frozen=True, slots=True)
+class GestureBoxZoomSettings:
+    """All the settings of a box-zoom drag.
+
+    Its members mean the same as those of `GestureBoxZoomOptions`.
+
+    See `mln_gesture_box_zoom_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    enabled: bool
+
+    duration_ms: float
 
     @classmethod
     def _from_native(cls, raw):
@@ -3858,6 +4009,31 @@ class GestureDeltaOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class GestureDeltaSettings:
+    """All the settings of deltas.
+
+    Its members mean the same as those of `GestureDeltaOptions`.
+
+    See `mln_gesture_delta_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    step_duration_ms: float
+
+    max_step_zoom: float
+
+    idle_ms: float
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            step_duration_ms=raw["step_duration_ms"],
+            max_step_zoom=raw["max_step_zoom"],
+            idle_ms=raw["idle_ms"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class GestureDetent:
     """Magnetic resistance around values every `spacing` from `offset`, in the
     part's unit, while a continuous gesture actively moves it. Bearing
@@ -3883,6 +4059,34 @@ class GestureDetent:
 
     strength: float | None = None
     """Resistance at the center of the well, from 0 to 1."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            spacing=raw["spacing"],
+            offset=raw["offset"],
+            width=raw["width"],
+            strength=raw["strength"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class GestureDetentSettings:
+    """All the settings of a part's detents.
+
+    Its members mean the same as those of `GestureDetent`.
+
+    See `mln_gesture_detent_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    spacing: float
+
+    offset: float
+
+    width: float
+
+    strength: float
 
     @classmethod
     def _from_native(cls, raw):
@@ -3975,6 +4179,34 @@ class GestureDragPending:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class GestureDragSettings:
+    """All the settings of single-pointer drags.
+
+    Its members mean the same as those of `GestureDragOptions`.
+
+    See `mln_gesture_drag_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    pan: bool
+
+    rotate_bearing_per_px: float
+
+    rotate_pitch_per_px: float
+
+    rotate_anchor: GestureAnchor
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            pan=raw["pan"],
+            rotate_bearing_per_px=raw["rotate_bearing_per_px"],
+            rotate_pitch_per_px=raw["rotate_pitch_per_px"],
+            rotate_anchor=GestureAnchor(raw["rotate_anchor"]),
+        )
+
+
 type GestureEvent = (
     GestureEventTapVariant
     | GestureEventDoubleTapVariant
@@ -4055,6 +4287,46 @@ empty modes.
 See `mln_gesture_input` in the
 [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 """
+
+
+@dataclass(frozen=True, slots=True)
+class GestureMetricSettings:
+    """All the platform and accessibility metrics.
+
+    Its members mean the same as those of `GestureMetrics`.
+
+    See `mln_gesture_metric_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    touch_slop: float
+
+    pointer_slop: float
+
+    double_tap_slop: float
+
+    double_tap_interval_ms: float
+
+    long_press_ms: float
+
+    pinch_zoom_threshold: float
+
+    pinch_rotate_threshold: float
+
+    pinch_pitch_slop: float
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            touch_slop=raw["touch_slop"],
+            pointer_slop=raw["pointer_slop"],
+            double_tap_slop=raw["double_tap_slop"],
+            double_tap_interval_ms=raw["double_tap_interval_ms"],
+            long_press_ms=raw["long_press_ms"],
+            pinch_zoom_threshold=raw["pinch_zoom_threshold"],
+            pinch_rotate_threshold=raw["pinch_rotate_threshold"],
+            pinch_pitch_slop=raw["pinch_pitch_slop"],
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -4202,7 +4474,8 @@ class GestureOptions:
     step) and idle after 200 ms. Default metrics are 8 px touch slop, 3 px
     pointer slop, 40 px double-tap slop, 300 ms double-tap interval, 500 ms
     long press, 0.1 level pinch zoom threshold, 25 px pinch rotate threshold,
-    and 2 px pinch pitch slop.
+    and 2 px pinch pitch slop. `gesture_resolve_options()` reports every
+    setting that options give.
 
     See `mln_gesture_options` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -4251,6 +4524,32 @@ class GesturePanOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class GesturePanSettings:
+    """All the settings of how gestures pan.
+
+    Its members mean the same as those of `GesturePanOptions`. While `glides`
+    is false, `momentum` is the glide that turning `glides` on starts from.
+
+    See `mln_gesture_pan_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    enabled: bool
+
+    glides: bool
+
+    momentum: MomentumDecaySettings
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            enabled=raw["enabled"],
+            glides=raw["glides"],
+            momentum=MomentumDecaySettings._from_native(raw["momentum"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class GesturePinchOptions:
     """How two-pointer pinch, twist, and tilt gestures move the camera.
 
@@ -4294,6 +4593,46 @@ class GesturePinchOptions:
             rotate_during_zoom=raw["rotate_during_zoom"],
             zoom_anchor=_maybe(GestureAnchor, raw["zoom_anchor"]),
             rotate_anchor=_maybe(GestureAnchor, raw["rotate_anchor"]),
+            pitch_per_px=raw["pitch_per_px"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class GesturePinchSettings:
+    """All the settings of two-pointer gestures.
+
+    Its members mean the same as those of `GesturePinchOptions`.
+
+    See `mln_gesture_pinch_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    pan: bool
+
+    zoom: bool
+
+    rotate: bool
+
+    pitch: bool
+
+    rotate_during_zoom: bool
+
+    zoom_anchor: GestureAnchor
+
+    rotate_anchor: GestureAnchor
+
+    pitch_per_px: float
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            pan=raw["pan"],
+            zoom=raw["zoom"],
+            rotate=raw["rotate"],
+            pitch=raw["pitch"],
+            rotate_during_zoom=raw["rotate_during_zoom"],
+            zoom_anchor=GestureAnchor(raw["zoom_anchor"]),
+            rotate_anchor=GestureAnchor(raw["rotate_anchor"]),
             pitch_per_px=raw["pitch_per_px"],
         )
 
@@ -4409,6 +4748,32 @@ class GestureResult:
 
 
 @dataclass(frozen=True, slots=True)
+class GestureSettings:
+    """All the settings of a gesture recognizer, as `gesture_resolve_options()`
+    reports them.
+
+    Its members mean the same as those of `GestureOptions`.
+
+    See `mln_gesture_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    axes: GestureAxesSettings
+
+    gestures: GestureBehaviorSettings
+
+    metrics: GestureMetricSettings
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            axes=GestureAxesSettings._from_native(raw["axes"]),
+            gestures=GestureBehaviorSettings._from_native(raw["gestures"]),
+            metrics=GestureMetricSettings._from_native(raw["metrics"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class GestureTap:
     """A tap, at `position`, by the pointer `id`.
 
@@ -4455,6 +4820,31 @@ class GestureTapDragOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class GestureTapDragSettings:
+    """All the settings of a double-tap drag.
+
+    Its members mean the same as those of `GestureTapDragOptions`.
+
+    See `mln_gesture_tap_drag_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    enabled: bool
+
+    zoom_per_px: float
+
+    anchor: GestureAnchor
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            enabled=raw["enabled"],
+            zoom_per_px=raw["zoom_per_px"],
+            anchor=GestureAnchor(raw["anchor"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class GestureTapZoomOptions:
     """How a double tap or two-finger tap zooms the camera.
 
@@ -4479,6 +4869,31 @@ class GestureTapZoomOptions:
             enabled=raw["enabled"],
             zoom_levels=raw["zoom_levels"],
             anchor=_maybe(GestureAnchor, raw["anchor"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class GestureTapZoomSettings:
+    """All the settings of a tap that zooms.
+
+    Its members mean the same as those of `GestureTapZoomOptions`.
+
+    See `mln_gesture_tap_zoom_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    enabled: bool
+
+    zoom_levels: float
+
+    anchor: GestureAnchor
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            enabled=raw["enabled"],
+            zoom_levels=raw["zoom_levels"],
+            anchor=GestureAnchor(raw["anchor"]),
         )
 
 
@@ -5486,6 +5901,34 @@ class MetalTextureFrame:
 
 
 @dataclass(frozen=True, slots=True)
+class MomentumCurve:
+    """The settings of a curve glide.
+
+    Its members mean the same as those of `MomentumDecay`.
+
+    See `mln_momentum_curve` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    reference_speed: float
+
+    duration_ms: float
+
+    duration_exponent: float
+
+    easing: UnitBezier
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            reference_speed=raw["reference_speed"],
+            duration_ms=raw["duration_ms"],
+            duration_exponent=raw["duration_exponent"],
+            easing=UnitBezier._from_native(raw["easing"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class MomentumDecay:
     """How one part of a gesture glides after release.
 
@@ -5553,6 +5996,63 @@ class MomentumDecay:
 
 
 @dataclass(frozen=True, slots=True)
+class MomentumDecaySettings:
+    """All the settings of how a part glides.
+
+    Its members mean the same as those of `MomentumDecay`.
+
+    See `mln_momentum_decay_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    data: (
+        MomentumDecaySettingsFrictionVariant
+        | MomentumDecaySettingsCurveVariant
+        | UnknownVariant
+    )
+
+    min_speed: float
+
+    max_speed: float
+
+    max_distance: float
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            data=_copy_variant(
+                raw["data"],
+                {
+                    "friction": MomentumDecaySettingsFrictionVariant,
+                    "curve": MomentumDecaySettingsCurveVariant,
+                },
+            ),
+            min_speed=raw["min_speed"],
+            max_speed=raw["max_speed"],
+            max_distance=raw["max_distance"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumFriction:
+    """The settings of a friction glide.
+
+    Its members mean the same as those of `MomentumDecay`.
+
+    See `mln_momentum_friction` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    half_life_ms: float
+
+    stop_speed: float
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(half_life_ms=raw["half_life_ms"], stop_speed=raw["stop_speed"])
+
+
+@dataclass(frozen=True, slots=True)
 class MomentumSnap:
     """Where a part settles after a gesture that changed it.
 
@@ -5578,6 +6078,34 @@ class MomentumSnap:
 
     duration_ms: float | None = None
     """Zero settles without easing."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            spacing=raw["spacing"],
+            offset=raw["offset"],
+            tolerance=raw["tolerance"],
+            duration_ms=raw["duration_ms"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumSnapSettings:
+    """All the settings of where a part settles.
+
+    Its members mean the same as those of `MomentumSnap`.
+
+    See `mln_momentum_snap_settings` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+    """
+
+    spacing: float
+
+    offset: float
+
+    tolerance: float
+
+    duration_ms: float
 
     @classmethod
     def _from_native(cls, raw):
@@ -8271,12 +8799,11 @@ class Vec4:
 
 
 @dataclass(frozen=True, slots=True)
-class ViewConverterBearingResult:
-    """A bearing result, as `ViewConverterHandle.get_bearing_for_heading()`
-    reports it.
+class ViewBearingResult:
+    """A bearing result, as `MapHandle.get_bearing_for_heading()` reports it.
 
-    See `mln_view_converter_bearing_result` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    See `mln_view_bearing_result` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
     """
 
     has_bearing: bool
@@ -8294,32 +8821,17 @@ class ViewConverterBearingResult:
 
 
 @dataclass(frozen=True, slots=True)
-class ViewConverterCameraResult:
-    """A converter's camera, as `ViewConverterHandle.get_camera()` reports it.
-
-    See `mln_view_converter_camera_result` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-    """
-
-    camera: Camera
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(camera=Camera._from_native(raw["camera"]))
-
-
-@dataclass(frozen=True, slots=True)
 class ViewLocationInfo:
-    """Properties of one location in a view, as
-    `ViewConverterHandle.get_location_info()` reads them.
+    """Properties of one location in a view, as `MapHandle.get_location_info()`
+    reads them.
 
     See `mln_view_location_info` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
     """
 
     is_geographic: bool
-    """Whether the converter's projection represents geographic coordinates with
-    a meaningful North direction (true on Mercator, the globe, and spherical
+    """Whether the view's projection represents geographic coordinates with a
+    meaningful North direction (true on Mercator, the globe, and spherical
     registered projections; false on planar projections such as `identity` or
     `org.maplibre.planar`). Always populated.
     """
@@ -8336,10 +8848,10 @@ class ViewLocationInfo:
     """
 
     meters_per_pixel: float | None
-    """How many meters a screen pixel covers at the converter's zoom, ignoring
-    pitch. In a registered projection, where a pixel can cover more meters in
-    one direction than in another, it is the meters that a pixel covers from
-    left to right on screen.
+    """How many meters a screen pixel covers at the view's zoom, ignoring pitch.
+    In a registered projection, where a pixel can cover more meters in one
+    direction than in another, it is the meters that a pixel covers from left
+    to right on screen.
     """
 
     north_direction: NorthDirection | None
@@ -8927,7 +9439,7 @@ class WorldPoint:
     extends past \\[0, 1\\] into neighboring world copies.
 
     See `mln_world_point` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
     """
 
     x: float = 0.0
@@ -9116,6 +9628,13 @@ demands can't use it.
 
 See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
 [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+"""
+
+GESTURE_AXIS_NOTCH_CAPACITY: Final[int] = 16
+"""The most notches that one part of the camera has.
+
+See `MLN_GESTURE_AXIS_NOTCH_CAPACITY` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 """
 
 GESTURE_RESULT_EVENT_CAPACITY: Final[int] = 4

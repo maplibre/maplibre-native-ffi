@@ -2136,10 +2136,10 @@ func (value TileOperation) String() string {
 }
 
 // ViewLocationInfoField corresponds to mln_view_location_info_field. The fields
-// that ViewConverterHandle.GetLocationInfo() computes.
+// that MapHandle.GetLocationInfo() computes.
 //
 // See mln_view_location_info_field in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
 type ViewLocationInfoField uint32
 
 const (
@@ -2688,6 +2688,32 @@ type JSONDocumentTextVariant struct{ Value string }
 
 func (JSONDocumentTextVariant) bindingTag() uint32 { return uint32(C.MLN_JSON_DOCUMENT_KIND_TEXT) }
 func (JSONDocumentTextVariant) isJSONDocument()    {}
+
+// MomentumDecaySettingsData corresponds to mln_momentum_decay_model_data. The
+// settings of each momentum decay model.
+//
+// See mln_momentum_decay_model_data in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type MomentumDecaySettingsData interface {
+	bindingTag() uint32
+	isMomentumDecaySettingsData()
+}
+
+func (UnknownVariant) isMomentumDecaySettingsData() {}
+
+type MomentumDecaySettingsDataFrictionVariant struct{ Value MomentumFriction }
+
+func (MomentumDecaySettingsDataFrictionVariant) bindingTag() uint32 {
+	return uint32(C.MLN_MOMENTUM_DECAY_MODEL_FRICTION)
+}
+func (MomentumDecaySettingsDataFrictionVariant) isMomentumDecaySettingsData() {}
+
+type MomentumDecaySettingsDataCurveVariant struct{ Value MomentumCurve }
+
+func (MomentumDecaySettingsDataCurveVariant) bindingTag() uint32 {
+	return uint32(C.MLN_MOMENTUM_DECAY_MODEL_CURVE)
+}
+func (MomentumDecaySettingsDataCurveVariant) isMomentumDecaySettingsData() {}
 
 // NorthDirection corresponds to mln_north_direction. Where true geographic
 // North points on screen, ignoring pitch perspective.
@@ -3433,6 +3459,8 @@ func nativeBearingLimitLockedBelow(input BearingLimitLockedBelow, arena *binding
 // See mln_camera in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 type Camera struct {
+	// The center, in the copy of the world that the camera is in, so its longitude
+	// can fall outside -180 to 180.
 	Center LatLng
 	// The altitude of the center, in meters above sea level.
 	CenterAltitude float64
@@ -3708,6 +3736,9 @@ func nativeCameraFitUpdate(input CameraFitUpdate, arena *bindingArena) C.mln_cam
 // See mln_camera_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 type CameraOptions struct {
+	// The center. Its longitude also picks the copy of the world that the camera is
+	// in, which the camera keeps outside -180 to 180, unless the map's bounds or
+	// ConstrainModeWidthAndHeight constrain it.
 	Center *LatLng
 	// The altitude of the center, in meters above sea level.
 	CenterAltitude *float64
@@ -4624,6 +4655,27 @@ func nativeGestureAxes(input GestureAxes, arena *bindingArena) C.mln_gesture_axe
 	return raw
 }
 
+// GestureAxesSettings corresponds to mln_gesture_axes_settings. All the
+// settings of each part of the camera.
+//
+// See mln_gesture_axes_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureAxesSettings struct {
+	Pan     GesturePanSettings
+	Zoom    GestureAxisSettings
+	Bearing GestureAxisSettings
+	Pitch   GestureAxisSettings
+}
+
+func copyGestureAxesSettings(raw C.mln_gesture_axes_settings) GestureAxesSettings {
+	var result GestureAxesSettings
+	result.Pan = copyGesturePanSettings(raw.pan)
+	result.Zoom = copyGestureAxisSettings(raw.zoom)
+	result.Bearing = copyGestureAxisSettings(raw.bearing)
+	result.Pitch = copyGestureAxisSettings(raw.pitch)
+	return result
+}
+
 // GestureAxisOptions corresponds to mln_gesture_axis_options. How gestures move
 // the zoom, the bearing, or the pitch.
 //
@@ -4640,7 +4692,8 @@ type GestureAxisOptions struct {
 	Snap  *MomentumSnap
 	// Where the part reports notches while gestures, their glides, and their snaps
 	// move it, replacing the ones it had. Several notches at one value report one
-	// event, with the kind of the first in the list.
+	// event, with the kind of the first in the list. At most
+	// GestureAxisNotchCapacity.
 	Notches []GestureNotch
 	// Whether continuous gestures feel magnetic resistance around detent targets.
 	Detents *bool
@@ -4671,6 +4724,46 @@ func nativeGestureAxisOptions(input GestureAxisOptions, arena *bindingArena) C.m
 	return raw
 }
 
+// GestureAxisSettings corresponds to mln_gesture_axis_settings. All the
+// settings of how gestures move the zoom, the bearing, or the pitch.
+//
+// Its members mean the same as those of GestureAxisOptions. While glides,
+// snaps, or detents is false, momentum, snap, or detent is the one that turning
+// it on starts from.
+//
+// See mln_gesture_axis_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureAxisSettings struct {
+	Enabled  bool
+	Glides   bool
+	Momentum MomentumDecaySettings
+	Snaps    bool
+	Snap     MomentumSnapSettings
+	Notches  []GestureNotch
+	Detents  bool
+	Detent   GestureDetentSettings
+}
+
+func copyGestureAxisSettings(raw C.mln_gesture_axis_settings) GestureAxisSettings {
+	var result GestureAxisSettings
+	result.Enabled = bool(raw.enabled)
+	result.Glides = bool(raw.glides)
+	result.Momentum = copyMomentumDecaySettings(raw.momentum)
+	result.Snaps = bool(raw.snaps)
+	result.Snap = copyMomentumSnapSettings(raw.snap)
+	result.Notches = func() []GestureNotch {
+		items := raw.notches[:bindingLength(uint64(raw.notch_count))]
+		result := make([]GestureNotch, len(items))
+		for i, item := range items {
+			result[i] = copyGestureNotch(item)
+		}
+		return result
+	}()
+	result.Detents = bool(raw.detents)
+	result.Detent = copyGestureDetentSettings(raw.detent)
+	return result
+}
+
 // GestureBehaviorOptions corresponds to mln_gesture_behavior_options.
 // Per-gesture recognition and mapping rules.
 //
@@ -4698,6 +4791,33 @@ func nativeGestureBehaviorOptions(input GestureBehaviorOptions, arena *bindingAr
 	return raw
 }
 
+// GestureBehaviorSettings corresponds to mln_gesture_behavior_settings. All the
+// settings of each gesture.
+//
+// See mln_gesture_behavior_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureBehaviorSettings struct {
+	Drag         GestureDragSettings
+	Pinch        GesturePinchSettings
+	TapDrag      GestureTapDragSettings
+	DoubleTap    GestureTapZoomSettings
+	TwoFingerTap GestureTapZoomSettings
+	BoxZoom      GestureBoxZoomSettings
+	Deltas       GestureDeltaSettings
+}
+
+func copyGestureBehaviorSettings(raw C.mln_gesture_behavior_settings) GestureBehaviorSettings {
+	var result GestureBehaviorSettings
+	result.Drag = copyGestureDragSettings(raw.drag)
+	result.Pinch = copyGesturePinchSettings(raw.pinch)
+	result.TapDrag = copyGestureTapDragSettings(raw.tap_drag)
+	result.DoubleTap = copyGestureTapZoomSettings(raw.double_tap)
+	result.TwoFingerTap = copyGestureTapZoomSettings(raw.two_finger_tap)
+	result.BoxZoom = copyGestureBoxZoomSettings(raw.box_zoom)
+	result.Deltas = copyGestureDeltaSettings(raw.deltas)
+	return result
+}
+
 // GestureBoxZoomOptions corresponds to mln_gesture_box_zoom_options. How a
 // box-zoom drag zooms the camera.
 //
@@ -4716,6 +4836,25 @@ func nativeGestureBoxZoomOptions(input GestureBoxZoomOptions, arena *bindingAren
 	bindingMasked(&raw.fields, C.MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED, &raw.enabled, input.Enabled, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS, &raw.duration_ms, input.DurationMs, arena, bindingNumber[float64, C.double])
 	return raw
+}
+
+// GestureBoxZoomSettings corresponds to mln_gesture_box_zoom_settings. All the
+// settings of a box-zoom drag.
+//
+// Its members mean the same as those of GestureBoxZoomOptions.
+//
+// See mln_gesture_box_zoom_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureBoxZoomSettings struct {
+	Enabled    bool
+	DurationMs float64
+}
+
+func copyGestureBoxZoomSettings(raw C.mln_gesture_box_zoom_settings) GestureBoxZoomSettings {
+	var result GestureBoxZoomSettings
+	result.Enabled = bool(raw.enabled)
+	result.DurationMs = float64(raw.duration_ms)
+	return result
 }
 
 // GestureConfirmTap corresponds to mln_gesture_confirm_tap. Confirms a pending
@@ -4832,6 +4971,27 @@ func nativeGestureDeltaOptions(input GestureDeltaOptions, arena *bindingArena) C
 	return raw
 }
 
+// GestureDeltaSettings corresponds to mln_gesture_delta_settings. All the
+// settings of deltas.
+//
+// Its members mean the same as those of GestureDeltaOptions.
+//
+// See mln_gesture_delta_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureDeltaSettings struct {
+	StepDurationMs float64
+	MaxStepZoom    float64
+	IdleMs         float64
+}
+
+func copyGestureDeltaSettings(raw C.mln_gesture_delta_settings) GestureDeltaSettings {
+	var result GestureDeltaSettings
+	result.StepDurationMs = float64(raw.step_duration_ms)
+	result.MaxStepZoom = float64(raw.max_step_zoom)
+	result.IdleMs = float64(raw.idle_ms)
+	return result
+}
+
 // GestureDetent corresponds to mln_gesture_detent. Magnetic resistance around
 // values every spacing from offset, in the part's unit, while a continuous
 // gesture actively moves it. Bearing detents lie within one turn from offset,
@@ -4862,6 +5022,29 @@ func nativeGestureDetent(input GestureDetent, arena *bindingArena) C.mln_gesture
 	bindingMasked(&raw.fields, C.MLN_GESTURE_DETENT_WIDTH, &raw.width, input.Width, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_GESTURE_DETENT_STRENGTH, &raw.strength, input.Strength, arena, bindingNumber[float64, C.double])
 	return raw
+}
+
+// GestureDetentSettings corresponds to mln_gesture_detent_settings. All the
+// settings of a part's detents.
+//
+// Its members mean the same as those of GestureDetent.
+//
+// See mln_gesture_detent_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureDetentSettings struct {
+	Spacing  float64
+	Offset   float64
+	Width    float64
+	Strength float64
+}
+
+func copyGestureDetentSettings(raw C.mln_gesture_detent_settings) GestureDetentSettings {
+	var result GestureDetentSettings
+	result.Spacing = float64(raw.spacing)
+	result.Offset = float64(raw.offset)
+	result.Width = float64(raw.width)
+	result.Strength = float64(raw.strength)
+	return result
 }
 
 // GestureDragDecision corresponds to mln_gesture_drag_decision. The host's
@@ -4932,6 +5115,29 @@ func copyGestureDragPending(raw C.mln_gesture_drag_pending) GestureDragPending {
 	result.ID = uint32(raw.id)
 	result.Origin = copyScreenPoint(raw.origin)
 	result.Position = copyScreenPoint(raw.position)
+	return result
+}
+
+// GestureDragSettings corresponds to mln_gesture_drag_settings. All the
+// settings of single-pointer drags.
+//
+// Its members mean the same as those of GestureDragOptions.
+//
+// See mln_gesture_drag_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureDragSettings struct {
+	Pan                bool
+	RotateBearingPerPx float64
+	RotatePitchPerPx   float64
+	RotateAnchor       GestureAnchor
+}
+
+func copyGestureDragSettings(raw C.mln_gesture_drag_settings) GestureDragSettings {
+	var result GestureDragSettings
+	result.Pan = bool(raw.pan)
+	result.RotateBearingPerPx = float64(raw.rotate_bearing_per_px)
+	result.RotatePitchPerPx = float64(raw.rotate_pitch_per_px)
+	result.RotateAnchor = GestureAnchor(raw.rotate_anchor)
 	return result
 }
 
@@ -5022,6 +5228,37 @@ func nativeGestureInput(input GestureInput, arena *bindingArena) C.mln_gesture_i
 	return raw
 }
 
+// GestureMetricSettings corresponds to mln_gesture_metric_settings. All the
+// platform and accessibility metrics.
+//
+// Its members mean the same as those of GestureMetrics.
+//
+// See mln_gesture_metric_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureMetricSettings struct {
+	TouchSlop            float64
+	PointerSlop          float64
+	DoubleTapSlop        float64
+	DoubleTapIntervalMs  float64
+	LongPressMs          float64
+	PinchZoomThreshold   float64
+	PinchRotateThreshold float64
+	PinchPitchSlop       float64
+}
+
+func copyGestureMetricSettings(raw C.mln_gesture_metric_settings) GestureMetricSettings {
+	var result GestureMetricSettings
+	result.TouchSlop = float64(raw.touch_slop)
+	result.PointerSlop = float64(raw.pointer_slop)
+	result.DoubleTapSlop = float64(raw.double_tap_slop)
+	result.DoubleTapIntervalMs = float64(raw.double_tap_interval_ms)
+	result.LongPressMs = float64(raw.long_press_ms)
+	result.PinchZoomThreshold = float64(raw.pinch_zoom_threshold)
+	result.PinchRotateThreshold = float64(raw.pinch_rotate_threshold)
+	result.PinchPitchSlop = float64(raw.pinch_pitch_slop)
+	return result
+}
+
 // GestureMetrics corresponds to mln_gesture_metrics. Platform and accessibility
 // metrics: slops, timeouts, and multi-touch recognition thresholds. Distances
 // are in logical pixels and times in milliseconds.
@@ -5078,6 +5315,14 @@ type GestureNotch struct {
 	Offset float64
 	// The host's name for the feedback, which the notch's events carry.
 	Kind uint32
+}
+
+func copyGestureNotch(raw C.mln_gesture_notch) GestureNotch {
+	var result GestureNotch
+	result.Spacing = float64(raw.spacing)
+	result.Offset = float64(raw.offset)
+	result.Kind = uint32(raw.kind)
+	return result
 }
 
 func nativeGestureNotch(input GestureNotch, arena *bindingArena) C.mln_gesture_notch {
@@ -5142,7 +5387,8 @@ func copyGestureNotchEvent(raw C.mln_gesture_notch_event) GestureNotchEvent {
 // (at most 1 level per step) and idle after 200 ms. Default metrics are 8 px
 // touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
 // interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
-// rotate threshold, and 2 px pinch pitch slop.
+// rotate threshold, and 2 px pinch pitch slop. GestureResolveOptions() reports
+// every setting that options give.
 //
 // See mln_gesture_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
@@ -5183,6 +5429,28 @@ func nativeGesturePanOptions(input GesturePanOptions, arena *bindingArena) C.mln
 	return raw
 }
 
+// GesturePanSettings corresponds to mln_gesture_pan_settings. All the settings
+// of how gestures pan.
+//
+// Its members mean the same as those of GesturePanOptions. While glides is
+// false, momentum is the glide that turning glides on starts from.
+//
+// See mln_gesture_pan_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GesturePanSettings struct {
+	Enabled  bool
+	Glides   bool
+	Momentum MomentumDecaySettings
+}
+
+func copyGesturePanSettings(raw C.mln_gesture_pan_settings) GesturePanSettings {
+	var result GesturePanSettings
+	result.Enabled = bool(raw.enabled)
+	result.Glides = bool(raw.glides)
+	result.Momentum = copyMomentumDecaySettings(raw.momentum)
+	return result
+}
+
 // GesturePinchOptions corresponds to mln_gesture_pinch_options. How two-pointer
 // pinch, twist, and tilt gestures move the camera.
 //
@@ -5220,6 +5488,37 @@ func nativeGesturePinchOptions(input GesturePinchOptions, arena *bindingArena) C
 	bindingMasked(&raw.fields, C.MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR, &raw.rotate_anchor, input.RotateAnchor, arena, bindingNumber[GestureAnchor, C.mln_gesture_anchor])
 	bindingMasked(&raw.fields, C.MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX, &raw.pitch_per_px, input.PitchPerPx, arena, bindingNumber[float64, C.double])
 	return raw
+}
+
+// GesturePinchSettings corresponds to mln_gesture_pinch_settings. All the
+// settings of two-pointer gestures.
+//
+// Its members mean the same as those of GesturePinchOptions.
+//
+// See mln_gesture_pinch_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GesturePinchSettings struct {
+	Pan              bool
+	Zoom             bool
+	Rotate           bool
+	Pitch            bool
+	RotateDuringZoom bool
+	ZoomAnchor       GestureAnchor
+	RotateAnchor     GestureAnchor
+	PitchPerPx       float64
+}
+
+func copyGesturePinchSettings(raw C.mln_gesture_pinch_settings) GesturePinchSettings {
+	var result GesturePinchSettings
+	result.Pan = bool(raw.pan)
+	result.Zoom = bool(raw.zoom)
+	result.Rotate = bool(raw.rotate)
+	result.Pitch = bool(raw.pitch)
+	result.RotateDuringZoom = bool(raw.rotate_during_zoom)
+	result.ZoomAnchor = GestureAnchor(raw.zoom_anchor)
+	result.RotateAnchor = GestureAnchor(raw.rotate_anchor)
+	result.PitchPerPx = float64(raw.pitch_per_px)
+	return result
 }
 
 // GesturePointer corresponds to mln_gesture_pointer. A pointer moved, went up,
@@ -5307,6 +5606,27 @@ func copyGestureResult(raw C.mln_gesture_result) GestureResult {
 	return result
 }
 
+// GestureSettings corresponds to mln_gesture_settings. All the settings of a
+// gesture recognizer, as GestureResolveOptions() reports them.
+//
+// Its members mean the same as those of GestureOptions.
+//
+// See mln_gesture_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureSettings struct {
+	Axes     GestureAxesSettings
+	Gestures GestureBehaviorSettings
+	Metrics  GestureMetricSettings
+}
+
+func copyGestureSettings(raw C.mln_gesture_settings) GestureSettings {
+	var result GestureSettings
+	result.Axes = copyGestureAxesSettings(raw.axes)
+	result.Gestures = copyGestureBehaviorSettings(raw.gestures)
+	result.Metrics = copyGestureMetricSettings(raw.metrics)
+	return result
+}
+
 // GestureTap corresponds to mln_gesture_tap. A tap, at position, by the pointer
 // id.
 //
@@ -5349,6 +5669,27 @@ func nativeGestureTapDragOptions(input GestureTapDragOptions, arena *bindingAren
 	return raw
 }
 
+// GestureTapDragSettings corresponds to mln_gesture_tap_drag_settings. All the
+// settings of a double-tap drag.
+//
+// Its members mean the same as those of GestureTapDragOptions.
+//
+// See mln_gesture_tap_drag_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureTapDragSettings struct {
+	Enabled   bool
+	ZoomPerPx float64
+	Anchor    GestureAnchor
+}
+
+func copyGestureTapDragSettings(raw C.mln_gesture_tap_drag_settings) GestureTapDragSettings {
+	var result GestureTapDragSettings
+	result.Enabled = bool(raw.enabled)
+	result.ZoomPerPx = float64(raw.zoom_per_px)
+	result.Anchor = GestureAnchor(raw.anchor)
+	return result
+}
+
 // GestureTapZoomOptions corresponds to mln_gesture_tap_zoom_options. How a
 // double tap or two-finger tap zooms the camera.
 //
@@ -5371,6 +5712,27 @@ func nativeGestureTapZoomOptions(input GestureTapZoomOptions, arena *bindingAren
 	bindingMasked(&raw.fields, C.MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS, &raw.zoom_levels, input.ZoomLevels, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR, &raw.anchor, input.Anchor, arena, bindingNumber[GestureAnchor, C.mln_gesture_anchor])
 	return raw
+}
+
+// GestureTapZoomSettings corresponds to mln_gesture_tap_zoom_settings. All the
+// settings of a tap that zooms.
+//
+// Its members mean the same as those of GestureTapZoomOptions.
+//
+// See mln_gesture_tap_zoom_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type GestureTapZoomSettings struct {
+	Enabled    bool
+	ZoomLevels float64
+	Anchor     GestureAnchor
+}
+
+func copyGestureTapZoomSettings(raw C.mln_gesture_tap_zoom_settings) GestureTapZoomSettings {
+	var result GestureTapZoomSettings
+	result.Enabled = bool(raw.enabled)
+	result.ZoomLevels = float64(raw.zoom_levels)
+	result.Anchor = GestureAnchor(raw.anchor)
+	return result
 }
 
 // GPUDeviceCapabilities corresponds to mln_gpu_device_capabilities. What a GPU
@@ -6299,6 +6661,29 @@ func copyMetalTextureFrame(raw C.mln_metal_texture_frame) MetalTextureFrame {
 	return result
 }
 
+// MomentumCurve corresponds to mln_momentum_curve. The settings of a curve
+// glide.
+//
+// Its members mean the same as those of MomentumDecay.
+//
+// See mln_momentum_curve in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type MomentumCurve struct {
+	ReferenceSpeed   float64
+	DurationMs       float64
+	DurationExponent float64
+	Easing           UnitBezier
+}
+
+func copyMomentumCurve(raw C.mln_momentum_curve) MomentumCurve {
+	var result MomentumCurve
+	result.ReferenceSpeed = float64(raw.reference_speed)
+	result.DurationMs = float64(raw.duration_ms)
+	result.DurationExponent = float64(raw.duration_exponent)
+	result.Easing = copyUnitBezier(raw.easing)
+	return result
+}
+
 // MomentumDecay corresponds to mln_momentum_decay. How one part of a gesture
 // glides after release.
 //
@@ -6354,6 +6739,56 @@ func nativeMomentumDecay(input MomentumDecay, arena *bindingArena) C.mln_momentu
 	return raw
 }
 
+// MomentumDecaySettings corresponds to mln_momentum_decay_settings. All the
+// settings of how a part glides.
+//
+// Its members mean the same as those of MomentumDecay.
+//
+// See mln_momentum_decay_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type MomentumDecaySettings struct {
+	Data        MomentumDecaySettingsData
+	MinSpeed    float64
+	MaxSpeed    float64
+	MaxDistance float64
+}
+
+func copyMomentumDecaySettings(raw C.mln_momentum_decay_settings) MomentumDecaySettings {
+	var result MomentumDecaySettings
+	result.Data = func() MomentumDecaySettingsData {
+		switch raw.model {
+		case C.MLN_MOMENTUM_DECAY_MODEL_FRICTION:
+			return MomentumDecaySettingsDataFrictionVariant{Value: copyMomentumFriction(bindingUnionLoad[C.mln_momentum_friction](raw.data[:]))}
+		case C.MLN_MOMENTUM_DECAY_MODEL_CURVE:
+			return MomentumDecaySettingsDataCurveVariant{Value: copyMomentumCurve(bindingUnionLoad[C.mln_momentum_curve](raw.data[:]))}
+		}
+		return UnknownVariant{Tag: uint32(raw.model)}
+	}()
+	result.MinSpeed = float64(raw.min_speed)
+	result.MaxSpeed = float64(raw.max_speed)
+	result.MaxDistance = float64(raw.max_distance)
+	return result
+}
+
+// MomentumFriction corresponds to mln_momentum_friction. The settings of a
+// friction glide.
+//
+// Its members mean the same as those of MomentumDecay.
+//
+// See mln_momentum_friction in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type MomentumFriction struct {
+	HalfLifeMs float64
+	StopSpeed  float64
+}
+
+func copyMomentumFriction(raw C.mln_momentum_friction) MomentumFriction {
+	var result MomentumFriction
+	result.HalfLifeMs = float64(raw.half_life_ms)
+	result.StopSpeed = float64(raw.stop_speed)
+	return result
+}
+
 // MomentumSnap corresponds to mln_momentum_snap. Where a part settles after a
 // gesture that changed it.
 //
@@ -6385,6 +6820,29 @@ func nativeMomentumSnap(input MomentumSnap, arena *bindingArena) C.mln_momentum_
 	bindingMasked(&raw.fields, C.MLN_MOMENTUM_SNAP_TOLERANCE, &raw.tolerance, input.Tolerance, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_MOMENTUM_SNAP_DURATION_MS, &raw.duration_ms, input.DurationMs, arena, bindingNumber[float64, C.double])
 	return raw
+}
+
+// MomentumSnapSettings corresponds to mln_momentum_snap_settings. All the
+// settings of where a part settles.
+//
+// Its members mean the same as those of MomentumSnap.
+//
+// See mln_momentum_snap_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+type MomentumSnapSettings struct {
+	Spacing    float64
+	Offset     float64
+	Tolerance  float64
+	DurationMs float64
+}
+
+func copyMomentumSnapSettings(raw C.mln_momentum_snap_settings) MomentumSnapSettings {
+	var result MomentumSnapSettings
+	result.Spacing = float64(raw.spacing)
+	result.Offset = float64(raw.offset)
+	result.Tolerance = float64(raw.tolerance)
+	result.DurationMs = float64(raw.duration_ms)
+	return result
 }
 
 // NetworkState corresponds to mln_network_state. Whether the library may use
@@ -8936,12 +9394,12 @@ func copyVec4(raw C.mln_vec4) Vec4 {
 	return result
 }
 
-// ViewConverterBearingResult corresponds to mln_view_converter_bearing_result.
-// A bearing result, as ViewConverterHandle.GetBearingForHeading() reports it.
+// ViewBearingResult corresponds to mln_view_bearing_result. A bearing result,
+// as MapHandle.GetBearingForHeading() reports it.
 //
-// See mln_view_converter_bearing_result in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-type ViewConverterBearingResult struct {
+// See mln_view_bearing_result in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
+type ViewBearingResult struct {
 	// Whether a bearing is defined at the queried coordinate.
 	HasBearing bool
 	// Camera bearing in degrees clockwise in (-180, 180] that aligns the requested
@@ -8949,33 +9407,20 @@ type ViewConverterBearingResult struct {
 	Bearing float64
 }
 
-func copyViewConverterBearingResult(raw C.mln_view_converter_bearing_result) ViewConverterBearingResult {
-	var result ViewConverterBearingResult
+func copyViewBearingResult(raw C.mln_view_bearing_result) ViewBearingResult {
+	var result ViewBearingResult
 	result.HasBearing = bool(raw.has_bearing)
 	result.Bearing = float64(raw.bearing)
 	return result
 }
 
-// ViewConverterCameraResult corresponds to mln_view_converter_camera_result. A
-// converter's camera, as ViewConverterHandle.Camera() reports it.
-//
-// See mln_view_converter_camera_result in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-type ViewConverterCameraResult struct{ Camera Camera }
-
-func copyViewConverterCameraResult(raw C.mln_view_converter_camera_result) ViewConverterCameraResult {
-	var result ViewConverterCameraResult
-	result.Camera = copyCamera(raw.camera)
-	return result
-}
-
 // ViewLocationInfo corresponds to mln_view_location_info. Properties of one
-// location in a view, as ViewConverterHandle.GetLocationInfo() reads them.
+// location in a view, as MapHandle.GetLocationInfo() reads them.
 //
 // See mln_view_location_info in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
 type ViewLocationInfo struct {
-	// Whether the converter's projection represents geographic coordinates with a
+	// Whether the view's projection represents geographic coordinates with a
 	// meaningful North direction (true on Mercator, the globe, and spherical
 	// registered projections; false on planar projections such as identity or
 	// org.maplibre.planar). Always populated.
@@ -8987,10 +9432,10 @@ type ViewLocationInfo struct {
 	// terrain's exaggeration. Present in fields only when requested and terrain was
 	// drawn at the location.
 	ElevationMeters *float64
-	// How many meters a screen pixel covers at the converter's zoom, ignoring
-	// pitch. In a registered projection, where a pixel can cover more meters in one
-	// direction than in another, it is the meters that a pixel covers from left to
-	// right on screen.
+	// How many meters a screen pixel covers at the view's zoom, ignoring pitch. In
+	// a registered projection, where a pixel can cover more meters in one direction
+	// than in another, it is the meters that a pixel covers from left to right on
+	// screen.
 	MetersPerPixel *float64
 	// Where true geographic North points on screen, ignoring pitch perspective.
 	NorthDirection *NorthDirection
@@ -9506,7 +9951,7 @@ func nativeWin32WindowTarget(input Win32WindowTarget, arena *bindingArena) C.mln
 // past [0, 1] into neighboring world copies.
 //
 // See mln_world_point in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
 type WorldPoint struct {
 	X float64
 	Y float64
@@ -9949,6 +10394,12 @@ const (
 	// See MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE in the C API reference:
 	// https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
 	FrameDemandTokenStillImage uint64 = 18446744073709551615
+	// GestureAxisNotchCapacity corresponds to MLN_GESTURE_AXIS_NOTCH_CAPACITY. The
+	// most notches that one part of the camera has.
+	//
+	// See MLN_GESTURE_AXIS_NOTCH_CAPACITY in the C API reference:
+	// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+	GestureAxisNotchCapacity int32 = 16
 	// GestureResultEventCapacity corresponds to MLN_GESTURE_RESULT_EVENT_CAPACITY.
 	// The most events that one input reports.
 	//
@@ -10355,38 +10806,6 @@ func (handle *TileRequestHandle) String() string {
 	return bindingDescribe("TileRequestHandle", handle.owner())
 }
 
-// ViewConverterHandle corresponds to mln_view_converter. A frozen map view for
-// converting between screen points and coordinates.
-//
-// See mln_view_converter in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
-type ViewConverterHandle struct{ *bindingOwner }
-
-func adoptViewConverterHandle(raw uint64, parent any) *ViewConverterHandle {
-	owner := &ViewConverterHandle{bindingAdopt(raw, parent, "ViewConverterHandle", func(raw uint64) { C.mln_handle_dispose(C.uint64_t(raw), nil) })}
-	return owner
-}
-
-func (handle *ViewConverterHandle) owner() *bindingOwner {
-	if handle == nil {
-		return nil
-	}
-	return handle.bindingOwner
-}
-
-// ID returns the native handle value. It stays readable after the handle
-// is released.
-func (handle *ViewConverterHandle) ID() uint64 { return handle.owner().id() }
-
-// IsClosed reports whether the binding has accepted a release, dispose, or
-// discard of the handle. A nil handle is closed.
-func (handle *ViewConverterHandle) IsClosed() bool { return handle.owner().isClosed() }
-
-// String formats the handle as ViewConverterHandle(id=0x<hex>, closed=<true|false>).
-func (handle *ViewConverterHandle) String() string {
-	return bindingDescribe("ViewConverterHandle", handle.owner())
-}
-
 type MapHandleDiscarding struct{ owner *MapHandle }
 
 func (receiver *MapHandle) Discarding() MapHandleDiscarding { return MapHandleDiscarding{receiver} }
@@ -10556,6 +10975,25 @@ func (receiver *GestureRecognizerHandle) Handle(input GestureInput, timeMs float
 func (receiver *GestureRecognizerHandle) SetOptions(options GestureOptions) error {
 	return bindingDo(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_gesture_recognizer_set_options(C.mln_gesture_recognizer(raw), bindingStore(nativeGestureOptions(options, arena), arena), diagnostic))
+	})
+}
+
+// GestureResolveOptions reports every setting of a recognizer created with
+// options, without a map: the settings that options sets, and the defaults for
+// the rest. options may be null for every default.
+//
+// See mln_gesture_resolve_options in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+//
+// Errors:
+//   - StatusInvalidArgument when an option is out of range.
+func GestureResolveOptions(options *GestureOptions) (GestureSettings, error) {
+	var outSettings C.mln_gesture_settings
+	outSettings.size = C.uint32_t(unsafe.Sizeof(outSettings))
+	return bindingGet(bindingGlobal(), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_gesture_resolve_options(bindingStoreOptional(options, arena, nativeGestureOptions), &outSettings, diagnostic))
+	}, func(arena *bindingArena) GestureSettings {
+		return copyGestureSettings(outSettings)
 	})
 }
 
@@ -11069,6 +11507,34 @@ func (receiver *MapHandle) FitCamera(area CameraFitArea, update CameraFitUpdate)
 	}, completionCommand)
 }
 
+// GetBearingForHeading computes the camera bearing (degrees clockwise in (-180,
+// 180]) that aligns geographic headingDegrees (degrees clockwise from true
+// North) with the map's up axis at coordinate (or the view's camera center when
+// coordinate is null) in view, or in the map's current view when view is null.
+//
+// Pass 0.0 to align true North with map-up (for example, when resetting a
+// compass), or a course heading for heading-up navigation. Reports has_bearing
+// = false on non-geographic projections, at either pole, or outside the
+// projection's domain.
+//
+// See mln_map_get_bearing_for_heading in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
+//
+// Errors:
+//   - StatusInvalidState until RuntimeHandle.CreateMap() completes with
+//     StatusOk.
+//   - StatusInvalidArgument when view, coordinate, or headingDegrees is
+//     invalid.
+func (receiver *MapHandle) GetBearingForHeading(view *MapView, coordinate *LatLng, headingDegrees float64) (ViewBearingResult, error) {
+	var outResult C.mln_view_bearing_result
+	outResult.size = C.uint32_t(unsafe.Sizeof(outResult))
+	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_get_bearing_for_heading(C.mln_map(raw), bindingStoreOptional(view, arena, nativeMapView), bindingStoreOptional(coordinate, arena, nativeLatLng), C.double(headingDegrees), &outResult, diagnostic))
+	}, func(arena *bindingArena) ViewBearingResult {
+		return copyViewBearingResult(outResult)
+	})
+}
+
 // GetCamera reads the map's camera.
 //
 // The query reads the camera after the map applies the commands sent before it.
@@ -11164,6 +11630,32 @@ func (receiver *MapHandle) GetLoadedStyleJSON() (*Future[string], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_get_loaded_style_json(C.mln_map(raw), completion, diagnostic))
 	}, completionOf(copyViewText))
+}
+
+// GetLocationInfo reads properties of coordinate (or the view's camera center
+// when coordinate is null) in view, or in the map's current view when view is
+// null.
+//
+// Computes only the properties requested in fields (0 reads only
+// is_geographic). Over terrain, elevation reads the ground that the map drew
+// when the view shares its coordinate system.
+//
+// See mln_map_get_location_info in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
+//
+// Errors:
+//   - StatusInvalidState until RuntimeHandle.CreateMap() completes with
+//     StatusOk.
+//   - StatusInvalidArgument if view or coordinate is invalid, or if fields sets
+//     unknown bits.
+func (receiver *MapHandle) GetLocationInfo(view *MapView, coordinate *LatLng, fields ViewLocationInfoField) (ViewLocationInfo, error) {
+	var outResult C.mln_view_location_info
+	outResult.size = C.uint32_t(unsafe.Sizeof(outResult))
+	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_get_location_info(C.mln_map(raw), bindingStoreOptional(view, arena, nativeMapView), bindingStoreOptional(coordinate, arena, nativeLatLng), C.mln_view_location_info_fields(fields), &outResult, diagnostic))
+	}, func(arena *bindingArena) ViewLocationInfo {
+		return copyViewLocationInfo(outResult)
+	})
 }
 
 // RenderCapabilities reads what the map's attached render target supports.
@@ -11387,6 +11879,71 @@ func (receiver *MapHandle) LatLngBoundsForCamera(camera CameraOptions) (*Future[
 	}, completionOf(copyLatLngBounds))
 }
 
+// LatLngsForPixels finds the coordinates at screen points in view, or in the
+// map's current view when view is null.
+//
+// When view is null, converts in the map's view as of its latest snapshot
+// (MapHandle.Snapshot()). Otherwise converts in view (such as a frame result's
+// or snapshot's), resolving any projection named in view->projection against
+// map_'s registry. Over terrain, points convert on the ground that the map drew
+// when the view shares its coordinate system.
+//
+// When wrapped is true, each longitude stays between -180 and 180. When it's
+// false, a longitude can fall outside that range, to show which copy of the
+// world the point is in.
+//
+// See mln_map_lat_lngs_for_pixels in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
+//
+// Errors:
+//   - StatusInvalidState until RuntimeHandle.CreateMap() completes with
+//     StatusOk.
+//   - StatusInvalidArgument when view or a point is invalid.
+func (receiver *MapHandle) LatLngsForPixels(view *MapView, points []ScreenPoint, wrapped bool) ([]LatLng, error) {
+	outCoordinates := make([]C.mln_lat_lng, len(points))
+	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_lat_lngs_for_pixels(C.mln_map(raw), bindingStoreOptional(view, arena, nativeMapView), bindingArray(points, arena, nativeScreenPoint), bindingCount[C.size_t](len(points)), C.bool(wrapped), unsafe.SliceData(outCoordinates), diagnostic))
+	}, func(arena *bindingArena) []LatLng {
+		return func() []LatLng {
+			result := make([]LatLng, len(outCoordinates))
+			for index, item := range outCoordinates {
+				result[index] = copyLatLng(item)
+			}
+			return result
+		}()
+	})
+}
+
+// LatLngsForWorldPoints finds the coordinates of world-square points in view's
+// projection, or in the map's current projection when view is null.
+//
+// When wrapped is true and the projection wraps, each longitude stays between
+// -180 and 180. When wrapped is false, a longitude can fall outside that range
+// to show which copy of the world the point is in.
+//
+// See mln_map_lat_lngs_for_world_points in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
+//
+// Errors:
+//   - StatusInvalidState until RuntimeHandle.CreateMap() completes with
+//     StatusOk.
+//   - StatusInvalidArgument when view is invalid or the projection has no
+//     coordinate at a point.
+func (receiver *MapHandle) LatLngsForWorldPoints(view *MapView, points []WorldPoint, wrapped bool) ([]LatLng, error) {
+	outCoordinates := make([]C.mln_lat_lng, len(points))
+	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_lat_lngs_for_world_points(C.mln_map(raw), bindingStoreOptional(view, arena, nativeMapView), bindingArray(points, arena, nativeWorldPoint), bindingCount[C.size_t](len(points)), C.bool(wrapped), unsafe.SliceData(outCoordinates), diagnostic))
+	}, func(arena *bindingArena) []LatLng {
+		return func() []LatLng {
+			result := make([]LatLng, len(outCoordinates))
+			for index, item := range outCoordinates {
+				result[index] = copyLatLng(item)
+			}
+			return result
+		}()
+	})
+}
+
 // ListStyleLayers lists the layers of the map's style, from bottom to top.
 //
 // See mln_map_list_style_layers in the C API reference:
@@ -11424,6 +11981,42 @@ func (receiver *MapHandle) MoveStyleLayer(layerID string, beforeLayerID string) 
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_move_style_layer(C.mln_map(raw), bindingView(layerID, arena), bindingView(beforeLayerID, arena), completion, diagnostic))
 	}, completionCommand)
+}
+
+// PixelsForLatLngs finds the screen points of coordinates in view, or in the
+// map's current view when view is null.
+//
+// When view is null, converts in the map's view as of its latest snapshot
+// (MapHandle.Snapshot()). Otherwise converts in view (such as a frame result's
+// or snapshot's), resolving any projection named in view->projection against
+// map_'s registry. Over terrain, coordinates convert on the ground that the map
+// drew when the view shares its coordinate system.
+//
+// Each point is in the copy of the world nearest the camera's center. On a
+// globe, a coordinate on the far side also gets a point;
+// MapHandle.GetLocationInfo() with ViewLocationInfoFieldOccluded says whether
+// the globe hides it.
+//
+// See mln_map_pixels_for_lat_lngs in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
+//
+// Errors:
+//   - StatusInvalidState until RuntimeHandle.CreateMap() completes with
+//     StatusOk.
+//   - StatusInvalidArgument when view or a coordinate is invalid.
+func (receiver *MapHandle) PixelsForLatLngs(view *MapView, coordinates []LatLng) ([]ScreenPoint, error) {
+	outPoints := make([]C.mln_screen_point, len(coordinates))
+	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_pixels_for_lat_lngs(C.mln_map(raw), bindingStoreOptional(view, arena, nativeMapView), bindingArray(coordinates, arena, nativeLatLng), bindingCount[C.size_t](len(coordinates)), unsafe.SliceData(outPoints), diagnostic))
+	}, func(arena *bindingArena) []ScreenPoint {
+		return func() []ScreenPoint {
+			result := make([]ScreenPoint, len(outPoints))
+			for index, item := range outPoints {
+				result[index] = copyScreenPoint(item)
+			}
+			return result
+		}()
+	})
 }
 
 // QueryRenderedFeatures finds the features that the map drew in an area of the
@@ -11733,8 +12326,9 @@ func (receiver *MapHandle) SetFeatureState(selector FeatureStateSelector, state 
 //
 // On iOS, macOS, and tvOS, the library uses a CADisplayLink on a thread of its
 // own. With FramePacingOptions.View, call it on the main thread. The library
-// asks the system for the frame rate limit's refresh rate. On iPhone, a rate
-// above 60 needs CADisableMinimumFrameDurationOnPhone in the app's Info.plist.
+// asks the system for the frame rate limit's refresh rate, or without a limit,
+// for up to the display's highest. On iPhone, a rate above 60 needs
+// CADisableMinimumFrameDurationOnPhone in the app's Info.plist.
 //
 // On Android, the library uses AChoreographer on a thread of its own, from any
 // thread. AChoreographer can stop while the phone's display is off, even while
@@ -12043,6 +12637,33 @@ func (receiver *MapHandle) UpdateImageSource(sourceID string, options ImageSourc
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_update_image_source(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(nativeImageSourceOptions(options, arena), arena), completion, diagnostic))
 	}, completionCommand)
+}
+
+// WorldPointsForLatLngs finds the world-square points of coordinates in view's
+// projection, or in the map's current projection when view is null.
+//
+// Components are NaN where the projection has no place for a coordinate.
+//
+// See mln_map_world_points_for_lat_lngs in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
+//
+// Errors:
+//   - StatusInvalidState until RuntimeHandle.CreateMap() completes with
+//     StatusOk.
+//   - StatusInvalidArgument when view or a coordinate is invalid.
+func (receiver *MapHandle) WorldPointsForLatLngs(view *MapView, coordinates []LatLng) ([]WorldPoint, error) {
+	outPoints := make([]C.mln_world_point, len(coordinates))
+	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_world_points_for_lat_lngs(C.mln_map(raw), bindingStoreOptional(view, arena, nativeMapView), bindingArray(coordinates, arena, nativeLatLng), bindingCount[C.size_t](len(coordinates)), unsafe.SliceData(outPoints), diagnostic))
+	}, func(arena *bindingArena) []WorldPoint {
+		return func() []WorldPoint {
+			result := make([]WorldPoint, len(outPoints))
+			for index, item := range outPoints {
+				result[index] = copyWorldPoint(item)
+			}
+			return result
+		}()
+	})
 }
 
 // GetNetworkState reads whether the library may use the network, and how it
@@ -12595,194 +13216,6 @@ func (receiver *TileRequestHandle) Deliver(response PluginTileResponse) error {
 	})
 }
 
-// ViewConverterCreate creates a converter between coordinates and screen points
-// for one view of map_.
-//
-// view is the view to convert for, such as a frame result's or snapshot's, or
-// null for the map's current view. Any projection named in view->projection is
-// resolved against map_'s registry. Over terrain, coordinates convert on the
-// ground that the map drew when view shares its coordinate system. The
-// converter doesn't follow the map, so create a new one after the map's view or
-// terrain changes.
-//
-// See mln_view_converter_create in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-//
-// Errors:
-//   - StatusInvalidState until RuntimeHandle.CreateMap() completes with
-//     StatusOk.
-func (receiver *MapHandle) ViewConverterCreate(view *MapView) (*ViewConverterHandle, error) {
-	var outConverter C.mln_view_converter
-	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_view_converter_create(C.mln_map(raw), bindingStoreOptional(view, arena, nativeMapView), &outConverter, diagnostic))
-	}, func(arena *bindingArena) *ViewConverterHandle {
-		adopted := adoptViewConverterHandle(uint64(outConverter), nil)
-		return adopted
-	})
-}
-
-// GetBearingForHeading computes the camera bearing (degrees clockwise in (-180,
-// 180]) that aligns geographic headingDegrees (degrees clockwise from true
-// North) with the map's up axis at coordinate (or the converter's camera center
-// when coordinate is null), when centered there on the globe or anywhere on
-// flat projections.
-//
-// Pass 0.0 to align true North with map-up (for example, when resetting a
-// compass), or a course heading for heading-up navigation. Reports has_bearing
-// = false on non-geographic projections, at either pole, or outside the
-// projection's domain.
-//
-// See mln_view_converter_get_bearing_for_heading in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-func (receiver *ViewConverterHandle) GetBearingForHeading(coordinate *LatLng, headingDegrees float64) (ViewConverterBearingResult, error) {
-	var outResult C.mln_view_converter_bearing_result
-	outResult.size = C.uint32_t(unsafe.Sizeof(outResult))
-	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_view_converter_get_bearing_for_heading(C.mln_view_converter(raw), bindingStoreOptional(coordinate, arena, nativeLatLng), C.double(headingDegrees), &outResult, diagnostic))
-	}, func(arena *bindingArena) ViewConverterBearingResult {
-		return copyViewConverterBearingResult(outResult)
-	})
-}
-
-// Camera reads the converter's camera.
-//
-// See mln_view_converter_get_camera in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-func (receiver *ViewConverterHandle) Camera() (ViewConverterCameraResult, error) {
-	var outResult C.mln_view_converter_camera_result
-	outResult.size = C.uint32_t(unsafe.Sizeof(outResult))
-	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_view_converter_get_camera(C.mln_view_converter(raw), &outResult, diagnostic))
-	}, func(arena *bindingArena) ViewConverterCameraResult {
-		return copyViewConverterCameraResult(outResult)
-	})
-}
-
-// GetLocationInfo reads properties of coordinate (or the converter's camera
-// center when coordinate is null) in the view.
-//
-// Computes only the properties requested in fields (0 reads only
-// is_geographic). Fails with StatusInvalidArgument if fields sets unknown bits
-// or coordinate is invalid.
-//
-// See mln_view_converter_get_location_info in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-func (receiver *ViewConverterHandle) GetLocationInfo(coordinate *LatLng, fields ViewLocationInfoField) (ViewLocationInfo, error) {
-	var outResult C.mln_view_location_info
-	outResult.size = C.uint32_t(unsafe.Sizeof(outResult))
-	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_view_converter_get_location_info(C.mln_view_converter(raw), bindingStoreOptional(coordinate, arena, nativeLatLng), C.mln_view_location_info_fields(fields), &outResult, diagnostic))
-	}, func(arena *bindingArena) ViewLocationInfo {
-		return copyViewLocationInfo(outResult)
-	})
-}
-
-// LatLngsForPixels finds the coordinates at screen points.
-//
-// When wrapped is true, each longitude stays between -180 and 180. When it's
-// false, a longitude can fall outside that range, to show which copy of the
-// world the point is in.
-//
-// See mln_view_converter_lat_lngs_for_pixels in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-func (receiver *ViewConverterHandle) LatLngsForPixels(points []ScreenPoint, wrapped bool) ([]LatLng, error) {
-	outCoordinates := make([]C.mln_lat_lng, len(points))
-	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_view_converter_lat_lngs_for_pixels(C.mln_view_converter(raw), bindingArray(points, arena, nativeScreenPoint), bindingCount[C.size_t](len(points)), C.bool(wrapped), unsafe.SliceData(outCoordinates), diagnostic))
-	}, func(arena *bindingArena) []LatLng {
-		return func() []LatLng {
-			result := make([]LatLng, len(outCoordinates))
-			for index, item := range outCoordinates {
-				result[index] = copyLatLng(item)
-			}
-			return result
-		}()
-	})
-}
-
-// LatLngsForWorldPoints finds the coordinates of world-square points in the
-// converter's projection.
-//
-// When wrapped is true and the projection wraps, each longitude stays between
-// -180 and 180. When wrapped is false, a longitude can fall outside that range
-// to show which copy of the world the point is in.
-//
-// See mln_view_converter_lat_lngs_for_world_points in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-func (receiver *ViewConverterHandle) LatLngsForWorldPoints(points []WorldPoint, wrapped bool) ([]LatLng, error) {
-	outCoordinates := make([]C.mln_lat_lng, len(points))
-	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_view_converter_lat_lngs_for_world_points(C.mln_view_converter(raw), bindingArray(points, arena, nativeWorldPoint), bindingCount[C.size_t](len(points)), C.bool(wrapped), unsafe.SliceData(outCoordinates), diagnostic))
-	}, func(arena *bindingArena) []LatLng {
-		return func() []LatLng {
-			result := make([]LatLng, len(outCoordinates))
-			for index, item := range outCoordinates {
-				result[index] = copyLatLng(item)
-			}
-			return result
-		}()
-	})
-}
-
-// PixelsForLatLngs finds the screen points of coordinates.
-//
-// Each point is in the copy of the world nearest the camera's center. On a
-// globe, a coordinate on the far side also gets a point;
-// ViewConverterHandle.GetLocationInfo() with ViewLocationInfoFieldOccluded says
-// whether the globe hides it.
-//
-// See mln_view_converter_pixels_for_lat_lngs in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-func (receiver *ViewConverterHandle) PixelsForLatLngs(coordinates []LatLng) ([]ScreenPoint, error) {
-	outPoints := make([]C.mln_screen_point, len(coordinates))
-	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_view_converter_pixels_for_lat_lngs(C.mln_view_converter(raw), bindingArray(coordinates, arena, nativeLatLng), bindingCount[C.size_t](len(coordinates)), unsafe.SliceData(outPoints), diagnostic))
-	}, func(arena *bindingArena) []ScreenPoint {
-		return func() []ScreenPoint {
-			result := make([]ScreenPoint, len(outPoints))
-			for index, item := range outPoints {
-				result[index] = copyScreenPoint(item)
-			}
-			return result
-		}()
-	})
-}
-
-// SetCamera moves the converter's camera, without changing the map.
-//
-// Camera fields that camera doesn't set keep their values. The map projection
-// stays as the view had it, even at another zoom.
-//
-// See mln_view_converter_set_camera in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-func (receiver *ViewConverterHandle) SetCamera(camera CameraOptions) error {
-	return bindingDo(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_view_converter_set_camera(C.mln_view_converter(raw), bindingStore(nativeCameraOptions(camera, arena), arena), diagnostic))
-	})
-}
-
-// WorldPointsForLatLngs finds the world-square points of coordinates in the
-// converter's projection.
-//
-// Components are NaN where the projection has no place for a coordinate.
-//
-// See mln_view_converter_world_points_for_lat_lngs in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html
-func (receiver *ViewConverterHandle) WorldPointsForLatLngs(coordinates []LatLng) ([]WorldPoint, error) {
-	outPoints := make([]C.mln_world_point, len(coordinates))
-	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_view_converter_world_points_for_lat_lngs(C.mln_view_converter(raw), bindingArray(coordinates, arena, nativeLatLng), bindingCount[C.size_t](len(coordinates)), unsafe.SliceData(outPoints), diagnostic))
-	}, func(arena *bindingArena) []WorldPoint {
-		return func() []WorldPoint {
-			result := make([]WorldPoint, len(outPoints))
-			for index, item := range outPoints {
-				result[index] = copyWorldPoint(item)
-			}
-			return result
-		}()
-	})
-}
-
 // Dispose frees the object behind a handle of any kind.
 //
 // Use it for handles that have no release function, and from destructors and
@@ -12998,28 +13431,6 @@ func (receiver *StyleExpressionHandle) Dispose() error {
 // Errors:
 //   - StatusInvalidArgument when handle isn't one that the library created.
 func (receiver *TileRequestHandle) Dispose() error {
-	return bindingDo(bindingClosing(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_handle_dispose(C.uint64_t(raw), diagnostic))
-	})
-}
-
-// Dispose frees the object behind a handle of any kind.
-//
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
-//
-// See mln_handle_dispose in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
-//
-// Errors:
-//   - StatusInvalidArgument when handle isn't one that the library created.
-func (receiver *ViewConverterHandle) Dispose() error {
 	return bindingDo(bindingClosing(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_handle_dispose(C.uint64_t(raw), diagnostic))
 	})

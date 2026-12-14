@@ -478,6 +478,44 @@ private constructor(
     }
 
   /**
+   * Computes the camera `bearing` (degrees clockwise in (-180, 180&#93;) that aligns geographic
+   * `headingDegrees` (degrees clockwise from true North) with the map's up axis at `coordinate` (or
+   * the view's camera center when `coordinate` is null) in `view`, or in the map's current view
+   * when `view` is null.
+   *
+   * Pass `0.0` to align true North with map-up (for example, when resetting a compass), or a course
+   * heading for heading-up navigation. Reports `has_bearing = false` on non-geographic projections,
+   * at either pole, or outside the projection's domain.
+   *
+   * See `mln_map_get_bearing_for_heading` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
+   * - `Status.INVALID_ARGUMENT` when `view`, `coordinate`, or `headingDegrees` is invalid.
+   */
+  public fun getBearingForHeading(
+    view: MapView? = null,
+    coordinate: LatLng? = null,
+    headingDegrees: Double,
+  ): ViewBearingResult =
+    nativeCall(this, binding) {
+      val out = sized(16, w(8, 8, 4))
+      check(
+        C.mln_map_get_bearing_for_heading(
+          handle,
+          view?.let { writeMapView(it) } ?: 0L,
+          coordinate?.let { writeLatLng(it) } ?: 0L,
+          headingDegrees,
+          out,
+          diagnostic,
+        ),
+      )
+      readViewBearingResult(out)
+    }
+
+  /**
    * Reads the map's camera.
    *
    * The query reads the camera after the map applies the commands sent before it.
@@ -625,6 +663,43 @@ private constructor(
   public fun getLoadedStyleJson(): Completion<String> =
     nativeSubmit(this, binding, { result -> readViewString(CompletionBridge.value(result)) }) {
       check(C.mln_map_get_loaded_style_json(handle, completion, diagnostic))
+    }
+
+  /**
+   * Reads properties of `coordinate` (or the view's camera center when `coordinate` is null) in
+   * `view`, or in the map's current view when `view` is null.
+   *
+   * Computes only the properties requested in `fields` (`0` reads only `is_geographic`). Over
+   * terrain, elevation reads the ground that the map drew when the view shares its coordinate
+   * system.
+   *
+   * See `mln_map_get_location_info` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
+   * - `Status.INVALID_ARGUMENT` if `view` or `coordinate` is invalid, or if `fields` sets unknown
+   *   bits.
+   */
+  public fun getLocationInfo(
+    view: MapView? = null,
+    coordinate: LatLng? = null,
+    fields: ViewLocationInfoField,
+  ): ViewLocationInfo =
+    nativeCall(this, binding) {
+      val out = sized(w(48, 48, 40), w(8, 8, 4))
+      check(
+        C.mln_map_get_location_info(
+          handle,
+          view?.let { writeMapView(it) } ?: 0L,
+          coordinate?.let { writeLatLng(it) } ?: 0L,
+          fields.rawValue.toInt(),
+          out,
+          diagnostic,
+        ),
+      )
+      readViewLocationInfo(out)
     }
 
   /**
@@ -934,6 +1009,86 @@ private constructor(
     }
 
   /**
+   * Finds the coordinates at screen points in `view`, or in the map's current view when `view` is
+   * null.
+   *
+   * When `view` is null, converts in the map's view as of its latest snapshot
+   * (`MapHandle.getSnapshot()`). Otherwise converts in `view` (such as a frame result's or
+   * snapshot's), resolving any projection named in `view->projection` against `map`'s registry.
+   * Over terrain, points convert on the ground that the map drew when the view shares its
+   * coordinate system.
+   *
+   * When `wrapped` is true, each longitude stays between -180 and 180. When it's false, a longitude
+   * can fall outside that range, to show which copy of the world the point is in.
+   *
+   * See `mln_map_lat_lngs_for_pixels` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
+   * - `Status.INVALID_ARGUMENT` when `view` or a point is invalid.
+   */
+  public fun latLngsForPixels(
+    view: MapView? = null,
+    points: List<ScreenPoint>,
+    wrapped: Boolean,
+  ): List<LatLng> =
+    nativeCall(this, binding) {
+      val out = allocate(points.size.toLong() * 16, w(8, 8, 4))
+      check(
+        C.mln_map_lat_lngs_for_pixels(
+          handle,
+          view?.let { writeMapView(it) } ?: 0L,
+          array(points, 16, w(8, 8, 4)) { at, item -> putScreenPoint(at, item) },
+          points.size.toLong(),
+          wrapped,
+          out,
+          diagnostic,
+        ),
+      )
+      readArray(out, points.size.toULong(), 16.toLong()) { item -> readLatLng(item) }
+    }
+
+  /**
+   * Finds the coordinates of world-square points in `view`'s projection, or in the map's current
+   * projection when `view` is null.
+   *
+   * When `wrapped` is true and the projection wraps, each longitude stays between -180 and 180.
+   * When `wrapped` is false, a longitude can fall outside that range to show which copy of the
+   * world the point is in.
+   *
+   * See `mln_map_lat_lngs_for_world_points` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
+   * - `Status.INVALID_ARGUMENT` when `view` is invalid or the projection has no coordinate at a
+   *   point.
+   */
+  public fun latLngsForWorldPoints(
+    view: MapView? = null,
+    points: List<WorldPoint>,
+    wrapped: Boolean,
+  ): List<LatLng> =
+    nativeCall(this, binding) {
+      val out = allocate(points.size.toLong() * 16, w(8, 8, 4))
+      check(
+        C.mln_map_lat_lngs_for_world_points(
+          handle,
+          view?.let { writeMapView(it) } ?: 0L,
+          array(points, 16, w(8, 8, 4)) { at, item -> putWorldPoint(at, item) },
+          points.size.toLong(),
+          wrapped,
+          out,
+          diagnostic,
+        ),
+      )
+      readArray(out, points.size.toULong(), 16.toLong()) { item -> readLatLng(item) }
+    }
+
+  /**
    * Lists the layers of the map's style, from bottom to top.
    *
    * See `mln_map_list_style_layers` in the
@@ -995,6 +1150,44 @@ private constructor(
           diagnostic,
         ),
       )
+    }
+
+  /**
+   * Finds the screen points of coordinates in `view`, or in the map's current view when `view` is
+   * null.
+   *
+   * When `view` is null, converts in the map's view as of its latest snapshot
+   * (`MapHandle.getSnapshot()`). Otherwise converts in `view` (such as a frame result's or
+   * snapshot's), resolving any projection named in `view->projection` against `map`'s registry.
+   * Over terrain, coordinates convert on the ground that the map drew when the view shares its
+   * coordinate system.
+   *
+   * Each point is in the copy of the world nearest the camera's center. On a globe, a coordinate on
+   * the far side also gets a point; `MapHandle.getLocationInfo()` with
+   * `ViewLocationInfoField.OCCLUDED` says whether the globe hides it.
+   *
+   * See `mln_map_pixels_for_lat_lngs` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
+   * - `Status.INVALID_ARGUMENT` when `view` or a coordinate is invalid.
+   */
+  public fun pixelsForLatLngs(view: MapView? = null, coordinates: List<LatLng>): List<ScreenPoint> =
+    nativeCall(this, binding) {
+      val out = allocate(coordinates.size.toLong() * 16, w(8, 8, 4))
+      check(
+        C.mln_map_pixels_for_lat_lngs(
+          handle,
+          view?.let { writeMapView(it) } ?: 0L,
+          array(coordinates, 16, w(8, 8, 4)) { at, item -> putLatLng(at, item) },
+          coordinates.size.toLong(),
+          out,
+          diagnostic,
+        ),
+      )
+      readArray(out, coordinates.size.toULong(), 16.toLong()) { item -> readScreenPoint(item) }
     }
 
   /**
@@ -1383,8 +1576,8 @@ private constructor(
    *
    * On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a thread of its own. With
    * `FramePacingOptions.view`, call it on the main thread. The library asks the system for the
-   * frame rate limit's refresh rate. On iPhone, a rate above 60 needs
-   * `CADisableMinimumFrameDurationOnPhone` in the app's `Info.plist`.
+   * frame rate limit's refresh rate, or without a limit, for up to the display's highest. On
+   * iPhone, a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in the app's `Info.plist`.
    *
    * On Android, the library uses `AChoreographer` on a thread of its own, from any thread.
    * `AChoreographer` can stop while the phone's display is off, even while a Surface on another
@@ -1789,28 +1982,36 @@ private constructor(
     }
 
   /**
-   * Creates a converter between coordinates and screen points for one view of `map`.
+   * Finds the world-square points of coordinates in `view`'s projection, or in the map's current
+   * projection when `view` is null.
    *
-   * `view` is the view to convert for, such as a frame result's or snapshot's, or null for the
-   * map's current view. Any projection named in `view->projection` is resolved against `map`'s
-   * registry. Over terrain, coordinates convert on the ground that the map drew when `view` shares
-   * its coordinate system. The converter doesn't follow the map, so create a new one after the
-   * map's view or terrain changes.
+   * Components are NaN where the projection has no place for a coordinate.
    *
-   * See `mln_view_converter_create` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+   * See `mln_map_world_points_for_lat_lngs` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
    *
    * Errors:
    *
    * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
+   * - `Status.INVALID_ARGUMENT` when `view` or a coordinate is invalid.
    */
-  public fun viewConverterCreate(view: MapView? = null): ViewConverterHandle =
+  public fun worldPointsForLatLngs(
+    view: MapView? = null,
+    coordinates: List<LatLng>,
+  ): List<WorldPoint> =
     nativeCall(this, binding) {
-      val out = allocate(8, w(8, 8, 4))
+      val out = allocate(coordinates.size.toLong() * 16, w(8, 8, 4))
       check(
-        C.mln_view_converter_create(handle, view?.let { writeMapView(it) } ?: 0L, out, diagnostic),
+        C.mln_map_world_points_for_lat_lngs(
+          handle,
+          view?.let { writeMapView(it) } ?: 0L,
+          array(coordinates, 16, w(8, 8, 4)) { at, item -> putLatLng(at, item) },
+          coordinates.size.toLong(),
+          out,
+          diagnostic,
+        ),
       )
-      adopt(out, GeneratedOwnerDisposal::viewConverter) { ViewConverterHandle.wrap(it) }
+      readArray(out, coordinates.size.toULong(), 16.toLong()) { item -> readWorldPoint(item) }
     }
 
   /**

@@ -785,6 +785,15 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static GestureAxesSettings CopyGestureAxesSettings(mln_gesture_axes_settings value) =>
+        default(GestureAxesSettings) with
+        {
+            Pan = CopyGesturePanSettings(value.pan),
+            Zoom = CopyGestureAxisSettings(value.zoom),
+            Bearing = CopyGestureAxisSettings(value.bearing),
+            Pitch = CopyGestureAxisSettings(value.pitch),
+        };
+
     internal static mln_gesture_axis_options NativeGestureAxisOptions(
         GestureAxisOptions value,
         NativeCallScope scope
@@ -846,6 +855,29 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static GestureAxisSettings CopyGestureAxisSettings(mln_gesture_axis_settings value) =>
+        default(GestureAxisSettings) with
+        {
+            Enabled = value.enabled != 0,
+            Glides = value.glides != 0,
+            Momentum = CopyMomentumDecaySettings(value.momentum),
+            Snaps = value.snaps != 0,
+            Snap = CopyMomentumSnapSettings(value.snap),
+            NotchesStorage = new(
+                NativeCallScope.CopyArray<mln_gesture_notch, GestureNotch>(
+                    (mln_gesture_notch*)&value.notches,
+                    (nuint)(
+                        (nuint)(value.notch_count) <= 16
+                            ? value.notch_count
+                            : throw new InvalidOperationException("Native count exceeds its array.")
+                    ),
+                    static item => CopyGestureNotch(item)
+                )
+            ),
+            Detents = value.detents != 0,
+            Detent = CopyGestureDetentSettings(value.detent),
+        };
+
     internal static mln_gesture_behavior_options NativeGestureBehaviorOptions(
         GestureBehaviorOptions value
     )
@@ -868,6 +900,19 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static GestureBehaviorSettings CopyGestureBehaviorSettings(
+        mln_gesture_behavior_settings value
+    ) =>
+        new(
+            CopyGestureDragSettings(value.drag),
+            CopyGesturePinchSettings(value.pinch),
+            CopyGestureTapDragSettings(value.tap_drag),
+            CopyGestureTapZoomSettings(value.double_tap),
+            CopyGestureTapZoomSettings(value.two_finger_tap),
+            CopyGestureBoxZoomSettings(value.box_zoom),
+            CopyGestureDeltaSettings(value.deltas)
+        );
+
     internal static mln_gesture_box_zoom_options NativeGestureBoxZoomOptions(
         GestureBoxZoomOptions value
     )
@@ -887,6 +932,10 @@ internal static unsafe class GeneratedValues
         );
         return native;
     }
+
+    internal static GestureBoxZoomSettings CopyGestureBoxZoomSettings(
+        mln_gesture_box_zoom_settings value
+    ) => new(value.enabled != 0, value.duration_ms);
 
     internal static mln_gesture_confirm_tap NativeGestureConfirmTap(GestureConfirmTap value)
     {
@@ -934,6 +983,10 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static GestureDeltaSettings CopyGestureDeltaSettings(
+        mln_gesture_delta_settings value
+    ) => new(value.step_duration_ms, value.max_step_zoom, value.idle_ms);
+
     internal static mln_gesture_detent NativeGestureDetent(GestureDetent value)
     {
         var native = new mln_gesture_detent();
@@ -944,6 +997,10 @@ internal static unsafe class GeneratedValues
         native.fields |= Put(value.Strength, ref native.strength, MLN_GESTURE_DETENT_STRENGTH);
         return native;
     }
+
+    internal static GestureDetentSettings CopyGestureDetentSettings(
+        mln_gesture_detent_settings value
+    ) => new(value.spacing, value.offset, value.width, value.strength);
 
     internal static mln_gesture_drag_decision NativeGestureDragDecision(GestureDragDecision value)
     {
@@ -984,6 +1041,14 @@ internal static unsafe class GeneratedValues
 
     internal static GestureDragPending CopyGestureDragPending(mln_gesture_drag_pending value) =>
         new(value.id, CopyScreenPoint(value.origin), CopyScreenPoint(value.position));
+
+    internal static GestureDragSettings CopyGestureDragSettings(mln_gesture_drag_settings value) =>
+        new(
+            value.pan != 0,
+            value.rotate_bearing_per_px,
+            value.rotate_pitch_per_px,
+            (global::Maplibre.NativeFfi.GestureAnchor)value.rotate_anchor
+        );
 
     internal static GestureEvent CopyGestureEvent(mln_gesture_event value) =>
         value.type switch
@@ -1080,6 +1145,20 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static GestureMetricSettings CopyGestureMetricSettings(
+        mln_gesture_metric_settings value
+    ) =>
+        new(
+            value.touch_slop,
+            value.pointer_slop,
+            value.double_tap_slop,
+            value.double_tap_interval_ms,
+            value.long_press_ms,
+            value.pinch_zoom_threshold,
+            value.pinch_rotate_threshold,
+            value.pinch_pitch_slop
+        );
+
     internal static mln_gesture_metrics NativeGestureMetrics(GestureMetrics value)
     {
         var native = new mln_gesture_metrics();
@@ -1122,6 +1201,9 @@ internal static unsafe class GeneratedValues
         );
         return native;
     }
+
+    internal static GestureNotch CopyGestureNotch(mln_gesture_notch value) =>
+        new(value.spacing, value.offset, value.kind);
 
     internal static mln_gesture_notch NativeGestureNotch(GestureNotch value)
     {
@@ -1179,6 +1261,14 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static GesturePanSettings CopyGesturePanSettings(mln_gesture_pan_settings value) =>
+        default(GesturePanSettings) with
+        {
+            Enabled = value.enabled != 0,
+            Glides = value.glides != 0,
+            Momentum = CopyMomentumDecaySettings(value.momentum),
+        };
+
     internal static mln_gesture_pinch_options NativeGesturePinchOptions(GesturePinchOptions value)
     {
         var native = new mln_gesture_pinch_options();
@@ -1233,6 +1323,20 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static GesturePinchSettings CopyGesturePinchSettings(
+        mln_gesture_pinch_settings value
+    ) =>
+        new(
+            value.pan != 0,
+            value.zoom != 0,
+            value.rotate != 0,
+            value.pitch != 0,
+            value.rotate_during_zoom != 0,
+            (global::Maplibre.NativeFfi.GestureAnchor)value.zoom_anchor,
+            (global::Maplibre.NativeFfi.GestureAnchor)value.rotate_anchor,
+            value.pitch_per_px
+        );
+
     internal static mln_gesture_pointer NativeGesturePointer(GesturePointer value)
     {
         var native = new mln_gesture_pointer();
@@ -1274,6 +1378,14 @@ internal static unsafe class GeneratedValues
             PointerGestureActive = value.pointer_gesture_active != 0,
         };
 
+    internal static GestureSettings CopyGestureSettings(mln_gesture_settings value) =>
+        default(GestureSettings) with
+        {
+            Axes = CopyGestureAxesSettings(value.axes),
+            Gestures = CopyGestureBehaviorSettings(value.gestures),
+            Metrics = CopyGestureMetricSettings(value.metrics),
+        };
+
     internal static GestureTap CopyGestureTap(mln_gesture_tap value) =>
         new(value.id, CopyScreenPoint(value.position));
 
@@ -1303,6 +1415,15 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static GestureTapDragSettings CopyGestureTapDragSettings(
+        mln_gesture_tap_drag_settings value
+    ) =>
+        new(
+            value.enabled != 0,
+            value.zoom_per_px,
+            (global::Maplibre.NativeFfi.GestureAnchor)value.anchor
+        );
+
     internal static mln_gesture_tap_zoom_options NativeGestureTapZoomOptions(
         GestureTapZoomOptions value
     )
@@ -1328,6 +1449,15 @@ internal static unsafe class GeneratedValues
         );
         return native;
     }
+
+    internal static GestureTapZoomSettings CopyGestureTapZoomSettings(
+        mln_gesture_tap_zoom_settings value
+    ) =>
+        new(
+            value.enabled != 0,
+            value.zoom_levels,
+            (global::Maplibre.NativeFfi.GestureAnchor)value.anchor
+        );
 
     internal static GpuDeviceCapabilities CopyGpuDeviceCapabilities(
         mln_gpu_device_capabilities value
@@ -1924,6 +2054,14 @@ internal static unsafe class GeneratedValues
             value.depth_pixel_format
         );
 
+    internal static MomentumCurve CopyMomentumCurve(mln_momentum_curve value) =>
+        new(
+            value.reference_speed,
+            value.duration_ms,
+            value.duration_exponent,
+            CopyUnitBezier(value.easing)
+        );
+
     internal static mln_momentum_decay NativeMomentumDecay(MomentumDecay value)
     {
         var native = new mln_momentum_decay();
@@ -1971,6 +2109,32 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static MomentumDecaySettings CopyMomentumDecaySettings(
+        mln_momentum_decay_settings value
+    ) =>
+        default(MomentumDecaySettings) with
+        {
+            Data = value.model switch
+            {
+                mln_momentum_decay_model.MLN_MOMENTUM_DECAY_MODEL_FRICTION =>
+                    new MomentumDecaySettings.DataValue.Friction(
+                        CopyMomentumFriction(value.data.friction)
+                    ),
+                mln_momentum_decay_model.MLN_MOMENTUM_DECAY_MODEL_CURVE =>
+                    new MomentumDecaySettings.DataValue.Curve(CopyMomentumCurve(value.data.curve)),
+                _ => new MomentumDecaySettings.DataValue.Unknown(
+                    (uint)value.model,
+                    NativeCallScope.CopyValueBytes(value.data)
+                ),
+            },
+            MinSpeed = value.min_speed,
+            MaxSpeed = value.max_speed,
+            MaxDistance = value.max_distance,
+        };
+
+    internal static MomentumFriction CopyMomentumFriction(mln_momentum_friction value) =>
+        new(value.half_life_ms, value.stop_speed);
+
     internal static mln_momentum_snap NativeMomentumSnap(MomentumSnap value)
     {
         var native = new mln_momentum_snap();
@@ -1985,6 +2149,10 @@ internal static unsafe class GeneratedValues
         );
         return native;
     }
+
+    internal static MomentumSnapSettings CopyMomentumSnapSettings(
+        mln_momentum_snap_settings value
+    ) => new(value.spacing, value.offset, value.tolerance, value.duration_ms);
 
     internal static NetworkState CopyNetworkState(mln_network_state value) =>
         new(
@@ -3767,13 +3935,8 @@ internal static unsafe class GeneratedValues
 
     internal static Vec4 CopyVec4(mln_vec4 value) => new(value.x, value.y, value.z, value.w);
 
-    internal static ViewConverterBearingResult CopyViewConverterBearingResult(
-        mln_view_converter_bearing_result value
-    ) => new(value.has_bearing != 0, value.bearing);
-
-    internal static ViewConverterCameraResult CopyViewConverterCameraResult(
-        mln_view_converter_camera_result value
-    ) => new(CopyCamera(value.camera));
+    internal static ViewBearingResult CopyViewBearingResult(mln_view_bearing_result value) =>
+        new(value.has_bearing != 0, value.bearing);
 
     internal static ViewLocationInfo CopyViewLocationInfo(mln_view_location_info value) =>
         new()

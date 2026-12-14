@@ -60,9 +60,4 @@ internal object GeneratedOwnerDisposal {
   fun tileRequest(handle: Long) {
     NativeDiagnostics.check { diagnostic -> C.mln_handle_dispose(handle, diagnostic) }
   }
-
-  @JvmSynthetic
-  fun viewConverter(handle: Long) {
-    NativeDiagnostics.check { diagnostic -> C.mln_handle_dispose(handle, diagnostic) }
-  }
 }

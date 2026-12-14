@@ -631,6 +631,58 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
+    /// Computes the camera <c>bearing</c> (degrees clockwise in (-180, 180])
+    /// that aligns geographic <c>headingDegrees</c> (degrees clockwise from
+    /// true North) with the map's up axis at <c>coordinate</c> (or the view's
+    /// camera center when <c>coordinate</c> is null) in <c>view</c>, or in the
+    /// map's current view when <c>view</c> is null.
+    /// </summary>
+    /// <remarks>
+    /// <para>Pass <c>0.0</c> to align true North with map-up (for example, when
+    /// resetting a compass), or a course heading for heading-up navigation.
+    /// Reports <c>has_bearing = false</c> on non-geographic projections, at
+    /// either pole, or outside the projection's domain.</para>
+    /// <para>See <c>mln_map_get_bearing_for_heading</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidState</c> until
+    /// <c>RuntimeHandle.CreateMap()</c> completes with
+    /// <c>Status.Ok</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when <c>view</c>,
+    /// <c>coordinate</c>, or <c>headingDegrees</c> is
+    /// invalid.</description></item>
+    /// </list>
+    /// </remarks>
+    public ViewBearingResult GetBearingForHeading(
+        MapView? view,
+        LatLng? coordinate,
+        double headingDegrees
+    )
+    {
+        using var call = Enter(this);
+        var nativeView = view is null ? default(mln_map_view) : NativeMapView(view.Value);
+        var nativeCoordinate = coordinate is null
+            ? default(mln_lat_lng)
+            : NativeLatLng(coordinate.Value);
+        var outResult = new mln_view_bearing_result
+        {
+            size = (uint)sizeof(mln_view_bearing_result),
+        };
+        Check(
+            NativeMethods.mln_map_get_bearing_for_heading(
+                NativeHandle,
+                view is null ? null : &nativeView,
+                coordinate is null ? null : &nativeCoordinate,
+                headingDegrees,
+                &outResult,
+                Diagnostic
+            )
+        );
+        return CopyViewBearingResult(outResult);
+    }
+
+    /// <summary>
     /// Reads the map's camera.
     /// </summary>
     /// <remarks>
@@ -839,6 +891,53 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             Diagnostic
         );
         return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Reads properties of <c>coordinate</c> (or the view's camera center when
+    /// <c>coordinate</c> is null) in <c>view</c>, or in the map's current view
+    /// when <c>view</c> is null.
+    /// </summary>
+    /// <remarks>
+    /// <para>Computes only the properties requested in <c>fields</c> (<c>0</c>
+    /// reads only <c>is_geographic</c>). Over terrain, elevation reads the
+    /// ground that the map drew when the view shares its coordinate
+    /// system.</para>
+    /// <para>See <c>mln_map_get_location_info</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidState</c> until
+    /// <c>RuntimeHandle.CreateMap()</c> completes with
+    /// <c>Status.Ok</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> if <c>view</c> or
+    /// <c>coordinate</c> is invalid, or if <c>fields</c> sets unknown
+    /// bits.</description></item>
+    /// </list>
+    /// </remarks>
+    public ViewLocationInfo GetLocationInfo(
+        MapView? view,
+        LatLng? coordinate,
+        ViewLocationInfoField fields
+    )
+    {
+        using var call = Enter(this);
+        var nativeView = view is null ? default(mln_map_view) : NativeMapView(view.Value);
+        var nativeCoordinate = coordinate is null
+            ? default(mln_lat_lng)
+            : NativeLatLng(coordinate.Value);
+        var outResult = new mln_view_location_info { size = (uint)sizeof(mln_view_location_info) };
+        Check(
+            NativeMethods.mln_map_get_location_info(
+                NativeHandle,
+                view is null ? null : &nativeView,
+                coordinate is null ? null : &nativeCoordinate,
+                (uint)fields,
+                &outResult,
+                Diagnostic
+            )
+        );
+        return CopyViewLocationInfo(outResult);
     }
 
     /// <summary>
@@ -1252,6 +1351,104 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
+    /// Finds the coordinates at screen points in <c>view</c>, or in the map's
+    /// current view when <c>view</c> is null.
+    /// </summary>
+    /// <remarks>
+    /// <para>When <c>view</c> is null, converts in the map's view as of its
+    /// latest snapshot (<c>MapHandle.GetSnapshot()</c>). Otherwise converts in
+    /// <c>view</c> (such as a frame result's or snapshot's), resolving any
+    /// projection named in <c>view-&gt;projection</c> against <c>map</c>'s
+    /// registry. Over terrain, points convert on the ground that the map drew
+    /// when the view shares its coordinate system.</para>
+    /// <para>When <c>wrapped</c> is true, each longitude stays between -180 and
+    /// 180. When it's false, a longitude can fall outside that range, to show
+    /// which copy of the world the point is in.</para>
+    /// <para>See <c>mln_map_lat_lngs_for_pixels</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidState</c> until
+    /// <c>RuntimeHandle.CreateMap()</c> completes with
+    /// <c>Status.Ok</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when <c>view</c> or a
+    /// point is invalid.</description></item>
+    /// </list>
+    /// </remarks>
+    public LatLng[] LatLngsForPixels(MapView? view, ScreenPoint[] points, bool wrapped)
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeView = view is null ? default(mln_map_view) : NativeMapView(view.Value);
+        var outCoordinates = scope.OutputArray<mln_lat_lng>(points.Length);
+        Check(
+            NativeMethods.mln_map_lat_lngs_for_pixels(
+                NativeHandle,
+                view is null ? null : &nativeView,
+                scope.Array<mln_screen_point, ScreenPoint>(points, static (item, scope) =>
+                    NativeScreenPoint(item)
+                ),
+                checked((nuint)points.Length),
+                (byte)(wrapped ? 1 : 0),
+                outCoordinates,
+                Diagnostic
+            )
+        );
+        scope.Accept();
+        return NativeCallScope.CopyArray<mln_lat_lng, LatLng>(
+            outCoordinates,
+            (nuint)(points.Length),
+            static item => CopyLatLng(item)
+        );
+    }
+
+    /// <summary>
+    /// Finds the coordinates of world-square points in <c>view</c>'s
+    /// projection, or in the map's current projection when <c>view</c> is null.
+    /// </summary>
+    /// <remarks>
+    /// <para>When <c>wrapped</c> is true and the projection wraps, each
+    /// longitude stays between -180 and 180. When <c>wrapped</c> is false, a
+    /// longitude can fall outside that range to show which copy of the world
+    /// the point is in.</para>
+    /// <para>See <c>mln_map_lat_lngs_for_world_points</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidState</c> until
+    /// <c>RuntimeHandle.CreateMap()</c> completes with
+    /// <c>Status.Ok</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when <c>view</c> is
+    /// invalid or the projection has no coordinate at a
+    /// point.</description></item>
+    /// </list>
+    /// </remarks>
+    public LatLng[] LatLngsForWorldPoints(MapView? view, WorldPoint[] points, bool wrapped)
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeView = view is null ? default(mln_map_view) : NativeMapView(view.Value);
+        var outCoordinates = scope.OutputArray<mln_lat_lng>(points.Length);
+        Check(
+            NativeMethods.mln_map_lat_lngs_for_world_points(
+                NativeHandle,
+                view is null ? null : &nativeView,
+                scope.Array<mln_world_point, WorldPoint>(points, static (item, scope) =>
+                    NativeWorldPoint(item)
+                ),
+                checked((nuint)points.Length),
+                (byte)(wrapped ? 1 : 0),
+                outCoordinates,
+                Diagnostic
+            )
+        );
+        scope.Accept();
+        return NativeCallScope.CopyArray<mln_lat_lng, LatLng>(
+            outCoordinates,
+            (nuint)(points.Length),
+            static item => CopyLatLng(item)
+        );
+    }
+
+    /// <summary>
     /// Lists the layers of the map's style, from bottom to top.
     /// </summary>
     /// <remarks>
@@ -1337,6 +1534,58 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             Diagnostic
         );
         return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Finds the screen points of coordinates in <c>view</c>, or in the map's
+    /// current view when <c>view</c> is null.
+    /// </summary>
+    /// <remarks>
+    /// <para>When <c>view</c> is null, converts in the map's view as of its
+    /// latest snapshot (<c>MapHandle.GetSnapshot()</c>). Otherwise converts in
+    /// <c>view</c> (such as a frame result's or snapshot's), resolving any
+    /// projection named in <c>view-&gt;projection</c> against <c>map</c>'s
+    /// registry. Over terrain, coordinates convert on the ground that the map
+    /// drew when the view shares its coordinate system.</para>
+    /// <para>Each point is in the copy of the world nearest the camera's
+    /// center. On a globe, a coordinate on the far side also gets a point;
+    /// <c>MapHandle.GetLocationInfo()</c> with
+    /// <c>ViewLocationInfoField.Occluded</c> says whether the globe hides
+    /// it.</para>
+    /// <para>See <c>mln_map_pixels_for_lat_lngs</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidState</c> until
+    /// <c>RuntimeHandle.CreateMap()</c> completes with
+    /// <c>Status.Ok</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when <c>view</c> or a
+    /// coordinate is invalid.</description></item>
+    /// </list>
+    /// </remarks>
+    public ScreenPoint[] PixelsForLatLngs(MapView? view, LatLng[] coordinates)
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeView = view is null ? default(mln_map_view) : NativeMapView(view.Value);
+        var outPoints = scope.OutputArray<mln_screen_point>(coordinates.Length);
+        Check(
+            NativeMethods.mln_map_pixels_for_lat_lngs(
+                NativeHandle,
+                view is null ? null : &nativeView,
+                scope.Array<mln_lat_lng, LatLng>(coordinates, static (item, scope) =>
+                    NativeLatLng(item)
+                ),
+                checked((nuint)coordinates.Length),
+                outPoints,
+                Diagnostic
+            )
+        );
+        scope.Accept();
+        return NativeCallScope.CopyArray<mln_screen_point, ScreenPoint>(
+            outPoints,
+            (nuint)(coordinates.Length),
+            static item => CopyScreenPoint(item)
+        );
     }
 
     /// <summary>
@@ -1891,7 +2140,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>On iOS, macOS, and tvOS, the library uses a <c>CADisplayLink</c>
     /// on a thread of its own. With <c>FramePacingOptions.View</c>, call it on
     /// the main thread. The library asks the system for the frame rate limit's
-    /// refresh rate. On iPhone, a rate above 60 needs
+    /// refresh rate, or without a limit, for up to the display's highest. On
+    /// iPhone, a rate above 60 needs
     /// <c>CADisableMinimumFrameDurationOnPhone</c> in the app's
     /// <c>Info.plist</c>.</para>
     /// <para>On Android, the library uses <c>AChoreographer</c> on a thread of
@@ -2418,40 +2668,46 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Creates a converter between coordinates and screen points for one view
-    /// of <c>map</c>.
+    /// Finds the world-square points of coordinates in <c>view</c>'s
+    /// projection, or in the map's current projection when <c>view</c> is null.
     /// </summary>
     /// <remarks>
-    /// <para><c>view</c> is the view to convert for, such as a frame result's
-    /// or snapshot's, or null for the map's current view. Any projection named
-    /// in <c>view-&gt;projection</c> is resolved against <c>map</c>'s registry.
-    /// Over terrain, coordinates convert on the ground that the map drew when
-    /// <c>view</c> shares its coordinate system. The converter doesn't follow
-    /// the map, so create a new one after the map's view or terrain
-    /// changes.</para>
-    /// <para>See <c>mln_view_converter_create</c> in the <see
-    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html">C API reference</see>.</para>
+    /// <para>Components are NaN where the projection has no place for a
+    /// coordinate.</para>
+    /// <para>See <c>mln_map_world_points_for_lat_lngs</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidState</c> until
     /// <c>RuntimeHandle.CreateMap()</c> completes with
     /// <c>Status.Ok</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when <c>view</c> or a
+    /// coordinate is invalid.</description></item>
     /// </list>
     /// </remarks>
-    public ViewConverterHandle ViewConverterCreate(MapView? view = null)
+    public WorldPoint[] WorldPointsForLatLngs(MapView? view, LatLng[] coordinates)
     {
-        using var call = Enter(this);
+        using var scope = new NativeCallScope(this);
         var nativeView = view is null ? default(mln_map_view) : NativeMapView(view.Value);
-        MlnViewConverter outConverter = default;
+        var outPoints = scope.OutputArray<mln_world_point>(coordinates.Length);
         Check(
-            NativeMethods.mln_view_converter_create(
+            NativeMethods.mln_map_world_points_for_lat_lngs(
                 NativeHandle,
                 view is null ? null : &nativeView,
-                &outConverter,
+                scope.Array<mln_lat_lng, LatLng>(coordinates, static (item, scope) =>
+                    NativeLatLng(item)
+                ),
+                checked((nuint)coordinates.Length),
+                outPoints,
                 Diagnostic
             )
         );
-        return ViewConverterHandle.Adopt(outConverter);
+        scope.Accept();
+        return NativeCallScope.CopyArray<mln_world_point, WorldPoint>(
+            outPoints,
+            (nuint)(coordinates.Length),
+            static item => CopyWorldPoint(item)
+        );
     }
 
     /// <summary>

@@ -3,12 +3,11 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// A bearing result, as <c>ViewConverterHandle.GetBearingForHeading()</c>
-/// reports it.
+/// A bearing result, as <c>MapHandle.GetBearingForHeading()</c> reports it.
 /// </summary>
 /// <remarks>
-/// See <c>mln_view_converter_bearing_result</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html">C API reference</see>.
+/// See <c>mln_view_bearing_result</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.
 /// </remarks>
 /// <param name="HasBearing">
 /// Whether a bearing is defined at the queried coordinate.
@@ -17,4 +16,4 @@ namespace Maplibre.NativeFfi;
 /// Camera bearing in degrees clockwise in (-180, 180] that aligns the requested
 /// geographic heading with the map's up axis. 0 without <c>has_bearing</c>.
 /// </param>
-public readonly partial record struct ViewConverterBearingResult(bool HasBearing, double Bearing);
+public readonly partial record struct ViewBearingResult(bool HasBearing, double Bearing);

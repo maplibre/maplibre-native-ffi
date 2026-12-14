@@ -59,25 +59,23 @@ class GeneratedShapesTest {
   @Test
   fun synchronousCallsFillCallerSizedOutputsInInputOrder() = runSuspendTest {
     withMap {
-      val converter = map.viewConverterCreate()
-      try {
-        val coordinates = listOf(LatLng(0.0, 0.0), LatLng(10.0, 20.0), LatLng(-12.0, -30.0))
-        val points = converter.pixelsForLatLngs(coordinates)
-        assertEquals(coordinates.map { converter.pixelsForLatLngs(listOf(it)).single() }, points)
-        assertEquals(
-          points.map { converter.latLngsForPixels(listOf(it), wrapped = true).single() },
-          converter.latLngsForPixels(points, wrapped = true),
-        )
-        assertEquals(
-          points.map { converter.latLngsForPixels(listOf(it), wrapped = false).single() },
-          converter.latLngsForPixels(points, wrapped = false),
-        )
-        assertEquals(emptyList(), converter.pixelsForLatLngs(emptyList()))
-        assertEquals(emptyList(), converter.latLngsForPixels(emptyList(), wrapped = true))
-        assertEquals(emptyList(), converter.latLngsForPixels(emptyList(), wrapped = false))
-      } finally {
-        converter.dispose()
-      }
+      val coordinates = listOf(LatLng(0.0, 0.0), LatLng(10.0, 20.0), LatLng(-12.0, -30.0))
+      val points = map.pixelsForLatLngs(coordinates = coordinates)
+      assertEquals(
+        coordinates.map { map.pixelsForLatLngs(coordinates = listOf(it)).single() },
+        points,
+      )
+      assertEquals(
+        points.map { map.latLngsForPixels(points = listOf(it), wrapped = true).single() },
+        map.latLngsForPixels(points = points, wrapped = true),
+      )
+      assertEquals(
+        points.map { map.latLngsForPixels(points = listOf(it), wrapped = false).single() },
+        map.latLngsForPixels(points = points, wrapped = false),
+      )
+      assertEquals(emptyList(), map.pixelsForLatLngs(coordinates = emptyList()))
+      assertEquals(emptyList(), map.latLngsForPixels(points = emptyList(), wrapped = true))
+      assertEquals(emptyList(), map.latLngsForPixels(points = emptyList(), wrapped = false))
     }
   }
 
@@ -90,11 +88,13 @@ class GeneratedShapesTest {
       val view = map.getSnapshot().view
       assertEquals("identity", view.projection.from)
       assertEquals("identity", view.projection.to)
-      map.viewConverterCreate(view).dispose()
+      map.pixelsForLatLngs(view, listOf(LatLng(0.0, 0.0)))
 
       // 128 bytes leave no room for the terminator.
       val overlong = view.copy(projection = view.projection.copy(from = "é".repeat(64)))
-      assertFailsWith<IllegalArgumentException> { map.viewConverterCreate(overlong) }
+      assertFailsWith<IllegalArgumentException> {
+        map.pixelsForLatLngs(overlong, listOf(LatLng(0.0, 0.0)))
+      }
     }
   }
 

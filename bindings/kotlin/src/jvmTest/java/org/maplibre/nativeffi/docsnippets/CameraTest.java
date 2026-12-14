@@ -31,7 +31,6 @@ import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.MapSnapshot;
 import org.maplibre.nativeffi.PointerKind;
 import org.maplibre.nativeffi.ScreenPoint;
-import org.maplibre.nativeffi.ViewConverterHandle;
 
 public class CameraTest {
   private Camera camera;
@@ -181,17 +180,12 @@ public class CameraTest {
       }
 
       // #region convert
-      ScreenPoint point;
-      try (ViewConverterHandle converter =
-          map.viewConverterCreate(null)) {
-        LatLng coordinate =
-            converter
-                .latLngsForPixels(
-                    List.of(new ScreenPoint(100.0, 200.0)), true)
-                .get(0);
-        point =
-            converter.pixelsForLatLngs(List.of(coordinate)).get(0);
-      }
+      LatLng coordinate =
+          map.latLngsForPixels(
+                  null, List.of(new ScreenPoint(100.0, 200.0)), true)
+              .get(0);
+      ScreenPoint point =
+          map.pixelsForLatLngs(null, List.of(coordinate)).get(0);
       // #endregion convert
       usePoint(point);
     }

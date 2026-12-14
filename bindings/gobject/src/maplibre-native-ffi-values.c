@@ -33,6 +33,10 @@ G_STATIC_ASSERT(
   MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE
 );
 G_STATIC_ASSERT(
+  MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_NOTCH_CAPACITY ==
+  MLN_GESTURE_AXIS_NOTCH_CAPACITY
+);
+G_STATIC_ASSERT(
   MAPLIBRE_NATIVE_FFI_GESTURE_RESULT_EVENT_CAPACITY ==
   MLN_GESTURE_RESULT_EVENT_CAPACITY
 );
@@ -8399,6 +8403,21 @@ void maplibre_native_ffi_gesture_notch_to_native(
   memcpy(out, self, sizeof *out);
 }
 
+void maplibre_native_ffi_gesture_notch_read(
+  MaplibreNativeFfiGestureNotch* out, const mln_gesture_notch* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiGestureNotch* maplibre_native_ffi_gesture_notch_from_native(
+  const mln_gesture_notch* in
+) {
+  MaplibreNativeFfiGestureNotch* self =
+    g_new0(MaplibreNativeFfiGestureNotch, 1);
+  maplibre_native_ffi_gesture_notch_read(self, in);
+  return self;
+}
+
 struct _MaplibreNativeFfiGestureDetent {
   GObject parent_instance;
   guint64 fields;
@@ -9409,6 +9428,730 @@ void maplibre_native_ffi_gesture_axes_to_native(
     maplibre_native_ffi_gesture_axis_options_to_native(
       self->pitch, &out->pitch, call
     );
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiMomentumFriction, maplibre_native_ffi_momentum_friction,
+  maplibre_native_ffi_momentum_friction_copy,
+  maplibre_native_ffi_momentum_friction_free
+)
+
+MaplibreNativeFfiMomentumFriction* maplibre_native_ffi_momentum_friction_copy(
+  const MaplibreNativeFfiMomentumFriction* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_momentum_friction_free(
+  MaplibreNativeFfiMomentumFriction* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiMomentumFriction) == sizeof(mln_momentum_friction)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiMomentumFriction, mln_momentum_friction, half_life_ms
+);
+SAME_MEMBER(
+  MaplibreNativeFfiMomentumFriction, mln_momentum_friction, stop_speed
+);
+
+void maplibre_native_ffi_momentum_friction_read(
+  MaplibreNativeFfiMomentumFriction* out, const mln_momentum_friction* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiMomentumFriction*
+maplibre_native_ffi_momentum_friction_from_native(
+  const mln_momentum_friction* in
+) {
+  MaplibreNativeFfiMomentumFriction* self =
+    g_new0(MaplibreNativeFfiMomentumFriction, 1);
+  maplibre_native_ffi_momentum_friction_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiMomentumCurve, maplibre_native_ffi_momentum_curve,
+  maplibre_native_ffi_momentum_curve_copy,
+  maplibre_native_ffi_momentum_curve_free
+)
+
+MaplibreNativeFfiMomentumCurve* maplibre_native_ffi_momentum_curve_copy(
+  const MaplibreNativeFfiMomentumCurve* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_momentum_curve_free(
+  MaplibreNativeFfiMomentumCurve* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiMomentumCurve) == sizeof(mln_momentum_curve)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiMomentumCurve, mln_momentum_curve, reference_speed
+);
+SAME_MEMBER(MaplibreNativeFfiMomentumCurve, mln_momentum_curve, duration_ms);
+SAME_MEMBER(
+  MaplibreNativeFfiMomentumCurve, mln_momentum_curve, duration_exponent
+);
+SAME_MEMBER(MaplibreNativeFfiMomentumCurve, mln_momentum_curve, easing);
+
+void maplibre_native_ffi_momentum_curve_read(
+  MaplibreNativeFfiMomentumCurve* out, const mln_momentum_curve* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiMomentumCurve* maplibre_native_ffi_momentum_curve_from_native(
+  const mln_momentum_curve* in
+) {
+  MaplibreNativeFfiMomentumCurve* self =
+    g_new0(MaplibreNativeFfiMomentumCurve, 1);
+  maplibre_native_ffi_momentum_curve_read(self, in);
+  return self;
+}
+
+struct _MaplibreNativeFfiMomentumDecayModelData {
+  gint64 tag;
+  MaplibreNativeFfiMomentumFriction friction;
+  MaplibreNativeFfiMomentumCurve curve;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiMomentumDecayModelData,
+  maplibre_native_ffi_momentum_decay_model_data,
+  maplibre_native_ffi_momentum_decay_model_data_copy,
+  maplibre_native_ffi_momentum_decay_model_data_free
+)
+
+MaplibreNativeFfiMomentumDecayModelData*
+maplibre_native_ffi_momentum_decay_model_data_copy(
+  const MaplibreNativeFfiMomentumDecayModelData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiMomentumDecayModelData* copy = g_memdup2(self, sizeof *self);
+  return copy;
+}
+
+void maplibre_native_ffi_momentum_decay_model_data_free(
+  MaplibreNativeFfiMomentumDecayModelData* self
+) {
+  if (self == NULL) return;
+  g_free(self);
+}
+
+gboolean maplibre_native_ffi_momentum_decay_model_data_is_friction(
+  const MaplibreNativeFfiMomentumDecayModelData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_MOMENTUM_DECAY_MODEL_FRICTION;
+}
+
+MaplibreNativeFfiMomentumFriction*
+maplibre_native_ffi_momentum_decay_model_data_get_friction(
+  const MaplibreNativeFfiMomentumDecayModelData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_MOMENTUM_DECAY_MODEL_FRICTION, NULL);
+  return (MaplibreNativeFfiMomentumFriction*)&self->friction;
+}
+
+gboolean maplibre_native_ffi_momentum_decay_model_data_is_curve(
+  const MaplibreNativeFfiMomentumDecayModelData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_MOMENTUM_DECAY_MODEL_CURVE;
+}
+
+MaplibreNativeFfiMomentumCurve*
+maplibre_native_ffi_momentum_decay_model_data_get_curve(
+  const MaplibreNativeFfiMomentumDecayModelData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_MOMENTUM_DECAY_MODEL_CURVE, NULL);
+  return (MaplibreNativeFfiMomentumCurve*)&self->curve;
+}
+
+MaplibreNativeFfiMomentumDecayModelData*
+maplibre_native_ffi_momentum_decay_model_data_from_native(
+  gint64 tag, const mln_momentum_decay_model_data* in
+) {
+  const mln_momentum_decay_model_data* data = in;
+  MaplibreNativeFfiMomentumDecayModelData* self =
+    g_new0(MaplibreNativeFfiMomentumDecayModelData, 1);
+  self->tag = tag;
+  switch (tag) {
+    case MLN_MOMENTUM_DECAY_MODEL_FRICTION:
+      maplibre_native_ffi_momentum_friction_read(
+        &self->friction, &data->friction
+      );
+      break;
+    case MLN_MOMENTUM_DECAY_MODEL_CURVE:
+      maplibre_native_ffi_momentum_curve_read(&self->curve, &data->curve);
+      break;
+    default:
+      break;
+  }
+  return self;
+}
+
+struct _MaplibreNativeFfiMomentumDecaySettings {
+  MaplibreNativeFfiMomentumDecayModelData* data;
+  gdouble min_speed;
+  gdouble max_speed;
+  gdouble max_distance;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiMomentumDecaySettings,
+  maplibre_native_ffi_momentum_decay_settings,
+  maplibre_native_ffi_momentum_decay_settings_copy,
+  maplibre_native_ffi_momentum_decay_settings_free
+)
+
+MaplibreNativeFfiMomentumDecaySettings*
+maplibre_native_ffi_momentum_decay_settings_new(void) {
+  MaplibreNativeFfiMomentumDecaySettings* self =
+    g_new0(MaplibreNativeFfiMomentumDecaySettings, 1);
+  return self;
+}
+
+MaplibreNativeFfiMomentumDecaySettings*
+maplibre_native_ffi_momentum_decay_settings_copy(
+  const MaplibreNativeFfiMomentumDecaySettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiMomentumDecaySettings* copy = g_memdup2(self, sizeof *self);
+  copy->data =
+    self->data != NULL
+      ? maplibre_native_ffi_momentum_decay_model_data_copy(self->data)
+      : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_momentum_decay_settings_free(
+  MaplibreNativeFfiMomentumDecaySettings* self
+) {
+  if (self == NULL) return;
+  g_clear_pointer(
+    &self->data, maplibre_native_ffi_momentum_decay_model_data_free
+  );
+  g_free(self);
+}
+
+MaplibreNativeFfiMomentumDecayModelData*
+maplibre_native_ffi_momentum_decay_settings_get_data(
+  const MaplibreNativeFfiMomentumDecaySettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->data;
+}
+
+gdouble maplibre_native_ffi_momentum_decay_settings_get_min_speed(
+  const MaplibreNativeFfiMomentumDecaySettings* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->min_speed;
+}
+
+gdouble maplibre_native_ffi_momentum_decay_settings_get_max_speed(
+  const MaplibreNativeFfiMomentumDecaySettings* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->max_speed;
+}
+
+gdouble maplibre_native_ffi_momentum_decay_settings_get_max_distance(
+  const MaplibreNativeFfiMomentumDecaySettings* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->max_distance;
+}
+
+MaplibreNativeFfiMomentumDecaySettings*
+maplibre_native_ffi_momentum_decay_settings_from_native(
+  const mln_momentum_decay_settings* in
+) {
+  MaplibreNativeFfiMomentumDecaySettings* self =
+    maplibre_native_ffi_momentum_decay_settings_new();
+  g_clear_pointer(
+    &self->data, maplibre_native_ffi_momentum_decay_model_data_free
+  );
+  self->data = maplibre_native_ffi_momentum_decay_model_data_from_native(
+    (gint64)in->model, &in->data
+  );
+  self->min_speed = (gdouble)(in->min_speed);
+  self->max_speed = (gdouble)(in->max_speed);
+  self->max_distance = (gdouble)(in->max_distance);
+  return self;
+}
+
+struct _MaplibreNativeFfiGesturePanSettings {
+  gboolean enabled;
+  gboolean glides;
+  MaplibreNativeFfiMomentumDecaySettings* momentum;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGesturePanSettings, maplibre_native_ffi_gesture_pan_settings,
+  maplibre_native_ffi_gesture_pan_settings_copy,
+  maplibre_native_ffi_gesture_pan_settings_free
+)
+
+MaplibreNativeFfiGesturePanSettings*
+maplibre_native_ffi_gesture_pan_settings_new(void) {
+  MaplibreNativeFfiGesturePanSettings* self =
+    g_new0(MaplibreNativeFfiGesturePanSettings, 1);
+  self->momentum = maplibre_native_ffi_momentum_decay_settings_new();
+  return self;
+}
+
+MaplibreNativeFfiGesturePanSettings*
+maplibre_native_ffi_gesture_pan_settings_copy(
+  const MaplibreNativeFfiGesturePanSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiGesturePanSettings* copy = g_memdup2(self, sizeof *self);
+  copy->momentum =
+    self->momentum != NULL
+      ? maplibre_native_ffi_momentum_decay_settings_copy(self->momentum)
+      : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_gesture_pan_settings_free(
+  MaplibreNativeFfiGesturePanSettings* self
+) {
+  if (self == NULL) return;
+  g_clear_pointer(
+    &self->momentum, maplibre_native_ffi_momentum_decay_settings_free
+  );
+  g_free(self);
+}
+
+gboolean maplibre_native_ffi_gesture_pan_settings_get_enabled(
+  const MaplibreNativeFfiGesturePanSettings* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->enabled;
+}
+
+gboolean maplibre_native_ffi_gesture_pan_settings_get_glides(
+  const MaplibreNativeFfiGesturePanSettings* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->glides;
+}
+
+MaplibreNativeFfiMomentumDecaySettings*
+maplibre_native_ffi_gesture_pan_settings_get_momentum(
+  const MaplibreNativeFfiGesturePanSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->momentum;
+}
+
+MaplibreNativeFfiGesturePanSettings*
+maplibre_native_ffi_gesture_pan_settings_from_native(
+  const mln_gesture_pan_settings* in
+) {
+  MaplibreNativeFfiGesturePanSettings* self =
+    maplibre_native_ffi_gesture_pan_settings_new();
+  self->enabled = (in->enabled) ? TRUE : FALSE;
+  self->glides = (in->glides) ? TRUE : FALSE;
+  g_clear_pointer(
+    &self->momentum, maplibre_native_ffi_momentum_decay_settings_free
+  );
+  self->momentum =
+    maplibre_native_ffi_momentum_decay_settings_from_native(&in->momentum);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiMomentumSnapSettings,
+  maplibre_native_ffi_momentum_snap_settings,
+  maplibre_native_ffi_momentum_snap_settings_copy,
+  maplibre_native_ffi_momentum_snap_settings_free
+)
+
+MaplibreNativeFfiMomentumSnapSettings*
+maplibre_native_ffi_momentum_snap_settings_copy(
+  const MaplibreNativeFfiMomentumSnapSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_momentum_snap_settings_free(
+  MaplibreNativeFfiMomentumSnapSettings* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiMomentumSnapSettings) ==
+  sizeof(mln_momentum_snap_settings)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiMomentumSnapSettings, mln_momentum_snap_settings, spacing
+);
+SAME_MEMBER(
+  MaplibreNativeFfiMomentumSnapSettings, mln_momentum_snap_settings, offset
+);
+SAME_MEMBER(
+  MaplibreNativeFfiMomentumSnapSettings, mln_momentum_snap_settings, tolerance
+);
+SAME_MEMBER(
+  MaplibreNativeFfiMomentumSnapSettings, mln_momentum_snap_settings, duration_ms
+);
+
+void maplibre_native_ffi_momentum_snap_settings_read(
+  MaplibreNativeFfiMomentumSnapSettings* out,
+  const mln_momentum_snap_settings* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiMomentumSnapSettings*
+maplibre_native_ffi_momentum_snap_settings_from_native(
+  const mln_momentum_snap_settings* in
+) {
+  MaplibreNativeFfiMomentumSnapSettings* self =
+    g_new0(MaplibreNativeFfiMomentumSnapSettings, 1);
+  maplibre_native_ffi_momentum_snap_settings_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureDetentSettings,
+  maplibre_native_ffi_gesture_detent_settings,
+  maplibre_native_ffi_gesture_detent_settings_copy,
+  maplibre_native_ffi_gesture_detent_settings_free
+)
+
+MaplibreNativeFfiGestureDetentSettings*
+maplibre_native_ffi_gesture_detent_settings_copy(
+  const MaplibreNativeFfiGestureDetentSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_detent_settings_free(
+  MaplibreNativeFfiGestureDetentSettings* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiGestureDetentSettings) ==
+  sizeof(mln_gesture_detent_settings)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureDetentSettings, mln_gesture_detent_settings, spacing
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureDetentSettings, mln_gesture_detent_settings, offset
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureDetentSettings, mln_gesture_detent_settings, width
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureDetentSettings, mln_gesture_detent_settings, strength
+);
+
+void maplibre_native_ffi_gesture_detent_settings_read(
+  MaplibreNativeFfiGestureDetentSettings* out,
+  const mln_gesture_detent_settings* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiGestureDetentSettings*
+maplibre_native_ffi_gesture_detent_settings_from_native(
+  const mln_gesture_detent_settings* in
+) {
+  MaplibreNativeFfiGestureDetentSettings* self =
+    g_new0(MaplibreNativeFfiGestureDetentSettings, 1);
+  maplibre_native_ffi_gesture_detent_settings_read(self, in);
+  return self;
+}
+
+struct _MaplibreNativeFfiGestureAxisSettings {
+  gboolean enabled;
+  gboolean glides;
+  MaplibreNativeFfiMomentumDecaySettings* momentum;
+  gboolean snaps;
+  MaplibreNativeFfiMomentumSnapSettings snap;
+  GPtrArray* notches;
+  gboolean detents;
+  MaplibreNativeFfiGestureDetentSettings detent;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureAxisSettings,
+  maplibre_native_ffi_gesture_axis_settings,
+  maplibre_native_ffi_gesture_axis_settings_copy,
+  maplibre_native_ffi_gesture_axis_settings_free
+)
+
+MaplibreNativeFfiGestureAxisSettings*
+maplibre_native_ffi_gesture_axis_settings_new(void) {
+  MaplibreNativeFfiGestureAxisSettings* self =
+    g_new0(MaplibreNativeFfiGestureAxisSettings, 1);
+  self->momentum = maplibre_native_ffi_momentum_decay_settings_new();
+  self->notches = g_ptr_array_new_with_free_func(
+    (GDestroyNotify)maplibre_native_ffi_gesture_notch_free
+  );
+  return self;
+}
+
+MaplibreNativeFfiGestureAxisSettings*
+maplibre_native_ffi_gesture_axis_settings_copy(
+  const MaplibreNativeFfiGestureAxisSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiGestureAxisSettings* copy = g_memdup2(self, sizeof *self);
+  copy->momentum =
+    self->momentum != NULL
+      ? maplibre_native_ffi_momentum_decay_settings_copy(self->momentum)
+      : NULL;
+  copy->notches =
+    self->notches != NULL
+      ? g_ptr_array_copy(
+          self->notches, maplibre_native_ffi_gesture_notch_copy_func, NULL
+        )
+      : NULL;
+  if (copy->notches != NULL)
+    g_ptr_array_set_free_func(
+      copy->notches, (GDestroyNotify)maplibre_native_ffi_gesture_notch_free
+    );
+  return copy;
+}
+
+void maplibre_native_ffi_gesture_axis_settings_free(
+  MaplibreNativeFfiGestureAxisSettings* self
+) {
+  if (self == NULL) return;
+  g_clear_pointer(
+    &self->momentum, maplibre_native_ffi_momentum_decay_settings_free
+  );
+  g_clear_pointer(&self->notches, g_ptr_array_unref);
+  g_free(self);
+}
+
+gboolean maplibre_native_ffi_gesture_axis_settings_get_enabled(
+  const MaplibreNativeFfiGestureAxisSettings* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->enabled;
+}
+
+gboolean maplibre_native_ffi_gesture_axis_settings_get_glides(
+  const MaplibreNativeFfiGestureAxisSettings* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->glides;
+}
+
+MaplibreNativeFfiMomentumDecaySettings*
+maplibre_native_ffi_gesture_axis_settings_get_momentum(
+  const MaplibreNativeFfiGestureAxisSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->momentum;
+}
+
+gboolean maplibre_native_ffi_gesture_axis_settings_get_snaps(
+  const MaplibreNativeFfiGestureAxisSettings* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->snaps;
+}
+
+MaplibreNativeFfiMomentumSnapSettings*
+maplibre_native_ffi_gesture_axis_settings_get_snap(
+  const MaplibreNativeFfiGestureAxisSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiMomentumSnapSettings*)&self->snap;
+}
+
+GPtrArray* maplibre_native_ffi_gesture_axis_settings_get_notches(
+  const MaplibreNativeFfiGestureAxisSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->notches;
+}
+
+gboolean maplibre_native_ffi_gesture_axis_settings_get_detents(
+  const MaplibreNativeFfiGestureAxisSettings* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->detents;
+}
+
+MaplibreNativeFfiGestureDetentSettings*
+maplibre_native_ffi_gesture_axis_settings_get_detent(
+  const MaplibreNativeFfiGestureAxisSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiGestureDetentSettings*)&self->detent;
+}
+
+MaplibreNativeFfiGestureAxisSettings*
+maplibre_native_ffi_gesture_axis_settings_from_native(
+  const mln_gesture_axis_settings* in
+) {
+  MaplibreNativeFfiGestureAxisSettings* self =
+    maplibre_native_ffi_gesture_axis_settings_new();
+  self->enabled = (in->enabled) ? TRUE : FALSE;
+  self->glides = (in->glides) ? TRUE : FALSE;
+  g_clear_pointer(
+    &self->momentum, maplibre_native_ffi_momentum_decay_settings_free
+  );
+  self->momentum =
+    maplibre_native_ffi_momentum_decay_settings_from_native(&in->momentum);
+  self->snaps = (in->snaps) ? TRUE : FALSE;
+  maplibre_native_ffi_momentum_snap_settings_read(&self->snap, &in->snap);
+  g_clear_pointer(&self->notches, g_ptr_array_unref);
+  self->notches = g_ptr_array_new_full(
+    (guint)MIN(in->notch_count, G_N_ELEMENTS(in->notches)),
+    (GDestroyNotify)maplibre_native_ffi_gesture_notch_free
+  );
+  for (size_t index = 0;
+       index < MIN(in->notch_count, G_N_ELEMENTS(in->notches)); index++) {
+    g_ptr_array_add(
+      self->notches,
+      maplibre_native_ffi_gesture_notch_from_native(&in->notches[index])
+    );
+  }
+  self->detents = (in->detents) ? TRUE : FALSE;
+  maplibre_native_ffi_gesture_detent_settings_read(&self->detent, &in->detent);
+  return self;
+}
+
+struct _MaplibreNativeFfiGestureAxesSettings {
+  MaplibreNativeFfiGesturePanSettings* pan;
+  MaplibreNativeFfiGestureAxisSettings* zoom;
+  MaplibreNativeFfiGestureAxisSettings* bearing;
+  MaplibreNativeFfiGestureAxisSettings* pitch;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureAxesSettings,
+  maplibre_native_ffi_gesture_axes_settings,
+  maplibre_native_ffi_gesture_axes_settings_copy,
+  maplibre_native_ffi_gesture_axes_settings_free
+)
+
+MaplibreNativeFfiGestureAxesSettings*
+maplibre_native_ffi_gesture_axes_settings_new(void) {
+  MaplibreNativeFfiGestureAxesSettings* self =
+    g_new0(MaplibreNativeFfiGestureAxesSettings, 1);
+  self->pan = maplibre_native_ffi_gesture_pan_settings_new();
+  self->zoom = maplibre_native_ffi_gesture_axis_settings_new();
+  self->bearing = maplibre_native_ffi_gesture_axis_settings_new();
+  self->pitch = maplibre_native_ffi_gesture_axis_settings_new();
+  return self;
+}
+
+MaplibreNativeFfiGestureAxesSettings*
+maplibre_native_ffi_gesture_axes_settings_copy(
+  const MaplibreNativeFfiGestureAxesSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiGestureAxesSettings* copy = g_memdup2(self, sizeof *self);
+  copy->pan = self->pan != NULL
+                ? maplibre_native_ffi_gesture_pan_settings_copy(self->pan)
+                : NULL;
+  copy->zoom = self->zoom != NULL
+                 ? maplibre_native_ffi_gesture_axis_settings_copy(self->zoom)
+                 : NULL;
+  copy->bearing =
+    self->bearing != NULL
+      ? maplibre_native_ffi_gesture_axis_settings_copy(self->bearing)
+      : NULL;
+  copy->pitch = self->pitch != NULL
+                  ? maplibre_native_ffi_gesture_axis_settings_copy(self->pitch)
+                  : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_gesture_axes_settings_free(
+  MaplibreNativeFfiGestureAxesSettings* self
+) {
+  if (self == NULL) return;
+  g_clear_pointer(&self->pan, maplibre_native_ffi_gesture_pan_settings_free);
+  g_clear_pointer(&self->zoom, maplibre_native_ffi_gesture_axis_settings_free);
+  g_clear_pointer(
+    &self->bearing, maplibre_native_ffi_gesture_axis_settings_free
+  );
+  g_clear_pointer(&self->pitch, maplibre_native_ffi_gesture_axis_settings_free);
+  g_free(self);
+}
+
+MaplibreNativeFfiGesturePanSettings*
+maplibre_native_ffi_gesture_axes_settings_get_pan(
+  const MaplibreNativeFfiGestureAxesSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->pan;
+}
+
+MaplibreNativeFfiGestureAxisSettings*
+maplibre_native_ffi_gesture_axes_settings_get_zoom(
+  const MaplibreNativeFfiGestureAxesSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->zoom;
+}
+
+MaplibreNativeFfiGestureAxisSettings*
+maplibre_native_ffi_gesture_axes_settings_get_bearing(
+  const MaplibreNativeFfiGestureAxesSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->bearing;
+}
+
+MaplibreNativeFfiGestureAxisSettings*
+maplibre_native_ffi_gesture_axes_settings_get_pitch(
+  const MaplibreNativeFfiGestureAxesSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->pitch;
+}
+
+MaplibreNativeFfiGestureAxesSettings*
+maplibre_native_ffi_gesture_axes_settings_from_native(
+  const mln_gesture_axes_settings* in
+) {
+  MaplibreNativeFfiGestureAxesSettings* self =
+    maplibre_native_ffi_gesture_axes_settings_new();
+  g_clear_pointer(&self->pan, maplibre_native_ffi_gesture_pan_settings_free);
+  self->pan = maplibre_native_ffi_gesture_pan_settings_from_native(&in->pan);
+  g_clear_pointer(&self->zoom, maplibre_native_ffi_gesture_axis_settings_free);
+  self->zoom = maplibre_native_ffi_gesture_axis_settings_from_native(&in->zoom);
+  g_clear_pointer(
+    &self->bearing, maplibre_native_ffi_gesture_axis_settings_free
+  );
+  self->bearing =
+    maplibre_native_ffi_gesture_axis_settings_from_native(&in->bearing);
+  g_clear_pointer(&self->pitch, maplibre_native_ffi_gesture_axis_settings_free);
+  self->pitch =
+    maplibre_native_ffi_gesture_axis_settings_from_native(&in->pitch);
+  return self;
 }
 
 struct _MaplibreNativeFfiGestureDragOptions {
@@ -11493,6 +12236,316 @@ void maplibre_native_ffi_gesture_behavior_options_to_native(
 }
 
 G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureDragSettings,
+  maplibre_native_ffi_gesture_drag_settings,
+  maplibre_native_ffi_gesture_drag_settings_copy,
+  maplibre_native_ffi_gesture_drag_settings_free
+)
+
+MaplibreNativeFfiGestureDragSettings*
+maplibre_native_ffi_gesture_drag_settings_copy(
+  const MaplibreNativeFfiGestureDragSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_drag_settings_free(
+  MaplibreNativeFfiGestureDragSettings* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_gesture_drag_settings_read(
+  MaplibreNativeFfiGestureDragSettings* out, const mln_gesture_drag_settings* in
+) {
+  out->pan = (in->pan) ? TRUE : FALSE;
+  out->rotate_bearing_per_px = (gdouble)(in->rotate_bearing_per_px);
+  out->rotate_pitch_per_px = (gdouble)(in->rotate_pitch_per_px);
+  out->rotate_anchor = (MaplibreNativeFfiGestureAnchor)(in->rotate_anchor);
+}
+
+MaplibreNativeFfiGestureDragSettings*
+maplibre_native_ffi_gesture_drag_settings_from_native(
+  const mln_gesture_drag_settings* in
+) {
+  MaplibreNativeFfiGestureDragSettings* self =
+    g_new0(MaplibreNativeFfiGestureDragSettings, 1);
+  maplibre_native_ffi_gesture_drag_settings_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGesturePinchSettings,
+  maplibre_native_ffi_gesture_pinch_settings,
+  maplibre_native_ffi_gesture_pinch_settings_copy,
+  maplibre_native_ffi_gesture_pinch_settings_free
+)
+
+MaplibreNativeFfiGesturePinchSettings*
+maplibre_native_ffi_gesture_pinch_settings_copy(
+  const MaplibreNativeFfiGesturePinchSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_pinch_settings_free(
+  MaplibreNativeFfiGesturePinchSettings* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_gesture_pinch_settings_read(
+  MaplibreNativeFfiGesturePinchSettings* out,
+  const mln_gesture_pinch_settings* in
+) {
+  out->pan = (in->pan) ? TRUE : FALSE;
+  out->zoom = (in->zoom) ? TRUE : FALSE;
+  out->rotate = (in->rotate) ? TRUE : FALSE;
+  out->pitch = (in->pitch) ? TRUE : FALSE;
+  out->rotate_during_zoom = (in->rotate_during_zoom) ? TRUE : FALSE;
+  out->zoom_anchor = (MaplibreNativeFfiGestureAnchor)(in->zoom_anchor);
+  out->rotate_anchor = (MaplibreNativeFfiGestureAnchor)(in->rotate_anchor);
+  out->pitch_per_px = (gdouble)(in->pitch_per_px);
+}
+
+MaplibreNativeFfiGesturePinchSettings*
+maplibre_native_ffi_gesture_pinch_settings_from_native(
+  const mln_gesture_pinch_settings* in
+) {
+  MaplibreNativeFfiGesturePinchSettings* self =
+    g_new0(MaplibreNativeFfiGesturePinchSettings, 1);
+  maplibre_native_ffi_gesture_pinch_settings_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureTapDragSettings,
+  maplibre_native_ffi_gesture_tap_drag_settings,
+  maplibre_native_ffi_gesture_tap_drag_settings_copy,
+  maplibre_native_ffi_gesture_tap_drag_settings_free
+)
+
+MaplibreNativeFfiGestureTapDragSettings*
+maplibre_native_ffi_gesture_tap_drag_settings_copy(
+  const MaplibreNativeFfiGestureTapDragSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_tap_drag_settings_free(
+  MaplibreNativeFfiGestureTapDragSettings* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_gesture_tap_drag_settings_read(
+  MaplibreNativeFfiGestureTapDragSettings* out,
+  const mln_gesture_tap_drag_settings* in
+) {
+  out->enabled = (in->enabled) ? TRUE : FALSE;
+  out->zoom_per_px = (gdouble)(in->zoom_per_px);
+  out->anchor = (MaplibreNativeFfiGestureAnchor)(in->anchor);
+}
+
+MaplibreNativeFfiGestureTapDragSettings*
+maplibre_native_ffi_gesture_tap_drag_settings_from_native(
+  const mln_gesture_tap_drag_settings* in
+) {
+  MaplibreNativeFfiGestureTapDragSettings* self =
+    g_new0(MaplibreNativeFfiGestureTapDragSettings, 1);
+  maplibre_native_ffi_gesture_tap_drag_settings_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureTapZoomSettings,
+  maplibre_native_ffi_gesture_tap_zoom_settings,
+  maplibre_native_ffi_gesture_tap_zoom_settings_copy,
+  maplibre_native_ffi_gesture_tap_zoom_settings_free
+)
+
+MaplibreNativeFfiGestureTapZoomSettings*
+maplibre_native_ffi_gesture_tap_zoom_settings_copy(
+  const MaplibreNativeFfiGestureTapZoomSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_tap_zoom_settings_free(
+  MaplibreNativeFfiGestureTapZoomSettings* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_gesture_tap_zoom_settings_read(
+  MaplibreNativeFfiGestureTapZoomSettings* out,
+  const mln_gesture_tap_zoom_settings* in
+) {
+  out->enabled = (in->enabled) ? TRUE : FALSE;
+  out->zoom_levels = (gdouble)(in->zoom_levels);
+  out->anchor = (MaplibreNativeFfiGestureAnchor)(in->anchor);
+}
+
+MaplibreNativeFfiGestureTapZoomSettings*
+maplibre_native_ffi_gesture_tap_zoom_settings_from_native(
+  const mln_gesture_tap_zoom_settings* in
+) {
+  MaplibreNativeFfiGestureTapZoomSettings* self =
+    g_new0(MaplibreNativeFfiGestureTapZoomSettings, 1);
+  maplibre_native_ffi_gesture_tap_zoom_settings_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureBoxZoomSettings,
+  maplibre_native_ffi_gesture_box_zoom_settings,
+  maplibre_native_ffi_gesture_box_zoom_settings_copy,
+  maplibre_native_ffi_gesture_box_zoom_settings_free
+)
+
+MaplibreNativeFfiGestureBoxZoomSettings*
+maplibre_native_ffi_gesture_box_zoom_settings_copy(
+  const MaplibreNativeFfiGestureBoxZoomSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_box_zoom_settings_free(
+  MaplibreNativeFfiGestureBoxZoomSettings* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_gesture_box_zoom_settings_read(
+  MaplibreNativeFfiGestureBoxZoomSettings* out,
+  const mln_gesture_box_zoom_settings* in
+) {
+  out->enabled = (in->enabled) ? TRUE : FALSE;
+  out->duration_ms = (gdouble)(in->duration_ms);
+}
+
+MaplibreNativeFfiGestureBoxZoomSettings*
+maplibre_native_ffi_gesture_box_zoom_settings_from_native(
+  const mln_gesture_box_zoom_settings* in
+) {
+  MaplibreNativeFfiGestureBoxZoomSettings* self =
+    g_new0(MaplibreNativeFfiGestureBoxZoomSettings, 1);
+  maplibre_native_ffi_gesture_box_zoom_settings_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureDeltaSettings,
+  maplibre_native_ffi_gesture_delta_settings,
+  maplibre_native_ffi_gesture_delta_settings_copy,
+  maplibre_native_ffi_gesture_delta_settings_free
+)
+
+MaplibreNativeFfiGestureDeltaSettings*
+maplibre_native_ffi_gesture_delta_settings_copy(
+  const MaplibreNativeFfiGestureDeltaSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_delta_settings_free(
+  MaplibreNativeFfiGestureDeltaSettings* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiGestureDeltaSettings) ==
+  sizeof(mln_gesture_delta_settings)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureDeltaSettings, mln_gesture_delta_settings,
+  step_duration_ms
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureDeltaSettings, mln_gesture_delta_settings,
+  max_step_zoom
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureDeltaSettings, mln_gesture_delta_settings, idle_ms
+);
+
+void maplibre_native_ffi_gesture_delta_settings_read(
+  MaplibreNativeFfiGestureDeltaSettings* out,
+  const mln_gesture_delta_settings* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiGestureDeltaSettings*
+maplibre_native_ffi_gesture_delta_settings_from_native(
+  const mln_gesture_delta_settings* in
+) {
+  MaplibreNativeFfiGestureDeltaSettings* self =
+    g_new0(MaplibreNativeFfiGestureDeltaSettings, 1);
+  maplibre_native_ffi_gesture_delta_settings_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureBehaviorSettings,
+  maplibre_native_ffi_gesture_behavior_settings,
+  maplibre_native_ffi_gesture_behavior_settings_copy,
+  maplibre_native_ffi_gesture_behavior_settings_free
+)
+
+MaplibreNativeFfiGestureBehaviorSettings*
+maplibre_native_ffi_gesture_behavior_settings_copy(
+  const MaplibreNativeFfiGestureBehaviorSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_behavior_settings_free(
+  MaplibreNativeFfiGestureBehaviorSettings* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_gesture_behavior_settings_read(
+  MaplibreNativeFfiGestureBehaviorSettings* out,
+  const mln_gesture_behavior_settings* in
+) {
+  maplibre_native_ffi_gesture_drag_settings_read(&out->drag, &in->drag);
+  maplibre_native_ffi_gesture_pinch_settings_read(&out->pinch, &in->pinch);
+  maplibre_native_ffi_gesture_tap_drag_settings_read(
+    &out->tap_drag, &in->tap_drag
+  );
+  maplibre_native_ffi_gesture_tap_zoom_settings_read(
+    &out->double_tap, &in->double_tap
+  );
+  maplibre_native_ffi_gesture_tap_zoom_settings_read(
+    &out->two_finger_tap, &in->two_finger_tap
+  );
+  maplibre_native_ffi_gesture_box_zoom_settings_read(
+    &out->box_zoom, &in->box_zoom
+  );
+  maplibre_native_ffi_gesture_delta_settings_read(&out->deltas, &in->deltas);
+}
+
+MaplibreNativeFfiGestureBehaviorSettings*
+maplibre_native_ffi_gesture_behavior_settings_from_native(
+  const mln_gesture_behavior_settings* in
+) {
+  MaplibreNativeFfiGestureBehaviorSettings* self =
+    g_new0(MaplibreNativeFfiGestureBehaviorSettings, 1);
+  maplibre_native_ffi_gesture_behavior_settings_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiGestureConfirmTap, maplibre_native_ffi_gesture_confirm_tap,
   maplibre_native_ffi_gesture_confirm_tap_copy,
   maplibre_native_ffi_gesture_confirm_tap_free
@@ -12427,6 +13480,81 @@ void maplibre_native_ffi_gesture_input_to_native(
   }
 }
 
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureMetricSettings,
+  maplibre_native_ffi_gesture_metric_settings,
+  maplibre_native_ffi_gesture_metric_settings_copy,
+  maplibre_native_ffi_gesture_metric_settings_free
+)
+
+MaplibreNativeFfiGestureMetricSettings*
+maplibre_native_ffi_gesture_metric_settings_copy(
+  const MaplibreNativeFfiGestureMetricSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gesture_metric_settings_free(
+  MaplibreNativeFfiGestureMetricSettings* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiGestureMetricSettings) ==
+  sizeof(mln_gesture_metric_settings)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureMetricSettings, mln_gesture_metric_settings,
+  touch_slop
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureMetricSettings, mln_gesture_metric_settings,
+  pointer_slop
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureMetricSettings, mln_gesture_metric_settings,
+  double_tap_slop
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureMetricSettings, mln_gesture_metric_settings,
+  double_tap_interval_ms
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureMetricSettings, mln_gesture_metric_settings,
+  long_press_ms
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureMetricSettings, mln_gesture_metric_settings,
+  pinch_zoom_threshold
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureMetricSettings, mln_gesture_metric_settings,
+  pinch_rotate_threshold
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGestureMetricSettings, mln_gesture_metric_settings,
+  pinch_pitch_slop
+);
+
+void maplibre_native_ffi_gesture_metric_settings_read(
+  MaplibreNativeFfiGestureMetricSettings* out,
+  const mln_gesture_metric_settings* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiGestureMetricSettings*
+maplibre_native_ffi_gesture_metric_settings_from_native(
+  const mln_gesture_metric_settings* in
+) {
+  MaplibreNativeFfiGestureMetricSettings* self =
+    g_new0(MaplibreNativeFfiGestureMetricSettings, 1);
+  maplibre_native_ffi_gesture_metric_settings_read(self, in);
+  return self;
+}
+
 struct _MaplibreNativeFfiGestureMetrics {
   GObject parent_instance;
   guint64 fields;
@@ -13232,6 +14360,87 @@ MaplibreNativeFfiGestureResult* maplibre_native_ffi_gesture_result_from_native(
     );
   }
   self->pointer_gesture_active = (in->pointer_gesture_active) ? TRUE : FALSE;
+  return self;
+}
+
+struct _MaplibreNativeFfiGestureSettings {
+  MaplibreNativeFfiGestureAxesSettings* axes;
+  MaplibreNativeFfiGestureBehaviorSettings gestures;
+  MaplibreNativeFfiGestureMetricSettings metrics;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGestureSettings, maplibre_native_ffi_gesture_settings,
+  maplibre_native_ffi_gesture_settings_copy,
+  maplibre_native_ffi_gesture_settings_free
+)
+
+MaplibreNativeFfiGestureSettings* maplibre_native_ffi_gesture_settings_new(
+  void
+) {
+  MaplibreNativeFfiGestureSettings* self =
+    g_new0(MaplibreNativeFfiGestureSettings, 1);
+  self->axes = maplibre_native_ffi_gesture_axes_settings_new();
+  return self;
+}
+
+MaplibreNativeFfiGestureSettings* maplibre_native_ffi_gesture_settings_copy(
+  const MaplibreNativeFfiGestureSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiGestureSettings* copy = g_memdup2(self, sizeof *self);
+  copy->axes = self->axes != NULL
+                 ? maplibre_native_ffi_gesture_axes_settings_copy(self->axes)
+                 : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_gesture_settings_free(
+  MaplibreNativeFfiGestureSettings* self
+) {
+  if (self == NULL) return;
+  g_clear_pointer(&self->axes, maplibre_native_ffi_gesture_axes_settings_free);
+  g_free(self);
+}
+
+MaplibreNativeFfiGestureAxesSettings*
+maplibre_native_ffi_gesture_settings_get_axes(
+  const MaplibreNativeFfiGestureSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return self->axes;
+}
+
+MaplibreNativeFfiGestureBehaviorSettings*
+maplibre_native_ffi_gesture_settings_get_gestures(
+  const MaplibreNativeFfiGestureSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiGestureBehaviorSettings*)&self->gestures;
+}
+
+MaplibreNativeFfiGestureMetricSettings*
+maplibre_native_ffi_gesture_settings_get_metrics(
+  const MaplibreNativeFfiGestureSettings* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiGestureMetricSettings*)&self->metrics;
+}
+
+MaplibreNativeFfiGestureSettings*
+maplibre_native_ffi_gesture_settings_from_native(
+  const mln_gesture_settings* in
+) {
+  MaplibreNativeFfiGestureSettings* self =
+    maplibre_native_ffi_gesture_settings_new();
+  g_clear_pointer(&self->axes, maplibre_native_ffi_gesture_axes_settings_free);
+  self->axes = maplibre_native_ffi_gesture_axes_settings_from_native(&in->axes);
+  maplibre_native_ffi_gesture_behavior_settings_read(
+    &self->gestures, &in->gestures
+  );
+  maplibre_native_ffi_gesture_metric_settings_read(
+    &self->metrics, &in->metrics
+  );
   return self;
 }
 
@@ -33133,79 +34342,39 @@ maplibre_native_ffi_texture_readback_result_from_native(
 }
 
 G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiViewConverterBearingResult,
-  maplibre_native_ffi_view_converter_bearing_result,
-  maplibre_native_ffi_view_converter_bearing_result_copy,
-  maplibre_native_ffi_view_converter_bearing_result_free
+  MaplibreNativeFfiViewBearingResult, maplibre_native_ffi_view_bearing_result,
+  maplibre_native_ffi_view_bearing_result_copy,
+  maplibre_native_ffi_view_bearing_result_free
 )
 
-MaplibreNativeFfiViewConverterBearingResult*
-maplibre_native_ffi_view_converter_bearing_result_copy(
-  const MaplibreNativeFfiViewConverterBearingResult* self
+MaplibreNativeFfiViewBearingResult*
+maplibre_native_ffi_view_bearing_result_copy(
+  const MaplibreNativeFfiViewBearingResult* self
 ) {
   g_return_val_if_fail(self != NULL, NULL);
   return g_memdup2(self, sizeof *self);
 }
 
-void maplibre_native_ffi_view_converter_bearing_result_free(
-  MaplibreNativeFfiViewConverterBearingResult* self
+void maplibre_native_ffi_view_bearing_result_free(
+  MaplibreNativeFfiViewBearingResult* self
 ) {
   g_free(self);
 }
 
-void maplibre_native_ffi_view_converter_bearing_result_read(
-  MaplibreNativeFfiViewConverterBearingResult* out,
-  const mln_view_converter_bearing_result* in
+void maplibre_native_ffi_view_bearing_result_read(
+  MaplibreNativeFfiViewBearingResult* out, const mln_view_bearing_result* in
 ) {
   out->has_bearing = (in->has_bearing) ? TRUE : FALSE;
   out->bearing = (gdouble)(in->bearing);
 }
 
-MaplibreNativeFfiViewConverterBearingResult*
-maplibre_native_ffi_view_converter_bearing_result_from_native(
-  const mln_view_converter_bearing_result* in
+MaplibreNativeFfiViewBearingResult*
+maplibre_native_ffi_view_bearing_result_from_native(
+  const mln_view_bearing_result* in
 ) {
-  MaplibreNativeFfiViewConverterBearingResult* self =
-    g_new0(MaplibreNativeFfiViewConverterBearingResult, 1);
-  maplibre_native_ffi_view_converter_bearing_result_read(self, in);
-  return self;
-}
-
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiViewConverterCameraResult,
-  maplibre_native_ffi_view_converter_camera_result,
-  maplibre_native_ffi_view_converter_camera_result_copy,
-  maplibre_native_ffi_view_converter_camera_result_free
-)
-
-MaplibreNativeFfiViewConverterCameraResult*
-maplibre_native_ffi_view_converter_camera_result_copy(
-  const MaplibreNativeFfiViewConverterCameraResult* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  return g_memdup2(self, sizeof *self);
-}
-
-void maplibre_native_ffi_view_converter_camera_result_free(
-  MaplibreNativeFfiViewConverterCameraResult* self
-) {
-  g_free(self);
-}
-
-void maplibre_native_ffi_view_converter_camera_result_read(
-  MaplibreNativeFfiViewConverterCameraResult* out,
-  const mln_view_converter_camera_result* in
-) {
-  maplibre_native_ffi_camera_read(&out->camera, &in->camera);
-}
-
-MaplibreNativeFfiViewConverterCameraResult*
-maplibre_native_ffi_view_converter_camera_result_from_native(
-  const mln_view_converter_camera_result* in
-) {
-  MaplibreNativeFfiViewConverterCameraResult* self =
-    g_new0(MaplibreNativeFfiViewConverterCameraResult, 1);
-  maplibre_native_ffi_view_converter_camera_result_read(self, in);
+  MaplibreNativeFfiViewBearingResult* self =
+    g_new0(MaplibreNativeFfiViewBearingResult, 1);
+  maplibre_native_ffi_view_bearing_result_read(self, in);
   return self;
 }
 

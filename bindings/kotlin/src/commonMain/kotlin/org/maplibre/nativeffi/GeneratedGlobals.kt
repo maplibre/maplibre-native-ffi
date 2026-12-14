@@ -26,6 +26,30 @@ public fun cVersion(): UInt = nativeUncheckedCall {
 }
 
 /**
+ * Reports every setting of a recognizer created with `options`, without a map: the settings that
+ * `options` sets, and the defaults for the rest. `options` may be null for every default.
+ *
+ * See `mln_gesture_resolve_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ *
+ * Errors:
+ *
+ * - `Status.INVALID_ARGUMENT` when an option is out of range.
+ */
+public fun gestureResolveOptions(options: GestureOptions? = null): GestureSettings =
+  nativeCall(null, null) {
+    val out = sized(w(2040, 2040, 1740), w(8, 8, 4))
+    check(
+      C.mln_gesture_resolve_options(
+        options?.let { writeGestureOptions(it) } ?: 0L,
+        out,
+        diagnostic,
+      ),
+    )
+    readGestureSettings(out)
+  }
+
+/**
  * Reads what this build of the library renders with.
  *
  * See `mln_library_get_capabilities` in the

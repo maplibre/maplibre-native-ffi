@@ -1362,6 +1362,233 @@ napi_value mln_ts_read_free_camera(
   return result;
 }
 
+napi_value mln_ts_read_gesture_axes_settings(
+  napi_env env, const mln_gesture_axes_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "pan",
+        mln_ts_read_gesture_pan_settings(
+          env, &(source->pan), sizeof(source->pan)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "zoom",
+        mln_ts_read_gesture_axis_settings(
+          env, &(source->zoom), sizeof(source->zoom)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "bearing",
+        mln_ts_read_gesture_axis_settings(
+          env, &(source->bearing), sizeof(source->bearing)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pitch",
+        mln_ts_read_gesture_axis_settings(
+          env, &(source->pitch), sizeof(source->pitch)
+        )
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_axis_settings(
+  napi_env env, const mln_gesture_axis_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "enabled", mln_ts_bool(env, source->enabled)))
+    return NULL;
+  if (!mln_ts_set(env, result, "glides", mln_ts_bool(env, source->glides)))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "momentum",
+        mln_ts_read_momentum_decay_settings(
+          env, &(source->momentum), sizeof(source->momentum)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(env, result, "snaps", mln_ts_bool(env, source->snaps)))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "snap",
+        mln_ts_read_momentum_snap_settings(
+          env, &(source->snap), sizeof(source->snap)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "notches",
+        mln_ts_read_gesture_axis_settings_notches(env, source)
+      ))
+    return NULL;
+  if (!mln_ts_set(env, result, "detents", mln_ts_bool(env, source->detents)))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "detent",
+        mln_ts_read_gesture_detent_settings(
+          env, &(source->detent), sizeof(source->detent)
+        )
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_axis_settings_notches(
+  napi_env env, const mln_gesture_axis_settings* source
+) {
+  size_t count = (size_t)source->notch_count;
+  size_t stride = sizeof(mln_gesture_notch);
+  if (count > 0 && stride < sizeof(mln_gesture_notch)) {
+    napi_throw_range_error(env, NULL, "native record stride is too small");
+    return NULL;
+  }
+  if (count > 16) {
+    napi_throw_range_error(env, NULL, "native count exceeds its array");
+    return NULL;
+  }
+  napi_value result = mln_ts_array(env, count);
+  if (result == NULL) return NULL;
+  for (size_t index = 0; index < count; index++) {
+    mln_gesture_notch const* item =
+      (mln_gesture_notch const*)((const char*)source->notches + index * stride);
+    napi_value element = mln_ts_read_gesture_notch(env, item, stride);
+    if (element == NULL) return NULL;
+    if (!mln_ts_set_index(env, result, (uint32_t)index, element)) return NULL;
+  }
+  return result;
+}
+
+napi_value mln_ts_read_gesture_behavior_settings(
+  napi_env env, const mln_gesture_behavior_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "drag",
+        mln_ts_read_gesture_drag_settings(
+          env, &(source->drag), sizeof(source->drag)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pinch",
+        mln_ts_read_gesture_pinch_settings(
+          env, &(source->pinch), sizeof(source->pinch)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "tapDrag",
+        mln_ts_read_gesture_tap_drag_settings(
+          env, &(source->tap_drag), sizeof(source->tap_drag)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "doubleTap",
+        mln_ts_read_gesture_tap_zoom_settings(
+          env, &(source->double_tap), sizeof(source->double_tap)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "twoFingerTap",
+        mln_ts_read_gesture_tap_zoom_settings(
+          env, &(source->two_finger_tap), sizeof(source->two_finger_tap)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "boxZoom",
+        mln_ts_read_gesture_box_zoom_settings(
+          env, &(source->box_zoom), sizeof(source->box_zoom)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "deltas",
+        mln_ts_read_gesture_delta_settings(
+          env, &(source->deltas), sizeof(source->deltas)
+        )
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_box_zoom_settings(
+  napi_env env, const mln_gesture_box_zoom_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "enabled", mln_ts_bool(env, source->enabled)))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "durationMs",
+        mln_ts_number(env, (double)(source->duration_ms))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_delta_settings(
+  napi_env env, const mln_gesture_delta_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "stepDurationMs",
+        mln_ts_number(env, (double)(source->step_duration_ms))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "maxStepZoom",
+        mln_ts_number(env, (double)(source->max_step_zoom))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "idleMs", mln_ts_number(env, (double)(source->idle_ms))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_detent_settings(
+  napi_env env, const mln_gesture_detent_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "spacing", mln_ts_number(env, (double)(source->spacing))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "offset", mln_ts_number(env, (double)(source->offset))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "width", mln_ts_number(env, (double)(source->width))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "strength", mln_ts_number(env, (double)(source->strength))
+      ))
+    return NULL;
+  return result;
+}
+
 napi_value mln_ts_read_gesture_drag_pending(
   napi_env env, const mln_gesture_drag_pending* source, size_t size
 ) {
@@ -1380,6 +1607,32 @@ napi_value mln_ts_read_gesture_drag_pending(
         mln_ts_read_screen_point(
           env, &(source->position), sizeof(source->position)
         )
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_drag_settings(
+  napi_env env, const mln_gesture_drag_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "pan", mln_ts_bool(env, source->pan)))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "rotateBearingPerPx",
+        mln_ts_number(env, (double)(source->rotate_bearing_per_px))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "rotatePitchPerPx",
+        mln_ts_number(env, (double)(source->rotate_pitch_per_px))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "rotateAnchor",
+        mln_ts_number(env, (double)(source->rotate_anchor))
       ))
     return NULL;
   return result;
@@ -1492,6 +1745,76 @@ napi_value mln_ts_read_gesture_event_data(
   }
 }
 
+napi_value mln_ts_read_gesture_metric_settings(
+  napi_env env, const mln_gesture_metric_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "touchSlop",
+        mln_ts_number(env, (double)(source->touch_slop))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pointerSlop",
+        mln_ts_number(env, (double)(source->pointer_slop))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "doubleTapSlop",
+        mln_ts_number(env, (double)(source->double_tap_slop))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "doubleTapIntervalMs",
+        mln_ts_number(env, (double)(source->double_tap_interval_ms))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "longPressMs",
+        mln_ts_number(env, (double)(source->long_press_ms))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pinchZoomThreshold",
+        mln_ts_number(env, (double)(source->pinch_zoom_threshold))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pinchRotateThreshold",
+        mln_ts_number(env, (double)(source->pinch_rotate_threshold))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pinchPitchSlop",
+        mln_ts_number(env, (double)(source->pinch_pitch_slop))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_notch(
+  napi_env env, const mln_gesture_notch* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "spacing", mln_ts_number(env, (double)(source->spacing))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "offset", mln_ts_number(env, (double)(source->offset))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "kind", mln_ts_number(env, (double)(source->kind))
+      ))
+    return NULL;
+  return result;
+}
+
 napi_value mln_ts_read_gesture_notch_event(
   napi_env env, const mln_gesture_notch_event* source, size_t size
 ) {
@@ -1512,6 +1835,63 @@ napi_value mln_ts_read_gesture_notch_event(
     return NULL;
   if (!mln_ts_set(
         env, result, "source", mln_ts_number(env, (double)(source->source))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_pan_settings(
+  napi_env env, const mln_gesture_pan_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "enabled", mln_ts_bool(env, source->enabled)))
+    return NULL;
+  if (!mln_ts_set(env, result, "glides", mln_ts_bool(env, source->glides)))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "momentum",
+        mln_ts_read_momentum_decay_settings(
+          env, &(source->momentum), sizeof(source->momentum)
+        )
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_pinch_settings(
+  napi_env env, const mln_gesture_pinch_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "pan", mln_ts_bool(env, source->pan)))
+    return NULL;
+  if (!mln_ts_set(env, result, "zoom", mln_ts_bool(env, source->zoom)))
+    return NULL;
+  if (!mln_ts_set(env, result, "rotate", mln_ts_bool(env, source->rotate)))
+    return NULL;
+  if (!mln_ts_set(env, result, "pitch", mln_ts_bool(env, source->pitch)))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "rotateDuringZoom",
+        mln_ts_bool(env, source->rotate_during_zoom)
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "zoomAnchor",
+        mln_ts_number(env, (double)(source->zoom_anchor))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "rotateAnchor",
+        mln_ts_number(env, (double)(source->rotate_anchor))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pitchPerPx",
+        mln_ts_number(env, (double)(source->pitch_per_px))
       ))
     return NULL;
   return result;
@@ -1582,6 +1962,36 @@ napi_value mln_ts_read_gesture_result_events(
   return result;
 }
 
+napi_value mln_ts_read_gesture_settings(
+  napi_env env, const mln_gesture_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "axes",
+        mln_ts_read_gesture_axes_settings(
+          env, &(source->axes), sizeof(source->axes)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "gestures",
+        mln_ts_read_gesture_behavior_settings(
+          env, &(source->gestures), sizeof(source->gestures)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "metrics",
+        mln_ts_read_gesture_metric_settings(
+          env, &(source->metrics), sizeof(source->metrics)
+        )
+      ))
+    return NULL;
+  return result;
+}
+
 napi_value mln_ts_read_gesture_tap(
   napi_env env, const mln_gesture_tap* source, size_t size
 ) {
@@ -1595,6 +2005,46 @@ napi_value mln_ts_read_gesture_tap(
         mln_ts_read_screen_point(
           env, &(source->position), sizeof(source->position)
         )
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_tap_drag_settings(
+  napi_env env, const mln_gesture_tap_drag_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "enabled", mln_ts_bool(env, source->enabled)))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "zoomPerPx",
+        mln_ts_number(env, (double)(source->zoom_per_px))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "anchor", mln_ts_number(env, (double)(source->anchor))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_gesture_tap_zoom_settings(
+  napi_env env, const mln_gesture_tap_zoom_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "enabled", mln_ts_bool(env, source->enabled)))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "zoomLevels",
+        mln_ts_number(env, (double)(source->zoom_levels))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "anchor", mln_ts_number(env, (double)(source->anchor))
       ))
     return NULL;
   return result;
@@ -2130,6 +2580,150 @@ napi_value mln_ts_read_metal_texture_frame(
   if (!mln_ts_set(
         env, result, "depthPixelFormat",
         mln_ts_u64(env, (uint64_t)(source->depth_pixel_format))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_momentum_curve(
+  napi_env env, const mln_momentum_curve* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "referenceSpeed",
+        mln_ts_number(env, (double)(source->reference_speed))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "durationMs",
+        mln_ts_number(env, (double)(source->duration_ms))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "durationExponent",
+        mln_ts_number(env, (double)(source->duration_exponent))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "easing",
+        mln_ts_read_unit_bezier(env, &(source->easing), sizeof(source->easing))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_momentum_decay_settings(
+  napi_env env, const mln_momentum_decay_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "data",
+        mln_ts_read_momentum_decay_settings_data(env, source, size)
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "minSpeed", mln_ts_number(env, (double)(source->min_speed))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "maxSpeed", mln_ts_number(env, (double)(source->max_speed))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "maxDistance",
+        mln_ts_number(env, (double)(source->max_distance))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_momentum_decay_settings_data(
+  napi_env env, const mln_momentum_decay_settings* source, size_t size
+) {
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  switch (source->model) {
+    case MLN_MOMENTUM_DECAY_MODEL_FRICTION:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "friction", 8)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_momentum_friction(
+              env, &(source->data.friction), sizeof(source->data.friction)
+            )
+          ))
+        return NULL;
+      return result;
+    case MLN_MOMENTUM_DECAY_MODEL_CURVE:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "curve", 5)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_momentum_curve(
+              env, &(source->data.curve), sizeof(source->data.curve)
+            )
+          ))
+        return NULL;
+      return result;
+    default:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "unknown", 7)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "tag", mln_ts_number(env, (double)source->model)
+          ))
+        return NULL;
+      // The bytes of the whole record, as far as its stride reaches.
+      if (!mln_ts_set(env, result, "bytes", mln_ts_bytes(env, source, size)))
+        return NULL;
+      return result;
+  }
+}
+
+napi_value mln_ts_read_momentum_friction(
+  napi_env env, const mln_momentum_friction* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "halfLifeMs",
+        mln_ts_number(env, (double)(source->half_life_ms))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "stopSpeed",
+        mln_ts_number(env, (double)(source->stop_speed))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_momentum_snap_settings(
+  napi_env env, const mln_momentum_snap_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "spacing", mln_ts_number(env, (double)(source->spacing))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "offset", mln_ts_number(env, (double)(source->offset))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "tolerance",
+        mln_ts_number(env, (double)(source->tolerance))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "durationMs",
+        mln_ts_number(env, (double)(source->duration_ms))
       ))
     return NULL;
   return result;
@@ -3760,8 +4354,8 @@ napi_value mln_ts_read_vec4(napi_env env, const mln_vec4* source, size_t size) {
   return result;
 }
 
-napi_value mln_ts_read_view_converter_bearing_result(
-  napi_env env, const mln_view_converter_bearing_result* source, size_t size
+napi_value mln_ts_read_view_bearing_result(
+  napi_env env, const mln_view_bearing_result* source, size_t size
 ) {
   (void)size;
   napi_value result = mln_ts_object(env);
@@ -3772,20 +4366,6 @@ napi_value mln_ts_read_view_converter_bearing_result(
     return NULL;
   if (!mln_ts_set(
         env, result, "bearing", mln_ts_number(env, (double)(source->bearing))
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_view_converter_camera_result(
-  napi_env env, const mln_view_converter_camera_result* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "camera",
-        mln_ts_read_camera(env, &(source->camera), sizeof(source->camera))
       ))
     return NULL;
   return result;
@@ -6067,31 +6647,25 @@ bool mln_ts_write_gesture_notch(
   (void)child;
   if (!mln_ts_member(call, value, "spacing", &member)) return false;
   mln_ts_path(child, sizeof child, path, "spacing");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->spacing = (double)number;
-    }
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->spacing = (double)number;
   }
   if (!mln_ts_member(call, value, "offset", &member)) return false;
   mln_ts_path(child, sizeof child, path, "offset");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->offset = (double)number;
-    }
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->offset = (double)number;
   }
   if (!mln_ts_member(call, value, "kind", &member)) return false;
   mln_ts_path(child, sizeof child, path, "kind");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      int64_t number = 0;
-      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-        return false;
-      out->kind = (uint32_t)number;
-    }
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+      return false;
+    out->kind = (uint32_t)number;
   }
   return true;
 }

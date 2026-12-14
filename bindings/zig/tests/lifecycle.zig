@@ -14,14 +14,14 @@ test "copied handles report native invalid state after release" {
     defer fixture.destroy();
     var map_copy = fixture.map;
     var runtime_copy = fixture.runtime;
-    var converter = try fixture.map.viewConverterCreate(null, null);
-    var converter_copy = converter;
+    var expression = try maplibre.StyleExpression.create("1", null, null);
+    var expression_copy = expression;
 
-    try converter.dispose(null);
-    try testing.expect(!converter_copy.isClosed());
-    try testing.expectError(error.InvalidState, converter_copy.getCamera(null));
+    try expression.dispose(null);
+    try testing.expect(!expression_copy.isClosed());
+    try testing.expectError(error.InvalidState, expression_copy.getInfo(null));
     // Disposing of a handle that was already disposed does nothing.
-    try converter_copy.dispose(null);
+    try expression_copy.dispose(null);
 
     try fixture.releaseMap();
     try testing.expectError(error.InvalidState, support.releaseMapHandle(&map_copy));
@@ -73,20 +73,18 @@ test "a disposed handle is closed and a second dispose does nothing" {
 }
 
 // A handle disposed with `dispose` or `deinit` is closed after either call.
-test "a disposed view converter is closed and a second dispose or deinit does nothing" {
-    const fixture = try support.Fixture.create(.{});
-    defer fixture.destroy();
-    var converter = try fixture.map.viewConverterCreate(null, null);
-    try testing.expect(!converter.isClosed());
-    try testing.expect(converter.id() != 0);
+test "a disposed style expression is closed and a second dispose or deinit does nothing" {
+    var expression = try maplibre.StyleExpression.create("1", null, null);
+    try testing.expect(!expression.isClosed());
+    try testing.expect(expression.id() != 0);
 
-    try converter.dispose(null);
-    try testing.expect(converter.isClosed());
-    try converter.dispose(null);
-    converter.deinit();
-    try expectFormat("ViewConverter(id=0x{x}, closed=true)", converter);
+    try expression.dispose(null);
+    try testing.expect(expression.isClosed());
+    try expression.dispose(null);
+    expression.deinit();
+    try expectFormat("StyleExpression(id=0x{x}, closed=true)", expression);
 
-    var scoped = try fixture.map.viewConverterCreate(null, null);
+    var scoped = try maplibre.StyleExpression.create("1", null, null);
     scoped.deinit();
     try testing.expect(scoped.isClosed());
     scoped.deinit();

@@ -126,27 +126,26 @@ import Testing
 
 @Test func synchronousCallsFillCallerSizedOutputsInInputOrder() async throws {
   try await withMapFixture { fixture in
-    let converter = try fixture.map.viewConverterCreate()
-    defer { try? converter.dispose() }
+    let map = fixture.map
     let coordinates = [
       LatLng(latitude: 0, longitude: 0),
       LatLng(latitude: 10, longitude: 20),
       LatLng(latitude: -12, longitude: -30),
     ]
-    let points = try converter.pixelsForLatLngs(coordinates: coordinates)
+    let points = try map.pixelsForLatLngs(coordinates: coordinates)
     #expect(try points ==
       (coordinates
-        .flatMap { try converter.pixelsForLatLngs(coordinates: [$0]) }))
-    #expect(try converter
+        .flatMap { try map.pixelsForLatLngs(coordinates: [$0]) }))
+    #expect(try map
       .latLngsForPixels(points: points, wrapped: true) == points
-      .flatMap { try converter.latLngsForPixels(points: [$0], wrapped: true) })
-    #expect(try converter
+      .flatMap { try map.latLngsForPixels(points: [$0], wrapped: true) })
+    #expect(try map
       .latLngsForPixels(points: points, wrapped: false) == points
-      .flatMap { try converter.latLngsForPixels(points: [$0], wrapped: false)
+      .flatMap { try map.latLngsForPixels(points: [$0], wrapped: false)
       })
-    #expect(try converter.pixelsForLatLngs(coordinates: []).isEmpty)
-    #expect(try converter.latLngsForPixels(points: [], wrapped: true).isEmpty)
-    #expect(try converter.latLngsForPixels(points: [], wrapped: false).isEmpty)
+    #expect(try map.pixelsForLatLngs(coordinates: []).isEmpty)
+    #expect(try map.latLngsForPixels(points: [], wrapped: true).isEmpty)
+    #expect(try map.latLngsForPixels(points: [], wrapped: false).isEmpty)
   }
 }
 

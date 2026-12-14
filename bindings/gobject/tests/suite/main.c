@@ -316,27 +316,22 @@ static void a_bulk_conversion_returns_every_result(void) {
   MaplibreNativeFfiRuntime* runtime = create_runtime();
   MaplibreNativeFfiMap* map = create_map(runtime, 0, 64, 64);
   g_autoptr(GError) error = NULL;
-  g_autoptr(MaplibreNativeFfiViewConverter) converter =
-    maplibre_native_ffi_map_view_converter_create(map, NULL, &error);
-  g_assert_no_error(error);
 
   const MaplibreNativeFfiLatLng coordinates[] = {
     {.latitude = 10, .longitude = 20}, {.latitude = -30, .longitude = 40}
   };
-  g_autoptr(GPtrArray) points =
-    maplibre_native_ffi_view_converter_pixels_for_lat_lngs(
-      converter, coordinates, G_N_ELEMENTS(coordinates), &error
-    );
+  g_autoptr(GPtrArray) points = maplibre_native_ffi_map_pixels_for_lat_lngs(
+    map, NULL, coordinates, G_N_ELEMENTS(coordinates), &error
+  );
   g_assert_no_error(error);
   g_assert_cmpuint(points->len, ==, G_N_ELEMENTS(coordinates));
   MaplibreNativeFfiScreenPoint pixels[G_N_ELEMENTS(coordinates)];
   for (guint index = 0; index < points->len; index++) {
     pixels[index] = *(MaplibreNativeFfiScreenPoint*)points->pdata[index];
   }
-  g_autoptr(GPtrArray) found =
-    maplibre_native_ffi_view_converter_lat_lngs_for_pixels(
-      converter, pixels, G_N_ELEMENTS(pixels), TRUE, &error
-    );
+  g_autoptr(GPtrArray) found = maplibre_native_ffi_map_lat_lngs_for_pixels(
+    map, NULL, pixels, G_N_ELEMENTS(pixels), TRUE, &error
+  );
   g_assert_no_error(error);
   g_assert_cmpuint(found->len, ==, G_N_ELEMENTS(coordinates));
   for (guint index = 0; index < found->len; index++) {
@@ -348,7 +343,6 @@ static void a_bulk_conversion_returns_every_result(void) {
       coordinate->longitude, coordinates[index].longitude, 1e-6
     );
   }
-  g_clear_object(&converter);
   release_map(map);
   release_runtime(runtime);
 }
@@ -363,12 +357,14 @@ static void an_overlong_projection_name_is_rejected(void) {
     maplibre_native_ffi_map_view_get_projection(view), name
   );
   g_autoptr(GError) error = NULL;
-  g_autoptr(MaplibreNativeFfiViewConverter) converter =
-    maplibre_native_ffi_map_view_converter_create(map, view, &error);
+  const MaplibreNativeFfiLatLng coordinate = {.latitude = 0, .longitude = 0};
+  g_autoptr(GPtrArray) points = maplibre_native_ffi_map_pixels_for_lat_lngs(
+    map, view, &coordinate, 1, &error
+  );
   g_assert_error(
     error, MAPLIBRE_NATIVE_FFI_ERROR, MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT
   );
-  g_assert_null(converter);
+  g_assert_null(points);
   release_map(map);
   release_runtime(runtime);
 }

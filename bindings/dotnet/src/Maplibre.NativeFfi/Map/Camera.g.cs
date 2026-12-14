@@ -9,6 +9,10 @@ namespace Maplibre.NativeFfi;
 /// See <c>mln_camera</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.
 /// </remarks>
+/// <param name="Center">
+/// The center, in the copy of the world that the camera is in, so its longitude
+/// can fall outside -180 to 180.
+/// </param>
 /// <param name="CenterAltitude">
 /// The altitude of the center, in meters above sea level.
 /// </param>

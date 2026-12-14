@@ -63,11 +63,6 @@ maplibre_native_ffi_tile_request_wrap_handle(
   mln_tile_request handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 );
-G_GNUC_INTERNAL MaplibreNativeFfiViewConverter*
-maplibre_native_ffi_view_converter_wrap_handle(
-  mln_view_converter handle, gpointer parent, gboolean borrowed,
-  MaplibreNativeFfiReady* ready
-);
 
 G_END_DECLS
 

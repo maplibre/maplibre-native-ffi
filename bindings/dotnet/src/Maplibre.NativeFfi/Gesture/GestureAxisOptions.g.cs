@@ -31,7 +31,8 @@ public sealed record GestureAxisOptions
     /// <summary>
     /// Where the part reports notches while gestures, their glides, and their
     /// snaps move it, replacing the ones it had. Several notches at one value
-    /// report one event, with the kind of the first in the list.
+    /// report one event, with the kind of the first in the list. At most
+    /// <c>MaplibreNative.GestureAxisNotchCapacity</c>.
     /// </summary>
     public ImmutableArray<GestureNotch>? Notches
     {

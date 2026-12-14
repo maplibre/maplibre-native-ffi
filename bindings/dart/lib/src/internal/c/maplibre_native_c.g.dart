@@ -22,7 +22,6 @@ typedef mln_resource_transform_request = Uint64;
 typedef mln_runtime = Uint64;
 typedef mln_style_expression = Uint64;
 typedef mln_tile_request = Uint64;
-typedef mln_view_converter = Uint64;
 
 typedef mln_camera_transition_end_callback =
     Pointer<NativeFunction<mln_camera_transition_end_callbackFunction>>;
@@ -642,6 +641,13 @@ final class mln_gesture_axes extends Struct {
   external mln_gesture_axis_options pitch;
 }
 
+final class mln_gesture_axes_settings extends Struct {
+  external mln_gesture_pan_settings pan;
+  external mln_gesture_axis_settings zoom;
+  external mln_gesture_axis_settings bearing;
+  external mln_gesture_axis_settings pitch;
+}
+
 final class mln_gesture_axis_options extends Struct {
   @Uint32()
   external int fields;
@@ -661,6 +667,24 @@ final class mln_gesture_axis_options extends Struct {
   external mln_gesture_detent detent;
 }
 
+final class mln_gesture_axis_settings extends Struct {
+  @Bool()
+  external bool enabled;
+  @Bool()
+  external bool glides;
+  external mln_momentum_decay_settings momentum;
+  @Bool()
+  external bool snaps;
+  external mln_momentum_snap_settings snap;
+  @Size()
+  external int notch_count;
+  @Array(16)
+  external Array<mln_gesture_notch> notches;
+  @Bool()
+  external bool detents;
+  external mln_gesture_detent_settings detent;
+}
+
 final class mln_gesture_behavior_options extends Struct {
   external mln_gesture_drag_options drag;
   external mln_gesture_pinch_options pinch;
@@ -671,9 +695,26 @@ final class mln_gesture_behavior_options extends Struct {
   external mln_gesture_delta_options deltas;
 }
 
+final class mln_gesture_behavior_settings extends Struct {
+  external mln_gesture_drag_settings drag;
+  external mln_gesture_pinch_settings pinch;
+  external mln_gesture_tap_drag_settings tap_drag;
+  external mln_gesture_tap_zoom_settings double_tap;
+  external mln_gesture_tap_zoom_settings two_finger_tap;
+  external mln_gesture_box_zoom_settings box_zoom;
+  external mln_gesture_delta_settings deltas;
+}
+
 final class mln_gesture_box_zoom_options extends Struct {
   @Uint32()
   external int fields;
+  @Bool()
+  external bool enabled;
+  @Double()
+  external double duration_ms;
+}
+
+final class mln_gesture_box_zoom_settings extends Struct {
   @Bool()
   external bool enabled;
   @Double()
@@ -717,9 +758,29 @@ final class mln_gesture_delta_options extends Struct {
   external double idle_ms;
 }
 
+final class mln_gesture_delta_settings extends Struct {
+  @Double()
+  external double step_duration_ms;
+  @Double()
+  external double max_step_zoom;
+  @Double()
+  external double idle_ms;
+}
+
 final class mln_gesture_detent extends Struct {
   @Uint32()
   external int fields;
+  @Double()
+  external double spacing;
+  @Double()
+  external double offset;
+  @Double()
+  external double width;
+  @Double()
+  external double strength;
+}
+
+final class mln_gesture_detent_settings extends Struct {
   @Double()
   external double spacing;
   @Double()
@@ -755,6 +816,17 @@ final class mln_gesture_drag_pending extends Struct {
   external int id;
   external mln_screen_point origin;
   external mln_screen_point position;
+}
+
+final class mln_gesture_drag_settings extends Struct {
+  @Bool()
+  external bool pan;
+  @Double()
+  external double rotate_bearing_per_px;
+  @Double()
+  external double rotate_pitch_per_px;
+  @Uint32()
+  external int rotate_anchor;
 }
 
 final class mln_gesture_event extends Struct {
@@ -805,6 +877,25 @@ final class mln_gesture_input_data extends Union {
   external mln_gesture_delta_end delta_end;
   external mln_gesture_drag_decision drag_decision;
   external mln_gesture_confirm_tap confirm_tap;
+}
+
+final class mln_gesture_metric_settings extends Struct {
+  @Double()
+  external double touch_slop;
+  @Double()
+  external double pointer_slop;
+  @Double()
+  external double double_tap_slop;
+  @Double()
+  external double double_tap_interval_ms;
+  @Double()
+  external double long_press_ms;
+  @Double()
+  external double pinch_zoom_threshold;
+  @Double()
+  external double pinch_rotate_threshold;
+  @Double()
+  external double pinch_pitch_slop;
 }
 
 final class mln_gesture_metrics extends Struct {
@@ -866,9 +957,36 @@ final class mln_gesture_pan_options extends Struct {
   external mln_momentum_decay momentum;
 }
 
+final class mln_gesture_pan_settings extends Struct {
+  @Bool()
+  external bool enabled;
+  @Bool()
+  external bool glides;
+  external mln_momentum_decay_settings momentum;
+}
+
 final class mln_gesture_pinch_options extends Struct {
   @Uint32()
   external int fields;
+  @Bool()
+  external bool pan;
+  @Bool()
+  external bool zoom;
+  @Bool()
+  external bool rotate;
+  @Bool()
+  external bool pitch;
+  @Bool()
+  external bool rotate_during_zoom;
+  @Uint32()
+  external int zoom_anchor;
+  @Uint32()
+  external int rotate_anchor;
+  @Double()
+  external double pitch_per_px;
+}
+
+final class mln_gesture_pinch_settings extends Struct {
   @Bool()
   external bool pan;
   @Bool()
@@ -925,6 +1043,14 @@ final class mln_gesture_result extends Struct {
   external bool pointer_gesture_active;
 }
 
+final class mln_gesture_settings extends Struct {
+  @Uint32()
+  external int size;
+  external mln_gesture_axes_settings axes;
+  external mln_gesture_behavior_settings gestures;
+  external mln_gesture_metric_settings metrics;
+}
+
 final class mln_gesture_tap extends Struct {
   @Uint32()
   external int id;
@@ -942,9 +1068,27 @@ final class mln_gesture_tap_drag_options extends Struct {
   external int anchor;
 }
 
+final class mln_gesture_tap_drag_settings extends Struct {
+  @Bool()
+  external bool enabled;
+  @Double()
+  external double zoom_per_px;
+  @Uint32()
+  external int anchor;
+}
+
 final class mln_gesture_tap_zoom_options extends Struct {
   @Uint32()
   external int fields;
+  @Bool()
+  external bool enabled;
+  @Double()
+  external double zoom_levels;
+  @Uint32()
+  external int anchor;
+}
+
+final class mln_gesture_tap_zoom_settings extends Struct {
   @Bool()
   external bool enabled;
   @Double()
@@ -1294,6 +1438,16 @@ final class mln_metal_texture_frame extends Struct {
   external int depth_pixel_format;
 }
 
+final class mln_momentum_curve extends Struct {
+  @Double()
+  external double reference_speed;
+  @Double()
+  external double duration_ms;
+  @Double()
+  external double duration_exponent;
+  external mln_unit_bezier easing;
+}
+
 final class mln_momentum_decay extends Struct {
   @Uint32()
   external int fields;
@@ -1318,9 +1472,44 @@ final class mln_momentum_decay extends Struct {
   external double max_distance;
 }
 
+final class mln_momentum_decay_model_data extends Union {
+  external mln_momentum_friction friction;
+  external mln_momentum_curve curve;
+}
+
+final class mln_momentum_decay_settings extends Struct {
+  @Uint32()
+  external int model;
+  external mln_momentum_decay_model_data data;
+  @Double()
+  external double min_speed;
+  @Double()
+  external double max_speed;
+  @Double()
+  external double max_distance;
+}
+
+final class mln_momentum_friction extends Struct {
+  @Double()
+  external double half_life_ms;
+  @Double()
+  external double stop_speed;
+}
+
 final class mln_momentum_snap extends Struct {
   @Uint32()
   external int fields;
+  @Double()
+  external double spacing;
+  @Double()
+  external double offset;
+  @Double()
+  external double tolerance;
+  @Double()
+  external double duration_ms;
+}
+
+final class mln_momentum_snap_settings extends Struct {
   @Double()
   external double spacing;
   @Double()
@@ -2372,19 +2561,13 @@ final class mln_vec4 extends Struct {
   external double w;
 }
 
-final class mln_view_converter_bearing_result extends Struct {
+final class mln_view_bearing_result extends Struct {
   @Uint32()
   external int size;
   @Bool()
   external bool has_bearing;
   @Double()
   external double bearing;
-}
-
-final class mln_view_converter_camera_result extends Struct {
-  @Uint32()
-  external int size;
-  external mln_camera camera;
 }
 
 final class mln_view_location_info extends Struct {
@@ -3594,6 +3777,19 @@ external int mln_gesture_recognizer_set_options(
 
 @Native<
   Int32 Function(
+    Pointer<mln_gesture_options>,
+    Pointer<mln_gesture_settings>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_gesture_resolve_options(
+  Pointer<mln_gesture_options> options,
+  Pointer<mln_gesture_settings> out_settings,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
     Pointer<mln_gpu_device_options>,
     Pointer<mln_gpu_device>,
     Pointer<mln_diagnostic>,
@@ -3872,6 +4068,25 @@ external int mln_map_fit_camera(
 );
 
 @Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_map_view>,
+    Pointer<mln_lat_lng>,
+    Double,
+    Pointer<mln_view_bearing_result>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_get_bearing_for_heading(
+  int map,
+  Pointer<mln_map_view> view,
+  Pointer<mln_lat_lng> coordinate,
+  double heading_degrees,
+  Pointer<mln_view_bearing_result> out_result,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
   Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
 >()
 external int mln_map_get_camera(
@@ -3946,6 +4161,25 @@ external int mln_map_get_global_state(
 external int mln_map_get_loaded_style_json(
   int map,
   Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_map_view>,
+    Pointer<mln_lat_lng>,
+    Uint32,
+    Pointer<mln_view_location_info>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_get_location_info(
+  int map,
+  Pointer<mln_map_view> view,
+  Pointer<mln_lat_lng> coordinate,
+  int fields,
+  Pointer<mln_view_location_info> out_result,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -4133,6 +4367,48 @@ external int mln_map_lat_lng_bounds_for_camera(
 );
 
 @Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_map_view>,
+    Pointer<mln_screen_point>,
+    Size,
+    Bool,
+    Pointer<mln_lat_lng>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_lat_lngs_for_pixels(
+  int map,
+  Pointer<mln_map_view> view,
+  Pointer<mln_screen_point> points,
+  int point_count,
+  bool wrapped,
+  Pointer<mln_lat_lng> out_coordinates,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_map_view>,
+    Pointer<mln_world_point>,
+    Size,
+    Bool,
+    Pointer<mln_lat_lng>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_lat_lngs_for_world_points(
+  int map,
+  Pointer<mln_map_view> view,
+  Pointer<mln_world_point> points,
+  int point_count,
+  bool wrapped,
+  Pointer<mln_lat_lng> out_coordinates,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
   Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
 >()
 external int mln_map_list_style_layers(
@@ -4164,6 +4440,25 @@ external int mln_map_move_style_layer(
   mln_buffer_view layer_id,
   mln_buffer_view before_layer_id,
   Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_map_view>,
+    Pointer<mln_lat_lng>,
+    Size,
+    Pointer<mln_screen_point>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_pixels_for_lat_lngs(
+  int map,
+  Pointer<mln_map_view> view,
+  Pointer<mln_lat_lng> coordinates,
+  int coordinate_count,
+  Pointer<mln_screen_point> out_points,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -4570,6 +4865,25 @@ external int mln_map_update_image_source(
   mln_buffer_view source_id,
   Pointer<mln_image_source_options> options,
   Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    Pointer<mln_map_view>,
+    Pointer<mln_lat_lng>,
+    Size,
+    Pointer<mln_world_point>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_world_points_for_lat_lngs(
+  int map,
+  Pointer<mln_map_view> view,
+  Pointer<mln_lat_lng> coordinates,
+  int coordinate_count,
+  Pointer<mln_world_point> out_points,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -4989,152 +5303,5 @@ external int mln_style_expression_get_info(
 external int mln_tile_request_deliver(
   int request,
   Pointer<mln_plugin_tile_response> response,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_map,
-    Pointer<mln_map_view>,
-    Pointer<mln_view_converter>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_view_converter_create(
-  int map,
-  Pointer<mln_map_view> view,
-  Pointer<mln_view_converter> out_converter,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_view_converter,
-    Pointer<mln_lat_lng>,
-    Double,
-    Pointer<mln_view_converter_bearing_result>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_view_converter_get_bearing_for_heading(
-  int converter,
-  Pointer<mln_lat_lng> coordinate,
-  double heading_degrees,
-  Pointer<mln_view_converter_bearing_result> out_result,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_view_converter,
-    Pointer<mln_view_converter_camera_result>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_view_converter_get_camera(
-  int converter,
-  Pointer<mln_view_converter_camera_result> out_result,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_view_converter,
-    Pointer<mln_lat_lng>,
-    Uint32,
-    Pointer<mln_view_location_info>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_view_converter_get_location_info(
-  int converter,
-  Pointer<mln_lat_lng> coordinate,
-  int fields,
-  Pointer<mln_view_location_info> out_result,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_view_converter,
-    Pointer<mln_screen_point>,
-    Size,
-    Bool,
-    Pointer<mln_lat_lng>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_view_converter_lat_lngs_for_pixels(
-  int converter,
-  Pointer<mln_screen_point> points,
-  int point_count,
-  bool wrapped,
-  Pointer<mln_lat_lng> out_coordinates,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_view_converter,
-    Pointer<mln_world_point>,
-    Size,
-    Bool,
-    Pointer<mln_lat_lng>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_view_converter_lat_lngs_for_world_points(
-  int converter,
-  Pointer<mln_world_point> points,
-  int point_count,
-  bool wrapped,
-  Pointer<mln_lat_lng> out_coordinates,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_view_converter,
-    Pointer<mln_lat_lng>,
-    Size,
-    Pointer<mln_screen_point>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_view_converter_pixels_for_lat_lngs(
-  int converter,
-  Pointer<mln_lat_lng> coordinates,
-  int coordinate_count,
-  Pointer<mln_screen_point> out_points,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_view_converter,
-    Pointer<mln_camera_options>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_view_converter_set_camera(
-  int converter,
-  Pointer<mln_camera_options> camera,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<
-  Int32 Function(
-    mln_view_converter,
-    Pointer<mln_lat_lng>,
-    Size,
-    Pointer<mln_world_point>,
-    Pointer<mln_diagnostic>,
-  )
->()
-external int mln_view_converter_world_points_for_lat_lngs(
-  int converter,
-  Pointer<mln_lat_lng> coordinates,
-  int coordinate_count,
-  Pointer<mln_world_point> out_points,
   Pointer<mln_diagnostic> out_diagnostic,
 );
