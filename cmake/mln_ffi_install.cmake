@@ -151,11 +151,25 @@ function(mln_ffi_install_c_api_library target)
         "{ \"abi\": \"${ANDROID_ABI}\", \"api\": ${android_api} }")
   endif()
   set(MLN_FFI_PKG_CONFIG_LIBS "")
+  set(MLN_FFI_CMAKE_LINK_OPTIONS "")
+  set(MLN_FFI_PKG_CONFIG_PRIVATE_LIBS "")
+  if(APPLE)
+    mln_ffi_apple_is_maccatalyst(maccatalyst)
+    if(maccatalyst)
+      # Mac Catalyst's UIKit is in the macOS SDK's iOSSupport tree, which the
+      # linker searches only when told to. The linker puts the SDK in front of
+      # each search path, so this one fits every SDK.
+      set(MLN_FFI_CMAKE_LINK_OPTIONS
+          "-F/System/iOSSupport/System/Library/Frameworks")
+      set(MLN_FFI_PKG_CONFIG_PRIVATE_LIBS
+          "-F/System/iOSSupport/System/Library/Frameworks ")
+    endif()
+  endif()
   # Filled in at build time from what rustc reports; see
   # cmake/mln_ffi_package_metadata.cmake.
   set(MLN_FFI_STATIC_LINK_LIBRARIES_JSON "%%LINK_LIBRARIES_JSON%%")
   set(MLN_FFI_STATIC_LINK_FRAMEWORKS_JSON "%%LINK_FRAMEWORKS_JSON%%")
-  set(MLN_FFI_PKG_CONFIG_PRIVATE_LIBS "%%LINK_FLAGS%%")
+  string(APPEND MLN_FFI_PKG_CONFIG_PRIVATE_LIBS "%%LINK_FLAGS%%")
   mln_ffi_install_package_config(${target} config_template config_file)
 
   set(pc_file "${CMAKE_CURRENT_BINARY_DIR}/maplibre-native-c.pc")
