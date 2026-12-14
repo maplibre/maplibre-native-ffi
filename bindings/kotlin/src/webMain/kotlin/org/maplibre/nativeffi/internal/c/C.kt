@@ -95,6 +95,12 @@ internal actual object C {
       word(outDiagnostic),
     )
 
+  actual fun mln_gesture_resolve_options(
+    options: Long,
+    outSettings: Long,
+    outDiagnostic: Long,
+  ): Int = mln_kw_mln_gesture_resolve_options(word(options), word(outSettings), word(outDiagnostic))
+
   actual fun mln_gpu_device_create(options: Long, outDevice: Long, outDiagnostic: Long): Int =
     mln_kw_mln_gpu_device_create(word(options), word(outDevice), word(outDiagnostic))
 
@@ -278,6 +284,23 @@ internal actual object C {
       word(outDiagnostic),
     )
 
+  actual fun mln_map_get_bearing_for_heading(
+    map: Long,
+    view: Long,
+    coordinate: Long,
+    headingDegrees: Double,
+    outResult: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_get_bearing_for_heading(
+      bigInt(map),
+      word(view),
+      word(coordinate),
+      headingDegrees,
+      word(outResult),
+      word(outDiagnostic),
+    )
+
   actual fun mln_map_get_camera(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_get_camera(bigInt(map), word(completion), word(outDiagnostic))
 
@@ -331,6 +354,23 @@ internal actual object C {
 
   actual fun mln_map_get_loaded_style_json(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_get_loaded_style_json(bigInt(map), word(completion), word(outDiagnostic))
+
+  actual fun mln_map_get_location_info(
+    map: Long,
+    view: Long,
+    coordinate: Long,
+    fields: Int,
+    outResult: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_get_location_info(
+      bigInt(map),
+      word(view),
+      word(coordinate),
+      fields,
+      word(outResult),
+      word(outDiagnostic),
+    )
 
   actual fun mln_map_get_render_capabilities(
     map: Long,
@@ -473,6 +513,44 @@ internal actual object C {
       word(outDiagnostic),
     )
 
+  actual fun mln_map_lat_lngs_for_pixels(
+    map: Long,
+    view: Long,
+    points: Long,
+    pointCount: Long,
+    wrapped: Boolean,
+    outCoordinates: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_lat_lngs_for_pixels(
+      bigInt(map),
+      word(view),
+      word(points),
+      word(pointCount),
+      if (wrapped) 1 else 0,
+      word(outCoordinates),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_lat_lngs_for_world_points(
+    map: Long,
+    view: Long,
+    points: Long,
+    pointCount: Long,
+    wrapped: Boolean,
+    outCoordinates: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_lat_lngs_for_world_points(
+      bigInt(map),
+      word(view),
+      word(points),
+      word(pointCount),
+      if (wrapped) 1 else 0,
+      word(outCoordinates),
+      word(outDiagnostic),
+    )
+
   actual fun mln_map_list_style_layers(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_list_style_layers(bigInt(map), word(completion), word(outDiagnostic))
 
@@ -491,6 +569,23 @@ internal actual object C {
       word(layerId),
       word(beforeLayerId),
       word(completion),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_pixels_for_lat_lngs(
+    map: Long,
+    view: Long,
+    coordinates: Long,
+    coordinateCount: Long,
+    outPoints: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_pixels_for_lat_lngs(
+      bigInt(map),
+      word(view),
+      word(coordinates),
+      word(coordinateCount),
+      word(outPoints),
       word(outDiagnostic),
     )
 
@@ -767,6 +862,23 @@ internal actual object C {
       word(sourceId),
       word(options),
       word(completion),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_world_points_for_lat_lngs(
+    map: Long,
+    view: Long,
+    coordinates: Long,
+    coordinateCount: Long,
+    outPoints: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_world_points_for_lat_lngs(
+      bigInt(map),
+      word(view),
+      word(coordinates),
+      word(coordinateCount),
+      word(outPoints),
       word(outDiagnostic),
     )
 
@@ -1089,127 +1201,6 @@ internal actual object C {
   actual fun mln_tile_request_deliver(request: Long, response: Long, outDiagnostic: Long): Int =
     mln_kw_mln_tile_request_deliver(bigInt(request), word(response), word(outDiagnostic))
 
-  actual fun mln_view_converter_create(
-    map: Long,
-    view: Long,
-    outConverter: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_view_converter_create(
-      bigInt(map),
-      word(view),
-      word(outConverter),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_view_converter_get_bearing_for_heading(
-    converter: Long,
-    coordinate: Long,
-    headingDegrees: Double,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_view_converter_get_bearing_for_heading(
-      bigInt(converter),
-      word(coordinate),
-      headingDegrees,
-      word(outResult),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_view_converter_get_camera(
-    converter: Long,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_view_converter_get_camera(bigInt(converter), word(outResult), word(outDiagnostic))
-
-  actual fun mln_view_converter_get_location_info(
-    converter: Long,
-    coordinate: Long,
-    fields: Int,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_view_converter_get_location_info(
-      bigInt(converter),
-      word(coordinate),
-      fields,
-      word(outResult),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_view_converter_lat_lngs_for_pixels(
-    converter: Long,
-    points: Long,
-    pointCount: Long,
-    wrapped: Boolean,
-    outCoordinates: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_view_converter_lat_lngs_for_pixels(
-      bigInt(converter),
-      word(points),
-      word(pointCount),
-      if (wrapped) 1 else 0,
-      word(outCoordinates),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_view_converter_lat_lngs_for_world_points(
-    converter: Long,
-    points: Long,
-    pointCount: Long,
-    wrapped: Boolean,
-    outCoordinates: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_view_converter_lat_lngs_for_world_points(
-      bigInt(converter),
-      word(points),
-      word(pointCount),
-      if (wrapped) 1 else 0,
-      word(outCoordinates),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_view_converter_pixels_for_lat_lngs(
-    converter: Long,
-    coordinates: Long,
-    coordinateCount: Long,
-    outPoints: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_view_converter_pixels_for_lat_lngs(
-      bigInt(converter),
-      word(coordinates),
-      word(coordinateCount),
-      word(outPoints),
-      word(outDiagnostic),
-    )
-
-  actual fun mln_view_converter_set_camera(
-    converter: Long,
-    camera: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_view_converter_set_camera(bigInt(converter), word(camera), word(outDiagnostic))
-
-  actual fun mln_view_converter_world_points_for_lat_lngs(
-    converter: Long,
-    coordinates: Long,
-    coordinateCount: Long,
-    outPoints: Long,
-    outDiagnostic: Long,
-  ): Int =
-    mln_kw_mln_view_converter_world_points_for_lat_lngs(
-      bigInt(converter),
-      word(coordinates),
-      word(coordinateCount),
-      word(outPoints),
-      word(outDiagnostic),
-    )
-
   actual fun mln_web_alloc(size: Long, align: Long): Long =
     unsignedWord(mln_kw_mln_web_alloc(word(size), word(align)))
 
@@ -1279,6 +1270,9 @@ private fun mln_kw_mln_gesture_recognizer_set_options(p0: JsBigInt, p1: Int, p2:
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gesture_recognizer_set_options(p0, p1, p2)",
   )
+
+private fun mln_kw_mln_gesture_resolve_options(p0: Int, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gesture_resolve_options(p0, p1, p2)")
 
 private fun mln_kw_mln_gpu_device_create(p0: Int, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_device_create(p0, p1, p2)")
@@ -1386,6 +1380,18 @@ private fun mln_kw_mln_map_end_command_group(p0: JsBigInt, p1: Int, p2: Int): In
 private fun mln_kw_mln_map_fit_camera(p0: JsBigInt, p1: Int, p2: Int, p3: Int, p4: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_fit_camera(p0, p1, p2, p3, p4)")
 
+private fun mln_kw_mln_map_get_bearing_for_heading(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Double,
+  p4: Int,
+  p5: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_bearing_for_heading(p0, p1, p2, p3, p4, p5)",
+  )
+
 private fun mln_kw_mln_map_get_camera(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_camera(p0, p1, p2)")
 
@@ -1420,6 +1426,18 @@ private fun mln_kw_mln_map_get_global_state(p0: JsBigInt, p1: Int, p2: Int): Int
 
 private fun mln_kw_mln_map_get_loaded_style_json(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_loaded_style_json(p0, p1, p2)")
+
+private fun mln_kw_mln_map_get_location_info(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+  p5: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_get_location_info(p0, p1, p2, p3, p4, p5)",
+  )
 
 private fun mln_kw_mln_map_get_render_capabilities(p0: JsBigInt, p1: Int, p2: Int): Int =
   js(
@@ -1502,6 +1520,32 @@ private fun mln_kw_mln_map_lat_lng_bounds_for_camera(p0: JsBigInt, p1: Int, p2: 
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_lat_lng_bounds_for_camera(p0, p1, p2, p3)",
   )
 
+private fun mln_kw_mln_map_lat_lngs_for_pixels(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+  p5: Int,
+  p6: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_lat_lngs_for_pixels(p0, p1, p2, p3, p4, p5, p6)",
+  )
+
+private fun mln_kw_mln_map_lat_lngs_for_world_points(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+  p5: Int,
+  p6: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_lat_lngs_for_world_points(p0, p1, p2, p3, p4, p5, p6)",
+  )
+
 private fun mln_kw_mln_map_list_style_layers(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_list_style_layers(p0, p1, p2)")
 
@@ -1511,6 +1555,18 @@ private fun mln_kw_mln_map_list_style_sources(p0: JsBigInt, p1: Int, p2: Int): I
 private fun mln_kw_mln_map_move_style_layer(p0: JsBigInt, p1: Int, p2: Int, p3: Int, p4: Int): Int =
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_move_style_layer(p0, p1, p2, p3, p4)",
+  )
+
+private fun mln_kw_mln_map_pixels_for_lat_lngs(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+  p5: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_pixels_for_lat_lngs(p0, p1, p2, p3, p4, p5)",
   )
 
 private fun mln_kw_mln_map_query_rendered_features(
@@ -1690,6 +1746,18 @@ private fun mln_kw_mln_map_update_image_source(
 ): Int =
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_update_image_source(p0, p1, p2, p3, p4)",
+  )
+
+private fun mln_kw_mln_map_world_points_for_lat_lngs(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+  p5: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_world_points_for_lat_lngs(p0, p1, p2, p3, p4, p5)",
   )
 
 private fun mln_kw_mln_network_get_state(p0: Int, p1: Int): Int =
@@ -1893,83 +1961,6 @@ private fun mln_kw_mln_style_expression_get_info(p0: JsBigInt, p1: Int, p2: Int)
 
 private fun mln_kw_mln_tile_request_deliver(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_tile_request_deliver(p0, p1, p2)")
-
-private fun mln_kw_mln_view_converter_create(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_view_converter_create(p0, p1, p2, p3)")
-
-private fun mln_kw_mln_view_converter_get_bearing_for_heading(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Double,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_view_converter_get_bearing_for_heading(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_view_converter_get_camera(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_view_converter_get_camera(p0, p1, p2)")
-
-private fun mln_kw_mln_view_converter_get_location_info(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_view_converter_get_location_info(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_view_converter_lat_lngs_for_pixels(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-  p5: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_view_converter_lat_lngs_for_pixels(p0, p1, p2, p3, p4, p5)",
-  )
-
-private fun mln_kw_mln_view_converter_lat_lngs_for_world_points(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-  p5: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_view_converter_lat_lngs_for_world_points(p0, p1, p2, p3, p4, p5)",
-  )
-
-private fun mln_kw_mln_view_converter_pixels_for_lat_lngs(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_view_converter_pixels_for_lat_lngs(p0, p1, p2, p3, p4)",
-  )
-
-private fun mln_kw_mln_view_converter_set_camera(p0: JsBigInt, p1: Int, p2: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_view_converter_set_camera(p0, p1, p2)")
-
-private fun mln_kw_mln_view_converter_world_points_for_lat_lngs(
-  p0: JsBigInt,
-  p1: Int,
-  p2: Int,
-  p3: Int,
-  p4: Int,
-): Int =
-  js(
-    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_view_converter_world_points_for_lat_lngs(p0, p1, p2, p3, p4)",
-  )
 
 private fun mln_kw_mln_web_alloc(p0: Int, p1: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_web_alloc(p0, p1)")

@@ -28,24 +28,24 @@ public sealed class GeneratedValueTests
     public async Task SynchronousCallsFillCallerSizedOutputsInInputOrder()
     {
         await using var fixture = await NativeFixture.CreateAsync();
-        using var converter = fixture.Map.ViewConverterCreate();
+        var map = fixture.Map;
         LatLng[] coordinates = [new(0, 0), new(10, 20), new(-12, -30)];
-        var points = converter.PixelsForLatLngs(coordinates);
+        var points = map.PixelsForLatLngs(null, coordinates);
         Assert.Equal(
-            coordinates.Select(coordinate => converter.PixelsForLatLngs([coordinate])[0]),
+            coordinates.Select(coordinate => map.PixelsForLatLngs(null, [coordinate])[0]),
             points
         );
         Assert.Equal(
-            points.Select(point => converter.LatLngsForPixels([point], true)[0]),
-            converter.LatLngsForPixels(points, true)
+            points.Select(point => map.LatLngsForPixels(null, [point], true)[0]),
+            map.LatLngsForPixels(null, points, true)
         );
         Assert.Equal(
-            points.Select(point => converter.LatLngsForPixels([point], false)[0]),
-            converter.LatLngsForPixels(points, false)
+            points.Select(point => map.LatLngsForPixels(null, [point], false)[0]),
+            map.LatLngsForPixels(null, points, false)
         );
-        Assert.Empty(converter.PixelsForLatLngs([]));
-        Assert.Empty(converter.LatLngsForPixels([], true));
-        Assert.Empty(converter.LatLngsForPixels([], false));
+        Assert.Empty(map.PixelsForLatLngs(null, []));
+        Assert.Empty(map.LatLngsForPixels(null, [], true));
+        Assert.Empty(map.LatLngsForPixels(null, [], false));
     }
 
     private const string EmptyGeoJsonSource =

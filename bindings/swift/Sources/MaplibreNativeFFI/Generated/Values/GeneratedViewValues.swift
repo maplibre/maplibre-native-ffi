@@ -3,12 +3,11 @@
 internal import MaplibreNativeC
 import Foundation
 
-/// A bearing result, as `ViewConverterHandle.getBearingForHeading()` reports
-/// it.
+/// A bearing result, as `MapHandle.getBearingForHeading()` reports it.
 ///
-/// See `mln_view_converter_bearing_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-public struct ViewConverterBearingResult: Equatable, Hashable, Sendable {
+/// See `mln_view_bearing_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+public struct ViewBearingResult: Equatable, Hashable, Sendable {
   /// Whether a bearing is defined at the queried coordinate.
   public var hasBearing: Bool
   /// Camera bearing in degrees clockwise in (-180, 180\] that aligns the
@@ -20,35 +19,20 @@ public struct ViewConverterBearingResult: Equatable, Hashable, Sendable {
     self.bearing = bearing
   }
 
-  init(raw: mln_view_converter_bearing_result) {
+  init(raw: mln_view_bearing_result) {
     hasBearing = raw.has_bearing
     bearing = raw.bearing
   }
 }
 
-/// A converter's camera, as `ViewConverterHandle.getCamera()` reports it.
-///
-/// See `mln_view_converter_camera_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-public struct ViewConverterCameraResult: Equatable, Hashable, Sendable {
-  public var camera: Camera
-  public init(camera: Camera = .init()) {
-    self.camera = camera
-  }
-
-  init(raw: mln_view_converter_camera_result) {
-    camera = Camera(raw: raw.camera)
-  }
-}
-
-/// Properties of one location in a view, as
-/// `ViewConverterHandle.getLocationInfo()` reads them.
+/// Properties of one location in a view, as `MapHandle.getLocationInfo()` reads
+/// them.
 ///
 /// See `mln_view_location_info` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
 public struct ViewLocationInfo: Equatable, Hashable, Sendable {
-  /// Whether the converter's projection represents geographic coordinates with
-  /// a meaningful North direction (true on Mercator, the globe, and spherical
+  /// Whether the view's projection represents geographic coordinates with a
+  /// meaningful North direction (true on Mercator, the globe, and spherical
   /// registered projections; false on planar projections such as `identity` or
   /// `org.maplibre.planar`). Always populated.
   public var isGeographic: Bool
@@ -59,10 +43,10 @@ public struct ViewLocationInfo: Equatable, Hashable, Sendable {
   /// the terrain's exaggeration. Present in `fields` only when requested and
   /// terrain was drawn at the location.
   public var elevationMeters: Double?
-  /// How many meters a screen pixel covers at the converter's zoom, ignoring
-  /// pitch. In a registered projection, where a pixel can cover more meters in
-  /// one direction than in another, it is the meters that a pixel covers from
-  /// left to right on screen.
+  /// How many meters a screen pixel covers at the view's zoom, ignoring pitch.
+  /// In a registered projection, where a pixel can cover more meters in one
+  /// direction than in another, it is the meters that a pixel covers from left
+  /// to right on screen.
   public var metersPerPixel: Double?
   /// Where true geographic North points on screen, ignoring pitch perspective.
   public var northDirection: NorthDirection?
@@ -96,10 +80,10 @@ public struct ViewLocationInfo: Equatable, Hashable, Sendable {
   }
 }
 
-/// The fields that `ViewConverterHandle.getLocationInfo()` computes.
+/// The fields that `MapHandle.getLocationInfo()` computes.
 ///
 /// See `mln_view_location_info_field` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
 public struct ViewLocationInfoField: OptionSet, NativeOpenValue, Equatable,
   Hashable, Sendable
 {
@@ -128,7 +112,7 @@ public struct ViewLocationInfoField: OptionSet, NativeOpenValue, Equatable,
 /// extends past \[0, 1\] into neighboring world copies.
 ///
 /// See `mln_world_point` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
 public struct WorldPoint: Equatable, Hashable, Sendable {
   public var x: Double
   public var y: Double

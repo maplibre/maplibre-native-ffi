@@ -38,7 +38,9 @@ namespace Maplibre.NativeFfi;
 /// deltas ease over 200 ms (at most 1 level per step) and idle after 200 ms.
 /// Default metrics are 8 px touch slop, 3 px pointer slop, 40 px double-tap
 /// slop, 300 ms double-tap interval, 500 ms long press, 0.1 level pinch zoom
-/// threshold, 25 px pinch rotate threshold, and 2 px pinch pitch slop.</para>
+/// threshold, 25 px pinch rotate threshold, and 2 px pinch pitch slop.
+/// <c>MaplibreNative.GestureResolveOptions()</c> reports every setting that
+/// options give.</para>
 /// <para>See <c>mln_gesture_options</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html">C API reference</see>.</para>
 /// </remarks>

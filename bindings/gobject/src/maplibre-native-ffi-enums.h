@@ -1923,11 +1923,10 @@ GType maplibre_native_ffi_tile_operation_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_NORTH_DIRECTION: Where true
  *   geographic North points on screen, ignoring pitch.
  *
- * The fields that `maplibre_native_ffi_view_converter_get_location_info()`
- * computes.
+ * The fields that `maplibre_native_ffi_map_get_location_info()` computes.
  *
  * See `mln_view_location_info_field` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
  */
 typedef enum {
   MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_OCCLUDED = 1,

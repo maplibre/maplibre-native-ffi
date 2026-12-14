@@ -266,7 +266,8 @@ typedef struct mln_gesture_axis_options {
   /**
    * Where the part reports notches while gestures, their glides, and their
    * snaps move it, replacing the ones it had. Several notches at one value
-   * report one event, with the kind of the first in the list.
+   * report one event, with the kind of the first in the list. At most
+   * MLN_GESTURE_AXIS_NOTCH_CAPACITY.
    */
   const mln_gesture_notch* notches MLN_BINDING(
     "length=notch_count;mask=fields;bit=MLN_GESTURE_AXIS_OPTION_NOTCHES"
@@ -580,6 +581,7 @@ typedef struct mln_gesture_metrics {
  * 8 px touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
  * interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
  * rotate threshold, and 2 px pinch pitch slop.
+ * mln_gesture_resolve_options() reports every setting that options give.
  */
 typedef struct mln_gesture_options {
   uint32_t size;
@@ -587,6 +589,229 @@ typedef struct mln_gesture_options {
   mln_gesture_behavior_options gestures;
   mln_gesture_metrics metrics;
 } mln_gesture_options;
+
+/** The most notches that one part of the camera has. */
+#define MLN_GESTURE_AXIS_NOTCH_CAPACITY 16
+
+/**
+ * The settings of a friction glide.
+ *
+ * Its members mean the same as those of mln_momentum_decay.
+ */
+typedef struct mln_momentum_friction {
+  double half_life_ms;
+  double stop_speed;
+} mln_momentum_friction;
+
+/**
+ * The settings of a curve glide.
+ *
+ * Its members mean the same as those of mln_momentum_decay.
+ */
+typedef struct mln_momentum_curve {
+  double reference_speed;
+  double duration_ms;
+  double duration_exponent;
+  mln_unit_bezier easing;
+} mln_momentum_curve;
+
+/** The settings of each momentum decay model. */
+typedef union mln_momentum_decay_model_data {
+  mln_momentum_friction friction
+    MLN_BINDING("variant=MLN_MOMENTUM_DECAY_MODEL_FRICTION");
+  mln_momentum_curve curve
+    MLN_BINDING("variant=MLN_MOMENTUM_DECAY_MODEL_CURVE");
+} mln_momentum_decay_model_data;
+
+/**
+ * All the settings of how a part glides.
+ *
+ * Its members mean the same as those of mln_momentum_decay.
+ */
+typedef struct mln_momentum_decay_settings {
+  mln_momentum_decay_model model;
+  mln_momentum_decay_model_data data MLN_BINDING("tag=model");
+  double min_speed;
+  double max_speed;
+  double max_distance;
+} mln_momentum_decay_settings;
+
+/**
+ * All the settings of where a part settles.
+ *
+ * Its members mean the same as those of mln_momentum_snap.
+ */
+typedef struct mln_momentum_snap_settings {
+  double spacing;
+  double offset;
+  double tolerance;
+  double duration_ms;
+} mln_momentum_snap_settings;
+
+/**
+ * All the settings of a part's detents.
+ *
+ * Its members mean the same as those of mln_gesture_detent.
+ */
+typedef struct mln_gesture_detent_settings {
+  double spacing;
+  double offset;
+  double width;
+  double strength;
+} mln_gesture_detent_settings;
+
+/**
+ * All the settings of how gestures pan.
+ *
+ * Its members mean the same as those of mln_gesture_pan_options. While
+ * `glides` is false, `momentum` is the glide that turning `glides` on starts
+ * from.
+ */
+typedef struct mln_gesture_pan_settings {
+  bool enabled;
+  bool glides;
+  mln_momentum_decay_settings momentum;
+} mln_gesture_pan_settings;
+
+/**
+ * All the settings of how gestures move the zoom, the bearing, or the pitch.
+ *
+ * Its members mean the same as those of mln_gesture_axis_options. While
+ * `glides`, `snaps`, or `detents` is false, `momentum`, `snap`, or `detent` is
+ * the one that turning it on starts from.
+ */
+typedef struct mln_gesture_axis_settings {
+  bool enabled;
+  bool glides;
+  mln_momentum_decay_settings momentum;
+  bool snaps;
+  mln_momentum_snap_settings snap;
+  size_t notch_count;
+  mln_gesture_notch notches[MLN_GESTURE_AXIS_NOTCH_CAPACITY] MLN_BINDING(
+    "length=notch_count"
+  );
+  bool detents;
+  mln_gesture_detent_settings detent;
+} mln_gesture_axis_settings;
+
+/** All the settings of each part of the camera. */
+typedef struct mln_gesture_axes_settings {
+  mln_gesture_pan_settings pan;
+  mln_gesture_axis_settings zoom;
+  mln_gesture_axis_settings bearing;
+  mln_gesture_axis_settings pitch;
+} mln_gesture_axes_settings;
+
+/**
+ * All the settings of single-pointer drags.
+ *
+ * Its members mean the same as those of mln_gesture_drag_options.
+ */
+typedef struct mln_gesture_drag_settings {
+  bool pan;
+  double rotate_bearing_per_px;
+  double rotate_pitch_per_px;
+  mln_gesture_anchor rotate_anchor;
+} mln_gesture_drag_settings;
+
+/**
+ * All the settings of two-pointer gestures.
+ *
+ * Its members mean the same as those of mln_gesture_pinch_options.
+ */
+typedef struct mln_gesture_pinch_settings {
+  bool pan;
+  bool zoom;
+  bool rotate;
+  bool pitch;
+  bool rotate_during_zoom;
+  mln_gesture_anchor zoom_anchor;
+  mln_gesture_anchor rotate_anchor;
+  double pitch_per_px;
+} mln_gesture_pinch_settings;
+
+/**
+ * All the settings of a double-tap drag.
+ *
+ * Its members mean the same as those of mln_gesture_tap_drag_options.
+ */
+typedef struct mln_gesture_tap_drag_settings {
+  bool enabled;
+  double zoom_per_px;
+  mln_gesture_anchor anchor;
+} mln_gesture_tap_drag_settings;
+
+/**
+ * All the settings of a tap that zooms.
+ *
+ * Its members mean the same as those of mln_gesture_tap_zoom_options.
+ */
+typedef struct mln_gesture_tap_zoom_settings {
+  bool enabled;
+  double zoom_levels;
+  mln_gesture_anchor anchor;
+} mln_gesture_tap_zoom_settings;
+
+/**
+ * All the settings of a box-zoom drag.
+ *
+ * Its members mean the same as those of mln_gesture_box_zoom_options.
+ */
+typedef struct mln_gesture_box_zoom_settings {
+  bool enabled;
+  double duration_ms;
+} mln_gesture_box_zoom_settings;
+
+/**
+ * All the settings of deltas.
+ *
+ * Its members mean the same as those of mln_gesture_delta_options.
+ */
+typedef struct mln_gesture_delta_settings {
+  double step_duration_ms;
+  double max_step_zoom;
+  double idle_ms;
+} mln_gesture_delta_settings;
+
+/** All the settings of each gesture. */
+typedef struct mln_gesture_behavior_settings {
+  mln_gesture_drag_settings drag;
+  mln_gesture_pinch_settings pinch;
+  mln_gesture_tap_drag_settings tap_drag;
+  mln_gesture_tap_zoom_settings double_tap;
+  mln_gesture_tap_zoom_settings two_finger_tap;
+  mln_gesture_box_zoom_settings box_zoom;
+  mln_gesture_delta_settings deltas;
+} mln_gesture_behavior_settings;
+
+/**
+ * All the platform and accessibility metrics.
+ *
+ * Its members mean the same as those of mln_gesture_metrics.
+ */
+typedef struct mln_gesture_metric_settings {
+  double touch_slop;
+  double pointer_slop;
+  double double_tap_slop;
+  double double_tap_interval_ms;
+  double long_press_ms;
+  double pinch_zoom_threshold;
+  double pinch_rotate_threshold;
+  double pinch_pitch_slop;
+} mln_gesture_metric_settings;
+
+/**
+ * All the settings of a gesture recognizer, as mln_gesture_resolve_options()
+ * reports them.
+ *
+ * Its members mean the same as those of mln_gesture_options.
+ */
+typedef struct mln_gesture_settings {
+  uint32_t size;
+  mln_gesture_axes_settings axes;
+  mln_gesture_behavior_settings gestures;
+  mln_gesture_metric_settings metrics;
+} mln_gesture_settings;
 
 /** What kind of device a pointer is. */
 typedef enum mln_pointer_kind : uint32_t {
@@ -1029,6 +1254,20 @@ MLN_API mln_status mln_gesture_recognizer_create(
  */
 MLN_API mln_status mln_gesture_recognizer_set_options(
   mln_gesture_recognizer recognizer, const mln_gesture_options* options,
+  mln_diagnostic* out_diagnostic
+) MLN_NOEXCEPT;
+
+/**
+ * Reports every setting of a recognizer created with `options`, without a
+ * map: the settings that `options` sets, and the defaults for the rest.
+ * `options` may be null for every default.
+ *
+ * Returns:
+ * - MLN_STATUS_INVALID_ARGUMENT when an option is out of range.
+ */
+MLN_API mln_status mln_gesture_resolve_options(
+  const mln_gesture_options* options MLN_BINDING("nullable=true"),
+  mln_gesture_settings* out_settings MLN_BINDING("direction=out"),
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 

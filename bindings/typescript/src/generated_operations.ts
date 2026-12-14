@@ -25,6 +25,7 @@ import type {
   GestureInput,
   GestureOptions,
   GestureResult,
+  GestureSettings,
   GpuDeviceCapabilities,
   GpuDeviceDescriptor,
   GpuDeviceNativeContext,
@@ -87,8 +88,7 @@ import type {
   StyleLayerInfo,
   StyleSourceOptions,
   TextureReadbackResult,
-  ViewConverterBearingResult,
-  ViewConverterCameraResult,
+  ViewBearingResult,
   ViewLocationInfo,
   ViewLocationInfoField,
   VulkanTextureFrame,
@@ -135,6 +135,24 @@ import {
  */
 export function cVersion(): number {
   return native.mln_c_version();
+}
+
+/**
+ * Reports every setting of a recognizer created with `options`, without a map:
+ * the settings that `options` sets, and the defaults for the rest. `options`
+ * may be null for every default.
+ *
+ * See `mln_gesture_resolve_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ *
+ * Errors:
+ *
+ * - `Status.invalidArgument` when an option is out of range.
+ */
+export function gestureResolveOptions(
+  options?: GestureOptions,
+): GestureSettings {
+  return native.mln_gesture_resolve_options(options);
 }
 
 /**
@@ -1171,6 +1189,41 @@ export class MapHandle extends Owner {
   }
 
   /**
+   * Computes the camera `bearing` (degrees clockwise in (-180, 180&#93;) that
+   * aligns geographic `headingDegrees` (degrees clockwise from true North) with
+   * the map's up axis at `coordinate` (or the view's camera center when
+   * `coordinate` is null) in `view`, or in the map's current view when `view`
+   * is null.
+   *
+   * Pass `0.0` to align true North with map-up (for example, when resetting a
+   * compass), or a course heading for heading-up navigation. Reports
+   * `has_bearing = false` on non-geographic projections, at either pole, or
+   * outside the projection's domain.
+   *
+   * See `mln_map_get_bearing_for_heading` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
+   *   `Status.ok`.
+   * - `Status.invalidArgument` when `view`, `coordinate`, or `headingDegrees`
+   *   is invalid.
+   */
+  getBearingForHeading(
+    view: MapView | undefined,
+    coordinate: LatLng | undefined,
+    headingDegrees: number,
+  ): ViewBearingResult {
+    return native.mln_map_get_bearing_for_heading(
+      this.id,
+      view,
+      coordinate,
+      headingDegrees,
+    );
+  }
+
+  /**
    * Reads the map's camera.
    *
    * The query reads the camera after the map applies the commands sent before
@@ -1301,6 +1354,33 @@ export class MapHandle extends Owner {
     return query<unknown>((completion) =>
       native.mln_map_get_loaded_style_json(this.id, completion),
     );
+  }
+
+  /**
+   * Reads properties of `coordinate` (or the view's camera center when
+   * `coordinate` is null) in `view`, or in the map's current view when `view`
+   * is null.
+   *
+   * Computes only the properties requested in `fields` (`0` reads only
+   * `is_geographic`). Over terrain, elevation reads the ground that the map
+   * drew when the view shares its coordinate system.
+   *
+   * See `mln_map_get_location_info` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
+   *   `Status.ok`.
+   * - `Status.invalidArgument` if `view` or `coordinate` is invalid, or if
+   *   `fields` sets unknown bits.
+   */
+  getLocationInfo(
+    view: MapView | undefined,
+    coordinate: LatLng | undefined,
+    fields: ViewLocationInfoField,
+  ): ViewLocationInfo {
+    return native.mln_map_get_location_info(this.id, view, coordinate, fields);
   }
 
   /**
@@ -1555,6 +1635,68 @@ export class MapHandle extends Owner {
   }
 
   /**
+   * Finds the coordinates at screen points in `view`, or in the map's current
+   * view when `view` is null.
+   *
+   * When `view` is null, converts in the map's view as of its latest snapshot
+   * (`MapHandle.getSnapshot()`). Otherwise converts in `view` (such as a frame
+   * result's or snapshot's), resolving any projection named in
+   * `view->projection` against `map`'s registry. Over terrain, points convert
+   * on the ground that the map drew when the view shares its coordinate system.
+   *
+   * When `wrapped` is true, each longitude stays between -180 and 180. When
+   * it's false, a longitude can fall outside that range, to show which copy of
+   * the world the point is in.
+   *
+   * See `mln_map_lat_lngs_for_pixels` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
+   *   `Status.ok`.
+   * - `Status.invalidArgument` when `view` or a point is invalid.
+   */
+  latLngsForPixels(
+    view: MapView | undefined,
+    points: readonly ScreenPoint[],
+    wrapped: boolean,
+  ): readonly LatLng[] {
+    return native.mln_map_lat_lngs_for_pixels(this.id, view, points, wrapped);
+  }
+
+  /**
+   * Finds the coordinates of world-square points in `view`'s projection, or in
+   * the map's current projection when `view` is null.
+   *
+   * When `wrapped` is true and the projection wraps, each longitude stays
+   * between -180 and 180. When `wrapped` is false, a longitude can fall outside
+   * that range to show which copy of the world the point is in.
+   *
+   * See `mln_map_lat_lngs_for_world_points` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
+   *   `Status.ok`.
+   * - `Status.invalidArgument` when `view` is invalid or the projection has no
+   *   coordinate at a point.
+   */
+  latLngsForWorldPoints(
+    view: MapView | undefined,
+    points: readonly WorldPoint[],
+    wrapped: boolean,
+  ): readonly LatLng[] {
+    return native.mln_map_lat_lngs_for_world_points(
+      this.id,
+      view,
+      points,
+      wrapped,
+    );
+  }
+
+  /**
    * Lists the layers of the map's style, from bottom to top.
    *
    * See `mln_map_list_style_layers` in the
@@ -1606,6 +1748,38 @@ export class MapHandle extends Owner {
         completion,
       ),
     );
+  }
+
+  /**
+   * Finds the screen points of coordinates in `view`, or in the map's current
+   * view when `view` is null.
+   *
+   * When `view` is null, converts in the map's view as of its latest snapshot
+   * (`MapHandle.getSnapshot()`). Otherwise converts in `view` (such as a frame
+   * result's or snapshot's), resolving any projection named in
+   * `view->projection` against `map`'s registry. Over terrain, coordinates
+   * convert on the ground that the map drew when the view shares its coordinate
+   * system.
+   *
+   * Each point is in the copy of the world nearest the camera's center. On a
+   * globe, a coordinate on the far side also gets a point;
+   * `MapHandle.getLocationInfo()` with `ViewLocationInfoField.occluded` says
+   * whether the globe hides it.
+   *
+   * See `mln_map_pixels_for_lat_lngs` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
+   *   `Status.ok`.
+   * - `Status.invalidArgument` when `view` or a coordinate is invalid.
+   */
+  pixelsForLatLngs(
+    view: MapView | undefined,
+    coordinates: readonly LatLng[],
+  ): readonly ScreenPoint[] {
+    return native.mln_map_pixels_for_lat_lngs(this.id, view, coordinates);
   }
 
   /**
@@ -1984,9 +2158,9 @@ export class MapHandle extends Owner {
    *
    * On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a thread of
    * its own. With `FramePacingOptions.view`, call it on the main thread. The
-   * library asks the system for the frame rate limit's refresh rate. On iPhone,
-   * a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in the app's
-   * `Info.plist`.
+   * library asks the system for the frame rate limit's refresh rate, or without
+   * a limit, for up to the display's highest. On iPhone, a rate above 60 needs
+   * `CADisableMinimumFrameDurationOnPhone` in the app's `Info.plist`.
    *
    * On Android, the library uses `AChoreographer` on a thread of its own, from
    * any thread. `AChoreographer` can stop while the phone's display is off,
@@ -2398,31 +2572,25 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Creates a converter between coordinates and screen points for one view of
-   * `map`.
+   * Finds the world-square points of coordinates in `view`'s projection, or in
+   * the map's current projection when `view` is null.
    *
-   * `view` is the view to convert for, such as a frame result's or snapshot's,
-   * or null for the map's current view. Any projection named in
-   * `view->projection` is resolved against `map`'s registry. Over terrain,
-   * coordinates convert on the ground that the map drew when `view` shares its
-   * coordinate system. The converter doesn't follow the map, so create a new
-   * one after the map's view or terrain changes.
+   * Components are NaN where the projection has no place for a coordinate.
    *
-   * See `mln_view_converter_create` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+   * See `mln_map_world_points_for_lat_lngs` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
    *
    * Errors:
    *
    * - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
    *   `Status.ok`.
+   * - `Status.invalidArgument` when `view` or a coordinate is invalid.
    */
-  viewConverterCreate(view?: MapView): ViewConverterHandle {
-    const handle = native.mln_view_converter_create(this.id, view);
-    return adopt(
-      handle,
-      () => new ViewConverterHandle(ADOPT, handle),
-      (disposed) => native.mln_view_converter_dispose(disposed, undefined),
-    );
+  worldPointsForLatLngs(
+    view: MapView | undefined,
+    coordinates: readonly LatLng[],
+  ): readonly WorldPoint[] {
+    return native.mln_map_world_points_for_lat_lngs(this.id, view, coordinates);
   }
 }
 defineDisposers(MapHandle, "release", "dispose");
@@ -4074,203 +4242,6 @@ export class TileRequestHandle extends Owner {
   }
 }
 defineDisposers(TileRequestHandle, undefined, "dispose");
-
-/**
- * A frozen map view for converting between screen points and coordinates.
- *
- * See `mln_view_converter` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
- */
-export class ViewConverterHandle extends Owner {
-  /**
-   * Created by the API, which passes a key that only it holds.
-   *
-   * @internal
-   */
-  constructor(key: AdoptKey, handle: bigint, registrations?: Registrations) {
-    super(key, handle, "ViewConverterHandle", { registrations });
-  }
-  /**
-   * Calls `dispose()`, for `await using`.
-   * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
-   */
-  declare [Symbol.asyncDispose]: () => Promise<void>;
-  /**
-   * Calls `dispose()`, for `using`.
-   * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
-   */
-  declare [Symbol.dispose]: () => void;
-
-  /**
-   * Frees the object behind a handle of any kind.
-   *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
-   *
-   * See `mln_handle_dispose` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-   *
-   * Errors:
-   *
-   * - `Status.invalidArgument` when `handleValue` isn't one that the library
-   *   created.
-   */
-  dispose(): void {
-    closeSync(this, (handle, token) =>
-      native.mln_view_converter_dispose(handle, token),
-    );
-  }
-
-  /**
-   * Computes the camera `bearing` (degrees clockwise in (-180, 180&#93;) that
-   * aligns geographic `headingDegrees` (degrees clockwise from true North) with
-   * the map's up axis at `coordinate` (or the converter's camera center when
-   * `coordinate` is null), when centered there on the globe or anywhere on flat
-   * projections.
-   *
-   * Pass `0.0` to align true North with map-up (for example, when resetting a
-   * compass), or a course heading for heading-up navigation. Reports
-   * `has_bearing = false` on non-geographic projections, at either pole, or
-   * outside the projection's domain.
-   *
-   * See `mln_view_converter_get_bearing_for_heading` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-   */
-  getBearingForHeading(
-    coordinate: LatLng | undefined,
-    headingDegrees: number,
-  ): ViewConverterBearingResult {
-    return native.mln_view_converter_get_bearing_for_heading(
-      this.id,
-      coordinate,
-      headingDegrees,
-    );
-  }
-
-  /**
-   * Reads the converter's camera.
-   *
-   * See `mln_view_converter_get_camera` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-   */
-  getCamera(): ViewConverterCameraResult {
-    return native.mln_view_converter_get_camera(this.id);
-  }
-
-  /**
-   * Reads properties of `coordinate` (or the converter's camera center when
-   * `coordinate` is null) in the view.
-   *
-   * Computes only the properties requested in `fields` (`0` reads only
-   * `is_geographic`). Fails with `Status.invalidArgument` if `fields` sets
-   * unknown bits or `coordinate` is invalid.
-   *
-   * See `mln_view_converter_get_location_info` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-   */
-  getLocationInfo(
-    coordinate: LatLng | undefined,
-    fields: ViewLocationInfoField,
-  ): ViewLocationInfo {
-    return native.mln_view_converter_get_location_info(
-      this.id,
-      coordinate,
-      fields,
-    );
-  }
-
-  /**
-   * Finds the coordinates at screen points.
-   *
-   * When `wrapped` is true, each longitude stays between -180 and 180. When
-   * it's false, a longitude can fall outside that range, to show which copy of
-   * the world the point is in.
-   *
-   * See `mln_view_converter_lat_lngs_for_pixels` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-   */
-  latLngsForPixels(
-    points: readonly ScreenPoint[],
-    wrapped: boolean,
-  ): readonly LatLng[] {
-    return native.mln_view_converter_lat_lngs_for_pixels(
-      this.id,
-      points,
-      wrapped,
-    );
-  }
-
-  /**
-   * Finds the coordinates of world-square points in the converter's projection.
-   *
-   * When `wrapped` is true and the projection wraps, each longitude stays
-   * between -180 and 180. When `wrapped` is false, a longitude can fall outside
-   * that range to show which copy of the world the point is in.
-   *
-   * See `mln_view_converter_lat_lngs_for_world_points` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-   */
-  latLngsForWorldPoints(
-    points: readonly WorldPoint[],
-    wrapped: boolean,
-  ): readonly LatLng[] {
-    return native.mln_view_converter_lat_lngs_for_world_points(
-      this.id,
-      points,
-      wrapped,
-    );
-  }
-
-  /**
-   * Finds the screen points of coordinates.
-   *
-   * Each point is in the copy of the world nearest the camera's center. On a
-   * globe, a coordinate on the far side also gets a point;
-   * `ViewConverterHandle.getLocationInfo()` with
-   * `ViewLocationInfoField.occluded` says whether the globe hides it.
-   *
-   * See `mln_view_converter_pixels_for_lat_lngs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-   */
-  pixelsForLatLngs(coordinates: readonly LatLng[]): readonly ScreenPoint[] {
-    return native.mln_view_converter_pixels_for_lat_lngs(this.id, coordinates);
-  }
-
-  /**
-   * Moves the converter's camera, without changing the map.
-   *
-   * Camera fields that `camera` doesn't set keep their values. The map
-   * projection stays as the view had it, even at another zoom.
-   *
-   * See `mln_view_converter_set_camera` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-   */
-  setCamera(camera: CameraOptions): void {
-    native.mln_view_converter_set_camera(this.id, camera);
-  }
-
-  /**
-   * Finds the world-square points of coordinates in the converter's projection.
-   *
-   * Components are NaN where the projection has no place for a coordinate.
-   *
-   * See `mln_view_converter_world_points_for_lat_lngs` in the
-   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-   */
-  worldPointsForLatLngs(coordinates: readonly LatLng[]): readonly WorldPoint[] {
-    return native.mln_view_converter_world_points_for_lat_lngs(
-      this.id,
-      coordinates,
-    );
-  }
-}
-defineDisposers(ViewConverterHandle, undefined, "dispose");
 
 /**
  * A `AcquiredFrameTexture` whose native objects stay valid only while the

@@ -11,6 +11,11 @@ namespace Maplibre.NativeFfi;
 /// </remarks>
 public sealed record CameraOptions
 {
+    /// <summary>
+    /// The center. Its longitude also picks the copy of the world that the
+    /// camera is in, which the camera keeps outside -180 to 180, unless the
+    /// map's bounds or <c>ConstrainMode.WidthAndHeight</c> constrain it.
+    /// </summary>
     public LatLng? Center { get; init; }
 
     /// <summary>

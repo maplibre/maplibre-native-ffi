@@ -12,6 +12,6 @@ namespace Maplibre.NativeFfi;
 /// projection such as Web Mercator, <c>x</c> extends past [0, 1] into
 /// neighboring world copies.</para>
 /// <para>See <c>mln_world_point</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html">C API reference</see>.</para>
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.</para>
 /// </remarks>
 public readonly partial record struct WorldPoint(double X, double Y);

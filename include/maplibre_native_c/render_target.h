@@ -1292,9 +1292,9 @@ typedef struct mln_frame_pacing_options {
  *
  * On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a thread of
  * its own. With mln_frame_pacing_options.view, call it on the main thread.
- * The library asks the system for the frame rate limit's refresh rate. On
- * iPhone, a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in the
- * app's `Info.plist`.
+ * The library asks the system for the frame rate limit's refresh rate, or
+ * without a limit, for up to the display's highest. On iPhone, a rate above 60
+ * needs `CADisableMinimumFrameDurationOnPhone` in the app's `Info.plist`.
  *
  * On Android, the library uses `AChoreographer` on a thread of its own, from
  * any thread. `AChoreographer` can stop while the phone's display is off,
@@ -1388,10 +1388,12 @@ MLN_API mln_status mln_acquired_frame_get_result(
  *   or disposed the target or map.
  *
  * Lifetimes:
- * The object that `out_sync` names belongs to the map's target. It stays valid
- * until you release or dispose of the frame, or the target or map is abandoned
- * or disposed. A view from mln_acquired_frame_view_begin() keeps it valid
- * until mln_acquired_frame_view_end().
+ * The object that `out_sync` names belongs to the map's target, so don't close
+ * or destroy it; for MLN_GPU_SYNC_SYNC_FD, pass a duplicate from `dup` to any
+ * API that takes ownership of the descriptor. It stays valid until you release
+ * or dispose of the frame, or the target or map is abandoned or disposed. A
+ * view from mln_acquired_frame_view_begin() keeps it valid until
+ * mln_acquired_frame_view_end().
  */
 MLN_BINDING("view_owner=frame")
 MLN_API mln_status mln_acquired_frame_get_producer_sync(

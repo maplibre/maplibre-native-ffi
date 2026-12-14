@@ -118,16 +118,6 @@ struct _MaplibreNativeFfiTileRequest {
   MaplibreNativeFfiReady* ready;
 };
 
-struct _MaplibreNativeFfiViewConverter {
-  GObject parent_instance;
-  mln_view_converter handle;
-  mln_view_converter released_handle;
-  // The object of the handle's parent, which outlives it.
-  GObject* parent;
-  gboolean borrowed;
-  MaplibreNativeFfiReady* ready;
-};
-
 static gpointer mln_map_camera_for_area_decode(
   const mln_completion_result* result
 ) {
@@ -1389,6 +1379,45 @@ MaplibreNativeFfiCommandCompletion* maplibre_native_ffi_map_fit_camera_finish(
   return g_task_propagate_pointer(G_TASK(result), error);
 }
 
+MaplibreNativeFfiViewBearingResult*
+maplibre_native_ffi_map_get_bearing_for_heading(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapView* view,
+  const MaplibreNativeFfiLatLng* coordinate, gdouble heading_degrees,
+  GError** error
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self), NULL);
+  g_return_val_if_fail(
+    view == NULL || MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(view), NULL
+  );
+  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
+  MaplibreNativeFfiCall call_;
+  maplibre_native_ffi_call_init(&call_);
+  mln_map_view view_native_;
+  if (view != NULL)
+    maplibre_native_ffi_map_view_to_native(view, &view_native_, &call_);
+  mln_lat_lng coordinate_native_;
+  if (coordinate != NULL)
+    maplibre_native_ffi_lat_lng_to_native(
+      coordinate, &coordinate_native_, &call_
+    );
+  mln_view_bearing_result out_result_;
+  memset(&out_result_, 0, sizeof out_result_);
+  (&out_result_)->size = sizeof *(&out_result_);
+  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ = mln_map_get_bearing_for_heading(
+    self->handle, (view != NULL ? &view_native_ : NULL),
+    (coordinate != NULL ? &coordinate_native_ : NULL),
+    (double)(heading_degrees), &out_result_, &diagnostic_
+  );
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+    return NULL;
+  }
+  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+  return maplibre_native_ffi_view_bearing_result_from_native(&out_result_);
+}
+
 void maplibre_native_ffi_map_get_camera_async(
   MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
 ) {
@@ -1566,6 +1595,44 @@ char* maplibre_native_ffi_map_get_loaded_style_json_finish(
 ) {
   g_return_val_if_fail(g_task_is_valid(result, self), NULL);
   return g_task_propagate_pointer(G_TASK(result), error);
+}
+
+MaplibreNativeFfiViewLocationInfo* maplibre_native_ffi_map_get_location_info(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapView* view,
+  const MaplibreNativeFfiLatLng* coordinate,
+  MaplibreNativeFfiViewLocationInfoField fields, GError** error
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self), NULL);
+  g_return_val_if_fail(
+    view == NULL || MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(view), NULL
+  );
+  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
+  MaplibreNativeFfiCall call_;
+  maplibre_native_ffi_call_init(&call_);
+  mln_map_view view_native_;
+  if (view != NULL)
+    maplibre_native_ffi_map_view_to_native(view, &view_native_, &call_);
+  mln_lat_lng coordinate_native_;
+  if (coordinate != NULL)
+    maplibre_native_ffi_lat_lng_to_native(
+      coordinate, &coordinate_native_, &call_
+    );
+  mln_view_location_info out_result_;
+  memset(&out_result_, 0, sizeof out_result_);
+  (&out_result_)->size = sizeof *(&out_result_);
+  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ = mln_map_get_location_info(
+    self->handle, (view != NULL ? &view_native_ : NULL),
+    (coordinate != NULL ? &coordinate_native_ : NULL),
+    (mln_view_location_info_fields)(fields), &out_result_, &diagnostic_
+  );
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+    return NULL;
+  }
+  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+  return maplibre_native_ffi_view_location_info_from_native(&out_result_);
 }
 
 MaplibreNativeFfiRenderCapabilities*
@@ -1929,6 +1996,94 @@ maplibre_native_ffi_map_lat_lng_bounds_for_camera_finish(
   return g_task_propagate_pointer(G_TASK(result), error);
 }
 
+GPtrArray* maplibre_native_ffi_map_lat_lngs_for_pixels(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapView* view,
+  const MaplibreNativeFfiScreenPoint* points, gsize point_count,
+  gboolean wrapped, GError** error
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self), NULL);
+  g_return_val_if_fail(
+    view == NULL || MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(view), NULL
+  );
+  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
+  MaplibreNativeFfiCall call_;
+  maplibre_native_ffi_call_init(&call_);
+  mln_map_view view_native_;
+  if (view != NULL)
+    maplibre_native_ffi_map_view_to_native(view, &view_native_, &call_);
+  gsize out_coordinates_count_ = (gsize)((size_t)(point_count));
+  mln_lat_lng* out_coordinates_ = maplibre_native_ffi_call_alloc(
+    &call_, out_coordinates_count_, sizeof *out_coordinates_
+  );
+  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ = mln_map_lat_lngs_for_pixels(
+    self->handle, (view != NULL ? &view_native_ : NULL),
+    (const mln_screen_point*)points, (size_t)(point_count), (wrapped) != FALSE,
+    out_coordinates_, &diagnostic_
+  );
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+    return NULL;
+  }
+  GPtrArray* out_coordinates_items_ = g_ptr_array_new_full(
+    (guint)out_coordinates_count_,
+    (GDestroyNotify)maplibre_native_ffi_lat_lng_free
+  );
+  for (gsize index = 0; index < out_coordinates_count_; index++) {
+    g_ptr_array_add(
+      out_coordinates_items_,
+      maplibre_native_ffi_lat_lng_from_native(&out_coordinates_[index])
+    );
+  }
+  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+  return out_coordinates_items_;
+}
+
+GPtrArray* maplibre_native_ffi_map_lat_lngs_for_world_points(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapView* view,
+  const MaplibreNativeFfiWorldPoint* points, gsize point_count,
+  gboolean wrapped, GError** error
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self), NULL);
+  g_return_val_if_fail(
+    view == NULL || MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(view), NULL
+  );
+  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
+  MaplibreNativeFfiCall call_;
+  maplibre_native_ffi_call_init(&call_);
+  mln_map_view view_native_;
+  if (view != NULL)
+    maplibre_native_ffi_map_view_to_native(view, &view_native_, &call_);
+  gsize out_coordinates_count_ = (gsize)((size_t)(point_count));
+  mln_lat_lng* out_coordinates_ = maplibre_native_ffi_call_alloc(
+    &call_, out_coordinates_count_, sizeof *out_coordinates_
+  );
+  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ = mln_map_lat_lngs_for_world_points(
+    self->handle, (view != NULL ? &view_native_ : NULL),
+    (const mln_world_point*)points, (size_t)(point_count), (wrapped) != FALSE,
+    out_coordinates_, &diagnostic_
+  );
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+    return NULL;
+  }
+  GPtrArray* out_coordinates_items_ = g_ptr_array_new_full(
+    (guint)out_coordinates_count_,
+    (GDestroyNotify)maplibre_native_ffi_lat_lng_free
+  );
+  for (gsize index = 0; index < out_coordinates_count_; index++) {
+    g_ptr_array_add(
+      out_coordinates_items_,
+      maplibre_native_ffi_lat_lng_from_native(&out_coordinates_[index])
+    );
+  }
+  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+  return out_coordinates_items_;
+}
+
 void maplibre_native_ffi_map_list_style_layers_async(
   MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
 ) {
@@ -2011,6 +2166,50 @@ maplibre_native_ffi_map_move_style_layer_finish(
 ) {
   g_return_val_if_fail(g_task_is_valid(result, self), NULL);
   return g_task_propagate_pointer(G_TASK(result), error);
+}
+
+GPtrArray* maplibre_native_ffi_map_pixels_for_lat_lngs(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapView* view,
+  const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
+  GError** error
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self), NULL);
+  g_return_val_if_fail(
+    view == NULL || MAPLIBRE_NATIVE_FFI_IS_MAP_VIEW(view), NULL
+  );
+  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
+  MaplibreNativeFfiCall call_;
+  maplibre_native_ffi_call_init(&call_);
+  mln_map_view view_native_;
+  if (view != NULL)
+    maplibre_native_ffi_map_view_to_native(view, &view_native_, &call_);
+  gsize out_points_count_ = (gsize)((size_t)(coordinate_count));
+  mln_screen_point* out_points_ = maplibre_native_ffi_call_alloc(
+    &call_, out_points_count_, sizeof *out_points_
+  );
+  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ = mln_map_pixels_for_lat_lngs(
+    self->handle, (view != NULL ? &view_native_ : NULL),
+    (const mln_lat_lng*)coordinates, (size_t)(coordinate_count), out_points_,
+    &diagnostic_
+  );
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+    return NULL;
+  }
+  GPtrArray* out_points_items_ = g_ptr_array_new_full(
+    (guint)out_points_count_,
+    (GDestroyNotify)maplibre_native_ffi_screen_point_free
+  );
+  for (gsize index = 0; index < out_points_count_; index++) {
+    g_ptr_array_add(
+      out_points_items_,
+      maplibre_native_ffi_screen_point_from_native(&out_points_[index])
+    );
+  }
+  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+  return out_points_items_;
 }
 
 void maplibre_native_ffi_map_query_rendered_features_async(
@@ -2931,8 +3130,10 @@ maplibre_native_ffi_map_update_image_source_finish(
   return g_task_propagate_pointer(G_TASK(result), error);
 }
 
-MaplibreNativeFfiViewConverter* maplibre_native_ffi_map_view_converter_create(
-  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapView* view, GError** error
+GPtrArray* maplibre_native_ffi_map_world_points_for_lat_lngs(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiMapView* view,
+  const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
+  GError** error
 ) {
   g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self), NULL);
   g_return_val_if_fail(
@@ -2944,21 +3145,33 @@ MaplibreNativeFfiViewConverter* maplibre_native_ffi_map_view_converter_create(
   mln_map_view view_native_;
   if (view != NULL)
     maplibre_native_ffi_map_view_to_native(view, &view_native_, &call_);
-  mln_view_converter out_converter_ = MLN_HANDLE_NULL;
+  gsize out_points_count_ = (gsize)((size_t)(coordinate_count));
+  mln_world_point* out_points_ = maplibre_native_ffi_call_alloc(
+    &call_, out_points_count_, sizeof *out_points_
+  );
   if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
   mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ = mln_view_converter_create(
-    self->handle, (view != NULL ? &view_native_ : NULL), &out_converter_,
+  mln_status status_ = mln_map_world_points_for_lat_lngs(
+    self->handle, (view != NULL ? &view_native_ : NULL),
+    (const mln_lat_lng*)coordinates, (size_t)(coordinate_count), out_points_,
     &diagnostic_
   );
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
     maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
     return NULL;
   }
-  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-  return maplibre_native_ffi_view_converter_wrap_handle(
-    out_converter_, NULL, FALSE, NULL
+  GPtrArray* out_points_items_ = g_ptr_array_new_full(
+    (guint)out_points_count_,
+    (GDestroyNotify)maplibre_native_ffi_world_point_free
   );
+  for (gsize index = 0; index < out_points_count_; index++) {
+    g_ptr_array_add(
+      out_points_items_,
+      maplibre_native_ffi_world_point_from_native(&out_points_[index])
+    );
+  }
+  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+  return out_points_items_;
 }
 
 void maplibre_native_ffi_map_ready_async(
@@ -4305,319 +4518,39 @@ gboolean maplibre_native_ffi_tile_request_deliver(
   return TRUE;
 }
 
-G_DEFINE_FINAL_TYPE(
-  MaplibreNativeFfiViewConverter, maplibre_native_ffi_view_converter,
-  G_TYPE_OBJECT
-)
-
-static void maplibre_native_ffi_view_converter_object_dispose(GObject* object) {
-  MaplibreNativeFfiViewConverter* self =
-    MAPLIBRE_NATIVE_FFI_VIEW_CONVERTER(object);
-  if (self->handle != MLN_HANDLE_NULL) {
-    maplibre_native_ffi_view_converter_dispose(self);
-    self->handle = MLN_HANDLE_NULL;
-  }
-  g_clear_object(&self->parent);
-  g_clear_pointer(&self->ready, maplibre_native_ffi_ready_unref);
-  G_OBJECT_CLASS(maplibre_native_ffi_view_converter_parent_class)
-    ->dispose(object);
-}
-
-static void maplibre_native_ffi_view_converter_class_init(
-  MaplibreNativeFfiViewConverterClass* klass
-) {
-  G_OBJECT_CLASS(klass)->dispose =
-    maplibre_native_ffi_view_converter_object_dispose;
-}
-
-static void maplibre_native_ffi_view_converter_init(
-  MaplibreNativeFfiViewConverter* self
-) {
-  self->handle = MLN_HANDLE_NULL;
-  self->released_handle = MLN_HANDLE_NULL;
-}
-
-MaplibreNativeFfiViewConverter* maplibre_native_ffi_view_converter_wrap_handle(
-  mln_view_converter handle, gpointer parent, gboolean borrowed,
-  MaplibreNativeFfiReady* ready
-) {
-  MaplibreNativeFfiViewConverter* self =
-    g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_VIEW_CONVERTER, NULL);
-  self->handle = handle;
-  self->parent = parent != NULL ? g_object_ref(G_OBJECT(parent)) : NULL;
-  self->borrowed = borrowed;
-  if (ready != NULL) {
-    // The wrapper takes its own reference, which the caller keeps.
-    self->ready = maplibre_native_ffi_ready_ref(ready);
-  }
-  return self;
-}
-
-guint64 maplibre_native_ffi_view_converter_get_id(
-  MaplibreNativeFfiViewConverter* self
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIEW_CONVERTER(self), 0);
-  return (guint64)(self->handle != MLN_HANDLE_NULL ? self->handle
-                                                   : self->released_handle);
-}
-
-void maplibre_native_ffi_view_converter_dispose(
-  MaplibreNativeFfiViewConverter* self
-) {
-  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIEW_CONVERTER(self));
-  mln_view_converter handle = self->handle;
-  self->handle = MLN_HANDLE_NULL;
-  if (handle != MLN_HANDLE_NULL) {
-    (void)mln_handle_dispose(handle, NULL);
-    self->released_handle = handle;
-  }
-}
-
-MaplibreNativeFfiViewConverterBearingResult*
-maplibre_native_ffi_view_converter_get_bearing_for_heading(
-  MaplibreNativeFfiViewConverter* self,
-  const MaplibreNativeFfiLatLng* coordinate, gdouble heading_degrees,
-  GError** error
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIEW_CONVERTER(self), NULL);
-  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  mln_lat_lng coordinate_native_;
-  if (coordinate != NULL)
-    maplibre_native_ffi_lat_lng_to_native(
-      coordinate, &coordinate_native_, NULL
-    );
-  mln_view_converter_bearing_result out_result_;
-  memset(&out_result_, 0, sizeof out_result_);
-  (&out_result_)->size = sizeof *(&out_result_);
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ = mln_view_converter_get_bearing_for_heading(
-    self->handle, (coordinate != NULL ? &coordinate_native_ : NULL),
-    (double)(heading_degrees), &out_result_, &diagnostic_
-  );
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    return NULL;
-  }
-  return maplibre_native_ffi_view_converter_bearing_result_from_native(
-    &out_result_
-  );
-}
-
-MaplibreNativeFfiViewConverterCameraResult*
-maplibre_native_ffi_view_converter_get_camera(
-  MaplibreNativeFfiViewConverter* self, GError** error
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIEW_CONVERTER(self), NULL);
-  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  mln_view_converter_camera_result out_result_;
-  memset(&out_result_, 0, sizeof out_result_);
-  (&out_result_)->size = sizeof *(&out_result_);
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ =
-    mln_view_converter_get_camera(self->handle, &out_result_, &diagnostic_);
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    return NULL;
-  }
-  return maplibre_native_ffi_view_converter_camera_result_from_native(
-    &out_result_
-  );
-}
-
-MaplibreNativeFfiViewLocationInfo*
-maplibre_native_ffi_view_converter_get_location_info(
-  MaplibreNativeFfiViewConverter* self,
-  const MaplibreNativeFfiLatLng* coordinate,
-  MaplibreNativeFfiViewLocationInfoField fields, GError** error
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIEW_CONVERTER(self), NULL);
-  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  mln_lat_lng coordinate_native_;
-  if (coordinate != NULL)
-    maplibre_native_ffi_lat_lng_to_native(
-      coordinate, &coordinate_native_, NULL
-    );
-  mln_view_location_info out_result_;
-  memset(&out_result_, 0, sizeof out_result_);
-  (&out_result_)->size = sizeof *(&out_result_);
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ = mln_view_converter_get_location_info(
-    self->handle, (coordinate != NULL ? &coordinate_native_ : NULL),
-    (mln_view_location_info_fields)(fields), &out_result_, &diagnostic_
-  );
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    return NULL;
-  }
-  return maplibre_native_ffi_view_location_info_from_native(&out_result_);
-}
-
-GPtrArray* maplibre_native_ffi_view_converter_lat_lngs_for_pixels(
-  MaplibreNativeFfiViewConverter* self,
-  const MaplibreNativeFfiScreenPoint* points, gsize point_count,
-  gboolean wrapped, GError** error
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIEW_CONVERTER(self), NULL);
-  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  MaplibreNativeFfiCall call_;
-  maplibre_native_ffi_call_init(&call_);
-  gsize out_coordinates_count_ = (gsize)((size_t)(point_count));
-  mln_lat_lng* out_coordinates_ = maplibre_native_ffi_call_alloc(
-    &call_, out_coordinates_count_, sizeof *out_coordinates_
-  );
-  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ = mln_view_converter_lat_lngs_for_pixels(
-    self->handle, (const mln_screen_point*)points, (size_t)(point_count),
-    (wrapped) != FALSE, out_coordinates_, &diagnostic_
-  );
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-    return NULL;
-  }
-  GPtrArray* out_coordinates_items_ = g_ptr_array_new_full(
-    (guint)out_coordinates_count_,
-    (GDestroyNotify)maplibre_native_ffi_lat_lng_free
-  );
-  for (gsize index = 0; index < out_coordinates_count_; index++) {
-    g_ptr_array_add(
-      out_coordinates_items_,
-      maplibre_native_ffi_lat_lng_from_native(&out_coordinates_[index])
-    );
-  }
-  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-  return out_coordinates_items_;
-}
-
-GPtrArray* maplibre_native_ffi_view_converter_lat_lngs_for_world_points(
-  MaplibreNativeFfiViewConverter* self,
-  const MaplibreNativeFfiWorldPoint* points, gsize point_count,
-  gboolean wrapped, GError** error
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIEW_CONVERTER(self), NULL);
-  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  MaplibreNativeFfiCall call_;
-  maplibre_native_ffi_call_init(&call_);
-  gsize out_coordinates_count_ = (gsize)((size_t)(point_count));
-  mln_lat_lng* out_coordinates_ = maplibre_native_ffi_call_alloc(
-    &call_, out_coordinates_count_, sizeof *out_coordinates_
-  );
-  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ = mln_view_converter_lat_lngs_for_world_points(
-    self->handle, (const mln_world_point*)points, (size_t)(point_count),
-    (wrapped) != FALSE, out_coordinates_, &diagnostic_
-  );
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-    return NULL;
-  }
-  GPtrArray* out_coordinates_items_ = g_ptr_array_new_full(
-    (guint)out_coordinates_count_,
-    (GDestroyNotify)maplibre_native_ffi_lat_lng_free
-  );
-  for (gsize index = 0; index < out_coordinates_count_; index++) {
-    g_ptr_array_add(
-      out_coordinates_items_,
-      maplibre_native_ffi_lat_lng_from_native(&out_coordinates_[index])
-    );
-  }
-  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-  return out_coordinates_items_;
-}
-
-GPtrArray* maplibre_native_ffi_view_converter_pixels_for_lat_lngs(
-  MaplibreNativeFfiViewConverter* self,
-  const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
-  GError** error
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIEW_CONVERTER(self), NULL);
-  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  MaplibreNativeFfiCall call_;
-  maplibre_native_ffi_call_init(&call_);
-  gsize out_points_count_ = (gsize)((size_t)(coordinate_count));
-  mln_screen_point* out_points_ = maplibre_native_ffi_call_alloc(
-    &call_, out_points_count_, sizeof *out_points_
-  );
-  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ = mln_view_converter_pixels_for_lat_lngs(
-    self->handle, (const mln_lat_lng*)coordinates, (size_t)(coordinate_count),
-    out_points_, &diagnostic_
-  );
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-    return NULL;
-  }
-  GPtrArray* out_points_items_ = g_ptr_array_new_full(
-    (guint)out_points_count_,
-    (GDestroyNotify)maplibre_native_ffi_screen_point_free
-  );
-  for (gsize index = 0; index < out_points_count_; index++) {
-    g_ptr_array_add(
-      out_points_items_,
-      maplibre_native_ffi_screen_point_from_native(&out_points_[index])
-    );
-  }
-  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-  return out_points_items_;
-}
-
-gboolean maplibre_native_ffi_view_converter_set_camera(
-  MaplibreNativeFfiViewConverter* self, MaplibreNativeFfiCameraOptions* camera,
-  GError** error
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIEW_CONVERTER(self), FALSE);
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_CAMERA_OPTIONS(camera), FALSE);
-  g_return_val_if_fail(error == NULL || *error == NULL, FALSE);
-  mln_camera_options camera_native_;
-  maplibre_native_ffi_camera_options_to_native(camera, &camera_native_, NULL);
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ =
-    mln_view_converter_set_camera(self->handle, &camera_native_, &diagnostic_);
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    return FALSE;
-  }
-  return TRUE;
-}
-
-GPtrArray* maplibre_native_ffi_view_converter_world_points_for_lat_lngs(
-  MaplibreNativeFfiViewConverter* self,
-  const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
-  GError** error
-) {
-  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIEW_CONVERTER(self), NULL);
-  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  MaplibreNativeFfiCall call_;
-  maplibre_native_ffi_call_init(&call_);
-  gsize out_points_count_ = (gsize)((size_t)(coordinate_count));
-  mln_world_point* out_points_ = maplibre_native_ffi_call_alloc(
-    &call_, out_points_count_, sizeof *out_points_
-  );
-  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ = mln_view_converter_world_points_for_lat_lngs(
-    self->handle, (const mln_lat_lng*)coordinates, (size_t)(coordinate_count),
-    out_points_, &diagnostic_
-  );
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-    return NULL;
-  }
-  GPtrArray* out_points_items_ = g_ptr_array_new_full(
-    (guint)out_points_count_,
-    (GDestroyNotify)maplibre_native_ffi_world_point_free
-  );
-  for (gsize index = 0; index < out_points_count_; index++) {
-    g_ptr_array_add(
-      out_points_items_,
-      maplibre_native_ffi_world_point_from_native(&out_points_[index])
-    );
-  }
-  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-  return out_points_items_;
-}
-
 guint32 maplibre_native_ffi_c_version(void) {
   uint32_t result_ = mln_c_version();
   return (guint32)(result_);
+}
+
+MaplibreNativeFfiGestureSettings* maplibre_native_ffi_gesture_resolve_options(
+  MaplibreNativeFfiGestureOptions* options, GError** error
+) {
+  g_return_val_if_fail(
+    options == NULL || MAPLIBRE_NATIVE_FFI_IS_GESTURE_OPTIONS(options), NULL
+  );
+  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
+  MaplibreNativeFfiCall call_;
+  maplibre_native_ffi_call_init(&call_);
+  mln_gesture_options options_native_;
+  if (options != NULL)
+    maplibre_native_ffi_gesture_options_to_native(
+      options, &options_native_, &call_
+    );
+  mln_gesture_settings out_settings_;
+  memset(&out_settings_, 0, sizeof out_settings_);
+  (&out_settings_)->size = sizeof *(&out_settings_);
+  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ = mln_gesture_resolve_options(
+    (options != NULL ? &options_native_ : NULL), &out_settings_, &diagnostic_
+  );
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+    return NULL;
+  }
+  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+  return maplibre_native_ffi_gesture_settings_from_native(&out_settings_);
 }
 
 MaplibreNativeFfiLibraryCapabilities*

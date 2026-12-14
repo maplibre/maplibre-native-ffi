@@ -3,19 +3,19 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// Properties of one location in a view, as
-/// <c>ViewConverterHandle.GetLocationInfo()</c> reads them.
+/// Properties of one location in a view, as <c>MapHandle.GetLocationInfo()</c>
+/// reads them.
 /// </summary>
 /// <remarks>
 /// See <c>mln_view_location_info</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html">C API reference</see>.
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.
 /// </remarks>
 public sealed record ViewLocationInfo
 {
     /// <summary>
-    /// Whether the converter's projection represents geographic coordinates
-    /// with a meaningful North direction (true on Mercator, the globe, and
-    /// spherical registered projections; false on planar projections such as
+    /// Whether the view's projection represents geographic coordinates with a
+    /// meaningful North direction (true on Mercator, the globe, and spherical
+    /// registered projections; false on planar projections such as
     /// <c>identity</c> or <c>org.maplibre.planar</c>). Always populated.
     /// </summary>
     public bool IsGeographic { get; init; }
@@ -34,7 +34,7 @@ public sealed record ViewLocationInfo
     public double? ElevationMeters { get; init; }
 
     /// <summary>
-    /// How many meters a screen pixel covers at the converter's zoom, ignoring
+    /// How many meters a screen pixel covers at the view's zoom, ignoring
     /// pitch. In a registered projection, where a pixel can cover more meters
     /// in one direction than in another, it is the meters that a pixel covers
     /// from left to right on screen.

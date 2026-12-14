@@ -8,6 +8,7 @@ import {
   RuntimeEventType,
   RuntimeHandle,
   Status,
+  StyleExpressionHandle,
 } from "../src/index.ts";
 import { mapOptions, openRuntime } from "./support/fixture.ts";
 import { bounded, test, turn } from "./support/harness.ts";
@@ -33,9 +34,9 @@ test("repeated asynchronous release reaches native", async () => {
   const map = await fixture.openMap();
 
   // A synchronous dispose is idempotent.
-  const converter = map.viewConverterCreate();
-  converter.dispose();
-  converter.dispose();
+  const expression = StyleExpressionHandle.create(1);
+  expression.dispose();
+  expression.dispose();
 
   // An asynchronous release after an accepted one reaches native code, which
   // reports the handle stale, as it does for any other call on it.
@@ -89,20 +90,19 @@ test(
   { needs: ["disposers"] },
 );
 
-test("a handle names its id and whether it is closed", async () => {
-  const fixture = await openRuntime();
-  const converter = (await fixture.openMap()).viewConverterCreate();
-  const converterId = `0x${converter.id.toString(16)}`;
-  assert.equal(converter.isClosed, false);
+test("a handle names its id and whether it is closed", () => {
+  const expression = StyleExpressionHandle.create(1);
+  const expressionId = `0x${expression.id.toString(16)}`;
+  assert.equal(expression.isClosed, false);
   assert.equal(
-    converter.toString(),
-    `ViewConverterHandle(id=${converterId}, closed=false)`,
+    expression.toString(),
+    `StyleExpressionHandle(id=${expressionId}, closed=false)`,
   );
-  converter.dispose();
-  assert.equal(converter.isClosed, true);
+  expression.dispose();
+  assert.equal(expression.isClosed, true);
   assert.equal(
-    converter.toString(),
-    `ViewConverterHandle(id=${converterId}, closed=true)`,
+    expression.toString(),
+    `StyleExpressionHandle(id=${expressionId}, closed=true)`,
   );
 
   const runtime = RuntimeHandle.create();

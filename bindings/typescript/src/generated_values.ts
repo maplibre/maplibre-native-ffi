@@ -298,6 +298,10 @@ export type CacheDatabaseOperation =
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 export interface Camera {
+  /**
+   * The center, in the copy of the world that the camera is in, so its
+   * longitude can fall outside -180 to 180.
+   */
   center: LatLng;
   /**
    * The altitude of the center, in meters above sea level.
@@ -588,6 +592,11 @@ export interface CameraFitUpdate {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 export interface CameraOptions {
+  /**
+   * The center. Its longitude also picks the copy of the world that the camera
+   * is in, which the camera keeps outside -180 to 180, unless the map's bounds
+   * or `ConstrainMode.widthAndHeight` constrain it.
+   */
   center?: LatLng;
   /**
    * The altitude of the center, in meters above sea level.
@@ -1509,6 +1518,19 @@ export interface GestureAxes {
 }
 
 /**
+ * All the settings of each part of the camera.
+ *
+ * See `mln_gesture_axes_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureAxesSettings {
+  readonly pan: GesturePanSettings;
+  readonly zoom: GestureAxisSettings;
+  readonly bearing: GestureAxisSettings;
+  readonly pitch: GestureAxisSettings;
+}
+
+/**
  * The part of the camera that a notch is on.
  *
  * See `mln_gesture_axis` in the
@@ -1548,7 +1570,8 @@ export interface GestureAxisOptions {
   /**
    * Where the part reports notches while gestures, their glides, and their
    * snaps move it, replacing the ones it had. Several notches at one value
-   * report one event, with the kind of the first in the list.
+   * report one event, with the kind of the first in the list. At most
+   * `GESTURE_AXIS_NOTCH_CAPACITY`.
    */
   notches?: readonly GestureNotch[];
   /**
@@ -1556,6 +1579,27 @@ export interface GestureAxisOptions {
    */
   detents?: boolean;
   detent?: GestureDetent;
+}
+
+/**
+ * All the settings of how gestures move the zoom, the bearing, or the pitch.
+ *
+ * Its members mean the same as those of `GestureAxisOptions`. While `glides`,
+ * `snaps`, or `detents` is false, `momentum`, `snap`, or `detent` is the one
+ * that turning it on starts from.
+ *
+ * See `mln_gesture_axis_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureAxisSettings {
+  readonly enabled: boolean;
+  readonly glides: boolean;
+  readonly momentum: MomentumDecaySettings;
+  readonly snaps: boolean;
+  readonly snap: MomentumSnapSettings;
+  readonly notches: readonly GestureNotch[];
+  readonly detents: boolean;
+  readonly detent: GestureDetentSettings;
 }
 
 /**
@@ -1575,6 +1619,22 @@ export interface GestureBehaviorOptions {
 }
 
 /**
+ * All the settings of each gesture.
+ *
+ * See `mln_gesture_behavior_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureBehaviorSettings {
+  readonly drag: GestureDragSettings;
+  readonly pinch: GesturePinchSettings;
+  readonly tapDrag: GestureTapDragSettings;
+  readonly doubleTap: GestureTapZoomSettings;
+  readonly twoFingerTap: GestureTapZoomSettings;
+  readonly boxZoom: GestureBoxZoomSettings;
+  readonly deltas: GestureDeltaSettings;
+}
+
+/**
  * How a box-zoom drag zooms the camera.
  *
  * See `mln_gesture_box_zoom_options` in the
@@ -1589,6 +1649,19 @@ export interface GestureBoxZoomOptions {
    * Ease duration in milliseconds; zero jumps immediately. Not negative.
    */
   durationMs?: number;
+}
+
+/**
+ * All the settings of a box-zoom drag.
+ *
+ * Its members mean the same as those of `GestureBoxZoomOptions`.
+ *
+ * See `mln_gesture_box_zoom_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureBoxZoomSettings {
+  readonly enabled: boolean;
+  readonly durationMs: number;
 }
 
 /**
@@ -1696,6 +1769,20 @@ export interface GestureDeltaOptions {
 }
 
 /**
+ * All the settings of deltas.
+ *
+ * Its members mean the same as those of `GestureDeltaOptions`.
+ *
+ * See `mln_gesture_delta_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureDeltaSettings {
+  readonly stepDurationMs: number;
+  readonly maxStepZoom: number;
+  readonly idleMs: number;
+}
+
+/**
  * Magnetic resistance around values every `spacing` from `offset`, in the
  * part's unit, while a continuous gesture actively moves it. Bearing detents
  * lie within one turn from `offset`, as snaps and notches do.
@@ -1725,6 +1812,21 @@ export interface GestureDetent {
    * Resistance at the center of the well, from 0 to 1.
    */
   strength?: number;
+}
+
+/**
+ * All the settings of a part's detents.
+ *
+ * Its members mean the same as those of `GestureDetent`.
+ *
+ * See `mln_gesture_detent_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureDetentSettings {
+  readonly spacing: number;
+  readonly offset: number;
+  readonly width: number;
+  readonly strength: number;
 }
 
 /**
@@ -1829,6 +1931,21 @@ export interface GestureDragPending {
 }
 
 /**
+ * All the settings of single-pointer drags.
+ *
+ * Its members mean the same as those of `GestureDragOptions`.
+ *
+ * See `mln_gesture_drag_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureDragSettings {
+  readonly pan: boolean;
+  readonly rotateBearingPerPx: number;
+  readonly rotatePitchPerPx: number;
+  readonly rotateAnchor: GestureAnchor;
+}
+
+/**
  * What a gesture means beyond moving the camera. Double taps and two-finger
  * taps also zoom, as the options say.
  *
@@ -1903,6 +2020,25 @@ export type GestureInput =
   | { readonly kind: "confirmTap"; readonly value: GestureConfirmTap }
   | { readonly kind: "deltaCancel" }
   | { readonly kind: "tick" };
+
+/**
+ * All the platform and accessibility metrics.
+ *
+ * Its members mean the same as those of `GestureMetrics`.
+ *
+ * See `mln_gesture_metric_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureMetricSettings {
+  readonly touchSlop: number;
+  readonly pointerSlop: number;
+  readonly doubleTapSlop: number;
+  readonly doubleTapIntervalMs: number;
+  readonly longPressMs: number;
+  readonly pinchZoomThreshold: number;
+  readonly pinchRotateThreshold: number;
+  readonly pinchPitchSlop: number;
+}
 
 /**
  * Platform and accessibility metrics: slops, timeouts, and multi-touch
@@ -2018,15 +2154,15 @@ export interface GestureNotch {
   /**
    * Positive.
    */
-  spacing?: number;
+  spacing: number;
   /**
    * Finite.
    */
-  offset?: number;
+  offset: number;
   /**
    * The host's name for the feedback, which the notch's events carry.
    */
-  kind?: number;
+  kind: number;
 }
 
 /**
@@ -2102,7 +2238,8 @@ export type GestureNotchSource =
  * (at most 1 level per step) and idle after 200 ms. Default metrics are 8 px
  * touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
  * interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
- * rotate threshold, and 2 px pinch pitch slop.
+ * rotate threshold, and 2 px pinch pitch slop. `gestureResolveOptions()`
+ * reports every setting that options give.
  *
  * See `mln_gesture_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -2129,6 +2266,21 @@ export interface GesturePanOptions {
    */
   glides?: boolean;
   momentum?: MomentumDecay;
+}
+
+/**
+ * All the settings of how gestures pan.
+ *
+ * Its members mean the same as those of `GesturePanOptions`. While `glides` is
+ * false, `momentum` is the glide that turning `glides` on starts from.
+ *
+ * See `mln_gesture_pan_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GesturePanSettings {
+  readonly enabled: boolean;
+  readonly glides: boolean;
+  readonly momentum: MomentumDecaySettings;
 }
 
 /**
@@ -2171,6 +2323,25 @@ export interface GesturePinchOptions {
    * tilts up as fingers move up. Finite.
    */
   pitchPerPx?: number;
+}
+
+/**
+ * All the settings of two-pointer gestures.
+ *
+ * Its members mean the same as those of `GesturePinchOptions`.
+ *
+ * See `mln_gesture_pinch_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GesturePinchSettings {
+  readonly pan: boolean;
+  readonly zoom: boolean;
+  readonly rotate: boolean;
+  readonly pitch: boolean;
+  readonly rotateDuringZoom: boolean;
+  readonly zoomAnchor: GestureAnchor;
+  readonly rotateAnchor: GestureAnchor;
+  readonly pitchPerPx: number;
 }
 
 /**
@@ -2261,6 +2432,21 @@ export interface GestureResult {
 }
 
 /**
+ * All the settings of a gesture recognizer, as `gestureResolveOptions()`
+ * reports them.
+ *
+ * Its members mean the same as those of `GestureOptions`.
+ *
+ * See `mln_gesture_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureSettings {
+  readonly axes: GestureAxesSettings;
+  readonly gestures: GestureBehaviorSettings;
+  readonly metrics: GestureMetricSettings;
+}
+
+/**
  * A tap, at `position`, by the pointer `id`.
  *
  * See `mln_gesture_tap` in the
@@ -2297,6 +2483,20 @@ export interface GestureTapDragOptions {
 }
 
 /**
+ * All the settings of a double-tap drag.
+ *
+ * Its members mean the same as those of `GestureTapDragOptions`.
+ *
+ * See `mln_gesture_tap_drag_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureTapDragSettings {
+  readonly enabled: boolean;
+  readonly zoomPerPx: number;
+  readonly anchor: GestureAnchor;
+}
+
+/**
  * How a double tap or two-finger tap zooms the camera.
  *
  * See `mln_gesture_tap_zoom_options` in the
@@ -2316,6 +2516,20 @@ export interface GestureTapZoomOptions {
    * Point held fixed while zooming.
    */
   anchor?: GestureAnchor;
+}
+
+/**
+ * All the settings of a tap that zooms.
+ *
+ * Its members mean the same as those of `GestureTapZoomOptions`.
+ *
+ * See `mln_gesture_tap_zoom_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface GestureTapZoomSettings {
+  readonly enabled: boolean;
+  readonly zoomLevels: number;
+  readonly anchor: GestureAnchor;
 }
 
 /**
@@ -3303,6 +3517,21 @@ export interface MetalTextureFrame {
 }
 
 /**
+ * The settings of a curve glide.
+ *
+ * Its members mean the same as those of `MomentumDecay`.
+ *
+ * See `mln_momentum_curve` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface MomentumCurve {
+  readonly referenceSpeed: number;
+  readonly durationMs: number;
+  readonly durationExponent: number;
+  readonly easing: UnitBezier;
+}
+
+/**
  * How one part of a gesture glides after release.
  *
  * Speeds and distances are in the part's unit: logical pixels for pan, zoom
@@ -3389,6 +3618,49 @@ export type MomentumDecayModel =
   | (number & {});
 
 /**
+ * The settings of each momentum decay model.
+ *
+ * See `mln_momentum_decay_model_data` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export type MomentumDecayModelData =
+  | { readonly kind: "friction"; readonly value: MomentumFriction }
+  | { readonly kind: "curve"; readonly value: MomentumCurve }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
+
+/**
+ * All the settings of how a part glides.
+ *
+ * Its members mean the same as those of `MomentumDecay`.
+ *
+ * See `mln_momentum_decay_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface MomentumDecaySettings {
+  readonly data: MomentumDecayModelData;
+  readonly minSpeed: number;
+  readonly maxSpeed: number;
+  readonly maxDistance: number;
+}
+
+/**
+ * The settings of a friction glide.
+ *
+ * Its members mean the same as those of `MomentumDecay`.
+ *
+ * See `mln_momentum_friction` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface MomentumFriction {
+  readonly halfLifeMs: number;
+  readonly stopSpeed: number;
+}
+
+/**
  * Where a part settles after a gesture that changed it.
  *
  * The targets are every `spacing` from `offset`, in the part's unit. Bearing
@@ -3418,6 +3690,21 @@ export interface MomentumSnap {
    * Zero settles without easing.
    */
   durationMs?: number;
+}
+
+/**
+ * All the settings of where a part settles.
+ *
+ * Its members mean the same as those of `MomentumSnap`.
+ *
+ * See `mln_momentum_snap_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export interface MomentumSnapSettings {
+  readonly spacing: number;
+  readonly offset: number;
+  readonly tolerance: number;
+  readonly durationMs: number;
 }
 
 /**
@@ -6240,12 +6527,12 @@ export interface Vec4 {
 }
 
 /**
- * A bearing result, as `ViewConverterHandle.getBearingForHeading()` reports it.
+ * A bearing result, as `MapHandle.getBearingForHeading()` reports it.
  *
- * See `mln_view_converter_bearing_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ * See `mln_view_bearing_result` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
  */
-export interface ViewConverterBearingResult {
+export interface ViewBearingResult {
   /**
    * Whether a bearing is defined at the queried coordinate.
    */
@@ -6259,25 +6546,15 @@ export interface ViewConverterBearingResult {
 }
 
 /**
- * A converter's camera, as `ViewConverterHandle.getCamera()` reports it.
- *
- * See `mln_view_converter_camera_result` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
- */
-export interface ViewConverterCameraResult {
-  readonly camera: Camera;
-}
-
-/**
- * Properties of one location in a view, as
- * `ViewConverterHandle.getLocationInfo()` reads them.
+ * Properties of one location in a view, as `MapHandle.getLocationInfo()` reads
+ * them.
  *
  * See `mln_view_location_info` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
  */
 export interface ViewLocationInfo {
   /**
-   * Whether the converter's projection represents geographic coordinates with a
+   * Whether the view's projection represents geographic coordinates with a
    * meaningful North direction (true on Mercator, the globe, and spherical
    * registered projections; false on planar projections such as `identity` or
    * `org.maplibre.planar`). Always populated.
@@ -6295,10 +6572,10 @@ export interface ViewLocationInfo {
    */
   readonly elevationMeters?: number;
   /**
-   * How many meters a screen pixel covers at the converter's zoom, ignoring
-   * pitch. In a registered projection, where a pixel can cover more meters in
-   * one direction than in another, it is the meters that a pixel covers from
-   * left to right on screen.
+   * How many meters a screen pixel covers at the view's zoom, ignoring pitch.
+   * In a registered projection, where a pixel can cover more meters in one
+   * direction than in another, it is the meters that a pixel covers from left
+   * to right on screen.
    */
   readonly metersPerPixel?: number;
   /**
@@ -6308,10 +6585,10 @@ export interface ViewLocationInfo {
 }
 
 /**
- * The fields that `ViewConverterHandle.getLocationInfo()` computes.
+ * The fields that `MapHandle.getLocationInfo()` computes.
  *
  * See `mln_view_location_info_field` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
  */
 export const ViewLocationInfoField = {
   /**
@@ -6793,7 +7070,7 @@ export interface Win32WindowTarget {
  * extends past &#91;0, 1&#93; into neighboring world copies.
  *
  * See `mln_world_point` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
  */
 export interface WorldPoint {
   x: number;
@@ -6846,6 +7123,14 @@ export const FRAME_DEMAND_TOKEN_PACED: bigint = 18446744073709551614n;
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 export const FRAME_DEMAND_TOKEN_STILL_IMAGE: bigint = 18446744073709551615n;
+
+/**
+ * The most notches that one part of the camera has.
+ *
+ * See `MLN_GESTURE_AXIS_NOTCH_CAPACITY` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+export const GESTURE_AXIS_NOTCH_CAPACITY: number = 16;
 
 /**
  * The most events that one input reports.

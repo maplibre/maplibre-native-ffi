@@ -48,6 +48,8 @@ MACHO_ALLOWED_PREFIXES = (
     "@executable_path/",
     "/usr/lib/",
     "/System/Library/",
+    # Mac Catalyst's UIKit, which every Mac carries beside the macOS one.
+    "/System/iOSSupport/System/Library/",
 )
 # Search paths must resolve against the loading binary.
 MACHO_SEARCH_PATH_ROOTS = ("@loader_path", "@executable_path")

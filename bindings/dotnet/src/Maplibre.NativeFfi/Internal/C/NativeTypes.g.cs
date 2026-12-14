@@ -29,8 +29,6 @@ internal readonly record struct MlnStyleExpression(ulong Value) : IMlnHandle;
 
 internal readonly record struct MlnTileRequest(ulong Value) : IMlnHandle;
 
-internal readonly record struct MlnViewConverter(ulong Value) : IMlnHandle;
-
 internal unsafe struct mln_acquired_frame_info
 {
     public uint size;
@@ -537,6 +535,14 @@ internal unsafe struct mln_gesture_axes
     public mln_gesture_axis_options pitch;
 }
 
+internal unsafe struct mln_gesture_axes_settings
+{
+    public mln_gesture_pan_settings pan;
+    public mln_gesture_axis_settings zoom;
+    public mln_gesture_axis_settings bearing;
+    public mln_gesture_axis_settings pitch;
+}
+
 internal unsafe struct mln_gesture_axis_options
 {
     public mln_gesture_axis_option_field fields;
@@ -551,6 +557,25 @@ internal unsafe struct mln_gesture_axis_options
     public mln_gesture_detent detent;
 }
 
+internal unsafe struct mln_gesture_axis_settings
+{
+    public byte enabled;
+    public byte glides;
+    public mln_momentum_decay_settings momentum;
+    public byte snaps;
+    public mln_momentum_snap_settings snap;
+    public nuint notch_count;
+    public NotchesArray notches;
+    public byte detents;
+    public mln_gesture_detent_settings detent;
+
+    [System.Runtime.CompilerServices.InlineArray(16)]
+    public struct NotchesArray
+    {
+        private mln_gesture_notch element;
+    }
+}
+
 internal unsafe struct mln_gesture_behavior_options
 {
     public mln_gesture_drag_options drag;
@@ -562,9 +587,26 @@ internal unsafe struct mln_gesture_behavior_options
     public mln_gesture_delta_options deltas;
 }
 
+internal unsafe struct mln_gesture_behavior_settings
+{
+    public mln_gesture_drag_settings drag;
+    public mln_gesture_pinch_settings pinch;
+    public mln_gesture_tap_drag_settings tap_drag;
+    public mln_gesture_tap_zoom_settings double_tap;
+    public mln_gesture_tap_zoom_settings two_finger_tap;
+    public mln_gesture_box_zoom_settings box_zoom;
+    public mln_gesture_delta_settings deltas;
+}
+
 internal unsafe struct mln_gesture_box_zoom_options
 {
     public mln_gesture_box_zoom_option_field fields;
+    public byte enabled;
+    public double duration_ms;
+}
+
+internal unsafe struct mln_gesture_box_zoom_settings
+{
     public byte enabled;
     public double duration_ms;
 }
@@ -599,9 +641,24 @@ internal unsafe struct mln_gesture_delta_options
     public double idle_ms;
 }
 
+internal unsafe struct mln_gesture_delta_settings
+{
+    public double step_duration_ms;
+    public double max_step_zoom;
+    public double idle_ms;
+}
+
 internal unsafe struct mln_gesture_detent
 {
     public mln_gesture_detent_field fields;
+    public double spacing;
+    public double offset;
+    public double width;
+    public double strength;
+}
+
+internal unsafe struct mln_gesture_detent_settings
+{
     public double spacing;
     public double offset;
     public double width;
@@ -628,6 +685,14 @@ internal unsafe struct mln_gesture_drag_pending
     public uint id;
     public mln_screen_point origin;
     public mln_screen_point position;
+}
+
+internal unsafe struct mln_gesture_drag_settings
+{
+    public byte pan;
+    public double rotate_bearing_per_px;
+    public double rotate_pitch_per_px;
+    public mln_gesture_anchor rotate_anchor;
 }
 
 internal unsafe struct mln_gesture_event
@@ -709,6 +774,18 @@ internal unsafe struct mln_gesture_input_data
     public mln_gesture_confirm_tap confirm_tap;
 }
 
+internal unsafe struct mln_gesture_metric_settings
+{
+    public double touch_slop;
+    public double pointer_slop;
+    public double double_tap_slop;
+    public double double_tap_interval_ms;
+    public double long_press_ms;
+    public double pinch_zoom_threshold;
+    public double pinch_rotate_threshold;
+    public double pinch_pitch_slop;
+}
+
 internal unsafe struct mln_gesture_metrics
 {
     public mln_gesture_metric_field fields;
@@ -753,9 +830,28 @@ internal unsafe struct mln_gesture_pan_options
     public mln_momentum_decay momentum;
 }
 
+internal unsafe struct mln_gesture_pan_settings
+{
+    public byte enabled;
+    public byte glides;
+    public mln_momentum_decay_settings momentum;
+}
+
 internal unsafe struct mln_gesture_pinch_options
 {
     public mln_gesture_pinch_option_field fields;
+    public byte pan;
+    public byte zoom;
+    public byte rotate;
+    public byte pitch;
+    public byte rotate_during_zoom;
+    public mln_gesture_anchor zoom_anchor;
+    public mln_gesture_anchor rotate_anchor;
+    public double pitch_per_px;
+}
+
+internal unsafe struct mln_gesture_pinch_settings
+{
     public byte pan;
     public byte zoom;
     public byte rotate;
@@ -800,6 +896,14 @@ internal unsafe struct mln_gesture_result
     }
 }
 
+internal unsafe struct mln_gesture_settings
+{
+    public uint size;
+    public mln_gesture_axes_settings axes;
+    public mln_gesture_behavior_settings gestures;
+    public mln_gesture_metric_settings metrics;
+}
+
 internal unsafe struct mln_gesture_tap
 {
     public uint id;
@@ -814,9 +918,23 @@ internal unsafe struct mln_gesture_tap_drag_options
     public mln_gesture_anchor anchor;
 }
 
+internal unsafe struct mln_gesture_tap_drag_settings
+{
+    public byte enabled;
+    public double zoom_per_px;
+    public mln_gesture_anchor anchor;
+}
+
 internal unsafe struct mln_gesture_tap_zoom_options
 {
     public mln_gesture_tap_zoom_option_field fields;
+    public byte enabled;
+    public double zoom_levels;
+    public mln_gesture_anchor anchor;
+}
+
+internal unsafe struct mln_gesture_tap_zoom_settings
+{
     public byte enabled;
     public double zoom_levels;
     public mln_gesture_anchor anchor;
@@ -1131,6 +1249,14 @@ internal unsafe struct mln_metal_texture_frame
     public ulong depth_pixel_format;
 }
 
+internal unsafe struct mln_momentum_curve
+{
+    public double reference_speed;
+    public double duration_ms;
+    public double duration_exponent;
+    public mln_unit_bezier easing;
+}
+
 internal unsafe struct mln_momentum_decay
 {
     public mln_momentum_decay_field fields;
@@ -1146,9 +1272,42 @@ internal unsafe struct mln_momentum_decay
     public double max_distance;
 }
 
+[StructLayout(LayoutKind.Explicit)]
+internal unsafe struct mln_momentum_decay_model_data
+{
+    [FieldOffset(0)]
+    public mln_momentum_friction friction;
+
+    [FieldOffset(0)]
+    public mln_momentum_curve curve;
+}
+
+internal unsafe struct mln_momentum_decay_settings
+{
+    public mln_momentum_decay_model model;
+    public mln_momentum_decay_model_data data;
+    public double min_speed;
+    public double max_speed;
+    public double max_distance;
+}
+
+internal unsafe struct mln_momentum_friction
+{
+    public double half_life_ms;
+    public double stop_speed;
+}
+
 internal unsafe struct mln_momentum_snap
 {
     public mln_momentum_snap_field fields;
+    public double spacing;
+    public double offset;
+    public double tolerance;
+    public double duration_ms;
+}
+
+internal unsafe struct mln_momentum_snap_settings
+{
     public double spacing;
     public double offset;
     public double tolerance;
@@ -2136,17 +2295,11 @@ internal unsafe struct mln_vec4
     public double w;
 }
 
-internal unsafe struct mln_view_converter_bearing_result
+internal unsafe struct mln_view_bearing_result
 {
     public uint size;
     public byte has_bearing;
     public double bearing;
-}
-
-internal unsafe struct mln_view_converter_camera_result
-{
-    public uint size;
-    public mln_camera camera;
 }
 
 internal unsafe struct mln_view_location_info

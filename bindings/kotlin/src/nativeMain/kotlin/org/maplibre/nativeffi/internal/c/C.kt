@@ -131,6 +131,17 @@ internal actual object C {
       outDiagnostic.toCPointer(),
     )
 
+  actual fun mln_gesture_resolve_options(
+    options: Long,
+    outSettings: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_gesture_resolve_options(
+      options.toCPointer(),
+      outSettings.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
   actual fun mln_gpu_device_create(options: Long, outDevice: Long, outDiagnostic: Long): Int =
     org.maplibre.nativeffi.internal.cinterop.mln_gpu_device_create(
       options.toCPointer(),
@@ -362,6 +373,23 @@ internal actual object C {
       outDiagnostic.toCPointer(),
     )
 
+  actual fun mln_map_get_bearing_for_heading(
+    map: Long,
+    view: Long,
+    coordinate: Long,
+    headingDegrees: Double,
+    outResult: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_map_get_bearing_for_heading(
+      map.toULong(),
+      view.toCPointer(),
+      coordinate.toCPointer(),
+      headingDegrees,
+      outResult.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
   actual fun mln_map_get_camera(map: Long, completion: Long, outDiagnostic: Long): Int =
     org.maplibre.nativeffi.internal.cinterop.mln_map_get_camera(
       map.toULong(),
@@ -425,6 +453,23 @@ internal actual object C {
     org.maplibre.nativeffi.internal.cinterop.mln_map_get_loaded_style_json(
       map.toULong(),
       completion.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
+  actual fun mln_map_get_location_info(
+    map: Long,
+    view: Long,
+    coordinate: Long,
+    fields: Int,
+    outResult: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_map_get_location_info(
+      map.toULong(),
+      view.toCPointer(),
+      coordinate.toCPointer(),
+      fields.toUInt(),
+      outResult.toCPointer(),
       outDiagnostic.toCPointer(),
     )
 
@@ -585,6 +630,44 @@ internal actual object C {
       outDiagnostic.toCPointer(),
     )
 
+  actual fun mln_map_lat_lngs_for_pixels(
+    map: Long,
+    view: Long,
+    points: Long,
+    pointCount: Long,
+    wrapped: Boolean,
+    outCoordinates: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_map_lat_lngs_for_pixels(
+      map.toULong(),
+      view.toCPointer(),
+      points.toCPointer(),
+      pointCount.convert(),
+      wrapped,
+      outCoordinates.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
+  actual fun mln_map_lat_lngs_for_world_points(
+    map: Long,
+    view: Long,
+    points: Long,
+    pointCount: Long,
+    wrapped: Boolean,
+    outCoordinates: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_map_lat_lngs_for_world_points(
+      map.toULong(),
+      view.toCPointer(),
+      points.toCPointer(),
+      pointCount.convert(),
+      wrapped,
+      outCoordinates.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
   actual fun mln_map_list_style_layers(map: Long, completion: Long, outDiagnostic: Long): Int =
     org.maplibre.nativeffi.internal.cinterop.mln_map_list_style_layers(
       map.toULong(),
@@ -611,6 +694,23 @@ internal actual object C {
       layerId.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
       beforeLayerId.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
       completion.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
+  actual fun mln_map_pixels_for_lat_lngs(
+    map: Long,
+    view: Long,
+    coordinates: Long,
+    coordinateCount: Long,
+    outPoints: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_map_pixels_for_lat_lngs(
+      map.toULong(),
+      view.toCPointer(),
+      coordinates.toCPointer(),
+      coordinateCount.convert(),
+      outPoints.toCPointer(),
       outDiagnostic.toCPointer(),
     )
 
@@ -947,6 +1047,23 @@ internal actual object C {
       sourceId.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
       options.toCPointer(),
       completion.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
+  actual fun mln_map_world_points_for_lat_lngs(
+    map: Long,
+    view: Long,
+    coordinates: Long,
+    coordinateCount: Long,
+    outPoints: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_map_world_points_for_lat_lngs(
+      map.toULong(),
+      view.toCPointer(),
+      coordinates.toCPointer(),
+      coordinateCount.convert(),
+      outPoints.toCPointer(),
       outDiagnostic.toCPointer(),
     )
 
@@ -1308,135 +1425,6 @@ internal actual object C {
     org.maplibre.nativeffi.internal.cinterop.mln_tile_request_deliver(
       request.toULong(),
       response.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_view_converter_create(
-    map: Long,
-    view: Long,
-    outConverter: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_view_converter_create(
-      map.toULong(),
-      view.toCPointer(),
-      outConverter.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_view_converter_get_bearing_for_heading(
-    converter: Long,
-    coordinate: Long,
-    headingDegrees: Double,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_view_converter_get_bearing_for_heading(
-      converter.toULong(),
-      coordinate.toCPointer(),
-      headingDegrees,
-      outResult.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_view_converter_get_camera(
-    converter: Long,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_view_converter_get_camera(
-      converter.toULong(),
-      outResult.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_view_converter_get_location_info(
-    converter: Long,
-    coordinate: Long,
-    fields: Int,
-    outResult: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_view_converter_get_location_info(
-      converter.toULong(),
-      coordinate.toCPointer(),
-      fields.toUInt(),
-      outResult.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_view_converter_lat_lngs_for_pixels(
-    converter: Long,
-    points: Long,
-    pointCount: Long,
-    wrapped: Boolean,
-    outCoordinates: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_view_converter_lat_lngs_for_pixels(
-      converter.toULong(),
-      points.toCPointer(),
-      pointCount.convert(),
-      wrapped,
-      outCoordinates.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_view_converter_lat_lngs_for_world_points(
-    converter: Long,
-    points: Long,
-    pointCount: Long,
-    wrapped: Boolean,
-    outCoordinates: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_view_converter_lat_lngs_for_world_points(
-      converter.toULong(),
-      points.toCPointer(),
-      pointCount.convert(),
-      wrapped,
-      outCoordinates.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_view_converter_pixels_for_lat_lngs(
-    converter: Long,
-    coordinates: Long,
-    coordinateCount: Long,
-    outPoints: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_view_converter_pixels_for_lat_lngs(
-      converter.toULong(),
-      coordinates.toCPointer(),
-      coordinateCount.convert(),
-      outPoints.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_view_converter_set_camera(
-    converter: Long,
-    camera: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_view_converter_set_camera(
-      converter.toULong(),
-      camera.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_view_converter_world_points_for_lat_lngs(
-    converter: Long,
-    coordinates: Long,
-    coordinateCount: Long,
-    outPoints: Long,
-    outDiagnostic: Long,
-  ): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_view_converter_world_points_for_lat_lngs(
-      converter.toULong(),
-      coordinates.toCPointer(),
-      coordinateCount.convert(),
-      outPoints.toCPointer(),
       outDiagnostic.toCPointer(),
     )
 

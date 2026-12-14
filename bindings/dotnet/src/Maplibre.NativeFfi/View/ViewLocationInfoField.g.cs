@@ -2,11 +2,11 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// The fields that <c>ViewConverterHandle.GetLocationInfo()</c> computes.
+/// The fields that <c>MapHandle.GetLocationInfo()</c> computes.
 /// </summary>
 /// <remarks>
 /// See <c>mln_view_location_info_field</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html">C API reference</see>.
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.
 /// </remarks>
 [Flags]
 public enum ViewLocationInfoField : uint

@@ -199,34 +199,32 @@ test "an array input is copied at submission" {
 test "synchronous calls fill caller-sized outputs in input order" {
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
-    var converter = try fixture.map.viewConverterCreate(null, null);
-    defer converter.deinit();
     const coordinates = [_]maplibre.LatLng{ .{ .latitude = 0, .longitude = 0 }, .{ .latitude = 10, .longitude = 20 }, .{ .latitude = -12, .longitude = -30 } };
-    var points = try converter.pixelsForLatLngs(testing.allocator, &coordinates, null);
+    var points = try fixture.map.pixelsForLatLngs(testing.allocator, null, &coordinates, null);
     defer points.deinit();
     try testing.expectEqual(coordinates.len, points.value.len);
-    var wrapped = try converter.latLngsForPixels(testing.allocator, points.value, true, null);
+    var wrapped = try fixture.map.latLngsForPixels(testing.allocator, null, points.value, true, null);
     defer wrapped.deinit();
-    var unwrapped = try converter.latLngsForPixels(testing.allocator, points.value, false, null);
+    var unwrapped = try fixture.map.latLngsForPixels(testing.allocator, null, points.value, false, null);
     defer unwrapped.deinit();
     for (coordinates, points.value, wrapped.value, unwrapped.value) |coordinate, point, single_wrapped, single_unwrapped| {
-        var one_point = try converter.pixelsForLatLngs(testing.allocator, &.{coordinate}, null);
+        var one_point = try fixture.map.pixelsForLatLngs(testing.allocator, null, &.{coordinate}, null);
         defer one_point.deinit();
         try testing.expectEqualDeep(one_point.value[0], point);
-        var one_wrapped = try converter.latLngsForPixels(testing.allocator, &.{point}, true, null);
+        var one_wrapped = try fixture.map.latLngsForPixels(testing.allocator, null, &.{point}, true, null);
         defer one_wrapped.deinit();
         try testing.expectEqualDeep(one_wrapped.value[0], single_wrapped);
-        var one_unwrapped = try converter.latLngsForPixels(testing.allocator, &.{point}, false, null);
+        var one_unwrapped = try fixture.map.latLngsForPixels(testing.allocator, null, &.{point}, false, null);
         defer one_unwrapped.deinit();
         try testing.expectEqualDeep(one_unwrapped.value[0], single_unwrapped);
     }
-    var empty_points = try converter.pixelsForLatLngs(testing.allocator, &.{}, null);
+    var empty_points = try fixture.map.pixelsForLatLngs(testing.allocator, null, &.{}, null);
     defer empty_points.deinit();
     try testing.expectEqual(@as(usize, 0), empty_points.value.len);
-    var empty_wrapped = try converter.latLngsForPixels(testing.allocator, &.{}, true, null);
+    var empty_wrapped = try fixture.map.latLngsForPixels(testing.allocator, null, &.{}, true, null);
     defer empty_wrapped.deinit();
     try testing.expectEqual(@as(usize, 0), empty_wrapped.value.len);
-    var empty_unwrapped = try converter.latLngsForPixels(testing.allocator, &.{}, false, null);
+    var empty_unwrapped = try fixture.map.latLngsForPixels(testing.allocator, null, &.{}, false, null);
     defer empty_unwrapped.deinit();
     try testing.expectEqual(@as(usize, 0), empty_unwrapped.value.len);
 }

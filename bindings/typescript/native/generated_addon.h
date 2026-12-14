@@ -17,7 +17,7 @@
 #include "maplibre_native_c/style.h"
 #include "maplibre_native_c/style_expression.h"
 #include "maplibre_native_c/texture.h"
-#include "maplibre_native_c/view_converter.h"
+#include "maplibre_native_c/view.h"
 #include "maplibre_native_c/web.h"
 #include "runtime.h"
 
@@ -205,8 +205,32 @@ napi_value mln_ts_read_frame_transform(
 napi_value mln_ts_read_free_camera(
   napi_env env, const mln_free_camera* source, size_t size
 );
+napi_value mln_ts_read_gesture_axes_settings(
+  napi_env env, const mln_gesture_axes_settings* source, size_t size
+);
+napi_value mln_ts_read_gesture_axis_settings(
+  napi_env env, const mln_gesture_axis_settings* source, size_t size
+);
+napi_value mln_ts_read_gesture_axis_settings_notches(
+  napi_env env, const mln_gesture_axis_settings* source
+);
+napi_value mln_ts_read_gesture_behavior_settings(
+  napi_env env, const mln_gesture_behavior_settings* source, size_t size
+);
+napi_value mln_ts_read_gesture_box_zoom_settings(
+  napi_env env, const mln_gesture_box_zoom_settings* source, size_t size
+);
+napi_value mln_ts_read_gesture_delta_settings(
+  napi_env env, const mln_gesture_delta_settings* source, size_t size
+);
+napi_value mln_ts_read_gesture_detent_settings(
+  napi_env env, const mln_gesture_detent_settings* source, size_t size
+);
 napi_value mln_ts_read_gesture_drag_pending(
   napi_env env, const mln_gesture_drag_pending* source, size_t size
+);
+napi_value mln_ts_read_gesture_drag_settings(
+  napi_env env, const mln_gesture_drag_settings* source, size_t size
 );
 napi_value mln_ts_read_gesture_event(
   napi_env env, const mln_gesture_event* source, size_t size
@@ -214,8 +238,20 @@ napi_value mln_ts_read_gesture_event(
 napi_value mln_ts_read_gesture_event_data(
   napi_env env, const mln_gesture_event* source, size_t size
 );
+napi_value mln_ts_read_gesture_metric_settings(
+  napi_env env, const mln_gesture_metric_settings* source, size_t size
+);
+napi_value mln_ts_read_gesture_notch(
+  napi_env env, const mln_gesture_notch* source, size_t size
+);
 napi_value mln_ts_read_gesture_notch_event(
   napi_env env, const mln_gesture_notch_event* source, size_t size
+);
+napi_value mln_ts_read_gesture_pan_settings(
+  napi_env env, const mln_gesture_pan_settings* source, size_t size
+);
+napi_value mln_ts_read_gesture_pinch_settings(
+  napi_env env, const mln_gesture_pinch_settings* source, size_t size
 );
 napi_value mln_ts_read_gesture_result(
   napi_env env, const mln_gesture_result* source, size_t size
@@ -223,8 +259,17 @@ napi_value mln_ts_read_gesture_result(
 napi_value mln_ts_read_gesture_result_events(
   napi_env env, const mln_gesture_result* source
 );
+napi_value mln_ts_read_gesture_settings(
+  napi_env env, const mln_gesture_settings* source, size_t size
+);
 napi_value mln_ts_read_gesture_tap(
   napi_env env, const mln_gesture_tap* source, size_t size
+);
+napi_value mln_ts_read_gesture_tap_drag_settings(
+  napi_env env, const mln_gesture_tap_drag_settings* source, size_t size
+);
+napi_value mln_ts_read_gesture_tap_zoom_settings(
+  napi_env env, const mln_gesture_tap_zoom_settings* source, size_t size
 );
 napi_value mln_ts_read_gpu_device_capabilities(
   napi_env env, const mln_gpu_device_capabilities* source, size_t size
@@ -286,6 +331,21 @@ napi_value mln_ts_read_map_viewport(
 napi_value mln_ts_read_mat4(napi_env env, const mln_mat4* source, size_t size);
 napi_value mln_ts_read_metal_texture_frame(
   napi_env env, const mln_metal_texture_frame* source, size_t size
+);
+napi_value mln_ts_read_momentum_curve(
+  napi_env env, const mln_momentum_curve* source, size_t size
+);
+napi_value mln_ts_read_momentum_decay_settings(
+  napi_env env, const mln_momentum_decay_settings* source, size_t size
+);
+napi_value mln_ts_read_momentum_decay_settings_data(
+  napi_env env, const mln_momentum_decay_settings* source, size_t size
+);
+napi_value mln_ts_read_momentum_friction(
+  napi_env env, const mln_momentum_friction* source, size_t size
+);
+napi_value mln_ts_read_momentum_snap_settings(
+  napi_env env, const mln_momentum_snap_settings* source, size_t size
 );
 napi_value mln_ts_read_network_state(
   napi_env env, const mln_network_state* source, size_t size
@@ -450,11 +510,8 @@ napi_value mln_ts_read_unit_bezier(
 );
 napi_value mln_ts_read_vec3(napi_env env, const mln_vec3* source, size_t size);
 napi_value mln_ts_read_vec4(napi_env env, const mln_vec4* source, size_t size);
-napi_value mln_ts_read_view_converter_bearing_result(
-  napi_env env, const mln_view_converter_bearing_result* source, size_t size
-);
-napi_value mln_ts_read_view_converter_camera_result(
-  napi_env env, const mln_view_converter_camera_result* source, size_t size
+napi_value mln_ts_read_view_bearing_result(
+  napi_env env, const mln_view_bearing_result* source, size_t size
 );
 napi_value mln_ts_read_view_location_info(
   napi_env env, const mln_view_location_info* source, size_t size

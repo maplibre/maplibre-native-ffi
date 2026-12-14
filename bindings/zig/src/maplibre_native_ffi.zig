@@ -50,6 +50,11 @@ pub const frame_demand_token_paced: u64 = 18446744073709551614;
 /// See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 pub const frame_demand_token_still_image: u64 = 18446744073709551615;
+/// The most notches that one part of the camera has.
+///
+/// See `MLN_GESTURE_AXIS_NOTCH_CAPACITY` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const gesture_axis_notch_capacity: i32 = 16;
 /// The most events that one input reports.
 ///
 /// See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
@@ -762,6 +767,30 @@ pub const Map = struct {
         return call.submit("mln_map_fit_camera", .handle, self, call.command, allocator, diagnostic, .{ area, update });
     }
 
+    /// Computes the camera `bearing` (degrees clockwise in (-180, 180\]) that
+    /// aligns geographic `heading_degrees` (degrees clockwise from true North) with
+    /// the map's up axis at `coordinate` (or the view's camera center when
+    /// `coordinate` is null) in `view`, or in the map's current view when `view` is
+    /// null.
+    ///
+    /// Pass `0.0` to align true North with map-up (for example, when resetting a
+    /// compass), or a course heading for heading-up navigation. Reports
+    /// `has_bearing = false` on non-geographic projections, at either pole, or
+    /// outside the projection's domain.
+    ///
+    /// See `mln_map_get_bearing_for_heading` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidState` until `Runtime.createMap()` completes with
+    ///   `Status.ok`.
+    /// - `error.InvalidArgument` when `view`, `coordinate`, or `heading_degrees` is
+    ///   invalid.
+    pub fn getBearingForHeading(self: Map, view: ?MapView, coordinate: ?LatLng, heading_degrees: f64, diagnostic: ?*diagnostics.Diagnostic) status.Error!ViewBearingResult {
+        return call.invoke("mln_map_get_bearing_for_heading", .handle, self, null, diagnostic, .{ view, coordinate, heading_degrees, call.sizedOut(ViewBearingResult) });
+    }
+
     /// Reads the map's camera.
     ///
     /// The query reads the camera after the map applies the commands sent before
@@ -849,6 +878,27 @@ pub const Map = struct {
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
     pub fn getLoadedStyleJson(self: Map, allocator: std.mem.Allocator, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(OwnedValue([]const u8)) {
         return call.submit("mln_map_get_loaded_style_json", .handle, self, call.value(OwnedValue([]const u8), c.mln_buffer_view), allocator, diagnostic, .{});
+    }
+
+    /// Reads properties of `coordinate` (or the view's camera center when
+    /// `coordinate` is null) in `view`, or in the map's current view when `view` is
+    /// null.
+    ///
+    /// Computes only the properties requested in `fields` (`0` reads only
+    /// `is_geographic`). Over terrain, elevation reads the ground that the map drew
+    /// when the view shares its coordinate system.
+    ///
+    /// See `mln_map_get_location_info` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidState` until `Runtime.createMap()` completes with
+    ///   `Status.ok`.
+    /// - `error.InvalidArgument` if `view` or `coordinate` is invalid, or if
+    ///   `fields` sets unknown bits.
+    pub fn getLocationInfo(self: Map, allocator: std.mem.Allocator, view: ?MapView, coordinate: ?LatLng, fields: ViewLocationInfoField, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue(ViewLocationInfo) {
+        return call.invoke("mln_map_get_location_info", .handle, self, allocator, diagnostic, .{ view, coordinate, fields, call.sizedOut(OwnedValue(ViewLocationInfo)) });
     }
 
     /// Reads what the map's attached render target supports.
@@ -1033,6 +1083,51 @@ pub const Map = struct {
         return call.submit("mln_map_lat_lng_bounds_for_camera", .handle, self, call.value(LatLngBounds, c.mln_lat_lng_bounds), null, diagnostic, .{camera});
     }
 
+    /// Finds the coordinates at screen points in `view`, or in the map's current
+    /// view when `view` is null.
+    ///
+    /// When `view` is null, converts in the map's view as of its latest snapshot
+    /// (`Map.getSnapshot()`). Otherwise converts in `view` (such as a frame
+    /// result's or snapshot's), resolving any projection named in
+    /// `view->projection` against `map`'s registry. Over terrain, points convert on
+    /// the ground that the map drew when the view shares its coordinate system.
+    ///
+    /// When `wrapped` is true, each longitude stays between -180 and 180. When it's
+    /// false, a longitude can fall outside that range, to show which copy of the
+    /// world the point is in.
+    ///
+    /// See `mln_map_lat_lngs_for_pixels` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidState` until `Runtime.createMap()` completes with
+    ///   `Status.ok`.
+    /// - `error.InvalidArgument` when `view` or a point is invalid.
+    pub fn latLngsForPixels(self: Map, allocator: std.mem.Allocator, view: ?MapView, points: []const ScreenPoint, wrapped: bool, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const LatLng) {
+        return call.invoke("mln_map_lat_lngs_for_pixels", .handle, self, allocator, diagnostic, .{ view, points, points.len, wrapped, call.outArray(LatLng, call.len(points)) });
+    }
+
+    /// Finds the coordinates of world-square points in `view`'s projection, or in
+    /// the map's current projection when `view` is null.
+    ///
+    /// When `wrapped` is true and the projection wraps, each longitude stays
+    /// between -180 and 180. When `wrapped` is false, a longitude can fall outside
+    /// that range to show which copy of the world the point is in.
+    ///
+    /// See `mln_map_lat_lngs_for_world_points` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidState` until `Runtime.createMap()` completes with
+    ///   `Status.ok`.
+    /// - `error.InvalidArgument` when `view` is invalid or the projection has no
+    ///   coordinate at a point.
+    pub fn latLngsForWorldPoints(self: Map, allocator: std.mem.Allocator, view: ?MapView, points: []const WorldPoint, wrapped: bool, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const LatLng) {
+        return call.invoke("mln_map_lat_lngs_for_world_points", .handle, self, allocator, diagnostic, .{ view, points, points.len, wrapped, call.outArray(LatLng, call.len(points)) });
+    }
+
     /// Lists the layers of the map's style, from bottom to top.
     ///
     /// See `mln_map_list_style_layers` in the
@@ -1065,6 +1160,33 @@ pub const Map = struct {
     ///   describes.
     pub fn moveStyleLayer(self: Map, layer_id: []const u8, before_layer_id: ?[]const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_move_style_layer", .handle, self, call.command, null, diagnostic, .{ layer_id, before_layer_id });
+    }
+
+    /// Finds the screen points of coordinates in `view`, or in the map's current
+    /// view when `view` is null.
+    ///
+    /// When `view` is null, converts in the map's view as of its latest snapshot
+    /// (`Map.getSnapshot()`). Otherwise converts in `view` (such as a frame
+    /// result's or snapshot's), resolving any projection named in
+    /// `view->projection` against `map`'s registry. Over terrain, coordinates
+    /// convert on the ground that the map drew when the view shares its coordinate
+    /// system.
+    ///
+    /// Each point is in the copy of the world nearest the camera's center. On a
+    /// globe, a coordinate on the far side also gets a point;
+    /// `Map.getLocationInfo()` with `ViewLocationInfoField.occluded` says whether
+    /// the globe hides it.
+    ///
+    /// See `mln_map_pixels_for_lat_lngs` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidState` until `Runtime.createMap()` completes with
+    ///   `Status.ok`.
+    /// - `error.InvalidArgument` when `view` or a coordinate is invalid.
+    pub fn pixelsForLatLngs(self: Map, allocator: std.mem.Allocator, view: ?MapView, coordinates: []const LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const ScreenPoint) {
+        return call.invoke("mln_map_pixels_for_lat_lngs", .handle, self, allocator, diagnostic, .{ view, coordinates, coordinates.len, call.outArray(ScreenPoint, call.len(coordinates)) });
     }
 
     /// Finds the features that the map drew in an area of the screen.
@@ -1355,9 +1477,9 @@ pub const Map = struct {
     ///
     /// On iOS, macOS, and tvOS, the library uses a `CADisplayLink` on a thread of
     /// its own. With `FramePacingOptions.view`, call it on the main thread. The
-    /// library asks the system for the frame rate limit's refresh rate. On iPhone,
-    /// a rate above 60 needs `CADisableMinimumFrameDurationOnPhone` in the app's
-    /// `Info.plist`.
+    /// library asks the system for the frame rate limit's refresh rate, or without
+    /// a limit, for up to the display's highest. On iPhone, a rate above 60 needs
+    /// `CADisableMinimumFrameDurationOnPhone` in the app's `Info.plist`.
     ///
     /// On Android, the library uses `AChoreographer` on a thread of its own, from
     /// any thread. `AChoreographer` can stop while the phone's display is off, even
@@ -1648,25 +1770,21 @@ pub const Map = struct {
         return call.submit("mln_map_update_image_source", .handle, self, call.command, allocator, diagnostic, .{ source_id, options });
     }
 
-    /// Creates a converter between coordinates and screen points for one view of
-    /// `map`.
+    /// Finds the world-square points of coordinates in `view`'s projection, or in
+    /// the map's current projection when `view` is null.
     ///
-    /// `view` is the view to convert for, such as a frame result's or snapshot's,
-    /// or null for the map's current view. Any projection named in
-    /// `view->projection` is resolved against `map`'s registry. Over terrain,
-    /// coordinates convert on the ground that the map drew when `view` shares its
-    /// coordinate system. The converter doesn't follow the map, so create a new one
-    /// after the map's view or terrain changes.
+    /// Components are NaN where the projection has no place for a coordinate.
     ///
-    /// See `mln_view_converter_create` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+    /// See `mln_map_world_points_for_lat_lngs` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
     ///
     /// Errors:
     ///
     /// - `error.InvalidState` until `Runtime.createMap()` completes with
     ///   `Status.ok`.
-    pub fn viewConverterCreate(self: Map, view: ?MapView, diagnostic: ?*diagnostics.Diagnostic) status.Error!ViewConverter {
-        return call.invoke("mln_view_converter_create", .handle, self, null, diagnostic, .{ view, call.adopt(ViewConverter) });
+    /// - `error.InvalidArgument` when `view` or a coordinate is invalid.
+    pub fn worldPointsForLatLngs(self: Map, allocator: std.mem.Allocator, view: ?MapView, coordinates: []const LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const WorldPoint) {
+        return call.invoke("mln_map_world_points_for_lat_lngs", .handle, self, allocator, diagnostic, .{ view, coordinates, coordinates.len, call.outArray(WorldPoint, call.len(coordinates)) });
     }
 };
 
@@ -2426,144 +2544,6 @@ pub const TileRequest = struct {
     }
 };
 
-/// A frozen map view for converting between screen points and coordinates.
-///
-/// See `mln_view_converter` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-pub const ViewConverter = struct {
-    raw: u64,
-    closed: bool = false,
-    pub const native_name = "mln_view_converter";
-    const methods = owner.Handle(@This(), "ViewConverter", struct {
-        fn dispose(raw: u64) status.Error!void {
-            try status.call(c.mln_handle_dispose, .{raw}, null);
-        }
-    }.dispose);
-    pub const adopt = methods.adopt;
-    pub const id = methods.id;
-    pub const isClosed = methods.isClosed;
-    pub const format = methods.format;
-    pub const deinit = methods.deinit;
-    /// Frees the object behind a handle of any kind.
-    ///
-    /// Use it for handles that have no release function, and from destructors and
-    /// finalizers. It accepts a handle in any state, and waits only for work
-    /// already in flight to finish, such as a map's render call on another thread
-    /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
-    /// in the background once its maps are released. A map detaches or abandons any
-    /// attached target, which ends the frames you hold from it, and finishes in the
-    /// background. Disposing of `null`, or of a handle that was released or
-    /// disposed of already, does nothing.
-    ///
-    /// See `mln_handle_dispose` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-    ///
-    /// Errors:
-    ///
-    /// - `error.InvalidArgument` when `handle` isn't one that the library created.
-    pub fn dispose(self: *ViewConverter, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        if (self.closed) return;
-        try call.invoke("mln_handle_dispose", .handle, self.*, null, diagnostic, .{});
-        self.closed = true;
-    }
-
-    /// Computes the camera `bearing` (degrees clockwise in (-180, 180\]) that
-    /// aligns geographic `heading_degrees` (degrees clockwise from true North) with
-    /// the map's up axis at `coordinate` (or the converter's camera center when
-    /// `coordinate` is null), when centered there on the globe or anywhere on flat
-    /// projections.
-    ///
-    /// Pass `0.0` to align true North with map-up (for example, when resetting a
-    /// compass), or a course heading for heading-up navigation. Reports
-    /// `has_bearing = false` on non-geographic projections, at either pole, or
-    /// outside the projection's domain.
-    ///
-    /// See `mln_view_converter_get_bearing_for_heading` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-    pub fn getBearingForHeading(self: ViewConverter, coordinate: ?LatLng, heading_degrees: f64, diagnostic: ?*diagnostics.Diagnostic) status.Error!ViewConverterBearingResult {
-        return call.invoke("mln_view_converter_get_bearing_for_heading", .handle, self, null, diagnostic, .{ coordinate, heading_degrees, call.sizedOut(ViewConverterBearingResult) });
-    }
-
-    /// Reads the converter's camera.
-    ///
-    /// See `mln_view_converter_get_camera` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-    pub fn getCamera(self: ViewConverter, diagnostic: ?*diagnostics.Diagnostic) status.Error!ViewConverterCameraResult {
-        return call.invoke("mln_view_converter_get_camera", .handle, self, null, diagnostic, .{call.sizedOut(ViewConverterCameraResult)});
-    }
-
-    /// Reads properties of `coordinate` (or the converter's camera center when
-    /// `coordinate` is null) in the view.
-    ///
-    /// Computes only the properties requested in `fields` (`0` reads only
-    /// `is_geographic`). Fails with `error.InvalidArgument` if `fields` sets
-    /// unknown bits or `coordinate` is invalid.
-    ///
-    /// See `mln_view_converter_get_location_info` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-    pub fn getLocationInfo(self: ViewConverter, allocator: std.mem.Allocator, coordinate: ?LatLng, fields: ViewLocationInfoField, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue(ViewLocationInfo) {
-        return call.invoke("mln_view_converter_get_location_info", .handle, self, allocator, diagnostic, .{ coordinate, fields, call.sizedOut(OwnedValue(ViewLocationInfo)) });
-    }
-
-    /// Finds the coordinates at screen points.
-    ///
-    /// When `wrapped` is true, each longitude stays between -180 and 180. When it's
-    /// false, a longitude can fall outside that range, to show which copy of the
-    /// world the point is in.
-    ///
-    /// See `mln_view_converter_lat_lngs_for_pixels` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-    pub fn latLngsForPixels(self: ViewConverter, allocator: std.mem.Allocator, points: []const ScreenPoint, wrapped: bool, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const LatLng) {
-        return call.invoke("mln_view_converter_lat_lngs_for_pixels", .handle, self, allocator, diagnostic, .{ points, points.len, wrapped, call.outArray(LatLng, call.len(points)) });
-    }
-
-    /// Finds the coordinates of world-square points in the converter's projection.
-    ///
-    /// When `wrapped` is true and the projection wraps, each longitude stays
-    /// between -180 and 180. When `wrapped` is false, a longitude can fall outside
-    /// that range to show which copy of the world the point is in.
-    ///
-    /// See `mln_view_converter_lat_lngs_for_world_points` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-    pub fn latLngsForWorldPoints(self: ViewConverter, allocator: std.mem.Allocator, points: []const WorldPoint, wrapped: bool, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const LatLng) {
-        return call.invoke("mln_view_converter_lat_lngs_for_world_points", .handle, self, allocator, diagnostic, .{ points, points.len, wrapped, call.outArray(LatLng, call.len(points)) });
-    }
-
-    /// Finds the screen points of coordinates.
-    ///
-    /// Each point is in the copy of the world nearest the camera's center. On a
-    /// globe, a coordinate on the far side also gets a point;
-    /// `ViewConverter.getLocationInfo()` with `ViewLocationInfoField.occluded` says
-    /// whether the globe hides it.
-    ///
-    /// See `mln_view_converter_pixels_for_lat_lngs` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-    pub fn pixelsForLatLngs(self: ViewConverter, allocator: std.mem.Allocator, coordinates: []const LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const ScreenPoint) {
-        return call.invoke("mln_view_converter_pixels_for_lat_lngs", .handle, self, allocator, diagnostic, .{ coordinates, coordinates.len, call.outArray(ScreenPoint, call.len(coordinates)) });
-    }
-
-    /// Moves the converter's camera, without changing the map.
-    ///
-    /// Camera fields that `camera` doesn't set keep their values. The map
-    /// projection stays as the view had it, even at another zoom.
-    ///
-    /// See `mln_view_converter_set_camera` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-    pub fn setCamera(self: ViewConverter, camera: CameraOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        return call.invoke("mln_view_converter_set_camera", .handle, self, null, diagnostic, .{camera});
-    }
-
-    /// Finds the world-square points of coordinates in the converter's projection.
-    ///
-    /// Components are NaN where the projection has no place for a coordinate.
-    ///
-    /// See `mln_view_converter_world_points_for_lat_lngs` in the
-    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-    pub fn worldPointsForLatLngs(self: ViewConverter, allocator: std.mem.Allocator, coordinates: []const LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const WorldPoint) {
-        return call.invoke("mln_view_converter_world_points_for_lat_lngs", .handle, self, allocator, diagnostic, .{ coordinates, coordinates.len, call.outArray(WorldPoint, call.len(coordinates)) });
-    }
-};
-
 /// The texture of an acquired frame, whatever its render backend.
 ///
 /// See `mln_acquired_frame_info` in the
@@ -2890,6 +2870,8 @@ pub const CacheDatabaseOperation = enum(u32) {
 /// See `mln_camera` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const Camera = struct {
+    /// The center, in the copy of the world that the camera is in, so its
+    /// longitude can fall outside -180 to 180.
     center: LatLng = .{},
     /// The altitude of the center, in meters above sea level.
     center_altitude: f64 = 0,
@@ -3266,6 +3248,9 @@ pub const CameraFitUpdate = struct {
 /// See `mln_camera_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const CameraOptions = struct {
+    /// The center. Its longitude also picks the copy of the world that the
+    /// camera is in, which the camera keeps outside -180 to 180, unless the
+    /// map's bounds or `ConstrainMode.width_and_height` constrain it.
     center: ?LatLng = null,
     /// The altitude of the center, in meters above sea level.
     center_altitude: ?f64 = null,
@@ -4466,6 +4451,26 @@ pub const GestureAxes = struct {
     }
 };
 
+/// All the settings of each part of the camera.
+///
+/// See `mln_gesture_axes_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureAxesSettings = struct {
+    pan: GesturePanSettings = .{},
+    zoom: GestureAxisSettings = .{},
+    bearing: GestureAxisSettings = .{},
+    pitch: GestureAxisSettings = .{},
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_axes_settings) status.Error!GestureAxesSettings {
+        return .{
+            .pan = try GesturePanSettings.fromNative(allocator, raw.pan),
+            .zoom = try GestureAxisSettings.fromNative(allocator, raw.zoom),
+            .bearing = try GestureAxisSettings.fromNative(allocator, raw.bearing),
+            .pitch = try GestureAxisSettings.fromNative(allocator, raw.pitch),
+        };
+    }
+};
+
 /// The part of the camera that a notch is on.
 ///
 /// See `mln_gesture_axis` in the
@@ -4494,7 +4499,8 @@ pub const GestureAxisOptions = struct {
     snap: ?MomentumSnap = null,
     /// Where the part reports notches while gestures, their glides, and their
     /// snaps move it, replacing the ones it had. Several notches at one value
-    /// report one event, with the kind of the first in the list.
+    /// report one event, with the kind of the first in the list. At most
+    /// `gesture_axis_notch_capacity`.
     notches: ?[]const GestureNotch = null,
     /// Whether continuous gestures feel magnetic resistance around detent
     /// targets.
@@ -4540,6 +4546,43 @@ pub const GestureAxisOptions = struct {
     }
 };
 
+/// All the settings of how gestures move the zoom, the bearing, or the pitch.
+///
+/// Its members mean the same as those of `GestureAxisOptions`. While `glides`,
+/// `snaps`, or `detents` is false, `momentum`, `snap`, or `detent` is the one
+/// that turning it on starts from.
+///
+/// See `mln_gesture_axis_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureAxisSettings = struct {
+    enabled: bool = false,
+    glides: bool = false,
+    momentum: MomentumDecaySettings = .{},
+    snaps: bool = false,
+    snap: MomentumSnapSettings = .{},
+    notches: []const GestureNotch = &.{},
+    detents: bool = false,
+    detent: GestureDetentSettings = .{},
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_axis_settings) status.Error!GestureAxisSettings {
+        return .{
+            .enabled = raw.enabled,
+            .glides = raw.glides,
+            .momentum = try MomentumDecaySettings.fromNative(allocator, raw.momentum),
+            .snaps = raw.snaps,
+            .snap = MomentumSnapSettings.fromNative(raw.snap),
+            .notches = blk: {
+                const in_use = (if (raw.notch_count <= 16) raw.notches[0..raw.notch_count] else return error.NativeError);
+                const copied = try allocator.alloc(GestureNotch, in_use.len);
+                for (in_use, 0..) |item, index| copied[index] = GestureNotch.fromNative(item);
+                break :blk copied;
+            },
+            .detents = raw.detents,
+            .detent = GestureDetentSettings.fromNative(raw.detent),
+        };
+    }
+};
+
 /// Per-gesture recognition and mapping rules.
 ///
 /// See `mln_gesture_behavior_options` in the
@@ -4576,6 +4619,31 @@ pub const GestureBehaviorOptions = struct {
     }
 };
 
+/// All the settings of each gesture.
+///
+/// See `mln_gesture_behavior_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureBehaviorSettings = struct {
+    drag: GestureDragSettings = .{},
+    pinch: GesturePinchSettings = .{},
+    tap_drag: GestureTapDragSettings = .{},
+    double_tap: GestureTapZoomSettings = .{},
+    two_finger_tap: GestureTapZoomSettings = .{},
+    box_zoom: GestureBoxZoomSettings = .{},
+    deltas: GestureDeltaSettings = .{},
+    pub fn fromNative(raw: c.mln_gesture_behavior_settings) GestureBehaviorSettings {
+        return .{
+            .drag = GestureDragSettings.fromNative(raw.drag),
+            .pinch = GesturePinchSettings.fromNative(raw.pinch),
+            .tap_drag = GestureTapDragSettings.fromNative(raw.tap_drag),
+            .double_tap = GestureTapZoomSettings.fromNative(raw.double_tap),
+            .two_finger_tap = GestureTapZoomSettings.fromNative(raw.two_finger_tap),
+            .box_zoom = GestureBoxZoomSettings.fromNative(raw.box_zoom),
+            .deltas = GestureDeltaSettings.fromNative(raw.deltas),
+        };
+    }
+};
+
 /// How a box-zoom drag zooms the camera.
 ///
 /// See `mln_gesture_box_zoom_options` in the
@@ -4596,6 +4664,23 @@ pub const GestureBoxZoomOptions = struct {
         return .{
             .enabled = if (raw.fields & c.MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED != 0) raw.enabled else null,
             .duration_ms = if (raw.fields & c.MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS != 0) raw.duration_ms else null,
+        };
+    }
+};
+
+/// All the settings of a box-zoom drag.
+///
+/// Its members mean the same as those of `GestureBoxZoomOptions`.
+///
+/// See `mln_gesture_box_zoom_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureBoxZoomSettings = struct {
+    enabled: bool = false,
+    duration_ms: f64 = 0,
+    pub fn fromNative(raw: c.mln_gesture_box_zoom_settings) GestureBoxZoomSettings {
+        return .{
+            .enabled = raw.enabled,
+            .duration_ms = raw.duration_ms,
         };
     }
 };
@@ -4738,6 +4823,25 @@ pub const GestureDeltaOptions = struct {
     }
 };
 
+/// All the settings of deltas.
+///
+/// Its members mean the same as those of `GestureDeltaOptions`.
+///
+/// See `mln_gesture_delta_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureDeltaSettings = struct {
+    step_duration_ms: f64 = 0,
+    max_step_zoom: f64 = 0,
+    idle_ms: f64 = 0,
+    pub fn fromNative(raw: c.mln_gesture_delta_settings) GestureDeltaSettings {
+        return .{
+            .step_duration_ms = raw.step_duration_ms,
+            .max_step_zoom = raw.max_step_zoom,
+            .idle_ms = raw.idle_ms,
+        };
+    }
+};
+
 /// Magnetic resistance around values every `spacing` from `offset`, in the
 /// part's unit, while a continuous gesture actively moves it. Bearing detents
 /// lie within one turn from `offset`, as snaps and notches do.
@@ -4773,6 +4877,27 @@ pub const GestureDetent = struct {
             .offset = if (raw.fields & c.MLN_GESTURE_DETENT_OFFSET != 0) raw.offset else null,
             .width = if (raw.fields & c.MLN_GESTURE_DETENT_WIDTH != 0) raw.width else null,
             .strength = if (raw.fields & c.MLN_GESTURE_DETENT_STRENGTH != 0) raw.strength else null,
+        };
+    }
+};
+
+/// All the settings of a part's detents.
+///
+/// Its members mean the same as those of `GestureDetent`.
+///
+/// See `mln_gesture_detent_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureDetentSettings = struct {
+    spacing: f64 = 0,
+    offset: f64 = 0,
+    width: f64 = 0,
+    strength: f64 = 0,
+    pub fn fromNative(raw: c.mln_gesture_detent_settings) GestureDetentSettings {
+        return .{
+            .spacing = raw.spacing,
+            .offset = raw.offset,
+            .width = raw.width,
+            .strength = raw.strength,
         };
     }
 };
@@ -4879,6 +5004,27 @@ pub const GestureDragPending = struct {
             .id = raw.id,
             .origin = ScreenPoint.fromNative(raw.origin),
             .position = ScreenPoint.fromNative(raw.position),
+        };
+    }
+};
+
+/// All the settings of single-pointer drags.
+///
+/// Its members mean the same as those of `GestureDragOptions`.
+///
+/// See `mln_gesture_drag_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureDragSettings = struct {
+    pan: bool = false,
+    rotate_bearing_per_px: f64 = 0,
+    rotate_pitch_per_px: f64 = 0,
+    rotate_anchor: GestureAnchor = .focal_point,
+    pub fn fromNative(raw: c.mln_gesture_drag_settings) GestureDragSettings {
+        return .{
+            .pan = raw.pan,
+            .rotate_bearing_per_px = raw.rotate_bearing_per_px,
+            .rotate_pitch_per_px = raw.rotate_pitch_per_px,
+            .rotate_anchor = GestureAnchor.fromNative(raw.rotate_anchor),
         };
     }
 };
@@ -5042,6 +5188,35 @@ pub const GestureInput = union(enum) {
             c.MLN_GESTURE_INPUT_DELTA_CANCEL => .delta_cancel,
             c.MLN_GESTURE_INPUT_TICK => .tick,
             else => return error.NativeError,
+        };
+    }
+};
+
+/// All the platform and accessibility metrics.
+///
+/// Its members mean the same as those of `GestureMetrics`.
+///
+/// See `mln_gesture_metric_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureMetricSettings = struct {
+    touch_slop: f64 = 0,
+    pointer_slop: f64 = 0,
+    double_tap_slop: f64 = 0,
+    double_tap_interval_ms: f64 = 0,
+    long_press_ms: f64 = 0,
+    pinch_zoom_threshold: f64 = 0,
+    pinch_rotate_threshold: f64 = 0,
+    pinch_pitch_slop: f64 = 0,
+    pub fn fromNative(raw: c.mln_gesture_metric_settings) GestureMetricSettings {
+        return .{
+            .touch_slop = raw.touch_slop,
+            .pointer_slop = raw.pointer_slop,
+            .double_tap_slop = raw.double_tap_slop,
+            .double_tap_interval_ms = raw.double_tap_interval_ms,
+            .long_press_ms = raw.long_press_ms,
+            .pinch_zoom_threshold = raw.pinch_zoom_threshold,
+            .pinch_rotate_threshold = raw.pinch_rotate_threshold,
+            .pinch_pitch_slop = raw.pinch_pitch_slop,
         };
     }
 };
@@ -5236,7 +5411,8 @@ pub const GestureNotchSource = enum(u32) {
 /// ms (at most 1 level per step) and idle after 200 ms. Default metrics are 8
 /// px touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
 /// interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
-/// rotate threshold, and 2 px pinch pitch slop.
+/// rotate threshold, and 2 px pinch pitch slop. `gestureResolveOptions()`
+/// reports every setting that options give.
 ///
 /// See `mln_gesture_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -5289,6 +5465,27 @@ pub const GesturePanOptions = struct {
     }
 };
 
+/// All the settings of how gestures pan.
+///
+/// Its members mean the same as those of `GesturePanOptions`. While `glides` is
+/// false, `momentum` is the glide that turning `glides` on starts from.
+///
+/// See `mln_gesture_pan_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GesturePanSettings = struct {
+    enabled: bool = false,
+    glides: bool = false,
+    momentum: MomentumDecaySettings = .{},
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_pan_settings) status.Error!GesturePanSettings {
+        return .{
+            .enabled = raw.enabled,
+            .glides = raw.glides,
+            .momentum = try MomentumDecaySettings.fromNative(allocator, raw.momentum),
+        };
+    }
+};
+
 /// How two-pointer pinch, twist, and tilt gestures move the camera.
 ///
 /// See `mln_gesture_pinch_options` in the
@@ -5334,6 +5531,35 @@ pub const GesturePinchOptions = struct {
             .zoom_anchor = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_ZOOM_ANCHOR != 0) GestureAnchor.fromNative(raw.zoom_anchor) else null,
             .rotate_anchor = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_ROTATE_ANCHOR != 0) GestureAnchor.fromNative(raw.rotate_anchor) else null,
             .pitch_per_px = if (raw.fields & c.MLN_GESTURE_PINCH_OPTION_PITCH_PER_PX != 0) raw.pitch_per_px else null,
+        };
+    }
+};
+
+/// All the settings of two-pointer gestures.
+///
+/// Its members mean the same as those of `GesturePinchOptions`.
+///
+/// See `mln_gesture_pinch_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GesturePinchSettings = struct {
+    pan: bool = false,
+    zoom: bool = false,
+    rotate: bool = false,
+    pitch: bool = false,
+    rotate_during_zoom: bool = false,
+    zoom_anchor: GestureAnchor = .focal_point,
+    rotate_anchor: GestureAnchor = .focal_point,
+    pitch_per_px: f64 = 0,
+    pub fn fromNative(raw: c.mln_gesture_pinch_settings) GesturePinchSettings {
+        return .{
+            .pan = raw.pan,
+            .zoom = raw.zoom,
+            .rotate = raw.rotate,
+            .pitch = raw.pitch,
+            .rotate_during_zoom = raw.rotate_during_zoom,
+            .zoom_anchor = GestureAnchor.fromNative(raw.zoom_anchor),
+            .rotate_anchor = GestureAnchor.fromNative(raw.rotate_anchor),
+            .pitch_per_px = raw.pitch_per_px,
         };
     }
 };
@@ -5452,6 +5678,27 @@ pub const GestureResult = struct {
     }
 };
 
+/// All the settings of a gesture recognizer, as `gestureResolveOptions()`
+/// reports them.
+///
+/// Its members mean the same as those of `GestureOptions`.
+///
+/// See `mln_gesture_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureSettings = struct {
+    axes: GestureAxesSettings = .{},
+    gestures: GestureBehaviorSettings = .{},
+    metrics: GestureMetricSettings = .{},
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_settings) status.Error!GestureSettings {
+        return .{
+            .axes = try GestureAxesSettings.fromNative(allocator, raw.axes),
+            .gestures = GestureBehaviorSettings.fromNative(raw.gestures),
+            .metrics = GestureMetricSettings.fromNative(raw.metrics),
+        };
+    }
+};
+
 /// A tap, at `position`, by the pointer `id`.
 ///
 /// See `mln_gesture_tap` in the
@@ -5497,6 +5744,25 @@ pub const GestureTapDragOptions = struct {
     }
 };
 
+/// All the settings of a double-tap drag.
+///
+/// Its members mean the same as those of `GestureTapDragOptions`.
+///
+/// See `mln_gesture_tap_drag_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureTapDragSettings = struct {
+    enabled: bool = false,
+    zoom_per_px: f64 = 0,
+    anchor: GestureAnchor = .focal_point,
+    pub fn fromNative(raw: c.mln_gesture_tap_drag_settings) GestureTapDragSettings {
+        return .{
+            .enabled = raw.enabled,
+            .zoom_per_px = raw.zoom_per_px,
+            .anchor = GestureAnchor.fromNative(raw.anchor),
+        };
+    }
+};
+
 /// How a double tap or two-finger tap zooms the camera.
 ///
 /// See `mln_gesture_tap_zoom_options` in the
@@ -5522,6 +5788,25 @@ pub const GestureTapZoomOptions = struct {
             .enabled = if (raw.fields & c.MLN_GESTURE_TAP_ZOOM_OPTION_ENABLED != 0) raw.enabled else null,
             .zoom_levels = if (raw.fields & c.MLN_GESTURE_TAP_ZOOM_OPTION_ZOOM_LEVELS != 0) raw.zoom_levels else null,
             .anchor = if (raw.fields & c.MLN_GESTURE_TAP_ZOOM_OPTION_ANCHOR != 0) GestureAnchor.fromNative(raw.anchor) else null,
+        };
+    }
+};
+
+/// All the settings of a tap that zooms.
+///
+/// Its members mean the same as those of `GestureTapZoomOptions`.
+///
+/// See `mln_gesture_tap_zoom_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const GestureTapZoomSettings = struct {
+    enabled: bool = false,
+    zoom_levels: f64 = 0,
+    anchor: GestureAnchor = .focal_point,
+    pub fn fromNative(raw: c.mln_gesture_tap_zoom_settings) GestureTapZoomSettings {
+        return .{
+            .enabled = raw.enabled,
+            .zoom_levels = raw.zoom_levels,
+            .anchor = GestureAnchor.fromNative(raw.anchor),
         };
     }
 };
@@ -6817,6 +7102,27 @@ pub const MetalTextureFrame = struct {
     }
 };
 
+/// The settings of a curve glide.
+///
+/// Its members mean the same as those of `MomentumDecay`.
+///
+/// See `mln_momentum_curve` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const MomentumCurve = struct {
+    reference_speed: f64 = 0,
+    duration_ms: f64 = 0,
+    duration_exponent: f64 = 0,
+    easing: UnitBezier = .{},
+    pub fn fromNative(raw: c.mln_momentum_curve) MomentumCurve {
+        return .{
+            .reference_speed = raw.reference_speed,
+            .duration_ms = raw.duration_ms,
+            .duration_exponent = raw.duration_exponent,
+            .easing = UnitBezier.fromNative(raw.easing),
+        };
+    }
+};
+
 /// How one part of a gesture glides after release.
 ///
 /// Speeds and distances are in the part's unit: logical pixels for pan, zoom
@@ -6905,6 +7211,60 @@ pub const MomentumDecayModel = enum(u32) {
     pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
+/// The settings of each momentum decay model.
+///
+/// See `mln_momentum_decay_model_data` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const MomentumDecayModelData = union(enum) {
+    friction: MomentumFriction,
+    curve: MomentumCurve,
+    unknown: u32,
+};
+
+/// All the settings of how a part glides.
+///
+/// Its members mean the same as those of `MomentumDecay`.
+///
+/// See `mln_momentum_decay_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const MomentumDecaySettings = struct {
+    data: MomentumDecayModelData = .{ .unknown = 0 },
+    min_speed: f64 = 0,
+    max_speed: f64 = 0,
+    max_distance: f64 = 0,
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_momentum_decay_settings) status.Error!MomentumDecaySettings {
+        _ = allocator;
+        return .{
+            .data = switch (raw.model) {
+                c.MLN_MOMENTUM_DECAY_MODEL_FRICTION => .{ .friction = MomentumFriction.fromNative(raw.data.friction) },
+                c.MLN_MOMENTUM_DECAY_MODEL_CURVE => .{ .curve = MomentumCurve.fromNative(raw.data.curve) },
+                else => |tag| .{ .unknown = @intCast(tag) },
+            },
+            .min_speed = raw.min_speed,
+            .max_speed = raw.max_speed,
+            .max_distance = raw.max_distance,
+        };
+    }
+};
+
+/// The settings of a friction glide.
+///
+/// Its members mean the same as those of `MomentumDecay`.
+///
+/// See `mln_momentum_friction` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const MomentumFriction = struct {
+    half_life_ms: f64 = 0,
+    stop_speed: f64 = 0,
+    pub fn fromNative(raw: c.mln_momentum_friction) MomentumFriction {
+        return .{
+            .half_life_ms = raw.half_life_ms,
+            .stop_speed = raw.stop_speed,
+        };
+    }
+};
+
 /// Where a part settles after a gesture that changed it.
 ///
 /// The targets are every `spacing` from `offset`, in the part's unit. Bearing
@@ -6940,6 +7300,27 @@ pub const MomentumSnap = struct {
             .offset = if (raw.fields & c.MLN_MOMENTUM_SNAP_OFFSET != 0) raw.offset else null,
             .tolerance = if (raw.fields & c.MLN_MOMENTUM_SNAP_TOLERANCE != 0) raw.tolerance else null,
             .duration_ms = if (raw.fields & c.MLN_MOMENTUM_SNAP_DURATION_MS != 0) raw.duration_ms else null,
+        };
+    }
+};
+
+/// All the settings of where a part settles.
+///
+/// Its members mean the same as those of `MomentumSnap`.
+///
+/// See `mln_momentum_snap_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+pub const MomentumSnapSettings = struct {
+    spacing: f64 = 0,
+    offset: f64 = 0,
+    tolerance: f64 = 0,
+    duration_ms: f64 = 0,
+    pub fn fromNative(raw: c.mln_momentum_snap_settings) MomentumSnapSettings {
+        return .{
+            .spacing = raw.spacing,
+            .offset = raw.offset,
+            .tolerance = raw.tolerance,
+            .duration_ms = raw.duration_ms,
         };
     }
 };
@@ -10755,18 +11136,18 @@ pub const Vec4 = struct {
     }
 };
 
-/// A bearing result, as `ViewConverter.getBearingForHeading()` reports it.
+/// A bearing result, as `Map.getBearingForHeading()` reports it.
 ///
-/// See `mln_view_converter_bearing_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-pub const ViewConverterBearingResult = struct {
+/// See `mln_view_bearing_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+pub const ViewBearingResult = struct {
     /// Whether a bearing is defined at the queried coordinate.
     has_bearing: bool = false,
     /// Camera bearing in degrees clockwise in (-180, 180\] that aligns the
     /// requested geographic heading with the map's up axis. 0 without
     /// `has_bearing`.
     bearing: f64 = 0,
-    pub fn fromNative(raw: c.mln_view_converter_bearing_result) ViewConverterBearingResult {
+    pub fn fromNative(raw: c.mln_view_bearing_result) ViewBearingResult {
         return .{
             .has_bearing = raw.has_bearing,
             .bearing = raw.bearing,
@@ -10774,29 +11155,15 @@ pub const ViewConverterBearingResult = struct {
     }
 };
 
-/// A converter's camera, as `ViewConverter.getCamera()` reports it.
-///
-/// See `mln_view_converter_camera_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
-pub const ViewConverterCameraResult = struct {
-    camera: Camera = .{},
-    pub fn fromNative(raw: c.mln_view_converter_camera_result) ViewConverterCameraResult {
-        return .{
-            .camera = Camera.fromNative(raw.camera),
-        };
-    }
-};
-
-/// Properties of one location in a view, as `ViewConverter.getLocationInfo()`
-/// reads them.
+/// Properties of one location in a view, as `Map.getLocationInfo()` reads them.
 ///
 /// See `mln_view_location_info` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
 pub const ViewLocationInfo = struct {
-    /// Whether the converter's projection represents geographic coordinates
-    /// with a meaningful North direction (true on Mercator, the globe, and
-    /// spherical registered projections; false on planar projections such as
-    /// `identity` or `org.maplibre.planar`). Always populated.
+    /// Whether the view's projection represents geographic coordinates with a
+    /// meaningful North direction (true on Mercator, the globe, and spherical
+    /// registered projections; false on planar projections such as `identity`
+    /// or `org.maplibre.planar`). Always populated.
     is_geographic: bool = false,
     /// Whether the globe hides the location from the camera. False on planar
     /// projections.
@@ -10805,7 +11172,7 @@ pub const ViewLocationInfo = struct {
     /// the terrain's exaggeration. Present in `fields` only when requested and
     /// terrain was drawn at the location.
     elevation_meters: ?f64 = null,
-    /// How many meters a screen pixel covers at the converter's zoom, ignoring
+    /// How many meters a screen pixel covers at the view's zoom, ignoring
     /// pitch. In a registered projection, where a pixel can cover more meters
     /// in one direction than in another, it is the meters that a pixel covers
     /// from left to right on screen.
@@ -10825,10 +11192,10 @@ pub const ViewLocationInfo = struct {
     }
 };
 
-/// The fields that `ViewConverter.getLocationInfo()` computes.
+/// The fields that `Map.getLocationInfo()` computes.
 ///
 /// See `mln_view_location_info_field` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
 pub const ViewLocationInfoField = struct {
     /// Whether the globe hides the location from the camera.
     occluded: bool = false,
@@ -11438,7 +11805,7 @@ pub const Win32WindowTarget = struct {
 /// extends past \[0, 1\] into neighboring world copies.
 ///
 /// See `mln_world_point` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
 pub const WorldPoint = struct {
     x: f64 = 0,
     y: f64 = 0,
@@ -11513,6 +11880,20 @@ pub const initAndroid = if (builtin.abi.isAndroid()) struct {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
 pub fn cVersion() u32 {
     return c.mln_c_version();
+}
+
+/// Reports every setting of a recognizer created with `options`, without a map:
+/// the settings that `options` sets, and the defaults for the rest. `options`
+/// may be null for every default.
+///
+/// See `mln_gesture_resolve_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+///
+/// Errors:
+///
+/// - `error.InvalidArgument` when an option is out of range.
+pub fn gestureResolveOptions(allocator: std.mem.Allocator, options: ?GestureOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue(GestureSettings) {
+    return call.invoke("mln_gesture_resolve_options", .none, {}, allocator, diagnostic, .{ options, call.sizedOut(OwnedValue(GestureSettings)) });
 }
 
 /// Reads what this build of the library renders with.

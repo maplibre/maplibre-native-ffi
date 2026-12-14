@@ -134,18 +134,17 @@ fn camera(map: maplibre.Map) !void {
     try tick(recognizer, 32);
 
     // #region convert
-    var converter = try map.viewConverterCreate(null, null);
-    defer converter.deinit();
-
-    var coordinates = try converter.latLngsForPixels(
+    var coordinates = try map.latLngsForPixels(
         allocator,
+        null,
         &.{.{ .x = 100, .y = 200 }},
         true,
         null,
     );
     defer coordinates.deinit();
-    var points = try converter.pixelsForLatLngs(
+    var points = try map.pixelsForLatLngs(
         allocator,
+        null,
         &.{coordinates.value[0]},
         null,
     );

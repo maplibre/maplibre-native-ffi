@@ -28,7 +28,6 @@ class GoEmitterTests(unittest.TestCase):
                 "RuntimeHandle",
                 "StyleExpressionHandle",
                 "TileRequestHandle",
-                "ViewConverterHandle",
             },
         )
 

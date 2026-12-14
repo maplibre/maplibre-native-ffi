@@ -209,6 +209,8 @@ public struct BearingLimitLockedBelow: Equatable, Hashable, Sendable {
 /// See `mln_camera` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 public struct Camera: Equatable, Hashable, Sendable {
+  /// The center, in the copy of the world that the camera is in, so its
+  /// longitude can fall outside -180 to 180.
   public var center: LatLng
   /// The altitude of the center, in meters above sea level.
   public var centerAltitude: Double
@@ -616,6 +618,9 @@ public struct CameraFitUpdate: Sendable {
 /// See `mln_camera_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 public struct CameraOptions: Equatable, Hashable, Sendable {
+  /// The center. Its longitude also picks the copy of the world that the camera
+  /// is in, which the camera keeps outside -180 to 180, unless the map's bounds
+  /// or `ConstrainMode.widthAndHeight` constrain it.
   public var center: LatLng?
   /// The altitude of the center, in meters above sea level.
   public var centerAltitude: Double?

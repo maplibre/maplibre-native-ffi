@@ -175,9 +175,6 @@ typedef uint64_t mln_style_expression
  */
 typedef uint64_t mln_gpu_device
   MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
-/** A frozen map view for converting between screen points and coordinates. */
-typedef uint64_t mln_view_converter
-  MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
 /**
  * A resource load that a resource provider answers.
  *

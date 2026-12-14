@@ -88,29 +88,25 @@ void main() {
     () async {
       final fixture = await openRuntime();
       final map = await fixture.openMap();
-      final converter = map.viewConverterCreate();
-      addTearDown(converter.dispose);
       const coordinates = [
         LatLng(),
         LatLng(latitude: 10, longitude: 20),
         LatLng(latitude: -12, longitude: -30),
       ];
-      final points = converter.pixelsForLatLngs(coordinates);
+      final points = map.pixelsForLatLngs(coordinates);
       expect(points, [
         for (final coordinate in coordinates)
-          converter.pixelsForLatLngs([coordinate]).single,
+          map.pixelsForLatLngs([coordinate]).single,
       ]);
-      expect(converter.latLngsForPixels(points, true), [
-        for (final point in points)
-          converter.latLngsForPixels([point], true).single,
+      expect(map.latLngsForPixels(points, true), [
+        for (final point in points) map.latLngsForPixels([point], true).single,
       ]);
-      expect(converter.latLngsForPixels(points, false), [
-        for (final point in points)
-          converter.latLngsForPixels([point], false).single,
+      expect(map.latLngsForPixels(points, false), [
+        for (final point in points) map.latLngsForPixels([point], false).single,
       ]);
-      expect(converter.pixelsForLatLngs([]), isEmpty);
-      expect(converter.latLngsForPixels([], true), isEmpty);
-      expect(converter.latLngsForPixels([], false), isEmpty);
+      expect(map.pixelsForLatLngs([]), isEmpty);
+      expect(map.latLngsForPixels([], true), isEmpty);
+      expect(map.latLngsForPixels([], false), isEmpty);
     },
   );
 
@@ -124,7 +120,7 @@ void main() {
       });
       final view = map.getSnapshot().view;
       expect(view.projection.from, 'vertical-perspective');
-      map.viewConverterCreate(view: view).dispose();
+      map.pixelsForLatLngs(const [LatLng()], view: view);
 
       Matcher rejects(Matcher diagnostic) => throwsA(
         isA<MaplibreException>()
@@ -137,15 +133,17 @@ void main() {
       // which names it as unregistered. One byte more can't fit.
       final longest = 'x' * (projectionNameCapacity - 1);
       expect(
-        () => map.viewConverterCreate(view: named(longest)),
+        () => map.pixelsForLatLngs(const [LatLng()], view: named(longest)),
         rejects(contains(longest)),
       );
       expect(
-        () => map.viewConverterCreate(view: named('é' * 64)),
+        () => map.pixelsForLatLngs(const [LatLng()], view: named('é' * 64)),
         rejects(contains('${projectionNameCapacity - 1} UTF-8 bytes')),
       );
       expect(
-        () => map.viewConverterCreate(view: named('mercator\u0000')),
+        () => map.pixelsForLatLngs(const [
+          LatLng(),
+        ], view: named('mercator\u0000')),
         rejects(contains('NUL')),
       );
     },

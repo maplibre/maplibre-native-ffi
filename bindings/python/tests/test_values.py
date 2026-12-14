@@ -144,24 +144,20 @@ def test_public_type_hints_resolve() -> None:
 def test_synchronous_calls_fill_caller_sized_outputs_in_input_order(
     map_handle: mln.MapHandle,
 ) -> None:
-    converter = map_handle.view_converter_create()
-    try:
-        coordinates = (mln.LatLng(0, 0), mln.LatLng(10, 20), mln.LatLng(-12, -30))
-        points = converter.pixels_for_lat_lngs(coordinates)
-        assert points == tuple(
-            converter.pixels_for_lat_lngs((value,))[0] for value in coordinates
-        )
-        assert converter.lat_lngs_for_pixels(points, True) == tuple(
-            converter.lat_lngs_for_pixels((point,), True)[0] for point in points
-        )
-        assert converter.lat_lngs_for_pixels(points, False) == tuple(
-            converter.lat_lngs_for_pixels((point,), False)[0] for point in points
-        )
-        assert converter.pixels_for_lat_lngs(()) == ()
-        assert converter.lat_lngs_for_pixels((), True) == ()
-        assert converter.lat_lngs_for_pixels((), False) == ()
-    finally:
-        converter.dispose()
+    coordinates = (mln.LatLng(0, 0), mln.LatLng(10, 20), mln.LatLng(-12, -30))
+    points = map_handle.pixels_for_lat_lngs(None, coordinates)
+    assert points == tuple(
+        map_handle.pixels_for_lat_lngs(None, (value,))[0] for value in coordinates
+    )
+    assert map_handle.lat_lngs_for_pixels(None, points, True) == tuple(
+        map_handle.lat_lngs_for_pixels(None, (point,), True)[0] for point in points
+    )
+    assert map_handle.lat_lngs_for_pixels(None, points, False) == tuple(
+        map_handle.lat_lngs_for_pixels(None, (point,), False)[0] for point in points
+    )
+    assert map_handle.pixels_for_lat_lngs(None, ()) == ()
+    assert map_handle.lat_lngs_for_pixels(None, (), True) == ()
+    assert map_handle.lat_lngs_for_pixels(None, (), False) == ()
 
 
 def test_inline_text_reaches_native_whole_or_not_at_all(
@@ -169,25 +165,25 @@ def test_inline_text_reaches_native_whole_or_not_at_all(
 ) -> None:
     view = map_handle.get_snapshot().view
 
-    def create(name: str) -> mln.ViewConverterHandle:
+    def convert(name: str) -> None:
         projection = mln.ProjectionDefinition(from_=name, to="mercator")
-        return map_handle.view_converter_create(
-            dataclasses.replace(view, projection=projection)
+        map_handle.pixels_for_lat_lngs(
+            dataclasses.replace(view, projection=projection), (mln.LatLng(0, 0),)
         )
 
-    create("mercator").dispose()
+    convert("mercator")
     # A 127-byte name and its terminator fill the 128-byte array, and native
     # reads the whole name.
     longest = "é" * 63 + "x"
     with pytest.raises(mln.MaplibreError, match=re.escape(longest)):
-        create(longest)
+        convert(longest)
     for name in ("é" * 64, "mercator\0"):
         with pytest.raises(
             mln.MaplibreError,
             match="fit in 127 UTF-8 bytes",
             check=lambda error: error.status == mln.Status.INVALID_ARGUMENT,
         ):
-            create(name)
+            convert(name)
 
 
 def test_json_crosses_as_json_dumps_and_json_loads_values(

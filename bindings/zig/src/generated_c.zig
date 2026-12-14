@@ -5,6 +5,7 @@ pub const MLN_C_VERSION: u32 = 0;
 pub const MLN_DIAGNOSTIC_MESSAGE_CAPACITY: u32 = 4096;
 pub const MLN_FRAME_DEMAND_TOKEN_PACED: u64 = 18446744073709551614;
 pub const MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE: u64 = 18446744073709551615;
+pub const MLN_GESTURE_AXIS_NOTCH_CAPACITY: i32 = 16;
 pub const MLN_GESTURE_RESULT_EVENT_CAPACITY: i32 = 4;
 pub const MLN_HANDLE_NULL: u64 = 0;
 pub const MLN_PROJECTION_NAME_CAPACITY: u32 = 128;
@@ -947,7 +948,6 @@ pub const mln_style_image_option_fields = u32;
 pub const mln_style_source_option_fields = u32;
 pub const mln_tile_request = u64;
 pub const mln_user_data_release = ?*const fn (user_data: ?*anyopaque) callconv(.c) void;
-pub const mln_view_converter = u64;
 pub const mln_view_location_info_fields = u32;
 pub const mln_vulkan_non_dispatchable_handle = u64;
 pub const mln_wake_callback = ?*const fn (user_data: ?*anyopaque) callconv(.c) void;
@@ -1360,6 +1360,13 @@ pub const mln_gesture_axes = extern struct {
     pitch: mln_gesture_axis_options = std.mem.zeroes(mln_gesture_axis_options),
 };
 
+pub const mln_gesture_axes_settings = extern struct {
+    pan: mln_gesture_pan_settings = std.mem.zeroes(mln_gesture_pan_settings),
+    zoom: mln_gesture_axis_settings = std.mem.zeroes(mln_gesture_axis_settings),
+    bearing: mln_gesture_axis_settings = std.mem.zeroes(mln_gesture_axis_settings),
+    pitch: mln_gesture_axis_settings = std.mem.zeroes(mln_gesture_axis_settings),
+};
+
 pub const mln_gesture_axis_options = extern struct {
     fields: mln_gesture_axis_option_fields = std.mem.zeroes(mln_gesture_axis_option_fields),
     enabled: bool = std.mem.zeroes(bool),
@@ -1373,6 +1380,18 @@ pub const mln_gesture_axis_options = extern struct {
     detent: mln_gesture_detent = std.mem.zeroes(mln_gesture_detent),
 };
 
+pub const mln_gesture_axis_settings = extern struct {
+    enabled: bool = std.mem.zeroes(bool),
+    glides: bool = std.mem.zeroes(bool),
+    momentum: mln_momentum_decay_settings = std.mem.zeroes(mln_momentum_decay_settings),
+    snaps: bool = std.mem.zeroes(bool),
+    snap: mln_momentum_snap_settings = std.mem.zeroes(mln_momentum_snap_settings),
+    notch_count: usize = std.mem.zeroes(usize),
+    notches: [16]mln_gesture_notch = std.mem.zeroes([16]mln_gesture_notch),
+    detents: bool = std.mem.zeroes(bool),
+    detent: mln_gesture_detent_settings = std.mem.zeroes(mln_gesture_detent_settings),
+};
+
 pub const mln_gesture_behavior_options = extern struct {
     drag: mln_gesture_drag_options = std.mem.zeroes(mln_gesture_drag_options),
     pinch: mln_gesture_pinch_options = std.mem.zeroes(mln_gesture_pinch_options),
@@ -1383,8 +1402,23 @@ pub const mln_gesture_behavior_options = extern struct {
     deltas: mln_gesture_delta_options = std.mem.zeroes(mln_gesture_delta_options),
 };
 
+pub const mln_gesture_behavior_settings = extern struct {
+    drag: mln_gesture_drag_settings = std.mem.zeroes(mln_gesture_drag_settings),
+    pinch: mln_gesture_pinch_settings = std.mem.zeroes(mln_gesture_pinch_settings),
+    tap_drag: mln_gesture_tap_drag_settings = std.mem.zeroes(mln_gesture_tap_drag_settings),
+    double_tap: mln_gesture_tap_zoom_settings = std.mem.zeroes(mln_gesture_tap_zoom_settings),
+    two_finger_tap: mln_gesture_tap_zoom_settings = std.mem.zeroes(mln_gesture_tap_zoom_settings),
+    box_zoom: mln_gesture_box_zoom_settings = std.mem.zeroes(mln_gesture_box_zoom_settings),
+    deltas: mln_gesture_delta_settings = std.mem.zeroes(mln_gesture_delta_settings),
+};
+
 pub const mln_gesture_box_zoom_options = extern struct {
     fields: mln_gesture_box_zoom_option_fields = std.mem.zeroes(mln_gesture_box_zoom_option_fields),
+    enabled: bool = std.mem.zeroes(bool),
+    duration_ms: f64 = std.mem.zeroes(f64),
+};
+
+pub const mln_gesture_box_zoom_settings = extern struct {
     enabled: bool = std.mem.zeroes(bool),
     duration_ms: f64 = std.mem.zeroes(f64),
 };
@@ -1415,8 +1449,21 @@ pub const mln_gesture_delta_options = extern struct {
     idle_ms: f64 = std.mem.zeroes(f64),
 };
 
+pub const mln_gesture_delta_settings = extern struct {
+    step_duration_ms: f64 = std.mem.zeroes(f64),
+    max_step_zoom: f64 = std.mem.zeroes(f64),
+    idle_ms: f64 = std.mem.zeroes(f64),
+};
+
 pub const mln_gesture_detent = extern struct {
     fields: mln_gesture_detent_fields = std.mem.zeroes(mln_gesture_detent_fields),
+    spacing: f64 = std.mem.zeroes(f64),
+    offset: f64 = std.mem.zeroes(f64),
+    width: f64 = std.mem.zeroes(f64),
+    strength: f64 = std.mem.zeroes(f64),
+};
+
+pub const mln_gesture_detent_settings = extern struct {
     spacing: f64 = std.mem.zeroes(f64),
     offset: f64 = std.mem.zeroes(f64),
     width: f64 = std.mem.zeroes(f64),
@@ -1440,6 +1487,13 @@ pub const mln_gesture_drag_pending = extern struct {
     id: u32 = std.mem.zeroes(u32),
     origin: mln_screen_point = std.mem.zeroes(mln_screen_point),
     position: mln_screen_point = std.mem.zeroes(mln_screen_point),
+};
+
+pub const mln_gesture_drag_settings = extern struct {
+    pan: bool = std.mem.zeroes(bool),
+    rotate_bearing_per_px: f64 = std.mem.zeroes(f64),
+    rotate_pitch_per_px: f64 = std.mem.zeroes(f64),
+    rotate_anchor: mln_gesture_anchor = std.mem.zeroes(mln_gesture_anchor),
 };
 
 pub const mln_gesture_event = extern struct {
@@ -1484,6 +1538,17 @@ pub const mln_gesture_input_data = extern union {
     confirm_tap: mln_gesture_confirm_tap,
 };
 
+pub const mln_gesture_metric_settings = extern struct {
+    touch_slop: f64 = std.mem.zeroes(f64),
+    pointer_slop: f64 = std.mem.zeroes(f64),
+    double_tap_slop: f64 = std.mem.zeroes(f64),
+    double_tap_interval_ms: f64 = std.mem.zeroes(f64),
+    long_press_ms: f64 = std.mem.zeroes(f64),
+    pinch_zoom_threshold: f64 = std.mem.zeroes(f64),
+    pinch_rotate_threshold: f64 = std.mem.zeroes(f64),
+    pinch_pitch_slop: f64 = std.mem.zeroes(f64),
+};
+
 pub const mln_gesture_metrics = extern struct {
     fields: mln_gesture_metric_fields = std.mem.zeroes(mln_gesture_metric_fields),
     touch_slop: f64 = std.mem.zeroes(f64),
@@ -1523,8 +1588,25 @@ pub const mln_gesture_pan_options = extern struct {
     momentum: mln_momentum_decay = std.mem.zeroes(mln_momentum_decay),
 };
 
+pub const mln_gesture_pan_settings = extern struct {
+    enabled: bool = std.mem.zeroes(bool),
+    glides: bool = std.mem.zeroes(bool),
+    momentum: mln_momentum_decay_settings = std.mem.zeroes(mln_momentum_decay_settings),
+};
+
 pub const mln_gesture_pinch_options = extern struct {
     fields: mln_gesture_pinch_option_fields = std.mem.zeroes(mln_gesture_pinch_option_fields),
+    pan: bool = std.mem.zeroes(bool),
+    zoom: bool = std.mem.zeroes(bool),
+    rotate: bool = std.mem.zeroes(bool),
+    pitch: bool = std.mem.zeroes(bool),
+    rotate_during_zoom: bool = std.mem.zeroes(bool),
+    zoom_anchor: mln_gesture_anchor = std.mem.zeroes(mln_gesture_anchor),
+    rotate_anchor: mln_gesture_anchor = std.mem.zeroes(mln_gesture_anchor),
+    pitch_per_px: f64 = std.mem.zeroes(f64),
+};
+
+pub const mln_gesture_pinch_settings = extern struct {
     pan: bool = std.mem.zeroes(bool),
     zoom: bool = std.mem.zeroes(bool),
     rotate: bool = std.mem.zeroes(bool),
@@ -1560,6 +1642,13 @@ pub const mln_gesture_result = extern struct {
     pointer_gesture_active: bool = std.mem.zeroes(bool),
 };
 
+pub const mln_gesture_settings = extern struct {
+    size: u32 = std.mem.zeroes(u32),
+    axes: mln_gesture_axes_settings = std.mem.zeroes(mln_gesture_axes_settings),
+    gestures: mln_gesture_behavior_settings = std.mem.zeroes(mln_gesture_behavior_settings),
+    metrics: mln_gesture_metric_settings = std.mem.zeroes(mln_gesture_metric_settings),
+};
+
 pub const mln_gesture_tap = extern struct {
     id: u32 = std.mem.zeroes(u32),
     position: mln_screen_point = std.mem.zeroes(mln_screen_point),
@@ -1572,8 +1661,20 @@ pub const mln_gesture_tap_drag_options = extern struct {
     anchor: mln_gesture_anchor = std.mem.zeroes(mln_gesture_anchor),
 };
 
+pub const mln_gesture_tap_drag_settings = extern struct {
+    enabled: bool = std.mem.zeroes(bool),
+    zoom_per_px: f64 = std.mem.zeroes(f64),
+    anchor: mln_gesture_anchor = std.mem.zeroes(mln_gesture_anchor),
+};
+
 pub const mln_gesture_tap_zoom_options = extern struct {
     fields: mln_gesture_tap_zoom_option_fields = std.mem.zeroes(mln_gesture_tap_zoom_option_fields),
+    enabled: bool = std.mem.zeroes(bool),
+    zoom_levels: f64 = std.mem.zeroes(f64),
+    anchor: mln_gesture_anchor = std.mem.zeroes(mln_gesture_anchor),
+};
+
+pub const mln_gesture_tap_zoom_settings = extern struct {
     enabled: bool = std.mem.zeroes(bool),
     zoom_levels: f64 = std.mem.zeroes(f64),
     anchor: mln_gesture_anchor = std.mem.zeroes(mln_gesture_anchor),
@@ -1830,6 +1931,13 @@ pub const mln_metal_texture_frame = extern struct {
     depth_pixel_format: u64 = std.mem.zeroes(u64),
 };
 
+pub const mln_momentum_curve = extern struct {
+    reference_speed: f64 = std.mem.zeroes(f64),
+    duration_ms: f64 = std.mem.zeroes(f64),
+    duration_exponent: f64 = std.mem.zeroes(f64),
+    easing: mln_unit_bezier = std.mem.zeroes(mln_unit_bezier),
+};
+
 pub const mln_momentum_decay = extern struct {
     fields: mln_momentum_decay_fields = std.mem.zeroes(mln_momentum_decay_fields),
     model: mln_momentum_decay_model = std.mem.zeroes(mln_momentum_decay_model),
@@ -1844,8 +1952,33 @@ pub const mln_momentum_decay = extern struct {
     max_distance: f64 = std.mem.zeroes(f64),
 };
 
+pub const mln_momentum_decay_model_data = extern union {
+    friction: mln_momentum_friction,
+    curve: mln_momentum_curve,
+};
+
+pub const mln_momentum_decay_settings = extern struct {
+    model: mln_momentum_decay_model = std.mem.zeroes(mln_momentum_decay_model),
+    data: mln_momentum_decay_model_data = std.mem.zeroes(mln_momentum_decay_model_data),
+    min_speed: f64 = std.mem.zeroes(f64),
+    max_speed: f64 = std.mem.zeroes(f64),
+    max_distance: f64 = std.mem.zeroes(f64),
+};
+
+pub const mln_momentum_friction = extern struct {
+    half_life_ms: f64 = std.mem.zeroes(f64),
+    stop_speed: f64 = std.mem.zeroes(f64),
+};
+
 pub const mln_momentum_snap = extern struct {
     fields: mln_momentum_snap_fields = std.mem.zeroes(mln_momentum_snap_fields),
+    spacing: f64 = std.mem.zeroes(f64),
+    offset: f64 = std.mem.zeroes(f64),
+    tolerance: f64 = std.mem.zeroes(f64),
+    duration_ms: f64 = std.mem.zeroes(f64),
+};
+
+pub const mln_momentum_snap_settings = extern struct {
     spacing: f64 = std.mem.zeroes(f64),
     offset: f64 = std.mem.zeroes(f64),
     tolerance: f64 = std.mem.zeroes(f64),
@@ -2611,15 +2744,10 @@ pub const mln_vec4 = extern struct {
     w: f64 = std.mem.zeroes(f64),
 };
 
-pub const mln_view_converter_bearing_result = extern struct {
+pub const mln_view_bearing_result = extern struct {
     size: u32 = std.mem.zeroes(u32),
     has_bearing: bool = std.mem.zeroes(bool),
     bearing: f64 = std.mem.zeroes(f64),
-};
-
-pub const mln_view_converter_camera_result = extern struct {
-    size: u32 = std.mem.zeroes(u32),
-    camera: mln_camera = std.mem.zeroes(mln_camera),
 };
 
 pub const mln_view_location_info = extern struct {
@@ -2765,6 +2893,7 @@ pub extern fn mln_delivery_queue_dispatch(queue: mln_delivery_queue, out_diagnos
 pub extern fn mln_gesture_recognizer_create(map: mln_map, options: [*c]const mln_gesture_options, out_recognizer: [*c]mln_gesture_recognizer, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_gesture_recognizer_handle(recognizer: mln_gesture_recognizer, input: [*c]const mln_gesture_input, time_ms: f64, out_result: [*c]mln_gesture_result, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_gesture_recognizer_set_options(recognizer: mln_gesture_recognizer, options: [*c]const mln_gesture_options, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_gesture_resolve_options(options: [*c]const mln_gesture_options, out_settings: [*c]mln_gesture_settings, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_gpu_device_create(options: [*c]const mln_gpu_device_options, out_device: [*c]mln_gpu_device, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_gpu_device_get_capabilities(device: mln_gpu_device, out_capabilities: [*c]mln_gpu_device_capabilities, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_gpu_device_get_native_context(device: mln_gpu_device, out_context: [*c]mln_gpu_device_native_context, out_diagnostic: [*c]mln_diagnostic) mln_status;
@@ -2788,12 +2917,14 @@ pub extern fn mln_map_detach_target(map: mln_map, completion: [*c]const mln_comp
 pub extern fn mln_map_drain_frame_results(map: mln_map, out_batch: [*c]mln_render_frame_batch, out_view: [*c]mln_render_frame_batch_view, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_end_command_group(map: mln_map, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_fit_camera(map: mln_map, area: [*c]const mln_camera_fit_area, update: [*c]const mln_camera_fit_update, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_map_get_bearing_for_heading(map: mln_map, view: [*c]const mln_map_view, coordinate: [*c]const mln_lat_lng, heading_degrees: f64, out_result: [*c]mln_view_bearing_result, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_get_camera(map: mln_map, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_get_cluster_expansion_zoom(map: mln_map, source_id: mln_buffer_view, cluster_id: u32, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_get_cluster_features(map: mln_map, source_id: mln_buffer_view, cluster_id: u32, selection: [*c]const mln_cluster_feature_selection, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_get_feature_state(map: mln_map, selector: [*c]const mln_feature_state_selector, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_get_global_state(map: mln_map, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_get_loaded_style_json(map: mln_map, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_map_get_location_info(map: mln_map, view: [*c]const mln_map_view, coordinate: [*c]const mln_lat_lng, fields: mln_view_location_info_fields, out_result: [*c]mln_view_location_info, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_get_render_capabilities(map: mln_map, out_capabilities: [*c]mln_render_capabilities, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_get_render_failure(map: mln_map, out_message: [*c]u8, message_capacity: usize, out_message_length: [*c]usize, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_get_render_snapshot(map: mln_map, out_snapshot: [*c]mln_render_snapshot, out_diagnostic: [*c]mln_diagnostic) mln_status;
@@ -2807,9 +2938,12 @@ pub extern fn mln_map_get_style_url(map: mln_map, completion: [*c]const mln_comp
 pub extern fn mln_map_invalidate_expression_functions(map: mln_map, function_names: [*c]const mln_buffer_view, function_count: usize, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_invalidate_source_tiles(map: mln_map, source_id: mln_buffer_view, tiles: [*c]const mln_source_tile_selection, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_lat_lng_bounds_for_camera(map: mln_map, camera: [*c]const mln_camera_options, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_map_lat_lngs_for_pixels(map: mln_map, view: [*c]const mln_map_view, points: [*c]const mln_screen_point, point_count: usize, wrapped: bool, out_coordinates: [*c]mln_lat_lng, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_map_lat_lngs_for_world_points(map: mln_map, view: [*c]const mln_map_view, points: [*c]const mln_world_point, point_count: usize, wrapped: bool, out_coordinates: [*c]mln_lat_lng, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_list_style_layers(map: mln_map, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_list_style_sources(map: mln_map, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_move_style_layer(map: mln_map, layer_id: mln_buffer_view, before_layer_id: mln_buffer_view, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_map_pixels_for_lat_lngs(map: mln_map, view: [*c]const mln_map_view, coordinates: [*c]const mln_lat_lng, coordinate_count: usize, out_points: [*c]mln_screen_point, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_query_rendered_features(map: mln_map, geometry: [*c]const mln_rendered_query_geometry, options: [*c]const mln_rendered_feature_query_options, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_query_source_features(map: mln_map, source_id: mln_buffer_view, options: [*c]const mln_source_feature_query_options, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_read_texture(map: mln_map, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
@@ -2839,6 +2973,7 @@ pub extern fn mln_map_set_style_source_options(map: mln_map, source_id: mln_buff
 pub extern fn mln_map_set_target(map: mln_map, target: [*c]const mln_render_target, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_update_camera(map: mln_map, update: [*c]const mln_camera_update, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_update_image_source(map: mln_map, source_id: mln_buffer_view, options: [*c]const mln_image_source_options, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_map_world_points_for_lat_lngs(map: mln_map, view: [*c]const mln_map_view, coordinates: [*c]const mln_lat_lng, coordinate_count: usize, out_points: [*c]mln_world_point, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_network_get_state(out_state: [*c]mln_network_state, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_network_set_mode(mode: mln_network_mode, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_registry_builder_build(builder: mln_registry_builder, out_registry: [*c]mln_registry, out_diagnostic: [*c]mln_diagnostic) mln_status;
@@ -2870,15 +3005,6 @@ pub extern fn mln_style_expression_create(expression: mln_buffer_view, options: 
 pub extern fn mln_style_expression_evaluate(expression: mln_style_expression, inputs: [*c]const mln_style_expression_inputs, out_json: [*c]u8, json_capacity: usize, out_json_length: [*c]usize, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_style_expression_get_info(expression: mln_style_expression, out_info: [*c]mln_style_expression_info, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_tile_request_deliver(request: mln_tile_request, response: [*c]const mln_plugin_tile_response, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_view_converter_create(map: mln_map, view: [*c]const mln_map_view, out_converter: [*c]mln_view_converter, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_view_converter_get_bearing_for_heading(converter: mln_view_converter, coordinate: [*c]const mln_lat_lng, heading_degrees: f64, out_result: [*c]mln_view_converter_bearing_result, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_view_converter_get_camera(converter: mln_view_converter, out_result: [*c]mln_view_converter_camera_result, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_view_converter_get_location_info(converter: mln_view_converter, coordinate: [*c]const mln_lat_lng, fields: mln_view_location_info_fields, out_result: [*c]mln_view_location_info, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_view_converter_lat_lngs_for_pixels(converter: mln_view_converter, points: [*c]const mln_screen_point, point_count: usize, wrapped: bool, out_coordinates: [*c]mln_lat_lng, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_view_converter_lat_lngs_for_world_points(converter: mln_view_converter, points: [*c]const mln_world_point, point_count: usize, wrapped: bool, out_coordinates: [*c]mln_lat_lng, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_view_converter_pixels_for_lat_lngs(converter: mln_view_converter, coordinates: [*c]const mln_lat_lng, coordinate_count: usize, out_points: [*c]mln_screen_point, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_view_converter_set_camera(converter: mln_view_converter, camera: [*c]const mln_camera_options, out_diagnostic: [*c]mln_diagnostic) mln_status;
-pub extern fn mln_view_converter_world_points_for_lat_lngs(converter: mln_view_converter, coordinates: [*c]const mln_lat_lng, coordinate_count: usize, out_points: [*c]mln_world_point, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_web_alloc(size: usize, @"align": usize) ?*anyopaque;
 pub extern fn mln_web_free(pointer: ?*anyopaque, size: usize, @"align": usize) void;
 pub extern fn mln_web_object_release(object: mln_web_object) void;

@@ -151,16 +151,19 @@ test("text in a fixed-size field round-trips and must fit", async () => {
   });
   const { view } = map.getSnapshot();
   assert.equal(view.projection.from, "vertical-perspective");
-  map.viewConverterCreate(view).dispose();
+  map.pixelsForLatLngs(view, [{ latitude: 0, longitude: 0 }]);
 
   // The field holds 127 UTF-8 bytes and its terminator: 64 two-byte
   // characters don't fit.
   assert.throws(
     () =>
-      map.viewConverterCreate({
-        ...view,
-        projection: { ...view.projection, from: "é".repeat(64) },
-      }),
+      map.pixelsForLatLngs(
+        {
+          ...view,
+          projection: { ...view.projection, from: "é".repeat(64) },
+        },
+        [{ latitude: 0, longitude: 0 }],
+      ),
     (error) =>
       error instanceof RangeError &&
       error.message ===
@@ -168,10 +171,13 @@ test("text in a fixed-size field round-trips and must fit", async () => {
   );
   assert.throws(
     () =>
-      map.viewConverterCreate({
-        ...view,
-        projection: { ...view.projection, to: "mercator\u0000globe" },
-      }),
+      map.pixelsForLatLngs(
+        {
+          ...view,
+          projection: { ...view.projection, to: "mercator\u0000globe" },
+        },
+        [{ latitude: 0, longitude: 0 }],
+      ),
     (error) =>
       error instanceof TypeError &&
       error.message ===
@@ -249,34 +255,29 @@ test("an array input is copied when the call submits it", async () => {
 test("a synchronous call fills a caller-sized output array in input order", async () => {
   const fixture = await openRuntime();
   const map = await fixture.openMap();
-  const converter = map.viewConverterCreate();
-  try {
-    const coordinates: LatLng[] = [
-      { latitude: 0, longitude: 0 },
-      { latitude: 10, longitude: 20 },
-      { latitude: -12, longitude: -30 },
-    ];
-    const points = converter.pixelsForLatLngs(coordinates);
-    assert.deepEqual(
-      points,
-      coordinates.flatMap((coordinate) =>
-        converter.pixelsForLatLngs([coordinate]),
-      ),
-    );
-    assert.deepEqual(
-      converter.latLngsForPixels(points, true),
-      points.flatMap((point) => converter.latLngsForPixels([point], true)),
-    );
-    assert.deepEqual(
-      converter.latLngsForPixels(points, false),
-      points.flatMap((point) => converter.latLngsForPixels([point], false)),
-    );
-    assert.deepEqual(converter.pixelsForLatLngs([]), []);
-    assert.deepEqual(converter.latLngsForPixels([], true), []);
-    assert.deepEqual(converter.latLngsForPixels([], false), []);
-  } finally {
-    converter.dispose();
-  }
+  const coordinates: LatLng[] = [
+    { latitude: 0, longitude: 0 },
+    { latitude: 10, longitude: 20 },
+    { latitude: -12, longitude: -30 },
+  ];
+  const points = map.pixelsForLatLngs(undefined, coordinates);
+  assert.deepEqual(
+    points,
+    coordinates.flatMap((coordinate) =>
+      map.pixelsForLatLngs(undefined, [coordinate]),
+    ),
+  );
+  assert.deepEqual(
+    map.latLngsForPixels(undefined, points, true),
+    points.flatMap((point) => map.latLngsForPixels(undefined, [point], true)),
+  );
+  assert.deepEqual(
+    map.latLngsForPixels(undefined, points, false),
+    points.flatMap((point) => map.latLngsForPixels(undefined, [point], false)),
+  );
+  assert.deepEqual(map.pixelsForLatLngs(undefined, []), []);
+  assert.deepEqual(map.latLngsForPixels(undefined, [], true), []);
+  assert.deepEqual(map.latLngsForPixels(undefined, [], false), []);
 });
 
 test("caller-sized text returns a result longer than its first storage", () => {
