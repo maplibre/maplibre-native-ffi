@@ -1,15 +1,19 @@
 package org.maplibre.nativeffi.internal.loader
 
+import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.attribute.PosixFilePermissions
+import java.nio.file.attribute.FileTime
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.maplibre.nativeffi.EXPECTED_C_ABI_VERSION
 import org.maplibre.nativeffi.cVersion
@@ -51,44 +55,44 @@ class NativeLibraryTest {
   }
 
   @Test
-  fun processesShareOneOwnerOnlyExtractionRoot() {
-    val temporaryDirectory = createTempDirectory("native-library-test")
+  fun classpathRuntimeExtractsOnceAndReusesCachedFiles() {
+    val work = createTempDirectory("native-library-jar-test")
     try {
-      // Without POSIX modes, each process extracts to its own private directory instead.
-      if (!posix(temporaryDirectory)) {
-        assertNull(NativeLibrary.sharedExtractionRoot(temporaryDirectory))
-        return
+      val classifier = NativeLibrary.nativeClassifier()
+      val resourceDir = "META-INF/maplibre-native-ffi/$classifier"
+      val libraryName = System.mapLibraryName(NativeLibrary.LIBRARY_NAME)
+      val libraryBytes = byteArrayOf(1, 2, 3, 4, 5)
+      val jarPath = work.resolve("runtime.jar")
+      ZipOutputStream(Files.newOutputStream(jarPath)).use { zip ->
+        zip.putNextEntry(ZipEntry("$resourceDir/$libraryName"))
+        zip.write(libraryBytes)
+        zip.closeEntry()
       }
-      val root = assertNotNull(NativeLibrary.sharedExtractionRoot(temporaryDirectory))
 
-      assertEquals(root, NativeLibrary.sharedExtractionRoot(temporaryDirectory))
-      assertEquals(
-        PosixFilePermissions.fromString("rwx------"),
-        Files.getPosixFilePermissions(root),
-      )
+      val cacheRoot = work.resolve("cache")
+      URLClassLoader(arrayOf(jarPath.toUri().toURL()), null).use { loader ->
+        val libraryUrl = loader.getResources("$resourceDir/$libraryName").toList().single()
+        val first =
+          NativeLibrary.extractClasspathRuntime(classifier, resourceDir, libraryUrl, cacheRoot)
+        val extractedLibrary = first.directory.resolve(libraryName)
+        assertContentEquals(libraryBytes, Files.readAllBytes(extractedLibrary))
+
+        val sentinelTime = FileTime.from(Instant.now().minus(1, ChronoUnit.HOURS))
+        Files.setLastModifiedTime(extractedLibrary, sentinelTime)
+
+        val second =
+          NativeLibrary.extractClasspathRuntime(classifier, resourceDir, libraryUrl, cacheRoot)
+        assertEquals(first.directory, second.directory)
+        assertEquals(
+          sentinelTime,
+          Files.getLastModifiedTime(second.directory.resolve(libraryName)),
+          "Warm extraction should reuse the cached file without rewriting it",
+        )
+      }
     } finally {
-      temporaryDirectory.deleteRecursively()
+      work.deleteRecursively()
     }
   }
-
-  @Test
-  fun sharedExtractionRootRefusesADirectoryOtherUsersCanWrite() {
-    val temporaryDirectory = createTempDirectory("native-library-test")
-    try {
-      if (!posix(temporaryDirectory)) {
-        return
-      }
-      val root = assertNotNull(NativeLibrary.sharedExtractionRoot(temporaryDirectory))
-      Files.setPosixFilePermissions(root, PosixFilePermissions.fromString("rwxrwxrwx"))
-
-      assertNull(NativeLibrary.sharedExtractionRoot(temporaryDirectory))
-    } finally {
-      temporaryDirectory.deleteRecursively()
-    }
-  }
-
-  private fun posix(directory: Path): Boolean =
-    Files.getFileStore(directory).supportsFileAttributeView("posix")
 }
 
 /**
