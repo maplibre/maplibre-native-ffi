@@ -76,18 +76,27 @@ class AndroidSurfaceControlTest {
     // Applying a transaction that does not modify surfaceControl must not abort or invoke
     // onRelease (surfaceControl is absent from the transaction's stats).
     var absentSurfaceCalled = false
-    val emptyCompleted = CountDownLatch(1)
     SurfaceControl.Transaction().use { tx ->
       tx.onPreviousSurfaceBufferRelease(surfaceControl) {
         absentSurfaceCalled = true
         false
       }
-      tx.addTransactionCompletedListener({ it.run() }) { emptyCompleted.countDown() }
+      tx.apply()
+    }
+    // Follow up with a transaction that modifies surfaceControl so waiting for its completion
+    // drains the earlier empty transaction on API 34+ without needing API 35 listeners.
+    val followUpCompleted = CountDownLatch(1)
+    SurfaceControl.Transaction().use { tx ->
+      tx.setVisibility(surfaceControl, false)
+      tx.onPreviousSurfaceBufferRelease(surfaceControl) {
+        followUpCompleted.countDown()
+        false
+      }
       tx.apply()
     }
     assertTrue(
-      emptyCompleted.await(5, TimeUnit.SECONDS),
-      "Empty transaction completion did not fire",
+      followUpCompleted.await(5, TimeUnit.SECONDS),
+      "Follow-up transaction completion did not fire",
     )
     assertFalse(absentSurfaceCalled)
 
