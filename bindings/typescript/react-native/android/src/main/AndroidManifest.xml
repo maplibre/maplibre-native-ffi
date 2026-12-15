@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's HttpEngine, which the library uses for HTTP, crashes an app that
+     can't read the network state. Declaring the permission here merges it into
+     every app that uses the module. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+</manifest>
