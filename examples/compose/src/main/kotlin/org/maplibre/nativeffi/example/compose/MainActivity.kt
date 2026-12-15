@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,12 +40,12 @@ class MainActivity : ComponentActivity() {
 fun MapScreen(controller: MapController = viewModel()) {
   Box(Modifier.fillMaxSize().background(Color(0xfff2efe9))) {
     val haptics = LocalHapticFeedback.current
-    AndroidExternalSurface(
-      Modifier.fillMaxSize().mapGestures({ controller.gestures }) {
-        // A notch, such as north on the bearing, ticks the phone.
-        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-      },
-    ) {
+    DisposableEffect(controller, haptics) {
+      // A notch, such as north on the bearing, ticks the phone.
+      controller.onNotch = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+      onDispose { controller.onNotch = null }
+    }
+    AndroidExternalSurface(Modifier.fillMaxSize().mapGestures { controller.gestures }) {
       onSurface { surface, width, height ->
         controller.surfaceCreated(surface, width, height)
         surface.onChanged { newWidth, newHeight -> controller.surfaceChanged(newWidth, newHeight) }

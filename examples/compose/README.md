@@ -41,5 +41,5 @@ device that the library makes for the window, and paces its frames to the
 display through the main thread's choreographer. `MapGestures.kt` passes each
 touch, pen, mouse, and wheel event to the map's gesture recognizer, which moves
 the camera, keeps it gliding after a flick, and zooms on double taps. The
-example ticks the recognizer when it asks, and plays a haptic tick at the
-bearing's notch at north.
+example ticks the recognizer when it asks, and plays a haptic tick when the map
+reports the bearing's notch at north.

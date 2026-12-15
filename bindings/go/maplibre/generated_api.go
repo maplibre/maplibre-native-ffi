@@ -115,6 +115,31 @@ func (value CacheDatabaseOperation) String() string {
 	return fmt.Sprintf("CacheDatabaseOperation(%d)", value)
 }
 
+// CameraAxis corresponds to mln_camera_axis. The camera axis that reached a
+// notch.
+//
+// See mln_camera_axis in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
+type CameraAxis uint32
+
+const (
+	CameraAxisZoom    CameraAxis = CameraAxis(C.MLN_CAMERA_AXIS_ZOOM)
+	CameraAxisBearing CameraAxis = CameraAxis(C.MLN_CAMERA_AXIS_BEARING)
+	CameraAxisPitch   CameraAxis = CameraAxis(C.MLN_CAMERA_AXIS_PITCH)
+)
+
+func (value CameraAxis) String() string {
+	switch value {
+	case 0:
+		return "CameraAxisZoom"
+	case 1:
+		return "CameraAxisBearing"
+	case 2:
+		return "CameraAxisPitch"
+	}
+	return fmt.Sprintf("CameraAxis(%d)", value)
+}
+
 // CameraChangeMode corresponds to mln_camera_change_mode. Whether a camera
 // change jumps or animates.
 //
@@ -192,6 +217,30 @@ func (value CameraChangeSource) String() string {
 	return fmt.Sprintf("CameraChangeSource(%d)", value)
 }
 
+// CameraNotchSource corresponds to mln_camera_notch_source. What moved the
+// camera to a notch.
+//
+// See mln_camera_notch_source in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
+type CameraNotchSource uint32
+
+const (
+	// Active gesture input, including a wheel or key step.
+	CameraNotchSourceActive CameraNotchSource = CameraNotchSource(C.MLN_CAMERA_NOTCH_SOURCE_ACTIVE)
+	// A glide, spring or snap after release.
+	CameraNotchSourceMomentum CameraNotchSource = CameraNotchSource(C.MLN_CAMERA_NOTCH_SOURCE_MOMENTUM)
+)
+
+func (value CameraNotchSource) String() string {
+	switch value {
+	case 0:
+		return "CameraNotchSourceActive"
+	case 1:
+		return "CameraNotchSourceMomentum"
+	}
+	return fmt.Sprintf("CameraNotchSource(%d)", value)
+}
+
 // CameraTransitionOutcome corresponds to mln_camera_transition_outcome. How a
 // camera change ended.
 //
@@ -207,9 +256,9 @@ const (
 	// The camera finished the change.
 	CameraTransitionOutcomeCompleted CameraTransitionOutcome = CameraTransitionOutcome(C.MLN_CAMERA_TRANSITION_OUTCOME_COMPLETED)
 	// MapHandle.CancelCameraTransitions(), a gesture that a gesture recognizer
-	// begins or cancels, MapHandle.SetFreeCameraOptions(), or a resize that moved
-	// the camera back inside its bounds stopped the change. A command that fails
-	// before it moves the camera also reports this.
+	// begins or cancels, MapHandle.SetFreeCameraOptions(), or a resize or a change
+	// of the map's padding that moved the camera back inside its bounds stopped the
+	// change. A command that fails before it moves the camera also reports this.
 	CameraTransitionOutcomeCancelled CameraTransitionOutcome = CameraTransitionOutcome(C.MLN_CAMERA_TRANSITION_OUTCOME_CANCELLED)
 	// The map closed before the change ended.
 	CameraTransitionOutcomeClosed CameraTransitionOutcome = CameraTransitionOutcome(C.MLN_CAMERA_TRANSITION_OUTCOME_CLOSED)
@@ -408,7 +457,7 @@ type GestureAnchor uint32
 const (
 	// The gesture's focal point: pointer position, pinch midpoint, or press.
 	GestureAnchorFocalPoint GestureAnchor = GestureAnchor(C.MLN_GESTURE_ANCHOR_FOCAL_POINT)
-	// The camera's center, which the viewport's padding offsets.
+	// The camera's center, where the camera's focus places it in the visible area.
 	GestureAnchorCameraCenter GestureAnchor = GestureAnchor(C.MLN_GESTURE_ANCHOR_CAMERA_CENTER)
 )
 
@@ -420,31 +469,6 @@ func (value GestureAnchor) String() string {
 		return "GestureAnchorCameraCenter"
 	}
 	return fmt.Sprintf("GestureAnchor(%d)", value)
-}
-
-// GestureAxis corresponds to mln_gesture_axis. The part of the camera that a
-// notch is on.
-//
-// See mln_gesture_axis in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GestureAxis uint32
-
-const (
-	GestureAxisZoom    GestureAxis = GestureAxis(C.MLN_GESTURE_AXIS_ZOOM)
-	GestureAxisBearing GestureAxis = GestureAxis(C.MLN_GESTURE_AXIS_BEARING)
-	GestureAxisPitch   GestureAxis = GestureAxis(C.MLN_GESTURE_AXIS_PITCH)
-)
-
-func (value GestureAxis) String() string {
-	switch value {
-	case 0:
-		return "GestureAxisZoom"
-	case 1:
-		return "GestureAxisBearing"
-	case 2:
-		return "GestureAxisPitch"
-	}
-	return fmt.Sprintf("GestureAxis(%d)", value)
 }
 
 // GestureDragAction corresponds to mln_gesture_drag_action. What a
@@ -524,8 +548,7 @@ type GestureNextTick uint32
 const (
 	// Not until the next input.
 	GestureNextTickNone GestureNextTick = GestureNextTick(C.MLN_GESTURE_NEXT_TICK_NONE)
-	// Every display frame, while a delta eases or a gesture, its glide, or its snap
-	// may reach a notch.
+	// Every display frame while a discrete delta eases.
 	GestureNextTickFrame GestureNextTick = GestureNextTick(C.MLN_GESTURE_NEXT_TICK_FRAME)
 	// At next_tick_ms, on the inputs' clock: when a press becomes a long press, a
 	// pending tap confirms as a single tap, or idle deltas end.
@@ -542,30 +565,6 @@ func (value GestureNextTick) String() string {
 		return "GestureNextTickAt"
 	}
 	return fmt.Sprintf("GestureNextTick(%d)", value)
-}
-
-// GestureNotchSource corresponds to mln_gesture_notch_source. Whether a notch
-// fired during active gesture input or post-release motion.
-//
-// See mln_gesture_notch_source in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GestureNotchSource uint32
-
-const (
-	// Reached while pointers or deltas actively moved the camera.
-	GestureNotchSourceActive GestureNotchSource = GestureNotchSource(C.MLN_GESTURE_NOTCH_SOURCE_ACTIVE)
-	// Reached during post-release momentum glide, snap, or spring settling.
-	GestureNotchSourceMomentum GestureNotchSource = GestureNotchSource(C.MLN_GESTURE_NOTCH_SOURCE_MOMENTUM)
-)
-
-func (value GestureNotchSource) String() string {
-	switch value {
-	case 0:
-		return "GestureNotchSourceActive"
-	case 1:
-		return "GestureNotchSourceMomentum"
-	}
-	return fmt.Sprintf("GestureNotchSource(%d)", value)
 }
 
 // GesturePointerFlag corresponds to mln_gesture_pointer_flag. Per-pointer
@@ -938,36 +937,6 @@ func (value MapMode) String() string {
 	return fmt.Sprintf("MapMode(%d)", value)
 }
 
-// MomentumDecayModel corresponds to mln_momentum_decay_model. How a part's
-// glide unfolds from its release speed.
-//
-// See mln_momentum_decay_model in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type MomentumDecayModel uint32
-
-const (
-	// The speed halves every half_life_ms, until it drops to stop_speed.
-	// UIScrollView's normal deceleration is a half-life of 346 ms, and its fast
-	// deceleration 69 ms.
-	MomentumDecayModelFriction MomentumDecayModel = MomentumDecayModel(C.MLN_MOMENTUM_DECAY_MODEL_FRICTION)
-	// The glide lasts duration_ms × (speed / reference_speed) to the power of
-	// duration_exponent, and follows easing, starting at the release speed. Its
-	// defaults are Android's OverScroller fling, in its density-independent pixels:
-	// a reference speed of 1000, 555.182 ms, an exponent of 0.7362676, the curve
-	// (0.175, 0.5, 0.35, 1), a minimum speed of 50 and a maximum of 8000.
-	MomentumDecayModelCurve MomentumDecayModel = MomentumDecayModel(C.MLN_MOMENTUM_DECAY_MODEL_CURVE)
-)
-
-func (value MomentumDecayModel) String() string {
-	switch value {
-	case 0:
-		return "MomentumDecayModelFriction"
-	case 1:
-		return "MomentumDecayModelCurve"
-	}
-	return fmt.Sprintf("MomentumDecayModel(%d)", value)
-}
-
 // NetworkMode corresponds to mln_network_mode. How the library decides whether
 // it may use the network.
 //
@@ -1114,6 +1083,40 @@ func (value OpenGLContextProviderFlag) Has(flags OpenGLContextProviderFlag) bool
 
 func (value OpenGLContextProviderFlag) String() string {
 	return bindingFlagString(uint64(value), []bindingFlag{{1, "OpenGLContextProviderFlagWGL"}, {2, "OpenGLContextProviderFlagEGL"}, {4, "OpenGLContextProviderFlagWebGL"}})
+}
+
+// PaddingKeep corresponds to mln_padding_keep. What a change to the map's
+// padding keeps in place.
+//
+// See mln_padding_keep in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type PaddingKeep uint32
+
+const (
+	// The center's location, which moves with the focal point, so what the camera
+	// looks at stays in the middle of what the user can see, as when a keyboard or
+	// a sheet opens.
+	PaddingKeepCenter PaddingKeep = PaddingKeep(C.MLN_PADDING_KEEP_CENTER)
+	// The picture at the new focal point: the location drawn there, over terrain
+	// that clamps the center the ground drawn there, becomes the center and stays
+	// where it is on the screen, as when a panel slides over a place the user is
+	// looking at. An unpitched flat map keeps what it draws at the center's height
+	// in place too; what draws above or below it, and the rest of the picture in a
+	// pitched view or on the globe, shifts with the perspective. Where the new
+	// focal point shows no location, as in the sky of a pitched view or in the
+	// space around the globe, and while an animation moves the center along its own
+	// path, as a flight does, the center stays where it is.
+	PaddingKeepPicture PaddingKeep = PaddingKeep(C.MLN_PADDING_KEEP_PICTURE)
+)
+
+func (value PaddingKeep) String() string {
+	switch value {
+	case 0:
+		return "PaddingKeepCenter"
+	case 1:
+		return "PaddingKeepPicture"
+	}
+	return fmt.Sprintf("PaddingKeep(%d)", value)
 }
 
 // PluginTileNecessity corresponds to mln_plugin_tile_necessity. How urgently
@@ -1700,6 +1703,7 @@ const (
 	RuntimeEventFlagMapSpriteRequested         RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_REQUESTED)
 	RuntimeEventFlagMapSpriteLoaded            RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED)
 	RuntimeEventFlagMapSpriteError             RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR)
+	RuntimeEventFlagMapCameraNotch             RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH)
 	RuntimeEventFlagAllMapEvents               RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS)
 	RuntimeEventFlagAllRuntimeEvents           RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS)
 	RuntimeEventFlagAll                        RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_ALL)
@@ -1708,7 +1712,7 @@ const (
 func (value RuntimeEventFlag) Has(flags RuntimeEventFlag) bool { return value&flags == flags }
 
 func (value RuntimeEventFlag) String() string {
-	return bindingFlagString(uint64(value), []bindingFlag{{2, "RuntimeEventFlagMapCameraWillChange"}, {4, "RuntimeEventFlagMapCameraIsChanging"}, {8, "RuntimeEventFlagMapCameraDidChange"}, {16, "RuntimeEventFlagMapStyleLoaded"}, {32, "RuntimeEventFlagMapLoadingStarted"}, {64, "RuntimeEventFlagMapLoadingFinished"}, {128, "RuntimeEventFlagMapLoadingFailed"}, {256, "RuntimeEventFlagMapIdle"}, {512, "RuntimeEventFlagMapRenderError"}, {1024, "RuntimeEventFlagMapRenderFrameStarted"}, {2048, "RuntimeEventFlagMapRenderFrameFinished"}, {4096, "RuntimeEventFlagMapRenderMapStarted"}, {8192, "RuntimeEventFlagMapRenderMapFinished"}, {16384, "RuntimeEventFlagMapStyleImageMissing"}, {32768, "RuntimeEventFlagMapTileAction"}, {65536, "RuntimeEventFlagMapSourceChanged"}, {131072, "RuntimeEventFlagOfflineRegionStatusChanged"}, {262144, "RuntimeEventFlagOfflineRegionResponseError"}, {524288, "RuntimeEventFlagMapGlyphsRequested"}, {1048576, "RuntimeEventFlagMapGlyphsLoaded"}, {2097152, "RuntimeEventFlagMapGlyphsError"}, {4194304, "RuntimeEventFlagMapSpriteRequested"}, {8388608, "RuntimeEventFlagMapSpriteLoaded"}, {16777216, "RuntimeEventFlagMapSpriteError"}})
+	return bindingFlagString(uint64(value), []bindingFlag{{2, "RuntimeEventFlagMapCameraWillChange"}, {4, "RuntimeEventFlagMapCameraIsChanging"}, {8, "RuntimeEventFlagMapCameraDidChange"}, {16, "RuntimeEventFlagMapStyleLoaded"}, {32, "RuntimeEventFlagMapLoadingStarted"}, {64, "RuntimeEventFlagMapLoadingFinished"}, {128, "RuntimeEventFlagMapLoadingFailed"}, {256, "RuntimeEventFlagMapIdle"}, {512, "RuntimeEventFlagMapRenderError"}, {1024, "RuntimeEventFlagMapRenderFrameStarted"}, {2048, "RuntimeEventFlagMapRenderFrameFinished"}, {4096, "RuntimeEventFlagMapRenderMapStarted"}, {8192, "RuntimeEventFlagMapRenderMapFinished"}, {16384, "RuntimeEventFlagMapStyleImageMissing"}, {32768, "RuntimeEventFlagMapTileAction"}, {65536, "RuntimeEventFlagMapSourceChanged"}, {131072, "RuntimeEventFlagOfflineRegionStatusChanged"}, {262144, "RuntimeEventFlagOfflineRegionResponseError"}, {524288, "RuntimeEventFlagMapGlyphsRequested"}, {1048576, "RuntimeEventFlagMapGlyphsLoaded"}, {2097152, "RuntimeEventFlagMapGlyphsError"}, {4194304, "RuntimeEventFlagMapSpriteRequested"}, {8388608, "RuntimeEventFlagMapSpriteLoaded"}, {16777216, "RuntimeEventFlagMapSpriteError"}, {33554432, "RuntimeEventFlagMapCameraNotch"}})
 }
 
 // RuntimeEventSourceType corresponds to mln_runtime_event_source_type. The kind
@@ -1783,6 +1787,10 @@ const (
 	RuntimeEventTypeMapSpriteRequested         RuntimeEventType = RuntimeEventType(C.MLN_RUNTIME_EVENT_MAP_SPRITE_REQUESTED)
 	RuntimeEventTypeMapSpriteLoaded            RuntimeEventType = RuntimeEventType(C.MLN_RUNTIME_EVENT_MAP_SPRITE_LOADED)
 	RuntimeEventTypeMapSpriteError             RuntimeEventType = RuntimeEventType(C.MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR)
+	// A gesture or its momentum reached or crossed a notch. An axis reports at most
+	// once every 50 ms. A gesture starting on a notch must leave it and come back
+	// before reporting it.
+	RuntimeEventTypeMapCameraNotch RuntimeEventType = RuntimeEventType(C.MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH)
 )
 
 func (value RuntimeEventType) String() string {
@@ -1835,6 +1843,8 @@ func (value RuntimeEventType) String() string {
 		return "RuntimeEventTypeMapSpriteLoaded"
 	case 24:
 		return "RuntimeEventTypeMapSpriteError"
+	case 25:
+		return "RuntimeEventTypeMapCameraNotch"
 	}
 	return fmt.Sprintf("RuntimeEventType(%d)", value)
 }
@@ -2108,7 +2118,6 @@ const (
 	TileOperationEndParse             TileOperation = TileOperation(C.MLN_TILE_OPERATION_END_PARSE)
 	TileOperationError                TileOperation = TileOperation(C.MLN_TILE_OPERATION_ERROR)
 	TileOperationCancelled            TileOperation = TileOperation(C.MLN_TILE_OPERATION_CANCELLED)
-	TileOperationNull                 TileOperation = TileOperation(C.MLN_TILE_OPERATION_NULL)
 )
 
 func (value TileOperation) String() string {
@@ -2129,8 +2138,6 @@ func (value TileOperation) String() string {
 		return "TileOperationError"
 	case 7:
 		return "TileOperationCancelled"
-	case 8:
-		return "TileOperationNull"
 	}
 	return fmt.Sprintf("TileOperation(%d)", value)
 }
@@ -2468,11 +2475,6 @@ func (GestureEventTwoFingerTapVariant) bindingTag() uint32 {
 }
 func (GestureEventTwoFingerTapVariant) isGestureEvent() {}
 
-type GestureEventNotchVariant struct{ Value GestureNotchEvent }
-
-func (GestureEventNotchVariant) bindingTag() uint32 { return uint32(C.MLN_GESTURE_EVENT_NOTCH) }
-func (GestureEventNotchVariant) isGestureEvent()    {}
-
 type GestureEventLongPressVariant struct{ Value GestureTap }
 
 func (GestureEventLongPressVariant) bindingTag() uint32 {
@@ -2574,12 +2576,11 @@ func (GestureInputDeltaCancelVariant) bindingTag() uint32 {
 }
 func (GestureInputDeltaCancelVariant) isGestureInput() {}
 
-// GestureInputTickVariant corresponds to MLN_GESTURE_INPUT_TICK. Time passing,
-// with no other input: times long presses and single-tap confirmations, steps
-// the eases of discrete deltas, ends deltas once they idle, and samples the
-// camera for notches. Send it when the last result's next_tick says: on the
-// next display frame, or at its time with a frame or a timer. A tick at any
-// other time does no harm.
+// GestureInputTickVariant corresponds to MLN_GESTURE_INPUT_TICK. Times long
+// presses and single taps, advances discrete deltas, and ends idle deltas.
+// Follow the last result's next_tick to send a tick on the next display frame
+// or at the requested time with a frame or a timer. A tick at any other time
+// does no harm.
 type GestureInputTickVariant struct{}
 
 func (GestureInputTickVariant) bindingTag() uint32 { return uint32(C.MLN_GESTURE_INPUT_TICK) }
@@ -2689,31 +2690,29 @@ type JSONDocumentTextVariant struct{ Value string }
 func (JSONDocumentTextVariant) bindingTag() uint32 { return uint32(C.MLN_JSON_DOCUMENT_KIND_TEXT) }
 func (JSONDocumentTextVariant) isJSONDocument()    {}
 
-// MomentumDecaySettingsData corresponds to mln_momentum_decay_model_data. The
-// settings of each momentum decay model.
+// AxisMomentumData corresponds to mln_momentum_model_data. Parameters of each
+// momentum decay model.
 //
-// See mln_momentum_decay_model_data in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type MomentumDecaySettingsData interface {
+// See mln_momentum_model_data in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type AxisMomentumData interface {
 	bindingTag() uint32
-	isMomentumDecaySettingsData()
+	isAxisMomentumData()
 }
 
-func (UnknownVariant) isMomentumDecaySettingsData() {}
+func (UnknownVariant) isAxisMomentumData() {}
 
-type MomentumDecaySettingsDataFrictionVariant struct{ Value MomentumFriction }
+type AxisMomentumDataFrictionVariant struct{ Value MomentumFriction }
 
-func (MomentumDecaySettingsDataFrictionVariant) bindingTag() uint32 {
-	return uint32(C.MLN_MOMENTUM_DECAY_MODEL_FRICTION)
+func (AxisMomentumDataFrictionVariant) bindingTag() uint32 {
+	return uint32(C.MLN_MOMENTUM_MODEL_FRICTION)
 }
-func (MomentumDecaySettingsDataFrictionVariant) isMomentumDecaySettingsData() {}
+func (AxisMomentumDataFrictionVariant) isAxisMomentumData() {}
 
-type MomentumDecaySettingsDataCurveVariant struct{ Value MomentumCurve }
+type AxisMomentumDataCurveVariant struct{ Value MomentumCurve }
 
-func (MomentumDecaySettingsDataCurveVariant) bindingTag() uint32 {
-	return uint32(C.MLN_MOMENTUM_DECAY_MODEL_CURVE)
-}
-func (MomentumDecaySettingsDataCurveVariant) isMomentumDecaySettingsData() {}
+func (AxisMomentumDataCurveVariant) bindingTag() uint32  { return uint32(C.MLN_MOMENTUM_MODEL_CURVE) }
+func (AxisMomentumDataCurveVariant) isAxisMomentumData() {}
 
 // NorthDirection corresponds to mln_north_direction. Where true geographic
 // North points on screen, ignoring pitch perspective.
@@ -3190,6 +3189,13 @@ func (RuntimeEventPayloadSpriteVariant) bindingTag() uint32 {
 }
 func (RuntimeEventPayloadSpriteVariant) isRuntimeEventPayload() {}
 
+type RuntimeEventPayloadCameraNotchVariant struct{ Value RuntimeEventCameraNotch }
+
+func (RuntimeEventPayloadCameraNotchVariant) bindingTag() uint32 {
+	return uint32(C.MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH)
+}
+func (RuntimeEventPayloadCameraNotchVariant) isRuntimeEventPayload() {}
+
 // SourceTileSelection corresponds to mln_source_tile_selection. The tiles of a
 // plugin source, for MapHandle.InvalidateSourceTiles().
 //
@@ -3357,6 +3363,56 @@ func nativeAnimationOptions(input AnimationOptions, arena *bindingArena) C.mln_a
 	return raw
 }
 
+// AxisDetent corresponds to mln_axis_detent. Preferred stops every spacing from
+// offset, in zoom levels or degrees, with optional mid-gesture magnetic
+// resistance and post-glide settling. Bearing stops lie within one turn from
+// offset. An all-zero struct disables both resistance and snapping.
+//
+// Otherwise all fields must be finite, with positive spacing, non-negative
+// width, strength in [0, 1], non-negative snap_tolerance, and non-negative
+// snap_duration_ms (zero settles without easing). Setting width or strength to
+// 0 disables resistance; setting snap_tolerance to 0 disables snapping, while
+// preserving the other fields. Snaps apply only to axes that the gesture
+// changed.
+//
+// See mln_axis_detent in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type AxisDetent struct {
+	// Positive distance between stops.
+	Spacing float64
+	Offset  float64
+	// Non-negative half-width of the resistance well on each side of a stop.
+	Width float64
+	// Fraction of motion absorbed at a stop, from 0 to 1.
+	Strength float64
+	// Non-negative post-glide capture distance around each stop.
+	SnapTolerance float64
+	// Non-negative settle duration in milliseconds; zero settles at once.
+	SnapDurationMs float64
+}
+
+func copyAxisDetent(raw C.mln_axis_detent) AxisDetent {
+	var result AxisDetent
+	result.Spacing = float64(raw.spacing)
+	result.Offset = float64(raw.offset)
+	result.Width = float64(raw.width)
+	result.Strength = float64(raw.strength)
+	result.SnapTolerance = float64(raw.snap_tolerance)
+	result.SnapDurationMs = float64(raw.snap_duration_ms)
+	return result
+}
+
+func nativeAxisDetent(input AxisDetent, arena *bindingArena) C.mln_axis_detent {
+	raw := C.mln_axis_detent{}
+	raw.spacing = C.double(input.Spacing)
+	raw.offset = C.double(input.Offset)
+	raw.width = C.double(input.Width)
+	raw.strength = C.double(input.Strength)
+	raw.snap_tolerance = C.double(input.SnapTolerance)
+	raw.snap_duration_ms = C.double(input.SnapDurationMs)
+	return raw
+}
+
 // AxisElasticity corresponds to mln_axis_elasticity. Interactive rubber-band
 // and spring-back parameters for a single camera axis.
 //
@@ -3398,6 +3454,129 @@ func nativeAxisElasticity(input AxisElasticity, arena *bindingArena) C.mln_axis_
 	return raw
 }
 
+// AxisMomentum corresponds to mln_axis_momentum. How one axis glides after a
+// gesture releases, in the axis's unit: logical pixels for pan, zoom levels for
+// zoom, and degrees for bearing and pitch, with speeds per second.
+//
+// When model is nil (including a zeroed struct), gliding is disabled on this
+// axis and data, min_speed, max_speed, and max_distance are ignored and need
+// not be initialized.
+//
+// See mln_axis_momentum in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type AxisMomentum struct {
+	Data AxisMomentumData
+	// A slower release doesn't glide. Finite and not negative.
+	MinSpeed float64
+	// A faster release counts as this speed. Positive; may be infinite.
+	MaxSpeed float64
+	// The farthest the axis glides. Positive; may be infinite.
+	MaxDistance float64
+}
+
+func copyAxisMomentum(raw C.mln_axis_momentum) AxisMomentum {
+	var result AxisMomentum
+	result.Data = func() AxisMomentumData {
+		switch raw.model {
+		case C.MLN_MOMENTUM_MODEL_FRICTION:
+			return AxisMomentumDataFrictionVariant{Value: copyMomentumFriction(bindingUnionLoad[C.mln_momentum_friction](raw.data[:]))}
+		case C.MLN_MOMENTUM_MODEL_CURVE:
+			return AxisMomentumDataCurveVariant{Value: copyMomentumCurve(bindingUnionLoad[C.mln_momentum_curve](raw.data[:]))}
+		case C.MLN_MOMENTUM_MODEL_NONE:
+			return nil
+		}
+		return UnknownVariant{Tag: uint32(raw.model)}
+	}()
+	result.MinSpeed = float64(raw.min_speed)
+	result.MaxSpeed = float64(raw.max_speed)
+	result.MaxDistance = float64(raw.max_distance)
+	return result
+}
+
+func nativeAxisMomentum(input AxisMomentum, arena *bindingArena) C.mln_axis_momentum {
+	raw := C.mln_axis_momentum{}
+	if input.Data == nil {
+		arena.fail("missing union variant")
+	}
+	raw.model = C.mln_momentum_model(input.Data.bindingTag())
+	switch variant := input.Data.(type) {
+	case AxisMomentumDataFrictionVariant:
+		bindingUnionStore(raw.data[:], nativeMomentumFriction(variant.Value, arena))
+	case AxisMomentumDataCurveVariant:
+		bindingUnionStore(raw.data[:], nativeMomentumCurve(variant.Value, arena))
+	default:
+		arena.fail("unknown input union variant")
+	}
+	raw.min_speed = C.double(input.MinSpeed)
+	raw.max_speed = C.double(input.MaxSpeed)
+	raw.max_distance = C.double(input.MaxDistance)
+	return raw
+}
+
+// AxisNotch corresponds to mln_axis_notch. Feedback points every spacing from
+// offset, in zoom levels or degrees. Bearing points lie within one turn from
+// the offset.
+//
+// See mln_axis_notch in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type AxisNotch struct {
+	// Positive distance between points.
+	Spacing float64
+	Offset  float64
+	// The host's identifier for the feedback to play.
+	Kind uint32
+}
+
+func copyAxisNotch(raw C.mln_axis_notch) AxisNotch {
+	var result AxisNotch
+	result.Spacing = float64(raw.spacing)
+	result.Offset = float64(raw.offset)
+	result.Kind = uint32(raw.kind)
+	return result
+}
+
+func nativeAxisNotch(input AxisNotch, arena *bindingArena) C.mln_axis_notch {
+	raw := C.mln_axis_notch{}
+	raw.spacing = C.double(input.Spacing)
+	raw.offset = C.double(input.Offset)
+	raw.kind = C.uint32_t(input.Kind)
+	return raw
+}
+
+// AxisNotches corresponds to mln_axis_notches. Feedback on one axis. When
+// several points coincide, the first wins.
+//
+// See mln_axis_notches in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type AxisNotches struct{ Notches []AxisNotch }
+
+func copyAxisNotches(raw C.mln_axis_notches) AxisNotches {
+	var result AxisNotches
+	result.Notches = func() []AxisNotch {
+		items := raw.notches[:bindingLength(uint64(raw.notch_count))]
+		result := make([]AxisNotch, len(items))
+		for i, item := range items {
+			result[i] = copyAxisNotch(item)
+		}
+		return result
+	}()
+	return result
+}
+
+func nativeAxisNotches(input AxisNotches, arena *bindingArena) C.mln_axis_notches {
+	raw := C.mln_axis_notches{}
+	{
+		if len(input.Notches) > 8 {
+			arena.fail("too many elements for a fixed array")
+		}
+		raw.notch_count = bindingCountLike(raw.notch_count, len(input.Notches))
+		for i, item := range input.Notches {
+			raw.notches[i] = nativeAxisNotch(item, arena)
+		}
+	}
+	return raw
+}
+
 func copyBearingLimit(raw C.mln_bearing_limit) BearingLimit {
 	switch raw.kind {
 	case C.MLN_BEARING_LIMIT_KIND_LOCKED:
@@ -3434,7 +3613,8 @@ func nativeBearingLimit(input BearingLimit, arena *bindingArena) C.mln_bearing_l
 // See mln_bearing_limit_locked_below in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 type BearingLimitLockedBelow struct {
-	// Apparent zoom below which bearing locks to bearing.
+	// Ground zoom below which bearing locks to bearing, as PitchLimitCurve defines
+	// it.
 	MinZoom float64
 	// The locked bearing, in degrees clockwise from north.
 	Bearing float64
@@ -3464,9 +3644,9 @@ type Camera struct {
 	Center LatLng
 	// The altitude of the center, in meters above sea level.
 	CenterAltitude float64
-	// Insets from the map's edges. The camera centers within the rest.
-	Padding EdgeInsets
-	Zoom    float64
+	// Where center draws in the visible area.
+	Focus Focus
+	Zoom  float64
 	// The rotation from north, in degrees clockwise. In a registered projection,
 	// the rotation is from the projection's y axis, which needn't point north.
 	Bearing float64
@@ -3482,14 +3662,14 @@ type Camera struct {
 
 // ToOptions converts this Camera to CameraOptions that set each of its members.
 func (value Camera) ToOptions() CameraOptions {
-	return CameraOptions{Center: &value.Center, CenterAltitude: &value.CenterAltitude, Padding: &value.Padding, Zoom: &value.Zoom, Bearing: &value.Bearing, Pitch: &value.Pitch, Roll: &value.Roll, FieldOfView: &value.FieldOfView}
+	return CameraOptions{Center: &value.Center, CenterAltitude: &value.CenterAltitude, Focus: &value.Focus, Zoom: &value.Zoom, Bearing: &value.Bearing, Pitch: &value.Pitch, Roll: &value.Roll, FieldOfView: &value.FieldOfView}
 }
 
 func copyCamera(raw C.mln_camera) Camera {
 	var result Camera
 	result.Center = copyLatLng(raw.center)
 	result.CenterAltitude = float64(raw.center_altitude)
-	result.Padding = copyEdgeInsets(raw.padding)
+	result.Focus = copyFocus(raw.focus)
 	result.Zoom = float64(raw.zoom)
 	result.Bearing = float64(raw.bearing)
 	result.Pitch = float64(raw.pitch)
@@ -3502,56 +3682,13 @@ func nativeCamera(input Camera, arena *bindingArena) C.mln_camera {
 	raw := C.mln_camera{}
 	raw.center = nativeLatLng(input.Center, arena)
 	raw.center_altitude = C.double(input.CenterAltitude)
-	raw.padding = nativeEdgeInsets(input.Padding, arena)
+	raw.focus = nativeFocus(input.Focus, arena)
 	raw.zoom = C.double(input.Zoom)
 	raw.bearing = C.double(input.Bearing)
 	raw.pitch = C.double(input.Pitch)
 	raw.roll = C.double(input.Roll)
 	raw.field_of_view = C.double(input.FieldOfView)
 	return raw
-}
-
-// CameraBounds corresponds to mln_camera_bounds. All the limits on a map's
-// camera.
-//
-// Its members mean the same as those of MapOptions.
-//
-// See mln_camera_bounds in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
-type CameraBounds struct {
-	// The area that the camera's center stays within. When unbounded is true, it
-	// covers the whole world.
-	Bounds LatLngBounds
-	// Whether no area limits the camera's center.
-	Unbounded     bool
-	ConstrainMode ConstrainMode
-	MinZoom       float64
-	MaxZoom       float64
-	// The lowest pitch, in degrees.
-	MinPitch float64
-	// The highest pitch ceiling, fixed or curved with zoom.
-	MaxPitch PitchLimit
-	// Bearing constraint.
-	Bearing BearingLimit
-	// How pan, fling, and anchored zoom move the camera on a globe.
-	GlobePanMode GlobePanMode
-	// Interactive rubber-band and spring-back parameters.
-	Elasticity CameraElasticity
-}
-
-func copyCameraBounds(raw C.mln_camera_bounds) CameraBounds {
-	var result CameraBounds
-	result.Bounds = copyLatLngBounds(raw.bounds)
-	result.Unbounded = bool(raw.unbounded)
-	result.ConstrainMode = ConstrainMode(raw.constrain_mode)
-	result.MinZoom = float64(raw.min_zoom)
-	result.MaxZoom = float64(raw.max_zoom)
-	result.MinPitch = float64(raw.min_pitch)
-	result.MaxPitch = copyPitchLimit(raw.max_pitch)
-	result.Bearing = copyBearingLimit(raw.bearing)
-	result.GlobePanMode = GlobePanMode(raw.globe_pan_mode)
-	result.Elasticity = copyCameraElasticity(raw.elasticity)
-	return result
 }
 
 // CameraDelta corresponds to mln_camera_delta. A change to the camera from
@@ -3584,6 +3721,35 @@ func nativeCameraDelta(input CameraDelta, arena *bindingArena) C.mln_camera_delt
 	bindingMasked(&raw.fields, C.MLN_CAMERA_DELTA_PITCH, &raw.pitch, input.Pitch, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_CAMERA_DELTA_ANCHOR, &raw.anchor, input.Anchor, arena, nativeScreenPoint)
 	raw.animation = nativeAnimationOptions(input.Animation, arena)
+	return raw
+}
+
+// CameraDetents corresponds to mln_camera_detents. Preferred stops per axis. By
+// default only bearing has a detent: magnetic resistance within 12 degrees of
+// north at strength 0.5, and post-glide snap within 7 degrees of north over 300
+// ms. A zeroed value disables detents on every axis.
+//
+// See mln_camera_detents in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type CameraDetents struct {
+	Zoom    AxisDetent
+	Bearing AxisDetent
+	Pitch   AxisDetent
+}
+
+func copyCameraDetents(raw C.mln_camera_detents) CameraDetents {
+	var result CameraDetents
+	result.Zoom = copyAxisDetent(raw.zoom)
+	result.Bearing = copyAxisDetent(raw.bearing)
+	result.Pitch = copyAxisDetent(raw.pitch)
+	return result
+}
+
+func nativeCameraDetents(input CameraDetents, arena *bindingArena) C.mln_camera_detents {
+	raw := C.mln_camera_detents{}
+	raw.zoom = nativeAxisDetent(input.Zoom, arena)
+	raw.bearing = nativeAxisDetent(input.Bearing, arena)
+	raw.pitch = nativeAxisDetent(input.Pitch, arena)
 	return raw
 }
 
@@ -3669,19 +3835,39 @@ func nativeCameraFitCoordinates(input CameraFitCoordinates, arena *bindingArena)
 // CameraFitOptions corresponds to mln_camera_fit_options. Options for finding
 // the camera that fits an area.
 //
-// The area fits inside the view inset by the camera's padding and by margin.
-// Together, the left and right insets must add up to less than the map's width,
-// and the top and bottom to less than its height.
+// The area fits inside a frame: the map's visible area, the view less the
+// viewport's padding, less margin. The camera's center draws at its focal
+// point, the camera's focus of the way across the visible area. Its center is
+// center, or else the one that puts the area's middle there: on the flat map,
+// the middle of the box around the area as the fitted camera draws it, and on
+// the globe the area's middle on the ground, which is the center of bounds, or
+// for other locations the middle of the box around them on a map that draws
+// each at its distance and direction from their average.
+//
+// The flat map's fit centers the area's picture on the focal point, not in the
+// frame, so that at any tilt focus says where the area goes and margin only how
+// much room it keeps: with the focal point in the frame's middle the area fills
+// the frame, and with it elsewhere the area reaches the frame's edge on the
+// nearer side. On the globe, a tilted camera draws the nearer half of the area
+// larger and the planet curves away, so there the area can reach one edge of
+// the frame and leave room at the opposite one wherever the focal point is. A
+// tilted camera that the map's lowest zoom stops has the center of the one that
+// would fit the area, and draws the area's middle off the focal point.
 //
 // See mln_camera_fit_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 type CameraFitOptions struct {
-	// Space to leave between the area and each edge of the padded view, 0 by
-	// default. An uneven margin moves the area off the camera's center.
+	// Space to leave between the area and each edge of the visible area, 0 by
+	// default. It doesn't move the focal point: a fit meant to center the area in a
+	// frame off the visible area's middle sets focus to the frame's middle.
 	Margin *EdgeInsets
-	// The camera's padding. Without it, the camera keeps the padding that the map's
-	// camera animations head for, or else the map's padding.
-	Padding *EdgeInsets
+	// Where the camera's center draws in the visible area, as in CameraOptions.
+	// Without it, the map's.
+	Focus *Focus
+	// The camera's center, which the area fits around, as a navigation camera
+	// follows its location with the route ahead in view. Without it, the center
+	// that puts the area's middle at the focal point.
+	Center *LatLng
 	// The rotation from north, in degrees clockwise. In a registered projection,
 	// the rotation is from the projection's y axis, which needn't point north.
 	// Without it, the map's.
@@ -3698,7 +3884,8 @@ func nativeCameraFitOptions(input CameraFitOptions, arena *bindingArena) C.mln_c
 	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
 	raw.fields = 0
 	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_MARGIN, &raw.margin, input.Margin, arena, nativeEdgeInsets)
-	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_PADDING, &raw.padding, input.Padding, arena, nativeEdgeInsets)
+	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_FOCUS, &raw.focus, input.Focus, arena, nativeFocus)
+	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_CENTER, &raw.center, input.Center, arena, nativeLatLng)
 	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_BEARING, &raw.bearing, input.Bearing, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_PITCH, &raw.pitch, input.Pitch, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_CAMERA_FIT_OPTION_MAX_ZOOM, &raw.max_zoom, input.MaxZoom, arena, bindingNumber[float64, C.double])
@@ -3708,8 +3895,8 @@ func nativeCameraFitOptions(input CameraFitOptions, arena *bindingArena) C.mln_c
 // CameraFitUpdate corresponds to mln_camera_fit_update. A camera change that
 // fits an area, for MapHandle.FitCamera().
 //
-// Animations of the padding, bearing, and pitch that fit doesn't set keep
-// running, unless the change's center stops them, as
+// Animations of the focus that fit doesn't set keep running. So do those of the
+// bearing and pitch, unless the change's center stops them, as
 // CameraTransitionOutcomeReplaced describes. A jump uses only the end handler
 // of animation, as in CameraUpdate.
 //
@@ -3730,6 +3917,73 @@ func nativeCameraFitUpdate(input CameraFitUpdate, arena *bindingArena) C.mln_cam
 	return raw
 }
 
+// CameraMomentum corresponds to mln_camera_momentum. Post-release glide rules
+// per axis. By default every axis uses friction with a 140 ms half-life, a
+// minimum speed of 0, and no maximum speed or distance (INFINITY), with these
+// per-axis defaults:
+//
+//   - Pan stops at 10 logical pixels per second, needs a release of at least
+//     200, and caps release speed at 10000.
+//   - Zoom stops at 0.01 levels per second and glides at most 2.5 levels.
+//   - Bearing stops at 1 degree per second and needs a release of at least 60.
+//   - Pitch stops at 1 degree per second and needs a release of at least 5.
+//
+// A zeroed value disables gliding on every axis.
+//
+// See mln_camera_momentum in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type CameraMomentum struct {
+	Pan     AxisMomentum
+	Zoom    AxisMomentum
+	Bearing AxisMomentum
+	Pitch   AxisMomentum
+}
+
+func copyCameraMomentum(raw C.mln_camera_momentum) CameraMomentum {
+	var result CameraMomentum
+	result.Pan = copyAxisMomentum(raw.pan)
+	result.Zoom = copyAxisMomentum(raw.zoom)
+	result.Bearing = copyAxisMomentum(raw.bearing)
+	result.Pitch = copyAxisMomentum(raw.pitch)
+	return result
+}
+
+func nativeCameraMomentum(input CameraMomentum, arena *bindingArena) C.mln_camera_momentum {
+	raw := C.mln_camera_momentum{}
+	raw.pan = nativeAxisMomentum(input.Pan, arena)
+	raw.zoom = nativeAxisMomentum(input.Zoom, arena)
+	raw.bearing = nativeAxisMomentum(input.Bearing, arena)
+	raw.pitch = nativeAxisMomentum(input.Pitch, arena)
+	return raw
+}
+
+// CameraNotches corresponds to mln_camera_notches. Feedback grids per axis. By
+// default only north reports, with kind 0.
+//
+// See mln_camera_notches in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type CameraNotches struct {
+	Zoom    AxisNotches
+	Bearing AxisNotches
+	Pitch   AxisNotches
+}
+
+func copyCameraNotches(raw C.mln_camera_notches) CameraNotches {
+	var result CameraNotches
+	result.Zoom = copyAxisNotches(raw.zoom)
+	result.Bearing = copyAxisNotches(raw.bearing)
+	result.Pitch = copyAxisNotches(raw.pitch)
+	return result
+}
+
+func nativeCameraNotches(input CameraNotches, arena *bindingArena) C.mln_camera_notches {
+	raw := C.mln_camera_notches{}
+	raw.zoom = nativeAxisNotches(input.Zoom, arena)
+	raw.bearing = nativeAxisNotches(input.Bearing, arena)
+	raw.pitch = nativeAxisNotches(input.Pitch, arena)
+	return raw
+}
+
 // CameraOptions corresponds to mln_camera_options. A camera, with only the
 // members that fields selects.
 //
@@ -3742,8 +3996,10 @@ type CameraOptions struct {
 	Center *LatLng
 	// The altitude of the center, in meters above sea level.
 	CenterAltitude *float64
-	// Insets from the map's edges. The camera centers within the rest.
-	Padding *EdgeInsets
+	// Where center draws in the visible area: (0.5, 0.5) in its middle, and (0.5,
+	// 0.75) three quarters of the way down. Both fractions are between 0 and 1. A
+	// command animates it as it does the bearing.
+	Focus *Focus
 	// The screen point that a change to the zoom, bearing, or pitch keeps in place.
 	// A center overrides it.
 	Anchor *ScreenPoint
@@ -3763,7 +4019,7 @@ func copyCameraOptions(raw C.mln_camera_options) CameraOptions {
 	var result CameraOptions
 	result.Center = bindingPresent(raw.fields&C.MLN_CAMERA_OPTION_CENTER != 0, func() LatLng { return copyLatLng(raw.center) })
 	result.CenterAltitude = bindingPresent(raw.fields&C.MLN_CAMERA_OPTION_CENTER_ALTITUDE != 0, func() float64 { return float64(raw.center_altitude) })
-	result.Padding = bindingPresent(raw.fields&C.MLN_CAMERA_OPTION_PADDING != 0, func() EdgeInsets { return copyEdgeInsets(raw.padding) })
+	result.Focus = bindingPresent(raw.fields&C.MLN_CAMERA_OPTION_FOCUS != 0, func() Focus { return copyFocus(raw.focus) })
 	result.Anchor = bindingPresent(raw.fields&C.MLN_CAMERA_OPTION_ANCHOR != 0, func() ScreenPoint { return copyScreenPoint(raw.anchor) })
 	result.Zoom = bindingPresent(raw.fields&C.MLN_CAMERA_OPTION_ZOOM != 0, func() float64 { return float64(raw.zoom) })
 	result.Bearing = bindingPresent(raw.fields&C.MLN_CAMERA_OPTION_BEARING != 0, func() float64 { return float64(raw.bearing) })
@@ -3779,7 +4035,7 @@ func nativeCameraOptions(input CameraOptions, arena *bindingArena) C.mln_camera_
 	raw.fields = 0
 	bindingMasked(&raw.fields, C.MLN_CAMERA_OPTION_CENTER, &raw.center, input.Center, arena, nativeLatLng)
 	bindingMasked(&raw.fields, C.MLN_CAMERA_OPTION_CENTER_ALTITUDE, &raw.center_altitude, input.CenterAltitude, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_CAMERA_OPTION_PADDING, &raw.padding, input.Padding, arena, nativeEdgeInsets)
+	bindingMasked(&raw.fields, C.MLN_CAMERA_OPTION_FOCUS, &raw.focus, input.Focus, arena, nativeFocus)
 	bindingMasked(&raw.fields, C.MLN_CAMERA_OPTION_ANCHOR, &raw.anchor, input.Anchor, arena, nativeScreenPoint)
 	bindingMasked(&raw.fields, C.MLN_CAMERA_OPTION_ZOOM, &raw.zoom, input.Zoom, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_CAMERA_OPTION_BEARING, &raw.bearing, input.Bearing, arena, bindingNumber[float64, C.double])
@@ -3829,6 +4085,56 @@ func copyCameraQueryResult(raw C.mln_camera_query_result) CameraQueryResult {
 	var result CameraQueryResult
 	result.Generation = uint64(raw.generation)
 	result.Camera = copyCamera(raw.camera)
+	return result
+}
+
+// CameraSettings corresponds to mln_camera_settings. The map's camera limits,
+// elasticity, detents, notches, and momentum.
+//
+// Its members mean the same as those of MapOptions.
+//
+// See mln_camera_settings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type CameraSettings struct {
+	// The area that the camera's center stays within. When unbounded is true, it
+	// covers the whole world.
+	Bounds LatLngBounds
+	// Whether no area limits the camera's center.
+	Unbounded     bool
+	ConstrainMode ConstrainMode
+	MinZoom       float64
+	MaxZoom       float64
+	// The lowest pitch, in degrees.
+	MinPitch float64
+	// The highest pitch ceiling, fixed or curved with zoom.
+	MaxPitch PitchLimit
+	// Bearing constraint.
+	Bearing BearingLimit
+	// How pan, fling, and anchored zoom move the camera on a globe.
+	GlobePanMode GlobePanMode
+	// Interactive rubber-band and spring-back parameters.
+	Elasticity CameraElasticity
+	// Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+	Detents  CameraDetents
+	Notches  CameraNotches
+	Momentum CameraMomentum
+}
+
+func copyCameraSettings(raw C.mln_camera_settings) CameraSettings {
+	var result CameraSettings
+	result.Bounds = copyLatLngBounds(raw.bounds)
+	result.Unbounded = bool(raw.unbounded)
+	result.ConstrainMode = ConstrainMode(raw.constrain_mode)
+	result.MinZoom = float64(raw.min_zoom)
+	result.MaxZoom = float64(raw.max_zoom)
+	result.MinPitch = float64(raw.min_pitch)
+	result.MaxPitch = copyPitchLimit(raw.max_pitch)
+	result.Bearing = copyBearingLimit(raw.bearing)
+	result.GlobePanMode = GlobePanMode(raw.globe_pan_mode)
+	result.Elasticity = copyCameraElasticity(raw.elasticity)
+	result.Detents = copyCameraDetents(raw.detents)
+	result.Notches = copyCameraNotches(raw.notches)
+	result.Momentum = copyCameraMomentum(raw.momentum)
 	return result
 }
 
@@ -4466,6 +4772,33 @@ func nativeFeatureStateSelector(input FeatureStateSelector, arena *bindingArena)
 	return raw
 }
 
+// Focus corresponds to mln_focus. A point in the map's visible area, the view
+// less the viewport's padding, as a fraction of the area's size.
+//
+// x runs from the area's left edge (0) to its right edge (1), and y from its
+// top (0) to its bottom (1). (0.5, 0.5) is the area's middle.
+//
+// See mln_focus in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type Focus struct {
+	X float64
+	Y float64
+}
+
+func copyFocus(raw C.mln_focus) Focus {
+	var result Focus
+	result.X = float64(raw.x)
+	result.Y = float64(raw.y)
+	return result
+}
+
+func nativeFocus(input Focus, arena *bindingArena) C.mln_focus {
+	raw := C.mln_focus{}
+	raw.x = C.double(input.X)
+	raw.y = C.double(input.Y)
+	return raw
+}
+
 // FrameDemand corresponds to mln_frame_demand. A demand for one frame.
 //
 // See mln_frame_demand in the C API reference:
@@ -4530,7 +4863,7 @@ func nativeFramePacingOptions(input FramePacingOptions, arena *bindingArena) C.m
 // and of latitude.
 //
 // matrix takes a world point to the clip coordinates where the frame drew it,
-// with the camera's padding, roll, field of view, and center altitude, and the
+// with the camera's focus, roll, field of view, and center altitude, and the
 // map's viewport. Clip y points up, as the map draws with OpenGL, Metal, and
 // WebGPU. The map negates clip y with Vulkan, so negate it there too. At high
 // zooms, single precision can't tell nearby world points apart: subtract an
@@ -4634,133 +4967,52 @@ func nativeFreeCameraOptions(input FreeCameraOptions, arena *bindingArena) C.mln
 	return raw
 }
 
-// GestureAxes corresponds to mln_gesture_axes. Camera-level rules for each part
-// of the camera.
+// GestureAxes corresponds to mln_gesture_axes. Which camera axes gestures may
+// drive.
 //
 // See mln_gesture_axes in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GestureAxes struct {
-	Pan     GesturePanOptions
-	Zoom    GestureAxisOptions
-	Bearing GestureAxisOptions
-	Pitch   GestureAxisOptions
+	// Whether gestures pan: drags, two fingers moving together, and deltas.
+	Pan *bool
+	// Whether gestures zoom.
+	Zoom *bool
+	// Whether gestures rotate bearing.
+	Bearing *bool
+	// Whether gestures tilt pitch.
+	Pitch *bool
 }
 
 func nativeGestureAxes(input GestureAxes, arena *bindingArena) C.mln_gesture_axes {
 	raw := C.mln_gesture_axes{}
-	raw.pan = nativeGesturePanOptions(input.Pan, arena)
-	raw.zoom = nativeGestureAxisOptions(input.Zoom, arena)
-	raw.bearing = nativeGestureAxisOptions(input.Bearing, arena)
-	raw.pitch = nativeGestureAxisOptions(input.Pitch, arena)
+	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_GESTURE_AXES_PAN, &raw.pan, input.Pan, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_AXES_ZOOM, &raw.zoom, input.Zoom, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_AXES_BEARING, &raw.bearing, input.Bearing, arena, bindingBool[bool, C.bool])
+	bindingMasked(&raw.fields, C.MLN_GESTURE_AXES_PITCH, &raw.pitch, input.Pitch, arena, bindingBool[bool, C.bool])
 	return raw
 }
 
-// GestureAxesSettings corresponds to mln_gesture_axes_settings. All the
-// settings of each part of the camera.
+// GestureAxesSettings corresponds to mln_gesture_axes_settings. Which camera
+// axes gestures may drive.
+//
+// Its members mean the same as those of GestureAxes.
 //
 // See mln_gesture_axes_settings in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GestureAxesSettings struct {
-	Pan     GesturePanSettings
-	Zoom    GestureAxisSettings
-	Bearing GestureAxisSettings
-	Pitch   GestureAxisSettings
+	Pan     bool
+	Zoom    bool
+	Bearing bool
+	Pitch   bool
 }
 
 func copyGestureAxesSettings(raw C.mln_gesture_axes_settings) GestureAxesSettings {
 	var result GestureAxesSettings
-	result.Pan = copyGesturePanSettings(raw.pan)
-	result.Zoom = copyGestureAxisSettings(raw.zoom)
-	result.Bearing = copyGestureAxisSettings(raw.bearing)
-	result.Pitch = copyGestureAxisSettings(raw.pitch)
-	return result
-}
-
-// GestureAxisOptions corresponds to mln_gesture_axis_options. How gestures move
-// the zoom, the bearing, or the pitch.
-//
-// See mln_gesture_axis_options in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GestureAxisOptions struct {
-	// Whether gestures move the part.
-	Enabled *bool
-	// Whether a release glides on.
-	Glides   *bool
-	Momentum *MomentumDecay
-	// Whether the part settles once its glide ends.
-	Snaps *bool
-	Snap  *MomentumSnap
-	// Where the part reports notches while gestures, their glides, and their snaps
-	// move it, replacing the ones it had. Several notches at one value report one
-	// event, with the kind of the first in the list. At most
-	// GestureAxisNotchCapacity.
-	Notches []GestureNotch
-	// Whether continuous gestures feel magnetic resistance around detent targets.
-	Detents *bool
-	Detent  *GestureDetent
-}
-
-func nativeGestureAxisOptions(input GestureAxisOptions, arena *bindingArena) C.mln_gesture_axis_options {
-	raw := C.mln_gesture_axis_options{}
-	raw.fields = 0
-	bindingMasked(&raw.fields, C.MLN_GESTURE_AXIS_OPTION_ENABLED, &raw.enabled, input.Enabled, arena, bindingBool[bool, C.bool])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_AXIS_OPTION_GLIDES, &raw.glides, input.Glides, arena, bindingBool[bool, C.bool])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_AXIS_OPTION_MOMENTUM, &raw.momentum, input.Momentum, arena, nativeMomentumDecay)
-	bindingMasked(&raw.fields, C.MLN_GESTURE_AXIS_OPTION_SNAPS, &raw.snaps, input.Snaps, arena, bindingBool[bool, C.bool])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_AXIS_OPTION_SNAP, &raw.snap, input.Snap, arena, nativeMomentumSnap)
-	if input.Notches != nil {
-		{
-			raw.notches = (*C.mln_gesture_notch)(arena.array(len(input.Notches), unsafe.Sizeof(*raw.notches)))
-			items := unsafe.Slice(raw.notches, len(input.Notches))
-			raw.notch_count = bindingCountLike(raw.notch_count, len(input.Notches))
-			for i, item := range input.Notches {
-				items[i] = nativeGestureNotch(item, arena)
-			}
-		}
-		raw.fields |= C.MLN_GESTURE_AXIS_OPTION_NOTCHES
-	}
-	bindingMasked(&raw.fields, C.MLN_GESTURE_AXIS_OPTION_DETENTS, &raw.detents, input.Detents, arena, bindingBool[bool, C.bool])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_AXIS_OPTION_DETENT, &raw.detent, input.Detent, arena, nativeGestureDetent)
-	return raw
-}
-
-// GestureAxisSettings corresponds to mln_gesture_axis_settings. All the
-// settings of how gestures move the zoom, the bearing, or the pitch.
-//
-// Its members mean the same as those of GestureAxisOptions. While glides,
-// snaps, or detents is false, momentum, snap, or detent is the one that turning
-// it on starts from.
-//
-// See mln_gesture_axis_settings in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GestureAxisSettings struct {
-	Enabled  bool
-	Glides   bool
-	Momentum MomentumDecaySettings
-	Snaps    bool
-	Snap     MomentumSnapSettings
-	Notches  []GestureNotch
-	Detents  bool
-	Detent   GestureDetentSettings
-}
-
-func copyGestureAxisSettings(raw C.mln_gesture_axis_settings) GestureAxisSettings {
-	var result GestureAxisSettings
-	result.Enabled = bool(raw.enabled)
-	result.Glides = bool(raw.glides)
-	result.Momentum = copyMomentumDecaySettings(raw.momentum)
-	result.Snaps = bool(raw.snaps)
-	result.Snap = copyMomentumSnapSettings(raw.snap)
-	result.Notches = func() []GestureNotch {
-		items := raw.notches[:bindingLength(uint64(raw.notch_count))]
-		result := make([]GestureNotch, len(items))
-		for i, item := range items {
-			result[i] = copyGestureNotch(item)
-		}
-		return result
-	}()
-	result.Detents = bool(raw.detents)
-	result.Detent = copyGestureDetentSettings(raw.detent)
+	result.Pan = bool(raw.pan)
+	result.Zoom = bool(raw.zoom)
+	result.Bearing = bool(raw.bearing)
+	result.Pitch = bool(raw.pitch)
 	return result
 }
 
@@ -4877,9 +5129,9 @@ func nativeGestureConfirmTap(input GestureConfirmTap, arena *bindingArena) C.mln
 // but a pointer, such as a wheel, a trackpad scroll, a dial, a crown, keys,
 // buttons, or a pinch or a pan that the platform recognized, which the host
 // converts into camera units. Zooms and turns hold anchor in place when
-// has_anchor is true, or the padded camera center when false. A platform pinch
-// that scales by s and turns its fingers r degrees clockwise is a zoom of
-// log2(s) and a bearing of -r around its center.
+// has_anchor is true, or the camera's center when false. A platform pinch that
+// scales by s and turns its fingers r degrees clockwise is a zoom of log2(s)
+// and a bearing of -r around its center.
 //
 // A continuous delta, such as a trackpad scroll or a platform pinch, applies at
 // once. A discrete one, such as a wheel detent or a key press, eases, and a
@@ -4894,8 +5146,7 @@ func nativeGestureConfirmTap(input GestureConfirmTap, arena *bindingArena) C.mln
 // See mln_gesture_delta in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GestureDelta struct {
-	// Whether anchor holds a screen point; false anchors at the padded camera
-	// center.
+	// Whether anchor holds a screen point; false anchors at the camera's center.
 	HasAnchor bool
 	Anchor    ScreenPoint
 	Discrete  bool
@@ -4924,10 +5175,10 @@ func nativeGestureDelta(input GestureDelta, arena *bindingArena) C.mln_gesture_d
 // GestureDeltaEnd corresponds to mln_gesture_delta_end. The platform ended the
 // deltas under way, as when the fingers of a pinch or a pan it recognized lift.
 // They glide on at fling, or without one at the speed their continuous deltas
-// had over their last 100 ms, by the options' momentum. With no deltas under
-// way, a fling starts and releases a gesture of its own, such as an Android
-// Auto fling. Discrete deltas still easing finish their ease. During a pointer
-// gesture it does nothing.
+// had over their last 100 ms, by the map's configured momentum. With no deltas
+// under way, a fling starts and releases a gesture of its own, such as an
+// Android Auto fling. Discrete deltas still easing finish their ease. During a
+// pointer gesture it does nothing.
 //
 // See mln_gesture_delta_end in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
@@ -4989,61 +5240,6 @@ func copyGestureDeltaSettings(raw C.mln_gesture_delta_settings) GestureDeltaSett
 	result.StepDurationMs = float64(raw.step_duration_ms)
 	result.MaxStepZoom = float64(raw.max_step_zoom)
 	result.IdleMs = float64(raw.idle_ms)
-	return result
-}
-
-// GestureDetent corresponds to mln_gesture_detent. Magnetic resistance around
-// values every spacing from offset, in the part's unit, while a continuous
-// gesture actively moves it. Bearing detents lie within one turn from offset,
-// as snaps and notches do.
-//
-// Inside ±width of each target, movement slows smoothly down to 1 - strength at
-// the target (0 is pass-through, 1 reaches zero slope at the target) with no
-// jump on entry or exit. A setting whose bit isn't set keeps its current value.
-//
-// See mln_gesture_detent in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GestureDetent struct {
-	// Positive.
-	Spacing *float64
-	// Finite.
-	Offset *float64
-	// Non-negative half-width on each side of a target.
-	Width *float64
-	// Resistance at the center of the well, from 0 to 1.
-	Strength *float64
-}
-
-func nativeGestureDetent(input GestureDetent, arena *bindingArena) C.mln_gesture_detent {
-	raw := C.mln_gesture_detent{}
-	raw.fields = 0
-	bindingMasked(&raw.fields, C.MLN_GESTURE_DETENT_SPACING, &raw.spacing, input.Spacing, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_DETENT_OFFSET, &raw.offset, input.Offset, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_DETENT_WIDTH, &raw.width, input.Width, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_DETENT_STRENGTH, &raw.strength, input.Strength, arena, bindingNumber[float64, C.double])
-	return raw
-}
-
-// GestureDetentSettings corresponds to mln_gesture_detent_settings. All the
-// settings of a part's detents.
-//
-// Its members mean the same as those of GestureDetent.
-//
-// See mln_gesture_detent_settings in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GestureDetentSettings struct {
-	Spacing  float64
-	Offset   float64
-	Width    float64
-	Strength float64
-}
-
-func copyGestureDetentSettings(raw C.mln_gesture_detent_settings) GestureDetentSettings {
-	var result GestureDetentSettings
-	result.Spacing = float64(raw.spacing)
-	result.Offset = float64(raw.offset)
-	result.Width = float64(raw.width)
-	result.Strength = float64(raw.strength)
 	return result
 }
 
@@ -5149,8 +5345,6 @@ func copyGestureEvent(raw C.mln_gesture_event) GestureEvent {
 		return GestureEventDoubleTapVariant{Value: copyGestureTap(bindingUnionLoad[C.mln_gesture_tap](raw.data[:]))}
 	case C.MLN_GESTURE_EVENT_TWO_FINGER_TAP:
 		return GestureEventTwoFingerTapVariant{Value: copyGestureTap(bindingUnionLoad[C.mln_gesture_tap](raw.data[:]))}
-	case C.MLN_GESTURE_EVENT_NOTCH:
-		return GestureEventNotchVariant{Value: copyGestureNotchEvent(bindingUnionLoad[C.mln_gesture_notch_event](raw.data[:]))}
 	case C.MLN_GESTURE_EVENT_LONG_PRESS:
 		return GestureEventLongPressVariant{Value: copyGestureTap(bindingUnionLoad[C.mln_gesture_tap](raw.data[:]))}
 	case C.MLN_GESTURE_EVENT_SINGLE_TAP:
@@ -5163,14 +5357,13 @@ func copyGestureEvent(raw C.mln_gesture_event) GestureEvent {
 
 // GestureFling corresponds to mln_gesture_fling. The speeds of a release that
 // the platform measured, per second in GestureDelta's units. Zooms and turns
-// hold anchor in place when has_anchor is true, or the padded camera center
-// when false.
+// hold anchor in place when has_anchor is true, or the camera's center when
+// false.
 //
 // See mln_gesture_fling in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
 type GestureFling struct {
-	// Whether anchor holds a screen point; false anchors at the padded camera
-	// center.
+	// Whether anchor holds a screen point; false anchors at the camera's center.
 	HasAnchor bool
 	Anchor    ScreenPoint
 	// Logical pixels per second that the map's content moves on the screen.
@@ -5301,94 +5494,25 @@ func nativeGestureMetrics(input GestureMetrics, arena *bindingArena) C.mln_gestu
 	return raw
 }
 
-// GestureNotch corresponds to mln_gesture_notch. Values every spacing from
-// offset, in the part's unit, that report an GestureEventNotchVariant as a
-// gesture moves the part to or across one, for the host to play as haptic
-// feedback. Bearing notches lie within one turn from the offset.
-//
-// See mln_gesture_notch in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GestureNotch struct {
-	// Positive.
-	Spacing float64
-	// Finite.
-	Offset float64
-	// The host's name for the feedback, which the notch's events carry.
-	Kind uint32
-}
-
-func copyGestureNotch(raw C.mln_gesture_notch) GestureNotch {
-	var result GestureNotch
-	result.Spacing = float64(raw.spacing)
-	result.Offset = float64(raw.offset)
-	result.Kind = uint32(raw.kind)
-	return result
-}
-
-func nativeGestureNotch(input GestureNotch, arena *bindingArena) C.mln_gesture_notch {
-	raw := C.mln_gesture_notch{}
-	raw.spacing = C.double(input.Spacing)
-	raw.offset = C.double(input.Offset)
-	raw.kind = C.uint32_t(input.Kind)
-	return raw
-}
-
-// GestureNotchEvent corresponds to mln_gesture_notch_event. A notch that a part
-// reached.
-//
-// See mln_gesture_notch_event in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GestureNotchEvent struct {
-	Axis GestureAxis
-	// The notch's kind, from the options.
-	Kind uint32
-	// In the part's unit; a bearing from 0 up to 360 degrees.
-	Value float64
-	// Whether the notch fired during active input or post-release motion.
-	Source GestureNotchSource
-}
-
-func copyGestureNotchEvent(raw C.mln_gesture_notch_event) GestureNotchEvent {
-	var result GestureNotchEvent
-	result.Axis = GestureAxis(raw.axis)
-	result.Kind = uint32(raw.kind)
-	result.Value = float64(raw.value)
-	result.Source = GestureNotchSource(raw.source)
-	return result
-}
-
 // GestureOptions corresponds to mln_gesture_options. How a gesture recognizer
-// moves each part of the camera, interprets gestures, and applies platform
-// metrics.
+// maps input to camera axes, interprets gestures, and applies platform metrics.
 //
-// Settings whose bits aren't set keep their values. A new recognizer moves
-// every axis and glides each by friction with a half-life of 140 ms, a minimum
-// speed of 0, and no maximum speed or distance, with these exceptions:
+// Settings whose bits aren't set keep their values. A new recognizer enables
+// every axis; camera motion feel (CameraMomentum, CameraDetents, and
+// CameraNotches) is configured on the map through MapOptions.
 //
-//   - Pan stops at 10 logical pixels per second, needs a release of at least
-//     200, and counts a release faster than 10000 as 10000.
-//   - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
-//     snap, when on, settles on the nearest whole level within half a level,
-//     and its detent, when on, applies a ±0.15 level well at 0.5 strength.
-//   - Bearing stops at 1 degree per second and needs a release of at least 60.
-//     It snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
-//     around 0 at 0.5 strength, and has a notch of kind 0 there.
-//   - Pitch stops at 1 degree per second and needs a release of at least 5. Its
-//     snap, when on, settles flat within 7 degrees, and its detent, when on,
-//     applies a ±10 degree well around flat at 0.5 strength.
-//
-// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
-// right and tilt at -0.5 degrees per pixel down around the camera center, and
-// box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
-// zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
-// at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
-// level around the focal point; a double-tap drag zooms in 1/128 level per
-// logical pixel down around the camera center. Discrete deltas ease over 200 ms
-// (at most 1 level per step) and idle after 200 ms. Default metrics are 8 px
-// touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
-// interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
-// rotate threshold, and 2 px pinch pitch slop. GestureResolveOptions() reports
-// every setting that options give.
+// Single-pointer drags pan, rotate at 0.5 degrees per pixel right and tilt at
+// -0.5 degrees per pixel down around the camera center, and box-zoom over 500
+// ms. Two-finger pinches pan, zoom, rotate (including during zoom), and tilt at
+// -0.5 degrees per pixel down, anchoring zoom and rotation at the midpoint. A
+// double tap zooms in 1 level and a two-finger tap out 1 level around the focal
+// point; a double-tap drag zooms in 1/128 level per logical pixel down around
+// the camera center. Discrete deltas ease over 200 ms (at most 1 level per
+// step) and idle after 200 ms. Default metrics are 8 px touch slop, 3 px
+// pointer slop, 40 px double-tap slop, 300 ms double-tap interval, 500 ms long
+// press, 0.1 level pinch zoom threshold, 25 px pinch rotate threshold, and 2 px
+// pinch pitch slop. GestureResolveOptions() reports every setting that options
+// give.
 //
 // See mln_gesture_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
@@ -5405,50 +5529,6 @@ func nativeGestureOptions(input GestureOptions, arena *bindingArena) C.mln_gestu
 	raw.gestures = nativeGestureBehaviorOptions(input.Gestures, arena)
 	raw.metrics = nativeGestureMetrics(input.Metrics, arena)
 	return raw
-}
-
-// GesturePanOptions corresponds to mln_gesture_pan_options. How gestures move
-// the map's content.
-//
-// See mln_gesture_pan_options in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GesturePanOptions struct {
-	// Whether gestures pan: drags, two fingers moving together, and deltas.
-	Enabled *bool
-	// Whether a release glides on.
-	Glides   *bool
-	Momentum *MomentumDecay
-}
-
-func nativeGesturePanOptions(input GesturePanOptions, arena *bindingArena) C.mln_gesture_pan_options {
-	raw := C.mln_gesture_pan_options{}
-	raw.fields = 0
-	bindingMasked(&raw.fields, C.MLN_GESTURE_PAN_OPTION_ENABLED, &raw.enabled, input.Enabled, arena, bindingBool[bool, C.bool])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_PAN_OPTION_GLIDES, &raw.glides, input.Glides, arena, bindingBool[bool, C.bool])
-	bindingMasked(&raw.fields, C.MLN_GESTURE_PAN_OPTION_MOMENTUM, &raw.momentum, input.Momentum, arena, nativeMomentumDecay)
-	return raw
-}
-
-// GesturePanSettings corresponds to mln_gesture_pan_settings. All the settings
-// of how gestures pan.
-//
-// Its members mean the same as those of GesturePanOptions. While glides is
-// false, momentum is the glide that turning glides on starts from.
-//
-// See mln_gesture_pan_settings in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type GesturePanSettings struct {
-	Enabled  bool
-	Glides   bool
-	Momentum MomentumDecaySettings
-}
-
-func copyGesturePanSettings(raw C.mln_gesture_pan_settings) GesturePanSettings {
-	var result GesturePanSettings
-	result.Enabled = bool(raw.enabled)
-	result.Glides = bool(raw.glides)
-	result.Momentum = copyMomentumDecaySettings(raw.momentum)
-	return result
 }
 
 // GesturePinchOptions corresponds to mln_gesture_pinch_options. How two-pointer
@@ -6273,6 +6353,16 @@ func nativeMapCreateOptions(input MapCreateOptions, arena *bindingArena) C.mln_m
 // See mln_map_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 type MapOptions struct {
+	// Insets from the map's edges that leave its visible area: the part of the map
+	// that the app's layout, such as safe areas, bars, sheets, and the keyboard,
+	// leaves uncovered. The camera's focus places its center in the visible area,
+	// and fits and fly animations size themselves to it. A change applies at once,
+	// as a resize does: running camera animations go on, unless the map's bounds
+	// move the center. Each inset is finite and at least 0.
+	Padding *EdgeInsets
+	// What a change to padding keeps in place, PaddingKeepCenter without it. It
+	// applies only to a change that sets padding.
+	PaddingKeep      *PaddingKeep
 	NorthOrientation *NorthOrientation
 	ConstrainMode    *ConstrainMode
 	FrustumOffset    *EdgeInsets
@@ -6327,6 +6417,12 @@ type MapOptions struct {
 	BoundsAnimation *AnimationOptions
 	// Interactive rubber-band and spring-back parameters.
 	Elasticity *CameraElasticity
+	// Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+	Detents *CameraDetents
+	// Feedback grids reported when gesture motion crosses configured points.
+	Notches *CameraNotches
+	// Post-release glide rules per axis.
+	Momentum *CameraMomentum
 	// Removes the area that limits the camera's center.
 	Unbounded bool
 }
@@ -6335,6 +6431,8 @@ func nativeMapOptions(input MapOptions, arena *bindingArena) C.mln_map_options {
 	raw := C.mln_map_options{}
 	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
 	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_PADDING, &raw.padding, input.Padding, arena, nativeEdgeInsets)
+	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_PADDING_KEEP, &raw.padding_keep, input.PaddingKeep, arena, bindingNumber[PaddingKeep, C.mln_padding_keep])
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_NORTH_ORIENTATION, &raw.north_orientation, input.NorthOrientation, arena, bindingNumber[NorthOrientation, C.mln_north_orientation])
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_CONSTRAIN_MODE, &raw.constrain_mode, input.ConstrainMode, arena, bindingNumber[ConstrainMode, C.mln_constrain_mode])
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_FRUSTUM_OFFSET, &raw.frustum_offset, input.FrustumOffset, arena, nativeEdgeInsets)
@@ -6355,6 +6453,9 @@ func nativeMapOptions(input MapOptions, arena *bindingArena) C.mln_map_options {
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_BEARING_LIMIT, &raw.bearing_limit, input.BearingLimit, arena, nativeBearingLimit)
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_BOUNDS_ANIMATION, &raw.bounds_animation, input.BoundsAnimation, arena, nativeAnimationOptions)
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_ELASTICITY, &raw.elasticity, input.Elasticity, arena, nativeCameraElasticity)
+	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_DETENTS, &raw.detents, input.Detents, arena, nativeCameraDetents)
+	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_NOTCHES, &raw.notches, input.Notches, arena, nativeCameraNotches)
+	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_MOMENTUM, &raw.momentum, input.Momentum, arena, nativeCameraMomentum)
 	if input.Unbounded {
 		raw.fields |= C.MLN_MAP_OPTION_UNBOUNDED
 	}
@@ -6379,7 +6480,7 @@ type MapSnapshot struct {
 	// Counts the render updates that the map has published.
 	LatestRenderUpdateGeneration uint64
 	Tile                         MapTileSettings
-	Bounds                       CameraBounds
+	CameraSettings               CameraSettings
 	FreeCamera                   FreeCamera
 	View                         MapView
 	// Whether the map draws as a globe, alone or blending into Mercator.
@@ -6399,7 +6500,7 @@ func copyMapSnapshot(raw C.mln_map_snapshot) MapSnapshot {
 	result.EventMask = RuntimeEventFlag(raw.event_mask)
 	result.LatestRenderUpdateGeneration = uint64(raw.latest_render_update_generation)
 	result.Tile = copyMapTileSettings(raw.tile)
-	result.Bounds = copyCameraBounds(raw.bounds)
+	result.CameraSettings = copyCameraSettings(raw.camera_settings)
 	result.FreeCamera = copyFreeCamera(raw.free_camera)
 	result.View = copyMapView(raw.view)
 	result.GlobeRendering = bool(raw.globe_rendering)
@@ -6487,6 +6588,7 @@ func nativeMapView(input MapView, arena *bindingArena) C.mln_map_view {
 // See mln_map_viewport in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 type MapViewport struct {
+	Padding               EdgeInsets
 	NorthOrientation      NorthOrientation
 	FrustumOffset         EdgeInsets
 	CenterClampedToGround bool
@@ -6495,6 +6597,7 @@ type MapViewport struct {
 
 func copyMapViewport(raw C.mln_map_viewport) MapViewport {
 	var result MapViewport
+	result.Padding = copyEdgeInsets(raw.padding)
 	result.NorthOrientation = NorthOrientation(raw.north_orientation)
 	result.FrustumOffset = copyEdgeInsets(raw.frustum_offset)
 	result.CenterClampedToGround = bool(raw.center_clamped_to_ground)
@@ -6504,6 +6607,7 @@ func copyMapViewport(raw C.mln_map_viewport) MapViewport {
 
 func nativeMapViewport(input MapViewport, arena *bindingArena) C.mln_map_viewport {
 	raw := C.mln_map_viewport{}
+	raw.padding = nativeEdgeInsets(input.Padding, arena)
 	raw.north_orientation = C.mln_north_orientation(input.NorthOrientation)
 	raw.frustum_offset = nativeEdgeInsets(input.FrustumOffset, arena)
 	raw.center_clamped_to_ground = C.bool(input.CenterClampedToGround)
@@ -6661,18 +6765,21 @@ func copyMetalTextureFrame(raw C.mln_metal_texture_frame) MetalTextureFrame {
 	return result
 }
 
-// MomentumCurve corresponds to mln_momentum_curve. The settings of a curve
-// glide.
-//
-// Its members mean the same as those of MomentumDecay.
+// MomentumCurve corresponds to mln_momentum_curve. Parameters of a curve glide
+// (such as Android's OverScroller fling).
 //
 // See mln_momentum_curve in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 type MomentumCurve struct {
-	ReferenceSpeed   float64
-	DurationMs       float64
+	// Positive speed that lasts duration_ms.
+	ReferenceSpeed float64
+	// Positive duration at reference_speed, in milliseconds.
+	DurationMs float64
+	// Finite and above -1; controls how duration grows with release speed.
 	DurationExponent float64
-	Easing           UnitBezier
+	// Share of the glide covered over the share of its duration. Control points are
+	// in [0, 1], with x1 and y1 above 0.
+	Easing UnitBezier
 }
 
 func copyMomentumCurve(raw C.mln_momentum_curve) MomentumCurve {
@@ -6684,102 +6791,25 @@ func copyMomentumCurve(raw C.mln_momentum_curve) MomentumCurve {
 	return result
 }
 
-// MomentumDecay corresponds to mln_momentum_decay. How one part of a gesture
-// glides after release.
-//
-// Speeds and distances are in the part's unit: logical pixels for pan, zoom
-// levels for zoom, and degrees for bearing and pitch, with speeds per second. A
-// setting whose bit isn't set keeps its current value. A new model starts from
-// its defaults: friction from the part's, which
-// MapHandle.GestureRecognizerCreate() lists, and a curve from Android's fling.
-// Settings of the other model are an error. min_speed is finite and not
-// negative, duration_exponent finite and above -1, and every other number
-// positive; the maximums may be infinite.
-//
-// See mln_momentum_decay in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type MomentumDecay struct {
-	Model *MomentumDecayModel
-	// For MomentumDecayModelFriction.
-	HalfLifeMs *float64
-	// For MomentumDecayModelFriction, the speed at which it ends.
-	StopSpeed *float64
-	// For MomentumDecayModelCurve, the speed that lasts duration_ms.
-	ReferenceSpeed *float64
-	// For MomentumDecayModelCurve.
-	DurationMs *float64
-	// For MomentumDecayModelCurve, how the duration grows with the speed.
-	DurationExponent *float64
-	// For MomentumDecayModelCurve, the share of the glide covered over the share of
-	// its duration. Its control points are between 0 and 1, and x1 and y1 above 0,
-	// so the glide starts moving and never passes its end.
-	Easing *UnitBezier
-	// A slower release doesn't glide.
-	MinSpeed *float64
-	// A faster release counts as this.
-	MaxSpeed *float64
-	// The farthest the part glides. A release that would glide farther counts as
-	// the speed that glides this far.
-	MaxDistance *float64
-}
-
-func nativeMomentumDecay(input MomentumDecay, arena *bindingArena) C.mln_momentum_decay {
-	raw := C.mln_momentum_decay{}
-	raw.fields = 0
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_DECAY_MODEL, &raw.model, input.Model, arena, bindingNumber[MomentumDecayModel, C.mln_momentum_decay_model])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_DECAY_HALF_LIFE_MS, &raw.half_life_ms, input.HalfLifeMs, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_DECAY_STOP_SPEED, &raw.stop_speed, input.StopSpeed, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_DECAY_REFERENCE_SPEED, &raw.reference_speed, input.ReferenceSpeed, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_DECAY_DURATION_MS, &raw.duration_ms, input.DurationMs, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_DECAY_DURATION_EXPONENT, &raw.duration_exponent, input.DurationExponent, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_DECAY_EASING, &raw.easing, input.Easing, arena, nativeUnitBezier)
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_DECAY_MIN_SPEED, &raw.min_speed, input.MinSpeed, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_DECAY_MAX_SPEED, &raw.max_speed, input.MaxSpeed, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_DECAY_MAX_DISTANCE, &raw.max_distance, input.MaxDistance, arena, bindingNumber[float64, C.double])
+func nativeMomentumCurve(input MomentumCurve, arena *bindingArena) C.mln_momentum_curve {
+	raw := C.mln_momentum_curve{}
+	raw.reference_speed = C.double(input.ReferenceSpeed)
+	raw.duration_ms = C.double(input.DurationMs)
+	raw.duration_exponent = C.double(input.DurationExponent)
+	raw.easing = nativeUnitBezier(input.Easing, arena)
 	return raw
 }
 
-// MomentumDecaySettings corresponds to mln_momentum_decay_settings. All the
-// settings of how a part glides.
-//
-// Its members mean the same as those of MomentumDecay.
-//
-// See mln_momentum_decay_settings in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type MomentumDecaySettings struct {
-	Data        MomentumDecaySettingsData
-	MinSpeed    float64
-	MaxSpeed    float64
-	MaxDistance float64
-}
-
-func copyMomentumDecaySettings(raw C.mln_momentum_decay_settings) MomentumDecaySettings {
-	var result MomentumDecaySettings
-	result.Data = func() MomentumDecaySettingsData {
-		switch raw.model {
-		case C.MLN_MOMENTUM_DECAY_MODEL_FRICTION:
-			return MomentumDecaySettingsDataFrictionVariant{Value: copyMomentumFriction(bindingUnionLoad[C.mln_momentum_friction](raw.data[:]))}
-		case C.MLN_MOMENTUM_DECAY_MODEL_CURVE:
-			return MomentumDecaySettingsDataCurveVariant{Value: copyMomentumCurve(bindingUnionLoad[C.mln_momentum_curve](raw.data[:]))}
-		}
-		return UnknownVariant{Tag: uint32(raw.model)}
-	}()
-	result.MinSpeed = float64(raw.min_speed)
-	result.MaxSpeed = float64(raw.max_speed)
-	result.MaxDistance = float64(raw.max_distance)
-	return result
-}
-
-// MomentumFriction corresponds to mln_momentum_friction. The settings of a
+// MomentumFriction corresponds to mln_momentum_friction. Parameters of a
 // friction glide.
 //
-// Its members mean the same as those of MomentumDecay.
-//
 // See mln_momentum_friction in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 type MomentumFriction struct {
+	// Positive.
 	HalfLifeMs float64
-	StopSpeed  float64
+	// Positive speed at which the glide ends, in the axis's unit per second.
+	StopSpeed float64
 }
 
 func copyMomentumFriction(raw C.mln_momentum_friction) MomentumFriction {
@@ -6789,60 +6819,11 @@ func copyMomentumFriction(raw C.mln_momentum_friction) MomentumFriction {
 	return result
 }
 
-// MomentumSnap corresponds to mln_momentum_snap. Where a part settles after a
-// gesture that changed it.
-//
-// The targets are every spacing from offset, in the part's unit. Bearing
-// targets lie within one turn from offset, and the bearing takes the shorter
-// way around to the nearest. Once the part's glide ends, or right away when it
-// has none, the part eases to the nearest target if it is within tolerance of
-// it, and otherwise stays where it is. A setting whose bit isn't set keeps its
-// current value.
-//
-// See mln_momentum_snap in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type MomentumSnap struct {
-	// Positive.
-	Spacing *float64
-	// Finite.
-	Offset *float64
-	// Not negative.
-	Tolerance *float64
-	// Zero settles without easing.
-	DurationMs *float64
-}
-
-func nativeMomentumSnap(input MomentumSnap, arena *bindingArena) C.mln_momentum_snap {
-	raw := C.mln_momentum_snap{}
-	raw.fields = 0
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_SNAP_SPACING, &raw.spacing, input.Spacing, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_SNAP_OFFSET, &raw.offset, input.Offset, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_SNAP_TOLERANCE, &raw.tolerance, input.Tolerance, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_MOMENTUM_SNAP_DURATION_MS, &raw.duration_ms, input.DurationMs, arena, bindingNumber[float64, C.double])
+func nativeMomentumFriction(input MomentumFriction, arena *bindingArena) C.mln_momentum_friction {
+	raw := C.mln_momentum_friction{}
+	raw.half_life_ms = C.double(input.HalfLifeMs)
+	raw.stop_speed = C.double(input.StopSpeed)
 	return raw
-}
-
-// MomentumSnapSettings corresponds to mln_momentum_snap_settings. All the
-// settings of where a part settles.
-//
-// Its members mean the same as those of MomentumSnap.
-//
-// See mln_momentum_snap_settings in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-type MomentumSnapSettings struct {
-	Spacing    float64
-	Offset     float64
-	Tolerance  float64
-	DurationMs float64
-}
-
-func copyMomentumSnapSettings(raw C.mln_momentum_snap_settings) MomentumSnapSettings {
-	var result MomentumSnapSettings
-	result.Spacing = float64(raw.spacing)
-	result.Offset = float64(raw.offset)
-	result.Tolerance = float64(raw.tolerance)
-	result.DurationMs = float64(raw.duration_ms)
-	return result
 }
 
 // NetworkState corresponds to mln_network_state. Whether the library may use
@@ -7323,6 +7304,11 @@ func nativePitchLimit(input PitchLimit, arena *bindingArena) C.mln_pitch_limit {
 
 // PitchLimitCurve corresponds to mln_pitch_limit_curve. Parameters of a
 // zoom-curved pitch ceiling.
+//
+// low_zoom and high_zoom are ground zooms: the Web Mercator zoom that shows the
+// equator at the scale the camera shows its ground. In a registered projection,
+// that is its zoom shifted by the ratio of the Earth's circumference to the
+// width of its zoom 0 world in the meters it declares.
 //
 // See mln_pitch_limit_curve in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
@@ -8533,6 +8519,8 @@ func copyRuntimeEvent(raw C.mln_runtime_event) RuntimeEvent {
 			return RuntimeEventPayloadGlyphsVariant{Value: copyRuntimeEventGlyphs(bindingUnionLoad[C.mln_runtime_event_glyphs](raw.payload[:]))}
 		case C.MLN_RUNTIME_EVENT_PAYLOAD_SPRITE:
 			return RuntimeEventPayloadSpriteVariant{Value: copyRuntimeEventSprite(bindingUnionLoad[C.mln_runtime_event_sprite](raw.payload[:]))}
+		case C.MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH:
+			return RuntimeEventPayloadCameraNotchVariant{Value: copyRuntimeEventCameraNotch(bindingUnionLoad[C.mln_runtime_event_camera_notch](raw.payload[:]))}
 		case C.MLN_RUNTIME_EVENT_PAYLOAD_NONE:
 			return nil
 		}
@@ -8560,6 +8548,29 @@ func copyRuntimeEventCameraChange(raw C.mln_runtime_event_camera_change) Runtime
 	result.Mode = CameraChangeMode(raw.mode)
 	result.Source = CameraChangeSource(raw.source)
 	result.Parts = CameraChangePartFlag(raw.parts)
+	return result
+}
+
+// RuntimeEventCameraNotch corresponds to mln_runtime_event_camera_notch. The
+// details of RuntimeEventTypeMapCameraNotch.
+//
+// See mln_runtime_event_camera_notch in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
+type RuntimeEventCameraNotch struct {
+	Axis CameraAxis
+	// Zoom levels or degrees, with bearings in [0, 360).
+	Value float64
+	// The host's feedback identifier.
+	Kind   uint32
+	Source CameraNotchSource
+}
+
+func copyRuntimeEventCameraNotch(raw C.mln_runtime_event_camera_notch) RuntimeEventCameraNotch {
+	var result RuntimeEventCameraNotch
+	result.Axis = CameraAxis(raw.axis)
+	result.Value = float64(raw.value)
+	result.Kind = uint32(raw.kind)
+	result.Source = CameraNotchSource(raw.source)
 	return result
 }
 
@@ -9291,15 +9302,12 @@ func copyTextureReadbackResult(raw C.mln_texture_readback_result) TextureReadbac
 //
 // canonical_x and canonical_y place the tile in the source's grid at zoom
 // canonical_z. overscaled_z is the zoom that the map draws the tile at, and is
-// greater when the source has no tiles that deep. wrap says which copy of the
-// world holds the tile: zero for the main one, negative to the west, and
-// positive to the east.
+// greater when the source has no tiles that deep.
 //
 // See mln_tile_id in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
 type TileID struct {
 	OverscaledZ uint32
-	Wrap        int32
 	CanonicalZ  uint32
 	CanonicalX  uint32
 	CanonicalY  uint32
@@ -9308,7 +9316,6 @@ type TileID struct {
 func copyTileID(raw C.mln_tile_id) TileID {
 	var result TileID
 	result.OverscaledZ = uint32(raw.overscaled_z)
-	result.Wrap = int32(raw.wrap)
 	result.CanonicalZ = uint32(raw.canonical_z)
 	result.CanonicalX = uint32(raw.canonical_x)
 	result.CanonicalY = uint32(raw.canonical_y)
@@ -10373,6 +10380,12 @@ func (view GPUSyncView) Handle() (uint64, error) {
 func (view GPUSyncView) Value() uint64 { return view.value.Value }
 
 const (
+	// CameraAxisNotchCapacity corresponds to MLN_CAMERA_AXIS_NOTCH_CAPACITY. The
+	// most notch grids on one axis.
+	//
+	// See MLN_CAMERA_AXIS_NOTCH_CAPACITY in the C API reference:
+	// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+	CameraAxisNotchCapacity int32 = 8
 	// DiagnosticMessageCapacity corresponds to MLN_DIAGNOSTIC_MESSAGE_CAPACITY. The
 	// size of a diagnostic message in bytes, with its terminator.
 	//
@@ -10394,12 +10407,6 @@ const (
 	// See MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE in the C API reference:
 	// https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html
 	FrameDemandTokenStillImage uint64 = 18446744073709551615
-	// GestureAxisNotchCapacity corresponds to MLN_GESTURE_AXIS_NOTCH_CAPACITY. The
-	// most notches that one part of the camera has.
-	//
-	// See MLN_GESTURE_AXIS_NOTCH_CAPACITY in the C API reference:
-	// https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
-	GestureAxisNotchCapacity int32 = 16
 	// GestureResultEventCapacity corresponds to MLN_GESTURE_RESULT_EVENT_CAPACITY.
 	// The most events that one input reports.
 	//
@@ -11358,15 +11365,23 @@ func (receiver *MapHandle) BeginCommandGroup() (*Future[CommandCompletion], erro
 
 // CameraForArea computes a camera that fits area in the map's view.
 //
-// The camera sets the center, zoom, padding, bearing, and pitch, so moving to
-// it shows the view that it fits. Its zoom stays within the map's zoom limits.
+// The camera sets the center, zoom, focus, bearing, and pitch, so moving to it
+// shows the view that it fits. Its zoom is the highest that keeps the area in
+// the frame that fitOptions describes and on the ground the view draws, under
+// the flat map's horizon and on the side of the globe the camera sees, no
+// higher than their max_zoom, and within the map's zoom limits. An area that
+// needs a lower zoom than the limits allow gets the lowest, as does one that no
+// zoom shows whole on the globe, or that reaches past a focal point on the
+// frame's edge. Of bounds on the globe, the zoom keeps the corners and the
+// middles of the edges inside the frame, and the edges bulge past it a little
+// between them.
 //
 // See mln_map_camera_for_area in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when the padding and margin leave no room for the
-//     area.
+//   - StatusInvalidArgument when the map's padding and the margin leave the
+//     frame empty or the focal point outside it.
 func (receiver *MapHandle) CameraForArea(area CameraFitArea, fitOptions *CameraFitOptions) (*Future[CameraOptions], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_camera_for_area(C.mln_map(raw), bindingStore(nativeCameraFitArea(area, arena), arena), bindingStoreOptional(fitOptions, arena, nativeCameraFitOptions), completion, diagnostic))
@@ -11499,8 +11514,8 @@ func (receiver *MapHandle) EndCommandGroup() (*Future[CommandCompletion], error)
 // https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when the padding and margin leave no room for the
-//     area. The camera doesn't move.
+//   - StatusInvalidArgument when MapHandle.CameraForArea() would. The camera
+//     doesn't move.
 func (receiver *MapHandle) FitCamera(area CameraFitArea, update CameraFitUpdate) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_fit_camera(C.mln_map(raw), bindingStore(nativeCameraFitArea(area, arena), arena), bindingStore(nativeCameraFitUpdate(update, arena), arena), completion, diagnostic))

@@ -38,7 +38,7 @@ public fun cVersion(): UInt = nativeUncheckedCall {
  */
 public fun gestureResolveOptions(options: GestureOptions? = null): GestureSettings =
   nativeCall(null, null) {
-    val out = sized(w(2040, 2040, 1740), w(8, 8, 4))
+    val out = sized(w(240, 240, 204), w(8, 8, 4))
     check(
       C.mln_gesture_resolve_options(
         options?.let { writeGestureOptions(it) } ?: 0L,

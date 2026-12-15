@@ -39,9 +39,9 @@ public extension GestureRecognizerHandle {
   /// - `Status.invalidArgument` when an option is out of range.
   func setOptions(_ bindingArg0: GestureOptions) throws {
     try nativeInvoke { raw, arena, diagnostic in
-      try mln_gesture_recognizer_set_options(
+      mln_gesture_recognizer_set_options(
         raw,
-        arena.store(bindingArg0.nativeValue(arena: arena)),
+        arena.store(bindingArg0.nativeValue()),
         diagnostic
       )
     }

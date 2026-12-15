@@ -24,9 +24,11 @@ public sealed record CameraOptions
     public double? CenterAltitude { get; init; }
 
     /// <summary>
-    /// Insets from the map's edges. The camera centers within the rest.
+    /// Where <c>center</c> draws in the visible area: (0.5, 0.5) in its middle,
+    /// and (0.5, 0.75) three quarters of the way down. Both fractions are
+    /// between 0 and 1. A command animates it as it does the bearing.
     /// </summary>
-    public EdgeInsets? Padding { get; init; }
+    public Focus? Focus { get; init; }
 
     /// <summary>
     /// The screen point that a change to the zoom, bearing, or pitch keeps in

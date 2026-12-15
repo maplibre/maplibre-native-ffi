@@ -92,6 +92,28 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static AxisDetent CopyAxisDetent(mln_axis_detent value) =>
+        new(
+            value.spacing,
+            value.offset,
+            value.width,
+            value.strength,
+            value.snap_tolerance,
+            value.snap_duration_ms
+        );
+
+    internal static mln_axis_detent NativeAxisDetent(AxisDetent value)
+    {
+        var native = new mln_axis_detent();
+        native.spacing = value.Spacing;
+        native.offset = value.Offset;
+        native.width = value.Width;
+        native.strength = value.Strength;
+        native.snap_tolerance = value.SnapTolerance;
+        native.snap_duration_ms = value.SnapDurationMs;
+        return native;
+    }
+
     internal static AxisElasticity CopyAxisElasticity(mln_axis_elasticity value) =>
         new(value.max_overscroll, value.resistance, value.response_ms, value.damping_ratio);
 
@@ -102,6 +124,91 @@ internal static unsafe class GeneratedValues
         native.resistance = value.Resistance;
         native.response_ms = value.ResponseMs;
         native.damping_ratio = value.DampingRatio;
+        return native;
+    }
+
+    internal static AxisMomentum CopyAxisMomentum(mln_axis_momentum value) =>
+        new(
+            value.model switch
+            {
+                mln_momentum_model.MLN_MOMENTUM_MODEL_FRICTION =>
+                    new AxisMomentum.DataValue.Friction(CopyMomentumFriction(value.data.friction)),
+                mln_momentum_model.MLN_MOMENTUM_MODEL_CURVE => new AxisMomentum.DataValue.Curve(
+                    CopyMomentumCurve(value.data.curve)
+                ),
+                mln_momentum_model.MLN_MOMENTUM_MODEL_NONE => new AxisMomentum.DataValue.None(),
+                _ => new AxisMomentum.DataValue.Unknown(
+                    (uint)value.model,
+                    NativeCallScope.CopyValueBytes(value.data)
+                ),
+            },
+            value.min_speed,
+            value.max_speed,
+            value.max_distance
+        );
+
+    internal static mln_axis_momentum NativeAxisMomentum(AxisMomentum value)
+    {
+        var native = new mln_axis_momentum();
+        switch (value.Data)
+        {
+            case AxisMomentum.DataValue.Friction selected:
+                native.model = mln_momentum_model.MLN_MOMENTUM_MODEL_FRICTION;
+                native.data.friction = NativeMomentumFriction(selected.Value);
+                break;
+            case AxisMomentum.DataValue.Curve selected:
+                native.model = mln_momentum_model.MLN_MOMENTUM_MODEL_CURVE;
+                native.data.curve = NativeMomentumCurve(selected.Value);
+                break;
+            case AxisMomentum.DataValue.None:
+                native.model = mln_momentum_model.MLN_MOMENTUM_MODEL_NONE;
+                break;
+            default:
+                throw new ArgumentException("A union variant is required.", nameof(value));
+        }
+        native.min_speed = value.MinSpeed;
+        native.max_speed = value.MaxSpeed;
+        native.max_distance = value.MaxDistance;
+        return native;
+    }
+
+    internal static AxisNotch CopyAxisNotch(mln_axis_notch value) =>
+        new(value.spacing, value.offset, value.kind);
+
+    internal static mln_axis_notch NativeAxisNotch(AxisNotch value)
+    {
+        var native = new mln_axis_notch();
+        native.spacing = value.Spacing;
+        native.offset = value.Offset;
+        native.kind = value.Kind;
+        return native;
+    }
+
+    internal static AxisNotches CopyAxisNotches(mln_axis_notches value) =>
+        default(AxisNotches) with
+        {
+            NotchesStorage = new(
+                NativeCallScope.CopyArray<mln_axis_notch, AxisNotch>(
+                    (mln_axis_notch*)&value.notches,
+                    (nuint)(
+                        (nuint)(value.notch_count) <= 8
+                            ? value.notch_count
+                            : throw new InvalidOperationException("Native count exceeds its array.")
+                    ),
+                    static item => CopyAxisNotch(item)
+                )
+            ),
+        };
+
+    internal static mln_axis_notches NativeAxisNotches(AxisNotches value, NativeCallScope scope)
+    {
+        var native = new mln_axis_notches();
+        scope.InlineArray<mln_axis_notch, AxisNotch>(
+            value.NotchesStorage.Items,
+            native.notches,
+            static (item, scope) => NativeAxisNotch(item)
+        );
+        native.notch_count = checked((nuint)value.NotchesStorage.Items.Length);
         return native;
     }
 
@@ -160,7 +267,7 @@ internal static unsafe class GeneratedValues
         new(
             CopyLatLng(value.center),
             value.center_altitude,
-            CopyEdgeInsets(value.padding),
+            CopyFocus(value.focus),
             value.zoom,
             value.bearing,
             value.pitch,
@@ -173,7 +280,7 @@ internal static unsafe class GeneratedValues
         var native = new mln_camera();
         native.center = NativeLatLng(value.Center);
         native.center_altitude = value.CenterAltitude;
-        native.padding = NativeEdgeInsets(value.Padding);
+        native.focus = NativeFocus(value.Focus);
         native.zoom = value.Zoom;
         native.bearing = value.Bearing;
         native.pitch = value.Pitch;
@@ -181,21 +288,6 @@ internal static unsafe class GeneratedValues
         native.field_of_view = value.FieldOfView;
         return native;
     }
-
-    internal static CameraBounds CopyCameraBounds(mln_camera_bounds value) =>
-        default(CameraBounds) with
-        {
-            Bounds = CopyLatLngBounds(value.bounds),
-            Unbounded = value.unbounded != 0,
-            ConstrainMode = (global::Maplibre.NativeFfi.ConstrainMode)value.constrain_mode,
-            MinZoom = value.min_zoom,
-            MaxZoom = value.max_zoom,
-            MinPitch = value.min_pitch,
-            MaxPitch = CopyPitchLimit(value.max_pitch),
-            Bearing = CopyBearingLimit(value.bearing),
-            GlobePanMode = (global::Maplibre.NativeFfi.GlobePanMode)value.globe_pan_mode,
-            Elasticity = CopyCameraElasticity(value.elasticity),
-        };
 
     internal static mln_camera_delta NativeCameraDelta(CameraDelta value, NativeCallScope scope)
     {
@@ -219,6 +311,18 @@ internal static unsafe class GeneratedValues
             NativeScreenPoint
         );
         native.animation = NativeAnimationOptions(value.Animation, scope);
+        return native;
+    }
+
+    internal static CameraDetents CopyCameraDetents(mln_camera_detents value) =>
+        new(CopyAxisDetent(value.zoom), CopyAxisDetent(value.bearing), CopyAxisDetent(value.pitch));
+
+    internal static mln_camera_detents NativeCameraDetents(CameraDetents value)
+    {
+        var native = new mln_camera_detents();
+        native.zoom = NativeAxisDetent(value.Zoom);
+        native.bearing = NativeAxisDetent(value.Bearing);
+        native.pitch = NativeAxisDetent(value.Pitch);
         return native;
     }
 
@@ -293,10 +397,16 @@ internal static unsafe class GeneratedValues
             NativeEdgeInsets
         );
         native.fields |= Put(
-            value.Padding,
-            ref native.padding,
-            MLN_CAMERA_FIT_OPTION_PADDING,
-            NativeEdgeInsets
+            value.Focus,
+            ref native.focus,
+            MLN_CAMERA_FIT_OPTION_FOCUS,
+            NativeFocus
+        );
+        native.fields |= Put(
+            value.Center,
+            ref native.center,
+            MLN_CAMERA_FIT_OPTION_CENTER,
+            NativeLatLng
         );
         native.fields |= Put(value.Bearing, ref native.bearing, MLN_CAMERA_FIT_OPTION_BEARING);
         native.fields |= Put(value.Pitch, ref native.pitch, MLN_CAMERA_FIT_OPTION_PITCH);
@@ -319,6 +429,43 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static CameraMomentum CopyCameraMomentum(mln_camera_momentum value) =>
+        new(
+            CopyAxisMomentum(value.pan),
+            CopyAxisMomentum(value.zoom),
+            CopyAxisMomentum(value.bearing),
+            CopyAxisMomentum(value.pitch)
+        );
+
+    internal static mln_camera_momentum NativeCameraMomentum(CameraMomentum value)
+    {
+        var native = new mln_camera_momentum();
+        native.pan = NativeAxisMomentum(value.Pan);
+        native.zoom = NativeAxisMomentum(value.Zoom);
+        native.bearing = NativeAxisMomentum(value.Bearing);
+        native.pitch = NativeAxisMomentum(value.Pitch);
+        return native;
+    }
+
+    internal static CameraNotches CopyCameraNotches(mln_camera_notches value) =>
+        new(
+            CopyAxisNotches(value.zoom),
+            CopyAxisNotches(value.bearing),
+            CopyAxisNotches(value.pitch)
+        );
+
+    internal static mln_camera_notches NativeCameraNotches(
+        CameraNotches value,
+        NativeCallScope scope
+    )
+    {
+        var native = new mln_camera_notches();
+        native.zoom = NativeAxisNotches(value.Zoom, scope);
+        native.bearing = NativeAxisNotches(value.Bearing, scope);
+        native.pitch = NativeAxisNotches(value.Pitch, scope);
+        return native;
+    }
+
     internal static CameraOptions CopyCameraOptions(mln_camera_options value) =>
         new()
         {
@@ -328,9 +475,7 @@ internal static unsafe class GeneratedValues
             CenterAltitude = value.fields.HasFlag(MLN_CAMERA_OPTION_CENTER_ALTITUDE)
                 ? value.center_altitude
                 : null,
-            Padding = value.fields.HasFlag(MLN_CAMERA_OPTION_PADDING)
-                ? CopyEdgeInsets(value.padding)
-                : null,
+            Focus = value.fields.HasFlag(MLN_CAMERA_OPTION_FOCUS) ? CopyFocus(value.focus) : null,
             Anchor = value.fields.HasFlag(MLN_CAMERA_OPTION_ANCHOR)
                 ? CopyScreenPoint(value.anchor)
                 : null,
@@ -357,12 +502,7 @@ internal static unsafe class GeneratedValues
             ref native.center_altitude,
             MLN_CAMERA_OPTION_CENTER_ALTITUDE
         );
-        native.fields |= Put(
-            value.Padding,
-            ref native.padding,
-            MLN_CAMERA_OPTION_PADDING,
-            NativeEdgeInsets
-        );
+        native.fields |= Put(value.Focus, ref native.focus, MLN_CAMERA_OPTION_FOCUS, NativeFocus);
         native.fields |= Put(
             value.Anchor,
             ref native.anchor,
@@ -410,6 +550,24 @@ internal static unsafe class GeneratedValues
 
     internal static CameraQueryResult CopyCameraQueryResult(mln_camera_query_result value) =>
         new(value.generation, CopyCamera(value.camera));
+
+    internal static CameraSettings CopyCameraSettings(mln_camera_settings value) =>
+        default(CameraSettings) with
+        {
+            Bounds = CopyLatLngBounds(value.bounds),
+            Unbounded = value.unbounded != 0,
+            ConstrainMode = (global::Maplibre.NativeFfi.ConstrainMode)value.constrain_mode,
+            MinZoom = value.min_zoom,
+            MaxZoom = value.max_zoom,
+            MinPitch = value.min_pitch,
+            MaxPitch = CopyPitchLimit(value.max_pitch),
+            Bearing = CopyBearingLimit(value.bearing),
+            GlobePanMode = (global::Maplibre.NativeFfi.GlobePanMode)value.globe_pan_mode,
+            Elasticity = CopyCameraElasticity(value.elasticity),
+            Detents = CopyCameraDetents(value.detents),
+            Notches = CopyCameraNotches(value.notches),
+            Momentum = CopyCameraMomentum(value.momentum),
+        };
 
     internal static CameraTransitionEnd CopyCameraTransitionEnd(mln_camera_transition_end value) =>
         new((global::Maplibre.NativeFfi.CameraTransitionOutcome)value.outcome, value.generation);
@@ -711,6 +869,16 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
+    internal static Focus CopyFocus(mln_focus value) => new(value.x, value.y);
+
+    internal static mln_focus NativeFocus(Focus value)
+    {
+        var native = new mln_focus();
+        native.x = value.X;
+        native.y = value.Y;
+        return native;
+    }
+
     internal static mln_frame_demand NativeFrameDemand(FrameDemand value)
     {
         var native = new mln_frame_demand();
@@ -771,112 +939,33 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
-    internal static mln_gesture_axes NativeGestureAxes(GestureAxes value, NativeCallScope scope)
+    internal static mln_gesture_axes NativeGestureAxes(GestureAxes value)
     {
-        Required(value.Pan, "GestureAxes.Pan must not be null.");
-        Required(value.Zoom, "GestureAxes.Zoom must not be null.");
-        Required(value.Bearing, "GestureAxes.Bearing must not be null.");
-        Required(value.Pitch, "GestureAxes.Pitch must not be null.");
         var native = new mln_gesture_axes();
-        native.pan = NativeGesturePanOptions(value.Pan);
-        native.zoom = NativeGestureAxisOptions(value.Zoom, scope);
-        native.bearing = NativeGestureAxisOptions(value.Bearing, scope);
-        native.pitch = NativeGestureAxisOptions(value.Pitch, scope);
+        native.fields = 0;
+        native.fields |= Put(value.Pan, ref native.pan, MLN_GESTURE_AXES_PAN, static present =>
+            (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(value.Zoom, ref native.zoom, MLN_GESTURE_AXES_ZOOM, static present =>
+            (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.Bearing,
+            ref native.bearing,
+            MLN_GESTURE_AXES_BEARING,
+            static present => (byte)(present ? 1 : 0)
+        );
+        native.fields |= Put(
+            value.Pitch,
+            ref native.pitch,
+            MLN_GESTURE_AXES_PITCH,
+            static present => (byte)(present ? 1 : 0)
+        );
         return native;
     }
 
     internal static GestureAxesSettings CopyGestureAxesSettings(mln_gesture_axes_settings value) =>
-        default(GestureAxesSettings) with
-        {
-            Pan = CopyGesturePanSettings(value.pan),
-            Zoom = CopyGestureAxisSettings(value.zoom),
-            Bearing = CopyGestureAxisSettings(value.bearing),
-            Pitch = CopyGestureAxisSettings(value.pitch),
-        };
-
-    internal static mln_gesture_axis_options NativeGestureAxisOptions(
-        GestureAxisOptions value,
-        NativeCallScope scope
-    )
-    {
-        var native = new mln_gesture_axis_options();
-        native.fields = 0;
-        native.fields |= Put(
-            value.Enabled,
-            ref native.enabled,
-            MLN_GESTURE_AXIS_OPTION_ENABLED,
-            static present => (byte)(present ? 1 : 0)
-        );
-        native.fields |= Put(
-            value.Glides,
-            ref native.glides,
-            MLN_GESTURE_AXIS_OPTION_GLIDES,
-            static present => (byte)(present ? 1 : 0)
-        );
-        native.fields |= Put(
-            value.Momentum,
-            ref native.momentum,
-            MLN_GESTURE_AXIS_OPTION_MOMENTUM,
-            NativeMomentumDecay
-        );
-        native.fields |= Put(
-            value.Snaps,
-            ref native.snaps,
-            MLN_GESTURE_AXIS_OPTION_SNAPS,
-            static present => (byte)(present ? 1 : 0)
-        );
-        native.fields |= Put(
-            value.Snap,
-            ref native.snap,
-            MLN_GESTURE_AXIS_OPTION_SNAP,
-            NativeMomentumSnap
-        );
-        if (value.NotchesStorage?.Items is { } fieldNotches)
-        {
-            native.fields |= MLN_GESTURE_AXIS_OPTION_NOTCHES;
-            native.notches = scope.Array<mln_gesture_notch, GestureNotch>(
-                fieldNotches,
-                static (item, scope) => NativeGestureNotch(item)
-            );
-            native.notch_count = checked((nuint)fieldNotches.Length);
-        }
-        native.fields |= Put(
-            value.Detents,
-            ref native.detents,
-            MLN_GESTURE_AXIS_OPTION_DETENTS,
-            static present => (byte)(present ? 1 : 0)
-        );
-        native.fields |= Put(
-            value.Detent,
-            ref native.detent,
-            MLN_GESTURE_AXIS_OPTION_DETENT,
-            NativeGestureDetent
-        );
-        return native;
-    }
-
-    internal static GestureAxisSettings CopyGestureAxisSettings(mln_gesture_axis_settings value) =>
-        default(GestureAxisSettings) with
-        {
-            Enabled = value.enabled != 0,
-            Glides = value.glides != 0,
-            Momentum = CopyMomentumDecaySettings(value.momentum),
-            Snaps = value.snaps != 0,
-            Snap = CopyMomentumSnapSettings(value.snap),
-            NotchesStorage = new(
-                NativeCallScope.CopyArray<mln_gesture_notch, GestureNotch>(
-                    (mln_gesture_notch*)&value.notches,
-                    (nuint)(
-                        (nuint)(value.notch_count) <= 16
-                            ? value.notch_count
-                            : throw new InvalidOperationException("Native count exceeds its array.")
-                    ),
-                    static item => CopyGestureNotch(item)
-                )
-            ),
-            Detents = value.detents != 0,
-            Detent = CopyGestureDetentSettings(value.detent),
-        };
+        new(value.pan != 0, value.zoom != 0, value.bearing != 0, value.pitch != 0);
 
     internal static mln_gesture_behavior_options NativeGestureBehaviorOptions(
         GestureBehaviorOptions value
@@ -987,21 +1076,6 @@ internal static unsafe class GeneratedValues
         mln_gesture_delta_settings value
     ) => new(value.step_duration_ms, value.max_step_zoom, value.idle_ms);
 
-    internal static mln_gesture_detent NativeGestureDetent(GestureDetent value)
-    {
-        var native = new mln_gesture_detent();
-        native.fields = 0;
-        native.fields |= Put(value.Spacing, ref native.spacing, MLN_GESTURE_DETENT_SPACING);
-        native.fields |= Put(value.Offset, ref native.offset, MLN_GESTURE_DETENT_OFFSET);
-        native.fields |= Put(value.Width, ref native.width, MLN_GESTURE_DETENT_WIDTH);
-        native.fields |= Put(value.Strength, ref native.strength, MLN_GESTURE_DETENT_STRENGTH);
-        return native;
-    }
-
-    internal static GestureDetentSettings CopyGestureDetentSettings(
-        mln_gesture_detent_settings value
-    ) => new(value.spacing, value.offset, value.width, value.strength);
-
     internal static mln_gesture_drag_decision NativeGestureDragDecision(GestureDragDecision value)
     {
         var native = new mln_gesture_drag_decision();
@@ -1061,9 +1135,6 @@ internal static unsafe class GeneratedValues
             ),
             mln_gesture_event_type.MLN_GESTURE_EVENT_TWO_FINGER_TAP =>
                 new GestureEvent.TwoFingerTap(CopyGestureTap(value.data.two_finger_tap)),
-            mln_gesture_event_type.MLN_GESTURE_EVENT_NOTCH => new GestureEvent.Notch(
-                CopyGestureNotchEvent(value.data.notch)
-            ),
             mln_gesture_event_type.MLN_GESTURE_EVENT_LONG_PRESS => new GestureEvent.LongPress(
                 CopyGestureTap(value.data.long_press)
             ),
@@ -1202,72 +1273,17 @@ internal static unsafe class GeneratedValues
         return native;
     }
 
-    internal static GestureNotch CopyGestureNotch(mln_gesture_notch value) =>
-        new(value.spacing, value.offset, value.kind);
-
-    internal static mln_gesture_notch NativeGestureNotch(GestureNotch value)
+    internal static mln_gesture_options NativeGestureOptions(GestureOptions value)
     {
-        var native = new mln_gesture_notch();
-        native.spacing = value.Spacing;
-        native.offset = value.Offset;
-        native.kind = value.Kind;
-        return native;
-    }
-
-    internal static GestureNotchEvent CopyGestureNotchEvent(mln_gesture_notch_event value) =>
-        new(
-            (global::Maplibre.NativeFfi.GestureAxis)value.axis,
-            value.kind,
-            value.value,
-            (global::Maplibre.NativeFfi.GestureNotchSource)value.source
-        );
-
-    internal static mln_gesture_options NativeGestureOptions(
-        GestureOptions value,
-        NativeCallScope scope
-    )
-    {
+        Required(value.Axes, "GestureOptions.Axes must not be null.");
         Required(value.Metrics, "GestureOptions.Metrics must not be null.");
         var native = new mln_gesture_options();
         native.size = (uint)sizeof(mln_gesture_options);
-        native.axes = NativeGestureAxes(value.Axes, scope);
+        native.axes = NativeGestureAxes(value.Axes);
         native.gestures = NativeGestureBehaviorOptions(value.Gestures);
         native.metrics = NativeGestureMetrics(value.Metrics);
         return native;
     }
-
-    internal static mln_gesture_pan_options NativeGesturePanOptions(GesturePanOptions value)
-    {
-        var native = new mln_gesture_pan_options();
-        native.fields = 0;
-        native.fields |= Put(
-            value.Enabled,
-            ref native.enabled,
-            MLN_GESTURE_PAN_OPTION_ENABLED,
-            static present => (byte)(present ? 1 : 0)
-        );
-        native.fields |= Put(
-            value.Glides,
-            ref native.glides,
-            MLN_GESTURE_PAN_OPTION_GLIDES,
-            static present => (byte)(present ? 1 : 0)
-        );
-        native.fields |= Put(
-            value.Momentum,
-            ref native.momentum,
-            MLN_GESTURE_PAN_OPTION_MOMENTUM,
-            NativeMomentumDecay
-        );
-        return native;
-    }
-
-    internal static GesturePanSettings CopyGesturePanSettings(mln_gesture_pan_settings value) =>
-        default(GesturePanSettings) with
-        {
-            Enabled = value.enabled != 0,
-            Glides = value.glides != 0,
-            Momentum = CopyMomentumDecaySettings(value.momentum),
-        };
 
     internal static mln_gesture_pinch_options NativeGesturePinchOptions(GesturePinchOptions value)
     {
@@ -1379,12 +1395,11 @@ internal static unsafe class GeneratedValues
         };
 
     internal static GestureSettings CopyGestureSettings(mln_gesture_settings value) =>
-        default(GestureSettings) with
-        {
-            Axes = CopyGestureAxesSettings(value.axes),
-            Gestures = CopyGestureBehaviorSettings(value.gestures),
-            Metrics = CopyGestureMetricSettings(value.metrics),
-        };
+        new(
+            CopyGestureAxesSettings(value.axes),
+            CopyGestureBehaviorSettings(value.gestures),
+            CopyGestureMetricSettings(value.metrics)
+        );
 
     internal static GestureTap CopyGestureTap(mln_gesture_tap value) =>
         new(value.id, CopyScreenPoint(value.position));
@@ -1829,6 +1844,18 @@ internal static unsafe class GeneratedValues
         native.fields = 0;
         native.size = (uint)sizeof(mln_map_options);
         native.fields |= Put(
+            value.Padding,
+            ref native.padding,
+            MLN_MAP_OPTION_PADDING,
+            NativeEdgeInsets
+        );
+        native.fields |= Put(
+            value.PaddingKeep,
+            ref native.padding_keep,
+            MLN_MAP_OPTION_PADDING_KEEP,
+            static present => (mln_padding_keep)present
+        );
+        native.fields |= Put(
             value.NorthOrientation,
             ref native.north_orientation,
             MLN_MAP_OPTION_NORTH_ORIENTATION,
@@ -1931,6 +1958,25 @@ internal static unsafe class GeneratedValues
             MLN_MAP_OPTION_ELASTICITY,
             NativeCameraElasticity
         );
+        native.fields |= Put(
+            value.Detents,
+            ref native.detents,
+            MLN_MAP_OPTION_DETENTS,
+            NativeCameraDetents
+        );
+        native.fields |= Put(
+            value.Notches,
+            ref native.notches,
+            MLN_MAP_OPTION_NOTCHES,
+            scope,
+            static (present, scope) => NativeCameraNotches(present, scope)
+        );
+        native.fields |= Put(
+            value.Momentum,
+            ref native.momentum,
+            MLN_MAP_OPTION_MOMENTUM,
+            NativeCameraMomentum
+        );
         if (value.Unbounded)
             native.fields |= MLN_MAP_OPTION_UNBOUNDED;
         return native;
@@ -1946,7 +1992,7 @@ internal static unsafe class GeneratedValues
             EventMask = (global::Maplibre.NativeFfi.RuntimeEventFlag)value.event_mask,
             LatestRenderUpdateGeneration = value.latest_render_update_generation,
             Tile = CopyMapTileSettings(value.tile),
-            Bounds = CopyCameraBounds(value.bounds),
+            CameraSettings = CopyCameraSettings(value.camera_settings),
             FreeCamera = CopyFreeCamera(value.free_camera),
             View = CopyMapView(value.view),
             GlobeRendering = value.globe_rendering != 0,
@@ -1984,6 +2030,7 @@ internal static unsafe class GeneratedValues
     internal static MapViewport CopyMapViewport(mln_map_viewport value) =>
         default(MapViewport) with
         {
+            Padding = CopyEdgeInsets(value.padding),
             NorthOrientation = (global::Maplibre.NativeFfi.NorthOrientation)value.north_orientation,
             FrustumOffset = CopyEdgeInsets(value.frustum_offset),
             CenterClampedToGround = value.center_clamped_to_ground != 0,
@@ -1994,6 +2041,7 @@ internal static unsafe class GeneratedValues
     {
         Required(value.CameraProjection, "MapViewport.CameraProjection must not be null.");
         var native = new mln_map_viewport();
+        native.padding = NativeEdgeInsets(value.Padding);
         native.north_orientation = (mln_north_orientation)value.NorthOrientation;
         native.frustum_offset = NativeEdgeInsets(value.FrustumOffset);
         native.center_clamped_to_ground = (byte)(value.CenterClampedToGround ? 1 : 0);
@@ -2062,97 +2110,26 @@ internal static unsafe class GeneratedValues
             CopyUnitBezier(value.easing)
         );
 
-    internal static mln_momentum_decay NativeMomentumDecay(MomentumDecay value)
+    internal static mln_momentum_curve NativeMomentumCurve(MomentumCurve value)
     {
-        var native = new mln_momentum_decay();
-        native.fields = 0;
-        native.fields |= Put(
-            value.Model,
-            ref native.model,
-            MLN_MOMENTUM_DECAY_MODEL,
-            static present => (mln_momentum_decay_model)present
-        );
-        native.fields |= Put(
-            value.HalfLifeMs,
-            ref native.half_life_ms,
-            MLN_MOMENTUM_DECAY_HALF_LIFE_MS
-        );
-        native.fields |= Put(value.StopSpeed, ref native.stop_speed, MLN_MOMENTUM_DECAY_STOP_SPEED);
-        native.fields |= Put(
-            value.ReferenceSpeed,
-            ref native.reference_speed,
-            MLN_MOMENTUM_DECAY_REFERENCE_SPEED
-        );
-        native.fields |= Put(
-            value.DurationMs,
-            ref native.duration_ms,
-            MLN_MOMENTUM_DECAY_DURATION_MS
-        );
-        native.fields |= Put(
-            value.DurationExponent,
-            ref native.duration_exponent,
-            MLN_MOMENTUM_DECAY_DURATION_EXPONENT
-        );
-        native.fields |= Put(
-            value.Easing,
-            ref native.easing,
-            MLN_MOMENTUM_DECAY_EASING,
-            NativeUnitBezier
-        );
-        native.fields |= Put(value.MinSpeed, ref native.min_speed, MLN_MOMENTUM_DECAY_MIN_SPEED);
-        native.fields |= Put(value.MaxSpeed, ref native.max_speed, MLN_MOMENTUM_DECAY_MAX_SPEED);
-        native.fields |= Put(
-            value.MaxDistance,
-            ref native.max_distance,
-            MLN_MOMENTUM_DECAY_MAX_DISTANCE
-        );
+        var native = new mln_momentum_curve();
+        native.reference_speed = value.ReferenceSpeed;
+        native.duration_ms = value.DurationMs;
+        native.duration_exponent = value.DurationExponent;
+        native.easing = NativeUnitBezier(value.Easing);
         return native;
     }
-
-    internal static MomentumDecaySettings CopyMomentumDecaySettings(
-        mln_momentum_decay_settings value
-    ) =>
-        default(MomentumDecaySettings) with
-        {
-            Data = value.model switch
-            {
-                mln_momentum_decay_model.MLN_MOMENTUM_DECAY_MODEL_FRICTION =>
-                    new MomentumDecaySettings.DataValue.Friction(
-                        CopyMomentumFriction(value.data.friction)
-                    ),
-                mln_momentum_decay_model.MLN_MOMENTUM_DECAY_MODEL_CURVE =>
-                    new MomentumDecaySettings.DataValue.Curve(CopyMomentumCurve(value.data.curve)),
-                _ => new MomentumDecaySettings.DataValue.Unknown(
-                    (uint)value.model,
-                    NativeCallScope.CopyValueBytes(value.data)
-                ),
-            },
-            MinSpeed = value.min_speed,
-            MaxSpeed = value.max_speed,
-            MaxDistance = value.max_distance,
-        };
 
     internal static MomentumFriction CopyMomentumFriction(mln_momentum_friction value) =>
         new(value.half_life_ms, value.stop_speed);
 
-    internal static mln_momentum_snap NativeMomentumSnap(MomentumSnap value)
+    internal static mln_momentum_friction NativeMomentumFriction(MomentumFriction value)
     {
-        var native = new mln_momentum_snap();
-        native.fields = 0;
-        native.fields |= Put(value.Spacing, ref native.spacing, MLN_MOMENTUM_SNAP_SPACING);
-        native.fields |= Put(value.Offset, ref native.offset, MLN_MOMENTUM_SNAP_OFFSET);
-        native.fields |= Put(value.Tolerance, ref native.tolerance, MLN_MOMENTUM_SNAP_TOLERANCE);
-        native.fields |= Put(
-            value.DurationMs,
-            ref native.duration_ms,
-            MLN_MOMENTUM_SNAP_DURATION_MS
-        );
+        var native = new mln_momentum_friction();
+        native.half_life_ms = value.HalfLifeMs;
+        native.stop_speed = value.StopSpeed;
         return native;
     }
-
-    internal static MomentumSnapSettings CopyMomentumSnapSettings(
-        mln_momentum_snap_settings value
-    ) => new(value.spacing, value.offset, value.tolerance, value.duration_ms);
 
     internal static NetworkState CopyNetworkState(mln_network_state value) =>
         new(
@@ -3436,6 +3413,10 @@ internal static unsafe class GeneratedValues
                     new RuntimeEvent.PayloadValue.Sprite(
                         CopyRuntimeEventSprite(value.payload.sprite)
                     ),
+                mln_runtime_event_payload_type.MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH =>
+                    new RuntimeEvent.PayloadValue.CameraNotch(
+                        CopyRuntimeEventCameraNotch(value.payload.camera_notch)
+                    ),
                 mln_runtime_event_payload_type.MLN_RUNTIME_EVENT_PAYLOAD_NONE =>
                     new RuntimeEvent.PayloadValue.None(),
                 _ => new RuntimeEvent.PayloadValue.Unknown(
@@ -3465,6 +3446,16 @@ internal static unsafe class GeneratedValues
             (global::Maplibre.NativeFfi.CameraChangeMode)value.mode,
             (global::Maplibre.NativeFfi.CameraChangeSource)value.source,
             (global::Maplibre.NativeFfi.CameraChangePartFlag)value.parts
+        );
+
+    internal static RuntimeEventCameraNotch CopyRuntimeEventCameraNotch(
+        mln_runtime_event_camera_notch value
+    ) =>
+        new(
+            (global::Maplibre.NativeFfi.CameraAxis)value.axis,
+            value.value,
+            value.kind,
+            (global::Maplibre.NativeFfi.CameraNotchSource)value.source
         );
 
     internal static RuntimeEventGlyphs CopyRuntimeEventGlyphs(mln_runtime_event_glyphs value) =>
@@ -3901,13 +3892,7 @@ internal static unsafe class GeneratedValues
         };
 
     internal static TileId CopyTileId(mln_tile_id value) =>
-        new(
-            value.overscaled_z,
-            value.wrap,
-            value.canonical_z,
-            value.canonical_x,
-            value.canonical_y
-        );
+        new(value.overscaled_z, value.canonical_z, value.canonical_x, value.canonical_y);
 
     internal static UnitBezier CopyUnitBezier(mln_unit_bezier value) =>
         new(value.x1, value.y1, value.x2, value.y2);

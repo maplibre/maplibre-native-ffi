@@ -505,9 +505,14 @@ class Values:
             return f"generated_input_{plan.native}(&{expr}, storage)?"
         if plan.kind == "array" and plan.element:
             inner = self.input(plan.element, "item", scope=scope)
-            if plan.extent is not None or (plan.length and plan.length.isdigit()):
+            if plan.length and plan.length.isdigit():
                 self.fail(plan, "fixed-length array input")
             check = f"{scope}.{rust_field(plan.length or 'count')} = generated_length(items.len())?;"
+            if plan.extent is not None:
+                if plan.nullable or not plan.length:
+                    self.fail(plan, "fixed-length array input")
+                # The elements sit in the field itself, up to its extent.
+                return f"{{ let items = generated_items(&{expr}, |item| {ok(inner)})?; {check} generated_input_inline_array(items)? }}"
             body = f"{{ let items = generated_items(&{expr}, |item| {ok(inner)})?; {check} storage.keep_array(items) }}"
             if plan.nullable:
                 return f"if {expr}.is_none() {{ std::ptr::null() }} else {{ {body} }}"

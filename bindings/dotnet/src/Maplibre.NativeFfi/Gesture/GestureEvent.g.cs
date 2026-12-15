@@ -20,8 +20,6 @@ public abstract record GestureEvent
 
     public sealed record TwoFingerTap(GestureTap Value) : GestureEvent;
 
-    public sealed record Notch(GestureNotchEvent Value) : GestureEvent;
-
     public sealed record LongPress(GestureTap Value) : GestureEvent;
 
     public sealed record SingleTap(GestureTap Value) : GestureEvent;

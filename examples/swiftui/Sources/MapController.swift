@@ -164,7 +164,12 @@ final class MapController {
     let map = try runtime.createMap(options: MapCreateOptions(
       initialExtent: extent,
       mapMode: .continuous,
-      eventMask: [.mapStyleLoaded, .mapLoadingFailed, .mapRenderError]
+      eventMask: [
+        .mapStyleLoaded,
+        .mapLoadingFailed,
+        .mapRenderError,
+        .mapCameraNotch,
+      ]
     ))
     self.map = map
     try await map.ready
@@ -222,6 +227,8 @@ final class MapController {
         showStatus("")
       case .mapLoadingFailed, .mapRenderError:
         fail(event.message)
+      case .mapCameraNotch:
+        view?.playNotch()
       default:
         break
       }

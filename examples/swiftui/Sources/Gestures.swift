@@ -3,9 +3,9 @@
 // in, a two-finger tap zooms out, and a flick glides on. On macOS, a right or
 // Control drag rotates and pitches, a trackpad pans, pinches, and rotates, a
 // mouse wheel zooms, a double click zooms in, or out with Shift, the arrow keys
-// pan, and plus and minus zoom. A notch, such as north on the bearing, plays a
-// haptic tick. This file translates the platform's events, and ticks the
-// recognizer when it asks.
+// pan, and plus and minus zoom. This file translates the platform's events,
+// ticks the recognizer when it asks, and plays the haptic tick of a notch, such
+// as north on the bearing, which the map reports.
 
 import MaplibreNativeFFI
 import QuartzCore
@@ -63,14 +63,9 @@ final class MapGestures: NSObject {
     follow(result)
   }
 
-  /// Plays the result's notches, and ticks the recognizer when it asks: each
-  /// frame while the camera glides or eases, or once at a time, as when a
-  /// press may become a long press.
+  /// Ticks the recognizer when it asks: each frame while the camera glides or
+  /// eases, or once at a time, as when a press may become a long press.
   private func follow(_ result: GestureResult) {
-    for case .notch in result.events {
-      playNotch()
-      break
-    }
     if result.nextTick != .frame {
       link?.invalidate()
       link = nil
@@ -109,7 +104,7 @@ final class MapGestures: NSObject {
       CADisplayLink(target: self, selector: #selector(tick))
     }
 
-    private func playNotch() {
+    func playNotch() {
       notchFeedback.selectionChanged()
     }
 
@@ -186,7 +181,7 @@ final class MapGestures: NSObject {
       view?.displayLink(target: self, selector: #selector(tick))
     }
 
-    private func playNotch() {
+    func playNotch() {
       NSHapticFeedbackManager.defaultPerformer
         .perform(.alignment, performanceTime: .now)
     }

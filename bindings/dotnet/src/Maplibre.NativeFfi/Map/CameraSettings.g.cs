@@ -3,17 +3,17 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// All the limits on a map's camera.
+/// The map's camera limits, elasticity, detents, notches, and momentum.
 /// </summary>
 /// <remarks>
 /// <para>Its members mean the same as those of <c>MapOptions</c>.</para>
-/// <para>See <c>mln_camera_bounds</c> in the <see
+/// <para>See <c>mln_camera_settings</c> in the <see
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
 /// </remarks>
-public readonly partial record struct CameraBounds
+public readonly partial record struct CameraSettings
 {
     [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
-    public CameraBounds(
+    public CameraSettings(
         LatLngBounds Bounds,
         bool Unbounded,
         ConstrainMode ConstrainMode,
@@ -23,7 +23,10 @@ public readonly partial record struct CameraBounds
         PitchLimit MaxPitch,
         BearingLimit Bearing,
         GlobePanMode GlobePanMode,
-        CameraElasticity Elasticity
+        CameraElasticity Elasticity,
+        CameraDetents Detents,
+        CameraNotches Notches,
+        CameraMomentum Momentum
     )
     {
         this.Bounds = Bounds;
@@ -36,6 +39,9 @@ public readonly partial record struct CameraBounds
         this.Bearing = Bearing;
         this.GlobePanMode = GlobePanMode;
         this.Elasticity = Elasticity;
+        this.Detents = Detents;
+        this.Notches = Notches;
+        this.Momentum = Momentum;
     }
 
     /// <summary>
@@ -76,4 +82,11 @@ public readonly partial record struct CameraBounds
     /// Interactive rubber-band and spring-back parameters.
     /// </summary>
     public CameraElasticity Elasticity { get; init; }
+
+    /// <summary>
+    /// Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+    /// </summary>
+    public CameraDetents Detents { get; init; }
+    public CameraNotches Notches { get; init; }
+    public CameraMomentum Momentum { get; init; }
 }

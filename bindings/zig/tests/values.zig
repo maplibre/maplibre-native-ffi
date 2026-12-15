@@ -70,6 +70,22 @@ test "optional fields and masks round-trip through presence bits" {
     try testing.expectEqual(mask, masked.value.event_mask);
 }
 
+// An inline array takes up to its capacity of items.
+test "an inline array input round-trips up to its capacity" {
+    const fixture = try support.Fixture.create(.{});
+    defer fixture.destroy();
+
+    var notches: [maplibre.camera_axis_notch_capacity + 1]maplibre.AxisNotch = undefined;
+    for (&notches, 0..) |*notch, index| {
+        notch.* = .{ .spacing = @floatFromInt(index + 1), .kind = @intCast(index) };
+    }
+    try support.expectCommitted(try fixture.map.setOptions(.{ .notches = .{ .zoom = .{ .notches = notches[0..2] } } }, null));
+    var snapshot = try fixture.map.getSnapshot(testing.allocator, null);
+    defer snapshot.deinit();
+    try testing.expectEqualDeep(@as([]const maplibre.AxisNotch, notches[0..2]), snapshot.value.camera_settings.notches.zoom.notches);
+    try testing.expectError(error.InvalidArgument, fixture.map.setOptions(.{ .notches = .{ .zoom = .{ .notches = &notches } } }, null));
+}
+
 // Native steps through a batch by the stride it reports, which may exceed the
 // record size the binding was built with, and a payload tag the binding does
 // not know decodes as `.unknown` with its raw value. The event handler's

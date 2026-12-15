@@ -58,7 +58,6 @@ public sealed unsafe class RuntimeEventTests
                         tile_id = new mln_tile_id
                         {
                             overscaled_z = 4,
-                            wrap = -1,
                             canonical_z = 3,
                             canonical_x = 2,
                             canonical_y = 1,
@@ -82,7 +81,7 @@ public sealed unsafe class RuntimeEventTests
         var tileAction = Assert.IsType<RuntimeEvent.PayloadValue.TileAction>(copied[1].Payload);
         Assert.Equal("source-1", tileAction.Value.SourceId);
         Assert.Equal(TileOperation.EndParse, tileAction.Value.Operation);
-        Assert.Equal(new TileId(4, -1, 3, 2, 1), tileAction.Value.TileId);
+        Assert.Equal(new TileId(4, 3, 2, 1), tileAction.Value.TileId);
     }
 
     [Fact]

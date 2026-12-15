@@ -176,6 +176,51 @@ public class CacheDatabaseOperation(@get:JvmName("getRawValue") public val rawVa
 }
 
 /**
+ * The camera axis that reached a notch.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_camera_axis` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public class CameraAxis(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      0u -> "ZOOM"
+      1u -> "BEARING"
+      2u -> "PITCH"
+      else -> "CameraAxis($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean = other is CameraAxis && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    @JvmField public val ZOOM: CameraAxis = CameraAxis(ZOOM_VALUE)
+    /** The `rawValue` of [ZOOM]. */
+    public const val ZOOM_VALUE: UInt = 0u
+    @JvmField public val BEARING: CameraAxis = CameraAxis(BEARING_VALUE)
+    /** The `rawValue` of [BEARING]. */
+    public const val BEARING_VALUE: UInt = 1u
+    @JvmField public val PITCH: CameraAxis = CameraAxis(PITCH_VALUE)
+    /** The `rawValue` of [PITCH]. */
+    public const val PITCH_VALUE: UInt = 2u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): CameraAxis =
+      when (rawValue) {
+        ZOOM_VALUE -> ZOOM
+        BEARING_VALUE -> BEARING
+        PITCH_VALUE -> PITCH
+        else -> CameraAxis(rawValue)
+      }
+  }
+}
+
+/**
  * Whether a camera change jumps or animates.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
@@ -339,6 +384,49 @@ public class CameraChangeSource(@get:JvmName("getRawValue") public val rawValue:
 }
 
 /**
+ * What moved the camera to a notch.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_camera_notch_source` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public class CameraNotchSource(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      0u -> "ACTIVE"
+      1u -> "MOMENTUM"
+      else -> "CameraNotchSource($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean =
+    other is CameraNotchSource && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    /** Active gesture input, including a wheel or key step. */
+    @JvmField public val ACTIVE: CameraNotchSource = CameraNotchSource(ACTIVE_VALUE)
+    /** The `rawValue` of [ACTIVE]. */
+    public const val ACTIVE_VALUE: UInt = 0u
+    /** A glide, spring or snap after release. */
+    @JvmField public val MOMENTUM: CameraNotchSource = CameraNotchSource(MOMENTUM_VALUE)
+    /** The `rawValue` of [MOMENTUM]. */
+    public const val MOMENTUM_VALUE: UInt = 1u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): CameraNotchSource =
+      when (rawValue) {
+        ACTIVE_VALUE -> ACTIVE
+        MOMENTUM_VALUE -> MOMENTUM
+        else -> CameraNotchSource(rawValue)
+      }
+  }
+}
+
+/**
  * How a camera change ended.
  *
  * A change that ends in more than one way reports `CameraTransitionOutcome.CANCELLED` if any of it
@@ -372,8 +460,9 @@ public class CameraTransitionOutcome(@get:JvmName("getRawValue") public val rawV
     public const val COMPLETED_VALUE: UInt = 0u
     /**
      * `MapHandle.cancelCameraTransitions()`, a gesture that a gesture recognizer begins or cancels,
-     * `MapHandle.setFreeCameraOptions()`, or a resize that moved the camera back inside its bounds
-     * stopped the change. A command that fails before it moves the camera also reports this.
+     * `MapHandle.setFreeCameraOptions()`, or a resize or a change of the map's padding that moved
+     * the camera back inside its bounds stopped the change. A command that fails before it moves
+     * the camera also reports this.
      */
     @JvmField
     public val CANCELLED: CameraTransitionOutcome = CameraTransitionOutcome(CANCELLED_VALUE)
@@ -763,7 +852,7 @@ public class GestureAnchor(@get:JvmName("getRawValue") public val rawValue: UInt
     @JvmField public val FOCAL_POINT: GestureAnchor = GestureAnchor(FOCAL_POINT_VALUE)
     /** The `rawValue` of [FOCAL_POINT]. */
     public const val FOCAL_POINT_VALUE: UInt = 0u
-    /** The camera's center, which the viewport's padding offsets. */
+    /** The camera's center, where the camera's focus places it in the visible area. */
     @JvmField public val CAMERA_CENTER: GestureAnchor = GestureAnchor(CAMERA_CENTER_VALUE)
     /** The `rawValue` of [CAMERA_CENTER]. */
     public const val CAMERA_CENTER_VALUE: UInt = 1u
@@ -776,51 +865,6 @@ public class GestureAnchor(@get:JvmName("getRawValue") public val rawValue: UInt
         FOCAL_POINT_VALUE -> FOCAL_POINT
         CAMERA_CENTER_VALUE -> CAMERA_CENTER
         else -> GestureAnchor(rawValue)
-      }
-  }
-}
-
-/**
- * The part of the camera that a notch is on.
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_gesture_axis` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public class GestureAxis(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      0u -> "ZOOM"
-      1u -> "BEARING"
-      2u -> "PITCH"
-      else -> "GestureAxis($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean = other is GestureAxis && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    @JvmField public val ZOOM: GestureAxis = GestureAxis(ZOOM_VALUE)
-    /** The `rawValue` of [ZOOM]. */
-    public const val ZOOM_VALUE: UInt = 0u
-    @JvmField public val BEARING: GestureAxis = GestureAxis(BEARING_VALUE)
-    /** The `rawValue` of [BEARING]. */
-    public const val BEARING_VALUE: UInt = 1u
-    @JvmField public val PITCH: GestureAxis = GestureAxis(PITCH_VALUE)
-    /** The `rawValue` of [PITCH]. */
-    public const val PITCH_VALUE: UInt = 2u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): GestureAxis =
-      when (rawValue) {
-        ZOOM_VALUE -> ZOOM
-        BEARING_VALUE -> BEARING
-        PITCH_VALUE -> PITCH
-        else -> GestureAxis(rawValue)
       }
   }
 }
@@ -985,10 +1029,7 @@ public class GestureNextTick(@get:JvmName("getRawValue") public val rawValue: UI
     @JvmField public val NONE: GestureNextTick = GestureNextTick(NONE_VALUE)
     /** The `rawValue` of [NONE]. */
     public const val NONE_VALUE: UInt = 0u
-    /**
-     * Every display frame, while a delta eases or a gesture, its glide, or its snap may reach a
-     * notch.
-     */
+    /** Every display frame while a discrete delta eases. */
     @JvmField public val FRAME: GestureNextTick = GestureNextTick(FRAME_VALUE)
     /** The `rawValue` of [FRAME]. */
     public const val FRAME_VALUE: UInt = 1u
@@ -1009,49 +1050,6 @@ public class GestureNextTick(@get:JvmName("getRawValue") public val rawValue: UI
         FRAME_VALUE -> FRAME
         AT_VALUE -> AT
         else -> GestureNextTick(rawValue)
-      }
-  }
-}
-
-/**
- * Whether a notch fired during active gesture input or post-release motion.
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_gesture_notch_source` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public class GestureNotchSource(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      0u -> "ACTIVE"
-      1u -> "MOMENTUM"
-      else -> "GestureNotchSource($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean =
-    other is GestureNotchSource && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    /** Reached while pointers or deltas actively moved the camera. */
-    @JvmField public val ACTIVE: GestureNotchSource = GestureNotchSource(ACTIVE_VALUE)
-    /** The `rawValue` of [ACTIVE]. */
-    public const val ACTIVE_VALUE: UInt = 0u
-    /** Reached during post-release momentum glide, snap, or spring settling. */
-    @JvmField public val MOMENTUM: GestureNotchSource = GestureNotchSource(MOMENTUM_VALUE)
-    /** The `rawValue` of [MOMENTUM]. */
-    public const val MOMENTUM_VALUE: UInt = 1u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): GestureNotchSource =
-      when (rawValue) {
-        ACTIVE_VALUE -> ACTIVE
-        MOMENTUM_VALUE -> MOMENTUM
-        else -> GestureNotchSource(rawValue)
       }
   }
 }
@@ -1832,58 +1830,6 @@ public class MapMode(@get:JvmName("getRawValue") public val rawValue: UInt) {
 }
 
 /**
- * How a part's glide unfolds from its release speed.
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_momentum_decay_model` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public class MomentumDecayModel(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      0u -> "FRICTION"
-      1u -> "CURVE"
-      else -> "MomentumDecayModel($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean =
-    other is MomentumDecayModel && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    /**
-     * The speed halves every `half_life_ms`, until it drops to `stop_speed`. UIScrollView's normal
-     * deceleration is a half-life of 346 ms, and its fast deceleration 69 ms.
-     */
-    @JvmField public val FRICTION: MomentumDecayModel = MomentumDecayModel(FRICTION_VALUE)
-    /** The `rawValue` of [FRICTION]. */
-    public const val FRICTION_VALUE: UInt = 0u
-    /**
-     * The glide lasts `duration_ms` × (speed / `reference_speed`) to the power of
-     * `duration_exponent`, and follows `easing`, starting at the release speed. Its defaults are
-     * Android's OverScroller fling, in its density-independent pixels: a reference speed of 1000,
-     * 555.182 ms, an exponent of 0.7362676, the curve (0.175, 0.5, 0.35, 1), a minimum speed of 50
-     * and a maximum of 8000.
-     */
-    @JvmField public val CURVE: MomentumDecayModel = MomentumDecayModel(CURVE_VALUE)
-    /** The `rawValue` of [CURVE]. */
-    public const val CURVE_VALUE: UInt = 1u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): MomentumDecayModel =
-      when (rawValue) {
-        FRICTION_VALUE -> FRICTION
-        CURVE_VALUE -> CURVE
-        else -> MomentumDecayModel(rawValue)
-      }
-  }
-}
-
-/**
  * How the library decides whether it may use the network.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
@@ -2167,6 +2113,60 @@ public class OpenGlContextProviderFlag(@get:JvmName("getRawValue") public val ra
         EGL_VALUE -> EGL
         WEB_GL_VALUE -> WEB_GL
         else -> OpenGlContextProviderFlag(rawValue)
+      }
+  }
+}
+
+/**
+ * What a change to the map's padding keeps in place.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_padding_keep` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public class PaddingKeep(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      0u -> "CENTER"
+      1u -> "PICTURE"
+      else -> "PaddingKeep($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean = other is PaddingKeep && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    /**
+     * The center's location, which moves with the focal point, so what the camera looks at stays in
+     * the middle of what the user can see, as when a keyboard or a sheet opens.
+     */
+    @JvmField public val CENTER: PaddingKeep = PaddingKeep(CENTER_VALUE)
+    /** The `rawValue` of [CENTER]. */
+    public const val CENTER_VALUE: UInt = 0u
+    /**
+     * The picture at the new focal point: the location drawn there, over terrain that clamps the
+     * center the ground drawn there, becomes the center and stays where it is on the screen, as
+     * when a panel slides over a place the user is looking at. An unpitched flat map keeps what it
+     * draws at the center's height in place too; what draws above or below it, and the rest of the
+     * picture in a pitched view or on the globe, shifts with the perspective. Where the new focal
+     * point shows no location, as in the sky of a pitched view or in the space around the globe,
+     * and while an animation moves the center along its own path, as a flight does, the center
+     * stays where it is.
+     */
+    @JvmField public val PICTURE: PaddingKeep = PaddingKeep(PICTURE_VALUE)
+    /** The `rawValue` of [PICTURE]. */
+    public const val PICTURE_VALUE: UInt = 1u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): PaddingKeep =
+      when (rawValue) {
+        CENTER_VALUE -> CENTER
+        PICTURE_VALUE -> PICTURE
+        else -> PaddingKeep(rawValue)
       }
   }
 }
@@ -3415,6 +3415,7 @@ public class RuntimeEventFlag(@get:JvmName("getRawValue") public val rawValue: U
         4194304uL to "MAP_SPRITE_REQUESTED",
         8388608uL to "MAP_SPRITE_LOADED",
         16777216uL to "MAP_SPRITE_ERROR",
+        33554432uL to "MAP_CAMERA_NOTCH",
       ),
     )
 
@@ -3531,16 +3532,20 @@ public class RuntimeEventFlag(@get:JvmName("getRawValue") public val rawValue: U
     public val MAP_SPRITE_ERROR: RuntimeEventFlag = RuntimeEventFlag(MAP_SPRITE_ERROR_VALUE)
     /** The `rawValue` of [MAP_SPRITE_ERROR]. */
     public const val MAP_SPRITE_ERROR_VALUE: ULong = 16777216uL
+    @JvmField
+    public val MAP_CAMERA_NOTCH: RuntimeEventFlag = RuntimeEventFlag(MAP_CAMERA_NOTCH_VALUE)
+    /** The `rawValue` of [MAP_CAMERA_NOTCH]. */
+    public const val MAP_CAMERA_NOTCH_VALUE: ULong = 33554432uL
     @JvmField public val ALL_MAP_EVENTS: RuntimeEventFlag = RuntimeEventFlag(ALL_MAP_EVENTS_VALUE)
     /** The `rawValue` of [ALL_MAP_EVENTS]. */
-    public const val ALL_MAP_EVENTS_VALUE: ULong = 33161214uL
+    public const val ALL_MAP_EVENTS_VALUE: ULong = 66715646uL
     @JvmField
     public val ALL_RUNTIME_EVENTS: RuntimeEventFlag = RuntimeEventFlag(ALL_RUNTIME_EVENTS_VALUE)
     /** The `rawValue` of [ALL_RUNTIME_EVENTS]. */
     public const val ALL_RUNTIME_EVENTS_VALUE: ULong = 393216uL
     @JvmField public val ALL: RuntimeEventFlag = RuntimeEventFlag(ALL_VALUE)
     /** The `rawValue` of [ALL]. */
-    public const val ALL_VALUE: ULong = 33554430uL
+    public const val ALL_VALUE: ULong = 67108862uL
 
     /**
      * Returns the constant whose `rawValue` is [rawValue], or a new flag set that holds its bits.
@@ -3574,6 +3579,7 @@ public class RuntimeEventFlag(@get:JvmName("getRawValue") public val rawValue: U
         MAP_SPRITE_REQUESTED_VALUE -> MAP_SPRITE_REQUESTED
         MAP_SPRITE_LOADED_VALUE -> MAP_SPRITE_LOADED
         MAP_SPRITE_ERROR_VALUE -> MAP_SPRITE_ERROR
+        MAP_CAMERA_NOTCH_VALUE -> MAP_CAMERA_NOTCH
         ALL_MAP_EVENTS_VALUE -> ALL_MAP_EVENTS
         ALL_RUNTIME_EVENTS_VALUE -> ALL_RUNTIME_EVENTS
         ALL_VALUE -> ALL
@@ -3662,6 +3668,7 @@ public class RuntimeEventType(@get:JvmName("getRawValue") public val rawValue: U
       22u -> "MAP_SPRITE_REQUESTED"
       23u -> "MAP_SPRITE_LOADED"
       24u -> "MAP_SPRITE_ERROR"
+      25u -> "MAP_CAMERA_NOTCH"
       else -> "RuntimeEventType($rawValue)"
     }
 
@@ -3790,6 +3797,14 @@ public class RuntimeEventType(@get:JvmName("getRawValue") public val rawValue: U
     public val MAP_SPRITE_ERROR: RuntimeEventType = RuntimeEventType(MAP_SPRITE_ERROR_VALUE)
     /** The `rawValue` of [MAP_SPRITE_ERROR]. */
     public const val MAP_SPRITE_ERROR_VALUE: UInt = 24u
+    /**
+     * A gesture or its momentum reached or crossed a notch. An axis reports at most once every 50
+     * ms. A gesture starting on a notch must leave it and come back before reporting it.
+     */
+    @JvmField
+    public val MAP_CAMERA_NOTCH: RuntimeEventType = RuntimeEventType(MAP_CAMERA_NOTCH_VALUE)
+    /** The `rawValue` of [MAP_CAMERA_NOTCH]. */
+    public const val MAP_CAMERA_NOTCH_VALUE: UInt = 25u
 
     /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
     @JvmStatic
@@ -3820,6 +3835,7 @@ public class RuntimeEventType(@get:JvmName("getRawValue") public val rawValue: U
         MAP_SPRITE_REQUESTED_VALUE -> MAP_SPRITE_REQUESTED
         MAP_SPRITE_LOADED_VALUE -> MAP_SPRITE_LOADED
         MAP_SPRITE_ERROR_VALUE -> MAP_SPRITE_ERROR
+        MAP_CAMERA_NOTCH_VALUE -> MAP_CAMERA_NOTCH
         else -> RuntimeEventType(rawValue)
       }
   }
@@ -4242,7 +4258,6 @@ public class TileOperation(@get:JvmName("getRawValue") public val rawValue: UInt
       5u -> "END_PARSE"
       6u -> "ERROR"
       7u -> "CANCELLED"
-      8u -> "NULL"
       else -> "TileOperation($rawValue)"
     }
 
@@ -4277,9 +4292,6 @@ public class TileOperation(@get:JvmName("getRawValue") public val rawValue: UInt
     @JvmField public val CANCELLED: TileOperation = TileOperation(CANCELLED_VALUE)
     /** The `rawValue` of [CANCELLED]. */
     public const val CANCELLED_VALUE: UInt = 7u
-    @JvmField public val NULL: TileOperation = TileOperation(NULL_VALUE)
-    /** The `rawValue` of [NULL]. */
-    public const val NULL_VALUE: UInt = 8u
 
     /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
     @JvmStatic
@@ -4294,7 +4306,6 @@ public class TileOperation(@get:JvmName("getRawValue") public val rawValue: UInt
         END_PARSE_VALUE -> END_PARSE
         ERROR_VALUE -> ERROR
         CANCELLED_VALUE -> CANCELLED
-        NULL_VALUE -> NULL
         else -> TileOperation(rawValue)
       }
   }
@@ -4544,31 +4555,29 @@ public data class LatLng(
 }
 
 /**
- * Distances in logical pixels from each edge of the map.
+ * A point in the map's visible area, the view less the viewport's padding, as a fraction of the
+ * area's size.
  *
- * See `mln_edge_insets` in the
+ * `x` runs from the area's left edge (0) to its right edge (1), and `y` from its top (0) to its
+ * bottom (1). (0.5, 0.5) is the area's middle.
+ *
+ * See `mln_focus` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-public data class EdgeInsets(
-  public val top: Double = 0.0,
-  public val left: Double = 0.0,
-  public val bottom: Double = 0.0,
-  public val right: Double = 0.0,
+public data class Focus(
+  public val x: Double = 0.0,
+  public val y: Double = 0.0,
 ) {
-  @PublishedApi internal fun withTop(top: Double): EdgeInsets = copy(top = top)
+  @PublishedApi internal fun withX(x: Double): Focus = copy(x = x)
 
-  @PublishedApi internal fun withLeft(left: Double): EdgeInsets = copy(left = left)
-
-  @PublishedApi internal fun withBottom(bottom: Double): EdgeInsets = copy(bottom = bottom)
-
-  @PublishedApi internal fun withRight(right: Double): EdgeInsets = copy(right = right)
+  @PublishedApi internal fun withY(y: Double): Focus = copy(y = y)
 
   public companion object {
     /**
      * Creates a value from the members without defaults, for Java, which sets the others with the
      * `withX` methods.
      */
-    @JvmStatic @PublishedApi internal fun of(): EdgeInsets = EdgeInsets()
+    @JvmStatic @PublishedApi internal fun of(): Focus = Focus()
   }
 }
 
@@ -4586,8 +4595,8 @@ public data class Camera(
   public val center: LatLng = LatLng(),
   /** The altitude of the center, in meters above sea level. */
   public val centerAltitude: Double = 0.0,
-  /** Insets from the map's edges. The camera centers within the rest. */
-  public val padding: EdgeInsets = EdgeInsets(),
+  /** Where `center` draws in the visible area. */
+  public val focus: Focus = Focus(),
   public val zoom: Double = 0.0,
   /**
    * The rotation from north, in degrees clockwise. In a registered projection, the rotation is from
@@ -4610,7 +4619,7 @@ public data class Camera(
     CameraOptions(
       center = center,
       centerAltitude = centerAltitude,
-      padding = padding,
+      focus = focus,
       zoom = zoom,
       bearing = bearing,
       pitch = pitch,
@@ -4624,7 +4633,7 @@ public data class Camera(
   internal fun withCenterAltitude(centerAltitude: Double): Camera =
     copy(centerAltitude = centerAltitude)
 
-  @PublishedApi internal fun withPadding(padding: EdgeInsets): Camera = copy(padding = padding)
+  @PublishedApi internal fun withFocus(focus: Focus): Camera = copy(focus = focus)
 
   @PublishedApi internal fun withZoom(zoom: Double): Camera = copy(zoom = zoom)
 
@@ -4684,8 +4693,12 @@ public data class CameraOptions(
   public val center: LatLng? = null,
   /** The altitude of the center, in meters above sea level. */
   public val centerAltitude: Double? = null,
-  /** Insets from the map's edges. The camera centers within the rest. */
-  public val padding: EdgeInsets? = null,
+  /**
+   * Where `center` draws in the visible area: (0.5, 0.5) in its middle, and (0.5, 0.75) three
+   * quarters of the way down. Both fractions are between 0 and 1. A command animates it as it does
+   * the bearing.
+   */
+  public val focus: Focus? = null,
   /**
    * The screen point that a change to the zoom, bearing, or pitch keeps in place. A `center`
    * overrides it.
@@ -4710,8 +4723,7 @@ public data class CameraOptions(
   internal fun withCenterAltitude(centerAltitude: Double): CameraOptions =
     copy(centerAltitude = centerAltitude)
 
-  @PublishedApi
-  internal fun withPadding(padding: EdgeInsets): CameraOptions = copy(padding = padding)
+  @PublishedApi internal fun withFocus(focus: Focus): CameraOptions = copy(focus = focus)
 
   @PublishedApi internal fun withAnchor(anchor: ScreenPoint): CameraOptions = copy(anchor = anchor)
 
@@ -4765,6 +4777,35 @@ public data class LogicalExtent(
     @PublishedApi
     internal fun of(width: Int, height: Int, scaleFactor: Double): LogicalExtent =
       LogicalExtent(width = width.toUInt(), height = height.toUInt(), scaleFactor = scaleFactor)
+  }
+}
+
+/**
+ * Distances in logical pixels from each edge of the map.
+ *
+ * See `mln_edge_insets` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class EdgeInsets(
+  public val top: Double = 0.0,
+  public val left: Double = 0.0,
+  public val bottom: Double = 0.0,
+  public val right: Double = 0.0,
+) {
+  @PublishedApi internal fun withTop(top: Double): EdgeInsets = copy(top = top)
+
+  @PublishedApi internal fun withLeft(left: Double): EdgeInsets = copy(left = left)
+
+  @PublishedApi internal fun withBottom(bottom: Double): EdgeInsets = copy(bottom = bottom)
+
+  @PublishedApi internal fun withRight(right: Double): EdgeInsets = copy(right = right)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): EdgeInsets = EdgeInsets()
   }
 }
 
@@ -4839,11 +4880,14 @@ public sealed interface CameraProjection {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 public data class MapViewport(
+  public val padding: EdgeInsets = EdgeInsets(),
   public val northOrientation: NorthOrientation = NorthOrientation.UP,
   public val frustumOffset: EdgeInsets = EdgeInsets(),
   public val centerClampedToGround: Boolean = false,
   public val cameraProjection: CameraProjection,
 ) {
+  @PublishedApi internal fun withPadding(padding: EdgeInsets): MapViewport = copy(padding = padding)
+
   @PublishedApi
   internal fun withNorthOrientation(northOrientation: NorthOrientation): MapViewport =
     copy(northOrientation = northOrientation)
@@ -4979,11 +5023,11 @@ public data class Mat4(
  * to 90° of longitude and of latitude.
  *
  * `matrix` takes a world point to the clip coordinates where the frame drew it, with the camera's
- * padding, roll, field of view, and center altitude, and the map's viewport. Clip y points up, as
- * the map draws with OpenGL, Metal, and WebGPU. The map negates clip y with Vulkan, so negate it
- * there too. At high zooms, single precision can't tell nearby world points apart: subtract an
- * origin near your geometry from its coordinates in double precision, and fold the origin into the
- * matrix, before you convert to float.
+ * focus, roll, field of view, and center altitude, and the map's viewport. Clip y points up, as the
+ * map draws with OpenGL, Metal, and WebGPU. The map negates clip y with Vulkan, so negate it there
+ * too. At high zooms, single precision can't tell nearby world points apart: subtract an origin
+ * near your geometry from its coordinates in double precision, and fold the origin into the matrix,
+ * before you convert to float.
  *
  * Clip z follows `clip_depth_range`, the convention of the device's graphics API. With the API's
  * default depth range of 0 to 1, a fragment that you draw through `matrix` gets the depth that the
@@ -5717,341 +5761,28 @@ public sealed interface AcquiredFrameTexture {
 }
 
 /**
- * A timing curve from (0, 0) to (1, 1), with the control points (`x1`, `y1`) and (`x2`, `y2`).
- *
- * `x1` and `x2` are between 0 and 1.
- *
- * See `mln_unit_bezier` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-public data class UnitBezier(
-  public val x1: Double = 0.0,
-  public val y1: Double = 0.0,
-  public val x2: Double = 0.0,
-  public val y2: Double = 0.0,
-) {
-  @PublishedApi internal fun withX1(x1: Double): UnitBezier = copy(x1 = x1)
-
-  @PublishedApi internal fun withY1(y1: Double): UnitBezier = copy(y1 = y1)
-
-  @PublishedApi internal fun withX2(x2: Double): UnitBezier = copy(x2 = x2)
-
-  @PublishedApi internal fun withY2(y2: Double): UnitBezier = copy(y2 = y2)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): UnitBezier = UnitBezier()
-  }
-}
-
-/**
- * How one part of a gesture glides after release.
- *
- * Speeds and distances are in the part's unit: logical pixels for pan, zoom levels for zoom, and
- * degrees for bearing and pitch, with speeds per second. A setting whose bit isn't set keeps its
- * current value. A new `model` starts from its defaults: friction from the part's, which
- * `MapHandle.gestureRecognizerCreate()` lists, and a curve from Android's fling. Settings of the
- * other model are an error. `min_speed` is finite and not negative, `duration_exponent` finite and
- * above -1, and every other number positive; the maximums may be infinite.
- *
- * See `mln_momentum_decay` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class MomentumDecay(
-  public val model: MomentumDecayModel? = null,
-  /** For `MomentumDecayModel.FRICTION`. */
-  public val halfLifeMs: Double? = null,
-  /** For `MomentumDecayModel.FRICTION`, the speed at which it ends. */
-  public val stopSpeed: Double? = null,
-  /** For `MomentumDecayModel.CURVE`, the speed that lasts `duration_ms`. */
-  public val referenceSpeed: Double? = null,
-  /** For `MomentumDecayModel.CURVE`. */
-  public val durationMs: Double? = null,
-  /** For `MomentumDecayModel.CURVE`, how the duration grows with the speed. */
-  public val durationExponent: Double? = null,
-  /**
-   * For `MomentumDecayModel.CURVE`, the share of the glide covered over the share of its duration.
-   * Its control points are between 0 and 1, and `x1` and `y1` above 0, so the glide starts moving
-   * and never passes its end.
-   */
-  public val easing: UnitBezier? = null,
-  /** A slower release doesn't glide. */
-  public val minSpeed: Double? = null,
-  /** A faster release counts as this. */
-  public val maxSpeed: Double? = null,
-  /**
-   * The farthest the part glides. A release that would glide farther counts as the speed that
-   * glides this far.
-   */
-  public val maxDistance: Double? = null,
-) {
-  @PublishedApi
-  internal fun withModel(model: MomentumDecayModel): MomentumDecay = copy(model = model)
-
-  @PublishedApi
-  internal fun withHalfLifeMs(halfLifeMs: Double): MomentumDecay = copy(halfLifeMs = halfLifeMs)
-
-  @PublishedApi
-  internal fun withStopSpeed(stopSpeed: Double): MomentumDecay = copy(stopSpeed = stopSpeed)
-
-  @PublishedApi
-  internal fun withReferenceSpeed(referenceSpeed: Double): MomentumDecay =
-    copy(referenceSpeed = referenceSpeed)
-
-  @PublishedApi
-  internal fun withDurationMs(durationMs: Double): MomentumDecay = copy(durationMs = durationMs)
-
-  @PublishedApi
-  internal fun withDurationExponent(durationExponent: Double): MomentumDecay =
-    copy(durationExponent = durationExponent)
-
-  @PublishedApi internal fun withEasing(easing: UnitBezier): MomentumDecay = copy(easing = easing)
-
-  @PublishedApi
-  internal fun withMinSpeed(minSpeed: Double): MomentumDecay = copy(minSpeed = minSpeed)
-
-  @PublishedApi
-  internal fun withMaxSpeed(maxSpeed: Double): MomentumDecay = copy(maxSpeed = maxSpeed)
-
-  @PublishedApi
-  internal fun withMaxDistance(maxDistance: Double): MomentumDecay = copy(maxDistance = maxDistance)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): MomentumDecay = MomentumDecay()
-  }
-}
-
-/**
- * How gestures move the map's content.
- *
- * See `mln_gesture_pan_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class GesturePanOptions(
-  /** Whether gestures pan: drags, two fingers moving together, and deltas. */
-  public val enabled: Boolean? = null,
-  /** Whether a release glides on. */
-  public val glides: Boolean? = null,
-  public val momentum: MomentumDecay? = null,
-) {
-  @PublishedApi
-  internal fun withEnabled(enabled: Boolean): GesturePanOptions = copy(enabled = enabled)
-
-  @PublishedApi internal fun withGlides(glides: Boolean): GesturePanOptions = copy(glides = glides)
-
-  @PublishedApi
-  internal fun withMomentum(momentum: MomentumDecay): GesturePanOptions = copy(momentum = momentum)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): GesturePanOptions = GesturePanOptions()
-  }
-}
-
-/**
- * Where a part settles after a gesture that changed it.
- *
- * The targets are every `spacing` from `offset`, in the part's unit. Bearing targets lie within one
- * turn from `offset`, and the bearing takes the shorter way around to the nearest. Once the part's
- * glide ends, or right away when it has none, the part eases to the nearest target if it is within
- * `tolerance` of it, and otherwise stays where it is. A setting whose bit isn't set keeps its
- * current value.
- *
- * See `mln_momentum_snap` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class MomentumSnap(
-  /** Positive. */
-  public val spacing: Double? = null,
-  /** Finite. */
-  public val offset: Double? = null,
-  /** Not negative. */
-  public val tolerance: Double? = null,
-  /** Zero settles without easing. */
-  public val durationMs: Double? = null,
-) {
-  @PublishedApi internal fun withSpacing(spacing: Double): MomentumSnap = copy(spacing = spacing)
-
-  @PublishedApi internal fun withOffset(offset: Double): MomentumSnap = copy(offset = offset)
-
-  @PublishedApi
-  internal fun withTolerance(tolerance: Double): MomentumSnap = copy(tolerance = tolerance)
-
-  @PublishedApi
-  internal fun withDurationMs(durationMs: Double): MomentumSnap = copy(durationMs = durationMs)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): MomentumSnap = MomentumSnap()
-  }
-}
-
-/**
- * Values every `spacing` from `offset`, in the part's unit, that report an `GestureEvent.Notch` as
- * a gesture moves the part to or across one, for the host to play as haptic feedback. Bearing
- * notches lie within one turn from the offset.
- *
- * See `mln_gesture_notch` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class GestureNotch(
-  /** Positive. */
-  public val spacing: Double = 0.0,
-  /** Finite. */
-  public val offset: Double = 0.0,
-  /** The host's name for the feedback, which the notch's events carry. */
-  @get:JvmName("getKind") public val kind: UInt = 0u,
-) {
-  @PublishedApi internal fun withSpacing(spacing: Double): GestureNotch = copy(spacing = spacing)
-
-  @PublishedApi internal fun withOffset(offset: Double): GestureNotch = copy(offset = offset)
-
-  @PublishedApi internal fun withKind(kind: Int): GestureNotch = copy(kind = kind.toUInt())
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): GestureNotch = GestureNotch()
-
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(spacing: Double, offset: Double, kind: Int): GestureNotch =
-      GestureNotch(spacing = spacing, offset = offset, kind = kind.toUInt())
-  }
-}
-
-/**
- * Magnetic resistance around values every `spacing` from `offset`, in the part's unit, while a
- * continuous gesture actively moves it. Bearing detents lie within one turn from `offset`, as snaps
- * and notches do.
- *
- * Inside `±width` of each target, movement slows smoothly down to `1 - strength` at the target (`0`
- * is pass-through, `1` reaches zero slope at the target) with no jump on entry or exit. A setting
- * whose bit isn't set keeps its current value.
- *
- * See `mln_gesture_detent` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class GestureDetent(
-  /** Positive. */
-  public val spacing: Double? = null,
-  /** Finite. */
-  public val offset: Double? = null,
-  /** Non-negative half-width on each side of a target. */
-  public val width: Double? = null,
-  /** Resistance at the center of the well, from 0 to 1. */
-  public val strength: Double? = null,
-) {
-  @PublishedApi internal fun withSpacing(spacing: Double): GestureDetent = copy(spacing = spacing)
-
-  @PublishedApi internal fun withOffset(offset: Double): GestureDetent = copy(offset = offset)
-
-  @PublishedApi internal fun withWidth(width: Double): GestureDetent = copy(width = width)
-
-  @PublishedApi
-  internal fun withStrength(strength: Double): GestureDetent = copy(strength = strength)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): GestureDetent = GestureDetent()
-  }
-}
-
-/**
- * How gestures move the zoom, the bearing, or the pitch.
- *
- * See `mln_gesture_axis_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class GestureAxisOptions(
-  /** Whether gestures move the part. */
-  public val enabled: Boolean? = null,
-  /** Whether a release glides on. */
-  public val glides: Boolean? = null,
-  public val momentum: MomentumDecay? = null,
-  /** Whether the part settles once its glide ends. */
-  public val snaps: Boolean? = null,
-  public val snap: MomentumSnap? = null,
-  /**
-   * Where the part reports notches while gestures, their glides, and their snaps move it, replacing
-   * the ones it had. Several notches at one value report one event, with the kind of the first in
-   * the list. At most `GESTURE_AXIS_NOTCH_CAPACITY`.
-   */
-  public val notches: List<GestureNotch>? = null,
-  /** Whether continuous gestures feel magnetic resistance around detent targets. */
-  public val detents: Boolean? = null,
-  public val detent: GestureDetent? = null,
-) {
-  @PublishedApi
-  internal fun withEnabled(enabled: Boolean): GestureAxisOptions = copy(enabled = enabled)
-
-  @PublishedApi internal fun withGlides(glides: Boolean): GestureAxisOptions = copy(glides = glides)
-
-  @PublishedApi
-  internal fun withMomentum(momentum: MomentumDecay): GestureAxisOptions = copy(momentum = momentum)
-
-  @PublishedApi internal fun withSnaps(snaps: Boolean): GestureAxisOptions = copy(snaps = snaps)
-
-  @PublishedApi internal fun withSnap(snap: MomentumSnap): GestureAxisOptions = copy(snap = snap)
-
-  @PublishedApi
-  internal fun withNotches(notches: List<GestureNotch>): GestureAxisOptions =
-    copy(notches = notches)
-
-  @PublishedApi
-  internal fun withDetents(detents: Boolean): GestureAxisOptions = copy(detents = detents)
-
-  @PublishedApi
-  internal fun withDetent(detent: GestureDetent): GestureAxisOptions = copy(detent = detent)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): GestureAxisOptions = GestureAxisOptions()
-  }
-}
-
-/**
- * Camera-level rules for each part of the camera.
+ * Which camera axes gestures may drive.
  *
  * See `mln_gesture_axes` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 public data class GestureAxes(
-  public val pan: GesturePanOptions = GesturePanOptions(),
-  public val zoom: GestureAxisOptions = GestureAxisOptions(),
-  public val bearing: GestureAxisOptions = GestureAxisOptions(),
-  public val pitch: GestureAxisOptions = GestureAxisOptions(),
+  /** Whether gestures pan: drags, two fingers moving together, and deltas. */
+  public val pan: Boolean? = null,
+  /** Whether gestures zoom. */
+  public val zoom: Boolean? = null,
+  /** Whether gestures rotate bearing. */
+  public val bearing: Boolean? = null,
+  /** Whether gestures tilt pitch. */
+  public val pitch: Boolean? = null,
 ) {
-  @PublishedApi internal fun withPan(pan: GesturePanOptions): GestureAxes = copy(pan = pan)
+  @PublishedApi internal fun withPan(pan: Boolean): GestureAxes = copy(pan = pan)
 
-  @PublishedApi internal fun withZoom(zoom: GestureAxisOptions): GestureAxes = copy(zoom = zoom)
+  @PublishedApi internal fun withZoom(zoom: Boolean): GestureAxes = copy(zoom = zoom)
 
-  @PublishedApi
-  internal fun withBearing(bearing: GestureAxisOptions): GestureAxes = copy(bearing = bearing)
+  @PublishedApi internal fun withBearing(bearing: Boolean): GestureAxes = copy(bearing = bearing)
 
-  @PublishedApi internal fun withPitch(pitch: GestureAxisOptions): GestureAxes = copy(pitch = pitch)
+  @PublishedApi internal fun withPitch(pitch: Boolean): GestureAxes = copy(pitch = pitch)
 
   public companion object {
     /**
@@ -6421,35 +6152,22 @@ public data class GestureMetrics(
 }
 
 /**
- * How a gesture recognizer moves each part of the camera, interprets gestures, and applies platform
+ * How a gesture recognizer maps input to camera axes, interprets gestures, and applies platform
  * metrics.
  *
- * Settings whose bits aren't set keep their values. A new recognizer moves every axis and glides
- * each by friction with a half-life of 140 ms, a minimum speed of 0, and no maximum speed or
- * distance, with these exceptions:
+ * Settings whose bits aren't set keep their values. A new recognizer enables every axis; camera
+ * motion feel (`CameraMomentum`, `CameraDetents`, and `CameraNotches`) is configured on the map
+ * through `MapOptions`.
  *
- * - Pan stops at 10 logical pixels per second, needs a release of at least 200, and counts a
- *   release faster than 10000 as 10000.
- * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its snap, when on, settles
- *   on the nearest whole level within half a level, and its detent, when on, applies a ±0.15 level
- *   well at 0.5 strength.
- * - Bearing stops at 1 degree per second and needs a release of at least 60. It snaps to a bearing
- *   of 0 within 7 degrees, applies a ±12 degree detent around 0 at 0.5 strength, and has a notch of
- *   kind 0 there.
- * - Pitch stops at 1 degree per second and needs a release of at least 5. Its snap, when on,
- *   settles flat within 7 degrees, and its detent, when on, applies a ±10 degree well around flat
- *   at 0.5 strength.
- *
- * Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel right and tilt at
- * -0.5 degrees per pixel down around the camera center, and box-zoom over 500 ms. Two-finger
- * pinches pan, zoom, rotate (including during zoom), and tilt at -0.5 degrees per pixel down,
- * anchoring zoom and rotation at the midpoint. A double tap zooms in 1 level and a two-finger tap
- * out 1 level around the focal point; a double-tap drag zooms in 1/128 level per logical pixel down
- * around the camera center. Discrete deltas ease over 200 ms (at most 1 level per step) and idle
- * after 200 ms. Default metrics are 8 px touch slop, 3 px pointer slop, 40 px double-tap slop, 300
- * ms double-tap interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch rotate
- * threshold, and 2 px pinch pitch slop. `gestureResolveOptions()` reports every setting that
- * options give.
+ * Single-pointer drags pan, rotate at 0.5 degrees per pixel right and tilt at -0.5 degrees per
+ * pixel down around the camera center, and box-zoom over 500 ms. Two-finger pinches pan, zoom,
+ * rotate (including during zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and
+ * rotation at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1 level around
+ * the focal point; a double-tap drag zooms in 1/128 level per logical pixel down around the camera
+ * center. Discrete deltas ease over 200 ms (at most 1 level per step) and idle after 200 ms.
+ * Default metrics are 8 px touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
+ * interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch rotate threshold, and 2
+ * px pinch pitch slop. `gestureResolveOptions()` reports every setting that options give.
  *
  * See `mln_gesture_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -6478,156 +6196,18 @@ public data class GestureOptions(
 }
 
 /**
- * The settings of a friction glide.
+ * Which camera axes gestures may drive.
  *
- * Its members mean the same as those of `MomentumDecay`.
- *
- * See `mln_momentum_friction` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class MomentumFriction(
-  public val halfLifeMs: Double,
-  public val stopSpeed: Double,
-)
-
-/**
- * The settings of a curve glide.
- *
- * Its members mean the same as those of `MomentumDecay`.
- *
- * See `mln_momentum_curve` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class MomentumCurve(
-  public val referenceSpeed: Double,
-  public val durationMs: Double,
-  public val durationExponent: Double,
-  public val easing: UnitBezier,
-)
-
-/**
- * The settings of each momentum decay model.
- *
- * See `mln_momentum_decay_model_data` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public sealed interface MomentumDecaySettingsData {
-  public data class Friction(public val value: MomentumFriction) : MomentumDecaySettingsData
-
-  public data class Curve(public val value: MomentumCurve) : MomentumDecaySettingsData
-
-  public data class Unknown(
-    @get:JvmName("getTag") public val tag: UInt,
-    public val bytes: ByteArray,
-  ) : MomentumDecaySettingsData {
-    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
-
-    override fun equals(other: Any?): Boolean =
-      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
-
-    override fun hashCode(): Int = contentFields().contentDeepHashCode()
-
-    public companion object {
-      /** Creates a value, for Java, which can't call the constructor. */
-      @JvmStatic
-      @PublishedApi
-      internal fun of(tag: Int, bytes: ByteArray): Unknown =
-        Unknown(tag = tag.toUInt(), bytes = bytes)
-    }
-  }
-}
-
-/**
- * All the settings of how a part glides.
- *
- * Its members mean the same as those of `MomentumDecay`.
- *
- * See `mln_momentum_decay_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class MomentumDecaySettings(
-  public val data: MomentumDecaySettingsData,
-  public val minSpeed: Double,
-  public val maxSpeed: Double,
-  public val maxDistance: Double,
-)
-
-/**
- * All the settings of how gestures pan.
- *
- * Its members mean the same as those of `GesturePanOptions`. While `glides` is false, `momentum` is
- * the glide that turning `glides` on starts from.
- *
- * See `mln_gesture_pan_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class GesturePanSettings(
-  public val enabled: Boolean,
-  public val glides: Boolean,
-  public val momentum: MomentumDecaySettings,
-)
-
-/**
- * All the settings of where a part settles.
- *
- * Its members mean the same as those of `MomentumSnap`.
- *
- * See `mln_momentum_snap_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class MomentumSnapSettings(
-  public val spacing: Double,
-  public val offset: Double,
-  public val tolerance: Double,
-  public val durationMs: Double,
-)
-
-/**
- * All the settings of a part's detents.
- *
- * Its members mean the same as those of `GestureDetent`.
- *
- * See `mln_gesture_detent_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class GestureDetentSettings(
-  public val spacing: Double,
-  public val offset: Double,
-  public val width: Double,
-  public val strength: Double,
-)
-
-/**
- * All the settings of how gestures move the zoom, the bearing, or the pitch.
- *
- * Its members mean the same as those of `GestureAxisOptions`. While `glides`, `snaps`, or `detents`
- * is false, `momentum`, `snap`, or `detent` is the one that turning it on starts from.
- *
- * See `mln_gesture_axis_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class GestureAxisSettings(
-  public val enabled: Boolean,
-  public val glides: Boolean,
-  public val momentum: MomentumDecaySettings,
-  public val snaps: Boolean,
-  public val snap: MomentumSnapSettings,
-  public val notches: List<GestureNotch>,
-  public val detents: Boolean,
-  public val detent: GestureDetentSettings,
-)
-
-/**
- * All the settings of each part of the camera.
+ * Its members mean the same as those of `GestureAxes`.
  *
  * See `mln_gesture_axes_settings` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 public data class GestureAxesSettings(
-  public val pan: GesturePanSettings,
-  public val zoom: GestureAxisSettings,
-  public val bearing: GestureAxisSettings,
-  public val pitch: GestureAxisSettings,
+  public val pan: Boolean,
+  public val zoom: Boolean,
+  public val bearing: Boolean,
+  public val pitch: Boolean,
 )
 
 /**
@@ -7295,6 +6875,37 @@ public data class RenderAbandonResult(
         disposition = disposition,
         quarantinedResourceCount = quarantinedResourceCount.toUInt(),
       )
+  }
+}
+
+/**
+ * A timing curve from (0, 0) to (1, 1), with the control points (`x1`, `y1`) and (`x2`, `y2`).
+ *
+ * `x1` and `x2` are between 0 and 1.
+ *
+ * See `mln_unit_bezier` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class UnitBezier(
+  public val x1: Double = 0.0,
+  public val y1: Double = 0.0,
+  public val x2: Double = 0.0,
+  public val y2: Double = 0.0,
+) {
+  @PublishedApi internal fun withX1(x1: Double): UnitBezier = copy(x1 = x1)
+
+  @PublishedApi internal fun withY1(y1: Double): UnitBezier = copy(y1 = y1)
+
+  @PublishedApi internal fun withX2(x2: Double): UnitBezier = copy(x2 = x2)
+
+  @PublishedApi internal fun withY2(y2: Double): UnitBezier = copy(y2 = y2)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): UnitBezier = UnitBezier()
   }
 }
 
@@ -8518,24 +8129,43 @@ public sealed interface CameraFitArea {
 /**
  * Options for finding the camera that fits an area.
  *
- * The area fits inside the view inset by the camera's padding and by `margin`. Together, the left
- * and right insets must add up to less than the map's width, and the top and bottom to less than
- * its height.
+ * The area fits inside a frame: the map's visible area, the view less the viewport's padding, less
+ * `margin`. The camera's center draws at its focal point, the camera's focus of the way across the
+ * visible area. Its center is `center`, or else the one that puts the area's middle there: on the
+ * flat map, the middle of the box around the area as the fitted camera draws it, and on the globe
+ * the area's middle on the ground, which is the center of bounds, or for other locations the middle
+ * of the box around them on a map that draws each at its distance and direction from their average.
+ *
+ * The flat map's fit centers the area's picture on the focal point, not in the frame, so that at
+ * any tilt `focus` says where the area goes and `margin` only how much room it keeps: with the
+ * focal point in the frame's middle the area fills the frame, and with it elsewhere the area
+ * reaches the frame's edge on the nearer side. On the globe, a tilted camera draws the nearer half
+ * of the area larger and the planet curves away, so there the area can reach one edge of the frame
+ * and leave room at the opposite one wherever the focal point is. A tilted camera that the map's
+ * lowest zoom stops has the center of the one that would fit the area, and draws the area's middle
+ * off the focal point.
  *
  * See `mln_camera_fit_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 public data class CameraFitOptions(
   /**
-   * Space to leave between the area and each edge of the padded view, 0 by default. An uneven
-   * margin moves the area off the camera's center.
+   * Space to leave between the area and each edge of the visible area, 0 by default. It doesn't
+   * move the focal point: a fit meant to center the area in a frame off the visible area's middle
+   * sets `focus` to the frame's middle.
    */
   public val margin: EdgeInsets? = null,
   /**
-   * The camera's padding. Without it, the camera keeps the padding that the map's camera animations
-   * head for, or else the map's padding.
+   * Where the camera's center draws in the visible area, as in `CameraOptions`. Without it, the
+   * map's.
    */
-  public val padding: EdgeInsets? = null,
+  public val focus: Focus? = null,
+  /**
+   * The camera's center, which the area fits around, as a navigation camera follows its location
+   * with the route ahead in view. Without it, the center that puts the area's middle at the focal
+   * point.
+   */
+  public val center: LatLng? = null,
   /**
    * The rotation from north, in degrees clockwise. In a registered projection, the rotation is from
    * the projection's y axis, which needn't point north. Without it, the map's.
@@ -8552,8 +8182,9 @@ public data class CameraFitOptions(
   @PublishedApi
   internal fun withMargin(margin: EdgeInsets): CameraFitOptions = copy(margin = margin)
 
-  @PublishedApi
-  internal fun withPadding(padding: EdgeInsets): CameraFitOptions = copy(padding = padding)
+  @PublishedApi internal fun withFocus(focus: Focus): CameraFitOptions = copy(focus = focus)
+
+  @PublishedApi internal fun withCenter(center: LatLng): CameraFitOptions = copy(center = center)
 
   @PublishedApi
   internal fun withBearing(bearing: Double): CameraFitOptions = copy(bearing = bearing)
@@ -8608,9 +8239,9 @@ public data class FrameDemand(
 /**
  * A camera change that fits an area, for `MapHandle.fitCamera()`.
  *
- * Animations of the padding, bearing, and pitch that `fit` doesn't set keep running, unless the
- * change's center stops them, as `CameraTransitionOutcome.REPLACED` describes. A jump uses only the
- * end handler of `animation`, as in `CameraUpdate`.
+ * Animations of the focus that `fit` doesn't set keep running. So do those of the bearing and
+ * pitch, unless the change's center stops them, as `CameraTransitionOutcome.REPLACED` describes. A
+ * jump uses only the end handler of `animation`, as in `CameraUpdate`.
  *
  * See `mln_camera_fit_update` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -8990,6 +8621,10 @@ public data class MapTileSettings(
 /**
  * Parameters of a zoom-curved pitch ceiling.
  *
+ * `low_zoom` and `high_zoom` are ground zooms: the Web Mercator zoom that shows the equator at the
+ * scale the camera shows its ground. In a registered projection, that is its zoom shifted by the
+ * ratio of the Earth's circumference to the width of its zoom 0 world in the meters it declares.
+ *
  * See `mln_pitch_limit_curve` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
@@ -9067,7 +8702,7 @@ public sealed interface PitchLimit {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 public data class BearingLimitLockedBelow(
-  /** Apparent zoom below which bearing locks to `bearing`. */
+  /** Ground zoom below which bearing locks to `bearing`, as `PitchLimitCurve` defines it. */
   public val minZoom: Double = 0.0,
   /** The locked bearing, in degrees clockwise from north. */
   public val bearing: Double = 0.0,
@@ -9225,14 +8860,343 @@ public data class CameraElasticity(
 }
 
 /**
- * All the limits on a map's camera.
+ * Preferred stops every `spacing` from `offset`, in zoom levels or degrees, with optional
+ * mid-gesture magnetic resistance and post-glide settling. Bearing stops lie within one turn from
+ * `offset`. An all-zero struct disables both resistance and snapping.
+ *
+ * Otherwise all fields must be finite, with positive `spacing`, non-negative `width`, `strength` in
+ * &#91;0, 1&#93;, non-negative `snap_tolerance`, and non-negative `snap_duration_ms` (zero settles
+ * without easing). Setting `width` or `strength` to 0 disables resistance; setting `snap_tolerance`
+ * to 0 disables snapping, while preserving the other fields. Snaps apply only to axes that the
+ * gesture changed.
+ *
+ * See `mln_axis_detent` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class AxisDetent(
+  /** Positive distance between stops. */
+  public val spacing: Double = 0.0,
+  public val offset: Double = 0.0,
+  /** Non-negative half-width of the resistance well on each side of a stop. */
+  public val width: Double = 0.0,
+  /** Fraction of motion absorbed at a stop, from 0 to 1. */
+  public val strength: Double = 0.0,
+  /** Non-negative post-glide capture distance around each stop. */
+  public val snapTolerance: Double = 0.0,
+  /** Non-negative settle duration in milliseconds; zero settles at once. */
+  public val snapDurationMs: Double = 0.0,
+) {
+  @PublishedApi internal fun withSpacing(spacing: Double): AxisDetent = copy(spacing = spacing)
+
+  @PublishedApi internal fun withOffset(offset: Double): AxisDetent = copy(offset = offset)
+
+  @PublishedApi internal fun withWidth(width: Double): AxisDetent = copy(width = width)
+
+  @PublishedApi internal fun withStrength(strength: Double): AxisDetent = copy(strength = strength)
+
+  @PublishedApi
+  internal fun withSnapTolerance(snapTolerance: Double): AxisDetent =
+    copy(snapTolerance = snapTolerance)
+
+  @PublishedApi
+  internal fun withSnapDurationMs(snapDurationMs: Double): AxisDetent =
+    copy(snapDurationMs = snapDurationMs)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): AxisDetent = AxisDetent()
+  }
+}
+
+/**
+ * Preferred stops per axis. By default only bearing has a detent: magnetic resistance within 12
+ * degrees of north at strength 0.5, and post-glide snap within 7 degrees of north over 300 ms. A
+ * zeroed value disables detents on every axis.
+ *
+ * See `mln_camera_detents` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class CameraDetents(
+  public val zoom: AxisDetent = AxisDetent(),
+  public val bearing: AxisDetent = AxisDetent(),
+  public val pitch: AxisDetent = AxisDetent(),
+) {
+  @PublishedApi internal fun withZoom(zoom: AxisDetent): CameraDetents = copy(zoom = zoom)
+
+  @PublishedApi
+  internal fun withBearing(bearing: AxisDetent): CameraDetents = copy(bearing = bearing)
+
+  @PublishedApi internal fun withPitch(pitch: AxisDetent): CameraDetents = copy(pitch = pitch)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): CameraDetents = CameraDetents()
+  }
+}
+
+/**
+ * Feedback points every `spacing` from `offset`, in zoom levels or degrees. Bearing points lie
+ * within one turn from the offset.
+ *
+ * See `mln_axis_notch` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class AxisNotch(
+  /** Positive distance between points. */
+  public val spacing: Double = 0.0,
+  public val offset: Double = 0.0,
+  /** The host's identifier for the feedback to play. */
+  @get:JvmName("getKind") public val kind: UInt = 0u,
+) {
+  @PublishedApi internal fun withSpacing(spacing: Double): AxisNotch = copy(spacing = spacing)
+
+  @PublishedApi internal fun withOffset(offset: Double): AxisNotch = copy(offset = offset)
+
+  @PublishedApi internal fun withKind(kind: Int): AxisNotch = copy(kind = kind.toUInt())
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): AxisNotch = AxisNotch()
+
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(spacing: Double, offset: Double, kind: Int): AxisNotch =
+      AxisNotch(spacing = spacing, offset = offset, kind = kind.toUInt())
+  }
+}
+
+/**
+ * Feedback on one axis. When several points coincide, the first wins.
+ *
+ * See `mln_axis_notches` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class AxisNotches(
+  public val notches: List<AxisNotch> = emptyList(),
+) {
+  @PublishedApi
+  internal fun withNotches(notches: List<AxisNotch>): AxisNotches = copy(notches = notches)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): AxisNotches = AxisNotches()
+  }
+}
+
+/**
+ * Feedback grids per axis. By default only north reports, with kind 0.
+ *
+ * See `mln_camera_notches` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class CameraNotches(
+  public val zoom: AxisNotches = AxisNotches(),
+  public val bearing: AxisNotches = AxisNotches(),
+  public val pitch: AxisNotches = AxisNotches(),
+) {
+  @PublishedApi internal fun withZoom(zoom: AxisNotches): CameraNotches = copy(zoom = zoom)
+
+  @PublishedApi
+  internal fun withBearing(bearing: AxisNotches): CameraNotches = copy(bearing = bearing)
+
+  @PublishedApi internal fun withPitch(pitch: AxisNotches): CameraNotches = copy(pitch = pitch)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): CameraNotches = CameraNotches()
+  }
+}
+
+/**
+ * Parameters of a friction glide.
+ *
+ * See `mln_momentum_friction` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class MomentumFriction(
+  /** Positive. */
+  public val halfLifeMs: Double = 0.0,
+  /** Positive speed at which the glide ends, in the axis's unit per second. */
+  public val stopSpeed: Double = 0.0,
+) {
+  @PublishedApi
+  internal fun withHalfLifeMs(halfLifeMs: Double): MomentumFriction = copy(halfLifeMs = halfLifeMs)
+
+  @PublishedApi
+  internal fun withStopSpeed(stopSpeed: Double): MomentumFriction = copy(stopSpeed = stopSpeed)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): MomentumFriction = MomentumFriction()
+  }
+}
+
+/**
+ * Parameters of a curve glide (such as Android's OverScroller fling).
+ *
+ * See `mln_momentum_curve` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class MomentumCurve(
+  /** Positive speed that lasts `duration_ms`. */
+  public val referenceSpeed: Double = 0.0,
+  /** Positive duration at `reference_speed`, in milliseconds. */
+  public val durationMs: Double = 0.0,
+  /** Finite and above -1; controls how duration grows with release speed. */
+  public val durationExponent: Double = 0.0,
+  /**
+   * Share of the glide covered over the share of its duration. Control points are in &#91;0,
+   * 1&#93;, with `x1` and `y1` above 0.
+   */
+  public val easing: UnitBezier = UnitBezier(),
+) {
+  @PublishedApi
+  internal fun withReferenceSpeed(referenceSpeed: Double): MomentumCurve =
+    copy(referenceSpeed = referenceSpeed)
+
+  @PublishedApi
+  internal fun withDurationMs(durationMs: Double): MomentumCurve = copy(durationMs = durationMs)
+
+  @PublishedApi
+  internal fun withDurationExponent(durationExponent: Double): MomentumCurve =
+    copy(durationExponent = durationExponent)
+
+  @PublishedApi internal fun withEasing(easing: UnitBezier): MomentumCurve = copy(easing = easing)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): MomentumCurve = MomentumCurve()
+  }
+}
+
+/**
+ * Parameters of each momentum decay model.
+ *
+ * See `mln_momentum_model_data` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public sealed interface AxisMomentumData {
+  public data class Friction(public val value: MomentumFriction) : AxisMomentumData
+
+  public data class Curve(public val value: MomentumCurve) : AxisMomentumData
+
+  /** Disables gliding after release on this axis. */
+  public data object None : AxisMomentumData
+
+  public data class Unknown(
+    @get:JvmName("getTag") public val tag: UInt,
+    public val bytes: ByteArray,
+  ) : AxisMomentumData {
+    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+    public companion object {
+      /** Creates a value, for Java, which can't call the constructor. */
+      @JvmStatic
+      @PublishedApi
+      internal fun of(tag: Int, bytes: ByteArray): Unknown =
+        Unknown(tag = tag.toUInt(), bytes = bytes)
+    }
+  }
+}
+
+/**
+ * How one axis glides after a gesture releases, in the axis's unit: logical pixels for pan, zoom
+ * levels for zoom, and degrees for bearing and pitch, with speeds per second.
+ *
+ * When `model` is `AxisMomentumData.None` (including a zeroed struct), gliding is disabled on this
+ * axis and `data`, `min_speed`, `max_speed`, and `max_distance` are ignored and need not be
+ * initialized.
+ *
+ * See `mln_axis_momentum` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class AxisMomentum(
+  public val data: AxisMomentumData,
+  /** A slower release doesn't glide. Finite and not negative. */
+  public val minSpeed: Double = 0.0,
+  /** A faster release counts as this speed. Positive; may be infinite. */
+  public val maxSpeed: Double = 0.0,
+  /** The farthest the axis glides. Positive; may be infinite. */
+  public val maxDistance: Double = 0.0,
+) {
+  @PublishedApi
+  internal fun withMinSpeed(minSpeed: Double): AxisMomentum = copy(minSpeed = minSpeed)
+
+  @PublishedApi
+  internal fun withMaxSpeed(maxSpeed: Double): AxisMomentum = copy(maxSpeed = maxSpeed)
+
+  @PublishedApi
+  internal fun withMaxDistance(maxDistance: Double): AxisMomentum = copy(maxDistance = maxDistance)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(data: AxisMomentumData): AxisMomentum = AxisMomentum(data = data)
+  }
+}
+
+/**
+ * Post-release glide rules per axis. By default every axis uses friction with a 140 ms half-life, a
+ * minimum speed of 0, and no maximum speed or distance (INFINITY), with these per-axis defaults:
+ *
+ * - Pan stops at 10 logical pixels per second, needs a release of at least 200, and caps release
+ *   speed at 10000.
+ * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels.
+ * - Bearing stops at 1 degree per second and needs a release of at least 60.
+ * - Pitch stops at 1 degree per second and needs a release of at least 5.
+ *
+ * A zeroed value disables gliding on every axis.
+ *
+ * See `mln_camera_momentum` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class CameraMomentum(
+  public val pan: AxisMomentum,
+  public val zoom: AxisMomentum,
+  public val bearing: AxisMomentum,
+  public val pitch: AxisMomentum,
+)
+
+/**
+ * The map's camera limits, elasticity, detents, notches, and momentum.
  *
  * Its members mean the same as those of `MapOptions`.
  *
- * See `mln_camera_bounds` in the
+ * See `mln_camera_settings` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-public data class CameraBounds(
+public data class CameraSettings(
   /**
    * The area that the camera's center stays within. When `unbounded` is true, it covers the whole
    * world.
@@ -9253,6 +9217,10 @@ public data class CameraBounds(
   public val globePanMode: GlobePanMode,
   /** Interactive rubber-band and spring-back parameters. */
   public val elasticity: CameraElasticity,
+  /** Preferred stops per axis: mid-gesture resistance and post-glide snaps. */
+  public val detents: CameraDetents,
+  public val notches: CameraNotches,
+  public val momentum: CameraMomentum,
 )
 
 /**
@@ -9354,7 +9322,7 @@ public data class MapSnapshot(
   /** Counts the render updates that the map has published. */
   @get:JvmName("getLatestRenderUpdateGeneration") public val latestRenderUpdateGeneration: ULong,
   public val tile: MapTileSettings,
-  public val bounds: CameraBounds,
+  public val cameraSettings: CameraSettings,
   public val freeCamera: FreeCamera,
   public val view: MapView,
   /** Whether the map draws as a globe, alone or blending into Mercator. */
@@ -9378,7 +9346,7 @@ public data class MapSnapshot(
       eventMask: RuntimeEventFlag,
       latestRenderUpdateGeneration: Long,
       tile: MapTileSettings,
-      bounds: CameraBounds,
+      cameraSettings: CameraSettings,
       freeCamera: FreeCamera,
       view: MapView,
       globeRendering: Boolean,
@@ -9393,7 +9361,7 @@ public data class MapSnapshot(
         eventMask = eventMask,
         latestRenderUpdateGeneration = latestRenderUpdateGeneration.toULong(),
         tile = tile,
-        bounds = bounds,
+        cameraSettings = cameraSettings,
         freeCamera = freeCamera,
         view = view,
         globeRendering = globeRendering,
@@ -9933,6 +9901,19 @@ public sealed interface JsonDocument {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 public data class MapOptions(
+  /**
+   * Insets from the map's edges that leave its visible area: the part of the map that the app's
+   * layout, such as safe areas, bars, sheets, and the keyboard, leaves uncovered. The camera's
+   * focus places its center in the visible area, and fits and fly animations size themselves to it.
+   * A change applies at once, as a resize does: running camera animations go on, unless the map's
+   * bounds move the center. Each inset is finite and at least 0.
+   */
+  public val padding: EdgeInsets? = null,
+  /**
+   * What a change to `padding` keeps in place, `PaddingKeep.CENTER` without it. It applies only to
+   * a change that sets `padding`.
+   */
+  public val paddingKeep: PaddingKeep? = null,
   public val northOrientation: NorthOrientation? = null,
   public val constrainMode: ConstrainMode? = null,
   public val frustumOffset: EdgeInsets? = null,
@@ -9994,12 +9975,24 @@ public data class MapOptions(
   public val boundsAnimation: AnimationOptions? = null,
   /** Interactive rubber-band and spring-back parameters. */
   public val elasticity: CameraElasticity? = null,
+  /** Preferred stops per axis: mid-gesture resistance and post-glide snaps. */
+  public val detents: CameraDetents? = null,
+  /** Feedback grids reported when gesture motion crosses configured points. */
+  public val notches: CameraNotches? = null,
+  /** Post-release glide rules per axis. */
+  public val momentum: CameraMomentum? = null,
   /** Removes the area that limits the camera's center. */
   public val unbounded: Boolean = false,
 ) {
   @PublishedApi
   @JvmName("getPrefetchZoomDelta")
   internal fun prefetchZoomDeltaForJava(): Int? = prefetchZoomDelta?.toInt()
+
+  @PublishedApi internal fun withPadding(padding: EdgeInsets): MapOptions = copy(padding = padding)
+
+  @PublishedApi
+  internal fun withPaddingKeep(paddingKeep: PaddingKeep): MapOptions =
+    copy(paddingKeep = paddingKeep)
 
   @PublishedApi
   internal fun withNorthOrientation(northOrientation: NorthOrientation): MapOptions =
@@ -10070,6 +10063,15 @@ public data class MapOptions(
   @PublishedApi
   internal fun withElasticity(elasticity: CameraElasticity): MapOptions =
     copy(elasticity = elasticity)
+
+  @PublishedApi
+  internal fun withDetents(detents: CameraDetents): MapOptions = copy(detents = detents)
+
+  @PublishedApi
+  internal fun withNotches(notches: CameraNotches): MapOptions = copy(notches = notches)
+
+  @PublishedApi
+  internal fun withMomentum(momentum: CameraMomentum): MapOptions = copy(momentum = momentum)
 
   @PublishedApi
   internal fun withUnbounded(unbounded: Boolean): MapOptions = copy(unbounded = unbounded)
@@ -10377,8 +10379,8 @@ public data class GesturePointer(
 /**
  * Camera movement from anything but a pointer, such as a wheel, a trackpad scroll, a dial, a crown,
  * keys, buttons, or a pinch or a pan that the platform recognized, which the host converts into
- * camera units. Zooms and turns hold `anchor` in place when `has_anchor` is true, or the padded
- * camera center when false. A platform pinch that scales by `s` and turns its fingers `r` degrees
+ * camera units. Zooms and turns hold `anchor` in place when `has_anchor` is true, or the camera's
+ * center when false. A platform pinch that scales by `s` and turns its fingers `r` degrees
  * clockwise is a zoom of log2(`s`) and a bearing of -`r` around its center.
  *
  * A continuous delta, such as a trackpad scroll or a platform pinch, applies at once. A discrete
@@ -10393,7 +10395,7 @@ public data class GesturePointer(
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 public data class GestureDelta(
-  /** Whether `anchor` holds a screen point; false anchors at the padded camera center. */
+  /** Whether `anchor` holds a screen point; false anchors at the camera's center. */
   public val hasAnchor: Boolean = false,
   public val anchor: ScreenPoint = ScreenPoint(),
   public val discrete: Boolean = false,
@@ -10433,14 +10435,13 @@ public data class GestureDelta(
 
 /**
  * The speeds of a release that the platform measured, per second in `GestureDelta`'s units. Zooms
- * and turns hold `anchor` in place when `has_anchor` is true, or the padded camera center when
- * false.
+ * and turns hold `anchor` in place when `has_anchor` is true, or the camera's center when false.
  *
  * See `mln_gesture_fling` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 public data class GestureFling(
-  /** Whether `anchor` holds a screen point; false anchors at the padded camera center. */
+  /** Whether `anchor` holds a screen point; false anchors at the camera's center. */
   public val hasAnchor: Boolean = false,
   public val anchor: ScreenPoint = ScreenPoint(),
   /** Logical pixels per second that the map's content moves on the screen. */
@@ -10477,7 +10478,7 @@ public data class GestureFling(
 /**
  * The platform ended the deltas under way, as when the fingers of a pinch or a pan it recognized
  * lift. They glide on at `fling`, or without one at the speed their continuous deltas had over
- * their last 100 ms, by the options' momentum. With no deltas under way, a fling starts and
+ * their last 100 ms, by the map's configured momentum. With no deltas under way, a fling starts and
  * releases a gesture of its own, such as an Android Auto fling. Discrete deltas still easing finish
  * their ease. During a pointer gesture it does nothing.
  *
@@ -10600,10 +10601,9 @@ public sealed interface GestureInput {
   public data object DeltaCancel : GestureInput
 
   /**
-   * Time passing, with no other input: times long presses and single-tap confirmations, steps the
-   * eases of discrete deltas, ends deltas once they idle, and samples the camera for notches. Send
-   * it when the last result's `next_tick` says: on the next display frame, or at its time with a
-   * frame or a timer. A tick at any other time does no harm.
+   * Times long presses and single taps, advances discrete deltas, and ends idle deltas. Follow the
+   * last result's `next_tick` to send a tick on the next display frame or at the requested time
+   * with a frame or a timer. A tick at any other time does no harm.
    */
   public data object Tick : GestureInput
 }
@@ -10625,35 +10625,6 @@ public data class GestureTap(
     @PublishedApi
     internal fun of(id: Int, position: ScreenPoint): GestureTap =
       GestureTap(id = id.toUInt(), position = position)
-  }
-}
-
-/**
- * A notch that a part reached.
- *
- * See `mln_gesture_notch_event` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public data class GestureNotchEvent(
-  public val axis: GestureAxis,
-  /** The notch's kind, from the options. */
-  @get:JvmName("getKind") public val kind: UInt,
-  /** In the part's unit; a bearing from 0 up to 360 degrees. */
-  public val value: Double,
-  /** Whether the notch fired during active input or post-release motion. */
-  public val source: GestureNotchSource,
-) {
-  public companion object {
-    /** Creates a value, for Java, which can't call the constructor. */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(
-      axis: GestureAxis,
-      kind: Int,
-      value: Double,
-      source: GestureNotchSource,
-    ): GestureNotchEvent =
-      GestureNotchEvent(axis = axis, kind = kind.toUInt(), value = value, source = source)
   }
 }
 
@@ -10692,8 +10663,6 @@ public sealed interface GestureEvent {
   public data class DoubleTap(public val value: GestureTap) : GestureEvent
 
   public data class TwoFingerTap(public val value: GestureTap) : GestureEvent
-
-  public data class Notch(public val value: GestureNotchEvent) : GestureEvent
 
   public data class LongPress(public val value: GestureTap) : GestureEvent
 
@@ -11752,15 +11721,13 @@ public data class RuntimeEventStyleImage(
  *
  * `canonical_x` and `canonical_y` place the tile in the source's grid at zoom `canonical_z`.
  * `overscaled_z` is the zoom that the map draws the tile at, and is greater when the source has no
- * tiles that deep. `wrap` says which copy of the world holds the tile: zero for the main one,
- * negative to the west, and positive to the east.
+ * tiles that deep.
  *
  * See `mln_tile_id` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
 public data class TileId(
   @get:JvmName("getOverscaledZ") public val overscaledZ: UInt,
-  public val wrap: Int,
   @get:JvmName("getCanonicalZ") public val canonicalZ: UInt,
   @get:JvmName("getCanonicalX") public val canonicalX: UInt,
   @get:JvmName("getCanonicalY") public val canonicalY: UInt,
@@ -11769,16 +11736,9 @@ public data class TileId(
     /** Creates a value, for Java, which can't call the constructor. */
     @JvmStatic
     @PublishedApi
-    internal fun of(
-      overscaledZ: Int,
-      wrap: Int,
-      canonicalZ: Int,
-      canonicalX: Int,
-      canonicalY: Int,
-    ): TileId =
+    internal fun of(overscaledZ: Int, canonicalZ: Int, canonicalX: Int, canonicalY: Int): TileId =
       TileId(
         overscaledZ = overscaledZ.toUInt(),
-        wrap = wrap,
         canonicalZ = canonicalZ.toUInt(),
         canonicalX = canonicalX.toUInt(),
         canonicalY = canonicalY.toUInt(),
@@ -11879,6 +11839,34 @@ public data class RuntimeEventSprite(
 )
 
 /**
+ * The details of `RuntimeEventType.MAP_CAMERA_NOTCH`.
+ *
+ * See `mln_runtime_event_camera_notch` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public data class RuntimeEventCameraNotch(
+  public val axis: CameraAxis,
+  /** Zoom levels or degrees, with bearings in &#91;0, 360). */
+  public val value: Double,
+  /** The host's feedback identifier. */
+  @get:JvmName("getKind") public val kind: UInt,
+  public val source: CameraNotchSource,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      axis: CameraAxis,
+      value: Double,
+      kind: Int,
+      source: CameraNotchSource,
+    ): RuntimeEventCameraNotch =
+      RuntimeEventCameraNotch(axis = axis, value = value, kind = kind.toUInt(), source = source)
+  }
+}
+
+/**
  * The details of an event, in the member that its `payload_type` names.
  *
  * See `mln_runtime_event_payload` in the
@@ -11907,6 +11895,8 @@ public sealed interface RuntimeEventPayload {
   public data class Glyphs(public val value: RuntimeEventGlyphs) : RuntimeEventPayload
 
   public data class Sprite(public val value: RuntimeEventSprite) : RuntimeEventPayload
+
+  public data class CameraNotch(public val value: RuntimeEventCameraNotch) : RuntimeEventPayload
 
   public data object None : RuntimeEventPayload
 
@@ -12801,6 +12791,14 @@ public fun interface ResourceTransformCallback {
 }
 
 /**
+ * The most notch grids on one axis.
+ *
+ * See `MLN_CAMERA_AXIS_NOTCH_CAPACITY` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public const val CAMERA_AXIS_NOTCH_CAPACITY: Int = 8
+
+/**
  * The size of a diagnostic message in bytes, with its terminator.
  *
  * See `MLN_DIAGNOSTIC_MESSAGE_CAPACITY` in the
@@ -12825,14 +12823,6 @@ public const val FRAME_DEMAND_TOKEN_PACED: ULong = 18446744073709551614uL
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 public const val FRAME_DEMAND_TOKEN_STILL_IMAGE: ULong = 18446744073709551615uL
-
-/**
- * The most notches that one part of the camera has.
- *
- * See `MLN_GESTURE_AXIS_NOTCH_CAPACITY` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-public const val GESTURE_AXIS_NOTCH_CAPACITY: Int = 16
 
 /**
  * The most events that one input reports.

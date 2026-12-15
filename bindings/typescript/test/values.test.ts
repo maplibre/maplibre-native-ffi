@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 
 import {
+  CAMERA_AXIS_NOTCH_CAPACITY,
   CameraTransitionOutcome,
   type CameraTransitionEnd,
   CameraUpdateMode,
@@ -182,6 +183,33 @@ test("text in a fixed-size field round-trips and must fit", async () => {
       error instanceof TypeError &&
       error.message ===
         "view.projection.to: expected a string without NUL characters",
+  );
+});
+
+test("an inline array takes up to its capacity of items", async () => {
+  const fixture = await openRuntime();
+  const map = await fixture.openStyledMap();
+  const zoomNotches = (count: number) => ({
+    notches: {
+      zoom: {
+        notches: Array.from({ length: count }, (_, index) => ({
+          spacing: index + 1,
+          offset: 0,
+          kind: index,
+        })),
+      },
+      bearing: { notches: [] },
+      pitch: { notches: [] },
+    },
+  });
+  await map.setOptions(zoomNotches(2));
+  assert.deepEqual(map.getSnapshot().cameraSettings.notches.zoom.notches, [
+    { spacing: 1, offset: 0, kind: 0 },
+    { spacing: 2, offset: 0, kind: 1 },
+  ]);
+  await assert.rejects(
+    map.setOptions(zoomNotches(CAMERA_AXIS_NOTCH_CAPACITY + 1)),
+    RangeError,
   );
 });
 

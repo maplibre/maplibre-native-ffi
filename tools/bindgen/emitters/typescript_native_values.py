@@ -337,13 +337,29 @@ class NativeValues:
             target = f"out->{field.name}"
             if field.value.kind == "union":
                 body = self.union_writer(value, field, "member", "child")
-            elif field.value.kind == "array":
+            elif field.value.kind == "array" and field.value.extent is not None:
                 count = field.value.length
                 assert count is not None
-                if field.value.extent is not None:
+                element = field.value.element
+                if element is None or count.isdigit():
                     raise Unsupported(
                         f"{value.native}.{field.name}: inline array input"
                     )
+                # The elements sit in the field itself, up to its extent.
+                ctype = self.storage_ctype(element)
+                count_type = self.field_by_name(value, count).value.ctype.spelling
+                body = [
+                    "{",
+                    f"  {ctype}* items = NULL;",
+                    "  size_t count = 0;",
+                    f"  if (!{self.list_writer(element)}(call, member, {field.value.extent}, &items, &count, child)) return false;",
+                    f"  for (size_t index = 0; index < count; index++) {target}[index] = items[index];",
+                    f"  out->{count} = ({count_type})count;",
+                    "}",
+                ]
+            elif field.value.kind == "array":
+                count = field.value.length
+                assert count is not None
                 body = self.read_list(
                     field.value,
                     "member",

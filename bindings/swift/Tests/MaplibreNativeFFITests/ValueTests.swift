@@ -175,3 +175,23 @@ private final class PointerTarget {}
   #expect(pointer.addressBitPattern == address)
   #expect(pointer == NativePointer(bitPattern: address))
 }
+
+/// An inline array takes up to its capacity of items.
+@Test func inlineArrayInputsRoundTrip() async throws {
+  try await withMapFixture { fixture in
+    func zoomNotches(_ count: Int) -> MapOptions {
+      MapOptions(notches: CameraNotches(zoom: AxisNotches(
+        notches: (0 ..< count).map {
+          AxisNotch(spacing: Double($0 + 1), kind: UInt32($0))
+        }
+      )))
+    }
+    _ = try await fixture.map.setOptions(zoomNotches(2))
+    #expect(try fixture.map.getSnapshot().cameraSettings.notches.zoom.notches
+      == [AxisNotch(spacing: 1, kind: 0), AxisNotch(spacing: 2, kind: 1)])
+    await expectMaplibreError(.invalidArgument) {
+      try fixture.map.discarding
+        .setOptions(zoomNotches(Int(cameraAxisNotchCapacity) + 1))
+    }
+  }
+}

@@ -25,15 +25,15 @@ internal fun NativeArena.writeGpuSync(value: GpuSync): Long =
 
 @JvmSynthetic
 internal fun NativeArena.putGestureOptions(target: Long, value: GestureOptions) {
-  writeU32(target, w(1024, 1048, 944).toUInt())
-  putGestureAxes(target + w(8, 8, 4), value.axes)
-  putGestureBehaviorOptions(target + w(768, 792, 716), value.gestures)
-  putGestureMetrics(target + w(952, 976, 876), value.metrics)
+  writeU32(target, w(272, 272, 240).toUInt())
+  putGestureAxes(target + 4, value.axes)
+  putGestureBehaviorOptions(target + w(16, 16, 12), value.gestures)
+  putGestureMetrics(target + w(200, 200, 172), value.metrics)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeGestureOptions(value: GestureOptions): Long =
-  allocate(w(1024, 1048, 944), w(8, 8, 4)).also { putGestureOptions(it, value) }
+  allocate(w(272, 272, 240), w(8, 8, 4)).also { putGestureOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeCall.putGpuDeviceOptions(target: Long, value: GpuDeviceOptions) {
@@ -313,20 +313,24 @@ internal fun NativeArena.putCameraFitOptions(target: Long, value: CameraFitOptio
     fields = fields or 1u
     putEdgeInsets(target + 8, it)
   }
-  value.padding?.let {
+  value.focus?.let {
     fields = fields or 2u
-    putEdgeInsets(target + 40, it)
+    putFocus(target + 40, it)
+  }
+  value.center?.let {
+    fields = fields or 4u
+    putLatLng(target + 56, it)
   }
   value.bearing?.let {
-    fields = fields or 4u
+    fields = fields or 8u
     writeF64(target + 72, it)
   }
   value.pitch?.let {
-    fields = fields or 8u
+    fields = fields or 16u
     writeF64(target + 80, it)
   }
   value.maxZoom?.let {
-    fields = fields or 16u
+    fields = fields or 32u
     writeF64(target + 88, it)
   }
   writeU32(target + 4, fields)
@@ -361,16 +365,16 @@ internal fun NativeCall.writeCameraFitUpdate(value: CameraFitUpdate): Long =
 
 @JvmSynthetic
 internal fun NativeArena.putMapView(target: Long, value: MapView) {
-  writeU32(target, w(456, 456, 440).toUInt())
+  writeU32(target, w(472, 472, 456).toUInt())
   putCamera(target + w(8, 8, 4), value.camera)
-  putLogicalExtent(target + w(104, 104, 100), value.extent)
-  putMapViewport(target + w(120, 120, 116), value.viewport)
-  putProjectionDefinition(target + w(192, 192, 176), value.projection)
+  putLogicalExtent(target + w(88, 88, 84), value.extent)
+  putMapViewport(target + w(104, 104, 100), value.viewport)
+  putProjectionDefinition(target + w(208, 208, 192), value.projection)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeMapView(value: MapView): Long =
-  allocate(w(456, 456, 440), w(8, 8, 4)).also { putMapView(it, value) }
+  allocate(w(472, 472, 456), w(8, 8, 4)).also { putMapView(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putLatLng(target: Long, value: LatLng) {
@@ -438,7 +442,7 @@ internal fun NativeArena.writeSourceTileSelection(value: SourceTileSelection): L
 
 @JvmSynthetic
 internal fun NativeArena.putCameraOptions(target: Long, value: CameraOptions) {
-  writeU32(target, 120.toUInt())
+  writeU32(target, 104.toUInt())
   var fields = 0u
   value.center?.let {
     fields = fields or 1u
@@ -448,40 +452,40 @@ internal fun NativeArena.putCameraOptions(target: Long, value: CameraOptions) {
     fields = fields or 16u
     writeF64(target + 24, it)
   }
-  value.padding?.let {
+  value.focus?.let {
     fields = fields or 32u
-    putEdgeInsets(target + 32, it)
+    putFocus(target + 32, it)
   }
   value.anchor?.let {
     fields = fields or 64u
-    putScreenPoint(target + 64, it)
+    putScreenPoint(target + 48, it)
   }
   value.zoom?.let {
     fields = fields or 2u
-    writeF64(target + 80, it)
+    writeF64(target + 64, it)
   }
   value.bearing?.let {
     fields = fields or 4u
-    writeF64(target + 88, it)
+    writeF64(target + 72, it)
   }
   value.pitch?.let {
     fields = fields or 8u
-    writeF64(target + 96, it)
+    writeF64(target + 80, it)
   }
   value.roll?.let {
     fields = fields or 128u
-    writeF64(target + 104, it)
+    writeF64(target + 88, it)
   }
   value.fieldOfView?.let {
     fields = fields or 256u
-    writeF64(target + 112, it)
+    writeF64(target + 96, it)
   }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeCameraOptions(value: CameraOptions): Long =
-  allocate(120, w(8, 8, 4)).also { putCameraOptions(it, value) }
+  allocate(104, w(8, 8, 4)).also { putCameraOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putScreenPoint(target: Long, value: ScreenPoint) {
@@ -647,95 +651,115 @@ internal fun NativeArena.writeJsonDocument(value: JsonDocument): Long =
 
 @JvmSynthetic
 internal fun NativeCall.putMapOptions(target: Long, value: MapOptions) {
-  writeU32(target, w(536, 544, 508).toUInt())
+  writeU32(target, w(1672, 1680, 1516).toUInt())
   var fields = 0u
-  if (value.unbounded) fields = fields or 512u
-  value.northOrientation?.let {
+  if (value.unbounded) fields = fields or 2048u
+  value.padding?.let {
     fields = fields or 1u
-    writeU32(target + 8, it.rawValue)
+    putEdgeInsets(target + 8, it)
+  }
+  value.paddingKeep?.let {
+    fields = fields or 2u
+    writeU32(target + 40, it.rawValue)
+  }
+  value.northOrientation?.let {
+    fields = fields or 4u
+    writeU32(target + 44, it.rawValue)
   }
   value.constrainMode?.let {
-    fields = fields or 2u
-    writeU32(target + 12, it.rawValue)
+    fields = fields or 8u
+    writeU32(target + 48, it.rawValue)
   }
   value.frustumOffset?.let {
-    fields = fields or 4u
-    putEdgeInsets(target + 16, it)
+    fields = fields or 16u
+    putEdgeInsets(target + w(56, 56, 52), it)
   }
   value.centerClampedToGround?.let {
-    fields = fields or 8u
-    writeBool(target + 48, it)
+    fields = fields or 32u
+    writeBool(target + w(88, 88, 84), it)
   }
   value.globePanMode?.let {
-    fields = fields or 16u
-    writeU32(target + 52, it.rawValue)
+    fields = fields or 64u
+    writeU32(target + w(92, 92, 88), it.rawValue)
   }
   value.prefetchZoomDelta?.let {
-    fields = fields or 32u
-    writeU32(target + 56, it)
+    fields = fields or 128u
+    writeU32(target + w(96, 96, 92), it)
   }
   value.lodZoomTolerance?.let {
-    fields = fields or 64u
-    writeF64(target + w(64, 64, 60), it)
+    fields = fields or 256u
+    writeF64(target + w(104, 104, 96), it)
   }
   value.lodZoomShift?.let {
-    fields = fields or 128u
-    writeF64(target + w(72, 72, 68), it)
+    fields = fields or 512u
+    writeF64(target + w(112, 112, 104), it)
   }
   value.bounds?.let {
-    fields = fields or 256u
-    putLatLngBounds(target + w(80, 80, 76), it)
+    fields = fields or 1024u
+    putLatLngBounds(target + w(120, 120, 112), it)
   }
   value.minZoom?.let {
-    fields = fields or 1024u
-    writeF64(target + w(112, 112, 108), it)
+    fields = fields or 4096u
+    writeF64(target + w(152, 152, 144), it)
   }
   value.maxZoom?.let {
-    fields = fields or 2048u
-    writeF64(target + w(120, 120, 116), it)
+    fields = fields or 8192u
+    writeF64(target + w(160, 160, 152), it)
   }
   value.minPitch?.let {
-    fields = fields or 4096u
-    writeF64(target + w(128, 128, 124), it)
+    fields = fields or 16384u
+    writeF64(target + w(168, 168, 160), it)
   }
   value.maxPitch?.let {
-    fields = fields or 8192u
-    putPitchLimit(target + w(136, 136, 132), it)
+    fields = fields or 32768u
+    putPitchLimit(target + w(176, 176, 168), it)
   }
   value.cameraProjection?.let {
-    fields = fields or 16384u
-    putCameraProjection(target + w(208, 208, 200), it)
+    fields = fields or 65536u
+    putCameraProjection(target + w(248, 248, 236), it)
   }
   value.eventMask?.let {
-    fields = fields or 32768u
-    writeU64(target + w(232, 232, 220), it.rawValue)
+    fields = fields or 131072u
+    writeU64(target + w(272, 272, 256), it.rawValue)
   }
   value.transitionEasing?.let {
-    fields = fields or 65536u
-    putUnitBezier(target + w(240, 240, 228), it)
+    fields = fields or 262144u
+    putUnitBezier(target + w(280, 280, 264), it)
   }
   value.enablePlacementTransitions?.let {
-    fields = fields or 131072u
-    writeBool(target + w(272, 272, 260), it)
+    fields = fields or 524288u
+    writeBool(target + w(312, 312, 296), it)
   }
   value.bearingLimit?.let {
-    fields = fields or 262144u
-    putBearingLimit(target + w(280, 280, 264), it)
+    fields = fields or 1048576u
+    putBearingLimit(target + w(320, 320, 300), it)
   }
   value.boundsAnimation?.let {
-    fields = fields or 524288u
-    putAnimationOptions(target + w(304, 304, 284), it)
+    fields = fields or 2097152u
+    putAnimationOptions(target + w(344, 344, 320), it)
   }
   value.elasticity?.let {
-    fields = fields or 1048576u
-    putCameraElasticity(target + w(408, 416, 380), it)
+    fields = fields or 4194304u
+    putCameraElasticity(target + w(448, 456, 416), it)
+  }
+  value.detents?.let {
+    fields = fields or 8388608u
+    putCameraDetents(target + w(576, 584, 544), it)
+  }
+  value.notches?.let {
+    fields = fields or 16777216u
+    putCameraNotches(target + w(720, 728, 688), it)
+  }
+  value.momentum?.let {
+    fields = fields or 33554432u
+    putCameraMomentum(target + w(1320, 1328, 1180), it)
   }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeCall.writeMapOptions(value: MapOptions): Long =
-  allocate(w(536, 544, 508), w(8, 8, 4)).also { putMapOptions(it, value) }
+  allocate(w(1672, 1680, 1516), w(8, 8, 4)).also { putMapOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putPremultipliedRgba8Image(target: Long, value: PremultipliedRgba8Image) {
@@ -817,15 +841,15 @@ internal fun NativeArena.writeStyleSourceOptions(value: StyleSourceOptions): Lon
 
 @JvmSynthetic
 internal fun NativeCall.putCameraUpdate(target: Long, value: CameraUpdate) {
-  writeU32(target, w(232, 240, 224).toUInt())
+  writeU32(target, w(216, 224, 208).toUInt())
   writeU32(target + 4, value.mode.rawValue)
   putCameraOptions(target + 8, value.camera)
-  putAnimationOptions(target + 128, value.animation)
+  putAnimationOptions(target + 112, value.animation)
 }
 
 @JvmSynthetic
 internal fun NativeCall.writeCameraUpdate(value: CameraUpdate): Long =
-  allocate(w(232, 240, 224), w(8, 8, 4)).also { putCameraUpdate(it, value) }
+  allocate(w(216, 224, 208), w(8, 8, 4)).also { putCameraUpdate(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putImageSourceOptions(target: Long, value: ImageSourceOptions) {
@@ -1309,8 +1333,8 @@ internal fun readRenderFrameResult(source: Long): RenderFrameResult =
     frameGeneration = readU64(source + 32),
     needsRepaint = readBool(source + 40),
     view = readMapView(source + w(48, 48, 44)),
-    frameTransform = readFrameTransform(source + w(504, 504, 484)),
-    mode = RenderMode.of(readU32(source + w(672, 672, 644))),
+    frameTransform = readFrameTransform(source + w(520, 520, 500)),
+    mode = RenderMode.of(readU32(source + w(688, 688, 660))),
   )
 
 @JvmSynthetic
@@ -1340,9 +1364,9 @@ internal fun readAcquiredFrameTexture(
 @JvmSynthetic
 internal fun readGestureSettings(source: Long): GestureSettings =
   GestureSettings(
-    axes = readGestureAxesSettings(source + w(8, 8, 4)),
-    gestures = readGestureBehaviorSettings(source + w(1808, 1808, 1544)),
-    metrics = readGestureMetricSettings(source + w(1976, 1976, 1676)),
+    axes = readGestureAxesSettings(source + 4),
+    gestures = readGestureBehaviorSettings(source + 8),
+    metrics = readGestureMetricSettings(source + w(176, 176, 140)),
   )
 
 @JvmSynthetic
@@ -1372,13 +1396,13 @@ internal fun readCameraOptions(source: Long): CameraOptions {
   return CameraOptions(
     center = if ((fields and 1u) != 0u) readLatLng(source + 8) else null,
     centerAltitude = if ((fields and 16u) != 0u) readF64(source + 24) else null,
-    padding = if ((fields and 32u) != 0u) readEdgeInsets(source + 32) else null,
-    anchor = if ((fields and 64u) != 0u) readScreenPoint(source + 64) else null,
-    zoom = if ((fields and 2u) != 0u) readF64(source + 80) else null,
-    bearing = if ((fields and 4u) != 0u) readF64(source + 88) else null,
-    pitch = if ((fields and 8u) != 0u) readF64(source + 96) else null,
-    roll = if ((fields and 128u) != 0u) readF64(source + 104) else null,
-    fieldOfView = if ((fields and 256u) != 0u) readF64(source + 112) else null,
+    focus = if ((fields and 32u) != 0u) readFocus(source + 32) else null,
+    anchor = if ((fields and 64u) != 0u) readScreenPoint(source + 48) else null,
+    zoom = if ((fields and 2u) != 0u) readF64(source + 64) else null,
+    bearing = if ((fields and 4u) != 0u) readF64(source + 72) else null,
+    pitch = if ((fields and 8u) != 0u) readF64(source + 80) else null,
+    roll = if ((fields and 128u) != 0u) readF64(source + 88) else null,
+    fieldOfView = if ((fields and 256u) != 0u) readF64(source + 96) else null,
   )
 }
 
@@ -1388,7 +1412,7 @@ internal fun readRenderFrameBatchView(source: Long): List<RenderFrameResult> =
     readAddress(source + 8),
     readSize(source + w(12, 16)),
     readU32(source + 4).toULong(),
-    w(680, 680, 648),
+    w(696, 696, 664),
   ) { item ->
     readRenderFrameResult(item)
   }
@@ -1447,12 +1471,12 @@ internal fun readMapSnapshot(source: Long): MapSnapshot =
     eventMask = RuntimeEventFlag.of(readU64(source + w(24, 24, 16))),
     latestRenderUpdateGeneration = readU64(source + w(32, 32, 24)),
     tile = readMapTileSettings(source + w(40, 40, 32)),
-    bounds = readCameraBounds(source + w(64, 64, 52)),
-    freeCamera = readFreeCamera(source + w(360, 360, 336)),
-    view = readMapView(source + w(416, 416, 392)),
-    globeRendering = readBool(source + w(872, 872, 832)),
-    transitions = readMapTransitionSettings(source + w(880, 880, 836)),
-    northDirection = readNorthDirection(source + w(920, 920, 872)),
+    cameraSettings = readCameraSettings(source + w(64, 64, 52)),
+    freeCamera = readFreeCamera(source + w(1456, 1456, 1308)),
+    view = readMapView(source + w(1512, 1512, 1364)),
+    globeRendering = readBool(source + w(1984, 1984, 1820)),
+    transitions = readMapTransitionSettings(source + w(1992, 1992, 1824)),
+    northDirection = readNorthDirection(source + w(2032, 2032, 1860)),
   )
 
 @JvmSynthetic
@@ -1611,15 +1635,29 @@ internal fun readStyleExpressionInfo(source: Long): StyleExpressionInfo =
 
 @JvmSynthetic
 internal fun NativeArena.putGestureAxes(target: Long, value: GestureAxes) {
-  putGesturePanOptions(target, value.pan)
-  putGestureAxisOptions(target + 112, value.zoom)
-  putGestureAxisOptions(target + w(328, 336, 312), value.bearing)
-  putGestureAxisOptions(target + w(544, 560, 512), value.pitch)
+  var fields = 0u
+  value.pan?.let {
+    fields = fields or 1u
+    writeBool(target + 4, it)
+  }
+  value.zoom?.let {
+    fields = fields or 2u
+    writeBool(target + 5, it)
+  }
+  value.bearing?.let {
+    fields = fields or 4u
+    writeBool(target + 6, it)
+  }
+  value.pitch?.let {
+    fields = fields or 8u
+    writeBool(target + 7, it)
+  }
+  writeU32(target, fields)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeGestureAxes(value: GestureAxes): Long =
-  allocate(w(760, 784, 712), w(8, 8, 4)).also { putGestureAxes(it, value) }
+  allocate(8, 4).also { putGestureAxes(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putGestureBehaviorOptions(target: Long, value: GestureBehaviorOptions) {
@@ -2136,32 +2174,43 @@ internal fun NativeArena.writeEdgeInsets(value: EdgeInsets): Long =
   allocate(32, w(8, 8, 4)).also { putEdgeInsets(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putFocus(target: Long, value: Focus) {
+  writeF64(target, value.x)
+  writeF64(target + 8, value.y)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeFocus(value: Focus): Long =
+  allocate(16, w(8, 8, 4)).also { putFocus(it, value) }
+
+@JvmSynthetic
 internal fun NativeArena.putCamera(target: Long, value: Camera) {
   putLatLng(target, value.center)
   writeF64(target + 16, value.centerAltitude)
-  putEdgeInsets(target + 24, value.padding)
-  writeF64(target + 56, value.zoom)
-  writeF64(target + 64, value.bearing)
-  writeF64(target + 72, value.pitch)
-  writeF64(target + 80, value.roll)
-  writeF64(target + 88, value.fieldOfView)
+  putFocus(target + 24, value.focus)
+  writeF64(target + 40, value.zoom)
+  writeF64(target + 48, value.bearing)
+  writeF64(target + 56, value.pitch)
+  writeF64(target + 64, value.roll)
+  writeF64(target + 72, value.fieldOfView)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeCamera(value: Camera): Long =
-  allocate(96, w(8, 8, 4)).also { putCamera(it, value) }
+  allocate(80, w(8, 8, 4)).also { putCamera(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putMapViewport(target: Long, value: MapViewport) {
-  writeU32(target, value.northOrientation.rawValue)
-  putEdgeInsets(target + w(8, 8, 4), value.frustumOffset)
-  writeBool(target + w(40, 40, 36), value.centerClampedToGround)
-  putCameraProjection(target + w(48, 48, 40), value.cameraProjection)
+  putEdgeInsets(target, value.padding)
+  writeU32(target + 32, value.northOrientation.rawValue)
+  putEdgeInsets(target + w(40, 40, 36), value.frustumOffset)
+  writeBool(target + w(72, 72, 68), value.centerClampedToGround)
+  putCameraProjection(target + w(80, 80, 72), value.cameraProjection)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeMapViewport(value: MapViewport): Long =
-  allocate(w(72, 72, 60), w(8, 8, 4)).also { putMapViewport(it, value) }
+  allocate(w(104, 104, 92), w(8, 8, 4)).also { putMapViewport(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putProjectionDefinition(target: Long, value: ProjectionDefinition) {
@@ -2345,6 +2394,40 @@ internal fun NativeArena.putCameraElasticity(target: Long, value: CameraElastici
 @JvmSynthetic
 internal fun NativeArena.writeCameraElasticity(value: CameraElasticity): Long =
   allocate(128, w(8, 8, 4)).also { putCameraElasticity(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putCameraDetents(target: Long, value: CameraDetents) {
+  putAxisDetent(target, value.zoom)
+  putAxisDetent(target + 48, value.bearing)
+  putAxisDetent(target + 96, value.pitch)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeCameraDetents(value: CameraDetents): Long =
+  allocate(144, w(8, 8, 4)).also { putCameraDetents(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putCameraNotches(target: Long, value: CameraNotches) {
+  putAxisNotches(target, value.zoom)
+  putAxisNotches(target + w(200, 200, 164), value.bearing)
+  putAxisNotches(target + w(400, 400, 328), value.pitch)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeCameraNotches(value: CameraNotches): Long =
+  allocate(w(600, 600, 492), w(8, 8, 4)).also { putCameraNotches(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putCameraMomentum(target: Long, value: CameraMomentum) {
+  putAxisMomentum(target, value.pan)
+  putAxisMomentum(target + w(88, 88, 84), value.zoom)
+  putAxisMomentum(target + w(176, 176, 168), value.bearing)
+  putAxisMomentum(target + w(264, 264, 252), value.pitch)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeCameraMomentum(value: CameraMomentum): Long =
+  allocate(w(352, 352, 336), w(8, 8, 4)).also { putCameraMomentum(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putImageStretch(target: Long, value: ImageStretch) {
@@ -2655,9 +2738,9 @@ internal fun readResourceRequestInfo(source: Long): ResourceRequestInfo {
 internal fun readMapView(source: Long): MapView =
   MapView(
     camera = readCamera(source + w(8, 8, 4)),
-    extent = readLogicalExtent(source + w(104, 104, 100)),
-    viewport = readMapViewport(source + w(120, 120, 116)),
-    projection = readProjectionDefinition(source + w(192, 192, 176)),
+    extent = readLogicalExtent(source + w(88, 88, 84)),
+    viewport = readMapViewport(source + w(104, 104, 100)),
+    projection = readProjectionDefinition(source + w(208, 208, 192)),
   )
 
 @JvmSynthetic
@@ -2820,10 +2903,10 @@ internal fun readOpaqueFdFrame(source: Long, scope: ViewScope? = null): OpaqueFd
 @JvmSynthetic
 internal fun readGestureAxesSettings(source: Long): GestureAxesSettings =
   GestureAxesSettings(
-    pan = readGesturePanSettings(source),
-    zoom = readGestureAxisSettings(source + w(96, 96, 88)),
-    bearing = readGestureAxisSettings(source + w(664, 664, 572)),
-    pitch = readGestureAxisSettings(source + w(1232, 1232, 1056)),
+    pan = readBool(source),
+    zoom = readBool(source + 1),
+    bearing = readBool(source + 2),
+    pitch = readBool(source + 3),
   )
 
 @JvmSynthetic
@@ -2852,25 +2935,19 @@ internal fun readGestureMetricSettings(source: Long): GestureMetricSettings =
   )
 
 @JvmSynthetic
-internal fun readEdgeInsets(source: Long): EdgeInsets =
-  EdgeInsets(
-    top = readF64(source),
-    left = readF64(source + 8),
-    bottom = readF64(source + 16),
-    right = readF64(source + 24),
-  )
+internal fun readFocus(source: Long): Focus = Focus(x = readF64(source), y = readF64(source + 8))
 
 @JvmSynthetic
 internal fun readCamera(source: Long): Camera =
   Camera(
     center = readLatLng(source),
     centerAltitude = readF64(source + 16),
-    padding = readEdgeInsets(source + 24),
-    zoom = readF64(source + 56),
-    bearing = readF64(source + 64),
-    pitch = readF64(source + 72),
-    roll = readF64(source + 80),
-    fieldOfView = readF64(source + 88),
+    focus = readFocus(source + 24),
+    zoom = readF64(source + 40),
+    bearing = readF64(source + 48),
+    pitch = readF64(source + 56),
+    roll = readF64(source + 64),
+    fieldOfView = readF64(source + 72),
   )
 
 @JvmSynthetic
@@ -2901,8 +2978,8 @@ internal fun readMapTileSettings(source: Long): MapTileSettings =
   )
 
 @JvmSynthetic
-internal fun readCameraBounds(source: Long): CameraBounds =
-  CameraBounds(
+internal fun readCameraSettings(source: Long): CameraSettings =
+  CameraSettings(
     bounds = readLatLngBounds(source),
     unbounded = readBool(source + 32),
     constrainMode = ConstrainMode.of(readU32(source + 36)),
@@ -2913,6 +2990,9 @@ internal fun readCameraBounds(source: Long): CameraBounds =
     bearing = readBearingLimit(source + w(136, 136, 132)),
     globePanMode = GlobePanMode.of(readU32(source + w(160, 160, 152))),
     elasticity = readCameraElasticity(source + w(168, 168, 156)),
+    detents = readCameraDetents(source + w(296, 296, 284)),
+    notches = readCameraNotches(source + w(440, 440, 428)),
+    momentum = readCameraMomentum(source + w(1040, 1040, 920)),
   )
 
 @JvmSynthetic
@@ -2959,10 +3039,9 @@ internal fun readGestureEvent(source: Long): GestureEvent =
       1u -> GestureEvent.Tap(readGestureTap(source + w(8, 8, 4)))
       2u -> GestureEvent.DoubleTap(readGestureTap(source + w(8, 8, 4)))
       3u -> GestureEvent.TwoFingerTap(readGestureTap(source + w(8, 8, 4)))
-      4u -> GestureEvent.Notch(readGestureNotchEvent(source + w(8, 8, 4)))
-      5u -> GestureEvent.LongPress(readGestureTap(source + w(8, 8, 4)))
-      6u -> GestureEvent.SingleTap(readGestureTap(source + w(8, 8, 4)))
-      7u -> GestureEvent.DragPending(readGestureDragPending(source + w(8, 8, 4)))
+      4u -> GestureEvent.LongPress(readGestureTap(source + w(8, 8, 4)))
+      5u -> GestureEvent.SingleTap(readGestureTap(source + w(8, 8, 4)))
+      6u -> GestureEvent.DragPending(readGestureDragPending(source + w(8, 8, 4)))
       else -> GestureEvent.Unknown(tag, NativeMemory.getBytes(source + w(8, 8, 4), w(40, 40, 36)))
     }
   }
@@ -3007,74 +3086,6 @@ internal fun readOfflineRegionDefinition(source: Long): OfflineRegionDefinition 
         }
       },
   )
-
-@JvmSynthetic
-internal fun NativeArena.putGesturePanOptions(target: Long, value: GesturePanOptions) {
-  var fields = 0u
-  value.enabled?.let {
-    fields = fields or 1u
-    writeBool(target + 4, it)
-  }
-  value.glides?.let {
-    fields = fields or 2u
-    writeBool(target + 5, it)
-  }
-  value.momentum?.let {
-    fields = fields or 4u
-    putMomentumDecay(target + 8, it)
-  }
-  writeU32(target, fields)
-}
-
-@JvmSynthetic
-internal fun NativeArena.writeGesturePanOptions(value: GesturePanOptions): Long =
-  allocate(112, w(8, 8, 4)).also { putGesturePanOptions(it, value) }
-
-@JvmSynthetic
-internal fun NativeArena.putGestureAxisOptions(target: Long, value: GestureAxisOptions) {
-  var fields = 0u
-  value.enabled?.let {
-    fields = fields or 1u
-    writeBool(target + 4, it)
-  }
-  value.glides?.let {
-    fields = fields or 2u
-    writeBool(target + 5, it)
-  }
-  value.momentum?.let {
-    fields = fields or 4u
-    putMomentumDecay(target + 8, it)
-  }
-  value.snaps?.let {
-    fields = fields or 8u
-    writeBool(target + 112, it)
-  }
-  value.snap?.let {
-    fields = fields or 16u
-    putMomentumSnap(target + w(120, 120, 116), it)
-  }
-  value.notches?.let {
-    fields = fields or 32u
-    writeAddress(
-      target + w(160, 160, 152),
-      array(it, w(24, 24, 20), w(8, 8, 4)) { at, item -> putGestureNotch(at, item) },
-    )
-    writeSize(target + w(164, 168, 156), it.size.toULong())
-  }
-  value.detents?.let {
-    fields = fields or 64u
-    writeBool(target + w(168, 176, 160), it)
-  }
-  value.detent?.let {
-    fields = fields or 128u
-    putGestureDetent(target + w(176, 184, 164), it)
-  }
-  writeU32(target, fields)
-}
-
-@JvmSynthetic
-internal fun NativeArena.writeGestureAxisOptions(value: GestureAxisOptions): Long =
-  allocate(w(216, 224, 200), w(8, 8, 4)).also { putGestureAxisOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putGestureDragOptions(target: Long, value: GestureDragOptions) {
@@ -3331,6 +3342,57 @@ internal fun NativeArena.writeAxisElasticity(value: AxisElasticity): Long =
   allocate(32, w(8, 8, 4)).also { putAxisElasticity(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putAxisDetent(target: Long, value: AxisDetent) {
+  writeF64(target, value.spacing)
+  writeF64(target + 8, value.offset)
+  writeF64(target + 16, value.width)
+  writeF64(target + 24, value.strength)
+  writeF64(target + 32, value.snapTolerance)
+  writeF64(target + 40, value.snapDurationMs)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeAxisDetent(value: AxisDetent): Long =
+  allocate(48, w(8, 8, 4)).also { putAxisDetent(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putAxisNotches(target: Long, value: AxisNotches) {
+  require(value.notches.size <= 8) { "too many elements for a fixed array" }
+  value.notches.forEachIndexed { index, item ->
+    putAxisNotch(target + w(8, 8, 4) + index * (w(24, 24, 20)), item)
+  }
+  writeSize(target, value.notches.size.toULong())
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeAxisNotches(value: AxisNotches): Long =
+  allocate(w(200, 200, 164), w(8, 8, 4)).also { putAxisNotches(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putAxisMomentum(target: Long, value: AxisMomentum) {
+  when (val variant = value.data) {
+    is AxisMomentumData.Friction -> {
+      writeU32(target, 1u)
+      putMomentumFriction(target + w(8, 8, 4), variant.value)
+    }
+    is AxisMomentumData.Curve -> {
+      writeU32(target, 2u)
+      putMomentumCurve(target + w(8, 8, 4), variant.value)
+    }
+    AxisMomentumData.None -> writeU32(target, 0u)
+    is AxisMomentumData.Unknown ->
+      throw IllegalArgumentException("unknown native union variants cannot be submitted")
+  }
+  writeF64(target + w(64, 64, 60), value.minSpeed)
+  writeF64(target + w(72, 72, 68), value.maxSpeed)
+  writeF64(target + w(80, 80, 76), value.maxDistance)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeAxisMomentum(value: AxisMomentum): Long =
+  allocate(w(88, 88, 84), w(8, 8, 4)).also { putAxisMomentum(it, value) }
+
+@JvmSynthetic
 internal fun NativeArena.putGestureFling(target: Long, value: GestureFling) {
   writeBool(target, value.hasAnchor)
   putScreenPoint(target + w(8, 8, 4), value.anchor)
@@ -3382,6 +3444,8 @@ internal fun readRuntimeEvent(source: Long): RuntimeEvent =
             )
           9u -> RuntimeEventPayload.Glyphs(readRuntimeEventGlyphs(source + w(40, 48, 36)))
           10u -> RuntimeEventPayload.Sprite(readRuntimeEventSprite(source + w(40, 48, 36)))
+          11u ->
+            RuntimeEventPayload.CameraNotch(readRuntimeEventCameraNotch(source + w(40, 48, 36)))
           0u -> RuntimeEventPayload.None
           else ->
             RuntimeEventPayload.Unknown(
@@ -3399,10 +3463,11 @@ internal fun readResourceRange(source: Long): ResourceRange =
 @JvmSynthetic
 internal fun readMapViewport(source: Long): MapViewport =
   MapViewport(
-    northOrientation = NorthOrientation.of(readU32(source)),
-    frustumOffset = readEdgeInsets(source + w(8, 8, 4)),
-    centerClampedToGround = readBool(source + w(40, 40, 36)),
-    cameraProjection = readCameraProjection(source + w(48, 48, 40)),
+    padding = readEdgeInsets(source),
+    northOrientation = NorthOrientation.of(readU32(source + 32)),
+    frustumOffset = readEdgeInsets(source + w(40, 40, 36)),
+    centerClampedToGround = readBool(source + w(72, 72, 68)),
+    cameraProjection = readCameraProjection(source + w(80, 80, 72)),
   )
 
 @JvmSynthetic
@@ -3425,36 +3490,6 @@ internal fun readMat4(source: Long): Mat4 =
 @JvmSynthetic
 internal fun readDmaBufPlane(source: Long): DmaBufPlane =
   DmaBufPlane(fd = readI32(source), offset = readU32(source + 4), stride = readU32(source + 8))
-
-@JvmSynthetic
-internal fun readGesturePanSettings(source: Long): GesturePanSettings =
-  GesturePanSettings(
-    enabled = readBool(source),
-    glides = readBool(source + 1),
-    momentum = readMomentumDecaySettings(source + w(8, 8, 4)),
-  )
-
-@JvmSynthetic
-internal fun readGestureAxisSettings(source: Long): GestureAxisSettings =
-  GestureAxisSettings(
-    enabled = readBool(source),
-    glides = readBool(source + 1),
-    momentum = readMomentumDecaySettings(source + w(8, 8, 4)),
-    snaps = readBool(source + w(96, 96, 88)),
-    snap = readMomentumSnapSettings(source + w(104, 104, 92)),
-    notches =
-      readArray(
-        source + w(144, 144, 128),
-        readSize(source + w(136, 136, 124)).also {
-          check(it.toLong() in 0L..16L) { "native count exceeds its array" }
-        },
-        w(24, 24, 20).toLong(),
-      ) { item ->
-        readGestureNotch(item)
-      },
-    detents = readBool(source + w(528, 528, 448)),
-    detent = readGestureDetentSettings(source + w(536, 536, 452)),
-  )
 
 @JvmSynthetic
 internal fun readGestureDragSettings(source: Long): GestureDragSettings =
@@ -3537,6 +3572,31 @@ internal fun readCameraElasticity(source: Long): CameraElasticity =
   )
 
 @JvmSynthetic
+internal fun readCameraDetents(source: Long): CameraDetents =
+  CameraDetents(
+    zoom = readAxisDetent(source),
+    bearing = readAxisDetent(source + 48),
+    pitch = readAxisDetent(source + 96),
+  )
+
+@JvmSynthetic
+internal fun readCameraNotches(source: Long): CameraNotches =
+  CameraNotches(
+    zoom = readAxisNotches(source),
+    bearing = readAxisNotches(source + w(200, 200, 164)),
+    pitch = readAxisNotches(source + w(400, 400, 328)),
+  )
+
+@JvmSynthetic
+internal fun readCameraMomentum(source: Long): CameraMomentum =
+  CameraMomentum(
+    pan = readAxisMomentum(source),
+    zoom = readAxisMomentum(source + w(88, 88, 84)),
+    bearing = readAxisMomentum(source + w(176, 176, 168)),
+    pitch = readAxisMomentum(source + w(264, 264, 252)),
+  )
+
+@JvmSynthetic
 internal fun readVec3(source: Long): Vec3 =
   Vec3(x = readF64(source), y = readF64(source + 8), z = readF64(source + 16))
 
@@ -3563,15 +3623,6 @@ internal fun readGestureTap(source: Long): GestureTap =
   GestureTap(id = readU32(source), position = readScreenPoint(source + w(8, 8, 4)))
 
 @JvmSynthetic
-internal fun readGestureNotchEvent(source: Long): GestureNotchEvent =
-  GestureNotchEvent(
-    axis = GestureAxis.of(readU32(source)),
-    kind = readU32(source + 4),
-    value = readF64(source + 8),
-    source = GestureNotchSource.of(readU32(source + 16)),
-  )
-
-@JvmSynthetic
 internal fun readGestureDragPending(source: Long): GestureDragPending =
   GestureDragPending(
     id = readU32(source),
@@ -3580,117 +3631,37 @@ internal fun readGestureDragPending(source: Long): GestureDragPending =
   )
 
 @JvmSynthetic
-internal fun NativeArena.putMomentumDecay(target: Long, value: MomentumDecay) {
-  var fields = 0u
-  value.model?.let {
-    fields = fields or 1u
-    writeU32(target + 4, it.rawValue)
-  }
-  value.halfLifeMs?.let {
-    fields = fields or 2u
-    writeF64(target + 8, it)
-  }
-  value.stopSpeed?.let {
-    fields = fields or 4u
-    writeF64(target + 16, it)
-  }
-  value.referenceSpeed?.let {
-    fields = fields or 8u
-    writeF64(target + 24, it)
-  }
-  value.durationMs?.let {
-    fields = fields or 16u
-    writeF64(target + 32, it)
-  }
-  value.durationExponent?.let {
-    fields = fields or 32u
-    writeF64(target + 40, it)
-  }
-  value.easing?.let {
-    fields = fields or 64u
-    putUnitBezier(target + 48, it)
-  }
-  value.minSpeed?.let {
-    fields = fields or 128u
-    writeF64(target + 80, it)
-  }
-  value.maxSpeed?.let {
-    fields = fields or 256u
-    writeF64(target + 88, it)
-  }
-  value.maxDistance?.let {
-    fields = fields or 512u
-    writeF64(target + 96, it)
-  }
-  writeU32(target, fields)
-}
-
-@JvmSynthetic
-internal fun NativeArena.writeMomentumDecay(value: MomentumDecay): Long =
-  allocate(104, w(8, 8, 4)).also { putMomentumDecay(it, value) }
-
-@JvmSynthetic
-internal fun NativeArena.putMomentumSnap(target: Long, value: MomentumSnap) {
-  var fields = 0u
-  value.spacing?.let {
-    fields = fields or 1u
-    writeF64(target + w(8, 8, 4), it)
-  }
-  value.offset?.let {
-    fields = fields or 2u
-    writeF64(target + w(16, 16, 12), it)
-  }
-  value.tolerance?.let {
-    fields = fields or 4u
-    writeF64(target + w(24, 24, 20), it)
-  }
-  value.durationMs?.let {
-    fields = fields or 8u
-    writeF64(target + w(32, 32, 28), it)
-  }
-  writeU32(target, fields)
-}
-
-@JvmSynthetic
-internal fun NativeArena.writeMomentumSnap(value: MomentumSnap): Long =
-  allocate(w(40, 40, 36), w(8, 8, 4)).also { putMomentumSnap(it, value) }
-
-@JvmSynthetic
-internal fun NativeArena.putGestureNotch(target: Long, value: GestureNotch) {
+internal fun NativeArena.putAxisNotch(target: Long, value: AxisNotch) {
   writeF64(target, value.spacing)
   writeF64(target + 8, value.offset)
   writeU32(target + 16, value.kind)
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeGestureNotch(value: GestureNotch): Long =
-  allocate(w(24, 24, 20), w(8, 8, 4)).also { putGestureNotch(it, value) }
+internal fun NativeArena.writeAxisNotch(value: AxisNotch): Long =
+  allocate(w(24, 24, 20), w(8, 8, 4)).also { putAxisNotch(it, value) }
 
 @JvmSynthetic
-internal fun NativeArena.putGestureDetent(target: Long, value: GestureDetent) {
-  var fields = 0u
-  value.spacing?.let {
-    fields = fields or 1u
-    writeF64(target + w(8, 8, 4), it)
-  }
-  value.offset?.let {
-    fields = fields or 2u
-    writeF64(target + w(16, 16, 12), it)
-  }
-  value.width?.let {
-    fields = fields or 4u
-    writeF64(target + w(24, 24, 20), it)
-  }
-  value.strength?.let {
-    fields = fields or 8u
-    writeF64(target + w(32, 32, 28), it)
-  }
-  writeU32(target, fields)
+internal fun NativeArena.putMomentumFriction(target: Long, value: MomentumFriction) {
+  writeF64(target, value.halfLifeMs)
+  writeF64(target + 8, value.stopSpeed)
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeGestureDetent(value: GestureDetent): Long =
-  allocate(w(40, 40, 36), w(8, 8, 4)).also { putGestureDetent(it, value) }
+internal fun NativeArena.writeMomentumFriction(value: MomentumFriction): Long =
+  allocate(16, w(8, 8, 4)).also { putMomentumFriction(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putMomentumCurve(target: Long, value: MomentumCurve) {
+  writeF64(target, value.referenceSpeed)
+  writeF64(target + 8, value.durationMs)
+  writeF64(target + 16, value.durationExponent)
+  putUnitBezier(target + 24, value.easing)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeMomentumCurve(value: MomentumCurve): Long =
+  allocate(56, w(8, 8, 4)).also { putMomentumCurve(it, value) }
 
 @JvmSynthetic
 internal fun readCameraTransitionEnd(source: Long): CameraTransitionEnd =
@@ -3777,6 +3748,24 @@ internal fun readRuntimeEventSprite(source: Long): RuntimeEventSprite =
   RuntimeEventSprite(id = readViewString(source), url = readViewString(source + w(8, 16)))
 
 @JvmSynthetic
+internal fun readRuntimeEventCameraNotch(source: Long): RuntimeEventCameraNotch =
+  RuntimeEventCameraNotch(
+    axis = CameraAxis.of(readU32(source)),
+    value = readF64(source + w(8, 8, 4)),
+    kind = readU32(source + w(16, 16, 12)),
+    source = CameraNotchSource.of(readU32(source + w(20, 20, 16))),
+  )
+
+@JvmSynthetic
+internal fun readEdgeInsets(source: Long): EdgeInsets =
+  EdgeInsets(
+    top = readF64(source),
+    left = readF64(source + 8),
+    bottom = readF64(source + 16),
+    right = readF64(source + 24),
+  )
+
+@JvmSynthetic
 internal fun readCameraProjection(source: Long): CameraProjection =
   readU32(source).let { tag ->
     when (tag) {
@@ -3793,45 +3782,6 @@ internal fun readVec4(source: Long): Vec4 =
     y = readF64(source + 8),
     z = readF64(source + 16),
     w = readF64(source + 24),
-  )
-
-@JvmSynthetic
-internal fun readMomentumDecaySettings(source: Long): MomentumDecaySettings =
-  MomentumDecaySettings(
-    data =
-      readU32(source).let { tag ->
-        when (tag) {
-          0u -> MomentumDecaySettingsData.Friction(readMomentumFriction(source + w(8, 8, 4)))
-          1u -> MomentumDecaySettingsData.Curve(readMomentumCurve(source + w(8, 8, 4)))
-          else ->
-            MomentumDecaySettingsData.Unknown(tag, NativeMemory.getBytes(source + w(8, 8, 4), 56))
-        }
-      },
-    minSpeed = readF64(source + w(64, 64, 60)),
-    maxSpeed = readF64(source + w(72, 72, 68)),
-    maxDistance = readF64(source + w(80, 80, 76)),
-  )
-
-@JvmSynthetic
-internal fun readMomentumSnapSettings(source: Long): MomentumSnapSettings =
-  MomentumSnapSettings(
-    spacing = readF64(source),
-    offset = readF64(source + 8),
-    tolerance = readF64(source + 16),
-    durationMs = readF64(source + 24),
-  )
-
-@JvmSynthetic
-internal fun readGestureNotch(source: Long): GestureNotch =
-  GestureNotch(spacing = readF64(source), offset = readF64(source + 8), kind = readU32(source + 16))
-
-@JvmSynthetic
-internal fun readGestureDetentSettings(source: Long): GestureDetentSettings =
-  GestureDetentSettings(
-    spacing = readF64(source),
-    offset = readF64(source + 8),
-    width = readF64(source + 16),
-    strength = readF64(source + 24),
   )
 
 @JvmSynthetic
@@ -3858,6 +3808,47 @@ internal fun readAxisElasticity(source: Long): AxisElasticity =
   )
 
 @JvmSynthetic
+internal fun readAxisDetent(source: Long): AxisDetent =
+  AxisDetent(
+    spacing = readF64(source),
+    offset = readF64(source + 8),
+    width = readF64(source + 16),
+    strength = readF64(source + 24),
+    snapTolerance = readF64(source + 32),
+    snapDurationMs = readF64(source + 40),
+  )
+
+@JvmSynthetic
+internal fun readAxisNotches(source: Long): AxisNotches =
+  AxisNotches(
+    notches =
+      readArray(
+        source + w(8, 8, 4),
+        readSize(source).also { check(it.toLong() in 0L..8L) { "native count exceeds its array" } },
+        w(24, 24, 20).toLong(),
+      ) { item ->
+        readAxisNotch(item)
+      },
+  )
+
+@JvmSynthetic
+internal fun readAxisMomentum(source: Long): AxisMomentum =
+  AxisMomentum(
+    data =
+      readU32(source).let { tag ->
+        when (tag) {
+          1u -> AxisMomentumData.Friction(readMomentumFriction(source + w(8, 8, 4)))
+          2u -> AxisMomentumData.Curve(readMomentumCurve(source + w(8, 8, 4)))
+          0u -> AxisMomentumData.None
+          else -> AxisMomentumData.Unknown(tag, NativeMemory.getBytes(source + w(8, 8, 4), 56))
+        }
+      },
+    minSpeed = readF64(source + w(64, 64, 60)),
+    maxSpeed = readF64(source + w(72, 72, 68)),
+    maxDistance = readF64(source + w(80, 80, 76)),
+  )
+
+@JvmSynthetic
 internal fun readRenderingStats(source: Long): RenderingStats =
   RenderingStats(
     encodingTimeMs = readF64(source),
@@ -3871,15 +3862,18 @@ internal fun readRenderingStats(source: Long): RenderingStats =
 internal fun readTileId(source: Long): TileId =
   TileId(
     overscaledZ = readU32(source),
-    wrap = readI32(source + 4),
-    canonicalZ = readU32(source + 8),
-    canonicalX = readU32(source + 12),
-    canonicalY = readU32(source + 16),
+    canonicalZ = readU32(source + 4),
+    canonicalX = readU32(source + 8),
+    canonicalY = readU32(source + 12),
   )
 
 @JvmSynthetic
 internal fun readObliqueProjection(source: Long): ObliqueProjection =
   ObliqueProjection(heightOffset = readScreenPoint(source))
+
+@JvmSynthetic
+internal fun readAxisNotch(source: Long): AxisNotch =
+  AxisNotch(spacing = readF64(source), offset = readF64(source + 8), kind = readU32(source + 16))
 
 @JvmSynthetic
 internal fun readMomentumFriction(source: Long): MomentumFriction =

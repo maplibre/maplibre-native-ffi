@@ -967,9 +967,24 @@ class Values:
                 f"{indent}native.{member(field.value.length)} = checked(({self.native_type(count.value)}){local}.size);"
             )
             return encoded
-        encoded.append(
-            f"{indent}native.{member(field.name)} = {self.encode(field.value, expression)};"
-        )
+        if field.value.kind == "array" and field.value.extent is not None:
+            element = field.value.element
+            if (
+                element is None
+                or field.value.nullable
+                or not field.value.length
+                or field.value.length.isdigit()
+            ):
+                raise Unsupported(f"{plan.native}.{field.name}: inline array input")
+            # The record's fixed array converts to a span in place.
+            encoded.append(
+                f"{indent}scope.InlineArray<{self.raw_type(element)}, {self.public_type(element)}>("
+                f"{expression}, native.{member(field.name)}, static (item, scope) => {self.encode(element, 'item')});"
+            )
+        else:
+            encoded.append(
+                f"{indent}native.{member(field.name)} = {self.encode(field.value, expression)};"
+            )
         if field.value.kind == "array" and field.value.length:
             count_field = next(
                 item for item in plan.fields if item.name == field.value.length

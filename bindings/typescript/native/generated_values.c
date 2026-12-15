@@ -676,6 +676,41 @@ napi_value mln_ts_read_android_hardware_buffer_frame(
   return result;
 }
 
+napi_value mln_ts_read_axis_detent(
+  napi_env env, const mln_axis_detent* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "spacing", mln_ts_number(env, (double)(source->spacing))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "offset", mln_ts_number(env, (double)(source->offset))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "width", mln_ts_number(env, (double)(source->width))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "strength", mln_ts_number(env, (double)(source->strength))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "snapTolerance",
+        mln_ts_number(env, (double)(source->snap_tolerance))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "snapDurationMs",
+        mln_ts_number(env, (double)(source->snap_duration_ms))
+      ))
+    return NULL;
+  return result;
+}
+
 napi_value mln_ts_read_axis_elasticity(
   napi_env env, const mln_axis_elasticity* source, size_t size
 ) {
@@ -702,6 +737,137 @@ napi_value mln_ts_read_axis_elasticity(
         mln_ts_number(env, (double)(source->damping_ratio))
       ))
     return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_axis_momentum(
+  napi_env env, const mln_axis_momentum* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "data", mln_ts_read_axis_momentum_data(env, source, size)
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "minSpeed", mln_ts_number(env, (double)(source->min_speed))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "maxSpeed", mln_ts_number(env, (double)(source->max_speed))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "maxDistance",
+        mln_ts_number(env, (double)(source->max_distance))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_axis_momentum_data(
+  napi_env env, const mln_axis_momentum* source, size_t size
+) {
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  switch (source->model) {
+    case MLN_MOMENTUM_MODEL_FRICTION:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "friction", 8)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_momentum_friction(
+              env, &(source->data.friction), sizeof(source->data.friction)
+            )
+          ))
+        return NULL;
+      return result;
+    case MLN_MOMENTUM_MODEL_CURVE:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "curve", 5)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_momentum_curve(
+              env, &(source->data.curve), sizeof(source->data.curve)
+            )
+          ))
+        return NULL;
+      return result;
+    case MLN_MOMENTUM_MODEL_NONE:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "none", 4)))
+        return NULL;
+      return result;
+    default:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "unknown", 7)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "tag", mln_ts_number(env, (double)source->model)
+          ))
+        return NULL;
+      // The bytes of the whole record, as far as its stride reaches.
+      if (!mln_ts_set(env, result, "bytes", mln_ts_bytes(env, source, size)))
+        return NULL;
+      return result;
+  }
+}
+
+napi_value mln_ts_read_axis_notch(
+  napi_env env, const mln_axis_notch* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "spacing", mln_ts_number(env, (double)(source->spacing))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "offset", mln_ts_number(env, (double)(source->offset))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "kind", mln_ts_number(env, (double)(source->kind))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_axis_notches(
+  napi_env env, const mln_axis_notches* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "notches", mln_ts_read_axis_notches_notches(env, source)
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_axis_notches_notches(
+  napi_env env, const mln_axis_notches* source
+) {
+  size_t count = (size_t)source->notch_count;
+  size_t stride = sizeof(mln_axis_notch);
+  if (count > 0 && stride < sizeof(mln_axis_notch)) {
+    napi_throw_range_error(env, NULL, "native record stride is too small");
+    return NULL;
+  }
+  if (count > 8) {
+    napi_throw_range_error(env, NULL, "native count exceeds its array");
+    return NULL;
+  }
+  napi_value result = mln_ts_array(env, count);
+  if (result == NULL) return NULL;
+  for (size_t index = 0; index < count; index++) {
+    mln_axis_notch const* item =
+      (mln_axis_notch const*)((const char*)source->notches + index * stride);
+    napi_value element = mln_ts_read_axis_notch(env, item, stride);
+    if (element == NULL) return NULL;
+    if (!mln_ts_set_index(env, result, (uint32_t)index, element)) return NULL;
+  }
   return result;
 }
 
@@ -790,10 +956,8 @@ napi_value mln_ts_read_camera(
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "padding",
-        mln_ts_read_edge_insets(
-          env, &(source->padding), sizeof(source->padding)
-        )
+        env, result, "focus",
+        mln_ts_read_focus(env, &(source->focus), sizeof(source->focus))
       ))
     return NULL;
   if (!mln_ts_set(
@@ -820,64 +984,27 @@ napi_value mln_ts_read_camera(
   return result;
 }
 
-napi_value mln_ts_read_camera_bounds(
-  napi_env env, const mln_camera_bounds* source, size_t size
+napi_value mln_ts_read_camera_detents(
+  napi_env env, const mln_camera_detents* source, size_t size
 ) {
   (void)size;
   napi_value result = mln_ts_object(env);
   if (result == NULL) return NULL;
   if (!mln_ts_set(
-        env, result, "bounds",
-        mln_ts_read_lat_lng_bounds(
-          env, &(source->bounds), sizeof(source->bounds)
-        )
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "unbounded", mln_ts_bool(env, source->unbounded)
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "constrainMode",
-        mln_ts_number(env, (double)(source->constrain_mode))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "minZoom", mln_ts_number(env, (double)(source->min_zoom))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "maxZoom", mln_ts_number(env, (double)(source->max_zoom))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "minPitch", mln_ts_number(env, (double)(source->min_pitch))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "maxPitch",
-        mln_ts_read_pitch_limit(
-          env, &(source->max_pitch), sizeof(source->max_pitch)
-        )
+        env, result, "zoom",
+        mln_ts_read_axis_detent(env, &(source->zoom), sizeof(source->zoom))
       ))
     return NULL;
   if (!mln_ts_set(
         env, result, "bearing",
-        mln_ts_read_bearing_limit(
+        mln_ts_read_axis_detent(
           env, &(source->bearing), sizeof(source->bearing)
         )
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "globePanMode",
-        mln_ts_number(env, (double)(source->globe_pan_mode))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "elasticity",
-        mln_ts_read_camera_elasticity(
-          env, &(source->elasticity), sizeof(source->elasticity)
-        )
+        env, result, "pitch",
+        mln_ts_read_axis_detent(env, &(source->pitch), sizeof(source->pitch))
       ))
     return NULL;
   return result;
@@ -916,6 +1043,63 @@ napi_value mln_ts_read_camera_elasticity(
   return result;
 }
 
+napi_value mln_ts_read_camera_momentum(
+  napi_env env, const mln_camera_momentum* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "pan",
+        mln_ts_read_axis_momentum(env, &(source->pan), sizeof(source->pan))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "zoom",
+        mln_ts_read_axis_momentum(env, &(source->zoom), sizeof(source->zoom))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "bearing",
+        mln_ts_read_axis_momentum(
+          env, &(source->bearing), sizeof(source->bearing)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pitch",
+        mln_ts_read_axis_momentum(env, &(source->pitch), sizeof(source->pitch))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_camera_notches(
+  napi_env env, const mln_camera_notches* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "zoom",
+        mln_ts_read_axis_notches(env, &(source->zoom), sizeof(source->zoom))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "bearing",
+        mln_ts_read_axis_notches(
+          env, &(source->bearing), sizeof(source->bearing)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "pitch",
+        mln_ts_read_axis_notches(env, &(source->pitch), sizeof(source->pitch))
+      ))
+    return NULL;
+  return result;
+}
+
 napi_value mln_ts_read_camera_options(
   napi_env env, const mln_camera_options* source, size_t size
 ) {
@@ -936,12 +1120,10 @@ napi_value mln_ts_read_camera_options(
         ))
       return NULL;
   }
-  if ((source->fields & MLN_CAMERA_OPTION_PADDING) != 0) {
+  if ((source->fields & MLN_CAMERA_OPTION_FOCUS) != 0) {
     if (!mln_ts_set(
-          env, result, "padding",
-          mln_ts_read_edge_insets(
-            env, &(source->padding), sizeof(source->padding)
-          )
+          env, result, "focus",
+          mln_ts_read_focus(env, &(source->focus), sizeof(source->focus))
         ))
       return NULL;
   }
@@ -1043,6 +1225,90 @@ napi_value mln_ts_read_camera_query_result(
   if (!mln_ts_set(
         env, result, "camera",
         mln_ts_read_camera(env, &(source->camera), sizeof(source->camera))
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_camera_settings(
+  napi_env env, const mln_camera_settings* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "bounds",
+        mln_ts_read_lat_lng_bounds(
+          env, &(source->bounds), sizeof(source->bounds)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "unbounded", mln_ts_bool(env, source->unbounded)
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "constrainMode",
+        mln_ts_number(env, (double)(source->constrain_mode))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "minZoom", mln_ts_number(env, (double)(source->min_zoom))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "maxZoom", mln_ts_number(env, (double)(source->max_zoom))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "minPitch", mln_ts_number(env, (double)(source->min_pitch))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "maxPitch",
+        mln_ts_read_pitch_limit(
+          env, &(source->max_pitch), sizeof(source->max_pitch)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "bearing",
+        mln_ts_read_bearing_limit(
+          env, &(source->bearing), sizeof(source->bearing)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "globePanMode",
+        mln_ts_number(env, (double)(source->globe_pan_mode))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "elasticity",
+        mln_ts_read_camera_elasticity(
+          env, &(source->elasticity), sizeof(source->elasticity)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "detents",
+        mln_ts_read_camera_detents(
+          env, &(source->detents), sizeof(source->detents)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "notches",
+        mln_ts_read_camera_notches(
+          env, &(source->notches), sizeof(source->notches)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "momentum",
+        mln_ts_read_camera_momentum(
+          env, &(source->momentum), sizeof(source->momentum)
+        )
       ))
     return NULL;
   return result;
@@ -1306,6 +1572,19 @@ napi_value mln_ts_read_event_batch_view_events(
   return result;
 }
 
+napi_value mln_ts_read_focus(
+  napi_env env, const mln_focus* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(env, result, "x", mln_ts_number(env, (double)(source->x))))
+    return NULL;
+  if (!mln_ts_set(env, result, "y", mln_ts_number(env, (double)(source->y))))
+    return NULL;
+  return result;
+}
+
 napi_value mln_ts_read_frame_transform(
   napi_env env, const mln_frame_transform* source, size_t size
 ) {
@@ -1368,102 +1647,14 @@ napi_value mln_ts_read_gesture_axes_settings(
   (void)size;
   napi_value result = mln_ts_object(env);
   if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "pan",
-        mln_ts_read_gesture_pan_settings(
-          env, &(source->pan), sizeof(source->pan)
-        )
-      ))
+  if (!mln_ts_set(env, result, "pan", mln_ts_bool(env, source->pan)))
     return NULL;
-  if (!mln_ts_set(
-        env, result, "zoom",
-        mln_ts_read_gesture_axis_settings(
-          env, &(source->zoom), sizeof(source->zoom)
-        )
-      ))
+  if (!mln_ts_set(env, result, "zoom", mln_ts_bool(env, source->zoom)))
     return NULL;
-  if (!mln_ts_set(
-        env, result, "bearing",
-        mln_ts_read_gesture_axis_settings(
-          env, &(source->bearing), sizeof(source->bearing)
-        )
-      ))
+  if (!mln_ts_set(env, result, "bearing", mln_ts_bool(env, source->bearing)))
     return NULL;
-  if (!mln_ts_set(
-        env, result, "pitch",
-        mln_ts_read_gesture_axis_settings(
-          env, &(source->pitch), sizeof(source->pitch)
-        )
-      ))
+  if (!mln_ts_set(env, result, "pitch", mln_ts_bool(env, source->pitch)))
     return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_gesture_axis_settings(
-  napi_env env, const mln_gesture_axis_settings* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(env, result, "enabled", mln_ts_bool(env, source->enabled)))
-    return NULL;
-  if (!mln_ts_set(env, result, "glides", mln_ts_bool(env, source->glides)))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "momentum",
-        mln_ts_read_momentum_decay_settings(
-          env, &(source->momentum), sizeof(source->momentum)
-        )
-      ))
-    return NULL;
-  if (!mln_ts_set(env, result, "snaps", mln_ts_bool(env, source->snaps)))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "snap",
-        mln_ts_read_momentum_snap_settings(
-          env, &(source->snap), sizeof(source->snap)
-        )
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "notches",
-        mln_ts_read_gesture_axis_settings_notches(env, source)
-      ))
-    return NULL;
-  if (!mln_ts_set(env, result, "detents", mln_ts_bool(env, source->detents)))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "detent",
-        mln_ts_read_gesture_detent_settings(
-          env, &(source->detent), sizeof(source->detent)
-        )
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_gesture_axis_settings_notches(
-  napi_env env, const mln_gesture_axis_settings* source
-) {
-  size_t count = (size_t)source->notch_count;
-  size_t stride = sizeof(mln_gesture_notch);
-  if (count > 0 && stride < sizeof(mln_gesture_notch)) {
-    napi_throw_range_error(env, NULL, "native record stride is too small");
-    return NULL;
-  }
-  if (count > 16) {
-    napi_throw_range_error(env, NULL, "native count exceeds its array");
-    return NULL;
-  }
-  napi_value result = mln_ts_array(env, count);
-  if (result == NULL) return NULL;
-  for (size_t index = 0; index < count; index++) {
-    mln_gesture_notch const* item =
-      (mln_gesture_notch const*)((const char*)source->notches + index * stride);
-    napi_value element = mln_ts_read_gesture_notch(env, item, stride);
-    if (element == NULL) return NULL;
-    if (!mln_ts_set_index(env, result, (uint32_t)index, element)) return NULL;
-  }
   return result;
 }
 
@@ -1559,31 +1750,6 @@ napi_value mln_ts_read_gesture_delta_settings(
     return NULL;
   if (!mln_ts_set(
         env, result, "idleMs", mln_ts_number(env, (double)(source->idle_ms))
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_gesture_detent_settings(
-  napi_env env, const mln_gesture_detent_settings* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "spacing", mln_ts_number(env, (double)(source->spacing))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "offset", mln_ts_number(env, (double)(source->offset))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "width", mln_ts_number(env, (double)(source->width))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "strength", mln_ts_number(env, (double)(source->strength))
       ))
     return NULL;
   return result;
@@ -1686,17 +1852,6 @@ napi_value mln_ts_read_gesture_event_data(
           ))
         return NULL;
       return result;
-    case MLN_GESTURE_EVENT_NOTCH:
-      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "notch", 5)))
-        return NULL;
-      if (!mln_ts_set(
-            env, result, "value",
-            mln_ts_read_gesture_notch_event(
-              env, &(source->data.notch), sizeof(source->data.notch)
-            )
-          ))
-        return NULL;
-      return result;
     case MLN_GESTURE_EVENT_LONG_PRESS:
       if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "longPress", 9)))
         return NULL;
@@ -1789,72 +1944,6 @@ napi_value mln_ts_read_gesture_metric_settings(
   if (!mln_ts_set(
         env, result, "pinchPitchSlop",
         mln_ts_number(env, (double)(source->pinch_pitch_slop))
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_gesture_notch(
-  napi_env env, const mln_gesture_notch* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "spacing", mln_ts_number(env, (double)(source->spacing))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "offset", mln_ts_number(env, (double)(source->offset))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "kind", mln_ts_number(env, (double)(source->kind))
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_gesture_notch_event(
-  napi_env env, const mln_gesture_notch_event* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "axis", mln_ts_number(env, (double)(source->axis))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "kind", mln_ts_number(env, (double)(source->kind))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "value", mln_ts_number(env, (double)(source->value))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "source", mln_ts_number(env, (double)(source->source))
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_gesture_pan_settings(
-  napi_env env, const mln_gesture_pan_settings* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(env, result, "enabled", mln_ts_bool(env, source->enabled)))
-    return NULL;
-  if (!mln_ts_set(env, result, "glides", mln_ts_bool(env, source->glides)))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "momentum",
-        mln_ts_read_momentum_decay_settings(
-          env, &(source->momentum), sizeof(source->momentum)
-        )
       ))
     return NULL;
   return result;
@@ -2378,9 +2467,9 @@ napi_value mln_ts_read_map_snapshot(
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "bounds",
-        mln_ts_read_camera_bounds(
-          env, &(source->bounds), sizeof(source->bounds)
+        env, result, "cameraSettings",
+        mln_ts_read_camera_settings(
+          env, &(source->camera_settings), sizeof(source->camera_settings)
         )
       ))
     return NULL;
@@ -2502,6 +2591,13 @@ napi_value mln_ts_read_map_viewport(
   napi_value result = mln_ts_object(env);
   if (result == NULL) return NULL;
   if (!mln_ts_set(
+        env, result, "padding",
+        mln_ts_read_edge_insets(
+          env, &(source->padding), sizeof(source->padding)
+        )
+      ))
+    return NULL;
+  if (!mln_ts_set(
         env, result, "northOrientation",
         mln_ts_number(env, (double)(source->north_orientation))
       ))
@@ -2614,75 +2710,6 @@ napi_value mln_ts_read_momentum_curve(
   return result;
 }
 
-napi_value mln_ts_read_momentum_decay_settings(
-  napi_env env, const mln_momentum_decay_settings* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "data",
-        mln_ts_read_momentum_decay_settings_data(env, source, size)
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "minSpeed", mln_ts_number(env, (double)(source->min_speed))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "maxSpeed", mln_ts_number(env, (double)(source->max_speed))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "maxDistance",
-        mln_ts_number(env, (double)(source->max_distance))
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_momentum_decay_settings_data(
-  napi_env env, const mln_momentum_decay_settings* source, size_t size
-) {
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  switch (source->model) {
-    case MLN_MOMENTUM_DECAY_MODEL_FRICTION:
-      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "friction", 8)))
-        return NULL;
-      if (!mln_ts_set(
-            env, result, "value",
-            mln_ts_read_momentum_friction(
-              env, &(source->data.friction), sizeof(source->data.friction)
-            )
-          ))
-        return NULL;
-      return result;
-    case MLN_MOMENTUM_DECAY_MODEL_CURVE:
-      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "curve", 5)))
-        return NULL;
-      if (!mln_ts_set(
-            env, result, "value",
-            mln_ts_read_momentum_curve(
-              env, &(source->data.curve), sizeof(source->data.curve)
-            )
-          ))
-        return NULL;
-      return result;
-    default:
-      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "unknown", 7)))
-        return NULL;
-      if (!mln_ts_set(
-            env, result, "tag", mln_ts_number(env, (double)source->model)
-          ))
-        return NULL;
-      // The bytes of the whole record, as far as its stride reaches.
-      if (!mln_ts_set(env, result, "bytes", mln_ts_bytes(env, source, size)))
-        return NULL;
-      return result;
-  }
-}
-
 napi_value mln_ts_read_momentum_friction(
   napi_env env, const mln_momentum_friction* source, size_t size
 ) {
@@ -2697,33 +2724,6 @@ napi_value mln_ts_read_momentum_friction(
   if (!mln_ts_set(
         env, result, "stopSpeed",
         mln_ts_number(env, (double)(source->stop_speed))
-      ))
-    return NULL;
-  return result;
-}
-
-napi_value mln_ts_read_momentum_snap_settings(
-  napi_env env, const mln_momentum_snap_settings* source, size_t size
-) {
-  (void)size;
-  napi_value result = mln_ts_object(env);
-  if (result == NULL) return NULL;
-  if (!mln_ts_set(
-        env, result, "spacing", mln_ts_number(env, (double)(source->spacing))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "offset", mln_ts_number(env, (double)(source->offset))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "tolerance",
-        mln_ts_number(env, (double)(source->tolerance))
-      ))
-    return NULL;
-  if (!mln_ts_set(
-        env, result, "durationMs",
-        mln_ts_number(env, (double)(source->duration_ms))
       ))
     return NULL;
   return result;
@@ -3652,6 +3652,31 @@ napi_value mln_ts_read_runtime_event_camera_change(
   return result;
 }
 
+napi_value mln_ts_read_runtime_event_camera_notch(
+  napi_env env, const mln_runtime_event_camera_notch* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "axis", mln_ts_number(env, (double)(source->axis))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "value", mln_ts_number(env, (double)(source->value))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "kind", mln_ts_number(env, (double)(source->kind))
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "source", mln_ts_number(env, (double)(source->source))
+      ))
+    return NULL;
+  return result;
+}
+
 napi_value mln_ts_read_runtime_event_glyphs(
   napi_env env, const mln_runtime_event_glyphs* source, size_t size
 ) {
@@ -3881,6 +3906,18 @@ napi_value mln_ts_read_runtime_event_payload(
             env, result, "value",
             mln_ts_read_runtime_event_sprite(
               env, &(source->payload.sprite), sizeof(source->payload.sprite)
+            )
+          ))
+        return NULL;
+      return result;
+    case MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "cameraNotch", 11)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_runtime_event_camera_notch(
+              env, &(source->payload.camera_notch),
+              sizeof(source->payload.camera_notch)
             )
           ))
         return NULL;
@@ -4288,10 +4325,6 @@ napi_value mln_ts_read_tile_id(
       ))
     return NULL;
   if (!mln_ts_set(
-        env, result, "wrap", mln_ts_number(env, (double)(source->wrap))
-      ))
-    return NULL;
-  if (!mln_ts_set(
         env, result, "canonicalZ",
         mln_ts_number(env, (double)(source->canonical_z))
       ))
@@ -4644,6 +4677,57 @@ bool mln_ts_write_animation_options(
   return true;
 }
 
+bool mln_ts_write_axis_detent(
+  mln_ts_call* call, napi_value value, mln_axis_detent* out, const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "spacing", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "spacing");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->spacing = (double)number;
+  }
+  if (!mln_ts_member(call, value, "offset", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "offset");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->offset = (double)number;
+  }
+  if (!mln_ts_member(call, value, "width", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "width");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->width = (double)number;
+  }
+  if (!mln_ts_member(call, value, "strength", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "strength");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->strength = (double)number;
+  }
+  if (!mln_ts_member(call, value, "snapTolerance", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "snapTolerance");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->snap_tolerance = (double)number;
+  }
+  if (!mln_ts_member(call, value, "snapDurationMs", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "snapDurationMs");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->snap_duration_ms = (double)number;
+  }
+  return true;
+}
+
 bool mln_ts_write_axis_elasticity(
   mln_ts_call* call, napi_value value, mln_axis_elasticity* out,
   const char* path
@@ -4678,6 +4762,124 @@ bool mln_ts_write_axis_elasticity(
     double number = 0;
     if (!mln_ts_read_double(call, member, &number, child)) return false;
     out->damping_ratio = (double)number;
+  }
+  return true;
+}
+
+bool mln_ts_write_axis_momentum(
+  mln_ts_call* call, napi_value value, mln_axis_momentum* out, const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "data", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "data");
+  if (!mln_ts_read_record(call, member, child)) return false;
+  {
+    static const char* const kinds[] = {"friction", "curve", "none"};
+    napi_value arm;
+    char arm_path[256];
+    (void)arm;
+    (void)arm_path;
+    switch (mln_ts_read_kind(call, member, kinds, 3, child)) {
+      case 0:
+        out->model = MLN_MOMENTUM_MODEL_FRICTION;
+        if (!mln_ts_member(call, member, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, child, "value");
+        memset(&out->data.friction, 0, sizeof out->data.friction);
+        if (!mln_ts_read_record(call, arm, arm_path)) return false;
+        if (!mln_ts_write_momentum_friction(
+              call, arm, &out->data.friction, arm_path
+            ))
+          return false;
+        break;
+      case 1:
+        out->model = MLN_MOMENTUM_MODEL_CURVE;
+        if (!mln_ts_member(call, member, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, child, "value");
+        memset(&out->data.curve, 0, sizeof out->data.curve);
+        if (!mln_ts_read_record(call, arm, arm_path)) return false;
+        if (!mln_ts_write_momentum_curve(call, arm, &out->data.curve, arm_path))
+          return false;
+        break;
+      case 2:
+        out->model = MLN_MOMENTUM_MODEL_NONE;
+        break;
+      default:
+        return false;
+    }
+  }
+  if (!mln_ts_member(call, value, "minSpeed", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "minSpeed");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->min_speed = (double)number;
+  }
+  if (!mln_ts_member(call, value, "maxSpeed", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "maxSpeed");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->max_speed = (double)number;
+  }
+  if (!mln_ts_member(call, value, "maxDistance", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "maxDistance");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->max_distance = (double)number;
+  }
+  return true;
+}
+
+bool mln_ts_write_axis_notch(
+  mln_ts_call* call, napi_value value, mln_axis_notch* out, const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "spacing", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "spacing");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->spacing = (double)number;
+  }
+  if (!mln_ts_member(call, value, "offset", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "offset");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->offset = (double)number;
+  }
+  if (!mln_ts_member(call, value, "kind", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "kind");
+  {
+    int64_t number = 0;
+    if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+      return false;
+    out->kind = (uint32_t)number;
+  }
+  return true;
+}
+
+bool mln_ts_write_axis_notches(
+  mln_ts_call* call, napi_value value, mln_axis_notches* out, const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "notches", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "notches");
+  {
+    mln_axis_notch* items = NULL;
+    size_t count = 0;
+    if (!mln_ts_write_list_axis_notch(call, member, 8, &items, &count, child))
+      return false;
+    for (size_t index = 0; index < count; index++)
+      out->notches[index] = items[index];
+    out->notch_count = (size_t)count;
   }
   return true;
 }
@@ -4766,12 +4968,11 @@ bool mln_ts_write_camera(
     if (!mln_ts_read_double(call, member, &number, child)) return false;
     out->center_altitude = (double)number;
   }
-  if (!mln_ts_member(call, value, "padding", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "padding");
-  memset(&out->padding, 0, sizeof out->padding);
+  if (!mln_ts_member(call, value, "focus", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "focus");
+  memset(&out->focus, 0, sizeof out->focus);
   if (!mln_ts_read_record(call, member, child)) return false;
-  if (!mln_ts_write_edge_insets(call, member, &out->padding, child))
-    return false;
+  if (!mln_ts_write_focus(call, member, &out->focus, child)) return false;
   if (!mln_ts_member(call, value, "zoom", &member)) return false;
   mln_ts_path(child, sizeof child, path, "zoom");
   {
@@ -4872,6 +5073,31 @@ bool mln_ts_write_camera_delta(
     if (!mln_ts_write_animation_options(call, member, &out->animation, child))
       return false;
   }
+  return true;
+}
+
+bool mln_ts_write_camera_detents(
+  mln_ts_call* call, napi_value value, mln_camera_detents* out, const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "zoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "zoom");
+  memset(&out->zoom, 0, sizeof out->zoom);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_detent(call, member, &out->zoom, child)) return false;
+  if (!mln_ts_member(call, value, "bearing", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "bearing");
+  memset(&out->bearing, 0, sizeof out->bearing);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_detent(call, member, &out->bearing, child))
+    return false;
+  if (!mln_ts_member(call, value, "pitch", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pitch");
+  memset(&out->pitch, 0, sizeof out->pitch);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_detent(call, member, &out->pitch, child)) return false;
   return true;
 }
 
@@ -5001,14 +5227,21 @@ bool mln_ts_write_camera_fit_options(
       return false;
     out->fields |= MLN_CAMERA_FIT_OPTION_MARGIN;
   }
-  if (!mln_ts_member(call, value, "padding", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "padding");
+  if (!mln_ts_member(call, value, "focus", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "focus");
   if (!mln_ts_is_absent(call, member)) {
-    memset(&out->padding, 0, sizeof out->padding);
+    memset(&out->focus, 0, sizeof out->focus);
     if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_edge_insets(call, member, &out->padding, child))
-      return false;
-    out->fields |= MLN_CAMERA_FIT_OPTION_PADDING;
+    if (!mln_ts_write_focus(call, member, &out->focus, child)) return false;
+    out->fields |= MLN_CAMERA_FIT_OPTION_FOCUS;
+  }
+  if (!mln_ts_member(call, value, "center", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "center");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->center, 0, sizeof out->center);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_lat_lng(call, member, &out->center, child)) return false;
+    out->fields |= MLN_CAMERA_FIT_OPTION_CENTER;
   }
   if (!mln_ts_member(call, value, "bearing", &member)) return false;
   mln_ts_path(child, sizeof child, path, "bearing");
@@ -5080,6 +5313,65 @@ bool mln_ts_write_camera_fit_update(
   return true;
 }
 
+bool mln_ts_write_camera_momentum(
+  mln_ts_call* call, napi_value value, mln_camera_momentum* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "pan", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pan");
+  memset(&out->pan, 0, sizeof out->pan);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_momentum(call, member, &out->pan, child)) return false;
+  if (!mln_ts_member(call, value, "zoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "zoom");
+  memset(&out->zoom, 0, sizeof out->zoom);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_momentum(call, member, &out->zoom, child))
+    return false;
+  if (!mln_ts_member(call, value, "bearing", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "bearing");
+  memset(&out->bearing, 0, sizeof out->bearing);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_momentum(call, member, &out->bearing, child))
+    return false;
+  if (!mln_ts_member(call, value, "pitch", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pitch");
+  memset(&out->pitch, 0, sizeof out->pitch);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_momentum(call, member, &out->pitch, child))
+    return false;
+  return true;
+}
+
+bool mln_ts_write_camera_notches(
+  mln_ts_call* call, napi_value value, mln_camera_notches* out, const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "zoom", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "zoom");
+  memset(&out->zoom, 0, sizeof out->zoom);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_notches(call, member, &out->zoom, child)) return false;
+  if (!mln_ts_member(call, value, "bearing", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "bearing");
+  memset(&out->bearing, 0, sizeof out->bearing);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_notches(call, member, &out->bearing, child))
+    return false;
+  if (!mln_ts_member(call, value, "pitch", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "pitch");
+  memset(&out->pitch, 0, sizeof out->pitch);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_axis_notches(call, member, &out->pitch, child))
+    return false;
+  return true;
+}
+
 bool mln_ts_write_camera_options(
   mln_ts_call* call, napi_value value, mln_camera_options* out, const char* path
 ) {
@@ -5104,14 +5396,13 @@ bool mln_ts_write_camera_options(
     }
     out->fields |= MLN_CAMERA_OPTION_CENTER_ALTITUDE;
   }
-  if (!mln_ts_member(call, value, "padding", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "padding");
+  if (!mln_ts_member(call, value, "focus", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "focus");
   if (!mln_ts_is_absent(call, member)) {
-    memset(&out->padding, 0, sizeof out->padding);
+    memset(&out->focus, 0, sizeof out->focus);
     if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_edge_insets(call, member, &out->padding, child))
-      return false;
-    out->fields |= MLN_CAMERA_OPTION_PADDING;
+    if (!mln_ts_write_focus(call, member, &out->focus, child)) return false;
+    out->fields |= MLN_CAMERA_OPTION_FOCUS;
   }
   if (!mln_ts_member(call, value, "anchor", &member)) return false;
   mln_ts_path(child, sizeof child, path, "anchor");
@@ -5751,6 +6042,29 @@ bool mln_ts_write_feature_state_selector(
   return true;
 }
 
+bool mln_ts_write_focus(
+  mln_ts_call* call, napi_value value, mln_focus* out, const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "x", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "x");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->x = (double)number;
+  }
+  if (!mln_ts_member(call, value, "y", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "y");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->y = (double)number;
+  }
+  return true;
+}
+
 bool mln_ts_write_frame_demand(
   mln_ts_call* call, napi_value value, mln_frame_demand* out, const char* path
 ) {
@@ -5847,126 +6161,42 @@ bool mln_ts_write_gesture_axes(
   if (!mln_ts_member(call, value, "pan", &member)) return false;
   mln_ts_path(child, sizeof child, path, "pan");
   if (!mln_ts_is_absent(call, member)) {
-    memset(&out->pan, 0, sizeof out->pan);
-    if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_gesture_pan_options(call, member, &out->pan, child))
-      return false;
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->pan = flag;
+    }
+    out->fields |= MLN_GESTURE_AXES_PAN;
   }
   if (!mln_ts_member(call, value, "zoom", &member)) return false;
   mln_ts_path(child, sizeof child, path, "zoom");
   if (!mln_ts_is_absent(call, member)) {
-    memset(&out->zoom, 0, sizeof out->zoom);
-    if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_gesture_axis_options(call, member, &out->zoom, child))
-      return false;
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->zoom = flag;
+    }
+    out->fields |= MLN_GESTURE_AXES_ZOOM;
   }
   if (!mln_ts_member(call, value, "bearing", &member)) return false;
   mln_ts_path(child, sizeof child, path, "bearing");
   if (!mln_ts_is_absent(call, member)) {
-    memset(&out->bearing, 0, sizeof out->bearing);
-    if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_gesture_axis_options(call, member, &out->bearing, child))
-      return false;
+    {
+      bool flag = false;
+      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
+      out->bearing = flag;
+    }
+    out->fields |= MLN_GESTURE_AXES_BEARING;
   }
   if (!mln_ts_member(call, value, "pitch", &member)) return false;
   mln_ts_path(child, sizeof child, path, "pitch");
   if (!mln_ts_is_absent(call, member)) {
-    memset(&out->pitch, 0, sizeof out->pitch);
-    if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_gesture_axis_options(call, member, &out->pitch, child))
-      return false;
-  }
-  return true;
-}
-
-bool mln_ts_write_gesture_axis_options(
-  mln_ts_call* call, napi_value value, mln_gesture_axis_options* out,
-  const char* path
-) {
-  napi_value member;
-  char child[256];
-  (void)child;
-  if (!mln_ts_member(call, value, "enabled", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "enabled");
-  if (!mln_ts_is_absent(call, member)) {
     {
       bool flag = false;
       if (!mln_ts_read_bool(call, member, &flag, child)) return false;
-      out->enabled = flag;
+      out->pitch = flag;
     }
-    out->fields |= MLN_GESTURE_AXIS_OPTION_ENABLED;
-  }
-  if (!mln_ts_member(call, value, "glides", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "glides");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      bool flag = false;
-      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
-      out->glides = flag;
-    }
-    out->fields |= MLN_GESTURE_AXIS_OPTION_GLIDES;
-  }
-  if (!mln_ts_member(call, value, "momentum", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "momentum");
-  if (!mln_ts_is_absent(call, member)) {
-    memset(&out->momentum, 0, sizeof out->momentum);
-    if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_momentum_decay(call, member, &out->momentum, child))
-      return false;
-    out->fields |= MLN_GESTURE_AXIS_OPTION_MOMENTUM;
-  }
-  if (!mln_ts_member(call, value, "snaps", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "snaps");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      bool flag = false;
-      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
-      out->snaps = flag;
-    }
-    out->fields |= MLN_GESTURE_AXIS_OPTION_SNAPS;
-  }
-  if (!mln_ts_member(call, value, "snap", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "snap");
-  if (!mln_ts_is_absent(call, member)) {
-    memset(&out->snap, 0, sizeof out->snap);
-    if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_momentum_snap(call, member, &out->snap, child))
-      return false;
-    out->fields |= MLN_GESTURE_AXIS_OPTION_SNAP;
-  }
-  if (!mln_ts_member(call, value, "notches", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "notches");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      mln_gesture_notch* items = NULL;
-      size_t count = 0;
-      if (!mln_ts_write_list_gesture_notch(
-            call, member, UINT32_MAX, &items, &count, child
-          ))
-        return false;
-      out->notches = items;
-      out->notch_count = (size_t)count;
-    }
-    out->fields |= MLN_GESTURE_AXIS_OPTION_NOTCHES;
-  }
-  if (!mln_ts_member(call, value, "detents", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "detents");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      bool flag = false;
-      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
-      out->detents = flag;
-    }
-    out->fields |= MLN_GESTURE_AXIS_OPTION_DETENTS;
-  }
-  if (!mln_ts_member(call, value, "detent", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "detent");
-  if (!mln_ts_is_absent(call, member)) {
-    memset(&out->detent, 0, sizeof out->detent);
-    if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_gesture_detent(call, member, &out->detent, child))
-      return false;
-    out->fields |= MLN_GESTURE_AXIS_OPTION_DETENT;
+    out->fields |= MLN_GESTURE_AXES_PITCH;
   }
   return true;
 }
@@ -6228,55 +6458,6 @@ bool mln_ts_write_gesture_delta_options(
       out->idle_ms = (double)number;
     }
     out->fields |= MLN_GESTURE_DELTA_OPTION_IDLE_MS;
-  }
-  return true;
-}
-
-bool mln_ts_write_gesture_detent(
-  mln_ts_call* call, napi_value value, mln_gesture_detent* out, const char* path
-) {
-  napi_value member;
-  char child[256];
-  (void)child;
-  if (!mln_ts_member(call, value, "spacing", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "spacing");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->spacing = (double)number;
-    }
-    out->fields |= MLN_GESTURE_DETENT_SPACING;
-  }
-  if (!mln_ts_member(call, value, "offset", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "offset");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->offset = (double)number;
-    }
-    out->fields |= MLN_GESTURE_DETENT_OFFSET;
-  }
-  if (!mln_ts_member(call, value, "width", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "width");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->width = (double)number;
-    }
-    out->fields |= MLN_GESTURE_DETENT_WIDTH;
-  }
-  if (!mln_ts_member(call, value, "strength", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "strength");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->strength = (double)number;
-    }
-    out->fields |= MLN_GESTURE_DETENT_STRENGTH;
   }
   return true;
 }
@@ -6639,37 +6820,6 @@ bool mln_ts_write_gesture_metrics(
   return true;
 }
 
-bool mln_ts_write_gesture_notch(
-  mln_ts_call* call, napi_value value, mln_gesture_notch* out, const char* path
-) {
-  napi_value member;
-  char child[256];
-  (void)child;
-  if (!mln_ts_member(call, value, "spacing", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "spacing");
-  {
-    double number = 0;
-    if (!mln_ts_read_double(call, member, &number, child)) return false;
-    out->spacing = (double)number;
-  }
-  if (!mln_ts_member(call, value, "offset", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "offset");
-  {
-    double number = 0;
-    if (!mln_ts_read_double(call, member, &number, child)) return false;
-    out->offset = (double)number;
-  }
-  if (!mln_ts_member(call, value, "kind", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "kind");
-  {
-    int64_t number = 0;
-    if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-      return false;
-    out->kind = (uint32_t)number;
-  }
-  return true;
-}
-
 bool mln_ts_write_gesture_options(
   mln_ts_call* call, napi_value value, mln_gesture_options* out,
   const char* path
@@ -6702,45 +6852,6 @@ bool mln_ts_write_gesture_options(
     if (!mln_ts_read_record(call, member, child)) return false;
     if (!mln_ts_write_gesture_metrics(call, member, &out->metrics, child))
       return false;
-  }
-  return true;
-}
-
-bool mln_ts_write_gesture_pan_options(
-  mln_ts_call* call, napi_value value, mln_gesture_pan_options* out,
-  const char* path
-) {
-  napi_value member;
-  char child[256];
-  (void)child;
-  if (!mln_ts_member(call, value, "enabled", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "enabled");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      bool flag = false;
-      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
-      out->enabled = flag;
-    }
-    out->fields |= MLN_GESTURE_PAN_OPTION_ENABLED;
-  }
-  if (!mln_ts_member(call, value, "glides", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "glides");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      bool flag = false;
-      if (!mln_ts_read_bool(call, member, &flag, child)) return false;
-      out->glides = flag;
-    }
-    out->fields |= MLN_GESTURE_PAN_OPTION_GLIDES;
-  }
-  if (!mln_ts_member(call, value, "momentum", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "momentum");
-  if (!mln_ts_is_absent(call, member)) {
-    memset(&out->momentum, 0, sizeof out->momentum);
-    if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_momentum_decay(call, member, &out->momentum, child))
-      return false;
-    out->fields |= MLN_GESTURE_PAN_OPTION_MOMENTUM;
   }
   return true;
 }
@@ -7410,6 +7521,29 @@ bool mln_ts_write_lat_lng_bounds(
   return true;
 }
 
+bool mln_ts_write_list_axis_notch(
+  mln_ts_call* call, napi_value value, size_t maximum, mln_axis_notch** out,
+  size_t* out_count, const char* path
+) {
+  mln_axis_notch* items = NULL;
+  if (!mln_ts_read_list(
+        call, value, sizeof *items, maximum, (void**)&items, out_count, path
+      ))
+    return false;
+  for (size_t index = 0; index < *out_count; index++) {
+    napi_value element;
+    char item_path[256];
+    if (!mln_ts_element(call, value, index, &element)) return false;
+    mln_ts_index_path(item_path, sizeof item_path, path, index);
+    memset(&items[index], 0, sizeof items[index]);
+    if (!mln_ts_read_record(call, element, item_path)) return false;
+    if (!mln_ts_write_axis_notch(call, element, &items[index], item_path))
+      return false;
+  }
+  *out = items;
+  return true;
+}
+
 bool mln_ts_write_list_buffer_view(
   mln_ts_call* call, napi_value value, size_t maximum, mln_buffer_view** out,
   size_t* out_count, const char* path
@@ -7449,29 +7583,6 @@ bool mln_ts_write_list_dma_buf_format(
     memset(&items[index], 0, sizeof items[index]);
     if (!mln_ts_read_record(call, element, item_path)) return false;
     if (!mln_ts_write_dma_buf_format(call, element, &items[index], item_path))
-      return false;
-  }
-  *out = items;
-  return true;
-}
-
-bool mln_ts_write_list_gesture_notch(
-  mln_ts_call* call, napi_value value, size_t maximum, mln_gesture_notch** out,
-  size_t* out_count, const char* path
-) {
-  mln_gesture_notch* items = NULL;
-  if (!mln_ts_read_list(
-        call, value, sizeof *items, maximum, (void**)&items, out_count, path
-      ))
-    return false;
-  for (size_t index = 0; index < *out_count; index++) {
-    napi_value element;
-    char item_path[256];
-    if (!mln_ts_element(call, value, index, &element)) return false;
-    mln_ts_index_path(item_path, sizeof item_path, path, index);
-    memset(&items[index], 0, sizeof items[index]);
-    if (!mln_ts_read_record(call, element, item_path)) return false;
-    if (!mln_ts_write_gesture_notch(call, element, &items[index], item_path))
       return false;
   }
   *out = items;
@@ -7918,6 +8029,26 @@ bool mln_ts_write_map_options(
   napi_value member;
   char child[256];
   (void)child;
+  if (!mln_ts_member(call, value, "padding", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "padding");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->padding, 0, sizeof out->padding);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_edge_insets(call, member, &out->padding, child))
+      return false;
+    out->fields |= MLN_MAP_OPTION_PADDING;
+  }
+  if (!mln_ts_member(call, value, "paddingKeep", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "paddingKeep");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->padding_keep = (mln_padding_keep)number;
+    }
+    out->fields |= MLN_MAP_OPTION_PADDING_KEEP;
+  }
   if (!mln_ts_member(call, value, "northOrientation", &member)) return false;
   mln_ts_path(child, sizeof child, path, "northOrientation");
   if (!mln_ts_is_absent(call, member)) {
@@ -8120,6 +8251,33 @@ bool mln_ts_write_map_options(
       return false;
     out->fields |= MLN_MAP_OPTION_ELASTICITY;
   }
+  if (!mln_ts_member(call, value, "detents", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "detents");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->detents, 0, sizeof out->detents);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_camera_detents(call, member, &out->detents, child))
+      return false;
+    out->fields |= MLN_MAP_OPTION_DETENTS;
+  }
+  if (!mln_ts_member(call, value, "notches", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "notches");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->notches, 0, sizeof out->notches);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_camera_notches(call, member, &out->notches, child))
+      return false;
+    out->fields |= MLN_MAP_OPTION_NOTCHES;
+  }
+  if (!mln_ts_member(call, value, "momentum", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "momentum");
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->momentum, 0, sizeof out->momentum);
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_camera_momentum(call, member, &out->momentum, child))
+      return false;
+    out->fields |= MLN_MAP_OPTION_MOMENTUM;
+  }
   if (!mln_ts_member(call, value, "unbounded", &member)) return false;
   mln_ts_path(child, sizeof child, path, "unbounded");
   if (!mln_ts_is_absent(call, member)) {
@@ -8170,6 +8328,12 @@ bool mln_ts_write_map_viewport(
   napi_value member;
   char child[256];
   (void)child;
+  if (!mln_ts_member(call, value, "padding", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "padding");
+  memset(&out->padding, 0, sizeof out->padding);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_edge_insets(call, member, &out->padding, child))
+    return false;
   if (!mln_ts_member(call, value, "northOrientation", &member)) return false;
   mln_ts_path(child, sizeof child, path, "northOrientation");
   {
@@ -8310,160 +8474,62 @@ bool mln_ts_write_metal_layer_target(
   return true;
 }
 
-bool mln_ts_write_momentum_decay(
-  mln_ts_call* call, napi_value value, mln_momentum_decay* out, const char* path
+bool mln_ts_write_momentum_curve(
+  mln_ts_call* call, napi_value value, mln_momentum_curve* out, const char* path
 ) {
   napi_value member;
   char child[256];
   (void)child;
-  if (!mln_ts_member(call, value, "model", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "model");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      int64_t number = 0;
-      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-        return false;
-      out->model = (mln_momentum_decay_model)number;
-    }
-    out->fields |= MLN_MOMENTUM_DECAY_MODEL;
-  }
-  if (!mln_ts_member(call, value, "halfLifeMs", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "halfLifeMs");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->half_life_ms = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_DECAY_HALF_LIFE_MS;
-  }
-  if (!mln_ts_member(call, value, "stopSpeed", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "stopSpeed");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->stop_speed = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_DECAY_STOP_SPEED;
-  }
   if (!mln_ts_member(call, value, "referenceSpeed", &member)) return false;
   mln_ts_path(child, sizeof child, path, "referenceSpeed");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->reference_speed = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_DECAY_REFERENCE_SPEED;
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->reference_speed = (double)number;
   }
   if (!mln_ts_member(call, value, "durationMs", &member)) return false;
   mln_ts_path(child, sizeof child, path, "durationMs");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->duration_ms = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_DECAY_DURATION_MS;
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->duration_ms = (double)number;
   }
   if (!mln_ts_member(call, value, "durationExponent", &member)) return false;
   mln_ts_path(child, sizeof child, path, "durationExponent");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->duration_exponent = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_DECAY_DURATION_EXPONENT;
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->duration_exponent = (double)number;
   }
   if (!mln_ts_member(call, value, "easing", &member)) return false;
   mln_ts_path(child, sizeof child, path, "easing");
-  if (!mln_ts_is_absent(call, member)) {
-    memset(&out->easing, 0, sizeof out->easing);
-    if (!mln_ts_read_record(call, member, child)) return false;
-    if (!mln_ts_write_unit_bezier(call, member, &out->easing, child))
-      return false;
-    out->fields |= MLN_MOMENTUM_DECAY_EASING;
-  }
-  if (!mln_ts_member(call, value, "minSpeed", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "minSpeed");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->min_speed = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_DECAY_MIN_SPEED;
-  }
-  if (!mln_ts_member(call, value, "maxSpeed", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "maxSpeed");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->max_speed = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_DECAY_MAX_SPEED;
-  }
-  if (!mln_ts_member(call, value, "maxDistance", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "maxDistance");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->max_distance = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_DECAY_MAX_DISTANCE;
-  }
+  memset(&out->easing, 0, sizeof out->easing);
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_unit_bezier(call, member, &out->easing, child))
+    return false;
   return true;
 }
 
-bool mln_ts_write_momentum_snap(
-  mln_ts_call* call, napi_value value, mln_momentum_snap* out, const char* path
+bool mln_ts_write_momentum_friction(
+  mln_ts_call* call, napi_value value, mln_momentum_friction* out,
+  const char* path
 ) {
   napi_value member;
   char child[256];
   (void)child;
-  if (!mln_ts_member(call, value, "spacing", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "spacing");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->spacing = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_SNAP_SPACING;
+  if (!mln_ts_member(call, value, "halfLifeMs", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "halfLifeMs");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->half_life_ms = (double)number;
   }
-  if (!mln_ts_member(call, value, "offset", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "offset");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->offset = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_SNAP_OFFSET;
-  }
-  if (!mln_ts_member(call, value, "tolerance", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "tolerance");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->tolerance = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_SNAP_TOLERANCE;
-  }
-  if (!mln_ts_member(call, value, "durationMs", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "durationMs");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      double number = 0;
-      if (!mln_ts_read_double(call, member, &number, child)) return false;
-      out->duration_ms = (double)number;
-    }
-    out->fields |= MLN_MOMENTUM_SNAP_DURATION_MS;
+  if (!mln_ts_member(call, value, "stopSpeed", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "stopSpeed");
+  {
+    double number = 0;
+    if (!mln_ts_read_double(call, member, &number, child)) return false;
+    out->stop_speed = (double)number;
   }
   return true;
 }

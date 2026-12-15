@@ -16,8 +16,7 @@ public enum GestureNextTick : uint
     None = 0,
 
     /// <summary>
-    /// Every display frame, while a delta eases or a gesture, its glide, or its
-    /// snap may reach a notch.
+    /// Every display frame while a discrete delta eases.
     /// </summary>
     Frame = 1,
 

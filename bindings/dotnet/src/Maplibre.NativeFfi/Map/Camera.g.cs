@@ -16,8 +16,8 @@ namespace Maplibre.NativeFfi;
 /// <param name="CenterAltitude">
 /// The altitude of the center, in meters above sea level.
 /// </param>
-/// <param name="Padding">
-/// Insets from the map's edges. The camera centers within the rest.
+/// <param name="Focus">
+/// Where <c>center</c> draws in the visible area.
 /// </param>
 /// <param name="Bearing">
 /// The rotation from north, in degrees clockwise. In a registered projection,
@@ -37,7 +37,7 @@ namespace Maplibre.NativeFfi;
 public readonly partial record struct Camera(
     LatLng Center,
     double CenterAltitude,
-    EdgeInsets Padding,
+    Focus Focus,
     double Zoom,
     double Bearing,
     double Pitch,
@@ -54,7 +54,7 @@ public readonly partial record struct Camera(
         {
             Center = Center,
             CenterAltitude = CenterAltitude,
-            Padding = Padding,
+            Focus = Focus,
             Zoom = Zoom,
             Bearing = Bearing,
             Pitch = Pitch,

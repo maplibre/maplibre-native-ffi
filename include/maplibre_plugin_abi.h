@@ -113,6 +113,13 @@ extern "C" {
 
 /** Required alignment for all Wasm plugin ABI buffers
  * (`mln_plugin_alloc`/`free`). */
+/**
+ * Sentinel `target_handle` (`Some(0)` in the wire encoding) selecting the
+ * layer's depth-only shadow-caster draw group in `HOST_OP_DRAWS_PUSH` and
+ * `HOST_OP_DRAWS_SET_BLOCK`. Not valid for `HOST_OP_DRAWS_SET_COMPOSITE`.
+ */
+#define MLN_PLUGIN_SHADOW_DRAW_GROUP 0ull
+
 #define MLN_PLUGIN_WASM_BUFFER_ALIGN 8u
 
 /* -------------------------------------------------------------------------
@@ -272,6 +279,9 @@ typedef enum mln_plugin_host_op : uint32_t {
   MLN_PLUGIN_HOST_OP_FRAME_GROUND_HEIGHT = 0x0313u,
   MLN_PLUGIN_HOST_OP_FRAME_GROUND_DEPTH_TEXTURE = 0x0314u,
   MLN_PLUGIN_HOST_OP_FRAME_COLLISION_SHAPES = 0x0315u,
+  MLN_PLUGIN_HOST_OP_FRAME_SHADOW_MAP_TEXTURE = 0x0317u,
+  MLN_PLUGIN_HOST_OP_FRAME_SHADOW_CASTER_PROJECTION = 0x0318u,
+  MLN_PLUGIN_HOST_OP_FRAME_SHADOW_TILE_RECEIVER = 0x0319u,
 
   /* 0x0400: Tile & TileGeometry */
   MLN_PLUGIN_HOST_OP_TILE_INFO = 0x0401u,
@@ -288,6 +298,7 @@ typedef enum mln_plugin_host_op : uint32_t {
   /* 0x0500: UpdateCx, PrepareCx & PaintResources */
   MLN_PLUGIN_HOST_OP_UPDATE_CX_INFO = 0x0501u,
   MLN_PLUGIN_HOST_OP_UPDATE_CX_PICK_TILES = 0x0502u,
+  MLN_PLUGIN_HOST_OP_UPDATE_CX_SET_ELEVATION_BOUNDS = 0x0503u,
   MLN_PLUGIN_HOST_OP_PREPARE_CX_INFO = 0x0510u,
   MLN_PLUGIN_HOST_OP_PREPARE_CX_TILE_RESOURCES = 0x0511u,
   MLN_PLUGIN_HOST_OP_PREPARE_CX_TAKE_TILE_CHANGES = 0x0512u,
@@ -528,7 +539,8 @@ typedef struct mln_plugin_evaluation_result {
   uint8_t reads_backdrop;
   uint8_t blends;
   uint8_t has_placement;
-  uint8_t _reserved[7];
+  uint8_t casts_shadow;
+  uint8_t _reserved[6];
   mln_plugin_placement_params placement;
 } mln_plugin_evaluation_result;
 

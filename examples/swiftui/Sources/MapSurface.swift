@@ -33,6 +33,11 @@ import SwiftUI
       controller?.gestures
     }
 
+    /// Plays the haptic tick of a notch that the map reports.
+    func playNotch() {
+      gestures.playNotch()
+    }
+
     init(controller: MapController) {
       self.controller = controller
       super.init(frame: .zero)
@@ -102,6 +107,11 @@ import SwiftUI
     private let controller: MapController
     private lazy var gestures = MapGestures(view: self) { [weak controller] in
       controller?.gestures
+    }
+
+    /// Plays the haptic tick of a notch that the map reports.
+    func playNotch() {
+      gestures.playNotch()
     }
 
     init(controller: MapController) {

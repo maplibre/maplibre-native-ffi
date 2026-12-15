@@ -10,7 +10,8 @@ namespace Maplibre.NativeFfi;
 /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.
 /// </remarks>
 /// <param name="MinZoom">
-/// Apparent zoom below which bearing locks to <c>bearing</c>.
+/// Ground zoom below which bearing locks to <c>bearing</c>, as
+/// <c>PitchLimitCurve</c> defines it.
 /// </param>
 /// <param name="Bearing">
 /// The locked bearing, in degrees clockwise from north.

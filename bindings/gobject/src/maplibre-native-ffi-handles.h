@@ -834,16 +834,24 @@ maplibre_native_ffi_map_begin_command_group_finish(
  *
  * Computes a camera that fits `area` in the map's view.
  *
- * The camera sets the center, zoom, padding, bearing, and pitch, so moving to
- * it shows the view that it fits. Its zoom stays within the map's zoom limits.
+ * The camera sets the center, zoom, focus, bearing, and pitch, so moving to it
+ * shows the view that it fits. Its zoom is the highest that keeps the area in
+ * the frame that `fit_options` describes and on the ground the view draws,
+ * under the flat map's horizon and on the side of the globe the camera sees, no
+ * higher than their `max_zoom`, and within the map's zoom limits. An area that
+ * needs a lower zoom than the limits allow gets the lowest, as does one that no
+ * zoom shows whole on the globe, or that reaches past a focal point on the
+ * frame's edge. Of bounds on the globe, the zoom keeps the corners and the
+ * middles of the edges inside the frame, and the edges bulge past it a little
+ * between them.
  *
  * See `mln_map_camera_for_area` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the padding and margin
- *   leave no room for the area.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the map's padding and the
+ *   margin leave the frame empty or the focal point outside it.
  */
 void maplibre_native_ffi_map_camera_for_area_async(
   MaplibreNativeFfiMap* self, const MaplibreNativeFfiCameraFitArea* area,
@@ -1071,8 +1079,9 @@ maplibre_native_ffi_map_end_command_group_finish(
  *
  * It fails with these errors:
  *
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the padding and margin
- *   leave no room for the area. The camera doesn't move.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when
+ *   `maplibre_native_ffi_map_camera_for_area_async()` would. The camera doesn't
+ *   move.
  *
  * Without `callback`, nothing reports whether the call succeeds.
  */

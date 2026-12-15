@@ -937,11 +937,21 @@ class Values:
         if kind == "array":
             element = value.element
             assert element is not None and value.length is not None
-            if value.extent is not None:
-                raise Unsupported(
-                    f"GObject: {record.native}.{member.name}: an inline array input"
-                )
             count = f"{out}->{value.length}"
+            if value.extent is not None:
+                if element.kind != "record" or value.length.isdigit():
+                    raise Unsupported(
+                        f"GObject: {record.native}.{member.name}: an inline array input"
+                    )
+                # The elements sit in the field itself, up to its extent.
+                field = f"{type_name(record.native)}.{member.name}"
+                return (
+                    f"  if ({place} != NULL && {place}->len > 0 && maplibre_native_ffi_call_fits("
+                    f'call, {place}->len, G_N_ELEMENTS({target}), "{field}")) {{\n'
+                    f"    for (guint index = 0; index < {place}->len; index++) {{\n"
+                    f"      {symbol_name(element.native)}_to_native({place}->pdata[index], &{target}[index], call);\n    }}\n"
+                    f"    {count} = {place}->len;\n  }}\n"
+                )
             if element.kind == "record":
                 native = element.native
                 return (

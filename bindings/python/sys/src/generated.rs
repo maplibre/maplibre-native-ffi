@@ -1,11 +1,11 @@
 // Generated from C headers by tools/bindgen. Do not edit.
 use super::*;
 
+pub const MLN_CAMERA_AXIS_NOTCH_CAPACITY: i32 = 8;
 pub const MLN_C_VERSION: u32 = 0;
 pub const MLN_DIAGNOSTIC_MESSAGE_CAPACITY: u32 = 4096;
 pub const MLN_FRAME_DEMAND_TOKEN_PACED: u64 = 18446744073709551614;
 pub const MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE: u64 = 18446744073709551615;
-pub const MLN_GESTURE_AXIS_NOTCH_CAPACITY: i32 = 16;
 pub const MLN_GESTURE_RESULT_EVENT_CAPACITY: i32 = 4;
 pub const MLN_HANDLE_NULL: u64 = 0;
 pub const MLN_PROJECTION_NAME_CAPACITY: u32 = 128;
@@ -39,6 +39,10 @@ pub const MLN_CACHE_DATABASE_OPERATION_CLEAR: mln_cache_database_operation = 1;
 pub const MLN_CACHE_DATABASE_OPERATION_INVALIDATE: mln_cache_database_operation = 2;
 pub const MLN_CACHE_DATABASE_OPERATION_PACK: mln_cache_database_operation = 3;
 pub const MLN_CACHE_DATABASE_OPERATION_RESET: mln_cache_database_operation = 4;
+pub type mln_camera_axis = u32;
+pub const MLN_CAMERA_AXIS_ZOOM: mln_camera_axis = 0;
+pub const MLN_CAMERA_AXIS_BEARING: mln_camera_axis = 1;
+pub const MLN_CAMERA_AXIS_PITCH: mln_camera_axis = 2;
 pub type mln_camera_change_mode = u32;
 pub const MLN_CAMERA_CHANGE_MODE_IMMEDIATE: mln_camera_change_mode = 0;
 pub const MLN_CAMERA_CHANGE_MODE_ANIMATED: mln_camera_change_mode = 1;
@@ -63,17 +67,21 @@ pub const MLN_CAMERA_FIT_AREA_KIND_COORDINATES: mln_camera_fit_area_kind = 2;
 pub const MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON: mln_camera_fit_area_kind = 3;
 pub type mln_camera_fit_option_field = u32;
 pub const MLN_CAMERA_FIT_OPTION_MARGIN: mln_camera_fit_option_field = 1;
-pub const MLN_CAMERA_FIT_OPTION_PADDING: mln_camera_fit_option_field = 2;
-pub const MLN_CAMERA_FIT_OPTION_BEARING: mln_camera_fit_option_field = 4;
-pub const MLN_CAMERA_FIT_OPTION_PITCH: mln_camera_fit_option_field = 8;
-pub const MLN_CAMERA_FIT_OPTION_MAX_ZOOM: mln_camera_fit_option_field = 16;
+pub const MLN_CAMERA_FIT_OPTION_FOCUS: mln_camera_fit_option_field = 2;
+pub const MLN_CAMERA_FIT_OPTION_CENTER: mln_camera_fit_option_field = 4;
+pub const MLN_CAMERA_FIT_OPTION_BEARING: mln_camera_fit_option_field = 8;
+pub const MLN_CAMERA_FIT_OPTION_PITCH: mln_camera_fit_option_field = 16;
+pub const MLN_CAMERA_FIT_OPTION_MAX_ZOOM: mln_camera_fit_option_field = 32;
+pub type mln_camera_notch_source = u32;
+pub const MLN_CAMERA_NOTCH_SOURCE_ACTIVE: mln_camera_notch_source = 0;
+pub const MLN_CAMERA_NOTCH_SOURCE_MOMENTUM: mln_camera_notch_source = 1;
 pub type mln_camera_option_field = u32;
 pub const MLN_CAMERA_OPTION_CENTER: mln_camera_option_field = 1;
 pub const MLN_CAMERA_OPTION_ZOOM: mln_camera_option_field = 2;
 pub const MLN_CAMERA_OPTION_BEARING: mln_camera_option_field = 4;
 pub const MLN_CAMERA_OPTION_PITCH: mln_camera_option_field = 8;
 pub const MLN_CAMERA_OPTION_CENTER_ALTITUDE: mln_camera_option_field = 16;
-pub const MLN_CAMERA_OPTION_PADDING: mln_camera_option_field = 32;
+pub const MLN_CAMERA_OPTION_FOCUS: mln_camera_option_field = 32;
 pub const MLN_CAMERA_OPTION_ANCHOR: mln_camera_option_field = 64;
 pub const MLN_CAMERA_OPTION_ROLL: mln_camera_option_field = 128;
 pub const MLN_CAMERA_OPTION_FOV: mln_camera_option_field = 256;
@@ -125,19 +133,11 @@ pub const MLN_FREE_CAMERA_OPTION_ORIENTATION: mln_free_camera_option_field = 2;
 pub type mln_gesture_anchor = u32;
 pub const MLN_GESTURE_ANCHOR_FOCAL_POINT: mln_gesture_anchor = 0;
 pub const MLN_GESTURE_ANCHOR_CAMERA_CENTER: mln_gesture_anchor = 1;
-pub type mln_gesture_axis = u32;
-pub const MLN_GESTURE_AXIS_ZOOM: mln_gesture_axis = 0;
-pub const MLN_GESTURE_AXIS_BEARING: mln_gesture_axis = 1;
-pub const MLN_GESTURE_AXIS_PITCH: mln_gesture_axis = 2;
-pub type mln_gesture_axis_option_field = u32;
-pub const MLN_GESTURE_AXIS_OPTION_ENABLED: mln_gesture_axis_option_field = 1;
-pub const MLN_GESTURE_AXIS_OPTION_GLIDES: mln_gesture_axis_option_field = 2;
-pub const MLN_GESTURE_AXIS_OPTION_MOMENTUM: mln_gesture_axis_option_field = 4;
-pub const MLN_GESTURE_AXIS_OPTION_SNAPS: mln_gesture_axis_option_field = 8;
-pub const MLN_GESTURE_AXIS_OPTION_SNAP: mln_gesture_axis_option_field = 16;
-pub const MLN_GESTURE_AXIS_OPTION_NOTCHES: mln_gesture_axis_option_field = 32;
-pub const MLN_GESTURE_AXIS_OPTION_DETENTS: mln_gesture_axis_option_field = 64;
-pub const MLN_GESTURE_AXIS_OPTION_DETENT: mln_gesture_axis_option_field = 128;
+pub type mln_gesture_axes_field = u32;
+pub const MLN_GESTURE_AXES_PAN: mln_gesture_axes_field = 1;
+pub const MLN_GESTURE_AXES_ZOOM: mln_gesture_axes_field = 2;
+pub const MLN_GESTURE_AXES_BEARING: mln_gesture_axes_field = 4;
+pub const MLN_GESTURE_AXES_PITCH: mln_gesture_axes_field = 8;
 pub type mln_gesture_box_zoom_option_field = u32;
 pub const MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED: mln_gesture_box_zoom_option_field = 1;
 pub const MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS: mln_gesture_box_zoom_option_field = 2;
@@ -145,11 +145,6 @@ pub type mln_gesture_delta_option_field = u32;
 pub const MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS: mln_gesture_delta_option_field = 1;
 pub const MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM: mln_gesture_delta_option_field = 2;
 pub const MLN_GESTURE_DELTA_OPTION_IDLE_MS: mln_gesture_delta_option_field = 4;
-pub type mln_gesture_detent_field = u32;
-pub const MLN_GESTURE_DETENT_SPACING: mln_gesture_detent_field = 1;
-pub const MLN_GESTURE_DETENT_OFFSET: mln_gesture_detent_field = 2;
-pub const MLN_GESTURE_DETENT_WIDTH: mln_gesture_detent_field = 4;
-pub const MLN_GESTURE_DETENT_STRENGTH: mln_gesture_detent_field = 8;
 pub type mln_gesture_drag_action = u32;
 pub const MLN_GESTURE_DRAG_PAN: mln_gesture_drag_action = 0;
 pub const MLN_GESTURE_DRAG_NONE: mln_gesture_drag_action = 1;
@@ -165,10 +160,9 @@ pub type mln_gesture_event_type = u32;
 pub const MLN_GESTURE_EVENT_TAP: mln_gesture_event_type = 1;
 pub const MLN_GESTURE_EVENT_DOUBLE_TAP: mln_gesture_event_type = 2;
 pub const MLN_GESTURE_EVENT_TWO_FINGER_TAP: mln_gesture_event_type = 3;
-pub const MLN_GESTURE_EVENT_NOTCH: mln_gesture_event_type = 4;
-pub const MLN_GESTURE_EVENT_LONG_PRESS: mln_gesture_event_type = 5;
-pub const MLN_GESTURE_EVENT_SINGLE_TAP: mln_gesture_event_type = 6;
-pub const MLN_GESTURE_EVENT_DRAG_PENDING: mln_gesture_event_type = 7;
+pub const MLN_GESTURE_EVENT_LONG_PRESS: mln_gesture_event_type = 4;
+pub const MLN_GESTURE_EVENT_SINGLE_TAP: mln_gesture_event_type = 5;
+pub const MLN_GESTURE_EVENT_DRAG_PENDING: mln_gesture_event_type = 6;
 pub type mln_gesture_input_type = u32;
 pub const MLN_GESTURE_INPUT_POINTER_DOWN: mln_gesture_input_type = 1;
 pub const MLN_GESTURE_INPUT_POINTER_MOVE: mln_gesture_input_type = 2;
@@ -198,13 +192,6 @@ pub type mln_gesture_next_tick = u32;
 pub const MLN_GESTURE_NEXT_TICK_NONE: mln_gesture_next_tick = 0;
 pub const MLN_GESTURE_NEXT_TICK_FRAME: mln_gesture_next_tick = 1;
 pub const MLN_GESTURE_NEXT_TICK_AT: mln_gesture_next_tick = 2;
-pub type mln_gesture_notch_source = u32;
-pub const MLN_GESTURE_NOTCH_SOURCE_ACTIVE: mln_gesture_notch_source = 0;
-pub const MLN_GESTURE_NOTCH_SOURCE_MOMENTUM: mln_gesture_notch_source = 1;
-pub type mln_gesture_pan_option_field = u32;
-pub const MLN_GESTURE_PAN_OPTION_ENABLED: mln_gesture_pan_option_field = 1;
-pub const MLN_GESTURE_PAN_OPTION_GLIDES: mln_gesture_pan_option_field = 2;
-pub const MLN_GESTURE_PAN_OPTION_MOMENTUM: mln_gesture_pan_option_field = 4;
 pub type mln_gesture_pinch_option_field = u32;
 pub const MLN_GESTURE_PINCH_OPTION_PAN: mln_gesture_pinch_option_field = 1;
 pub const MLN_GESTURE_PINCH_OPTION_ZOOM: mln_gesture_pinch_option_field = 2;
@@ -324,46 +311,36 @@ pub const MLN_MAP_MODE_CONTINUOUS: mln_map_mode = 0;
 pub const MLN_MAP_MODE_STATIC: mln_map_mode = 1;
 pub const MLN_MAP_MODE_TILE: mln_map_mode = 2;
 pub type mln_map_option_field = u32;
-pub const MLN_MAP_OPTION_NORTH_ORIENTATION: mln_map_option_field = 1;
-pub const MLN_MAP_OPTION_CONSTRAIN_MODE: mln_map_option_field = 2;
-pub const MLN_MAP_OPTION_FRUSTUM_OFFSET: mln_map_option_field = 4;
-pub const MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND: mln_map_option_field = 8;
-pub const MLN_MAP_OPTION_GLOBE_PAN_MODE: mln_map_option_field = 16;
-pub const MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA: mln_map_option_field = 32;
-pub const MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE: mln_map_option_field = 64;
-pub const MLN_MAP_OPTION_LOD_ZOOM_SHIFT: mln_map_option_field = 128;
-pub const MLN_MAP_OPTION_BOUNDS: mln_map_option_field = 256;
-pub const MLN_MAP_OPTION_UNBOUNDED: mln_map_option_field = 512;
-pub const MLN_MAP_OPTION_MIN_ZOOM: mln_map_option_field = 1024;
-pub const MLN_MAP_OPTION_MAX_ZOOM: mln_map_option_field = 2048;
-pub const MLN_MAP_OPTION_MIN_PITCH: mln_map_option_field = 4096;
-pub const MLN_MAP_OPTION_MAX_PITCH: mln_map_option_field = 8192;
-pub const MLN_MAP_OPTION_CAMERA_PROJECTION: mln_map_option_field = 16384;
-pub const MLN_MAP_OPTION_EVENT_MASK: mln_map_option_field = 32768;
-pub const MLN_MAP_OPTION_TRANSITION_EASING: mln_map_option_field = 65536;
-pub const MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS: mln_map_option_field = 131072;
-pub const MLN_MAP_OPTION_BEARING_LIMIT: mln_map_option_field = 262144;
-pub const MLN_MAP_OPTION_BOUNDS_ANIMATION: mln_map_option_field = 524288;
-pub const MLN_MAP_OPTION_ELASTICITY: mln_map_option_field = 1048576;
-pub type mln_momentum_decay_field = u32;
-pub const MLN_MOMENTUM_DECAY_MODEL: mln_momentum_decay_field = 1;
-pub const MLN_MOMENTUM_DECAY_HALF_LIFE_MS: mln_momentum_decay_field = 2;
-pub const MLN_MOMENTUM_DECAY_STOP_SPEED: mln_momentum_decay_field = 4;
-pub const MLN_MOMENTUM_DECAY_REFERENCE_SPEED: mln_momentum_decay_field = 8;
-pub const MLN_MOMENTUM_DECAY_DURATION_MS: mln_momentum_decay_field = 16;
-pub const MLN_MOMENTUM_DECAY_DURATION_EXPONENT: mln_momentum_decay_field = 32;
-pub const MLN_MOMENTUM_DECAY_EASING: mln_momentum_decay_field = 64;
-pub const MLN_MOMENTUM_DECAY_MIN_SPEED: mln_momentum_decay_field = 128;
-pub const MLN_MOMENTUM_DECAY_MAX_SPEED: mln_momentum_decay_field = 256;
-pub const MLN_MOMENTUM_DECAY_MAX_DISTANCE: mln_momentum_decay_field = 512;
-pub type mln_momentum_decay_model = u32;
-pub const MLN_MOMENTUM_DECAY_MODEL_FRICTION: mln_momentum_decay_model = 0;
-pub const MLN_MOMENTUM_DECAY_MODEL_CURVE: mln_momentum_decay_model = 1;
-pub type mln_momentum_snap_field = u32;
-pub const MLN_MOMENTUM_SNAP_SPACING: mln_momentum_snap_field = 1;
-pub const MLN_MOMENTUM_SNAP_OFFSET: mln_momentum_snap_field = 2;
-pub const MLN_MOMENTUM_SNAP_TOLERANCE: mln_momentum_snap_field = 4;
-pub const MLN_MOMENTUM_SNAP_DURATION_MS: mln_momentum_snap_field = 8;
+pub const MLN_MAP_OPTION_PADDING: mln_map_option_field = 1;
+pub const MLN_MAP_OPTION_PADDING_KEEP: mln_map_option_field = 2;
+pub const MLN_MAP_OPTION_NORTH_ORIENTATION: mln_map_option_field = 4;
+pub const MLN_MAP_OPTION_CONSTRAIN_MODE: mln_map_option_field = 8;
+pub const MLN_MAP_OPTION_FRUSTUM_OFFSET: mln_map_option_field = 16;
+pub const MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND: mln_map_option_field = 32;
+pub const MLN_MAP_OPTION_GLOBE_PAN_MODE: mln_map_option_field = 64;
+pub const MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA: mln_map_option_field = 128;
+pub const MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE: mln_map_option_field = 256;
+pub const MLN_MAP_OPTION_LOD_ZOOM_SHIFT: mln_map_option_field = 512;
+pub const MLN_MAP_OPTION_BOUNDS: mln_map_option_field = 1024;
+pub const MLN_MAP_OPTION_UNBOUNDED: mln_map_option_field = 2048;
+pub const MLN_MAP_OPTION_MIN_ZOOM: mln_map_option_field = 4096;
+pub const MLN_MAP_OPTION_MAX_ZOOM: mln_map_option_field = 8192;
+pub const MLN_MAP_OPTION_MIN_PITCH: mln_map_option_field = 16384;
+pub const MLN_MAP_OPTION_MAX_PITCH: mln_map_option_field = 32768;
+pub const MLN_MAP_OPTION_CAMERA_PROJECTION: mln_map_option_field = 65536;
+pub const MLN_MAP_OPTION_EVENT_MASK: mln_map_option_field = 131072;
+pub const MLN_MAP_OPTION_TRANSITION_EASING: mln_map_option_field = 262144;
+pub const MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS: mln_map_option_field = 524288;
+pub const MLN_MAP_OPTION_BEARING_LIMIT: mln_map_option_field = 1048576;
+pub const MLN_MAP_OPTION_BOUNDS_ANIMATION: mln_map_option_field = 2097152;
+pub const MLN_MAP_OPTION_ELASTICITY: mln_map_option_field = 4194304;
+pub const MLN_MAP_OPTION_DETENTS: mln_map_option_field = 8388608;
+pub const MLN_MAP_OPTION_NOTCHES: mln_map_option_field = 16777216;
+pub const MLN_MAP_OPTION_MOMENTUM: mln_map_option_field = 33554432;
+pub type mln_momentum_model = u32;
+pub const MLN_MOMENTUM_MODEL_NONE: mln_momentum_model = 0;
+pub const MLN_MOMENTUM_MODEL_FRICTION: mln_momentum_model = 1;
+pub const MLN_MOMENTUM_MODEL_CURVE: mln_momentum_model = 2;
 pub type mln_network_mode = u32;
 pub const MLN_NETWORK_MODE_AUTOMATIC: mln_network_mode = 1;
 pub const MLN_NETWORK_MODE_ONLINE: mln_network_mode = 2;
@@ -401,6 +378,9 @@ pub type mln_open_gl_context_provider_flag = u32;
 pub const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL: mln_open_gl_context_provider_flag = 1;
 pub const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_EGL: mln_open_gl_context_provider_flag = 2;
 pub const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WEB_GL: mln_open_gl_context_provider_flag = 4;
+pub type mln_padding_keep = u32;
+pub const MLN_PADDING_KEEP_CENTER: mln_padding_keep = 0;
+pub const MLN_PADDING_KEEP_PICTURE: mln_padding_keep = 1;
 pub type mln_pitch_limit_kind = u32;
 pub const MLN_PITCH_LIMIT_KIND_FIXED: mln_pitch_limit_kind = 0;
 pub const MLN_PITCH_LIMIT_KIND_CURVE: mln_pitch_limit_kind = 1;
@@ -612,9 +592,10 @@ pub const MLN_RUNTIME_EVENT_FLAG_MAP_GLYPHS_ERROR: mln_runtime_event_flag = 2097
 pub const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_REQUESTED: mln_runtime_event_flag = 4194304;
 pub const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED: mln_runtime_event_flag = 8388608;
 pub const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR: mln_runtime_event_flag = 16777216;
-pub const MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS: mln_runtime_event_flag = 33161214;
+pub const MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH: mln_runtime_event_flag = 33554432;
+pub const MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS: mln_runtime_event_flag = 66715646;
 pub const MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS: mln_runtime_event_flag = 393216;
-pub const MLN_RUNTIME_EVENT_FLAG_ALL: mln_runtime_event_flag = 33554430;
+pub const MLN_RUNTIME_EVENT_FLAG_ALL: mln_runtime_event_flag = 67108862;
 pub type mln_runtime_event_payload_type = u32;
 pub const MLN_RUNTIME_EVENT_PAYLOAD_NONE: mln_runtime_event_payload_type = 0;
 pub const MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_CHANGE: mln_runtime_event_payload_type = 1;
@@ -628,6 +609,7 @@ pub const MLN_RUNTIME_EVENT_PAYLOAD_OFFLINE_REGION_RESPONSE_ERROR: mln_runtime_e
     8;
 pub const MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS: mln_runtime_event_payload_type = 9;
 pub const MLN_RUNTIME_EVENT_PAYLOAD_SPRITE: mln_runtime_event_payload_type = 10;
+pub const MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH: mln_runtime_event_payload_type = 11;
 pub type mln_runtime_event_source_type = u32;
 pub const MLN_RUNTIME_EVENT_SOURCE_RUNTIME: mln_runtime_event_source_type = 0;
 pub const MLN_RUNTIME_EVENT_SOURCE_MAP: mln_runtime_event_source_type = 1;
@@ -656,6 +638,7 @@ pub const MLN_RUNTIME_EVENT_MAP_GLYPHS_ERROR: mln_runtime_event_type = 21;
 pub const MLN_RUNTIME_EVENT_MAP_SPRITE_REQUESTED: mln_runtime_event_type = 22;
 pub const MLN_RUNTIME_EVENT_MAP_SPRITE_LOADED: mln_runtime_event_type = 23;
 pub const MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR: mln_runtime_event_type = 24;
+pub const MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH: mln_runtime_event_type = 25;
 pub type mln_source_feature_query_option_field = u32;
 pub const MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS: mln_source_feature_query_option_field =
     1;
@@ -737,7 +720,6 @@ pub const MLN_TILE_OPERATION_START_PARSE: mln_tile_operation = 4;
 pub const MLN_TILE_OPERATION_END_PARSE: mln_tile_operation = 5;
 pub const MLN_TILE_OPERATION_ERROR: mln_tile_operation = 6;
 pub const MLN_TILE_OPERATION_CANCELLED: mln_tile_operation = 7;
-pub const MLN_TILE_OPERATION_NULL: mln_tile_operation = 8;
 pub type mln_view_location_info_field = u32;
 pub const MLN_VIEW_LOCATION_INFO_OCCLUDED: mln_view_location_info_field = 1;
 pub const MLN_VIEW_LOCATION_INFO_TERRAIN_ELEVATION: mln_view_location_info_field = 2;
@@ -802,11 +784,43 @@ pub struct mln_animation_options {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_axis_detent {
+    pub spacing: f64,
+    pub offset: f64,
+    pub width: f64,
+    pub strength: f64,
+    pub snap_tolerance: f64,
+    pub snap_duration_ms: f64,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_axis_elasticity {
     pub max_overscroll: f64,
     pub resistance: f64,
     pub response_ms: u64,
     pub damping_ratio: f64,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct mln_axis_momentum {
+    pub model: mln_momentum_model,
+    pub data: mln_momentum_model_data,
+    pub min_speed: f64,
+    pub max_speed: f64,
+    pub max_distance: f64,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_axis_notch {
+    pub spacing: f64,
+    pub offset: f64,
+    pub kind: u32,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_axis_notches {
+    pub notch_count: usize,
+    pub notches: [mln_axis_notch; 8],
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -837,26 +851,12 @@ pub struct mln_buffer_view {
 pub struct mln_camera {
     pub center: mln_lat_lng,
     pub center_altitude: f64,
-    pub padding: mln_edge_insets,
+    pub focus: mln_focus,
     pub zoom: f64,
     pub bearing: f64,
     pub pitch: f64,
     pub roll: f64,
     pub field_of_view: f64,
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct mln_camera_bounds {
-    pub bounds: mln_lat_lng_bounds,
-    pub unbounded: bool,
-    pub constrain_mode: mln_constrain_mode,
-    pub min_zoom: f64,
-    pub max_zoom: f64,
-    pub min_pitch: f64,
-    pub max_pitch: mln_pitch_limit,
-    pub bearing: mln_bearing_limit,
-    pub globe_pan_mode: mln_globe_pan_mode,
-    pub elasticity: mln_camera_elasticity,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -869,6 +869,13 @@ pub struct mln_camera_delta {
     pub pitch: f64,
     pub anchor: mln_screen_point,
     pub animation: mln_animation_options,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_camera_detents {
+    pub zoom: mln_axis_detent,
+    pub bearing: mln_axis_detent,
+    pub pitch: mln_axis_detent,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -904,7 +911,8 @@ pub struct mln_camera_fit_options {
     pub size: u32,
     pub fields: mln_camera_fit_option_fields,
     pub margin: mln_edge_insets,
-    pub padding: mln_edge_insets,
+    pub focus: mln_focus,
+    pub center: mln_lat_lng,
     pub bearing: f64,
     pub pitch: f64,
     pub max_zoom: f64,
@@ -918,13 +926,28 @@ pub struct mln_camera_fit_update {
     pub animation: mln_animation_options,
 }
 #[repr(C)]
+#[derive(Clone, Copy)]
+pub struct mln_camera_momentum {
+    pub pan: mln_axis_momentum,
+    pub zoom: mln_axis_momentum,
+    pub bearing: mln_axis_momentum,
+    pub pitch: mln_axis_momentum,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_camera_notches {
+    pub zoom: mln_axis_notches,
+    pub bearing: mln_axis_notches,
+    pub pitch: mln_axis_notches,
+}
+#[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct mln_camera_options {
     pub size: u32,
     pub fields: mln_camera_option_fields,
     pub center: mln_lat_lng,
     pub center_altitude: f64,
-    pub padding: mln_edge_insets,
+    pub focus: mln_focus,
     pub anchor: mln_screen_point,
     pub zoom: f64,
     pub bearing: f64,
@@ -948,6 +971,23 @@ pub union mln_camera_projection_data {
 pub struct mln_camera_query_result {
     pub generation: u64,
     pub camera: mln_camera,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct mln_camera_settings {
+    pub bounds: mln_lat_lng_bounds,
+    pub unbounded: bool,
+    pub constrain_mode: mln_constrain_mode,
+    pub min_zoom: f64,
+    pub max_zoom: f64,
+    pub min_pitch: f64,
+    pub max_pitch: mln_pitch_limit,
+    pub bearing: mln_bearing_limit,
+    pub globe_pan_mode: mln_globe_pan_mode,
+    pub elasticity: mln_camera_elasticity,
+    pub detents: mln_camera_detents,
+    pub notches: mln_camera_notches,
+    pub momentum: mln_camera_momentum,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1167,6 +1207,12 @@ pub struct mln_feature_state_selector {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_focus {
+    pub x: f64,
+    pub y: f64,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_frame_demand {
     pub size: u32,
     pub flags: mln_frame_demand_flags,
@@ -1207,45 +1253,19 @@ pub struct mln_free_camera_options {
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct mln_gesture_axes {
-    pub pan: mln_gesture_pan_options,
-    pub zoom: mln_gesture_axis_options,
-    pub bearing: mln_gesture_axis_options,
-    pub pitch: mln_gesture_axis_options,
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct mln_gesture_axes_settings {
-    pub pan: mln_gesture_pan_settings,
-    pub zoom: mln_gesture_axis_settings,
-    pub bearing: mln_gesture_axis_settings,
-    pub pitch: mln_gesture_axis_settings,
+    pub fields: mln_gesture_axes_fields,
+    pub pan: bool,
+    pub zoom: bool,
+    pub bearing: bool,
+    pub pitch: bool,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct mln_gesture_axis_options {
-    pub fields: mln_gesture_axis_option_fields,
-    pub enabled: bool,
-    pub glides: bool,
-    pub momentum: mln_momentum_decay,
-    pub snaps: bool,
-    pub snap: mln_momentum_snap,
-    pub notches: *const mln_gesture_notch,
-    pub notch_count: usize,
-    pub detents: bool,
-    pub detent: mln_gesture_detent,
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct mln_gesture_axis_settings {
-    pub enabled: bool,
-    pub glides: bool,
-    pub momentum: mln_momentum_decay_settings,
-    pub snaps: bool,
-    pub snap: mln_momentum_snap_settings,
-    pub notch_count: usize,
-    pub notches: [mln_gesture_notch; 16],
-    pub detents: bool,
-    pub detent: mln_gesture_detent_settings,
+pub struct mln_gesture_axes_settings {
+    pub pan: bool,
+    pub zoom: bool,
+    pub bearing: bool,
+    pub pitch: bool,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1321,23 +1341,6 @@ pub struct mln_gesture_delta_settings {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct mln_gesture_detent {
-    pub fields: mln_gesture_detent_fields,
-    pub spacing: f64,
-    pub offset: f64,
-    pub width: f64,
-    pub strength: f64,
-}
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
-pub struct mln_gesture_detent_settings {
-    pub spacing: f64,
-    pub offset: f64,
-    pub width: f64,
-    pub strength: f64,
-}
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
 pub struct mln_gesture_drag_decision {
     pub id: u32,
     pub drag_action: mln_gesture_drag_action,
@@ -1378,7 +1381,6 @@ pub union mln_gesture_event_data {
     pub tap: mln_gesture_tap,
     pub double_tap: mln_gesture_tap,
     pub two_finger_tap: mln_gesture_tap,
-    pub notch: mln_gesture_notch_event,
     pub long_press: mln_gesture_tap,
     pub single_tap: mln_gesture_tap,
     pub drag_pending: mln_gesture_drag_pending,
@@ -1440,41 +1442,11 @@ pub struct mln_gesture_metrics {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct mln_gesture_notch {
-    pub spacing: f64,
-    pub offset: f64,
-    pub kind: u32,
-}
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
-pub struct mln_gesture_notch_event {
-    pub axis: mln_gesture_axis,
-    pub kind: u32,
-    pub value: f64,
-    pub source: mln_gesture_notch_source,
-}
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
 pub struct mln_gesture_options {
     pub size: u32,
     pub axes: mln_gesture_axes,
     pub gestures: mln_gesture_behavior_options,
     pub metrics: mln_gesture_metrics,
-}
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
-pub struct mln_gesture_pan_options {
-    pub fields: mln_gesture_pan_option_fields,
-    pub enabled: bool,
-    pub glides: bool,
-    pub momentum: mln_momentum_decay,
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct mln_gesture_pan_settings {
-    pub enabled: bool,
-    pub glides: bool,
-    pub momentum: mln_momentum_decay_settings,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1530,7 +1502,7 @@ pub struct mln_gesture_result {
     pub pointer_gesture_active: bool,
 }
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_gesture_settings {
     pub size: u32,
     pub axes: mln_gesture_axes_settings,
@@ -1747,6 +1719,8 @@ pub struct mln_map_create_options {
 pub struct mln_map_options {
     pub size: u32,
     pub fields: mln_map_option_fields,
+    pub padding: mln_edge_insets,
+    pub padding_keep: mln_padding_keep,
     pub north_orientation: mln_north_orientation,
     pub constrain_mode: mln_constrain_mode,
     pub frustum_offset: mln_edge_insets,
@@ -1767,6 +1741,9 @@ pub struct mln_map_options {
     pub bearing_limit: mln_bearing_limit,
     pub bounds_animation: mln_animation_options,
     pub elasticity: mln_camera_elasticity,
+    pub detents: mln_camera_detents,
+    pub notches: mln_camera_notches,
+    pub momentum: mln_camera_momentum,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1779,7 +1756,7 @@ pub struct mln_map_snapshot {
     pub event_mask: mln_runtime_event_flags,
     pub latest_render_update_generation: u64,
     pub tile: mln_map_tile_settings,
-    pub bounds: mln_camera_bounds,
+    pub camera_settings: mln_camera_settings,
     pub free_camera: mln_free_camera,
     pub view: mln_map_view,
     pub globe_rendering: bool,
@@ -1811,6 +1788,7 @@ pub struct mln_map_view {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct mln_map_viewport {
+    pub padding: mln_edge_insets,
     pub north_orientation: mln_north_orientation,
     pub frustum_offset: mln_edge_insets,
     pub center_clamped_to_ground: bool,
@@ -1866,56 +1844,15 @@ pub struct mln_momentum_curve {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct mln_momentum_decay {
-    pub fields: mln_momentum_decay_fields,
-    pub model: mln_momentum_decay_model,
-    pub half_life_ms: f64,
-    pub stop_speed: f64,
-    pub reference_speed: f64,
-    pub duration_ms: f64,
-    pub duration_exponent: f64,
-    pub easing: mln_unit_bezier,
-    pub min_speed: f64,
-    pub max_speed: f64,
-    pub max_distance: f64,
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub union mln_momentum_decay_model_data {
-    pub friction: mln_momentum_friction,
-    pub curve: mln_momentum_curve,
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct mln_momentum_decay_settings {
-    pub model: mln_momentum_decay_model,
-    pub data: mln_momentum_decay_model_data,
-    pub min_speed: f64,
-    pub max_speed: f64,
-    pub max_distance: f64,
-}
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
 pub struct mln_momentum_friction {
     pub half_life_ms: f64,
     pub stop_speed: f64,
 }
 #[repr(C)]
-#[derive(Debug, Clone, Copy)]
-pub struct mln_momentum_snap {
-    pub fields: mln_momentum_snap_fields,
-    pub spacing: f64,
-    pub offset: f64,
-    pub tolerance: f64,
-    pub duration_ms: f64,
-}
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
-pub struct mln_momentum_snap_settings {
-    pub spacing: f64,
-    pub offset: f64,
-    pub tolerance: f64,
-    pub duration_ms: f64,
+#[derive(Clone, Copy)]
+pub union mln_momentum_model_data {
+    pub friction: mln_momentum_friction,
+    pub curve: mln_momentum_curve,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2491,6 +2428,14 @@ pub struct mln_runtime_event_camera_change {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_runtime_event_camera_notch {
+    pub axis: mln_camera_axis,
+    pub value: f64,
+    pub kind: u32,
+    pub source: mln_camera_notch_source,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_runtime_event_glyphs {
     pub font_stack: *const mln_buffer_view,
     pub font_count: usize,
@@ -2537,6 +2482,7 @@ pub union mln_runtime_event_payload {
     pub offline_region_response_error: mln_runtime_event_offline_region_response_error,
     pub glyphs: mln_runtime_event_glyphs,
     pub sprite: mln_runtime_event_sprite,
+    pub camera_notch: mln_runtime_event_camera_notch,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2747,7 +2693,6 @@ pub struct mln_texture_readback_result {
 #[derive(Debug, Clone, Copy)]
 pub struct mln_tile_id {
     pub overscaled_z: u32,
-    pub wrap: i32,
     pub canonical_z: u32,
     pub canonical_x: u32,
     pub canonical_y: u32,
@@ -2946,14 +2891,12 @@ pub type mln_feature_state_selector_fields = u32;
 pub type mln_frame_demand_flags = u32;
 pub type mln_frame_pacing_option_fields = u32;
 pub type mln_free_camera_option_fields = u32;
-pub type mln_gesture_axis_option_fields = u32;
+pub type mln_gesture_axes_fields = u32;
 pub type mln_gesture_box_zoom_option_fields = u32;
 pub type mln_gesture_delta_option_fields = u32;
-pub type mln_gesture_detent_fields = u32;
 pub type mln_gesture_drag_option_fields = u32;
 pub type mln_gesture_metric_fields = u32;
 pub type mln_gesture_modes = u32;
-pub type mln_gesture_pan_option_fields = u32;
 pub type mln_gesture_pinch_option_fields = u32;
 pub type mln_gesture_pointer_flags = u32;
 #[repr(transparent)]
@@ -2983,8 +2926,6 @@ pub type mln_log_severity_flags = u32;
 pub struct mln_map(pub u64);
 pub type mln_map_create_option_fields = u32;
 pub type mln_map_option_fields = u32;
-pub type mln_momentum_decay_fields = u32;
-pub type mln_momentum_snap_fields = u32;
 pub type mln_offline_region_expiry_fields = u32;
 pub type mln_offline_region_id = i64;
 pub type mln_offline_region_update_fields = u32;

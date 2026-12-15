@@ -20,7 +20,7 @@ public readonly partial record struct MapSnapshot
         RuntimeEventFlag EventMask,
         ulong LatestRenderUpdateGeneration,
         MapTileSettings Tile,
-        CameraBounds Bounds,
+        CameraSettings CameraSettings,
         FreeCamera FreeCamera,
         MapView View,
         bool GlobeRendering,
@@ -35,7 +35,7 @@ public readonly partial record struct MapSnapshot
         this.EventMask = EventMask;
         this.LatestRenderUpdateGeneration = LatestRenderUpdateGeneration;
         this.Tile = Tile;
-        this.Bounds = Bounds;
+        this.CameraSettings = CameraSettings;
         this.FreeCamera = FreeCamera;
         this.View = View;
         this.GlobeRendering = GlobeRendering;
@@ -66,7 +66,7 @@ public readonly partial record struct MapSnapshot
     /// </summary>
     public ulong LatestRenderUpdateGeneration { get; init; }
     public MapTileSettings Tile { get; init; }
-    public required CameraBounds Bounds { get; init; }
+    public required CameraSettings CameraSettings { get; init; }
     public FreeCamera FreeCamera { get; init; }
     public required MapView View { get; init; }
 

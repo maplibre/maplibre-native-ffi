@@ -159,6 +159,21 @@ final class mln_animation_options extends Struct {
   external mln_camera_transition_handler end_handler;
 }
 
+final class mln_axis_detent extends Struct {
+  @Double()
+  external double spacing;
+  @Double()
+  external double offset;
+  @Double()
+  external double width;
+  @Double()
+  external double strength;
+  @Double()
+  external double snap_tolerance;
+  @Double()
+  external double snap_duration_ms;
+}
+
 final class mln_axis_elasticity extends Struct {
   @Double()
   external double max_overscroll;
@@ -168,6 +183,34 @@ final class mln_axis_elasticity extends Struct {
   external int response_ms;
   @Double()
   external double damping_ratio;
+}
+
+final class mln_axis_momentum extends Struct {
+  @Uint32()
+  external int model;
+  external mln_momentum_model_data data;
+  @Double()
+  external double min_speed;
+  @Double()
+  external double max_speed;
+  @Double()
+  external double max_distance;
+}
+
+final class mln_axis_notch extends Struct {
+  @Double()
+  external double spacing;
+  @Double()
+  external double offset;
+  @Uint32()
+  external int kind;
+}
+
+final class mln_axis_notches extends Struct {
+  @Size()
+  external int notch_count;
+  @Array(8)
+  external Array<mln_axis_notch> notches;
 }
 
 final class mln_bearing_limit extends Struct {
@@ -199,7 +242,7 @@ final class mln_camera extends Struct {
   external mln_lat_lng center;
   @Double()
   external double center_altitude;
-  external mln_edge_insets padding;
+  external mln_focus focus;
   @Double()
   external double zoom;
   @Double()
@@ -210,25 +253,6 @@ final class mln_camera extends Struct {
   external double roll;
   @Double()
   external double field_of_view;
-}
-
-final class mln_camera_bounds extends Struct {
-  external mln_lat_lng_bounds bounds;
-  @Bool()
-  external bool unbounded;
-  @Uint32()
-  external int constrain_mode;
-  @Double()
-  external double min_zoom;
-  @Double()
-  external double max_zoom;
-  @Double()
-  external double min_pitch;
-  external mln_pitch_limit max_pitch;
-  external mln_bearing_limit bearing;
-  @Uint32()
-  external int globe_pan_mode;
-  external mln_camera_elasticity elasticity;
 }
 
 final class mln_camera_delta extends Struct {
@@ -245,6 +269,12 @@ final class mln_camera_delta extends Struct {
   external double pitch;
   external mln_screen_point anchor;
   external mln_animation_options animation;
+}
+
+final class mln_camera_detents extends Struct {
+  external mln_axis_detent zoom;
+  external mln_axis_detent bearing;
+  external mln_axis_detent pitch;
 }
 
 final class mln_camera_elasticity extends Struct {
@@ -280,7 +310,8 @@ final class mln_camera_fit_options extends Struct {
   @Uint32()
   external int fields;
   external mln_edge_insets margin;
-  external mln_edge_insets padding;
+  external mln_focus focus;
+  external mln_lat_lng center;
   @Double()
   external double bearing;
   @Double()
@@ -298,6 +329,19 @@ final class mln_camera_fit_update extends Struct {
   external mln_animation_options animation;
 }
 
+final class mln_camera_momentum extends Struct {
+  external mln_axis_momentum pan;
+  external mln_axis_momentum zoom;
+  external mln_axis_momentum bearing;
+  external mln_axis_momentum pitch;
+}
+
+final class mln_camera_notches extends Struct {
+  external mln_axis_notches zoom;
+  external mln_axis_notches bearing;
+  external mln_axis_notches pitch;
+}
+
 final class mln_camera_options extends Struct {
   @Uint32()
   external int size;
@@ -306,7 +350,7 @@ final class mln_camera_options extends Struct {
   external mln_lat_lng center;
   @Double()
   external double center_altitude;
-  external mln_edge_insets padding;
+  external mln_focus focus;
   external mln_screen_point anchor;
   @Double()
   external double zoom;
@@ -334,6 +378,28 @@ final class mln_camera_query_result extends Struct {
   @Uint64()
   external int generation;
   external mln_camera camera;
+}
+
+final class mln_camera_settings extends Struct {
+  external mln_lat_lng_bounds bounds;
+  @Bool()
+  external bool unbounded;
+  @Uint32()
+  external int constrain_mode;
+  @Double()
+  external double min_zoom;
+  @Double()
+  external double max_zoom;
+  @Double()
+  external double min_pitch;
+  external mln_pitch_limit max_pitch;
+  external mln_bearing_limit bearing;
+  @Uint32()
+  external int globe_pan_mode;
+  external mln_camera_elasticity elasticity;
+  external mln_camera_detents detents;
+  external mln_camera_notches notches;
+  external mln_camera_momentum momentum;
 }
 
 final class mln_camera_transition_end extends Struct {
@@ -587,6 +653,13 @@ final class mln_feature_state_selector extends Struct {
   external mln_buffer_view state_key;
 }
 
+final class mln_focus extends Struct {
+  @Double()
+  external double x;
+  @Double()
+  external double y;
+}
+
 final class mln_frame_demand extends Struct {
   @Uint32()
   external int size;
@@ -635,54 +708,27 @@ final class mln_free_camera_options extends Struct {
 }
 
 final class mln_gesture_axes extends Struct {
-  external mln_gesture_pan_options pan;
-  external mln_gesture_axis_options zoom;
-  external mln_gesture_axis_options bearing;
-  external mln_gesture_axis_options pitch;
-}
-
-final class mln_gesture_axes_settings extends Struct {
-  external mln_gesture_pan_settings pan;
-  external mln_gesture_axis_settings zoom;
-  external mln_gesture_axis_settings bearing;
-  external mln_gesture_axis_settings pitch;
-}
-
-final class mln_gesture_axis_options extends Struct {
   @Uint32()
   external int fields;
   @Bool()
-  external bool enabled;
+  external bool pan;
   @Bool()
-  external bool glides;
-  external mln_momentum_decay momentum;
+  external bool zoom;
   @Bool()
-  external bool snaps;
-  external mln_momentum_snap snap;
-  external Pointer<mln_gesture_notch> notches;
-  @Size()
-  external int notch_count;
+  external bool bearing;
   @Bool()
-  external bool detents;
-  external mln_gesture_detent detent;
+  external bool pitch;
 }
 
-final class mln_gesture_axis_settings extends Struct {
+final class mln_gesture_axes_settings extends Struct {
   @Bool()
-  external bool enabled;
+  external bool pan;
   @Bool()
-  external bool glides;
-  external mln_momentum_decay_settings momentum;
+  external bool zoom;
   @Bool()
-  external bool snaps;
-  external mln_momentum_snap_settings snap;
-  @Size()
-  external int notch_count;
-  @Array(16)
-  external Array<mln_gesture_notch> notches;
+  external bool bearing;
   @Bool()
-  external bool detents;
-  external mln_gesture_detent_settings detent;
+  external bool pitch;
 }
 
 final class mln_gesture_behavior_options extends Struct {
@@ -767,30 +813,6 @@ final class mln_gesture_delta_settings extends Struct {
   external double idle_ms;
 }
 
-final class mln_gesture_detent extends Struct {
-  @Uint32()
-  external int fields;
-  @Double()
-  external double spacing;
-  @Double()
-  external double offset;
-  @Double()
-  external double width;
-  @Double()
-  external double strength;
-}
-
-final class mln_gesture_detent_settings extends Struct {
-  @Double()
-  external double spacing;
-  @Double()
-  external double offset;
-  @Double()
-  external double width;
-  @Double()
-  external double strength;
-}
-
 final class mln_gesture_drag_decision extends Struct {
   @Uint32()
   external int id;
@@ -839,7 +861,6 @@ final class mln_gesture_event_data extends Union {
   external mln_gesture_tap tap;
   external mln_gesture_tap double_tap;
   external mln_gesture_tap two_finger_tap;
-  external mln_gesture_notch_event notch;
   external mln_gesture_tap long_press;
   external mln_gesture_tap single_tap;
   external mln_gesture_drag_pending drag_pending;
@@ -919,50 +940,12 @@ final class mln_gesture_metrics extends Struct {
   external double pinch_pitch_slop;
 }
 
-final class mln_gesture_notch extends Struct {
-  @Double()
-  external double spacing;
-  @Double()
-  external double offset;
-  @Uint32()
-  external int kind;
-}
-
-final class mln_gesture_notch_event extends Struct {
-  @Uint32()
-  external int axis;
-  @Uint32()
-  external int kind;
-  @Double()
-  external double value;
-  @Uint32()
-  external int source;
-}
-
 final class mln_gesture_options extends Struct {
   @Uint32()
   external int size;
   external mln_gesture_axes axes;
   external mln_gesture_behavior_options gestures;
   external mln_gesture_metrics metrics;
-}
-
-final class mln_gesture_pan_options extends Struct {
-  @Uint32()
-  external int fields;
-  @Bool()
-  external bool enabled;
-  @Bool()
-  external bool glides;
-  external mln_momentum_decay momentum;
-}
-
-final class mln_gesture_pan_settings extends Struct {
-  @Bool()
-  external bool enabled;
-  @Bool()
-  external bool glides;
-  external mln_momentum_decay_settings momentum;
 }
 
 final class mln_gesture_pinch_options extends Struct {
@@ -1305,6 +1288,9 @@ final class mln_map_options extends Struct {
   external int size;
   @Uint32()
   external int fields;
+  external mln_edge_insets padding;
+  @Uint32()
+  external int padding_keep;
   @Uint32()
   external int north_orientation;
   @Uint32()
@@ -1337,6 +1323,9 @@ final class mln_map_options extends Struct {
   external mln_bearing_limit bearing_limit;
   external mln_animation_options bounds_animation;
   external mln_camera_elasticity elasticity;
+  external mln_camera_detents detents;
+  external mln_camera_notches notches;
+  external mln_camera_momentum momentum;
 }
 
 final class mln_map_snapshot extends Struct {
@@ -1355,7 +1344,7 @@ final class mln_map_snapshot extends Struct {
   @Uint64()
   external int latest_render_update_generation;
   external mln_map_tile_settings tile;
-  external mln_camera_bounds bounds;
+  external mln_camera_settings camera_settings;
   external mln_free_camera free_camera;
   external mln_map_view view;
   @Bool()
@@ -1389,6 +1378,7 @@ final class mln_map_view extends Struct {
 }
 
 final class mln_map_viewport extends Struct {
+  external mln_edge_insets padding;
   @Uint32()
   external int north_orientation;
   external mln_edge_insets frustum_offset;
@@ -1448,47 +1438,6 @@ final class mln_momentum_curve extends Struct {
   external mln_unit_bezier easing;
 }
 
-final class mln_momentum_decay extends Struct {
-  @Uint32()
-  external int fields;
-  @Uint32()
-  external int model;
-  @Double()
-  external double half_life_ms;
-  @Double()
-  external double stop_speed;
-  @Double()
-  external double reference_speed;
-  @Double()
-  external double duration_ms;
-  @Double()
-  external double duration_exponent;
-  external mln_unit_bezier easing;
-  @Double()
-  external double min_speed;
-  @Double()
-  external double max_speed;
-  @Double()
-  external double max_distance;
-}
-
-final class mln_momentum_decay_model_data extends Union {
-  external mln_momentum_friction friction;
-  external mln_momentum_curve curve;
-}
-
-final class mln_momentum_decay_settings extends Struct {
-  @Uint32()
-  external int model;
-  external mln_momentum_decay_model_data data;
-  @Double()
-  external double min_speed;
-  @Double()
-  external double max_speed;
-  @Double()
-  external double max_distance;
-}
-
 final class mln_momentum_friction extends Struct {
   @Double()
   external double half_life_ms;
@@ -1496,28 +1445,9 @@ final class mln_momentum_friction extends Struct {
   external double stop_speed;
 }
 
-final class mln_momentum_snap extends Struct {
-  @Uint32()
-  external int fields;
-  @Double()
-  external double spacing;
-  @Double()
-  external double offset;
-  @Double()
-  external double tolerance;
-  @Double()
-  external double duration_ms;
-}
-
-final class mln_momentum_snap_settings extends Struct {
-  @Double()
-  external double spacing;
-  @Double()
-  external double offset;
-  @Double()
-  external double tolerance;
-  @Double()
-  external double duration_ms;
+final class mln_momentum_model_data extends Union {
+  external mln_momentum_friction friction;
+  external mln_momentum_curve curve;
 }
 
 final class mln_network_state extends Struct {
@@ -2214,6 +2144,17 @@ final class mln_runtime_event_camera_change extends Struct {
   external int parts;
 }
 
+final class mln_runtime_event_camera_notch extends Struct {
+  @Uint32()
+  external int axis;
+  @Double()
+  external double value;
+  @Uint32()
+  external int kind;
+  @Uint32()
+  external int source;
+}
+
 final class mln_runtime_event_glyphs extends Struct {
   external Pointer<mln_buffer_view> font_stack;
   @Size()
@@ -2266,6 +2207,7 @@ final class mln_runtime_event_payload extends Union {
   offline_region_response_error;
   external mln_runtime_event_glyphs glyphs;
   external mln_runtime_event_sprite sprite;
+  external mln_runtime_event_camera_notch camera_notch;
 }
 
 final class mln_runtime_event_render_frame extends Struct {
@@ -2520,8 +2462,6 @@ final class mln_texture_readback_result extends Struct {
 final class mln_tile_id extends Struct {
   @Uint32()
   external int overscaled_z;
-  @Int32()
-  external int wrap;
   @Uint32()
   external int canonical_z;
   @Uint32()
@@ -2767,6 +2707,11 @@ const MLN_CACHE_DATABASE_OPERATION_INVALIDATE = 2;
 const MLN_CACHE_DATABASE_OPERATION_PACK = 3;
 const MLN_CACHE_DATABASE_OPERATION_RESET = 4;
 
+// mln_camera_axis
+const MLN_CAMERA_AXIS_ZOOM = 0;
+const MLN_CAMERA_AXIS_BEARING = 1;
+const MLN_CAMERA_AXIS_PITCH = 2;
+
 // mln_camera_change_mode
 const MLN_CAMERA_CHANGE_MODE_IMMEDIATE = 0;
 const MLN_CAMERA_CHANGE_MODE_ANIMATED = 1;
@@ -2796,10 +2741,15 @@ const MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON = 3;
 
 // mln_camera_fit_option_field
 const MLN_CAMERA_FIT_OPTION_MARGIN = 1;
-const MLN_CAMERA_FIT_OPTION_PADDING = 2;
-const MLN_CAMERA_FIT_OPTION_BEARING = 4;
-const MLN_CAMERA_FIT_OPTION_PITCH = 8;
-const MLN_CAMERA_FIT_OPTION_MAX_ZOOM = 16;
+const MLN_CAMERA_FIT_OPTION_FOCUS = 2;
+const MLN_CAMERA_FIT_OPTION_CENTER = 4;
+const MLN_CAMERA_FIT_OPTION_BEARING = 8;
+const MLN_CAMERA_FIT_OPTION_PITCH = 16;
+const MLN_CAMERA_FIT_OPTION_MAX_ZOOM = 32;
+
+// mln_camera_notch_source
+const MLN_CAMERA_NOTCH_SOURCE_ACTIVE = 0;
+const MLN_CAMERA_NOTCH_SOURCE_MOMENTUM = 1;
 
 // mln_camera_option_field
 const MLN_CAMERA_OPTION_CENTER = 1;
@@ -2807,7 +2757,7 @@ const MLN_CAMERA_OPTION_ZOOM = 2;
 const MLN_CAMERA_OPTION_BEARING = 4;
 const MLN_CAMERA_OPTION_PITCH = 8;
 const MLN_CAMERA_OPTION_CENTER_ALTITUDE = 16;
-const MLN_CAMERA_OPTION_PADDING = 32;
+const MLN_CAMERA_OPTION_FOCUS = 32;
 const MLN_CAMERA_OPTION_ANCHOR = 64;
 const MLN_CAMERA_OPTION_ROLL = 128;
 const MLN_CAMERA_OPTION_FOV = 256;
@@ -2874,20 +2824,11 @@ const MLN_FREE_CAMERA_OPTION_ORIENTATION = 2;
 const MLN_GESTURE_ANCHOR_FOCAL_POINT = 0;
 const MLN_GESTURE_ANCHOR_CAMERA_CENTER = 1;
 
-// mln_gesture_axis
-const MLN_GESTURE_AXIS_ZOOM = 0;
-const MLN_GESTURE_AXIS_BEARING = 1;
-const MLN_GESTURE_AXIS_PITCH = 2;
-
-// mln_gesture_axis_option_field
-const MLN_GESTURE_AXIS_OPTION_ENABLED = 1;
-const MLN_GESTURE_AXIS_OPTION_GLIDES = 2;
-const MLN_GESTURE_AXIS_OPTION_MOMENTUM = 4;
-const MLN_GESTURE_AXIS_OPTION_SNAPS = 8;
-const MLN_GESTURE_AXIS_OPTION_SNAP = 16;
-const MLN_GESTURE_AXIS_OPTION_NOTCHES = 32;
-const MLN_GESTURE_AXIS_OPTION_DETENTS = 64;
-const MLN_GESTURE_AXIS_OPTION_DETENT = 128;
+// mln_gesture_axes_field
+const MLN_GESTURE_AXES_PAN = 1;
+const MLN_GESTURE_AXES_ZOOM = 2;
+const MLN_GESTURE_AXES_BEARING = 4;
+const MLN_GESTURE_AXES_PITCH = 8;
 
 // mln_gesture_box_zoom_option_field
 const MLN_GESTURE_BOX_ZOOM_OPTION_ENABLED = 1;
@@ -2897,12 +2838,6 @@ const MLN_GESTURE_BOX_ZOOM_OPTION_DURATION_MS = 2;
 const MLN_GESTURE_DELTA_OPTION_STEP_DURATION_MS = 1;
 const MLN_GESTURE_DELTA_OPTION_MAX_STEP_ZOOM = 2;
 const MLN_GESTURE_DELTA_OPTION_IDLE_MS = 4;
-
-// mln_gesture_detent_field
-const MLN_GESTURE_DETENT_SPACING = 1;
-const MLN_GESTURE_DETENT_OFFSET = 2;
-const MLN_GESTURE_DETENT_WIDTH = 4;
-const MLN_GESTURE_DETENT_STRENGTH = 8;
 
 // mln_gesture_drag_action
 const MLN_GESTURE_DRAG_PAN = 0;
@@ -2921,10 +2856,9 @@ const MLN_GESTURE_DRAG_OPTION_ROTATE_ANCHOR = 8;
 const MLN_GESTURE_EVENT_TAP = 1;
 const MLN_GESTURE_EVENT_DOUBLE_TAP = 2;
 const MLN_GESTURE_EVENT_TWO_FINGER_TAP = 3;
-const MLN_GESTURE_EVENT_NOTCH = 4;
-const MLN_GESTURE_EVENT_LONG_PRESS = 5;
-const MLN_GESTURE_EVENT_SINGLE_TAP = 6;
-const MLN_GESTURE_EVENT_DRAG_PENDING = 7;
+const MLN_GESTURE_EVENT_LONG_PRESS = 4;
+const MLN_GESTURE_EVENT_SINGLE_TAP = 5;
+const MLN_GESTURE_EVENT_DRAG_PENDING = 6;
 
 // mln_gesture_input_type
 const MLN_GESTURE_INPUT_POINTER_DOWN = 1;
@@ -2958,15 +2892,6 @@ const MLN_GESTURE_MODE_ZOOM_OUT = 4;
 const MLN_GESTURE_NEXT_TICK_NONE = 0;
 const MLN_GESTURE_NEXT_TICK_FRAME = 1;
 const MLN_GESTURE_NEXT_TICK_AT = 2;
-
-// mln_gesture_notch_source
-const MLN_GESTURE_NOTCH_SOURCE_ACTIVE = 0;
-const MLN_GESTURE_NOTCH_SOURCE_MOMENTUM = 1;
-
-// mln_gesture_pan_option_field
-const MLN_GESTURE_PAN_OPTION_ENABLED = 1;
-const MLN_GESTURE_PAN_OPTION_GLIDES = 2;
-const MLN_GESTURE_PAN_OPTION_MOMENTUM = 4;
 
 // mln_gesture_pinch_option_field
 const MLN_GESTURE_PINCH_OPTION_PAN = 1;
@@ -3107,49 +3032,37 @@ const MLN_MAP_MODE_STATIC = 1;
 const MLN_MAP_MODE_TILE = 2;
 
 // mln_map_option_field
-const MLN_MAP_OPTION_NORTH_ORIENTATION = 1;
-const MLN_MAP_OPTION_CONSTRAIN_MODE = 2;
-const MLN_MAP_OPTION_FRUSTUM_OFFSET = 4;
-const MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND = 8;
-const MLN_MAP_OPTION_GLOBE_PAN_MODE = 16;
-const MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA = 32;
-const MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE = 64;
-const MLN_MAP_OPTION_LOD_ZOOM_SHIFT = 128;
-const MLN_MAP_OPTION_BOUNDS = 256;
-const MLN_MAP_OPTION_UNBOUNDED = 512;
-const MLN_MAP_OPTION_MIN_ZOOM = 1024;
-const MLN_MAP_OPTION_MAX_ZOOM = 2048;
-const MLN_MAP_OPTION_MIN_PITCH = 4096;
-const MLN_MAP_OPTION_MAX_PITCH = 8192;
-const MLN_MAP_OPTION_CAMERA_PROJECTION = 16384;
-const MLN_MAP_OPTION_EVENT_MASK = 32768;
-const MLN_MAP_OPTION_TRANSITION_EASING = 65536;
-const MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 131072;
-const MLN_MAP_OPTION_BEARING_LIMIT = 262144;
-const MLN_MAP_OPTION_BOUNDS_ANIMATION = 524288;
-const MLN_MAP_OPTION_ELASTICITY = 1048576;
+const MLN_MAP_OPTION_PADDING = 1;
+const MLN_MAP_OPTION_PADDING_KEEP = 2;
+const MLN_MAP_OPTION_NORTH_ORIENTATION = 4;
+const MLN_MAP_OPTION_CONSTRAIN_MODE = 8;
+const MLN_MAP_OPTION_FRUSTUM_OFFSET = 16;
+const MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND = 32;
+const MLN_MAP_OPTION_GLOBE_PAN_MODE = 64;
+const MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA = 128;
+const MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE = 256;
+const MLN_MAP_OPTION_LOD_ZOOM_SHIFT = 512;
+const MLN_MAP_OPTION_BOUNDS = 1024;
+const MLN_MAP_OPTION_UNBOUNDED = 2048;
+const MLN_MAP_OPTION_MIN_ZOOM = 4096;
+const MLN_MAP_OPTION_MAX_ZOOM = 8192;
+const MLN_MAP_OPTION_MIN_PITCH = 16384;
+const MLN_MAP_OPTION_MAX_PITCH = 32768;
+const MLN_MAP_OPTION_CAMERA_PROJECTION = 65536;
+const MLN_MAP_OPTION_EVENT_MASK = 131072;
+const MLN_MAP_OPTION_TRANSITION_EASING = 262144;
+const MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS = 524288;
+const MLN_MAP_OPTION_BEARING_LIMIT = 1048576;
+const MLN_MAP_OPTION_BOUNDS_ANIMATION = 2097152;
+const MLN_MAP_OPTION_ELASTICITY = 4194304;
+const MLN_MAP_OPTION_DETENTS = 8388608;
+const MLN_MAP_OPTION_NOTCHES = 16777216;
+const MLN_MAP_OPTION_MOMENTUM = 33554432;
 
-// mln_momentum_decay_field
-const MLN_MOMENTUM_DECAY_MODEL = 1;
-const MLN_MOMENTUM_DECAY_HALF_LIFE_MS = 2;
-const MLN_MOMENTUM_DECAY_STOP_SPEED = 4;
-const MLN_MOMENTUM_DECAY_REFERENCE_SPEED = 8;
-const MLN_MOMENTUM_DECAY_DURATION_MS = 16;
-const MLN_MOMENTUM_DECAY_DURATION_EXPONENT = 32;
-const MLN_MOMENTUM_DECAY_EASING = 64;
-const MLN_MOMENTUM_DECAY_MIN_SPEED = 128;
-const MLN_MOMENTUM_DECAY_MAX_SPEED = 256;
-const MLN_MOMENTUM_DECAY_MAX_DISTANCE = 512;
-
-// mln_momentum_decay_model
-const MLN_MOMENTUM_DECAY_MODEL_FRICTION = 0;
-const MLN_MOMENTUM_DECAY_MODEL_CURVE = 1;
-
-// mln_momentum_snap_field
-const MLN_MOMENTUM_SNAP_SPACING = 1;
-const MLN_MOMENTUM_SNAP_OFFSET = 2;
-const MLN_MOMENTUM_SNAP_TOLERANCE = 4;
-const MLN_MOMENTUM_SNAP_DURATION_MS = 8;
+// mln_momentum_model
+const MLN_MOMENTUM_MODEL_NONE = 0;
+const MLN_MOMENTUM_MODEL_FRICTION = 1;
+const MLN_MOMENTUM_MODEL_CURVE = 2;
 
 // mln_network_mode
 const MLN_NETWORK_MODE_AUTOMATIC = 1;
@@ -3197,6 +3110,10 @@ const MLN_OPEN_GL_CLIENT_API_GLES = 2;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WGL = 1;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_EGL = 2;
 const MLN_OPEN_GL_CONTEXT_PROVIDER_FLAG_WEB_GL = 4;
+
+// mln_padding_keep
+const MLN_PADDING_KEEP_CENTER = 0;
+const MLN_PADDING_KEEP_PICTURE = 1;
 
 // mln_pitch_limit_kind
 const MLN_PITCH_LIMIT_KIND_FIXED = 0;
@@ -3441,9 +3358,10 @@ const MLN_RUNTIME_EVENT_FLAG_MAP_GLYPHS_ERROR = 2097152;
 const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_REQUESTED = 4194304;
 const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED = 8388608;
 const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR = 16777216;
-const MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS = 33161214;
+const MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH = 33554432;
+const MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS = 66715646;
 const MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS = 393216;
-const MLN_RUNTIME_EVENT_FLAG_ALL = 33554430;
+const MLN_RUNTIME_EVENT_FLAG_ALL = 67108862;
 
 // mln_runtime_event_payload_type
 const MLN_RUNTIME_EVENT_PAYLOAD_NONE = 0;
@@ -3457,6 +3375,7 @@ const MLN_RUNTIME_EVENT_PAYLOAD_OFFLINE_REGION_STATUS = 7;
 const MLN_RUNTIME_EVENT_PAYLOAD_OFFLINE_REGION_RESPONSE_ERROR = 8;
 const MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS = 9;
 const MLN_RUNTIME_EVENT_PAYLOAD_SPRITE = 10;
+const MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH = 11;
 
 // mln_runtime_event_source_type
 const MLN_RUNTIME_EVENT_SOURCE_RUNTIME = 0;
@@ -3487,6 +3406,7 @@ const MLN_RUNTIME_EVENT_MAP_GLYPHS_ERROR = 21;
 const MLN_RUNTIME_EVENT_MAP_SPRITE_REQUESTED = 22;
 const MLN_RUNTIME_EVENT_MAP_SPRITE_LOADED = 23;
 const MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR = 24;
+const MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH = 25;
 
 // mln_source_feature_query_option_field
 const MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS = 1;
@@ -3581,7 +3501,6 @@ const MLN_TILE_OPERATION_START_PARSE = 4;
 const MLN_TILE_OPERATION_END_PARSE = 5;
 const MLN_TILE_OPERATION_ERROR = 6;
 const MLN_TILE_OPERATION_CANCELLED = 7;
-const MLN_TILE_OPERATION_NULL = 8;
 
 // mln_view_location_info_field
 const MLN_VIEW_LOCATION_INFO_OCCLUDED = 1;

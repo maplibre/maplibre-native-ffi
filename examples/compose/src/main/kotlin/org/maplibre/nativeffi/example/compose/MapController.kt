@@ -62,6 +62,9 @@ class MapController(application: Application) : AndroidViewModel(application) {
   var gestures: GestureRecognizerHandle? = null
     private set
 
+  // Plays a notch that the map reports, while the screen shows the map.
+  var onNotch: (() -> Unit)? = null
+
   private val main = Handler(Looper.getMainLooper())
   private val density = application.resources.displayMetrics.density
   private var runtime: RuntimeHandle? = null
@@ -173,7 +176,8 @@ class MapController(application: Application) : AndroidViewModel(application) {
           eventMask =
             RuntimeEventFlag.MAP_STYLE_LOADED or
               RuntimeEventFlag.MAP_LOADING_FAILED or
-              RuntimeEventFlag.MAP_RENDER_ERROR,
+              RuntimeEventFlag.MAP_RENDER_ERROR or
+              RuntimeEventFlag.MAP_CAMERA_NOTCH,
         ),
       )
     this.map = map
@@ -206,6 +210,7 @@ class MapController(application: Application) : AndroidViewModel(application) {
         RuntimeEventType.MAP_STYLE_LOADED -> showStatus("")
         RuntimeEventType.MAP_LOADING_FAILED,
         RuntimeEventType.MAP_RENDER_ERROR -> fail(MapError(event.message))
+        RuntimeEventType.MAP_CAMERA_NOTCH -> onNotch?.invoke()
       }
     }
   }

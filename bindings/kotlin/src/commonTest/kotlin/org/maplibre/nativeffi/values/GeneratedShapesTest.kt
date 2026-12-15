@@ -5,8 +5,12 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
+import org.maplibre.nativeffi.AxisNotch
+import org.maplibre.nativeffi.AxisNotches
+import org.maplibre.nativeffi.CAMERA_AXIS_NOTCH_CAPACITY
 import org.maplibre.nativeffi.CameraFitArea
 import org.maplibre.nativeffi.CameraFitCoordinates
+import org.maplibre.nativeffi.CameraNotches
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.CameraUpdateMode
@@ -22,6 +26,7 @@ import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.LogSeverityFlag
 import org.maplibre.nativeffi.MapMode
+import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.OfflineRegionDefinition
 import org.maplibre.nativeffi.OfflineRegionDefinitionShape
 import org.maplibre.nativeffi.PremultipliedRgba8Image
@@ -54,6 +59,28 @@ class GeneratedShapesTest {
     // The result outgrows the call's first storage, so the call runs again.
     val text = "\"" + "a".repeat(1000) + "\""
     StyleExpressionHandle.create(text).use { long -> assertEquals(text, long.evaluate()) }
+  }
+
+  // An inline array takes up to its capacity of items.
+  @Test
+  fun inlineArrayInputsRoundTrip() = runSuspendTest {
+    withMap {
+      fun zoomNotches(count: Int) =
+        MapOptions(
+          notches =
+            CameraNotches(
+              zoom = AxisNotches(List(count) { AxisNotch(spacing = it + 1.0, kind = it.toUInt()) }),
+            ),
+        )
+      map.setOptions(zoomNotches(2)).awaitWithin("the options")
+      assertEquals(
+        listOf(AxisNotch(spacing = 1.0, kind = 0u), AxisNotch(spacing = 2.0, kind = 1u)),
+        map.getSnapshot().cameraSettings.notches.zoom.notches,
+      )
+      assertFailsWith<IllegalArgumentException> {
+        map.setOptions(zoomNotches(CAMERA_AXIS_NOTCH_CAPACITY + 1))
+      }
+    }
   }
 
   @Test

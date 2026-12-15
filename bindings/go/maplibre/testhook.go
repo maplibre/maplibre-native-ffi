@@ -80,7 +80,6 @@ func (event runtimeEventForTest) withTileAction(payload RuntimeEventTileAction) 
 		operation: C.mln_tile_operation(payload.Operation),
 		tile_id: C.mln_tile_id{
 			overscaled_z: C.uint32_t(payload.TileID.OverscaledZ),
-			wrap:         C.int32_t(payload.TileID.Wrap),
 			canonical_z:  C.uint32_t(payload.TileID.CanonicalZ),
 			canonical_x:  C.uint32_t(payload.TileID.CanonicalX),
 			canonical_y:  C.uint32_t(payload.TileID.CanonicalY),

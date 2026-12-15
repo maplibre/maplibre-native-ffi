@@ -19,6 +19,23 @@ namespace Maplibre.NativeFfi;
 /// </remarks>
 public sealed record MapOptions
 {
+    /// <summary>
+    /// Insets from the map's edges that leave its visible area: the part of the
+    /// map that the app's layout, such as safe areas, bars, sheets, and the
+    /// keyboard, leaves uncovered. The camera's focus places its center in the
+    /// visible area, and fits and fly animations size themselves to it. A
+    /// change applies at once, as a resize does: running camera animations go
+    /// on, unless the map's bounds move the center. Each inset is finite and at
+    /// least 0.
+    /// </summary>
+    public EdgeInsets? Padding { get; init; }
+
+    /// <summary>
+    /// What a change to <c>padding</c> keeps in place,
+    /// <c>PaddingKeep.Center</c> without it. It applies only to a change that
+    /// sets <c>padding</c>.
+    /// </summary>
+    public PaddingKeep? PaddingKeep { get; init; }
     public NorthOrientation? NorthOrientation { get; init; }
     public ConstrainMode? ConstrainMode { get; init; }
     public EdgeInsets? FrustumOffset { get; init; }
@@ -122,6 +139,21 @@ public sealed record MapOptions
     /// Interactive rubber-band and spring-back parameters.
     /// </summary>
     public CameraElasticity? Elasticity { get; init; }
+
+    /// <summary>
+    /// Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+    /// </summary>
+    public CameraDetents? Detents { get; init; }
+
+    /// <summary>
+    /// Feedback grids reported when gesture motion crosses configured points.
+    /// </summary>
+    public CameraNotches? Notches { get; init; }
+
+    /// <summary>
+    /// Post-release glide rules per axis.
+    /// </summary>
+    public CameraMomentum? Momentum { get; init; }
 
     /// <summary>
     /// Removes the area that limits the camera's center.
