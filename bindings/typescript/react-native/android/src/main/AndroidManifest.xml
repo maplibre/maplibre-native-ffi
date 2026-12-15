@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- With this permission, the library sends HTTP through Android's HttpEngine
-     and watches network reachability. Declaring it here merges it into every
-     app that uses the module. -->
+<!-- With this permission, the library watches network reachability and sends
+     HTTP through Android's HttpEngine where the platform provides it. Declaring
+     it here merges it into every app that uses the module. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>
