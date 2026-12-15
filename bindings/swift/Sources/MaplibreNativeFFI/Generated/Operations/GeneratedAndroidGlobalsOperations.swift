@@ -10,7 +10,10 @@ import Foundation
   /// Call it before creating a runtime. `jniEnv` is the calling thread's
   /// `JNIEnv*`, and `context` is an Android `Context`, such as the application.
   /// When the app holds `android.permission.ACCESS_NETWORK_STATE`, the context
-  /// also enables automatic network reachability monitoring.
+  /// also enables automatic network reachability monitoring and, where the
+  /// platform provides it, HTTP through `android.net.http.HttpEngine`. Without
+  /// that permission, HTTP goes through `HttpURLConnection`, which needs only
+  /// `android.permission.INTERNET`.
   ///
   /// See `mln_android_init` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/android_8h.html).

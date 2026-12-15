@@ -243,6 +243,7 @@ typedef enum mln_plugin_host_op : uint32_t {
   MLN_PLUGIN_HOST_OP_REGISTER_PROJECTION = 0x0003u,
   MLN_PLUGIN_HOST_OP_REGISTER_MEMBER = 0x0004u,
   MLN_PLUGIN_HOST_OP_REGISTER_ROUTER = 0x0005u,
+  MLN_PLUGIN_HOST_OP_REGISTER_FEATURE_TRANSFORM = 0x0006u,
   MLN_PLUGIN_HOST_OP_CLOCK_NOW_NS = 0x0010u,
 
   /* 0x0100: Shader programs & ground-height caches */
@@ -394,14 +395,24 @@ typedef enum mln_plugin_host_op : uint32_t {
   MLN_PLUGIN_HOST_OP_FRAME_QUERY_CX_PUSH_FEATURE_JSON = 0x0A13u,
   MLN_PLUGIN_HOST_OP_FRAME_QUERY_CX_PUSH_POINT_FEATURE = 0x0A14u,
 
-  /* 0x0B00: Style extensions (ExprCompileCx, StyleView & Routes) */
+  /* 0x0B00: Style extensions (ExprCompileCx, StyleView, Routes &
+     FeatureTransform) */
   MLN_PLUGIN_HOST_OP_EXPR_COMPILE = 0x0B01u,
   MLN_PLUGIN_HOST_OP_COMPILED_EXPR_RELEASE = 0x0B02u,
   MLN_PLUGIN_HOST_OP_STYLE_VIEW_LAYERS = 0x0B10u,
   MLN_PLUGIN_HOST_OP_STYLE_VIEW_ROOT_MEMBER = 0x0B11u,
   MLN_PLUGIN_HOST_OP_STYLE_VIEW_LAYER_MEMBER = 0x0B12u,
+  MLN_PLUGIN_HOST_OP_STYLE_VIEW_LAYER_INFOS = 0x0B13u,
   MLN_PLUGIN_HOST_OP_ROUTES_TARGET = 0x0B20u,
   MLN_PLUGIN_HOST_OP_ROUTES_ROUTE = 0x0B21u,
+  MLN_PLUGIN_HOST_OP_TRANSFORM_PLAN_ATTACH = 0x0B30u,
+  MLN_PLUGIN_HOST_OP_TRANSFORM_CX_INFO = 0x0B40u,
+  MLN_PLUGIN_HOST_OP_TRANSFORM_CX_LOAD_FEATURE = 0x0B41u,
+  MLN_PLUGIN_HOST_OP_TRANSFORM_CX_FEATURE_RING = 0x0B42u,
+  MLN_PLUGIN_HOST_OP_TRANSFORM_CX_LOAD_AUX_FEATURE = 0x0B43u,
+  MLN_PLUGIN_HOST_OP_TRANSFORM_CX_AUX_FEATURE_RING = 0x0B44u,
+  MLN_PLUGIN_HOST_OP_TRANSFORM_BUILDER_DROP_FEATURE = 0x0B50u,
+  MLN_PLUGIN_HOST_OP_TRANSFORM_BUILDER_REPLACE_GEOMETRY = 0x0B51u,
 } mln_plugin_host_op;
 
 /* -------------------------------------------------------------------------
@@ -438,10 +449,12 @@ typedef enum mln_plugin_guest_op : uint32_t {
   MLN_PLUGIN_GUEST_OP_PROJECTION_FORWARD = 0x0301u,
   MLN_PLUGIN_GUEST_OP_PROJECTION_INVERSE = 0x0302u,
 
-  /* 0x0400: StyleMember & TargetRouter */
+  /* 0x0400: StyleMember, TargetRouter & FeatureTransform */
   MLN_PLUGIN_GUEST_OP_MEMBER_PARSE = 0x0401u,
   MLN_PLUGIN_GUEST_OP_MEMBER_DESTROY_VALUE = 0x0402u,
   MLN_PLUGIN_GUEST_OP_ROUTER_ROUTE = 0x0403u,
+  MLN_PLUGIN_GUEST_OP_FEATURE_TRANSFORM_PLAN = 0x0404u,
+  MLN_PLUGIN_GUEST_OP_FEATURE_TRANSFORM_RUN = 0x0405u,
 } mln_plugin_guest_op;
 
 /* -------------------------------------------------------------------------
@@ -832,6 +845,18 @@ typedef struct mln_plugin_router_route_req {
   uint64_t style_view;
   uint64_t routes;
 } mln_plugin_router_route_req;
+
+/** Request POD for `MLN_PLUGIN_GUEST_OP_FEATURE_TRANSFORM_PLAN` (16 bytes). */
+typedef struct mln_plugin_feature_transform_plan_req {
+  uint64_t style_view;
+  uint64_t plan;
+} mln_plugin_feature_transform_plan_req;
+
+/** Request POD for `MLN_PLUGIN_GUEST_OP_FEATURE_TRANSFORM_RUN` (16 bytes). */
+typedef struct mln_plugin_feature_transform_run_req {
+  uint64_t cx;
+  uint64_t builder;
+} mln_plugin_feature_transform_run_req;
 
 // NOLINTEND(modernize-use-using,modernize-use-trailing-return-type)
 

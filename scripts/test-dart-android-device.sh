@@ -23,8 +23,8 @@ cp tool/flutter_android_test/pubspec.yaml "$app/pubspec.yaml"
 mkdir -p "$app/integration_test" "$app/android/app/src/main/jniLibs/$abi"
 cp tool/flutter_android_test/integration_test/binding_test.dart "$app/integration_test/binding_test.dart"
 cp "$prefix/lib/libmln_test_graphics.so" "$app/android/app/src/main/jniLibs/$abi/"
-# Android's HttpEngine, which the library uses for HTTP, crashes an app that
-# can't read the network state.
+# With this permission, the suite takes the HTTP path through Android's
+# HttpEngine.
 perl -0pi -e 's|(<manifest [^>]*>)|$1\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />|' \
   "$app/android/app/src/main/AndroidManifest.xml"
 grep -q ACCESS_NETWORK_STATE "$app/android/app/src/main/AndroidManifest.xml"
