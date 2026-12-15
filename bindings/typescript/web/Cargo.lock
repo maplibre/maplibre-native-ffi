@@ -1555,6 +1555,7 @@ dependencies = [
  "geojson",
  "glam",
  "harfrust",
+ "hashlink",
  "httpdate",
  "i_overlay",
  "image-webp",
