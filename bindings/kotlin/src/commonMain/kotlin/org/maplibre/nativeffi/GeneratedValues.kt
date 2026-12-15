@@ -11369,9 +11369,10 @@ public data class MapCreateOptions(
    * Whether the map draws from the system's fonts what the style's fonts and `fallback_font_faces`
    * don't: fonts that the platform's font matcher picks for the font stack's names, or for the
    * character and the user's preferred languages. It shapes with them the text that glyph PBFs
-   * can't shape, and all the text of a style without glyph PBFs. Without it, the map does. The
-   * first map that uses them waits for the matcher to load. In the browser, the browser draws those
-   * glyphs in the font stack's families, then its sans-serif font, one at a time.
+   * can't shape, and all the text of a style without glyph PBFs. Without it, the map does. A
+   * runtime starts loading the matcher when it's created, and the first map that uses them waits
+   * until it has loaded. In the browser, the browser draws those glyphs in the font stack's
+   * families, then its sans-serif font, one at a time.
    */
   public val systemFontsEnabled: Boolean? = null,
   /**
