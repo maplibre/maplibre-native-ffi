@@ -164,26 +164,33 @@ pub const FixtureOptions = struct {
     registry: ?maplibre.Registry = null,
 };
 
+/// Signals each release of a fixture's event handler. It lives outside the
+/// fixtures, so a release never touches a fixture that its test has freed.
+var handler_releases: Signal = .{};
+
 /// One runtime and one map. The runtime's event handler signals `waitForEvent`.
 /// `destroy` releases whatever the test left open, so every path tears down.
 pub const Fixture = struct {
     events: Signal = .{},
     event_mutex: std.Io.Mutex = .init,
     pending_events: std.ArrayList(maplibre.OwnedValue(maplibre.RuntimeEvent)) = .empty,
+    handler_accepted: bool = false,
+    handler_released: std.atomic.Value(bool) = .init(false),
     runtime: maplibre.Runtime,
     map: maplibre.Map,
 
     pub fn create(options: FixtureOptions) !*Fixture {
         const self = try testing.allocator.create(Fixture);
-        errdefer testing.allocator.destroy(self);
         self.* = .{ .runtime = undefined, .map = undefined };
+        errdefer self.free();
         self.runtime = try maplibre.Runtime.create(.{
             .asset_path = options.asset_path,
             .registry = options.registry,
         }, null);
         errdefer releaseRuntimeHandle(&self.runtime) catch self.runtime.deinit();
         // A handler accepted before createMap receives the map's first events.
-        try self.runtime.discarding().setEventHandler(.init(self, receiveEvents, null), null);
+        try self.runtime.discarding().setEventHandler(.init(self, receiveEvents, releaseEvents), null);
+        self.handler_accepted = true;
         try self.setProvider(denying_provider);
         var map_options = mapOptions();
         map_options.initial_extent = options.extent;
@@ -208,6 +215,12 @@ pub const Fixture = struct {
         self.events.notify();
     }
 
+    /// Native calls it after the handler's last event.
+    fn releaseEvents(self: *Fixture) void {
+        self.handler_released.store(true, .release);
+        handler_releases.notify();
+    }
+
     /// Releases the map and runtime if the test left them open, and frees the
     /// fixture. A release that fails logs an error, which fails the test, and
     /// falls back to disposal so the next test starts clean.
@@ -219,6 +232,22 @@ pub const Fixture = struct {
         if (!self.runtime.isClosed()) self.releaseRuntime() catch |err| {
             std.log.err("fixture runtime release failed: {s}", .{@errorName(err)});
             self.runtime.deinit();
+        };
+        self.free();
+    }
+
+    /// Frees the fixture once native has released its event handler. A
+    /// disposed runtime keeps sending events until it retires in the
+    /// background. A handler that is never released logs an error and leaks
+    /// the fixture rather than leaving native a freed context.
+    fn free(self: *Fixture) void {
+        if (self.handler_accepted) handler_releases.waitUntil(self, struct {
+            fn ready(fixture: *Fixture) anyerror!bool {
+                return fixture.handler_released.load(.acquire);
+            }
+        }.ready) catch |err| {
+            std.log.err("fixture event handler was not released: {s}", .{@errorName(err)});
+            return;
         };
         for (self.pending_events.items) |*event| event.deinit();
         self.pending_events.deinit(testing.allocator);
