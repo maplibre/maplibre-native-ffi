@@ -22,9 +22,10 @@ public enum CameraTransitionOutcome : uint
     /// <summary>
     /// <c>MapHandle.CancelCameraTransitionsAsync()</c>, a gesture that a
     /// gesture recognizer begins or cancels,
-    /// <c>MapHandle.SetFreeCameraOptionsAsync()</c>, or a resize that moved the
-    /// camera back inside its bounds stopped the change. A command that fails
-    /// before it moves the camera also reports this.
+    /// <c>MapHandle.SetFreeCameraOptionsAsync()</c>, or a resize or a change of
+    /// the map's padding that moved the camera back inside its bounds stopped
+    /// the change. A command that fails before it moves the camera also reports
+    /// this.
     /// </summary>
     Cancelled = 1,
 

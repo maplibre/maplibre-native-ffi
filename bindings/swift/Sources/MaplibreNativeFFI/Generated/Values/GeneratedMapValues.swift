@@ -72,6 +72,69 @@ public struct AnimationOptions: Sendable {
   }
 }
 
+/// Preferred stops every `spacing` from `offset`, in zoom levels or degrees,
+/// with optional mid-gesture magnetic resistance and post-glide settling.
+/// Bearing stops lie within one turn from `offset`. An all-zero struct disables
+/// both resistance and snapping.
+///
+/// Otherwise all fields must be finite, with positive `spacing`, non-negative
+/// `width`, `strength` in \[0, 1\], non-negative `snap_tolerance`, and
+/// non-negative `snap_duration_ms` (zero settles without easing). Setting
+/// `width` or `strength` to 0 disables resistance; setting `snap_tolerance` to
+/// 0 disables snapping, while preserving the other fields. Snaps apply only to
+/// axes that the gesture changed.
+///
+/// See `mln_axis_detent` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct AxisDetent: Equatable, Hashable, Sendable {
+  /// Positive distance between stops.
+  public var spacing: Double
+  public var offset: Double
+  /// Non-negative half-width of the resistance well on each side of a stop.
+  public var width: Double
+  /// Fraction of motion absorbed at a stop, from 0 to 1.
+  public var strength: Double
+  /// Non-negative post-glide capture distance around each stop.
+  public var snapTolerance: Double
+  /// Non-negative settle duration in milliseconds; zero settles at once.
+  public var snapDurationMs: Double
+  public init(
+    spacing: Double = 0,
+    offset: Double = 0,
+    width: Double = 0,
+    strength: Double = 0,
+    snapTolerance: Double = 0,
+    snapDurationMs: Double = 0
+  ) {
+    self.spacing = spacing
+    self.offset = offset
+    self.width = width
+    self.strength = strength
+    self.snapTolerance = snapTolerance
+    self.snapDurationMs = snapDurationMs
+  }
+
+  init(raw: mln_axis_detent) {
+    spacing = raw.spacing
+    offset = raw.offset
+    width = raw.width
+    strength = raw.strength
+    snapTolerance = raw.snap_tolerance
+    snapDurationMs = raw.snap_duration_ms
+  }
+
+  func nativeValue() -> mln_axis_detent {
+    var raw = mln_axis_detent()
+    raw.spacing = spacing
+    raw.offset = offset
+    raw.width = width
+    raw.strength = strength
+    raw.snap_tolerance = snapTolerance
+    raw.snap_duration_ms = snapDurationMs
+    return raw
+  }
+}
+
 /// Interactive rubber-band and spring-back parameters for a single camera axis.
 ///
 /// Setting `max_overscroll` to `0` (including zero-initializing the struct)
@@ -117,6 +180,176 @@ public struct AxisElasticity: Equatable, Hashable, Sendable {
     raw.resistance = resistance
     raw.response_ms = responseMs
     raw.damping_ratio = dampingRatio
+    return raw
+  }
+}
+
+/// How one axis glides after a gesture releases, in the axis's unit: logical
+/// pixels for pan, zoom levels for zoom, and degrees for bearing and pitch,
+/// with speeds per second.
+///
+/// When `model` is `MomentumModelData.none` (including a zeroed struct),
+/// gliding is disabled on this axis and `data`, `min_speed`, `max_speed`, and
+/// `max_distance` are ignored and need not be initialized.
+///
+/// See `mln_axis_momentum` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct AxisMomentum: Equatable, Hashable, Sendable {
+  public var data: MomentumModelData
+  /// A slower release doesn't glide. Finite and not negative.
+  public var minSpeed: Double
+  /// A faster release counts as this speed. Positive; may be infinite.
+  public var maxSpeed: Double
+  /// The farthest the axis glides. Positive; may be infinite.
+  public var maxDistance: Double
+  public init(
+    data: MomentumModelData = .none,
+    minSpeed: Double = 0,
+    maxSpeed: Double = 0,
+    maxDistance: Double = 0
+  ) {
+    self.data = data
+    self.minSpeed = minSpeed
+    self.maxSpeed = maxSpeed
+    self.maxDistance = maxDistance
+  }
+
+  init(
+    raw: mln_axis_momentum,
+    recordBytes: UnsafeRawBufferPointer? = nil
+  ) throws {
+    data = try { () throws -> MomentumModelData in
+      switch raw.model
+        .rawValue
+      {
+      case MLN_MOMENTUM_MODEL_FRICTION
+        .rawValue: return .friction(MomentumFriction(raw: raw.data
+            .friction)) case MLN_MOMENTUM_MODEL_CURVE
+                  .rawValue: return .curve(MomentumCurve(raw: raw.data
+            .curve)) case MLN_MOMENTUM_MODEL_NONE
+                  .rawValue: return .none default: return .unknown(
+          raw.model.rawValue,
+          recordBytes
+            .map {
+              Data($0
+                .dropFirst(MemoryLayout<mln_axis_momentum>.offset(of: \.data)!))
+            } ??
+            withUnsafeBytes(of: raw.data) { Data($0) }
+        )
+      }
+    }()
+    minSpeed = raw.min_speed
+    maxSpeed = raw.max_speed
+    maxDistance = raw.max_distance
+  }
+
+  func nativeValue(arena _: NativeInputArena) throws -> mln_axis_momentum {
+    var raw = mln_axis_momentum()
+    switch data {
+    case let .friction(item): raw.model = MLN_MOMENTUM_MODEL_FRICTION; raw.data
+      .friction = item.nativeValue()
+    case let .curve(item): raw.model = MLN_MOMENTUM_MODEL_CURVE; raw.data
+      .curve = item.nativeValue()
+    case .none: raw.model = MLN_MOMENTUM_MODEL_NONE
+    case .unknown: throw MaplibreError
+      .invalidArgument("unknown union variant cannot be submitted")
+    }
+    raw.min_speed = minSpeed
+    raw.max_speed = maxSpeed
+    raw.max_distance = maxDistance
+    return raw
+  }
+}
+
+/// Feedback points every `spacing` from `offset`, in zoom levels or degrees.
+/// Bearing points lie within one turn from the offset.
+///
+/// See `mln_axis_notch` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct AxisNotch: Equatable, Hashable, Sendable {
+  /// Positive distance between points.
+  public var spacing: Double
+  public var offset: Double
+  /// The host's identifier for the feedback to play.
+  public var kind: UInt32
+  public init(spacing: Double = 0, offset: Double = 0, kind: UInt32 = 0) {
+    self.spacing = spacing
+    self.offset = offset
+    self.kind = kind
+  }
+
+  init(raw: mln_axis_notch) {
+    spacing = raw.spacing
+    offset = raw.offset
+    kind = raw.kind
+  }
+
+  func nativeValue() -> mln_axis_notch {
+    var raw = mln_axis_notch()
+    raw.spacing = spacing
+    raw.offset = offset
+    raw.kind = kind
+    return raw
+  }
+}
+
+/// Feedback on one axis. When several points coincide, the first wins.
+///
+/// See `mln_axis_notches` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct AxisNotches: Equatable, Hashable, Sendable {
+  public var notches: [AxisNotch]
+  public init(notches: [AxisNotch] = []) {
+    self.notches = notches
+  }
+
+  init(
+    raw: mln_axis_notches,
+    recordBytes _: UnsafeRawBufferPointer? = nil
+  ) throws {
+    notches = try { () throws -> [AxisNotch] in
+      guard Int(raw.notch_count) <= 8
+      else { throw MaplibreError.invalidState("native count exceeds its array")
+      }; return [
+        raw.notches.0,
+        raw.notches.1,
+        raw.notches.2,
+        raw.notches.3,
+        raw.notches.4,
+        raw.notches.5,
+        raw.notches.6,
+        raw.notches.7,
+      ].prefix(Int(raw.notch_count)).map { AxisNotch(raw: $0) }
+    }()
+  }
+
+  func nativeValue(arena _: NativeInputArena) throws -> mln_axis_notches {
+    var raw = mln_axis_notches()
+    raw.notch_count = try NativeInputArena.count(notches.count)
+    guard notches.count <= 8
+    else {
+      throw MaplibreError
+        .invalidArgument("too many elements for a fixed array")
+    }
+    raw.notches = { () -> (
+      mln_axis_notch,
+      mln_axis_notch,
+      mln_axis_notch,
+      mln_axis_notch,
+      mln_axis_notch,
+      mln_axis_notch,
+      mln_axis_notch,
+      mln_axis_notch
+    ) in let items = self.notches.map { $0.nativeValue() }; return (
+        items.count > 0 ? items[0] : mln_axis_notch(),
+        items.count > 1 ? items[1] : mln_axis_notch(),
+        items.count > 2 ? items[2] : mln_axis_notch(),
+        items.count > 3 ? items[3] : mln_axis_notch(),
+        items.count > 4 ? items[4] : mln_axis_notch(),
+        items.count > 5 ? items[5] : mln_axis_notch(),
+        items.count > 6 ? items[6] : mln_axis_notch(),
+        items.count > 7 ? items[7] : mln_axis_notch()
+      ) }()
     return raw
   }
 }
@@ -182,7 +415,8 @@ public enum BearingLimit: Equatable, Hashable, Sendable {
 /// See `mln_bearing_limit_locked_below` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 public struct BearingLimitLockedBelow: Equatable, Hashable, Sendable {
-  /// Apparent zoom below which bearing locks to `bearing`.
+  /// Ground zoom below which bearing locks to `bearing`, as `PitchLimitCurve`
+  /// defines it.
   public var minZoom: Double
   /// The locked bearing, in degrees clockwise from north.
   public var bearing: Double
@@ -214,8 +448,8 @@ public struct Camera: Equatable, Hashable, Sendable {
   public var center: LatLng
   /// The altitude of the center, in meters above sea level.
   public var centerAltitude: Double
-  /// Insets from the map's edges. The camera centers within the rest.
-  public var padding: EdgeInsets
+  /// Where `center` draws in the visible area.
+  public var focus: Focus
   public var zoom: Double
   /// The rotation from north, in degrees clockwise. In a registered projection,
   /// the rotation is from the projection's y axis, which needn't point north.
@@ -231,7 +465,7 @@ public struct Camera: Equatable, Hashable, Sendable {
   public init(
     center: LatLng = .init(),
     centerAltitude: Double = 0,
-    padding: EdgeInsets = .init(),
+    focus: Focus = .init(),
     zoom: Double = 0,
     bearing: Double = 0,
     pitch: Double = 0,
@@ -240,7 +474,7 @@ public struct Camera: Equatable, Hashable, Sendable {
   ) {
     self.center = center
     self.centerAltitude = centerAltitude
-    self.padding = padding
+    self.focus = focus
     self.zoom = zoom
     self.bearing = bearing
     self.pitch = pitch
@@ -251,7 +485,7 @@ public struct Camera: Equatable, Hashable, Sendable {
   init(raw: mln_camera) {
     center = LatLng(raw: raw.center)
     centerAltitude = raw.center_altitude
-    padding = EdgeInsets(raw: raw.padding)
+    focus = Focus(raw: raw.focus)
     zoom = raw.zoom
     bearing = raw.bearing
     pitch = raw.pitch
@@ -263,7 +497,7 @@ public struct Camera: Equatable, Hashable, Sendable {
     var raw = mln_camera()
     raw.center = center.nativeValue()
     raw.center_altitude = centerAltitude
-    raw.padding = padding.nativeValue()
+    raw.focus = focus.nativeValue()
     raw.zoom = zoom
     raw.bearing = bearing
     raw.pitch = pitch
@@ -277,79 +511,13 @@ public struct Camera: Equatable, Hashable, Sendable {
     CameraOptions(
       center: center,
       centerAltitude: centerAltitude,
-      padding: padding,
+      focus: focus,
       zoom: zoom,
       bearing: bearing,
       pitch: pitch,
       roll: roll,
       fieldOfView: fieldOfView
     )
-  }
-}
-
-/// All the limits on a map's camera.
-///
-/// Its members mean the same as those of `MapOptions`.
-///
-/// See `mln_camera_bounds` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-public struct CameraBounds: Equatable, Hashable, Sendable {
-  /// The area that the camera's center stays within. When `unbounded` is true,
-  /// it covers the whole world.
-  public var bounds: LatLngBounds
-  /// Whether no area limits the camera's center.
-  public var unbounded: Bool
-  public var constrainMode: ConstrainMode
-  public var minZoom: Double
-  public var maxZoom: Double
-  /// The lowest pitch, in degrees.
-  public var minPitch: Double
-  /// The highest pitch ceiling, fixed or curved with zoom.
-  public var maxPitch: PitchLimit
-  /// Bearing constraint.
-  public var bearing: BearingLimit
-  /// How pan, fling, and anchored zoom move the camera on a globe.
-  public var globePanMode: GlobePanMode
-  /// Interactive rubber-band and spring-back parameters.
-  public var elasticity: CameraElasticity
-  public init(
-    bounds: LatLngBounds = .init(),
-    unbounded: Bool = false,
-    constrainMode: ConstrainMode = .init(rawValue: 0),
-    minZoom: Double = 0,
-    maxZoom: Double = 0,
-    minPitch: Double = 0,
-    maxPitch: PitchLimit,
-    bearing: BearingLimit,
-    globePanMode: GlobePanMode = .init(rawValue: 0),
-    elasticity: CameraElasticity = .init()
-  ) {
-    self.bounds = bounds
-    self.unbounded = unbounded
-    self.constrainMode = constrainMode
-    self.minZoom = minZoom
-    self.maxZoom = maxZoom
-    self.minPitch = minPitch
-    self.maxPitch = maxPitch
-    self.bearing = bearing
-    self.globePanMode = globePanMode
-    self.elasticity = elasticity
-  }
-
-  init(
-    raw: mln_camera_bounds,
-    recordBytes _: UnsafeRawBufferPointer? = nil
-  ) throws {
-    bounds = LatLngBounds(raw: raw.bounds)
-    unbounded = raw.unbounded
-    constrainMode = ConstrainMode(rawValue: raw.constrain_mode.rawValue)
-    minZoom = raw.min_zoom
-    maxZoom = raw.max_zoom
-    minPitch = raw.min_pitch
-    maxPitch = try PitchLimit(raw: raw.max_pitch)
-    bearing = try BearingLimit(raw: raw.bearing)
-    globePanMode = GlobePanMode(rawValue: raw.globe_pan_mode.rawValue)
-    elasticity = CameraElasticity(raw: raw.elasticity)
   }
 }
 
@@ -409,6 +577,42 @@ public struct CameraDelta: Sendable {
         .nativeValue()
     }
     raw.animation = try animation.nativeValue(arena: arena)
+    return raw
+  }
+}
+
+/// Preferred stops per axis. By default only bearing has a detent: magnetic
+/// resistance within 12 degrees of north at strength 0.5, and post-glide snap
+/// within 7 degrees of north over 300 ms. A zeroed value disables detents on
+/// every axis.
+///
+/// See `mln_camera_detents` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct CameraDetents: Equatable, Hashable, Sendable {
+  public var zoom: AxisDetent
+  public var bearing: AxisDetent
+  public var pitch: AxisDetent
+  public init(
+    zoom: AxisDetent = .init(),
+    bearing: AxisDetent = .init(),
+    pitch: AxisDetent = .init()
+  ) {
+    self.zoom = zoom
+    self.bearing = bearing
+    self.pitch = pitch
+  }
+
+  init(raw: mln_camera_detents) {
+    zoom = AxisDetent(raw: raw.zoom)
+    bearing = AxisDetent(raw: raw.bearing)
+    pitch = AxisDetent(raw: raw.pitch)
+  }
+
+  func nativeValue() -> mln_camera_detents {
+    var raw = mln_camera_detents()
+    raw.zoom = zoom.nativeValue()
+    raw.bearing = bearing.nativeValue()
+    raw.pitch = pitch.nativeValue()
     return raw
   }
 }
@@ -505,19 +709,41 @@ public struct CameraFitCoordinates: Equatable, Hashable, Sendable {
 
 /// Options for finding the camera that fits an area.
 ///
-/// The area fits inside the view inset by the camera's padding and by `margin`.
-/// Together, the left and right insets must add up to less than the map's
-/// width, and the top and bottom to less than its height.
+/// The area fits inside a frame: the map's visible area, the view less the
+/// viewport's padding, less `margin`. The camera's center draws at its focal
+/// point, the camera's focus of the way across the visible area. Its center is
+/// `center`, or else the one that puts the area's middle there: on the flat
+/// map, the middle of the box around the area as the fitted camera draws it,
+/// and on the globe the area's middle on the ground, which is the center of
+/// bounds, or for other locations the middle of the box around them on a map
+/// that draws each at its distance and direction from their average.
+///
+/// The flat map's fit centers the area's picture on the focal point, not in the
+/// frame, so that at any tilt `focus` says where the area goes and `margin`
+/// only how much room it keeps: with the focal point in the frame's middle the
+/// area fills the frame, and with it elsewhere the area reaches the frame's
+/// edge on the nearer side. On the globe, a tilted camera draws the nearer half
+/// of the area larger and the planet curves away, so there the area can reach
+/// one edge of the frame and leave room at the opposite one wherever the focal
+/// point is. A tilted camera that the map's lowest zoom stops has the center of
+/// the one that would fit the area, and draws the area's middle off the focal
+/// point.
 ///
 /// See `mln_camera_fit_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 public struct CameraFitOptions: Equatable, Hashable, Sendable {
-  /// Space to leave between the area and each edge of the padded view, 0 by
-  /// default. An uneven margin moves the area off the camera's center.
+  /// Space to leave between the area and each edge of the visible area, 0 by
+  /// default. It doesn't move the focal point: a fit meant to center the area
+  /// in a frame off the visible area's middle sets `focus` to the frame's
+  /// middle.
   public var margin: EdgeInsets?
-  /// The camera's padding. Without it, the camera keeps the padding that the
-  /// map's camera animations head for, or else the map's padding.
-  public var padding: EdgeInsets?
+  /// Where the camera's center draws in the visible area, as in
+  /// `CameraOptions`. Without it, the map's.
+  public var focus: Focus?
+  /// The camera's center, which the area fits around, as a navigation camera
+  /// follows its location with the route ahead in view. Without it, the center
+  /// that puts the area's middle at the focal point.
+  public var center: LatLng?
   /// The rotation from north, in degrees clockwise. In a registered projection,
   /// the rotation is from the projection's y axis, which needn't point north.
   /// Without it, the map's.
@@ -529,13 +755,15 @@ public struct CameraFitOptions: Equatable, Hashable, Sendable {
   public var maxZoom: Double?
   public init(
     margin: EdgeInsets? = nil,
-    padding: EdgeInsets? = nil,
+    focus: Focus? = nil,
+    center: LatLng? = nil,
     bearing: Double? = nil,
     pitch: Double? = nil,
     maxZoom: Double? = nil
   ) {
     self.margin = margin
-    self.padding = padding
+    self.focus = focus
+    self.center = center
     self.bearing = bearing
     self.pitch = pitch
     self.maxZoom = maxZoom
@@ -544,8 +772,10 @@ public struct CameraFitOptions: Equatable, Hashable, Sendable {
   init(raw: mln_camera_fit_options) {
     margin = raw.fields & MLN_CAMERA_FIT_OPTION_MARGIN
       .rawValue != 0 ? EdgeInsets(raw: raw.margin) : nil
-    padding = raw.fields & MLN_CAMERA_FIT_OPTION_PADDING
-      .rawValue != 0 ? EdgeInsets(raw: raw.padding) : nil
+    focus = raw.fields & MLN_CAMERA_FIT_OPTION_FOCUS
+      .rawValue != 0 ? Focus(raw: raw.focus) : nil
+    center = raw.fields & MLN_CAMERA_FIT_OPTION_CENTER
+      .rawValue != 0 ? LatLng(raw: raw.center) : nil
     bearing = raw.fields & MLN_CAMERA_FIT_OPTION_BEARING.rawValue != 0 ? raw
       .bearing : nil
     pitch = raw.fields & MLN_CAMERA_FIT_OPTION_PITCH.rawValue != 0 ? raw
@@ -562,8 +792,12 @@ public struct CameraFitOptions: Equatable, Hashable, Sendable {
       raw.fields |= MLN_CAMERA_FIT_OPTION_MARGIN.rawValue; raw.margin = item
         .nativeValue()
     }
-    if let item = padding {
-      raw.fields |= MLN_CAMERA_FIT_OPTION_PADDING.rawValue; raw.padding = item
+    if let item = focus {
+      raw.fields |= MLN_CAMERA_FIT_OPTION_FOCUS.rawValue; raw.focus = item
+        .nativeValue()
+    }
+    if let item = center {
+      raw.fields |= MLN_CAMERA_FIT_OPTION_CENTER.rawValue; raw.center = item
         .nativeValue()
     }
     if let item = bearing {
@@ -582,8 +816,8 @@ public struct CameraFitOptions: Equatable, Hashable, Sendable {
 
 /// A camera change that fits an area, for `MapHandle.fitCamera()`.
 ///
-/// Animations of the padding, bearing, and pitch that `fit` doesn't set keep
-/// running, unless the change's center stops them, as
+/// Animations of the focus that `fit` doesn't set keep running. So do those of
+/// the bearing and pitch, unless the change's center stops them, as
 /// `CameraTransitionOutcome.replaced` describes. A jump uses only the end
 /// handler of `animation`, as in `CameraUpdate`.
 ///
@@ -613,6 +847,93 @@ public struct CameraFitUpdate: Sendable {
   }
 }
 
+/// Post-release glide rules per axis. By default every axis uses friction with
+/// a 140 ms half-life, a minimum speed of 0, and no maximum speed or distance
+/// (INFINITY), with these per-axis defaults:
+///
+/// - Pan stops at 10 logical pixels per second, needs a release of at least
+///   200, and caps release speed at 10000.
+/// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels.
+/// - Bearing stops at 1 degree per second and needs a release of at least 60.
+/// - Pitch stops at 1 degree per second and needs a release of at least 5.
+///
+/// A zeroed value disables gliding on every axis.
+///
+/// See `mln_camera_momentum` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct CameraMomentum: Equatable, Hashable, Sendable {
+  public var pan: AxisMomentum
+  public var zoom: AxisMomentum
+  public var bearing: AxisMomentum
+  public var pitch: AxisMomentum
+  public init(
+    pan: AxisMomentum = .init(),
+    zoom: AxisMomentum = .init(),
+    bearing: AxisMomentum = .init(),
+    pitch: AxisMomentum = .init()
+  ) {
+    self.pan = pan
+    self.zoom = zoom
+    self.bearing = bearing
+    self.pitch = pitch
+  }
+
+  init(
+    raw: mln_camera_momentum,
+    recordBytes _: UnsafeRawBufferPointer? = nil
+  ) throws {
+    pan = try AxisMomentum(raw: raw.pan)
+    zoom = try AxisMomentum(raw: raw.zoom)
+    bearing = try AxisMomentum(raw: raw.bearing)
+    pitch = try AxisMomentum(raw: raw.pitch)
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_camera_momentum {
+    var raw = mln_camera_momentum()
+    raw.pan = try pan.nativeValue(arena: arena)
+    raw.zoom = try zoom.nativeValue(arena: arena)
+    raw.bearing = try bearing.nativeValue(arena: arena)
+    raw.pitch = try pitch.nativeValue(arena: arena)
+    return raw
+  }
+}
+
+/// Feedback grids per axis. By default only north reports, with kind 0.
+///
+/// See `mln_camera_notches` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct CameraNotches: Equatable, Hashable, Sendable {
+  public var zoom: AxisNotches
+  public var bearing: AxisNotches
+  public var pitch: AxisNotches
+  public init(
+    zoom: AxisNotches = .init(),
+    bearing: AxisNotches = .init(),
+    pitch: AxisNotches = .init()
+  ) {
+    self.zoom = zoom
+    self.bearing = bearing
+    self.pitch = pitch
+  }
+
+  init(
+    raw: mln_camera_notches,
+    recordBytes _: UnsafeRawBufferPointer? = nil
+  ) throws {
+    zoom = try AxisNotches(raw: raw.zoom)
+    bearing = try AxisNotches(raw: raw.bearing)
+    pitch = try AxisNotches(raw: raw.pitch)
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_camera_notches {
+    var raw = mln_camera_notches()
+    raw.zoom = try zoom.nativeValue(arena: arena)
+    raw.bearing = try bearing.nativeValue(arena: arena)
+    raw.pitch = try pitch.nativeValue(arena: arena)
+    return raw
+  }
+}
+
 /// A camera, with only the members that `fields` selects.
 ///
 /// See `mln_camera_options` in the
@@ -624,8 +945,10 @@ public struct CameraOptions: Equatable, Hashable, Sendable {
   public var center: LatLng?
   /// The altitude of the center, in meters above sea level.
   public var centerAltitude: Double?
-  /// Insets from the map's edges. The camera centers within the rest.
-  public var padding: EdgeInsets?
+  /// Where `center` draws in the visible area: (0.5, 0.5) in its middle, and
+  /// (0.5, 0.75) three quarters of the way down. Both fractions are between 0
+  /// and 1. A command animates it as it does the bearing.
+  public var focus: Focus?
   /// The screen point that a change to the zoom, bearing, or pitch keeps in
   /// place. A `center` overrides it.
   public var anchor: ScreenPoint?
@@ -642,7 +965,7 @@ public struct CameraOptions: Equatable, Hashable, Sendable {
   public init(
     center: LatLng? = nil,
     centerAltitude: Double? = nil,
-    padding: EdgeInsets? = nil,
+    focus: Focus? = nil,
     anchor: ScreenPoint? = nil,
     zoom: Double? = nil,
     bearing: Double? = nil,
@@ -652,7 +975,7 @@ public struct CameraOptions: Equatable, Hashable, Sendable {
   ) {
     self.center = center
     self.centerAltitude = centerAltitude
-    self.padding = padding
+    self.focus = focus
     self.anchor = anchor
     self.zoom = zoom
     self.bearing = bearing
@@ -666,8 +989,8 @@ public struct CameraOptions: Equatable, Hashable, Sendable {
       .rawValue != 0 ? LatLng(raw: raw.center) : nil
     centerAltitude = raw.fields & MLN_CAMERA_OPTION_CENTER_ALTITUDE
       .rawValue != 0 ? raw.center_altitude : nil
-    padding = raw.fields & MLN_CAMERA_OPTION_PADDING
-      .rawValue != 0 ? EdgeInsets(raw: raw.padding) : nil
+    focus = raw.fields & MLN_CAMERA_OPTION_FOCUS
+      .rawValue != 0 ? Focus(raw: raw.focus) : nil
     anchor = raw.fields & MLN_CAMERA_OPTION_ANCHOR
       .rawValue != 0 ? ScreenPoint(raw: raw.anchor) : nil
     zoom = raw.fields & MLN_CAMERA_OPTION_ZOOM.rawValue != 0 ? raw.zoom : nil
@@ -691,8 +1014,8 @@ public struct CameraOptions: Equatable, Hashable, Sendable {
       raw.fields |= MLN_CAMERA_OPTION_CENTER_ALTITUDE.rawValue; raw
         .center_altitude = item
     }
-    if let item = padding {
-      raw.fields |= MLN_CAMERA_OPTION_PADDING.rawValue; raw.padding = item
+    if let item = focus {
+      raw.fields |= MLN_CAMERA_OPTION_FOCUS.rawValue; raw.focus = item
         .nativeValue()
     }
     if let item = anchor {
@@ -782,6 +1105,85 @@ public struct CameraQueryResult: Equatable, Hashable, Sendable {
   init(raw: mln_camera_query_result) {
     generation = raw.generation
     camera = Camera(raw: raw.camera)
+  }
+}
+
+/// The map's camera limits, elasticity, detents, notches, and momentum.
+///
+/// Its members mean the same as those of `MapOptions`.
+///
+/// See `mln_camera_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct CameraSettings: Equatable, Hashable, Sendable {
+  /// The area that the camera's center stays within. When `unbounded` is true,
+  /// it covers the whole world.
+  public var bounds: LatLngBounds
+  /// Whether no area limits the camera's center.
+  public var unbounded: Bool
+  public var constrainMode: ConstrainMode
+  public var minZoom: Double
+  public var maxZoom: Double
+  /// The lowest pitch, in degrees.
+  public var minPitch: Double
+  /// The highest pitch ceiling, fixed or curved with zoom.
+  public var maxPitch: PitchLimit
+  /// Bearing constraint.
+  public var bearing: BearingLimit
+  /// How pan, fling, and anchored zoom move the camera on a globe.
+  public var globePanMode: GlobePanMode
+  /// Interactive rubber-band and spring-back parameters.
+  public var elasticity: CameraElasticity
+  /// Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+  public var detents: CameraDetents
+  public var notches: CameraNotches
+  public var momentum: CameraMomentum
+  public init(
+    bounds: LatLngBounds = .init(),
+    unbounded: Bool = false,
+    constrainMode: ConstrainMode = .init(rawValue: 0),
+    minZoom: Double = 0,
+    maxZoom: Double = 0,
+    minPitch: Double = 0,
+    maxPitch: PitchLimit,
+    bearing: BearingLimit,
+    globePanMode: GlobePanMode = .init(rawValue: 0),
+    elasticity: CameraElasticity = .init(),
+    detents: CameraDetents = .init(),
+    notches: CameraNotches = .init(),
+    momentum: CameraMomentum = .init()
+  ) {
+    self.bounds = bounds
+    self.unbounded = unbounded
+    self.constrainMode = constrainMode
+    self.minZoom = minZoom
+    self.maxZoom = maxZoom
+    self.minPitch = minPitch
+    self.maxPitch = maxPitch
+    self.bearing = bearing
+    self.globePanMode = globePanMode
+    self.elasticity = elasticity
+    self.detents = detents
+    self.notches = notches
+    self.momentum = momentum
+  }
+
+  init(
+    raw: mln_camera_settings,
+    recordBytes _: UnsafeRawBufferPointer? = nil
+  ) throws {
+    bounds = LatLngBounds(raw: raw.bounds)
+    unbounded = raw.unbounded
+    constrainMode = ConstrainMode(rawValue: raw.constrain_mode.rawValue)
+    minZoom = raw.min_zoom
+    maxZoom = raw.max_zoom
+    minPitch = raw.min_pitch
+    maxPitch = try PitchLimit(raw: raw.max_pitch)
+    bearing = try BearingLimit(raw: raw.bearing)
+    globePanMode = GlobePanMode(rawValue: raw.globe_pan_mode.rawValue)
+    elasticity = CameraElasticity(raw: raw.elasticity)
+    detents = CameraDetents(raw: raw.detents)
+    notches = try CameraNotches(raw: raw.notches)
+    momentum = try CameraMomentum(raw: raw.momentum)
   }
 }
 
@@ -879,9 +1281,10 @@ public struct CameraTransitionOutcome: RawRepresentable,
   /// The camera finished the change.
   public static let completed: CameraTransitionOutcome = .init(rawValue: 0)
   /// `MapHandle.cancelCameraTransitions()`, a gesture that a gesture recognizer
-  /// begins or cancels, `MapHandle.setFreeCameraOptions()`, or a resize that
-  /// moved the camera back inside its bounds stopped the change. A command that
-  /// fails before it moves the camera also reports this.
+  /// begins or cancels, `MapHandle.setFreeCameraOptions()`, or a resize or a
+  /// change of the map's padding that moved the camera back inside its bounds
+  /// stopped the change. A command that fails before it moves the camera also
+  /// reports this.
   public static let cancelled: CameraTransitionOutcome = .init(rawValue: 1)
   /// The map closed before the change ended.
   public static let closed: CameraTransitionOutcome = .init(rawValue: 2)
@@ -1130,6 +1533,35 @@ public struct FeatureStateSelector: Equatable, Hashable, Sendable {
   }
 }
 
+/// A point in the map's visible area, the view less the viewport's padding, as
+/// a fraction of the area's size.
+///
+/// `x` runs from the area's left edge (0) to its right edge (1), and `y` from
+/// its top (0) to its bottom (1). (0.5, 0.5) is the area's middle.
+///
+/// See `mln_focus` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct Focus: Equatable, Hashable, Sendable {
+  public var x: Double
+  public var y: Double
+  public init(x: Double = 0, y: Double = 0) {
+    self.x = x
+    self.y = y
+  }
+
+  init(raw: mln_focus) {
+    x = raw.x
+    y = raw.y
+  }
+
+  func nativeValue() -> mln_focus {
+    var raw = mln_focus()
+    raw.x = x
+    raw.y = y
+    return raw
+  }
+}
+
 /// Where a frame drew the map, and the depth that it wrote there.
 ///
 /// World coordinates are Web Mercator's. x runs from 0 at 180° west to 1 at
@@ -1146,7 +1578,7 @@ public struct FeatureStateSelector: Equatable, Hashable, Sendable {
 /// and of latitude.
 ///
 /// `matrix` takes a world point to the clip coordinates where the frame drew
-/// it, with the camera's padding, roll, field of view, and center altitude, and
+/// it, with the camera's focus, roll, field of view, and center altitude, and
 /// the map's viewport. Clip y points up, as the map draws with OpenGL, Metal,
 /// and WebGPU. The map negates clip y with Vulkan, so negate it there too. At
 /// high zooms, single precision can't tell nearby world points apart: subtract
@@ -1585,6 +2017,16 @@ public struct MapMode: RawRepresentable, CustomStringConvertible,
 /// See `mln_map_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 public struct MapOptions: Sendable {
+  /// Insets from the map's edges that leave its visible area: the part of the
+  /// map that the app's layout, such as safe areas, bars, sheets, and the
+  /// keyboard, leaves uncovered. The camera's focus places its center in the
+  /// visible area, and fits and fly animations size themselves to it. A change
+  /// applies at once, as a resize does: running camera animations go on, unless
+  /// the map's bounds move the center. Each inset is finite and at least 0.
+  public var padding: EdgeInsets?
+  /// What a change to `padding` keeps in place, `PaddingKeep.center` without
+  /// it. It applies only to a change that sets `padding`.
+  public var paddingKeep: PaddingKeep?
   public var northOrientation: NorthOrientation?
   public var constrainMode: ConstrainMode?
   public var frustumOffset: EdgeInsets?
@@ -1641,7 +2083,15 @@ public struct MapOptions: Sendable {
   public var boundsAnimation: AnimationOptions?
   /// Interactive rubber-band and spring-back parameters.
   public var elasticity: CameraElasticity?
+  /// Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+  public var detents: CameraDetents?
+  /// Feedback grids reported when gesture motion crosses configured points.
+  public var notches: CameraNotches?
+  /// Post-release glide rules per axis.
+  public var momentum: CameraMomentum?
   public init(
+    padding: EdgeInsets? = nil,
+    paddingKeep: PaddingKeep? = nil,
     northOrientation: NorthOrientation? = nil,
     constrainMode: ConstrainMode? = nil,
     frustumOffset: EdgeInsets? = nil,
@@ -1661,8 +2111,13 @@ public struct MapOptions: Sendable {
     enablePlacementTransitions: Bool? = nil,
     bearingLimit: BearingLimit? = nil,
     boundsAnimation: AnimationOptions? = nil,
-    elasticity: CameraElasticity? = nil
+    elasticity: CameraElasticity? = nil,
+    detents: CameraDetents? = nil,
+    notches: CameraNotches? = nil,
+    momentum: CameraMomentum? = nil
   ) {
+    self.padding = padding
+    self.paddingKeep = paddingKeep
     self.northOrientation = northOrientation
     self.constrainMode = constrainMode
     self.frustumOffset = frustumOffset
@@ -1683,12 +2138,23 @@ public struct MapOptions: Sendable {
     self.bearingLimit = bearingLimit
     self.boundsAnimation = boundsAnimation
     self.elasticity = elasticity
+    self.detents = detents
+    self.notches = notches
+    self.momentum = momentum
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_map_options {
     var raw = mln_map_options()
     raw.fields = 0
     raw.size = UInt32(MemoryLayout<mln_map_options>.size)
+    if let item = padding {
+      raw.fields |= MLN_MAP_OPTION_PADDING.rawValue; raw.padding = item
+        .nativeValue()
+    }
+    if let item = paddingKeep {
+      raw.fields |= MLN_MAP_OPTION_PADDING_KEEP.rawValue; raw
+        .padding_keep = mln_padding_keep(rawValue: item.rawValue)
+    }
     if let item = northOrientation {
       raw.fields |= MLN_MAP_OPTION_NORTH_ORIENTATION.rawValue; raw
         .north_orientation = mln_north_orientation(rawValue: item.rawValue)
@@ -1766,6 +2232,18 @@ public struct MapOptions: Sendable {
       raw.fields |= MLN_MAP_OPTION_ELASTICITY.rawValue; raw.elasticity = item
         .nativeValue()
     }
+    if let item = detents {
+      raw.fields |= MLN_MAP_OPTION_DETENTS.rawValue; raw.detents = item
+        .nativeValue()
+    }
+    if let item = notches {
+      raw.fields |= MLN_MAP_OPTION_NOTCHES.rawValue; raw.notches = try item
+        .nativeValue(arena: arena)
+    }
+    if let item = momentum {
+      raw.fields |= MLN_MAP_OPTION_MOMENTUM.rawValue; raw.momentum = try item
+        .nativeValue(arena: arena)
+    }
     return raw
   }
 }
@@ -1787,7 +2265,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
   /// Counts the render updates that the map has published.
   public var latestRenderUpdateGeneration: UInt64
   public var tile: MapTileSettings
-  public var bounds: CameraBounds
+  public var cameraSettings: CameraSettings
   public var freeCamera: FreeCamera
   public var view: MapView
   /// Whether the map draws as a globe, alone or blending into Mercator.
@@ -1804,7 +2282,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     eventMask: RuntimeEventFlag = .init(rawValue: 0),
     latestRenderUpdateGeneration: UInt64 = 0,
     tile: MapTileSettings = .init(),
-    bounds: CameraBounds,
+    cameraSettings: CameraSettings,
     freeCamera: FreeCamera = .init(),
     view: MapView,
     globeRendering: Bool = false,
@@ -1818,7 +2296,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     self.eventMask = eventMask
     self.latestRenderUpdateGeneration = latestRenderUpdateGeneration
     self.tile = tile
-    self.bounds = bounds
+    self.cameraSettings = cameraSettings
     self.freeCamera = freeCamera
     self.view = view
     self.globeRendering = globeRendering
@@ -1837,7 +2315,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     eventMask = RuntimeEventFlag(rawValue: raw.event_mask)
     latestRenderUpdateGeneration = raw.latest_render_update_generation
     tile = MapTileSettings(raw: raw.tile)
-    bounds = try CameraBounds(raw: raw.bounds)
+    cameraSettings = try CameraSettings(raw: raw.camera_settings)
     freeCamera = FreeCamera(raw: raw.free_camera)
     view = try MapView(raw: raw.view)
     globeRendering = raw.globe_rendering
@@ -1943,16 +2421,19 @@ public struct MapView: Equatable, Hashable, Sendable {
 /// See `mln_map_viewport` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 public struct MapViewport: Equatable, Hashable, Sendable {
+  public var padding: EdgeInsets
   public var northOrientation: NorthOrientation
   public var frustumOffset: EdgeInsets
   public var centerClampedToGround: Bool
   public var cameraProjection: CameraProjection
   public init(
+    padding: EdgeInsets = .init(),
     northOrientation: NorthOrientation = .init(rawValue: 0),
     frustumOffset: EdgeInsets = .init(),
     centerClampedToGround: Bool = false,
     cameraProjection: CameraProjection
   ) {
+    self.padding = padding
     self.northOrientation = northOrientation
     self.frustumOffset = frustumOffset
     self.centerClampedToGround = centerClampedToGround
@@ -1963,6 +2444,7 @@ public struct MapViewport: Equatable, Hashable, Sendable {
     raw: mln_map_viewport,
     recordBytes _: UnsafeRawBufferPointer? = nil
   ) throws {
+    padding = EdgeInsets(raw: raw.padding)
     northOrientation = NorthOrientation(rawValue: raw.north_orientation
       .rawValue)
     frustumOffset = EdgeInsets(raw: raw.frustum_offset)
@@ -1972,6 +2454,7 @@ public struct MapViewport: Equatable, Hashable, Sendable {
 
   func nativeValue(arena: NativeInputArena) throws -> mln_map_viewport {
     var raw = mln_map_viewport()
+    raw.padding = padding.nativeValue()
     raw
       .north_orientation = mln_north_orientation(rawValue: northOrientation
         .rawValue)
@@ -2012,6 +2495,88 @@ public struct Mat4: Equatable, Hashable, Sendable {
     z = Vec4(raw: raw.z)
     w = Vec4(raw: raw.w)
   }
+}
+
+/// Parameters of a curve glide (such as Android's OverScroller fling).
+///
+/// See `mln_momentum_curve` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct MomentumCurve: Equatable, Hashable, Sendable {
+  /// Positive speed that lasts `duration_ms`.
+  public var referenceSpeed: Double
+  /// Positive duration at `reference_speed`, in milliseconds.
+  public var durationMs: Double
+  /// Finite and above -1; controls how duration grows with release speed.
+  public var durationExponent: Double
+  /// Share of the glide covered over the share of its duration. Control points
+  /// are in \[0, 1\], with `x1` and `y1` above 0.
+  public var easing: UnitBezier
+  public init(
+    referenceSpeed: Double = 0,
+    durationMs: Double = 0,
+    durationExponent: Double = 0,
+    easing: UnitBezier = .init()
+  ) {
+    self.referenceSpeed = referenceSpeed
+    self.durationMs = durationMs
+    self.durationExponent = durationExponent
+    self.easing = easing
+  }
+
+  init(raw: mln_momentum_curve) {
+    referenceSpeed = raw.reference_speed
+    durationMs = raw.duration_ms
+    durationExponent = raw.duration_exponent
+    easing = UnitBezier(raw: raw.easing)
+  }
+
+  func nativeValue() -> mln_momentum_curve {
+    var raw = mln_momentum_curve()
+    raw.reference_speed = referenceSpeed
+    raw.duration_ms = durationMs
+    raw.duration_exponent = durationExponent
+    raw.easing = easing.nativeValue()
+    return raw
+  }
+}
+
+/// Parameters of a friction glide.
+///
+/// See `mln_momentum_friction` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct MomentumFriction: Equatable, Hashable, Sendable {
+  /// Positive.
+  public var halfLifeMs: Double
+  /// Positive speed at which the glide ends, in the axis's unit per second.
+  public var stopSpeed: Double
+  public init(halfLifeMs: Double = 0, stopSpeed: Double = 0) {
+    self.halfLifeMs = halfLifeMs
+    self.stopSpeed = stopSpeed
+  }
+
+  init(raw: mln_momentum_friction) {
+    halfLifeMs = raw.half_life_ms
+    stopSpeed = raw.stop_speed
+  }
+
+  func nativeValue() -> mln_momentum_friction {
+    var raw = mln_momentum_friction()
+    raw.half_life_ms = halfLifeMs
+    raw.stop_speed = stopSpeed
+    return raw
+  }
+}
+
+/// Parameters of each momentum decay model.
+///
+/// See `mln_momentum_model_data` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public enum MomentumModelData: Equatable, Hashable, Sendable {
+  case friction(MomentumFriction)
+  case curve(MomentumCurve)
+  /// Disables gliding after release on this axis.
+  case none
+  case unknown(UInt32, Data)
 }
 
 /// Where true geographic North points on screen, ignoring pitch perspective.
@@ -2334,6 +2899,42 @@ public struct OfflineRegionUpdate: Equatable, Hashable, Sendable {
   }
 }
 
+/// What a change to the map's padding keeps in place.
+///
+/// See `mln_padding_keep` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct PaddingKeep: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// The center's location, which moves with the focal point, so what the
+  /// camera looks at stays in the middle of what the user can see, as when a
+  /// keyboard or a sheet opens.
+  public static let center: PaddingKeep = .init(rawValue: 0)
+  /// The picture at the new focal point: the location drawn there, over terrain
+  /// that clamps the center the ground drawn there, becomes the center and
+  /// stays where it is on the screen, as when a panel slides over a place the
+  /// user is looking at. An unpitched flat map keeps what it draws at the
+  /// center's height in place too; what draws above or below it, and the rest
+  /// of the picture in a pitched view or on the globe, shifts with the
+  /// perspective. Where the new focal point shows no location, as in the sky of
+  /// a pitched view or in the space around the globe, and while an animation
+  /// moves the center along its own path, as a flight does, the center stays
+  /// where it is.
+  public static let picture: PaddingKeep = .init(rawValue: 1)
+  public var description: String {
+    switch rawValue {
+    case 0: return "center"
+    case 1: return "picture"
+    default: return "PaddingKeep(\(rawValue))"
+    }
+  }
+}
+
 /// Maximum pitch ceiling for a map's camera.
 ///
 /// A zeroed value is a fixed ceiling of 0 degrees.
@@ -2383,6 +2984,11 @@ public enum PitchLimit: Equatable, Hashable, Sendable {
 }
 
 /// Parameters of a zoom-curved pitch ceiling.
+///
+/// `low_zoom` and `high_zoom` are ground zooms: the Web Mercator zoom that
+/// shows the equator at the scale the camera shows its ground. In a registered
+/// projection, that is its zoom shifted by the ratio of the Earth's
+/// circumference to the width of its zoom 0 world in the meters it declares.
 ///
 /// See `mln_pitch_limit_curve` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2663,6 +3269,12 @@ public struct Vec4: Equatable, Hashable, Sendable {
     w = raw.w
   }
 }
+
+/// The most notch grids on one axis.
+///
+/// See `MLN_CAMERA_AXIS_NOTCH_CAPACITY` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public let cameraAxisNotchCapacity: Int32 = 8
 
 /// Maximum byte length of a projection name, including its NUL terminator.
 ///

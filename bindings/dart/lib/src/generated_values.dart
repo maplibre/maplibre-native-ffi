@@ -89,6 +89,24 @@ final class CacheDatabaseOperation extends _Enum {
   };
 }
 
+/// The camera axis that reached a notch.
+///
+/// See `mln_camera_axis` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+final class CameraAxis extends _Enum {
+  const CameraAxis.fromRawValue(super.rawValue);
+  static const zoom = CameraAxis.fromRawValue(0);
+  static const bearing = CameraAxis.fromRawValue(1);
+  static const pitch = CameraAxis.fromRawValue(2);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'CameraAxis.zoom',
+    1 => 'CameraAxis.bearing',
+    2 => 'CameraAxis.pitch',
+    _ => 'CameraAxis($rawValue)',
+  };
+}
+
 /// Whether a camera change jumps or animates.
 ///
 /// See `mln_camera_change_mode` in the
@@ -163,6 +181,26 @@ final class CameraChangeSource extends _Enum {
   };
 }
 
+/// What moved the camera to a notch.
+///
+/// See `mln_camera_notch_source` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+final class CameraNotchSource extends _Enum {
+  const CameraNotchSource.fromRawValue(super.rawValue);
+
+  /// Active gesture input, including a wheel or key step.
+  static const active = CameraNotchSource.fromRawValue(0);
+
+  /// A glide, spring or snap after release.
+  static const momentum = CameraNotchSource.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'CameraNotchSource.active',
+    1 => 'CameraNotchSource.momentum',
+    _ => 'CameraNotchSource($rawValue)',
+  };
+}
+
 /// How a camera change ended.
 ///
 /// A change that ends in more than one way reports
@@ -178,9 +216,10 @@ final class CameraTransitionOutcome extends _Enum {
   static const completed = CameraTransitionOutcome.fromRawValue(0);
 
   /// `MapHandle.cancelCameraTransitions()`, a gesture that a gesture recognizer
-  /// begins or cancels, `MapHandle.setFreeCameraOptions()`, or a resize that
-  /// moved the camera back inside its bounds stopped the change. A command that
-  /// fails before it moves the camera also reports this.
+  /// begins or cancels, `MapHandle.setFreeCameraOptions()`, or a resize or a
+  /// change of the map's padding that moved the camera back inside its bounds
+  /// stopped the change. A command that fails before it moves the camera also
+  /// reports this.
   static const cancelled = CameraTransitionOutcome.fromRawValue(1);
 
   /// The map closed before the change ended.
@@ -368,31 +407,14 @@ final class GestureAnchor extends _Enum {
   /// The gesture's focal point: pointer position, pinch midpoint, or press.
   static const focalPoint = GestureAnchor.fromRawValue(0);
 
-  /// The camera's center, which the viewport's padding offsets.
+  /// The camera's center, where the camera's focus places it in the visible
+  /// area.
   static const cameraCenter = GestureAnchor.fromRawValue(1);
   @override
   String toString() => switch (rawValue) {
     0 => 'GestureAnchor.focalPoint',
     1 => 'GestureAnchor.cameraCenter',
     _ => 'GestureAnchor($rawValue)',
-  };
-}
-
-/// The part of the camera that a notch is on.
-///
-/// See `mln_gesture_axis` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GestureAxis extends _Enum {
-  const GestureAxis.fromRawValue(super.rawValue);
-  static const zoom = GestureAxis.fromRawValue(0);
-  static const bearing = GestureAxis.fromRawValue(1);
-  static const pitch = GestureAxis.fromRawValue(2);
-  @override
-  String toString() => switch (rawValue) {
-    0 => 'GestureAxis.zoom',
-    1 => 'GestureAxis.bearing',
-    2 => 'GestureAxis.pitch',
-    _ => 'GestureAxis($rawValue)',
   };
 }
 
@@ -477,8 +499,7 @@ final class GestureNextTick extends _Enum {
   /// Not until the next input.
   static const none = GestureNextTick.fromRawValue(0);
 
-  /// Every display frame, while a delta eases or a gesture, its glide, or its
-  /// snap may reach a notch.
+  /// Every display frame while a discrete delta eases.
   static const frame = GestureNextTick.fromRawValue(1);
 
   /// At `next_tick_ms`, on the inputs' clock: when a press becomes a long
@@ -490,26 +511,6 @@ final class GestureNextTick extends _Enum {
     1 => 'GestureNextTick.frame',
     2 => 'GestureNextTick.at',
     _ => 'GestureNextTick($rawValue)',
-  };
-}
-
-/// Whether a notch fired during active gesture input or post-release motion.
-///
-/// See `mln_gesture_notch_source` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GestureNotchSource extends _Enum {
-  const GestureNotchSource.fromRawValue(super.rawValue);
-
-  /// Reached while pointers or deltas actively moved the camera.
-  static const active = GestureNotchSource.fromRawValue(0);
-
-  /// Reached during post-release momentum glide, snap, or spring settling.
-  static const momentum = GestureNotchSource.fromRawValue(1);
-  @override
-  String toString() => switch (rawValue) {
-    0 => 'GestureNotchSource.active',
-    1 => 'GestureNotchSource.momentum',
-    _ => 'GestureNotchSource($rawValue)',
   };
 }
 
@@ -866,33 +867,6 @@ final class MapMode extends _Enum {
   };
 }
 
-/// How a part's glide unfolds from its release speed.
-///
-/// See `mln_momentum_decay_model` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class MomentumDecayModel extends _Enum {
-  const MomentumDecayModel.fromRawValue(super.rawValue);
-
-  /// The speed halves every `half_life_ms`, until it drops to `stop_speed`.
-  /// UIScrollView's normal deceleration is a half-life of 346 ms, and its fast
-  /// deceleration 69 ms.
-  static const friction = MomentumDecayModel.fromRawValue(0);
-
-  /// The glide lasts `duration_ms` × (speed / `reference_speed`) to the power
-  /// of `duration_exponent`, and follows `easing`, starting at the release
-  /// speed. Its defaults are Android's OverScroller fling, in its
-  /// density-independent pixels: a reference speed of 1000, 555.182 ms, an
-  /// exponent of 0.7362676, the curve (0.175, 0.5, 0.35, 1), a minimum speed of
-  /// 50 and a maximum of 8000.
-  static const curve = MomentumDecayModel.fromRawValue(1);
-  @override
-  String toString() => switch (rawValue) {
-    0 => 'MomentumDecayModel.friction',
-    1 => 'MomentumDecayModel.curve',
-    _ => 'MomentumDecayModel($rawValue)',
-  };
-}
-
 /// How the library decides whether it may use the network.
 ///
 /// See `mln_network_mode` in the
@@ -1012,6 +986,37 @@ final class OpenGlContextProviderFlag
     2: 'egl',
     4: 'webGl',
   });
+}
+
+/// What a change to the map's padding keeps in place.
+///
+/// See `mln_padding_keep` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class PaddingKeep extends _Enum {
+  const PaddingKeep.fromRawValue(super.rawValue);
+
+  /// The center's location, which moves with the focal point, so what the
+  /// camera looks at stays in the middle of what the user can see, as when a
+  /// keyboard or a sheet opens.
+  static const center = PaddingKeep.fromRawValue(0);
+
+  /// The picture at the new focal point: the location drawn there, over terrain
+  /// that clamps the center the ground drawn there, becomes the center and
+  /// stays where it is on the screen, as when a panel slides over a place the
+  /// user is looking at. An unpitched flat map keeps what it draws at the
+  /// center's height in place too; what draws above or below it, and the rest
+  /// of the picture in a pitched view or on the globe, shifts with the
+  /// perspective. Where the new focal point shows no location, as in the sky of
+  /// a pitched view or in the space around the globe, and while an animation
+  /// moves the center along its own path, as a flight does, the center stays
+  /// where it is.
+  static const picture = PaddingKeep.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'PaddingKeep.center',
+    1 => 'PaddingKeep.picture',
+    _ => 'PaddingKeep($rawValue)',
+  };
 }
 
 /// How urgently the map needs a tile.
@@ -1550,9 +1555,10 @@ final class RuntimeEventFlag extends _Flags<RuntimeEventFlag> {
   static const mapSpriteRequested = RuntimeEventFlag.fromRawValue(4194304);
   static const mapSpriteLoaded = RuntimeEventFlag.fromRawValue(8388608);
   static const mapSpriteError = RuntimeEventFlag.fromRawValue(16777216);
-  static const allMapEvents = RuntimeEventFlag.fromRawValue(33161214);
+  static const mapCameraNotch = RuntimeEventFlag.fromRawValue(33554432);
+  static const allMapEvents = RuntimeEventFlag.fromRawValue(66715646);
   static const allRuntimeEvents = RuntimeEventFlag.fromRawValue(393216);
-  static const all = RuntimeEventFlag.fromRawValue(33554430);
+  static const all = RuntimeEventFlag.fromRawValue(67108862);
   @override
   RuntimeEventFlag _of(int rawValue) => RuntimeEventFlag.fromRawValue(rawValue);
   @override
@@ -1582,9 +1588,10 @@ final class RuntimeEventFlag extends _Flags<RuntimeEventFlag> {
     4194304: 'mapSpriteRequested',
     8388608: 'mapSpriteLoaded',
     16777216: 'mapSpriteError',
-    33161214: 'allMapEvents',
+    33554432: 'mapCameraNotch',
+    66715646: 'allMapEvents',
     393216: 'allRuntimeEvents',
-    33554430: 'all',
+    67108862: 'all',
   });
 }
 
@@ -1662,6 +1669,11 @@ final class RuntimeEventType extends _Enum {
   static const mapSpriteRequested = RuntimeEventType.fromRawValue(22);
   static const mapSpriteLoaded = RuntimeEventType.fromRawValue(23);
   static const mapSpriteError = RuntimeEventType.fromRawValue(24);
+
+  /// A gesture or its momentum reached or crossed a notch. An axis reports at
+  /// most once every 50 ms. A gesture starting on a notch must leave it and
+  /// come back before reporting it.
+  static const mapCameraNotch = RuntimeEventType.fromRawValue(25);
   @override
   String toString() => switch (rawValue) {
     1 => 'RuntimeEventType.mapCameraWillChange',
@@ -1688,6 +1700,7 @@ final class RuntimeEventType extends _Enum {
     22 => 'RuntimeEventType.mapSpriteRequested',
     23 => 'RuntimeEventType.mapSpriteLoaded',
     24 => 'RuntimeEventType.mapSpriteError',
+    25 => 'RuntimeEventType.mapCameraNotch',
     _ => 'RuntimeEventType($rawValue)',
   };
 }
@@ -1885,7 +1898,6 @@ final class TileOperation extends _Enum {
   static const endParse = TileOperation.fromRawValue(5);
   static const error = TileOperation.fromRawValue(6);
   static const cancelled = TileOperation.fromRawValue(7);
-  static const nullValue = TileOperation.fromRawValue(8);
   @override
   String toString() => switch (rawValue) {
     0 => 'TileOperation.requestedFromCache',
@@ -1896,7 +1908,6 @@ final class TileOperation extends _Enum {
     5 => 'TileOperation.endParse',
     6 => 'TileOperation.error',
     7 => 'TileOperation.cancelled',
-    8 => 'TileOperation.nullValue',
     _ => 'TileOperation($rawValue)',
   };
 }
@@ -2050,40 +2061,27 @@ final class LatLng extends _Value {
   String toString() => _describe('LatLng', const ['latitude', 'longitude']);
 }
 
-/// Distances in logical pixels from each edge of the map.
+/// A point in the map's visible area, the view less the viewport's padding, as
+/// a fraction of the area's size.
 ///
-/// See `mln_edge_insets` in the
+/// `x` runs from the area's left edge (0) to its right edge (1), and `y` from
+/// its top (0) to its bottom (1). (0.5, 0.5) is the area's middle.
+///
+/// See `mln_focus` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class EdgeInsets extends _Value {
-  const EdgeInsets({
-    this.top = 0,
-    this.left = 0,
-    this.bottom = 0,
-    this.right = 0,
-  });
-  final double top;
-  final double left;
-  final double bottom;
-  final double right;
+final class Focus extends _Value {
+  const Focus({this.x = 0, this.y = 0});
+  final double x;
+  final double y;
 
   /// A copy of this value with the given members replaced.
-  EdgeInsets copyWith({
-    double? top,
-    double? left,
-    double? bottom,
-    double? right,
-  }) => EdgeInsets(
-    top: top ?? this.top,
-    left: left ?? this.left,
-    bottom: bottom ?? this.bottom,
-    right: right ?? this.right,
-  );
+  Focus copyWith({double? x, double? y}) =>
+      Focus(x: x ?? this.x, y: y ?? this.y);
 
   @override
-  List<Object?> get _members => [top, left, bottom, right];
+  List<Object?> get _members => [x, y];
   @override
-  String toString() =>
-      _describe('EdgeInsets', const ['top', 'left', 'bottom', 'right']);
+  String toString() => _describe('Focus', const ['x', 'y']);
 }
 
 /// A map's whole camera.
@@ -2094,7 +2092,7 @@ final class Camera extends _Value {
   const Camera({
     this.center = const LatLng(),
     this.centerAltitude = 0,
-    this.padding = const EdgeInsets(),
+    this.focus = const Focus(),
     this.zoom = 0,
     this.bearing = 0,
     this.pitch = 0,
@@ -2109,8 +2107,8 @@ final class Camera extends _Value {
   /// The altitude of the center, in meters above sea level.
   final double centerAltitude;
 
-  /// Insets from the map's edges. The camera centers within the rest.
-  final EdgeInsets padding;
+  /// Where `center` draws in the visible area.
+  final Focus focus;
   final double zoom;
 
   /// The rotation from north, in degrees clockwise. In a registered projection,
@@ -2132,7 +2130,7 @@ final class Camera extends _Value {
   Camera copyWith({
     LatLng? center,
     double? centerAltitude,
-    EdgeInsets? padding,
+    Focus? focus,
     double? zoom,
     double? bearing,
     double? pitch,
@@ -2141,7 +2139,7 @@ final class Camera extends _Value {
   }) => Camera(
     center: center ?? this.center,
     centerAltitude: centerAltitude ?? this.centerAltitude,
-    padding: padding ?? this.padding,
+    focus: focus ?? this.focus,
     zoom: zoom ?? this.zoom,
     bearing: bearing ?? this.bearing,
     pitch: pitch ?? this.pitch,
@@ -2153,7 +2151,7 @@ final class Camera extends _Value {
   CameraOptions toOptions() => CameraOptions(
     center: center,
     centerAltitude: centerAltitude,
-    padding: padding,
+    focus: focus,
     zoom: zoom,
     bearing: bearing,
     pitch: pitch,
@@ -2165,7 +2163,7 @@ final class Camera extends _Value {
   List<Object?> get _members => [
     center,
     centerAltitude,
-    padding,
+    focus,
     zoom,
     bearing,
     pitch,
@@ -2176,7 +2174,7 @@ final class Camera extends _Value {
   String toString() => _describe('Camera', const [
     'center',
     'centerAltitude',
-    'padding',
+    'focus',
     'zoom',
     'bearing',
     'pitch',
@@ -2212,7 +2210,7 @@ final class CameraOptions extends _Value {
   const CameraOptions({
     this.center,
     this.centerAltitude,
-    this.padding,
+    this.focus,
     this.anchor,
     this.zoom,
     this.bearing,
@@ -2229,8 +2227,10 @@ final class CameraOptions extends _Value {
   /// The altitude of the center, in meters above sea level.
   final double? centerAltitude;
 
-  /// Insets from the map's edges. The camera centers within the rest.
-  final EdgeInsets? padding;
+  /// Where `center` draws in the visible area: (0.5, 0.5) in its middle, and
+  /// (0.5, 0.75) three quarters of the way down. Both fractions are between 0
+  /// and 1. A command animates it as it does the bearing.
+  final Focus? focus;
 
   /// The screen point that a change to the zoom, bearing, or pitch keeps in
   /// place. A `center` overrides it.
@@ -2254,7 +2254,7 @@ final class CameraOptions extends _Value {
   CameraOptions copyWith({
     LatLng? center,
     double? centerAltitude,
-    EdgeInsets? padding,
+    Focus? focus,
     ScreenPoint? anchor,
     double? zoom,
     double? bearing,
@@ -2264,7 +2264,7 @@ final class CameraOptions extends _Value {
   }) => CameraOptions(
     center: center ?? this.center,
     centerAltitude: centerAltitude ?? this.centerAltitude,
-    padding: padding ?? this.padding,
+    focus: focus ?? this.focus,
     anchor: anchor ?? this.anchor,
     zoom: zoom ?? this.zoom,
     bearing: bearing ?? this.bearing,
@@ -2277,7 +2277,7 @@ final class CameraOptions extends _Value {
   List<Object?> get _members => [
     center,
     centerAltitude,
-    padding,
+    focus,
     anchor,
     zoom,
     bearing,
@@ -2289,7 +2289,7 @@ final class CameraOptions extends _Value {
   String toString() => _describe('CameraOptions', const [
     'center',
     'centerAltitude',
-    'padding',
+    'focus',
     'anchor',
     'zoom',
     'bearing',
@@ -2322,6 +2322,42 @@ final class LogicalExtent extends _Value {
   @override
   String toString() =>
       _describe('LogicalExtent', const ['width', 'height', 'scaleFactor']);
+}
+
+/// Distances in logical pixels from each edge of the map.
+///
+/// See `mln_edge_insets` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class EdgeInsets extends _Value {
+  const EdgeInsets({
+    this.top = 0,
+    this.left = 0,
+    this.bottom = 0,
+    this.right = 0,
+  });
+  final double top;
+  final double left;
+  final double bottom;
+  final double right;
+
+  /// A copy of this value with the given members replaced.
+  EdgeInsets copyWith({
+    double? top,
+    double? left,
+    double? bottom,
+    double? right,
+  }) => EdgeInsets(
+    top: top ?? this.top,
+    left: left ?? this.left,
+    bottom: bottom ?? this.bottom,
+    right: right ?? this.right,
+  );
+
+  @override
+  List<Object?> get _members => [top, left, bottom, right];
+  @override
+  String toString() =>
+      _describe('EdgeInsets', const ['top', 'left', 'bottom', 'right']);
 }
 
 /// Parameters of an oblique camera projection.
@@ -2394,11 +2430,13 @@ final class CameraProjectionUnknown extends CameraProjection {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 final class MapViewport extends _Value {
   const MapViewport({
+    this.padding = const EdgeInsets(),
     this.northOrientation = const NorthOrientation.fromRawValue(0),
     this.frustumOffset = const EdgeInsets(),
     this.centerClampedToGround = false,
     required this.cameraProjection,
   });
+  final EdgeInsets padding;
   final NorthOrientation northOrientation;
   final EdgeInsets frustumOffset;
   final bool centerClampedToGround;
@@ -2406,11 +2444,13 @@ final class MapViewport extends _Value {
 
   /// A copy of this value with the given members replaced.
   MapViewport copyWith({
+    EdgeInsets? padding,
     NorthOrientation? northOrientation,
     EdgeInsets? frustumOffset,
     bool? centerClampedToGround,
     CameraProjection? cameraProjection,
   }) => MapViewport(
+    padding: padding ?? this.padding,
     northOrientation: northOrientation ?? this.northOrientation,
     frustumOffset: frustumOffset ?? this.frustumOffset,
     centerClampedToGround: centerClampedToGround ?? this.centerClampedToGround,
@@ -2419,6 +2459,7 @@ final class MapViewport extends _Value {
 
   @override
   List<Object?> get _members => [
+    padding,
     northOrientation,
     frustumOffset,
     centerClampedToGround,
@@ -2426,6 +2467,7 @@ final class MapViewport extends _Value {
   ];
   @override
   String toString() => _describe('MapViewport', const [
+    'padding',
     'northOrientation',
     'frustumOffset',
     'centerClampedToGround',
@@ -2573,7 +2615,7 @@ final class Mat4 extends _Value {
 /// and of latitude.
 ///
 /// `matrix` takes a world point to the clip coordinates where the frame drew
-/// it, with the camera's padding, roll, field of view, and center altitude, and
+/// it, with the camera's focus, roll, field of view, and center altitude, and
 /// the map's viewport. Clip y points up, as the map draws with OpenGL, Metal,
 /// and WebGPU. The map negates clip y with Vulkan, so negate it there too. At
 /// high zooms, single precision can't tell nearby world points apart: subtract
@@ -3347,430 +3389,33 @@ final class AcquiredFrameTextureUnknown extends AcquiredFrameTexture {
   final Uint8List rawRecord;
 }
 
-/// A timing curve from (0, 0) to (1, 1), with the control points (`x1`, `y1`)
-/// and (`x2`, `y2`).
-///
-/// `x1` and `x2` are between 0 and 1.
-///
-/// See `mln_unit_bezier` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class UnitBezier extends _Value {
-  const UnitBezier({this.x1 = 0, this.y1 = 0, this.x2 = 0, this.y2 = 0});
-  final double x1;
-  final double y1;
-  final double x2;
-  final double y2;
-
-  /// A copy of this value with the given members replaced.
-  UnitBezier copyWith({double? x1, double? y1, double? x2, double? y2}) =>
-      UnitBezier(
-        x1: x1 ?? this.x1,
-        y1: y1 ?? this.y1,
-        x2: x2 ?? this.x2,
-        y2: y2 ?? this.y2,
-      );
-
-  @override
-  List<Object?> get _members => [x1, y1, x2, y2];
-  @override
-  String toString() => _describe('UnitBezier', const ['x1', 'y1', 'x2', 'y2']);
-}
-
-/// How one part of a gesture glides after release.
-///
-/// Speeds and distances are in the part's unit: logical pixels for pan, zoom
-/// levels for zoom, and degrees for bearing and pitch, with speeds per second.
-/// A setting whose bit isn't set keeps its current value. A new `model` starts
-/// from its defaults: friction from the part's, which
-/// `MapHandle.gestureRecognizerCreate()` lists, and a curve from Android's
-/// fling. Settings of the other model are an error. `min_speed` is finite and
-/// not negative, `duration_exponent` finite and above -1, and every other
-/// number positive; the maximums may be infinite.
-///
-/// See `mln_momentum_decay` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class MomentumDecay extends _Value {
-  const MomentumDecay({
-    this.model,
-    this.halfLifeMs,
-    this.stopSpeed,
-    this.referenceSpeed,
-    this.durationMs,
-    this.durationExponent,
-    this.easing,
-    this.minSpeed,
-    this.maxSpeed,
-    this.maxDistance,
-  });
-  final MomentumDecayModel? model;
-
-  /// For `MomentumDecayModel.friction`.
-  final double? halfLifeMs;
-
-  /// For `MomentumDecayModel.friction`, the speed at which it ends.
-  final double? stopSpeed;
-
-  /// For `MomentumDecayModel.curve`, the speed that lasts `duration_ms`.
-  final double? referenceSpeed;
-
-  /// For `MomentumDecayModel.curve`.
-  final double? durationMs;
-
-  /// For `MomentumDecayModel.curve`, how the duration grows with the speed.
-  final double? durationExponent;
-
-  /// For `MomentumDecayModel.curve`, the share of the glide covered over the
-  /// share of its duration. Its control points are between 0 and 1, and `x1`
-  /// and `y1` above 0, so the glide starts moving and never passes its end.
-  final UnitBezier? easing;
-
-  /// A slower release doesn't glide.
-  final double? minSpeed;
-
-  /// A faster release counts as this.
-  final double? maxSpeed;
-
-  /// The farthest the part glides. A release that would glide farther counts as
-  /// the speed that glides this far.
-  final double? maxDistance;
-
-  /// A copy of this value with the given members replaced.
-  MomentumDecay copyWith({
-    MomentumDecayModel? model,
-    double? halfLifeMs,
-    double? stopSpeed,
-    double? referenceSpeed,
-    double? durationMs,
-    double? durationExponent,
-    UnitBezier? easing,
-    double? minSpeed,
-    double? maxSpeed,
-    double? maxDistance,
-  }) => MomentumDecay(
-    model: model ?? this.model,
-    halfLifeMs: halfLifeMs ?? this.halfLifeMs,
-    stopSpeed: stopSpeed ?? this.stopSpeed,
-    referenceSpeed: referenceSpeed ?? this.referenceSpeed,
-    durationMs: durationMs ?? this.durationMs,
-    durationExponent: durationExponent ?? this.durationExponent,
-    easing: easing ?? this.easing,
-    minSpeed: minSpeed ?? this.minSpeed,
-    maxSpeed: maxSpeed ?? this.maxSpeed,
-    maxDistance: maxDistance ?? this.maxDistance,
-  );
-
-  @override
-  List<Object?> get _members => [
-    model,
-    halfLifeMs,
-    stopSpeed,
-    referenceSpeed,
-    durationMs,
-    durationExponent,
-    easing,
-    minSpeed,
-    maxSpeed,
-    maxDistance,
-  ];
-  @override
-  String toString() => _describe('MomentumDecay', const [
-    'model',
-    'halfLifeMs',
-    'stopSpeed',
-    'referenceSpeed',
-    'durationMs',
-    'durationExponent',
-    'easing',
-    'minSpeed',
-    'maxSpeed',
-    'maxDistance',
-  ]);
-}
-
-/// How gestures move the map's content.
-///
-/// See `mln_gesture_pan_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GesturePanOptions extends _Value {
-  const GesturePanOptions({this.enabled, this.glides, this.momentum});
-
-  /// Whether gestures pan: drags, two fingers moving together, and deltas.
-  final bool? enabled;
-
-  /// Whether a release glides on.
-  final bool? glides;
-  final MomentumDecay? momentum;
-
-  /// A copy of this value with the given members replaced.
-  GesturePanOptions copyWith({
-    bool? enabled,
-    bool? glides,
-    MomentumDecay? momentum,
-  }) => GesturePanOptions(
-    enabled: enabled ?? this.enabled,
-    glides: glides ?? this.glides,
-    momentum: momentum ?? this.momentum,
-  );
-
-  @override
-  List<Object?> get _members => [enabled, glides, momentum];
-  @override
-  String toString() =>
-      _describe('GesturePanOptions', const ['enabled', 'glides', 'momentum']);
-}
-
-/// Where a part settles after a gesture that changed it.
-///
-/// The targets are every `spacing` from `offset`, in the part's unit. Bearing
-/// targets lie within one turn from `offset`, and the bearing takes the shorter
-/// way around to the nearest. Once the part's glide ends, or right away when it
-/// has none, the part eases to the nearest target if it is within `tolerance`
-/// of it, and otherwise stays where it is. A setting whose bit isn't set keeps
-/// its current value.
-///
-/// See `mln_momentum_snap` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class MomentumSnap extends _Value {
-  const MomentumSnap({
-    this.spacing,
-    this.offset,
-    this.tolerance,
-    this.durationMs,
-  });
-
-  /// Positive.
-  final double? spacing;
-
-  /// Finite.
-  final double? offset;
-
-  /// Not negative.
-  final double? tolerance;
-
-  /// Zero settles without easing.
-  final double? durationMs;
-
-  /// A copy of this value with the given members replaced.
-  MomentumSnap copyWith({
-    double? spacing,
-    double? offset,
-    double? tolerance,
-    double? durationMs,
-  }) => MomentumSnap(
-    spacing: spacing ?? this.spacing,
-    offset: offset ?? this.offset,
-    tolerance: tolerance ?? this.tolerance,
-    durationMs: durationMs ?? this.durationMs,
-  );
-
-  @override
-  List<Object?> get _members => [spacing, offset, tolerance, durationMs];
-  @override
-  String toString() => _describe('MomentumSnap', const [
-    'spacing',
-    'offset',
-    'tolerance',
-    'durationMs',
-  ]);
-}
-
-/// Values every `spacing` from `offset`, in the part's unit, that report an
-/// `GestureEventNotch` as a gesture moves the part to or across one, for the
-/// host to play as haptic feedback. Bearing notches lie within one turn from
-/// the offset.
-///
-/// See `mln_gesture_notch` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GestureNotch extends _Value {
-  const GestureNotch({this.spacing = 0, this.offset = 0, this.kind = 0});
-
-  /// Positive.
-  final double spacing;
-
-  /// Finite.
-  final double offset;
-
-  /// The host's name for the feedback, which the notch's events carry.
-  final int kind;
-
-  /// A copy of this value with the given members replaced.
-  GestureNotch copyWith({double? spacing, double? offset, int? kind}) =>
-      GestureNotch(
-        spacing: spacing ?? this.spacing,
-        offset: offset ?? this.offset,
-        kind: kind ?? this.kind,
-      );
-
-  @override
-  List<Object?> get _members => [spacing, offset, kind];
-  @override
-  String toString() =>
-      _describe('GestureNotch', const ['spacing', 'offset', 'kind']);
-}
-
-/// Magnetic resistance around values every `spacing` from `offset`, in the
-/// part's unit, while a continuous gesture actively moves it. Bearing detents
-/// lie within one turn from `offset`, as snaps and notches do.
-///
-/// Inside `±width` of each target, movement slows smoothly down to `1 -
-/// strength` at the target (`0` is pass-through, `1` reaches zero slope at the
-/// target) with no jump on entry or exit. A setting whose bit isn't set keeps
-/// its current value.
-///
-/// See `mln_gesture_detent` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GestureDetent extends _Value {
-  const GestureDetent({this.spacing, this.offset, this.width, this.strength});
-
-  /// Positive.
-  final double? spacing;
-
-  /// Finite.
-  final double? offset;
-
-  /// Non-negative half-width on each side of a target.
-  final double? width;
-
-  /// Resistance at the center of the well, from 0 to 1.
-  final double? strength;
-
-  /// A copy of this value with the given members replaced.
-  GestureDetent copyWith({
-    double? spacing,
-    double? offset,
-    double? width,
-    double? strength,
-  }) => GestureDetent(
-    spacing: spacing ?? this.spacing,
-    offset: offset ?? this.offset,
-    width: width ?? this.width,
-    strength: strength ?? this.strength,
-  );
-
-  @override
-  List<Object?> get _members => [spacing, offset, width, strength];
-  @override
-  String toString() => _describe('GestureDetent', const [
-    'spacing',
-    'offset',
-    'width',
-    'strength',
-  ]);
-}
-
-/// How gestures move the zoom, the bearing, or the pitch.
-///
-/// See `mln_gesture_axis_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GestureAxisOptions extends _Value {
-  GestureAxisOptions({
-    this.enabled,
-    this.glides,
-    this.momentum,
-    this.snaps,
-    this.snap,
-    List<GestureNotch>? notches,
-    this.detents,
-    this.detent,
-  }) : notches = notches == null ? null : List.unmodifiable(notches);
-
-  /// Whether gestures move the part.
-  final bool? enabled;
-
-  /// Whether a release glides on.
-  final bool? glides;
-  final MomentumDecay? momentum;
-
-  /// Whether the part settles once its glide ends.
-  final bool? snaps;
-  final MomentumSnap? snap;
-
-  /// Where the part reports notches while gestures, their glides, and their
-  /// snaps move it, replacing the ones it had. Several notches at one value
-  /// report one event, with the kind of the first in the list. At most
-  /// `gestureAxisNotchCapacity`.
-  final List<GestureNotch>? notches;
-
-  /// Whether continuous gestures feel magnetic resistance around detent
-  /// targets.
-  final bool? detents;
-  final GestureDetent? detent;
-
-  /// A copy of this value with the given members replaced.
-  GestureAxisOptions copyWith({
-    bool? enabled,
-    bool? glides,
-    MomentumDecay? momentum,
-    bool? snaps,
-    MomentumSnap? snap,
-    List<GestureNotch>? notches,
-    bool? detents,
-    GestureDetent? detent,
-  }) => GestureAxisOptions(
-    enabled: enabled ?? this.enabled,
-    glides: glides ?? this.glides,
-    momentum: momentum ?? this.momentum,
-    snaps: snaps ?? this.snaps,
-    snap: snap ?? this.snap,
-    notches: notches ?? this.notches,
-    detents: detents ?? this.detents,
-    detent: detent ?? this.detent,
-  );
-
-  @override
-  List<Object?> get _members => [
-    enabled,
-    glides,
-    momentum,
-    snaps,
-    snap,
-    notches,
-    detents,
-    detent,
-  ];
-  @override
-  String toString() => _describe('GestureAxisOptions', const [
-    'enabled',
-    'glides',
-    'momentum',
-    'snaps',
-    'snap',
-    'notches',
-    'detents',
-    'detent',
-  ]);
-}
-
-/// Camera-level rules for each part of the camera.
+/// Which camera axes gestures may drive.
 ///
 /// See `mln_gesture_axes` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 final class GestureAxes extends _Value {
-  GestureAxes({
-    this.pan = const GesturePanOptions(),
-    GestureAxisOptions? zoom,
-    GestureAxisOptions? bearing,
-    GestureAxisOptions? pitch,
-  }) : zoom = zoom ?? GestureAxisOptions(),
-       bearing = bearing ?? GestureAxisOptions(),
-       pitch = pitch ?? GestureAxisOptions();
-  final GesturePanOptions pan;
-  final GestureAxisOptions zoom;
-  final GestureAxisOptions bearing;
-  final GestureAxisOptions pitch;
+  const GestureAxes({this.pan, this.zoom, this.bearing, this.pitch});
+
+  /// Whether gestures pan: drags, two fingers moving together, and deltas.
+  final bool? pan;
+
+  /// Whether gestures zoom.
+  final bool? zoom;
+
+  /// Whether gestures rotate bearing.
+  final bool? bearing;
+
+  /// Whether gestures tilt pitch.
+  final bool? pitch;
 
   /// A copy of this value with the given members replaced.
-  GestureAxes copyWith({
-    GesturePanOptions? pan,
-    GestureAxisOptions? zoom,
-    GestureAxisOptions? bearing,
-    GestureAxisOptions? pitch,
-  }) => GestureAxes(
-    pan: pan ?? this.pan,
-    zoom: zoom ?? this.zoom,
-    bearing: bearing ?? this.bearing,
-    pitch: pitch ?? this.pitch,
-  );
+  GestureAxes copyWith({bool? pan, bool? zoom, bool? bearing, bool? pitch}) =>
+      GestureAxes(
+        pan: pan ?? this.pan,
+        zoom: zoom ?? this.zoom,
+        bearing: bearing ?? this.bearing,
+        pitch: pitch ?? this.pitch,
+      );
 
   @override
   List<Object?> get _members => [pan, zoom, bearing, pitch];
@@ -4221,46 +3866,34 @@ final class GestureMetrics extends _Value {
   ]);
 }
 
-/// How a gesture recognizer moves each part of the camera, interprets gestures,
-/// and applies platform metrics.
+/// How a gesture recognizer maps input to camera axes, interprets gestures, and
+/// applies platform metrics.
 ///
-/// Settings whose bits aren't set keep their values. A new recognizer moves
-/// every axis and glides each by friction with a half-life of 140 ms, a minimum
-/// speed of 0, and no maximum speed or distance, with these exceptions:
+/// Settings whose bits aren't set keep their values. A new recognizer enables
+/// every axis; camera motion feel (`CameraMomentum`, `CameraDetents`, and
+/// `CameraNotches`) is configured on the map through `MapOptions`.
 ///
-/// - Pan stops at 10 logical pixels per second, needs a release of at least
-///   200, and counts a release faster than 10000 as 10000.
-/// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
-///   snap, when on, settles on the nearest whole level within half a level, and
-///   its detent, when on, applies a ±0.15 level well at 0.5 strength.
-/// - Bearing stops at 1 degree per second and needs a release of at least 60.
-///   It snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
-///   around 0 at 0.5 strength, and has a notch of kind 0 there.
-/// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
-///   snap, when on, settles flat within 7 degrees, and its detent, when on,
-///   applies a ±10 degree well around flat at 0.5 strength.
-///
-/// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
-/// right and tilt at -0.5 degrees per pixel down around the camera center, and
-/// box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
-/// zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
-/// at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
-/// level around the focal point; a double-tap drag zooms in 1/128 level per
-/// logical pixel down around the camera center. Discrete deltas ease over 200
-/// ms (at most 1 level per step) and idle after 200 ms. Default metrics are 8
-/// px touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
-/// interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
-/// rotate threshold, and 2 px pinch pitch slop. `gestureResolveOptions()`
-/// reports every setting that options give.
+/// Single-pointer drags pan, rotate at 0.5 degrees per pixel right and tilt at
+/// -0.5 degrees per pixel down around the camera center, and box-zoom over 500
+/// ms. Two-finger pinches pan, zoom, rotate (including during zoom), and tilt
+/// at -0.5 degrees per pixel down, anchoring zoom and rotation at the midpoint.
+/// A double tap zooms in 1 level and a two-finger tap out 1 level around the
+/// focal point; a double-tap drag zooms in 1/128 level per logical pixel down
+/// around the camera center. Discrete deltas ease over 200 ms (at most 1 level
+/// per step) and idle after 200 ms. Default metrics are 8 px touch slop, 3 px
+/// pointer slop, 40 px double-tap slop, 300 ms double-tap interval, 500 ms long
+/// press, 0.1 level pinch zoom threshold, 25 px pinch rotate threshold, and 2
+/// px pinch pitch slop. `gestureResolveOptions()` reports every setting that
+/// options give.
 ///
 /// See `mln_gesture_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 final class GestureOptions extends _Value {
-  GestureOptions({
-    GestureAxes? axes,
+  const GestureOptions({
+    this.axes = const GestureAxes(),
     this.gestures = const GestureBehaviorOptions(),
     this.metrics = const GestureMetrics(),
-  }) : axes = axes ?? GestureAxes();
+  });
   final GestureAxes axes;
   final GestureBehaviorOptions gestures;
   final GestureMetrics metrics;
@@ -4353,7 +3986,7 @@ final class GesturePointer extends _Value {
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
 /// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
 /// platform recognized, which the host converts into camera units. Zooms and
-/// turns hold `anchor` in place when `has_anchor` is true, or the padded camera
+/// turns hold `anchor` in place when `has_anchor` is true, or the camera's
 /// center when false. A platform pinch that scales by `s` and turns its fingers
 /// `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r` around
 /// its center.
@@ -4381,7 +4014,7 @@ final class GestureDelta extends _Value {
     this.pitch = 0,
   });
 
-  /// Whether `anchor` holds a screen point; false anchors at the padded camera
+  /// Whether `anchor` holds a screen point; false anchors at the camera's
   /// center.
   final bool hasAnchor;
   final ScreenPoint anchor;
@@ -4442,7 +4075,7 @@ final class GestureDelta extends _Value {
 
 /// The speeds of a release that the platform measured, per second in
 /// `GestureDelta`'s units. Zooms and turns hold `anchor` in place when
-/// `has_anchor` is true, or the padded camera center when false.
+/// `has_anchor` is true, or the camera's center when false.
 ///
 /// See `mln_gesture_fling` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -4456,7 +4089,7 @@ final class GestureFling extends _Value {
     this.pitch = 0,
   });
 
-  /// Whether `anchor` holds a screen point; false anchors at the padded camera
+  /// Whether `anchor` holds a screen point; false anchors at the camera's
   /// center.
   final bool hasAnchor;
   final ScreenPoint anchor;
@@ -4505,10 +4138,10 @@ final class GestureFling extends _Value {
 
 /// The platform ended the deltas under way, as when the fingers of a pinch or a
 /// pan it recognized lift. They glide on at `fling`, or without one at the
-/// speed their continuous deltas had over their last 100 ms, by the options'
-/// momentum. With no deltas under way, a fling starts and releases a gesture of
-/// its own, such as an Android Auto fling. Discrete deltas still easing finish
-/// their ease. During a pointer gesture it does nothing.
+/// speed their continuous deltas had over their last 100 ms, by the map's
+/// configured momentum. With no deltas under way, a fling starts and releases a
+/// gesture of its own, such as an Android Auto fling. Discrete deltas still
+/// easing finish their ease. During a pointer gesture it does nothing.
 ///
 /// See `mln_gesture_delta_end` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -4762,35 +4395,6 @@ final class GestureTap extends _Value {
   String toString() => _describe('GestureTap', const ['id', 'position']);
 }
 
-/// A notch that a part reached.
-///
-/// See `mln_gesture_notch_event` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GestureNotchEvent extends _Value {
-  const GestureNotchEvent({
-    this.axis = const GestureAxis.fromRawValue(0),
-    this.kind = 0,
-    this.value = 0,
-    this.source = const GestureNotchSource.fromRawValue(0),
-  });
-  final GestureAxis axis;
-
-  /// The notch's kind, from the options.
-  final int kind;
-
-  /// In the part's unit; a bearing from 0 up to 360 degrees.
-  final double value;
-
-  /// Whether the notch fired during active input or post-release motion.
-  final GestureNotchSource source;
-
-  @override
-  List<Object?> get _members => [axis, kind, value, source];
-  @override
-  String toString() =>
-      _describe('GestureNotchEvent', const ['axis', 'kind', 'value', 'source']);
-}
-
 /// A deferred drag that crossed its slop, waiting for
 /// `GestureInputDragDecision`.
 ///
@@ -4829,7 +4433,6 @@ sealed class GestureEvent {
       GestureEventDoubleTap;
   const factory GestureEvent.twoFingerTap(GestureTap value) =
       GestureEventTwoFingerTap;
-  const factory GestureEvent.notch(GestureNotchEvent value) = GestureEventNotch;
   const factory GestureEvent.longPress(GestureTap value) =
       GestureEventLongPress;
   const factory GestureEvent.singleTap(GestureTap value) =
@@ -4864,16 +4467,6 @@ final class GestureEventTwoFingerTap extends GestureEvent {
   @override
   bool operator ==(Object other) =>
       other is GestureEventTwoFingerTap && other.value == value;
-  @override
-  int get hashCode => value.hashCode;
-}
-
-final class GestureEventNotch extends GestureEvent {
-  const GestureEventNotch(this.value) : super._();
-  final GestureNotchEvent value;
-  @override
-  bool operator ==(Object other) =>
-      other is GestureEventNotch && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
@@ -4974,249 +4567,23 @@ final class GestureResult extends _Value {
   ]);
 }
 
-/// The settings of a friction glide.
+/// Which camera axes gestures may drive.
 ///
-/// Its members mean the same as those of `MomentumDecay`.
-///
-/// See `mln_momentum_friction` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class MomentumFriction extends _Value {
-  const MomentumFriction({this.halfLifeMs = 0, this.stopSpeed = 0});
-  final double halfLifeMs;
-  final double stopSpeed;
-
-  @override
-  List<Object?> get _members => [halfLifeMs, stopSpeed];
-  @override
-  String toString() =>
-      _describe('MomentumFriction', const ['halfLifeMs', 'stopSpeed']);
-}
-
-/// The settings of a curve glide.
-///
-/// Its members mean the same as those of `MomentumDecay`.
-///
-/// See `mln_momentum_curve` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class MomentumCurve extends _Value {
-  const MomentumCurve({
-    this.referenceSpeed = 0,
-    this.durationMs = 0,
-    this.durationExponent = 0,
-    this.easing = const UnitBezier(),
-  });
-  final double referenceSpeed;
-  final double durationMs;
-  final double durationExponent;
-  final UnitBezier easing;
-
-  @override
-  List<Object?> get _members => [
-    referenceSpeed,
-    durationMs,
-    durationExponent,
-    easing,
-  ];
-  @override
-  String toString() => _describe('MomentumCurve', const [
-    'referenceSpeed',
-    'durationMs',
-    'durationExponent',
-    'easing',
-  ]);
-}
-
-/// All the settings of how a part glides.
-///
-/// Its members mean the same as those of `MomentumDecay`.
-///
-/// See `mln_momentum_decay_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class MomentumDecaySettings {
-  const MomentumDecaySettings({
-    this.minSpeed = 0,
-    this.maxSpeed = 0,
-    this.maxDistance = 0,
-    required this.data,
-  });
-  final double minSpeed;
-  final double maxSpeed;
-  final double maxDistance;
-  final MomentumDecaySettingsData data;
-}
-
-sealed class MomentumDecaySettingsData {
-  const MomentumDecaySettingsData._();
-}
-
-final class MomentumDecaySettingsDataFriction
-    extends MomentumDecaySettingsData {
-  const MomentumDecaySettingsDataFriction(this.value) : super._();
-  final MomentumFriction value;
-}
-
-final class MomentumDecaySettingsDataCurve extends MomentumDecaySettingsData {
-  const MomentumDecaySettingsDataCurve(this.value) : super._();
-  final MomentumCurve value;
-}
-
-final class MomentumDecaySettingsDataUnknown extends MomentumDecaySettingsData {
-  MomentumDecaySettingsDataUnknown(this.tag, Uint8List rawRecord)
-    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
-      super._();
-  final int tag;
-  final Uint8List rawRecord;
-}
-
-/// All the settings of how gestures pan.
-///
-/// Its members mean the same as those of `GesturePanOptions`. While `glides` is
-/// false, `momentum` is the glide that turning `glides` on starts from.
-///
-/// See `mln_gesture_pan_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GesturePanSettings extends _Value {
-  const GesturePanSettings({
-    this.enabled = false,
-    this.glides = false,
-    required this.momentum,
-  });
-  final bool enabled;
-  final bool glides;
-  final MomentumDecaySettings momentum;
-
-  @override
-  List<Object?> get _members => [enabled, glides, momentum];
-  @override
-  String toString() =>
-      _describe('GesturePanSettings', const ['enabled', 'glides', 'momentum']);
-}
-
-/// All the settings of where a part settles.
-///
-/// Its members mean the same as those of `MomentumSnap`.
-///
-/// See `mln_momentum_snap_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class MomentumSnapSettings extends _Value {
-  const MomentumSnapSettings({
-    this.spacing = 0,
-    this.offset = 0,
-    this.tolerance = 0,
-    this.durationMs = 0,
-  });
-  final double spacing;
-  final double offset;
-  final double tolerance;
-  final double durationMs;
-
-  @override
-  List<Object?> get _members => [spacing, offset, tolerance, durationMs];
-  @override
-  String toString() => _describe('MomentumSnapSettings', const [
-    'spacing',
-    'offset',
-    'tolerance',
-    'durationMs',
-  ]);
-}
-
-/// All the settings of a part's detents.
-///
-/// Its members mean the same as those of `GestureDetent`.
-///
-/// See `mln_gesture_detent_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GestureDetentSettings extends _Value {
-  const GestureDetentSettings({
-    this.spacing = 0,
-    this.offset = 0,
-    this.width = 0,
-    this.strength = 0,
-  });
-  final double spacing;
-  final double offset;
-  final double width;
-  final double strength;
-
-  @override
-  List<Object?> get _members => [spacing, offset, width, strength];
-  @override
-  String toString() => _describe('GestureDetentSettings', const [
-    'spacing',
-    'offset',
-    'width',
-    'strength',
-  ]);
-}
-
-/// All the settings of how gestures move the zoom, the bearing, or the pitch.
-///
-/// Its members mean the same as those of `GestureAxisOptions`. While `glides`,
-/// `snaps`, or `detents` is false, `momentum`, `snap`, or `detent` is the one
-/// that turning it on starts from.
-///
-/// See `mln_gesture_axis_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-final class GestureAxisSettings extends _Value {
-  GestureAxisSettings({
-    this.enabled = false,
-    this.glides = false,
-    required this.momentum,
-    this.snaps = false,
-    this.snap = const MomentumSnapSettings(),
-    List<GestureNotch> notches = const [],
-    this.detents = false,
-    this.detent = const GestureDetentSettings(),
-  }) : notches = List.unmodifiable(notches);
-  final bool enabled;
-  final bool glides;
-  final MomentumDecaySettings momentum;
-  final bool snaps;
-  final MomentumSnapSettings snap;
-  final List<GestureNotch> notches;
-  final bool detents;
-  final GestureDetentSettings detent;
-
-  @override
-  List<Object?> get _members => [
-    enabled,
-    glides,
-    momentum,
-    snaps,
-    snap,
-    notches,
-    detents,
-    detent,
-  ];
-  @override
-  String toString() => _describe('GestureAxisSettings', const [
-    'enabled',
-    'glides',
-    'momentum',
-    'snaps',
-    'snap',
-    'notches',
-    'detents',
-    'detent',
-  ]);
-}
-
-/// All the settings of each part of the camera.
+/// Its members mean the same as those of `GestureAxes`.
 ///
 /// See `mln_gesture_axes_settings` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 final class GestureAxesSettings extends _Value {
   const GestureAxesSettings({
-    required this.pan,
-    required this.zoom,
-    required this.bearing,
-    required this.pitch,
+    this.pan = false,
+    this.zoom = false,
+    this.bearing = false,
+    this.pitch = false,
   });
-  final GesturePanSettings pan;
-  final GestureAxisSettings zoom;
-  final GestureAxisSettings bearing;
-  final GestureAxisSettings pitch;
+  final bool pan;
+  final bool zoom;
+  final bool bearing;
+  final bool pitch;
 
   @override
   List<Object?> get _members => [pan, zoom, bearing, pitch];
@@ -5512,7 +4879,7 @@ final class GestureMetricSettings extends _Value {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 final class GestureSettings extends _Value {
   const GestureSettings({
-    required this.axes,
+    this.axes = const GestureAxesSettings(),
     this.gestures = const GestureBehaviorSettings(),
     this.metrics = const GestureMetricSettings(),
   });
@@ -6245,6 +5612,35 @@ final class RenderAbandonResult extends _Value {
     'disposition',
     'quarantinedResourceCount',
   ]);
+}
+
+/// A timing curve from (0, 0) to (1, 1), with the control points (`x1`, `y1`)
+/// and (`x2`, `y2`).
+///
+/// `x1` and `x2` are between 0 and 1.
+///
+/// See `mln_unit_bezier` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class UnitBezier extends _Value {
+  const UnitBezier({this.x1 = 0, this.y1 = 0, this.x2 = 0, this.y2 = 0});
+  final double x1;
+  final double y1;
+  final double x2;
+  final double y2;
+
+  /// A copy of this value with the given members replaced.
+  UnitBezier copyWith({double? x1, double? y1, double? x2, double? y2}) =>
+      UnitBezier(
+        x1: x1 ?? this.x1,
+        y1: y1 ?? this.y1,
+        x2: x2 ?? this.x2,
+        y2: y2 ?? this.y2,
+      );
+
+  @override
+  List<Object?> get _members => [x1, y1, x2, y2];
+  @override
+  String toString() => _describe('UnitBezier', const ['x1', 'y1', 'x2', 'y2']);
 }
 
 /// The end of a camera change.
@@ -7922,28 +7318,52 @@ final class CameraFitAreaGeometryJson extends CameraFitArea {
 
 /// Options for finding the camera that fits an area.
 ///
-/// The area fits inside the view inset by the camera's padding and by `margin`.
-/// Together, the left and right insets must add up to less than the map's
-/// width, and the top and bottom to less than its height.
+/// The area fits inside a frame: the map's visible area, the view less the
+/// viewport's padding, less `margin`. The camera's center draws at its focal
+/// point, the camera's focus of the way across the visible area. Its center is
+/// `center`, or else the one that puts the area's middle there: on the flat
+/// map, the middle of the box around the area as the fitted camera draws it,
+/// and on the globe the area's middle on the ground, which is the center of
+/// bounds, or for other locations the middle of the box around them on a map
+/// that draws each at its distance and direction from their average.
+///
+/// The flat map's fit centers the area's picture on the focal point, not in the
+/// frame, so that at any tilt `focus` says where the area goes and `margin`
+/// only how much room it keeps: with the focal point in the frame's middle the
+/// area fills the frame, and with it elsewhere the area reaches the frame's
+/// edge on the nearer side. On the globe, a tilted camera draws the nearer half
+/// of the area larger and the planet curves away, so there the area can reach
+/// one edge of the frame and leave room at the opposite one wherever the focal
+/// point is. A tilted camera that the map's lowest zoom stops has the center of
+/// the one that would fit the area, and draws the area's middle off the focal
+/// point.
 ///
 /// See `mln_camera_fit_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 final class CameraFitOptions extends _Value {
   const CameraFitOptions({
     this.margin,
-    this.padding,
+    this.focus,
+    this.center,
     this.bearing,
     this.pitch,
     this.maxZoom,
   });
 
-  /// Space to leave between the area and each edge of the padded view, 0 by
-  /// default. An uneven margin moves the area off the camera's center.
+  /// Space to leave between the area and each edge of the visible area, 0 by
+  /// default. It doesn't move the focal point: a fit meant to center the area
+  /// in a frame off the visible area's middle sets `focus` to the frame's
+  /// middle.
   final EdgeInsets? margin;
 
-  /// The camera's padding. Without it, the camera keeps the padding that the
-  /// map's camera animations head for, or else the map's padding.
-  final EdgeInsets? padding;
+  /// Where the camera's center draws in the visible area, as in
+  /// `CameraOptions`. Without it, the map's.
+  final Focus? focus;
+
+  /// The camera's center, which the area fits around, as a navigation camera
+  /// follows its location with the route ahead in view. Without it, the center
+  /// that puts the area's middle at the focal point.
+  final LatLng? center;
 
   /// The rotation from north, in degrees clockwise. In a registered projection,
   /// the rotation is from the projection's y axis, which needn't point north.
@@ -7960,24 +7380,34 @@ final class CameraFitOptions extends _Value {
   /// A copy of this value with the given members replaced.
   CameraFitOptions copyWith({
     EdgeInsets? margin,
-    EdgeInsets? padding,
+    Focus? focus,
+    LatLng? center,
     double? bearing,
     double? pitch,
     double? maxZoom,
   }) => CameraFitOptions(
     margin: margin ?? this.margin,
-    padding: padding ?? this.padding,
+    focus: focus ?? this.focus,
+    center: center ?? this.center,
     bearing: bearing ?? this.bearing,
     pitch: pitch ?? this.pitch,
     maxZoom: maxZoom ?? this.maxZoom,
   );
 
   @override
-  List<Object?> get _members => [margin, padding, bearing, pitch, maxZoom];
+  List<Object?> get _members => [
+    margin,
+    focus,
+    center,
+    bearing,
+    pitch,
+    maxZoom,
+  ];
   @override
   String toString() => _describe('CameraFitOptions', const [
     'margin',
-    'padding',
+    'focus',
+    'center',
     'bearing',
     'pitch',
     'maxZoom',
@@ -8008,8 +7438,8 @@ final class FrameDemand extends _Value {
 
 /// A camera change that fits an area, for `MapHandle.fitCamera()`.
 ///
-/// Animations of the padding, bearing, and pitch that `fit` doesn't set keep
-/// running, unless the change's center stops them, as
+/// Animations of the focus that `fit` doesn't set keep running. So do those of
+/// the bearing and pitch, unless the change's center stops them, as
 /// `CameraTransitionOutcome.replaced` describes. A jump uses only the end
 /// handler of `animation`, as in `CameraUpdate`.
 ///
@@ -8487,6 +7917,11 @@ final class MapTileSettings extends _Value {
 
 /// Parameters of a zoom-curved pitch ceiling.
 ///
+/// `low_zoom` and `high_zoom` are ground zooms: the Web Mercator zoom that
+/// shows the equator at the scale the camera shows its ground. In a registered
+/// projection, that is its zoom shifted by the ratio of the Earth's
+/// circumference to the width of its zoom 0 world in the meters it declares.
+///
 /// See `mln_pitch_limit_curve` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 final class PitchLimitCurve extends _Value {
@@ -8586,7 +8021,8 @@ final class PitchLimitUnknown extends PitchLimit {
 final class BearingLimitLockedBelow extends _Value {
   const BearingLimitLockedBelow({this.minZoom = 0, this.bearing = 0});
 
-  /// Apparent zoom below which bearing locks to `bearing`.
+  /// Ground zoom below which bearing locks to `bearing`, as `PitchLimitCurve`
+  /// defines it.
   final double minZoom;
 
   /// The locked bearing, in degrees clockwise from north.
@@ -8758,14 +8194,388 @@ final class CameraElasticity extends _Value {
       _describe('CameraElasticity', const ['zoom', 'pitch', 'bearing', 'pan']);
 }
 
-/// All the limits on a map's camera.
+/// Preferred stops every `spacing` from `offset`, in zoom levels or degrees,
+/// with optional mid-gesture magnetic resistance and post-glide settling.
+/// Bearing stops lie within one turn from `offset`. An all-zero struct disables
+/// both resistance and snapping.
+///
+/// Otherwise all fields must be finite, with positive `spacing`, non-negative
+/// `width`, `strength` in \[0, 1\], non-negative `snap_tolerance`, and
+/// non-negative `snap_duration_ms` (zero settles without easing). Setting
+/// `width` or `strength` to 0 disables resistance; setting `snap_tolerance` to
+/// 0 disables snapping, while preserving the other fields. Snaps apply only to
+/// axes that the gesture changed.
+///
+/// See `mln_axis_detent` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class AxisDetent extends _Value {
+  const AxisDetent({
+    this.spacing = 0,
+    this.offset = 0,
+    this.width = 0,
+    this.strength = 0,
+    this.snapTolerance = 0,
+    this.snapDurationMs = 0,
+  });
+
+  /// Positive distance between stops.
+  final double spacing;
+  final double offset;
+
+  /// Non-negative half-width of the resistance well on each side of a stop.
+  final double width;
+
+  /// Fraction of motion absorbed at a stop, from 0 to 1.
+  final double strength;
+
+  /// Non-negative post-glide capture distance around each stop.
+  final double snapTolerance;
+
+  /// Non-negative settle duration in milliseconds; zero settles at once.
+  final double snapDurationMs;
+
+  /// A copy of this value with the given members replaced.
+  AxisDetent copyWith({
+    double? spacing,
+    double? offset,
+    double? width,
+    double? strength,
+    double? snapTolerance,
+    double? snapDurationMs,
+  }) => AxisDetent(
+    spacing: spacing ?? this.spacing,
+    offset: offset ?? this.offset,
+    width: width ?? this.width,
+    strength: strength ?? this.strength,
+    snapTolerance: snapTolerance ?? this.snapTolerance,
+    snapDurationMs: snapDurationMs ?? this.snapDurationMs,
+  );
+
+  @override
+  List<Object?> get _members => [
+    spacing,
+    offset,
+    width,
+    strength,
+    snapTolerance,
+    snapDurationMs,
+  ];
+  @override
+  String toString() => _describe('AxisDetent', const [
+    'spacing',
+    'offset',
+    'width',
+    'strength',
+    'snapTolerance',
+    'snapDurationMs',
+  ]);
+}
+
+/// Preferred stops per axis. By default only bearing has a detent: magnetic
+/// resistance within 12 degrees of north at strength 0.5, and post-glide snap
+/// within 7 degrees of north over 300 ms. A zeroed value disables detents on
+/// every axis.
+///
+/// See `mln_camera_detents` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class CameraDetents extends _Value {
+  const CameraDetents({
+    this.zoom = const AxisDetent(),
+    this.bearing = const AxisDetent(),
+    this.pitch = const AxisDetent(),
+  });
+  final AxisDetent zoom;
+  final AxisDetent bearing;
+  final AxisDetent pitch;
+
+  /// A copy of this value with the given members replaced.
+  CameraDetents copyWith({
+    AxisDetent? zoom,
+    AxisDetent? bearing,
+    AxisDetent? pitch,
+  }) => CameraDetents(
+    zoom: zoom ?? this.zoom,
+    bearing: bearing ?? this.bearing,
+    pitch: pitch ?? this.pitch,
+  );
+
+  @override
+  List<Object?> get _members => [zoom, bearing, pitch];
+  @override
+  String toString() =>
+      _describe('CameraDetents', const ['zoom', 'bearing', 'pitch']);
+}
+
+/// Feedback points every `spacing` from `offset`, in zoom levels or degrees.
+/// Bearing points lie within one turn from the offset.
+///
+/// See `mln_axis_notch` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class AxisNotch extends _Value {
+  const AxisNotch({this.spacing = 0, this.offset = 0, this.kind = 0});
+
+  /// Positive distance between points.
+  final double spacing;
+  final double offset;
+
+  /// The host's identifier for the feedback to play.
+  final int kind;
+
+  /// A copy of this value with the given members replaced.
+  AxisNotch copyWith({double? spacing, double? offset, int? kind}) => AxisNotch(
+    spacing: spacing ?? this.spacing,
+    offset: offset ?? this.offset,
+    kind: kind ?? this.kind,
+  );
+
+  @override
+  List<Object?> get _members => [spacing, offset, kind];
+  @override
+  String toString() =>
+      _describe('AxisNotch', const ['spacing', 'offset', 'kind']);
+}
+
+/// Feedback on one axis. When several points coincide, the first wins.
+///
+/// See `mln_axis_notches` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class AxisNotches extends _Value {
+  AxisNotches({List<AxisNotch> notches = const []})
+    : notches = List.unmodifiable(notches);
+  final List<AxisNotch> notches;
+
+  /// A copy of this value with the given members replaced.
+  AxisNotches copyWith({List<AxisNotch>? notches}) =>
+      AxisNotches(notches: notches ?? this.notches);
+
+  @override
+  List<Object?> get _members => [notches];
+  @override
+  String toString() => _describe('AxisNotches', const ['notches']);
+}
+
+/// Feedback grids per axis. By default only north reports, with kind 0.
+///
+/// See `mln_camera_notches` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class CameraNotches extends _Value {
+  const CameraNotches({
+    required this.zoom,
+    required this.bearing,
+    required this.pitch,
+  });
+  final AxisNotches zoom;
+  final AxisNotches bearing;
+  final AxisNotches pitch;
+
+  /// A copy of this value with the given members replaced.
+  CameraNotches copyWith({
+    AxisNotches? zoom,
+    AxisNotches? bearing,
+    AxisNotches? pitch,
+  }) => CameraNotches(
+    zoom: zoom ?? this.zoom,
+    bearing: bearing ?? this.bearing,
+    pitch: pitch ?? this.pitch,
+  );
+
+  @override
+  List<Object?> get _members => [zoom, bearing, pitch];
+  @override
+  String toString() =>
+      _describe('CameraNotches', const ['zoom', 'bearing', 'pitch']);
+}
+
+/// Parameters of a friction glide.
+///
+/// See `mln_momentum_friction` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class MomentumFriction extends _Value {
+  const MomentumFriction({this.halfLifeMs = 0, this.stopSpeed = 0});
+
+  /// Positive.
+  final double halfLifeMs;
+
+  /// Positive speed at which the glide ends, in the axis's unit per second.
+  final double stopSpeed;
+
+  /// A copy of this value with the given members replaced.
+  MomentumFriction copyWith({double? halfLifeMs, double? stopSpeed}) =>
+      MomentumFriction(
+        halfLifeMs: halfLifeMs ?? this.halfLifeMs,
+        stopSpeed: stopSpeed ?? this.stopSpeed,
+      );
+
+  @override
+  List<Object?> get _members => [halfLifeMs, stopSpeed];
+  @override
+  String toString() =>
+      _describe('MomentumFriction', const ['halfLifeMs', 'stopSpeed']);
+}
+
+/// Parameters of a curve glide (such as Android's OverScroller fling).
+///
+/// See `mln_momentum_curve` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class MomentumCurve extends _Value {
+  const MomentumCurve({
+    this.referenceSpeed = 0,
+    this.durationMs = 0,
+    this.durationExponent = 0,
+    this.easing = const UnitBezier(),
+  });
+
+  /// Positive speed that lasts `duration_ms`.
+  final double referenceSpeed;
+
+  /// Positive duration at `reference_speed`, in milliseconds.
+  final double durationMs;
+
+  /// Finite and above -1; controls how duration grows with release speed.
+  final double durationExponent;
+
+  /// Share of the glide covered over the share of its duration. Control points
+  /// are in \[0, 1\], with `x1` and `y1` above 0.
+  final UnitBezier easing;
+
+  /// A copy of this value with the given members replaced.
+  MomentumCurve copyWith({
+    double? referenceSpeed,
+    double? durationMs,
+    double? durationExponent,
+    UnitBezier? easing,
+  }) => MomentumCurve(
+    referenceSpeed: referenceSpeed ?? this.referenceSpeed,
+    durationMs: durationMs ?? this.durationMs,
+    durationExponent: durationExponent ?? this.durationExponent,
+    easing: easing ?? this.easing,
+  );
+
+  @override
+  List<Object?> get _members => [
+    referenceSpeed,
+    durationMs,
+    durationExponent,
+    easing,
+  ];
+  @override
+  String toString() => _describe('MomentumCurve', const [
+    'referenceSpeed',
+    'durationMs',
+    'durationExponent',
+    'easing',
+  ]);
+}
+
+/// How one axis glides after a gesture releases, in the axis's unit: logical
+/// pixels for pan, zoom levels for zoom, and degrees for bearing and pitch,
+/// with speeds per second.
+///
+/// When `model` is `AxisMomentumDataNone` (including a zeroed struct), gliding
+/// is disabled on this axis and `data`, `min_speed`, `max_speed`, and
+/// `max_distance` are ignored and need not be initialized.
+///
+/// See `mln_axis_momentum` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class AxisMomentum {
+  const AxisMomentum({
+    this.minSpeed = 0,
+    this.maxSpeed = 0,
+    this.maxDistance = 0,
+    required this.data,
+  });
+
+  /// A slower release doesn't glide. Finite and not negative.
+  final double minSpeed;
+
+  /// A faster release counts as this speed. Positive; may be infinite.
+  final double maxSpeed;
+
+  /// The farthest the axis glides. Positive; may be infinite.
+  final double maxDistance;
+  final AxisMomentumData data;
+}
+
+sealed class AxisMomentumData {
+  const AxisMomentumData._();
+}
+
+final class AxisMomentumDataFriction extends AxisMomentumData {
+  const AxisMomentumDataFriction(this.value) : super._();
+  final MomentumFriction value;
+}
+
+final class AxisMomentumDataCurve extends AxisMomentumData {
+  const AxisMomentumDataCurve(this.value) : super._();
+  final MomentumCurve value;
+}
+
+final class AxisMomentumDataNone extends AxisMomentumData {
+  const AxisMomentumDataNone() : super._();
+}
+
+final class AxisMomentumDataUnknown extends AxisMomentumData {
+  AxisMomentumDataUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
+/// Post-release glide rules per axis. By default every axis uses friction with
+/// a 140 ms half-life, a minimum speed of 0, and no maximum speed or distance
+/// (INFINITY), with these per-axis defaults:
+///
+/// - Pan stops at 10 logical pixels per second, needs a release of at least
+///   200, and caps release speed at 10000.
+/// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels.
+/// - Bearing stops at 1 degree per second and needs a release of at least 60.
+/// - Pitch stops at 1 degree per second and needs a release of at least 5.
+///
+/// A zeroed value disables gliding on every axis.
+///
+/// See `mln_camera_momentum` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class CameraMomentum extends _Value {
+  const CameraMomentum({
+    required this.pan,
+    required this.zoom,
+    required this.bearing,
+    required this.pitch,
+  });
+  final AxisMomentum pan;
+  final AxisMomentum zoom;
+  final AxisMomentum bearing;
+  final AxisMomentum pitch;
+
+  /// A copy of this value with the given members replaced.
+  CameraMomentum copyWith({
+    AxisMomentum? pan,
+    AxisMomentum? zoom,
+    AxisMomentum? bearing,
+    AxisMomentum? pitch,
+  }) => CameraMomentum(
+    pan: pan ?? this.pan,
+    zoom: zoom ?? this.zoom,
+    bearing: bearing ?? this.bearing,
+    pitch: pitch ?? this.pitch,
+  );
+
+  @override
+  List<Object?> get _members => [pan, zoom, bearing, pitch];
+  @override
+  String toString() =>
+      _describe('CameraMomentum', const ['pan', 'zoom', 'bearing', 'pitch']);
+}
+
+/// The map's camera limits, elasticity, detents, notches, and momentum.
 ///
 /// Its members mean the same as those of `MapOptions`.
 ///
-/// See `mln_camera_bounds` in the
+/// See `mln_camera_settings` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class CameraBounds extends _Value {
-  const CameraBounds({
+final class CameraSettings extends _Value {
+  const CameraSettings({
     this.bounds = const LatLngBounds(),
     this.unbounded = false,
     this.constrainMode = const ConstrainMode.fromRawValue(0),
@@ -8776,6 +8586,9 @@ final class CameraBounds extends _Value {
     required this.bearing,
     this.globePanMode = const GlobePanMode.fromRawValue(0),
     this.elasticity = const CameraElasticity(),
+    this.detents = const CameraDetents(),
+    required this.notches,
+    required this.momentum,
   });
 
   /// The area that the camera's center stays within. When `unbounded` is true,
@@ -8803,6 +8616,11 @@ final class CameraBounds extends _Value {
   /// Interactive rubber-band and spring-back parameters.
   final CameraElasticity elasticity;
 
+  /// Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+  final CameraDetents detents;
+  final CameraNotches notches;
+  final CameraMomentum momentum;
+
   @override
   List<Object?> get _members => [
     bounds,
@@ -8815,9 +8633,12 @@ final class CameraBounds extends _Value {
     bearing,
     globePanMode,
     elasticity,
+    detents,
+    notches,
+    momentum,
   ];
   @override
-  String toString() => _describe('CameraBounds', const [
+  String toString() => _describe('CameraSettings', const [
     'bounds',
     'unbounded',
     'constrainMode',
@@ -8828,6 +8649,9 @@ final class CameraBounds extends _Value {
     'bearing',
     'globePanMode',
     'elasticity',
+    'detents',
+    'notches',
+    'momentum',
   ]);
 }
 
@@ -8934,7 +8758,7 @@ final class MapSnapshot extends _Value {
     this.eventMask = RuntimeEventFlag.none,
     this.latestRenderUpdateGeneration = 0,
     this.tile = const MapTileSettings(),
-    required this.bounds,
+    required this.cameraSettings,
     this.freeCamera = const FreeCamera(),
     required this.view,
     this.globeRendering = false,
@@ -8957,7 +8781,7 @@ final class MapSnapshot extends _Value {
   /// Counts the render updates that the map has published.
   final int latestRenderUpdateGeneration;
   final MapTileSettings tile;
-  final CameraBounds bounds;
+  final CameraSettings cameraSettings;
   final FreeCamera freeCamera;
   final MapView view;
 
@@ -8978,7 +8802,7 @@ final class MapSnapshot extends _Value {
     eventMask,
     latestRenderUpdateGeneration,
     tile,
-    bounds,
+    cameraSettings,
     freeCamera,
     view,
     globeRendering,
@@ -8994,7 +8818,7 @@ final class MapSnapshot extends _Value {
     'eventMask',
     'latestRenderUpdateGeneration',
     'tile',
-    'bounds',
+    'cameraSettings',
     'freeCamera',
     'view',
     'globeRendering',
@@ -9623,6 +9447,8 @@ final class JsonDocumentText extends JsonDocument {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 final class MapOptions extends _Value {
   const MapOptions({
+    this.padding,
+    this.paddingKeep,
     this.northOrientation,
     this.constrainMode,
     this.frustumOffset,
@@ -9643,8 +9469,23 @@ final class MapOptions extends _Value {
     this.bearingLimit,
     this.boundsAnimation,
     this.elasticity,
+    this.detents,
+    this.notches,
+    this.momentum,
     this.unbounded = false,
   });
+
+  /// Insets from the map's edges that leave its visible area: the part of the
+  /// map that the app's layout, such as safe areas, bars, sheets, and the
+  /// keyboard, leaves uncovered. The camera's focus places its center in the
+  /// visible area, and fits and fly animations size themselves to it. A change
+  /// applies at once, as a resize does: running camera animations go on, unless
+  /// the map's bounds move the center. Each inset is finite and at least 0.
+  final EdgeInsets? padding;
+
+  /// What a change to `padding` keeps in place, `PaddingKeep.center` without
+  /// it. It applies only to a change that sets `padding`.
+  final PaddingKeep? paddingKeep;
   final NorthOrientation? northOrientation;
   final ConstrainMode? constrainMode;
   final EdgeInsets? frustumOffset;
@@ -9717,11 +9558,22 @@ final class MapOptions extends _Value {
   /// Interactive rubber-band and spring-back parameters.
   final CameraElasticity? elasticity;
 
+  /// Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+  final CameraDetents? detents;
+
+  /// Feedback grids reported when gesture motion crosses configured points.
+  final CameraNotches? notches;
+
+  /// Post-release glide rules per axis.
+  final CameraMomentum? momentum;
+
   /// Removes the area that limits the camera's center.
   final bool unbounded;
 
   /// A copy of this value with the given members replaced.
   MapOptions copyWith({
+    EdgeInsets? padding,
+    PaddingKeep? paddingKeep,
     NorthOrientation? northOrientation,
     ConstrainMode? constrainMode,
     EdgeInsets? frustumOffset,
@@ -9742,8 +9594,13 @@ final class MapOptions extends _Value {
     BearingLimit? bearingLimit,
     AnimationOptions? boundsAnimation,
     CameraElasticity? elasticity,
+    CameraDetents? detents,
+    CameraNotches? notches,
+    CameraMomentum? momentum,
     bool? unbounded,
   }) => MapOptions(
+    padding: padding ?? this.padding,
+    paddingKeep: paddingKeep ?? this.paddingKeep,
     northOrientation: northOrientation ?? this.northOrientation,
     constrainMode: constrainMode ?? this.constrainMode,
     frustumOffset: frustumOffset ?? this.frustumOffset,
@@ -9765,11 +9622,16 @@ final class MapOptions extends _Value {
     bearingLimit: bearingLimit ?? this.bearingLimit,
     boundsAnimation: boundsAnimation ?? this.boundsAnimation,
     elasticity: elasticity ?? this.elasticity,
+    detents: detents ?? this.detents,
+    notches: notches ?? this.notches,
+    momentum: momentum ?? this.momentum,
     unbounded: unbounded ?? this.unbounded,
   );
 
   @override
   List<Object?> get _members => [
+    padding,
+    paddingKeep,
     northOrientation,
     constrainMode,
     frustumOffset,
@@ -9790,10 +9652,15 @@ final class MapOptions extends _Value {
     bearingLimit,
     boundsAnimation,
     elasticity,
+    detents,
+    notches,
+    momentum,
     unbounded,
   ];
   @override
   String toString() => _describe('MapOptions', const [
+    'padding',
+    'paddingKeep',
     'northOrientation',
     'constrainMode',
     'frustumOffset',
@@ -9814,6 +9681,9 @@ final class MapOptions extends _Value {
     'bearingLimit',
     'boundsAnimation',
     'elasticity',
+    'detents',
+    'notches',
+    'momentum',
     'unbounded',
   ]);
 }
@@ -11233,22 +11103,18 @@ final class RuntimeEventStyleImage extends _Value {
 ///
 /// `canonical_x` and `canonical_y` place the tile in the source's grid at zoom
 /// `canonical_z`. `overscaled_z` is the zoom that the map draws the tile at,
-/// and is greater when the source has no tiles that deep. `wrap` says which
-/// copy of the world holds the tile: zero for the main one, negative to the
-/// west, and positive to the east.
+/// and is greater when the source has no tiles that deep.
 ///
 /// See `mln_tile_id` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
 final class TileId extends _Value {
   const TileId({
     this.overscaledZ = 0,
-    this.wrap = 0,
     this.canonicalZ = 0,
     this.canonicalX = 0,
     this.canonicalY = 0,
   });
   final int overscaledZ;
-  final int wrap;
   final int canonicalZ;
   final int canonicalX;
   final int canonicalY;
@@ -11256,7 +11122,6 @@ final class TileId extends _Value {
   @override
   List<Object?> get _members => [
     overscaledZ,
-    wrap,
     canonicalZ,
     canonicalX,
     canonicalY,
@@ -11264,7 +11129,6 @@ final class TileId extends _Value {
   @override
   String toString() => _describe('TileId', const [
     'overscaledZ',
-    'wrap',
     'canonicalZ',
     'canonicalX',
     'canonicalY',
@@ -11402,6 +11266,37 @@ final class RuntimeEventSprite extends _Value {
   String toString() => _describe('RuntimeEventSprite', const ['id', 'url']);
 }
 
+/// The details of `RuntimeEventType.mapCameraNotch`.
+///
+/// See `mln_runtime_event_camera_notch` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+final class RuntimeEventCameraNotch extends _Value {
+  const RuntimeEventCameraNotch({
+    this.axis = const CameraAxis.fromRawValue(0),
+    this.value = 0,
+    this.kind = 0,
+    this.source = const CameraNotchSource.fromRawValue(0),
+  });
+  final CameraAxis axis;
+
+  /// Zoom levels or degrees, with bearings in \[0, 360).
+  final double value;
+
+  /// The host's feedback identifier.
+  final int kind;
+  final CameraNotchSource source;
+
+  @override
+  List<Object?> get _members => [axis, value, kind, source];
+  @override
+  String toString() => _describe('RuntimeEventCameraNotch', const [
+    'axis',
+    'value',
+    'kind',
+    'source',
+  ]);
+}
+
 /// An event that a runtime or one of its maps raised.
 ///
 /// See `mln_runtime_event` in the
@@ -11483,6 +11378,11 @@ final class RuntimeEventPayloadGlyphs extends RuntimeEventPayload {
 final class RuntimeEventPayloadSprite extends RuntimeEventPayload {
   const RuntimeEventPayloadSprite(this.value) : super._();
   final RuntimeEventSprite value;
+}
+
+final class RuntimeEventPayloadCameraNotch extends RuntimeEventPayload {
+  const RuntimeEventPayloadCameraNotch(this.value) : super._();
+  final RuntimeEventCameraNotch value;
 }
 
 final class RuntimeEventPayloadNone extends RuntimeEventPayload {
@@ -12203,6 +12103,12 @@ final class PluginTileResponseMissing extends PluginTileResponse {
   int get hashCode => (PluginTileResponseMissing).hashCode;
 }
 
+/// The most notch grids on one axis.
+///
+/// See `MLN_CAMERA_AXIS_NOTCH_CAPACITY` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+const int cameraAxisNotchCapacity = 8;
+
 /// The size of a diagnostic message in bytes, with its terminator.
 ///
 /// See `MLN_DIAGNOSTIC_MESSAGE_CAPACITY` in the
@@ -12223,12 +12129,6 @@ const int frameDemandTokenPaced = 0xFFFFFFFFFFFFFFFE;
 /// See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 const int frameDemandTokenStillImage = 0xFFFFFFFFFFFFFFFF;
-
-/// The most notches that one part of the camera has.
-///
-/// See `MLN_GESTURE_AXIS_NOTCH_CAPACITY` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-const int gestureAxisNotchCapacity = 16;
 
 /// The most events that one input reports.
 ///

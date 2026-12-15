@@ -443,6 +443,22 @@ fn generated_input_inline_text<const N: usize>(value: &Bound<'_, PyAny>) -> PyRe
     Ok(array)
 }
 
+/// The items in a native record's array of `N`, zeroed after the last one.
+fn generated_input_inline_array<T, const N: usize>(items: Vec<T>) -> PyResult<[T; N]> {
+    if items.len() > N {
+        return Err(map_error(Error::invalid_argument(format!(
+            "an array of {} items holds at most {N}",
+            items.len()
+        ))));
+    }
+    // SAFETY: T is a C value, for which all zero bytes is valid.
+    let mut array: [T; N] = unsafe { std::mem::zeroed() };
+    for (target, item) in array.iter_mut().zip(items) {
+        *target = item;
+    }
+    Ok(array)
+}
+
 fn generated_length<C: TryFrom<usize>>(length: usize) -> PyResult<C> {
     C::try_from(length)
         .map_err(|_| pyo3::exceptions::PyOverflowError::new_err("length exceeds native count"))

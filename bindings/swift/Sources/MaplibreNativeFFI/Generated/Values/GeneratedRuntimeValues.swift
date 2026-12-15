@@ -44,6 +44,31 @@ public struct CacheDatabaseOperation: RawRepresentable, CustomStringConvertible,
   }
 }
 
+/// The camera axis that reached a notch.
+///
+/// See `mln_camera_axis` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+public struct CameraAxis: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  public static let zoom: CameraAxis = .init(rawValue: 0)
+  public static let bearing: CameraAxis = .init(rawValue: 1)
+  public static let pitch: CameraAxis = .init(rawValue: 2)
+  public var description: String {
+    switch rawValue {
+    case 0: return "zoom"
+    case 1: return "bearing"
+    case 2: return "pitch"
+    default: return "CameraAxis(\(rawValue))"
+    }
+  }
+}
+
 /// Whether a camera change jumps or animates.
 ///
 /// See `mln_camera_change_mode` in the
@@ -116,6 +141,31 @@ public struct CameraChangeSource: RawRepresentable, CustomStringConvertible,
     case 1: return "gesture"
     case 2: return "momentum"
     default: return "CameraChangeSource(\(rawValue))"
+    }
+  }
+}
+
+/// What moved the camera to a notch.
+///
+/// See `mln_camera_notch_source` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+public struct CameraNotchSource: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// Active gesture input, including a wheel or key step.
+  public static let active: CameraNotchSource = .init(rawValue: 0)
+  /// A glide, spring or snap after release.
+  public static let momentum: CameraNotchSource = .init(rawValue: 1)
+  public var description: String {
+    switch rawValue {
+    case 0: return "active"
+    case 1: return "momentum"
+    default: return "CameraNotchSource(\(rawValue))"
     }
   }
 }
@@ -1147,8 +1197,13 @@ public struct RuntimeEvent: Equatable, Hashable, Sendable {
             .glyphs)) case MLN_RUNTIME_EVENT_PAYLOAD_SPRITE
                   .rawValue: return try .sprite(RuntimeEventSprite(raw: raw
             .payload
-            .sprite)) case MLN_RUNTIME_EVENT_PAYLOAD_NONE
-                  .rawValue: return .none default: return .unknown(
+            .sprite)) case MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH
+                  .rawValue: return .cameraNotch(
+          RuntimeEventCameraNotch(raw: raw
+            .payload
+            .camera_notch)
+        ) case MLN_RUNTIME_EVENT_PAYLOAD_NONE
+        .rawValue: return .none default: return .unknown(
           raw.payload_type.rawValue,
           recordBytes
             .map {
@@ -1195,6 +1250,37 @@ public struct RuntimeEventCameraChange: Equatable, Hashable, Sendable {
     mode = CameraChangeMode(rawValue: raw.mode.rawValue)
     source = CameraChangeSource(rawValue: raw.source.rawValue)
     parts = CameraChangePartFlag(rawValue: raw.parts)
+  }
+}
+
+/// The details of `RuntimeEventType.mapCameraNotch`.
+///
+/// See `mln_runtime_event_camera_notch` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+public struct RuntimeEventCameraNotch: Equatable, Hashable, Sendable {
+  public var axis: CameraAxis
+  /// Zoom levels or degrees, with bearings in \[0, 360).
+  public var value: Double
+  /// The host's feedback identifier.
+  public var kind: UInt32
+  public var source: CameraNotchSource
+  public init(
+    axis: CameraAxis = .init(rawValue: 0),
+    value: Double = 0,
+    kind: UInt32 = 0,
+    source: CameraNotchSource = .init(rawValue: 0)
+  ) {
+    self.axis = axis
+    self.value = value
+    self.kind = kind
+    self.source = source
+  }
+
+  init(raw: mln_runtime_event_camera_notch) {
+    axis = CameraAxis(rawValue: raw.axis.rawValue)
+    value = raw.value
+    kind = raw.kind
+    source = CameraNotchSource(rawValue: raw.source.rawValue)
   }
 }
 
@@ -1248,10 +1334,12 @@ public struct RuntimeEventFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
     .init(rawValue: 8_388_608)
   public static let mapSpriteError: RuntimeEventFlag =
     .init(rawValue: 16_777_216)
-  public static let allMapEvents: RuntimeEventFlag = .init(rawValue: 33_161_214)
+  public static let mapCameraNotch: RuntimeEventFlag =
+    .init(rawValue: 33_554_432)
+  public static let allMapEvents: RuntimeEventFlag = .init(rawValue: 66_715_646)
   public static let allRuntimeEvents: RuntimeEventFlag =
     .init(rawValue: 393_216)
-  public static let all: RuntimeEventFlag = .init(rawValue: 33_554_430)
+  public static let all: RuntimeEventFlag = .init(rawValue: 67_108_862)
 }
 
 /// The details of a glyph event.
@@ -1406,6 +1494,7 @@ public enum RuntimeEventPayload: Equatable, Hashable, Sendable {
   case offlineRegionResponseError(RuntimeEventOfflineRegionResponseError)
   case glyphs(RuntimeEventGlyphs)
   case sprite(RuntimeEventSprite)
+  case cameraNotch(RuntimeEventCameraNotch)
   case none
   case unknown(UInt32, Data)
 }
@@ -1618,6 +1707,10 @@ public struct RuntimeEventType: RawRepresentable, CustomStringConvertible,
   public static let mapSpriteRequested: RuntimeEventType = .init(rawValue: 22)
   public static let mapSpriteLoaded: RuntimeEventType = .init(rawValue: 23)
   public static let mapSpriteError: RuntimeEventType = .init(rawValue: 24)
+  /// A gesture or its momentum reached or crossed a notch. An axis reports at
+  /// most once every 50 ms. A gesture starting on a notch must leave it and
+  /// come back before reporting it.
+  public static let mapCameraNotch: RuntimeEventType = .init(rawValue: 25)
   public var description: String {
     switch rawValue {
     case 1: return "mapCameraWillChange"
@@ -1644,6 +1737,7 @@ public struct RuntimeEventType: RawRepresentable, CustomStringConvertible,
     case 22: return "mapSpriteRequested"
     case 23: return "mapSpriteLoaded"
     case 24: return "mapSpriteError"
+    case 25: return "mapCameraNotch"
     default: return "RuntimeEventType(\(rawValue))"
     }
   }
@@ -1696,27 +1790,22 @@ public struct RuntimeOptions: Equatable, Hashable, Sendable {
 ///
 /// `canonical_x` and `canonical_y` place the tile in the source's grid at zoom
 /// `canonical_z`. `overscaled_z` is the zoom that the map draws the tile at,
-/// and is greater when the source has no tiles that deep. `wrap` says which
-/// copy of the world holds the tile: zero for the main one, negative to the
-/// west, and positive to the east.
+/// and is greater when the source has no tiles that deep.
 ///
 /// See `mln_tile_id` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
 public struct TileId: Equatable, Hashable, Sendable {
   public var overscaledZ: UInt32
-  public var wrap: Int32
   public var canonicalZ: UInt32
   public var canonicalX: UInt32
   public var canonicalY: UInt32
   public init(
     overscaledZ: UInt32 = 0,
-    wrap: Int32 = 0,
     canonicalZ: UInt32 = 0,
     canonicalX: UInt32 = 0,
     canonicalY: UInt32 = 0
   ) {
     self.overscaledZ = overscaledZ
-    self.wrap = wrap
     self.canonicalZ = canonicalZ
     self.canonicalX = canonicalX
     self.canonicalY = canonicalY
@@ -1724,7 +1813,6 @@ public struct TileId: Equatable, Hashable, Sendable {
 
   init(raw: mln_tile_id) {
     overscaledZ = raw.overscaled_z
-    wrap = raw.wrap
     canonicalZ = raw.canonical_z
     canonicalX = raw.canonical_x
     canonicalY = raw.canonical_y
@@ -1751,7 +1839,6 @@ public struct TileOperation: RawRepresentable, CustomStringConvertible,
   public static let endParse: TileOperation = .init(rawValue: 5)
   public static let error: TileOperation = .init(rawValue: 6)
   public static let cancelled: TileOperation = .init(rawValue: 7)
-  public static let null: TileOperation = .init(rawValue: 8)
   public var description: String {
     switch rawValue {
     case 0: return "requestedFromCache"
@@ -1762,7 +1849,6 @@ public struct TileOperation: RawRepresentable, CustomStringConvertible,
     case 5: return "endParse"
     case 6: return "error"
     case 7: return "cancelled"
-    case 8: return "null"
     default: return "TileOperation(\(rawValue))"
     }
   }

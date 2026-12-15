@@ -42,25 +42,18 @@ Pointer<raw.mln_lat_lng> _writeLatLng(
 LatLng _readLatLng(raw.mln_lat_lng source) =>
     LatLng(latitude: source.latitude, longitude: source.longitude);
 
-Pointer<raw.mln_edge_insets> _writeEdgeInsets(
-  EdgeInsets value,
+Pointer<raw.mln_focus> _writeFocus(
+  Focus value,
   Allocator arena, {
-  Pointer<raw.mln_edge_insets>? into,
+  Pointer<raw.mln_focus>? into,
 }) {
-  final result = into ?? arena<raw.mln_edge_insets>();
-  result.ref.top = value.top;
-  result.ref.left = value.left;
-  result.ref.bottom = value.bottom;
-  result.ref.right = value.right;
+  final result = into ?? arena<raw.mln_focus>();
+  result.ref.x = value.x;
+  result.ref.y = value.y;
   return result;
 }
 
-EdgeInsets _readEdgeInsets(raw.mln_edge_insets source) => EdgeInsets(
-  top: source.top,
-  left: source.left,
-  bottom: source.bottom,
-  right: source.right,
-);
+Focus _readFocus(raw.mln_focus source) => Focus(x: source.x, y: source.y);
 
 Pointer<raw.mln_camera> _writeCamera(
   Camera value,
@@ -70,7 +63,7 @@ Pointer<raw.mln_camera> _writeCamera(
   final result = into ?? arena<raw.mln_camera>();
   result.ref.center = _writeLatLng(value.center, arena).ref;
   result.ref.center_altitude = value.centerAltitude;
-  result.ref.padding = _writeEdgeInsets(value.padding, arena).ref;
+  result.ref.focus = _writeFocus(value.focus, arena).ref;
   result.ref.zoom = value.zoom;
   result.ref.bearing = value.bearing;
   result.ref.pitch = value.pitch;
@@ -82,7 +75,7 @@ Pointer<raw.mln_camera> _writeCamera(
 Camera _readCamera(raw.mln_camera source) => Camera(
   center: _readLatLng(source.center),
   centerAltitude: source.center_altitude,
-  padding: _readEdgeInsets(source.padding),
+  focus: _readFocus(source.focus),
   zoom: source.zoom,
   bearing: source.bearing,
   pitch: source.pitch,
@@ -119,9 +112,9 @@ Pointer<raw.mln_camera_options> _writeCameraOptions(
     result.ref.fields |= raw.MLN_CAMERA_OPTION_CENTER_ALTITUDE;
     result.ref.center_altitude = value.centerAltitude!;
   }
-  if (value.padding != null) {
-    result.ref.fields |= raw.MLN_CAMERA_OPTION_PADDING;
-    result.ref.padding = _writeEdgeInsets(value.padding!, arena).ref;
+  if (value.focus != null) {
+    result.ref.fields |= raw.MLN_CAMERA_OPTION_FOCUS;
+    result.ref.focus = _writeFocus(value.focus!, arena).ref;
   }
   if (value.anchor != null) {
     result.ref.fields |= raw.MLN_CAMERA_OPTION_ANCHOR;
@@ -159,8 +152,8 @@ CameraOptions _readCameraOptions(
   centerAltitude: (source.fields & raw.MLN_CAMERA_OPTION_CENTER_ALTITUDE) != 0
       ? source.center_altitude
       : null,
-  padding: (source.fields & raw.MLN_CAMERA_OPTION_PADDING) != 0
-      ? _readEdgeInsets(source.padding)
+  focus: (source.fields & raw.MLN_CAMERA_OPTION_FOCUS) != 0
+      ? _readFocus(source.focus)
       : null,
   anchor: (source.fields & raw.MLN_CAMERA_OPTION_ANCHOR) != 0
       ? _readScreenPoint(source.anchor)
@@ -196,6 +189,26 @@ LogicalExtent _readLogicalExtent(raw.mln_logical_extent source) =>
       height: source.height,
       scaleFactor: source.scale_factor,
     );
+
+Pointer<raw.mln_edge_insets> _writeEdgeInsets(
+  EdgeInsets value,
+  Allocator arena, {
+  Pointer<raw.mln_edge_insets>? into,
+}) {
+  final result = into ?? arena<raw.mln_edge_insets>();
+  result.ref.top = value.top;
+  result.ref.left = value.left;
+  result.ref.bottom = value.bottom;
+  result.ref.right = value.right;
+  return result;
+}
+
+EdgeInsets _readEdgeInsets(raw.mln_edge_insets source) => EdgeInsets(
+  top: source.top,
+  left: source.left,
+  bottom: source.bottom,
+  right: source.right,
+);
 
 Pointer<raw.mln_oblique_projection> _writeObliqueProjection(
   ObliqueProjection value,
@@ -253,6 +266,7 @@ Pointer<raw.mln_map_viewport> _writeMapViewport(
   Pointer<raw.mln_map_viewport>? into,
 }) {
   final result = into ?? arena<raw.mln_map_viewport>();
+  result.ref.padding = _writeEdgeInsets(value.padding, arena).ref;
   result.ref.north_orientation = value.northOrientation.rawValue;
   result.ref.frustum_offset = _writeEdgeInsets(value.frustumOffset, arena).ref;
   result.ref.center_clamped_to_ground = value.centerClampedToGround;
@@ -264,6 +278,7 @@ Pointer<raw.mln_map_viewport> _writeMapViewport(
 }
 
 MapViewport _readMapViewport(raw.mln_map_viewport source) => MapViewport(
+  padding: _readEdgeInsets(source.padding),
   northOrientation: NorthOrientation.fromRawValue(source.north_orientation),
   frustumOffset: _readEdgeInsets(source.frustum_offset),
   centerClampedToGround: source.center_clamped_to_ground,
@@ -475,221 +490,28 @@ AcquiredFrameTexture _readAcquiredFrameTexture(
   ),
 };
 
-Pointer<raw.mln_unit_bezier> _writeUnitBezier(
-  UnitBezier value,
-  Allocator arena, {
-  Pointer<raw.mln_unit_bezier>? into,
-}) {
-  final result = into ?? arena<raw.mln_unit_bezier>();
-  result.ref.x1 = value.x1;
-  result.ref.y1 = value.y1;
-  result.ref.x2 = value.x2;
-  result.ref.y2 = value.y2;
-  return result;
-}
-
-UnitBezier _readUnitBezier(raw.mln_unit_bezier source) =>
-    UnitBezier(x1: source.x1, y1: source.y1, x2: source.x2, y2: source.y2);
-
-Pointer<raw.mln_momentum_decay> _writeMomentumDecay(
-  MomentumDecay value,
-  Allocator arena, {
-  Pointer<raw.mln_momentum_decay>? into,
-}) {
-  final result = into ?? arena<raw.mln_momentum_decay>();
-  if (value.model != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_DECAY_MODEL;
-    result.ref.model = value.model!.rawValue;
-  }
-  if (value.halfLifeMs != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_DECAY_HALF_LIFE_MS;
-    result.ref.half_life_ms = value.halfLifeMs!;
-  }
-  if (value.stopSpeed != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_DECAY_STOP_SPEED;
-    result.ref.stop_speed = value.stopSpeed!;
-  }
-  if (value.referenceSpeed != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_DECAY_REFERENCE_SPEED;
-    result.ref.reference_speed = value.referenceSpeed!;
-  }
-  if (value.durationMs != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_DECAY_DURATION_MS;
-    result.ref.duration_ms = value.durationMs!;
-  }
-  if (value.durationExponent != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_DECAY_DURATION_EXPONENT;
-    result.ref.duration_exponent = value.durationExponent!;
-  }
-  if (value.easing != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_DECAY_EASING;
-    result.ref.easing = _writeUnitBezier(value.easing!, arena).ref;
-  }
-  if (value.minSpeed != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_DECAY_MIN_SPEED;
-    result.ref.min_speed = value.minSpeed!;
-  }
-  if (value.maxSpeed != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_DECAY_MAX_SPEED;
-    result.ref.max_speed = value.maxSpeed!;
-  }
-  if (value.maxDistance != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_DECAY_MAX_DISTANCE;
-    result.ref.max_distance = value.maxDistance!;
-  }
-  return result;
-}
-
-Pointer<raw.mln_gesture_pan_options> _writeGesturePanOptions(
-  GesturePanOptions value,
-  Allocator arena, {
-  Pointer<raw.mln_gesture_pan_options>? into,
-}) {
-  final result = into ?? arena<raw.mln_gesture_pan_options>();
-  if (value.enabled != null) {
-    result.ref.fields |= raw.MLN_GESTURE_PAN_OPTION_ENABLED;
-    result.ref.enabled = value.enabled!;
-  }
-  if (value.glides != null) {
-    result.ref.fields |= raw.MLN_GESTURE_PAN_OPTION_GLIDES;
-    result.ref.glides = value.glides!;
-  }
-  if (value.momentum != null) {
-    result.ref.fields |= raw.MLN_GESTURE_PAN_OPTION_MOMENTUM;
-    result.ref.momentum = _writeMomentumDecay(value.momentum!, arena).ref;
-  }
-  return result;
-}
-
-Pointer<raw.mln_momentum_snap> _writeMomentumSnap(
-  MomentumSnap value,
-  Allocator arena, {
-  Pointer<raw.mln_momentum_snap>? into,
-}) {
-  final result = into ?? arena<raw.mln_momentum_snap>();
-  if (value.spacing != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_SNAP_SPACING;
-    result.ref.spacing = value.spacing!;
-  }
-  if (value.offset != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_SNAP_OFFSET;
-    result.ref.offset = value.offset!;
-  }
-  if (value.tolerance != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_SNAP_TOLERANCE;
-    result.ref.tolerance = value.tolerance!;
-  }
-  if (value.durationMs != null) {
-    result.ref.fields |= raw.MLN_MOMENTUM_SNAP_DURATION_MS;
-    result.ref.duration_ms = value.durationMs!;
-  }
-  return result;
-}
-
-Pointer<raw.mln_gesture_notch> _writeGestureNotch(
-  GestureNotch value,
-  Allocator arena, {
-  Pointer<raw.mln_gesture_notch>? into,
-}) {
-  final result = into ?? arena<raw.mln_gesture_notch>();
-  result.ref.spacing = value.spacing;
-  result.ref.offset = value.offset;
-  result.ref.kind = _nativeInteger(value.kind, 0, 4294967295);
-  return result;
-}
-
-GestureNotch _readGestureNotch(raw.mln_gesture_notch source) => GestureNotch(
-  spacing: source.spacing,
-  offset: source.offset,
-  kind: source.kind,
-);
-
-Pointer<raw.mln_gesture_detent> _writeGestureDetent(
-  GestureDetent value,
-  Allocator arena, {
-  Pointer<raw.mln_gesture_detent>? into,
-}) {
-  final result = into ?? arena<raw.mln_gesture_detent>();
-  if (value.spacing != null) {
-    result.ref.fields |= raw.MLN_GESTURE_DETENT_SPACING;
-    result.ref.spacing = value.spacing!;
-  }
-  if (value.offset != null) {
-    result.ref.fields |= raw.MLN_GESTURE_DETENT_OFFSET;
-    result.ref.offset = value.offset!;
-  }
-  if (value.width != null) {
-    result.ref.fields |= raw.MLN_GESTURE_DETENT_WIDTH;
-    result.ref.width = value.width!;
-  }
-  if (value.strength != null) {
-    result.ref.fields |= raw.MLN_GESTURE_DETENT_STRENGTH;
-    result.ref.strength = value.strength!;
-  }
-  return result;
-}
-
-Pointer<raw.mln_gesture_axis_options> _writeGestureAxisOptions(
-  GestureAxisOptions value,
-  Allocator arena, {
-  Pointer<raw.mln_gesture_axis_options>? into,
-}) {
-  final result = into ?? arena<raw.mln_gesture_axis_options>();
-  if (value.enabled != null) {
-    result.ref.fields |= raw.MLN_GESTURE_AXIS_OPTION_ENABLED;
-    result.ref.enabled = value.enabled!;
-  }
-  if (value.glides != null) {
-    result.ref.fields |= raw.MLN_GESTURE_AXIS_OPTION_GLIDES;
-    result.ref.glides = value.glides!;
-  }
-  if (value.momentum != null) {
-    result.ref.fields |= raw.MLN_GESTURE_AXIS_OPTION_MOMENTUM;
-    result.ref.momentum = _writeMomentumDecay(value.momentum!, arena).ref;
-  }
-  if (value.snaps != null) {
-    result.ref.fields |= raw.MLN_GESTURE_AXIS_OPTION_SNAPS;
-    result.ref.snaps = value.snaps!;
-  }
-  if (value.snap != null) {
-    result.ref.fields |= raw.MLN_GESTURE_AXIS_OPTION_SNAP;
-    result.ref.snap = _writeMomentumSnap(value.snap!, arena).ref;
-  }
-  if (value.notches != null) {
-    result.ref.fields |= raw.MLN_GESTURE_AXIS_OPTION_NOTCHES;
-    result.ref.notches = arena<raw.mln_gesture_notch>(
-      value.notches!.isEmpty ? 1 : value.notches!.length,
-    );
-    result.ref.notch_count = value.notches!.length;
-    for (var index = 0; index < value.notches!.length; index++) {
-      _writeGestureNotch(
-        value.notches![index],
-        arena,
-        into: result.ref.notches + index,
-      );
-    }
-  }
-  if (value.detents != null) {
-    result.ref.fields |= raw.MLN_GESTURE_AXIS_OPTION_DETENTS;
-    result.ref.detents = value.detents!;
-  }
-  if (value.detent != null) {
-    result.ref.fields |= raw.MLN_GESTURE_AXIS_OPTION_DETENT;
-    result.ref.detent = _writeGestureDetent(value.detent!, arena).ref;
-  }
-  return result;
-}
-
 Pointer<raw.mln_gesture_axes> _writeGestureAxes(
   GestureAxes value,
   Allocator arena, {
   Pointer<raw.mln_gesture_axes>? into,
 }) {
   final result = into ?? arena<raw.mln_gesture_axes>();
-  result.ref.pan = _writeGesturePanOptions(value.pan, arena).ref;
-  result.ref.zoom = _writeGestureAxisOptions(value.zoom, arena).ref;
-  result.ref.bearing = _writeGestureAxisOptions(value.bearing, arena).ref;
-  result.ref.pitch = _writeGestureAxisOptions(value.pitch, arena).ref;
+  if (value.pan != null) {
+    result.ref.fields |= raw.MLN_GESTURE_AXES_PAN;
+    result.ref.pan = value.pan!;
+  }
+  if (value.zoom != null) {
+    result.ref.fields |= raw.MLN_GESTURE_AXES_ZOOM;
+    result.ref.zoom = value.zoom!;
+  }
+  if (value.bearing != null) {
+    result.ref.fields |= raw.MLN_GESTURE_AXES_BEARING;
+    result.ref.bearing = value.bearing!;
+  }
+  if (value.pitch != null) {
+    result.ref.fields |= raw.MLN_GESTURE_AXES_PITCH;
+    result.ref.pitch = value.pitch!;
+  }
   return result;
 }
 
@@ -1080,14 +902,6 @@ ScreenBox _readScreenBox(raw.mln_screen_box source) => ScreenBox(
 GestureTap _readGestureTap(raw.mln_gesture_tap source) =>
     GestureTap(id: source.id, position: _readScreenPoint(source.position));
 
-GestureNotchEvent _readGestureNotchEvent(raw.mln_gesture_notch_event source) =>
-    GestureNotchEvent(
-      axis: GestureAxis.fromRawValue(source.axis),
-      kind: source.kind,
-      value: source.value,
-      source: GestureNotchSource.fromRawValue(source.source),
-    );
-
 GestureDragPending _readGestureDragPending(
   raw.mln_gesture_drag_pending source,
 ) => GestureDragPending(
@@ -1103,10 +917,9 @@ GestureEvent _readGestureEvent(
   1 => GestureEvent.tap(_readGestureTap(source.data.tap)),
   2 => GestureEvent.doubleTap(_readGestureTap(source.data.double_tap)),
   3 => GestureEvent.twoFingerTap(_readGestureTap(source.data.two_finger_tap)),
-  4 => GestureEvent.notch(_readGestureNotchEvent(source.data.notch)),
-  5 => GestureEvent.longPress(_readGestureTap(source.data.long_press)),
-  6 => GestureEvent.singleTap(_readGestureTap(source.data.single_tap)),
-  7 => GestureEvent.dragPending(
+  4 => GestureEvent.longPress(_readGestureTap(source.data.long_press)),
+  5 => GestureEvent.singleTap(_readGestureTap(source.data.single_tap)),
+  6 => GestureEvent.dragPending(
     _readGestureDragPending(source.data.drag_pending),
   ),
   final tag => GestureEventUnknown(
@@ -1137,98 +950,13 @@ GestureResult _readGestureResult(raw.mln_gesture_result source) =>
       pointerGestureActive: source.pointer_gesture_active,
     );
 
-MomentumFriction _readMomentumFriction(raw.mln_momentum_friction source) =>
-    MomentumFriction(
-      halfLifeMs: source.half_life_ms,
-      stopSpeed: source.stop_speed,
-    );
-
-MomentumCurve _readMomentumCurve(raw.mln_momentum_curve source) =>
-    MomentumCurve(
-      referenceSpeed: source.reference_speed,
-      durationMs: source.duration_ms,
-      durationExponent: source.duration_exponent,
-      easing: _readUnitBezier(source.easing),
-    );
-
-MomentumDecaySettings _readMomentumDecaySettings(
-  raw.mln_momentum_decay_settings source, {
-  Uint8List Function()? rawRecord,
-}) => MomentumDecaySettings(
-  minSpeed: source.min_speed,
-  maxSpeed: source.max_speed,
-  maxDistance: source.max_distance,
-  data: switch (source.model) {
-    0 => MomentumDecaySettingsDataFriction(
-      _readMomentumFriction(source.data.friction),
-    ),
-    1 => MomentumDecaySettingsDataCurve(_readMomentumCurve(source.data.curve)),
-    final tag => MomentumDecaySettingsDataUnknown(
-      tag,
-      rawRecord?.call() ??
-          withNativeArena((arena) {
-            final copy = arena<raw.mln_momentum_decay_settings>()..ref = source;
-            return Uint8List.fromList(
-              copy.cast<Uint8>().asTypedList(
-                sizeOf<raw.mln_momentum_decay_settings>(),
-              ),
-            );
-          }),
-    ),
-  },
-);
-
-GesturePanSettings _readGesturePanSettings(
-  raw.mln_gesture_pan_settings source,
-) => GesturePanSettings(
-  enabled: source.enabled,
-  glides: source.glides,
-  momentum: _readMomentumDecaySettings(source.momentum),
-);
-
-MomentumSnapSettings _readMomentumSnapSettings(
-  raw.mln_momentum_snap_settings source,
-) => MomentumSnapSettings(
-  spacing: source.spacing,
-  offset: source.offset,
-  tolerance: source.tolerance,
-  durationMs: source.duration_ms,
-);
-
-GestureDetentSettings _readGestureDetentSettings(
-  raw.mln_gesture_detent_settings source,
-) => GestureDetentSettings(
-  spacing: source.spacing,
-  offset: source.offset,
-  width: source.width,
-  strength: source.strength,
-);
-
-GestureAxisSettings _readGestureAxisSettings(
-  raw.mln_gesture_axis_settings source,
-) => GestureAxisSettings(
-  enabled: source.enabled,
-  glides: source.glides,
-  momentum: _readMomentumDecaySettings(source.momentum),
-  snaps: source.snaps,
-  snap: _readMomentumSnapSettings(source.snap),
-  notches: List<GestureNotch>.unmodifiable(
-    List.generate(
-      source.notch_count,
-      (index) => _readGestureNotch(source.notches[index]),
-    ),
-  ),
-  detents: source.detents,
-  detent: _readGestureDetentSettings(source.detent),
-);
-
 GestureAxesSettings _readGestureAxesSettings(
   raw.mln_gesture_axes_settings source,
 ) => GestureAxesSettings(
-  pan: _readGesturePanSettings(source.pan),
-  zoom: _readGestureAxisSettings(source.zoom),
-  bearing: _readGestureAxisSettings(source.bearing),
-  pitch: _readGestureAxisSettings(source.pitch),
+  pan: source.pan,
+  zoom: source.zoom,
+  bearing: source.bearing,
+  pitch: source.pitch,
 );
 
 GestureDragSettings _readGestureDragSettings(
@@ -1665,6 +1393,22 @@ RenderAbandonResult _readRenderAbandonResult(
   disposition: RenderAbandonDisposition.fromRawValue(source.disposition),
   quarantinedResourceCount: source.quarantined_resource_count,
 );
+
+Pointer<raw.mln_unit_bezier> _writeUnitBezier(
+  UnitBezier value,
+  Allocator arena, {
+  Pointer<raw.mln_unit_bezier>? into,
+}) {
+  final result = into ?? arena<raw.mln_unit_bezier>();
+  result.ref.x1 = value.x1;
+  result.ref.y1 = value.y1;
+  result.ref.x2 = value.x2;
+  result.ref.y2 = value.y2;
+  return result;
+}
+
+UnitBezier _readUnitBezier(raw.mln_unit_bezier source) =>
+    UnitBezier(x1: source.x1, y1: source.y1, x2: source.x2, y2: source.y2);
 
 CameraTransitionEnd _readCameraTransitionEnd(
   raw.mln_camera_transition_end source,
@@ -2442,9 +2186,13 @@ Pointer<raw.mln_camera_fit_options> _writeCameraFitOptions(
     result.ref.fields |= raw.MLN_CAMERA_FIT_OPTION_MARGIN;
     result.ref.margin = _writeEdgeInsets(value.margin!, arena).ref;
   }
-  if (value.padding != null) {
-    result.ref.fields |= raw.MLN_CAMERA_FIT_OPTION_PADDING;
-    result.ref.padding = _writeEdgeInsets(value.padding!, arena).ref;
+  if (value.focus != null) {
+    result.ref.fields |= raw.MLN_CAMERA_FIT_OPTION_FOCUS;
+    result.ref.focus = _writeFocus(value.focus!, arena).ref;
+  }
+  if (value.center != null) {
+    result.ref.fields |= raw.MLN_CAMERA_FIT_OPTION_CENTER;
+    result.ref.center = _writeLatLng(value.center!, arena).ref;
   }
   if (value.bearing != null) {
     result.ref.fields |= raw.MLN_CAMERA_FIT_OPTION_BEARING;
@@ -2822,18 +2570,241 @@ CameraElasticity _readCameraElasticity(raw.mln_camera_elasticity source) =>
       pan: _readAxisElasticity(source.pan),
     );
 
-CameraBounds _readCameraBounds(raw.mln_camera_bounds source) => CameraBounds(
-  bounds: _readLatLngBounds(source.bounds),
-  unbounded: source.unbounded,
-  constrainMode: ConstrainMode.fromRawValue(source.constrain_mode),
-  minZoom: source.min_zoom,
-  maxZoom: source.max_zoom,
-  minPitch: source.min_pitch,
-  maxPitch: _readPitchLimit(source.max_pitch),
-  bearing: _readBearingLimit(source.bearing),
-  globePanMode: GlobePanMode.fromRawValue(source.globe_pan_mode),
-  elasticity: _readCameraElasticity(source.elasticity),
+Pointer<raw.mln_axis_detent> _writeAxisDetent(
+  AxisDetent value,
+  Allocator arena, {
+  Pointer<raw.mln_axis_detent>? into,
+}) {
+  final result = into ?? arena<raw.mln_axis_detent>();
+  result.ref.spacing = value.spacing;
+  result.ref.offset = value.offset;
+  result.ref.width = value.width;
+  result.ref.strength = value.strength;
+  result.ref.snap_tolerance = value.snapTolerance;
+  result.ref.snap_duration_ms = value.snapDurationMs;
+  return result;
+}
+
+AxisDetent _readAxisDetent(raw.mln_axis_detent source) => AxisDetent(
+  spacing: source.spacing,
+  offset: source.offset,
+  width: source.width,
+  strength: source.strength,
+  snapTolerance: source.snap_tolerance,
+  snapDurationMs: source.snap_duration_ms,
 );
+
+Pointer<raw.mln_camera_detents> _writeCameraDetents(
+  CameraDetents value,
+  Allocator arena, {
+  Pointer<raw.mln_camera_detents>? into,
+}) {
+  final result = into ?? arena<raw.mln_camera_detents>();
+  result.ref.zoom = _writeAxisDetent(value.zoom, arena).ref;
+  result.ref.bearing = _writeAxisDetent(value.bearing, arena).ref;
+  result.ref.pitch = _writeAxisDetent(value.pitch, arena).ref;
+  return result;
+}
+
+CameraDetents _readCameraDetents(raw.mln_camera_detents source) =>
+    CameraDetents(
+      zoom: _readAxisDetent(source.zoom),
+      bearing: _readAxisDetent(source.bearing),
+      pitch: _readAxisDetent(source.pitch),
+    );
+
+Pointer<raw.mln_axis_notch> _writeAxisNotch(
+  AxisNotch value,
+  Allocator arena, {
+  Pointer<raw.mln_axis_notch>? into,
+}) {
+  final result = into ?? arena<raw.mln_axis_notch>();
+  result.ref.spacing = value.spacing;
+  result.ref.offset = value.offset;
+  result.ref.kind = _nativeInteger(value.kind, 0, 4294967295);
+  return result;
+}
+
+AxisNotch _readAxisNotch(raw.mln_axis_notch source) => AxisNotch(
+  spacing: source.spacing,
+  offset: source.offset,
+  kind: source.kind,
+);
+
+Pointer<raw.mln_axis_notches> _writeAxisNotches(
+  AxisNotches value,
+  Allocator arena, {
+  Pointer<raw.mln_axis_notches>? into,
+}) {
+  final result = into ?? arena<raw.mln_axis_notches>();
+  if (value.notches.length > 8) {
+    throwInvalidArgument(
+      'an array of ${value.notches.length} items holds at most 8',
+    );
+  }
+  result.ref.notch_count = value.notches.length;
+  for (var index = 0; index < value.notches.length; index++) {
+    final written = _writeAxisNotch(value.notches[index], arena).ref;
+    final element = result.ref.notches[index];
+    element.spacing = written.spacing;
+    element.offset = written.offset;
+    element.kind = written.kind;
+  }
+  return result;
+}
+
+AxisNotches _readAxisNotches(raw.mln_axis_notches source) => AxisNotches(
+  notches: List<AxisNotch>.unmodifiable(
+    List.generate(
+      source.notch_count,
+      (index) => _readAxisNotch(source.notches[index]),
+    ),
+  ),
+);
+
+Pointer<raw.mln_camera_notches> _writeCameraNotches(
+  CameraNotches value,
+  Allocator arena, {
+  Pointer<raw.mln_camera_notches>? into,
+}) {
+  final result = into ?? arena<raw.mln_camera_notches>();
+  result.ref.zoom = _writeAxisNotches(value.zoom, arena).ref;
+  result.ref.bearing = _writeAxisNotches(value.bearing, arena).ref;
+  result.ref.pitch = _writeAxisNotches(value.pitch, arena).ref;
+  return result;
+}
+
+CameraNotches _readCameraNotches(raw.mln_camera_notches source) =>
+    CameraNotches(
+      zoom: _readAxisNotches(source.zoom),
+      bearing: _readAxisNotches(source.bearing),
+      pitch: _readAxisNotches(source.pitch),
+    );
+
+Pointer<raw.mln_momentum_friction> _writeMomentumFriction(
+  MomentumFriction value,
+  Allocator arena, {
+  Pointer<raw.mln_momentum_friction>? into,
+}) {
+  final result = into ?? arena<raw.mln_momentum_friction>();
+  result.ref.half_life_ms = value.halfLifeMs;
+  result.ref.stop_speed = value.stopSpeed;
+  return result;
+}
+
+MomentumFriction _readMomentumFriction(raw.mln_momentum_friction source) =>
+    MomentumFriction(
+      halfLifeMs: source.half_life_ms,
+      stopSpeed: source.stop_speed,
+    );
+
+Pointer<raw.mln_momentum_curve> _writeMomentumCurve(
+  MomentumCurve value,
+  Allocator arena, {
+  Pointer<raw.mln_momentum_curve>? into,
+}) {
+  final result = into ?? arena<raw.mln_momentum_curve>();
+  result.ref.reference_speed = value.referenceSpeed;
+  result.ref.duration_ms = value.durationMs;
+  result.ref.duration_exponent = value.durationExponent;
+  result.ref.easing = _writeUnitBezier(value.easing, arena).ref;
+  return result;
+}
+
+MomentumCurve _readMomentumCurve(raw.mln_momentum_curve source) =>
+    MomentumCurve(
+      referenceSpeed: source.reference_speed,
+      durationMs: source.duration_ms,
+      durationExponent: source.duration_exponent,
+      easing: _readUnitBezier(source.easing),
+    );
+
+Pointer<raw.mln_axis_momentum> _writeAxisMomentum(
+  AxisMomentum value,
+  Allocator arena, {
+  Pointer<raw.mln_axis_momentum>? into,
+}) {
+  final result = into ?? arena<raw.mln_axis_momentum>();
+
+  result.ref.min_speed = value.minSpeed;
+  result.ref.max_speed = value.maxSpeed;
+  result.ref.max_distance = value.maxDistance;
+  switch (value.data) {
+    case AxisMomentumDataFriction(:final value):
+      result.ref.model = 1;
+      result.ref.data.friction = _writeMomentumFriction(value, arena).ref;
+    case AxisMomentumDataCurve(:final value):
+      result.ref.model = 2;
+      result.ref.data.curve = _writeMomentumCurve(value, arena).ref;
+    case AxisMomentumDataNone():
+      result.ref.model = 0;
+    case AxisMomentumDataUnknown():
+      throwInvalidArgument('unknown native union variant cannot be submitted');
+  }
+  return result;
+}
+
+AxisMomentum _readAxisMomentum(
+  raw.mln_axis_momentum source, {
+  Uint8List Function()? rawRecord,
+}) => AxisMomentum(
+  minSpeed: source.min_speed,
+  maxSpeed: source.max_speed,
+  maxDistance: source.max_distance,
+  data: switch (source.model) {
+    1 => AxisMomentumDataFriction(_readMomentumFriction(source.data.friction)),
+    2 => AxisMomentumDataCurve(_readMomentumCurve(source.data.curve)),
+    0 => const AxisMomentumDataNone(),
+    final tag => AxisMomentumDataUnknown(
+      tag,
+      rawRecord?.call() ??
+          withNativeArena((arena) {
+            final copy = arena<raw.mln_axis_momentum>()..ref = source;
+            return Uint8List.fromList(
+              copy.cast<Uint8>().asTypedList(sizeOf<raw.mln_axis_momentum>()),
+            );
+          }),
+    ),
+  },
+);
+
+Pointer<raw.mln_camera_momentum> _writeCameraMomentum(
+  CameraMomentum value,
+  Allocator arena, {
+  Pointer<raw.mln_camera_momentum>? into,
+}) {
+  final result = into ?? arena<raw.mln_camera_momentum>();
+  result.ref.pan = _writeAxisMomentum(value.pan, arena).ref;
+  result.ref.zoom = _writeAxisMomentum(value.zoom, arena).ref;
+  result.ref.bearing = _writeAxisMomentum(value.bearing, arena).ref;
+  result.ref.pitch = _writeAxisMomentum(value.pitch, arena).ref;
+  return result;
+}
+
+CameraMomentum _readCameraMomentum(raw.mln_camera_momentum source) =>
+    CameraMomentum(
+      pan: _readAxisMomentum(source.pan),
+      zoom: _readAxisMomentum(source.zoom),
+      bearing: _readAxisMomentum(source.bearing),
+      pitch: _readAxisMomentum(source.pitch),
+    );
+
+CameraSettings _readCameraSettings(raw.mln_camera_settings source) =>
+    CameraSettings(
+      bounds: _readLatLngBounds(source.bounds),
+      unbounded: source.unbounded,
+      constrainMode: ConstrainMode.fromRawValue(source.constrain_mode),
+      minZoom: source.min_zoom,
+      maxZoom: source.max_zoom,
+      minPitch: source.min_pitch,
+      maxPitch: _readPitchLimit(source.max_pitch),
+      bearing: _readBearingLimit(source.bearing),
+      globePanMode: GlobePanMode.fromRawValue(source.globe_pan_mode),
+      elasticity: _readCameraElasticity(source.elasticity),
+      detents: _readCameraDetents(source.detents),
+      notches: _readCameraNotches(source.notches),
+      momentum: _readCameraMomentum(source.momentum),
+    );
 
 Pointer<raw.mln_vec3> _writeVec3(
   Vec3 value,
@@ -2886,7 +2857,7 @@ MapSnapshot _readMapSnapshot(raw.mln_map_snapshot source) => MapSnapshot(
   eventMask: RuntimeEventFlag.fromRawValue(source.event_mask),
   latestRenderUpdateGeneration: source.latest_render_update_generation,
   tile: _readMapTileSettings(source.tile),
-  bounds: _readCameraBounds(source.bounds),
+  cameraSettings: _readCameraSettings(source.camera_settings),
   freeCamera: _readFreeCamera(source.free_camera),
   view: _readMapView(source.view),
   globeRendering: source.globe_rendering,
@@ -3212,6 +3183,14 @@ Pointer<raw.mln_map_options> _writeMapOptions(
   if (value.unbounded) {
     result.ref.fields |= raw.MLN_MAP_OPTION_UNBOUNDED;
   }
+  if (value.padding != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_PADDING;
+    result.ref.padding = _writeEdgeInsets(value.padding!, arena).ref;
+  }
+  if (value.paddingKeep != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_PADDING_KEEP;
+    result.ref.padding_keep = value.paddingKeep!.rawValue;
+  }
   if (value.northOrientation != null) {
     result.ref.fields |= raw.MLN_MAP_OPTION_NORTH_ORIENTATION;
     result.ref.north_orientation = value.northOrientation!.rawValue;
@@ -3314,6 +3293,18 @@ Pointer<raw.mln_map_options> _writeMapOptions(
       value.elasticity!,
       arena,
     ).ref;
+  }
+  if (value.detents != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_DETENTS;
+    result.ref.detents = _writeCameraDetents(value.detents!, arena).ref;
+  }
+  if (value.notches != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_NOTCHES;
+    result.ref.notches = _writeCameraNotches(value.notches!, arena).ref;
+  }
+  if (value.momentum != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_MOMENTUM;
+    result.ref.momentum = _writeCameraMomentum(value.momentum!, arena).ref;
   }
   return result;
 }
@@ -4047,7 +4038,6 @@ RuntimeEventStyleImage _readRuntimeEventStyleImage(
 
 TileId _readTileId(raw.mln_tile_id source) => TileId(
   overscaledZ: source.overscaled_z,
-  wrap: source.wrap,
   canonicalZ: source.canonical_z,
   canonicalX: source.canonical_x,
   canonicalY: source.canonical_y,
@@ -4103,6 +4093,15 @@ RuntimeEventSprite _readRuntimeEventSprite(
   url: utf8.decode(_copyBufferView(source.url)),
 );
 
+RuntimeEventCameraNotch _readRuntimeEventCameraNotch(
+  raw.mln_runtime_event_camera_notch source,
+) => RuntimeEventCameraNotch(
+  axis: CameraAxis.fromRawValue(source.axis),
+  value: source.value,
+  kind: source.kind,
+  source: CameraNotchSource.fromRawValue(source.source),
+);
+
 RuntimeEvent _readRuntimeEvent(
   raw.mln_runtime_event source, {
   Uint8List Function()? rawRecord,
@@ -4146,6 +4145,9 @@ RuntimeEvent _readRuntimeEvent(
     ),
     10 => RuntimeEventPayloadSprite(
       _readRuntimeEventSprite(source.payload.sprite),
+    ),
+    11 => RuntimeEventPayloadCameraNotch(
+      _readRuntimeEventCameraNotch(source.payload.camera_notch),
     ),
     0 => const RuntimeEventPayloadNone(),
     final tag => RuntimeEventPayloadUnknown(
@@ -4685,7 +4687,10 @@ final _resultint = _CompletionValue(
 /// Call it before creating a runtime. `jniEnv` is the calling thread's
 /// `JNIEnv*`, and `context` is an Android `Context`, such as the application.
 /// When the app holds `android.permission.ACCESS_NETWORK_STATE`, the context
-/// also enables automatic network reachability monitoring.
+/// also enables automatic network reachability monitoring and, where the
+/// platform provides it, HTTP through `android.net.http.HttpEngine`. Without
+/// that permission, HTTP goes through `HttpURLConnection`, which needs only
+/// `android.permission.INTERNET`.
 ///
 /// See `mln_android_init` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/android_8h.html).
@@ -5914,17 +5919,24 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
 
   /// Computes a camera that fits `area` in the map's view.
   ///
-  /// The camera sets the center, zoom, padding, bearing, and pitch, so moving
-  /// to it shows the view that it fits. Its zoom stays within the map's zoom
-  /// limits.
+  /// The camera sets the center, zoom, focus, bearing, and pitch, so moving to
+  /// it shows the view that it fits. Its zoom is the highest that keeps the
+  /// area in the frame that `fitOptions` describes and on the ground the view
+  /// draws, under the flat map's horizon and on the side of the globe the
+  /// camera sees, no higher than their `max_zoom`, and within the map's zoom
+  /// limits. An area that needs a lower zoom than the limits allow gets the
+  /// lowest, as does one that no zoom shows whole on the globe, or that reaches
+  /// past a focal point on the frame's edge. Of bounds on the globe, the zoom
+  /// keeps the corners and the middles of the edges inside the frame, and the
+  /// edges bulge past it a little between them.
   ///
   /// See `mln_map_camera_for_area` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding and margin leave no room for
-  ///   the area.
+  /// - `Status.invalidArgument` when the map's padding and the margin leave the
+  ///   frame empty or the focal point outside it.
   Future<CameraOptions> cameraForArea(
     CameraFitArea area, {
     CameraFitOptions? fitOptions,
@@ -6083,8 +6095,8 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///
   /// Errors:
   ///
-  /// - `Status.invalidArgument` when the padding and margin leave no room for
-  ///   the area. The camera doesn't move.
+  /// - `Status.invalidArgument` when `MapHandle.cameraForArea()` would. The
+  ///   camera doesn't move.
   Future<CommandCompletion> fitCamera(
     CameraFitArea area,
     CameraFitUpdate update,

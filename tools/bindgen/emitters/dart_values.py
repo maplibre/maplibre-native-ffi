@@ -349,6 +349,40 @@ class Values:
         return f"registrations.add(_prepare{public_name(value.native)}({expression}{roots}))"
 
     # Writes a record element in place rather than through a temporary copy.
+    def write_inline_array(self, field, expression):
+        """Writes a list into the elements that sit in the record's field.
+
+        An Array of structs has no index setter, so each element is written to
+        the arena and its fields copied into the element in place.
+        """
+        value = field.value
+        child = value.element
+        if (
+            value.nullable
+            or child is None
+            or child.kind != "record"
+            or child.registration
+            or not value.length
+            or value.length.isdigit()
+            or any(
+                f.value.extent is not None or f.value.buffer_form == "inline"
+                for f in child.fields
+            )
+        ):
+            raise Unsupported(f"{field.name}: inline array input")
+        copies = " ".join(f"element.{f.name} = written.{f.name};" for f in child.fields)
+        return [
+            f"  if ({expression}.length > {value.extent}) {{",
+            f"    throwInvalidArgument('an array of ${{{expression}.length}} items holds at most {value.extent}');",
+            "  }",
+            f"  result.ref.{value.length} = {expression}.length;",
+            f"  for (var index = 0; index < {expression}.length; index++) {{",
+            f"    final written = _write{public_name(child.native)}({expression}[index], arena).ref;",
+            f"    final element = result.ref.{field.name}[index];",
+            f"    {copies}",
+            "  }",
+        ]
+
     def write_element(self, value, expression, array):
         if value.kind == "record" and not value.registration:
             return (
@@ -1471,6 +1505,8 @@ class Values:
                         f"  {native_field} = bytes{name}.data.cast();",
                         f"  result.ref.{field.value.length} = bytes{name}.size;",
                     ]
+                elif field.value.kind == "array" and field.value.extent is not None:
+                    write += self.write_inline_array(field, expression)
                 elif field.value.kind == "array":
                     child = field.value.element
                     items = expression + "!" if field.value.nullable else expression

@@ -654,22 +654,17 @@ gboolean maplibre_native_ffi_gesture_recognizer_set_options(
   g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_RECOGNIZER(self), FALSE);
   g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GESTURE_OPTIONS(options), FALSE);
   g_return_val_if_fail(error == NULL || *error == NULL, FALSE);
-  MaplibreNativeFfiCall call_;
-  maplibre_native_ffi_call_init(&call_);
   mln_gesture_options options_native_;
   maplibre_native_ffi_gesture_options_to_native(
-    options, &options_native_, &call_
+    options, &options_native_, NULL
   );
-  if (!maplibre_native_ffi_call_check(&call_, error)) return FALSE;
   mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
   mln_status status_ = mln_gesture_recognizer_set_options(
     self->handle, &options_native_, &diagnostic_
   );
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
     return FALSE;
   }
-  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
   return TRUE;
 }
 
@@ -903,25 +898,20 @@ maplibre_native_ffi_map_gesture_recognizer_create(
     options == NULL || MAPLIBRE_NATIVE_FFI_IS_GESTURE_OPTIONS(options), NULL
   );
   g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  MaplibreNativeFfiCall call_;
-  maplibre_native_ffi_call_init(&call_);
   mln_gesture_options options_native_;
   if (options != NULL)
     maplibre_native_ffi_gesture_options_to_native(
-      options, &options_native_, &call_
+      options, &options_native_, NULL
     );
   mln_gesture_recognizer out_recognizer_ = MLN_HANDLE_NULL;
-  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
   mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
   mln_status status_ = mln_gesture_recognizer_create(
     self->handle, (options != NULL ? &options_native_ : NULL), &out_recognizer_,
     &diagnostic_
   );
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
     return NULL;
   }
-  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
   return maplibre_native_ffi_gesture_recognizer_wrap_handle(
     out_recognizer_, NULL, FALSE, NULL
   );
@@ -4530,26 +4520,21 @@ MaplibreNativeFfiGestureSettings* maplibre_native_ffi_gesture_resolve_options(
     options == NULL || MAPLIBRE_NATIVE_FFI_IS_GESTURE_OPTIONS(options), NULL
   );
   g_return_val_if_fail(error == NULL || *error == NULL, NULL);
-  MaplibreNativeFfiCall call_;
-  maplibre_native_ffi_call_init(&call_);
   mln_gesture_options options_native_;
   if (options != NULL)
     maplibre_native_ffi_gesture_options_to_native(
-      options, &options_native_, &call_
+      options, &options_native_, NULL
     );
   mln_gesture_settings out_settings_;
   memset(&out_settings_, 0, sizeof out_settings_);
   (&out_settings_)->size = sizeof *(&out_settings_);
-  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
   mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
   mln_status status_ = mln_gesture_resolve_options(
     (options != NULL ? &options_native_ : NULL), &out_settings_, &diagnostic_
   );
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
     return NULL;
   }
-  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
   return maplibre_native_ffi_gesture_settings_from_native(&out_settings_);
 }
 

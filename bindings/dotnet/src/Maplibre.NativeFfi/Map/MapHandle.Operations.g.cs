@@ -107,10 +107,10 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </remarks>
     public GestureRecognizerHandle GestureRecognizerCreate(GestureOptions? options = null)
     {
-        using var scope = new NativeCallScope(this);
+        using var call = Enter(this);
         var nativeOptions = options is null
             ? default(mln_gesture_options)
-            : NativeGestureOptions(options.Value, scope);
+            : NativeGestureOptions(options.Value);
         MlnGestureRecognizer outRecognizer = default;
         Check(
             NativeMethods.mln_gesture_recognizer_create(
@@ -120,7 +120,6 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
                 Diagnostic
             )
         );
-        scope.Accept();
         return GestureRecognizerHandle.Adopt(outRecognizer);
     }
 
@@ -390,15 +389,24 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// Computes a camera that fits <c>area</c> in the map's view.
     /// </summary>
     /// <remarks>
-    /// <para>The camera sets the center, zoom, padding, bearing, and pitch, so
-    /// moving to it shows the view that it fits. Its zoom stays within the
-    /// map's zoom limits.</para>
+    /// <para>The camera sets the center, zoom, focus, bearing, and pitch, so
+    /// moving to it shows the view that it fits. Its zoom is the highest that
+    /// keeps the area in the frame that <c>fitOptions</c> describes and on the
+    /// ground the view draws, under the flat map's horizon and on the side of
+    /// the globe the camera sees, no higher than their <c>max_zoom</c>, and
+    /// within the map's zoom limits. An area that needs a lower zoom than the
+    /// limits allow gets the lowest, as does one that no zoom shows whole on
+    /// the globe, or that reaches past a focal point on the frame's edge. Of
+    /// bounds on the globe, the zoom keeps the corners and the middles of the
+    /// edges inside the frame, and the edges bulge past it a little between
+    /// them.</para>
     /// <para>See <c>mln_map_camera_for_area</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding and
-    /// margin leave no room for the area.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the map's padding
+    /// and the margin leave the frame empty or the focal point outside
+    /// it.</description></item>
     /// </list>
     /// </remarks>
     public Task<CameraOptions> CameraForAreaAsync(
@@ -609,8 +617,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
     /// <list type="bullet">
-    /// <item><description><c>Status.InvalidArgument</c> when the padding and
-    /// margin leave no room for the area. The camera doesn't
+    /// <item><description><c>Status.InvalidArgument</c> when
+    /// <c>MapHandle.CameraForAreaAsync()</c> would. The camera doesn't
     /// move.</description></item>
     /// </list>
     /// </remarks>

@@ -220,6 +220,25 @@ internal readonly unsafe ref partial struct NativeCallScope
         return pointer;
     }
 
+    /// <summary>Writes values into a native record's fixed array, which must hold them all.</summary>
+    internal void InlineArray<TNative, TPublic>(
+        IReadOnlyList<TPublic> values,
+        Span<TNative> destination,
+        ScopedConverter<TPublic, TNative> convert,
+        [CallerArgumentExpression(nameof(values))] string? name = null
+    )
+        where TNative : unmanaged
+    {
+        ArgumentNullException.ThrowIfNull(values, name);
+        if (values.Count > destination.Length)
+            throw new ArgumentException(
+                $"The array has {values.Count} items, but holds at most {destination.Length}.",
+                name
+            );
+        for (var index = 0; index < values.Count; index++)
+            destination[index] = convert(values[index], this);
+    }
+
     internal static TPublic[] CopyArray<TNative, TPublic>(
         TNative* pointer,
         nuint count,

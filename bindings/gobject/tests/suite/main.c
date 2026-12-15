@@ -369,6 +369,65 @@ static void an_overlong_projection_name_is_rejected(void) {
   release_runtime(runtime);
 }
 
+/** Sets the map's zoom notches to the first `count` of `items`. */
+static GError* set_zoom_notches(
+  MaplibreNativeFfiMap* map, const MaplibreNativeFfiAxisNotch* items,
+  gsize count
+) {
+  g_autoptr(MaplibreNativeFfiCameraNotches) notches =
+    maplibre_native_ffi_camera_notches_new();
+  maplibre_native_ffi_axis_notches_set_notches(
+    maplibre_native_ffi_camera_notches_get_zoom(notches), items, count
+  );
+  g_autoptr(MaplibreNativeFfiMapOptions) options =
+    maplibre_native_ffi_map_options_new();
+  maplibre_native_ffi_map_options_set_notches(options, notches);
+  Pending pending = {0};
+  maplibre_native_ffi_map_set_options_async(
+    map, options, store_result, &pending
+  );
+  g_autoptr(GAsyncResult) result = take(&pending, "the options");
+  GError* error = NULL;
+  g_autoptr(MaplibreNativeFfiCommandCompletion) completion =
+    maplibre_native_ffi_map_set_options_finish(map, result, &error);
+  return error;
+}
+
+static void an_inline_array_takes_up_to_its_capacity_of_items(void) {
+  MaplibreNativeFfiRuntime* runtime = create_runtime();
+  MaplibreNativeFfiMap* map = create_map(runtime, 0, 64, 64);
+  MaplibreNativeFfiAxisNotch
+    items[MAPLIBRE_NATIVE_FFI_CAMERA_AXIS_NOTCH_CAPACITY + 1];
+  for (guint index = 0; index < G_N_ELEMENTS(items); index++) {
+    items[index] =
+      (MaplibreNativeFfiAxisNotch){.spacing = index + 1, .kind = index};
+  }
+  g_assert_no_error(set_zoom_notches(map, items, 2));
+  g_autoptr(GError) error = NULL;
+  g_autoptr(MaplibreNativeFfiMapSnapshot) snapshot =
+    maplibre_native_ffi_map_get_snapshot(map, &error);
+  g_assert_no_error(error);
+  GPtrArray* read = maplibre_native_ffi_axis_notches_get_notches(
+    maplibre_native_ffi_camera_notches_get_zoom(
+      maplibre_native_ffi_camera_settings_get_notches(
+        maplibre_native_ffi_map_snapshot_get_camera_settings(snapshot)
+      )
+    )
+  );
+  g_assert_cmpuint(read->len, ==, 2);
+  const MaplibreNativeFfiAxisNotch* second = read->pdata[1];
+  g_assert_cmpfloat(second->spacing, ==, 2);
+  g_assert_cmpuint(second->kind, ==, 1);
+  g_autoptr(GError) overflow =
+    set_zoom_notches(map, items, G_N_ELEMENTS(items));
+  g_assert_error(
+    overflow, MAPLIBRE_NATIVE_FFI_ERROR,
+    MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT
+  );
+  release_map(map);
+  release_runtime(runtime);
+}
+
 /** Presses or lifts the mouse at (20, 10), at `time_ms`. */
 static MaplibreNativeFfiGestureResult* click(
   MaplibreNativeFfiGestureRecognizer* recognizer, gboolean down, double time_ms
@@ -1148,6 +1207,10 @@ int main(int argc, char** argv) {
   g_test_add_func(
     "/values/an-overlong-projection-name-is-rejected",
     an_overlong_projection_name_is_rejected
+  );
+  g_test_add_func(
+    "/values/an-inline-array-takes-up-to-its-capacity-of-items",
+    an_inline_array_takes_up_to_its_capacity_of_items
   );
   g_test_add_func(
     "/values/a-gesture-result-lists-its-events-in-order",

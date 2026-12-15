@@ -68,6 +68,43 @@ func TestPresenceFieldsRoundTrip(t *testing.T) {
 	}
 }
 
+// An inline array takes up to its capacity of items.
+func TestInlineArrayInputsRoundTrip(t *testing.T) {
+	f := newFixture(t)
+	zoomNotches := func(count int) MapOptions {
+		notches := make([]AxisNotch, count)
+		for index := range notches {
+			notches[index] = AxisNotch{Spacing: float64(index + 1), Kind: uint32(index)}
+		}
+		return MapOptions{Notches: &CameraNotches{Zoom: AxisNotches{Notches: notches}}}
+	}
+	await(t, submitted(f.m.SetOptions(zoomNotches(2))))
+	snapshot, err := f.m.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []AxisNotch{{Spacing: 1, Kind: 0}, {Spacing: 2, Kind: 1}}
+	if got := snapshot.CameraSettings.Notches.Zoom.Notches; !slices.Equal(got, want) {
+		t.Fatalf("zoom notches = %+v, want %+v", got, want)
+	}
+	if _, err := f.m.SetOptions(zoomNotches(int(CameraAxisNotchCapacity) + 1)); !errors.Is(err, StatusInvalidArgument) {
+		t.Fatalf("SetOptions with too many notches = %v, want StatusInvalidArgument", err)
+	}
+}
+
+// A union's none variant, which Go presents as nil, crosses as its tag.
+func TestNilUnionSubmitsItsNoneVariant(t *testing.T) {
+	f := newFixture(t)
+	await(t, submitted(f.m.SetOptions(MapOptions{Momentum: &CameraMomentum{}})))
+	snapshot, err := f.m.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := snapshot.CameraSettings.Momentum.Pan.Data; got != nil {
+		t.Fatalf("pan momentum = %+v, want nil", got)
+	}
+}
+
 // Array and byte inputs are copied when the call submits them, so changing
 // them afterwards leaves what native received alone.
 func TestArrayInputsAreCopiedAtSubmission(t *testing.T) {

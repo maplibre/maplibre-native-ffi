@@ -145,6 +145,27 @@ GType maplibre_native_ffi_cache_database_operation_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_cache_database_operation_get_type())
 
 /**
+ * MaplibreNativeFfiCameraAxis:
+ * @MAPLIBRE_NATIVE_FFI_CAMERA_AXIS_ZOOM:
+ * @MAPLIBRE_NATIVE_FFI_CAMERA_AXIS_BEARING:
+ * @MAPLIBRE_NATIVE_FFI_CAMERA_AXIS_PITCH:
+ *
+ * The camera axis that reached a notch.
+ *
+ * See `mln_camera_axis` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_CAMERA_AXIS_ZOOM = 0,
+  MAPLIBRE_NATIVE_FFI_CAMERA_AXIS_BEARING = 1,
+  MAPLIBRE_NATIVE_FFI_CAMERA_AXIS_PITCH = 2,
+} MaplibreNativeFfiCameraAxis;
+
+GType maplibre_native_ffi_camera_axis_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_AXIS \
+  (maplibre_native_ffi_camera_axis_get_type())
+
+/**
  * MaplibreNativeFfiCameraChangeMode:
  * @MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_MODE_IMMEDIATE:
  * @MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_MODE_ANIMATED:
@@ -219,15 +240,37 @@ GType maplibre_native_ffi_camera_change_source_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_camera_change_source_get_type())
 
 /**
+ * MaplibreNativeFfiCameraNotchSource:
+ * @MAPLIBRE_NATIVE_FFI_CAMERA_NOTCH_SOURCE_ACTIVE: Active gesture input,
+ *   including a wheel or key step.
+ * @MAPLIBRE_NATIVE_FFI_CAMERA_NOTCH_SOURCE_MOMENTUM: A glide, spring or snap
+ *   after release.
+ *
+ * What moved the camera to a notch.
+ *
+ * See `mln_camera_notch_source` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_CAMERA_NOTCH_SOURCE_ACTIVE = 0,
+  MAPLIBRE_NATIVE_FFI_CAMERA_NOTCH_SOURCE_MOMENTUM = 1,
+} MaplibreNativeFfiCameraNotchSource;
+
+GType maplibre_native_ffi_camera_notch_source_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_NOTCH_SOURCE \
+  (maplibre_native_ffi_camera_notch_source_get_type())
+
+/**
  * MaplibreNativeFfiCameraTransitionOutcome:
  * @MAPLIBRE_NATIVE_FFI_CAMERA_TRANSITION_OUTCOME_COMPLETED: The camera finished
  *   the change.
  * @MAPLIBRE_NATIVE_FFI_CAMERA_TRANSITION_OUTCOME_CANCELLED:
  *   `maplibre_native_ffi_map_cancel_camera_transitions_async()`, a gesture that
  *   a gesture recognizer begins or cancels,
- *   `maplibre_native_ffi_map_set_free_camera_options_async()`, or a resize that
- *   moved the camera back inside its bounds stopped the change. A command that
- *   fails before it moves the camera also reports this.
+ *   `maplibre_native_ffi_map_set_free_camera_options_async()`, or a resize or a
+ *   change of the map's padding that moved the camera back inside its bounds
+ *   stopped the change. A command that fails before it moves the camera also
+ *   reports this.
  * @MAPLIBRE_NATIVE_FFI_CAMERA_TRANSITION_OUTCOME_CLOSED: The map closed before
  *   the change ended.
  * @MAPLIBRE_NATIVE_FFI_CAMERA_TRANSITION_OUTCOME_REPLACED: A later camera
@@ -407,8 +450,8 @@ GType maplibre_native_ffi_frame_demand_flag_get_type(void) G_GNUC_CONST;
  * MaplibreNativeFfiGestureAnchor:
  * @MAPLIBRE_NATIVE_FFI_GESTURE_ANCHOR_FOCAL_POINT: The gesture's focal point:
  *   pointer position, pinch midpoint, or press.
- * @MAPLIBRE_NATIVE_FFI_GESTURE_ANCHOR_CAMERA_CENTER: The camera's center, which
- *   the viewport's padding offsets.
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_ANCHOR_CAMERA_CENTER: The camera's center, where
+ *   the camera's focus places it in the visible area.
  *
  * The point that a gesture's zoom or rotation holds in place.
  *
@@ -423,27 +466,6 @@ typedef enum {
 GType maplibre_native_ffi_gesture_anchor_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_ANCHOR \
   (maplibre_native_ffi_gesture_anchor_get_type())
-
-/**
- * MaplibreNativeFfiGestureAxis:
- * @MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_ZOOM:
- * @MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_BEARING:
- * @MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_PITCH:
- *
- * The part of the camera that a notch is on.
- *
- * See `mln_gesture_axis` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_ZOOM = 0,
-  MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_BEARING = 1,
-  MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_PITCH = 2,
-} MaplibreNativeFfiGestureAxis;
-
-GType maplibre_native_ffi_gesture_axis_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_AXIS \
-  (maplibre_native_ffi_gesture_axis_get_type())
 
 /**
  * MaplibreNativeFfiGestureDragAction:
@@ -514,8 +536,8 @@ GType maplibre_native_ffi_gesture_mode_get_type(void) G_GNUC_CONST;
 /**
  * MaplibreNativeFfiGestureNextTick:
  * @MAPLIBRE_NATIVE_FFI_GESTURE_NEXT_TICK_NONE: Not until the next input.
- * @MAPLIBRE_NATIVE_FFI_GESTURE_NEXT_TICK_FRAME: Every display frame, while a
- *   delta eases or a gesture, its glide, or its snap may reach a notch.
+ * @MAPLIBRE_NATIVE_FFI_GESTURE_NEXT_TICK_FRAME: Every display frame while a
+ *   discrete delta eases.
  * @MAPLIBRE_NATIVE_FFI_GESTURE_NEXT_TICK_AT: At `next_tick_ms`, on the inputs'
  *   clock: when a press becomes a long press, a pending tap confirms as a
  *   single tap, or idle deltas end.
@@ -535,27 +557,6 @@ typedef enum {
 GType maplibre_native_ffi_gesture_next_tick_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_NEXT_TICK \
   (maplibre_native_ffi_gesture_next_tick_get_type())
-
-/**
- * MaplibreNativeFfiGestureNotchSource:
- * @MAPLIBRE_NATIVE_FFI_GESTURE_NOTCH_SOURCE_ACTIVE: Reached while pointers or
- *   deltas actively moved the camera.
- * @MAPLIBRE_NATIVE_FFI_GESTURE_NOTCH_SOURCE_MOMENTUM: Reached during
- *   post-release momentum glide, snap, or spring settling.
- *
- * Whether a notch fired during active gesture input or post-release motion.
- *
- * See `mln_gesture_notch_source` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_GESTURE_NOTCH_SOURCE_ACTIVE = 0,
-  MAPLIBRE_NATIVE_FFI_GESTURE_NOTCH_SOURCE_MOMENTUM = 1,
-} MaplibreNativeFfiGestureNotchSource;
-
-GType maplibre_native_ffi_gesture_notch_source_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_NOTCH_SOURCE \
-  (maplibre_native_ffi_gesture_notch_source_get_type())
 
 /**
  * MaplibreNativeFfiGesturePointerFlag:
@@ -893,33 +894,6 @@ GType maplibre_native_ffi_map_mode_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_map_mode_get_type())
 
 /**
- * MaplibreNativeFfiMomentumDecayModel:
- * @MAPLIBRE_NATIVE_FFI_MOMENTUM_DECAY_MODEL_FRICTION: The speed halves every
- *   `half_life_ms`, until it drops to `stop_speed`. UIScrollView's normal
- *   deceleration is a half-life of 346 ms, and its fast deceleration 69 ms.
- * @MAPLIBRE_NATIVE_FFI_MOMENTUM_DECAY_MODEL_CURVE: The glide lasts
- *   `duration_ms` × (speed / `reference_speed`) to the power of
- *   `duration_exponent`, and follows `easing`, starting at the release speed.
- *   Its defaults are Android's OverScroller fling, in its density-independent
- *   pixels: a reference speed of 1000, 555.182 ms, an exponent of 0.7362676,
- *   the curve (0.175, 0.5, 0.35, 1), a minimum speed of 50 and a maximum of
- *   8000.
- *
- * How a part's glide unfolds from its release speed.
- *
- * See `mln_momentum_decay_model` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-typedef enum {
-  MAPLIBRE_NATIVE_FFI_MOMENTUM_DECAY_MODEL_FRICTION = 0,
-  MAPLIBRE_NATIVE_FFI_MOMENTUM_DECAY_MODEL_CURVE = 1,
-} MaplibreNativeFfiMomentumDecayModel;
-
-GType maplibre_native_ffi_momentum_decay_model_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_DECAY_MODEL \
-  (maplibre_native_ffi_momentum_decay_model_get_type())
-
-/**
  * MaplibreNativeFfiNetworkMode:
  * @MAPLIBRE_NATIVE_FFI_NETWORK_MODE_AUTOMATIC: Follows operating-system network
  *   reachability while a runtime is alive, assuming online when the platform
@@ -1051,6 +1025,36 @@ GType maplibre_native_ffi_open_gl_context_provider_flag_get_type(
 ) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_OPEN_GL_CONTEXT_PROVIDER_FLAG \
   (maplibre_native_ffi_open_gl_context_provider_flag_get_type())
+
+/**
+ * MaplibreNativeFfiPaddingKeep:
+ * @MAPLIBRE_NATIVE_FFI_PADDING_KEEP_CENTER: The center's location, which moves
+ *   with the focal point, so what the camera looks at stays in the middle of
+ *   what the user can see, as when a keyboard or a sheet opens.
+ * @MAPLIBRE_NATIVE_FFI_PADDING_KEEP_PICTURE: The picture at the new focal
+ *   point: the location drawn there, over terrain that clamps the center the
+ *   ground drawn there, becomes the center and stays where it is on the screen,
+ *   as when a panel slides over a place the user is looking at. An unpitched
+ *   flat map keeps what it draws at the center's height in place too; what
+ *   draws above or below it, and the rest of the picture in a pitched view or
+ *   on the globe, shifts with the perspective. Where the new focal point shows
+ *   no location, as in the sky of a pitched view or in the space around the
+ *   globe, and while an animation moves the center along its own path, as a
+ *   flight does, the center stays where it is.
+ *
+ * What a change to the map's padding keeps in place.
+ *
+ * See `mln_padding_keep` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_PADDING_KEEP_CENTER = 0,
+  MAPLIBRE_NATIVE_FFI_PADDING_KEEP_PICTURE = 1,
+} MaplibreNativeFfiPaddingKeep;
+
+GType maplibre_native_ffi_padding_keep_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PADDING_KEEP \
+  (maplibre_native_ffi_padding_keep_get_type())
 
 /**
  * MaplibreNativeFfiPluginTileNecessity:
@@ -1594,6 +1598,7 @@ GType maplibre_native_ffi_resource_usage_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_SPRITE_REQUESTED:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR:
+ * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL:
@@ -1629,9 +1634,10 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_SPRITE_REQUESTED = 4194304,
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED = 8388608,
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR = 16777216,
-  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS = 33161214,
+  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH = 33554432,
+  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS = 66715646,
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS = 393216,
-  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL = 33554430,
+  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL = 67108862,
 } MaplibreNativeFfiRuntimeEventFlag;
 
 GType maplibre_native_ffi_runtime_event_flag_get_type(void) G_GNUC_CONST;
@@ -1695,6 +1701,10 @@ GType maplibre_native_ffi_runtime_event_source_type_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_SPRITE_REQUESTED:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_SPRITE_LOADED:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_SPRITE_ERROR:
+ * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_NOTCH: A gesture or its
+ *   momentum reached or crossed a notch. An axis reports at most once every 50
+ *   ms. A gesture starting on a notch must leave it and come back before
+ *   reporting it.
  *
  * The kind of an event.
  *
@@ -1732,6 +1742,7 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_SPRITE_REQUESTED = 22,
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_SPRITE_LOADED = 23,
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_SPRITE_ERROR = 24,
+  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_NOTCH = 25,
 } MaplibreNativeFfiRuntimeEventType;
 
 GType maplibre_native_ffi_runtime_event_type_get_type(void) G_GNUC_CONST;
@@ -1887,7 +1898,6 @@ GType maplibre_native_ffi_terrain_skirt_length_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_TILE_OPERATION_END_PARSE:
  * @MAPLIBRE_NATIVE_FFI_TILE_OPERATION_ERROR:
  * @MAPLIBRE_NATIVE_FFI_TILE_OPERATION_CANCELLED:
- * @MAPLIBRE_NATIVE_FFI_TILE_OPERATION_NULL:
  *
  * A step in loading a tile.
  *
@@ -1903,7 +1913,6 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_TILE_OPERATION_END_PARSE = 5,
   MAPLIBRE_NATIVE_FFI_TILE_OPERATION_ERROR = 6,
   MAPLIBRE_NATIVE_FFI_TILE_OPERATION_CANCELLED = 7,
-  MAPLIBRE_NATIVE_FFI_TILE_OPERATION_NULL = 8,
 } MaplibreNativeFfiTileOperation;
 
 GType maplibre_native_ffi_tile_operation_get_type(void) G_GNUC_CONST;

@@ -26,7 +26,7 @@ fn onFlyEnd(
 
 // #region gesture
 fn createRecognizer(map: maplibre.Map) !maplibre.GestureRecognizer {
-    return map.gestureRecognizerCreate(allocator, null, null);
+    return map.gestureRecognizerCreate(null, null);
 }
 
 fn scheduleTick(result: maplibre.GestureResult) void {

@@ -116,6 +116,14 @@ G_GNUC_INTERNAL void maplibre_native_ffi_call_copy_text(
 );
 
 /**
+ * Whether `count` items fit a native record's array of `capacity` items. When
+ * they don't, the call records an invalid-argument error naming `field`.
+ */
+G_GNUC_INTERNAL gboolean maplibre_native_ffi_call_fits(
+  MaplibreNativeFfiCall* call, gsize count, gsize capacity, const char* field
+);
+
+/**
  * The context of a native registration of `closures`, which the call hands to
  * native code. With `out_queue`, it also writes the delivery queue of the
  * thread-default main context, whose dispatch runs the callbacks. When that

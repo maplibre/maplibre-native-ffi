@@ -51,6 +51,46 @@ public sealed class GeneratedValueTests
     private const string EmptyGeoJsonSource =
         """{"type":"geojson","data":{"type":"FeatureCollection","features":[]}}""";
 
+    // A default value's union holds no variant, which crosses as its none variant.
+    [Fact]
+    public async Task DefaultUnionSubmitsItsNoneVariant()
+    {
+        await using var fixture = await NativeFixture.CreateAsync();
+        await fixture.Map.SetOptionsAsync(new MapOptions { Momentum = new CameraMomentum() });
+        Assert.IsType<AxisMomentum.DataValue.None>(
+            fixture.Map.GetSnapshot().CameraSettings.Momentum.Pan.Data
+        );
+    }
+
+    // An inline array takes up to its capacity of items.
+    [Fact]
+    public async Task InlineArrayInputsRoundTrip()
+    {
+        await using var fixture = await NativeFixture.CreateAsync();
+        static MapOptions ZoomNotches(int count) =>
+            new()
+            {
+                Notches = new CameraNotches(
+                    new AxisNotches([
+                        .. Enumerable
+                            .Range(0, count)
+                            .Select(index => new AxisNotch(index + 1, 0, (uint)index)),
+                    ]),
+                    default,
+                    default
+                ),
+            };
+
+        await fixture.Map.SetOptionsAsync(ZoomNotches(2));
+        Assert.Equal(
+            [new AxisNotch(1, 0, 0), new AxisNotch(2, 0, 1)],
+            fixture.Map.GetSnapshot().CameraSettings.Notches.Zoom.Notches
+        );
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            fixture.Map.SetOptionsAsync(ZoomNotches(MaplibreNative.CameraAxisNotchCapacity + 1))
+        );
+    }
+
     [Fact]
     public async Task HostTextWithAnEmbeddedNulIsRejectedAndNativeLentStringsDecode()
     {

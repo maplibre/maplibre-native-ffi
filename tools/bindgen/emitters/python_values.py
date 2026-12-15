@@ -505,9 +505,14 @@ class Values:
             return f"generated_input_{plan.native}(&{expr}, storage)?"
         if plan.kind == "array" and plan.element:
             inner = self.input(plan.element, "item", scope=scope)
-            if plan.extent is not None or (plan.length and plan.length.isdigit()):
+            if plan.length and plan.length.isdigit():
                 self.fail(plan, "fixed-length array input")
             check = f"{scope}.{rust_field(plan.length or 'count')} = generated_length(items.len())?;"
+            if plan.extent is not None:
+                if plan.nullable or not plan.length:
+                    self.fail(plan, "fixed-length array input")
+                # The elements sit in the field itself, up to its extent.
+                return f"{{ let items = generated_items(&{expr}, |item| {ok(inner)})?; {check} generated_input_inline_array(items)? }}"
             body = f"{{ let items = generated_items(&{expr}, |item| {ok(inner)})?; {check} storage.keep_array(items) }}"
             if plan.nullable:
                 return f"if {expr}.is_none() {{ std::ptr::null() }} else {{ {body} }}"
@@ -541,6 +546,10 @@ class Values:
                         f"sys::{variant.presence.variant} => {{ raw.{rust_field(field.name)}.{rust_field(variant.name)} = {converted}; }}"
                     )
                 tag = 'field.getattr("_tag")?.extract::<u32>()?'
+                if value.empty_variants and empty_variant_absent(value):
+                    # Python presents a `none` variant as None.
+                    constant = empty_variant_names(value)[0][1]
+                    tag = f"if field.is_none() {{ sys::{constant} }} else {{ {tag} }}"
                 lines.append(f"let tag = {tag};")
                 lines.append("match tag { " + ", ".join(arms) + ", _ => {} }")
                 lines.append(f"raw.{rust_field(value.tag)} = tag;")

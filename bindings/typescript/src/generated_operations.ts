@@ -181,7 +181,10 @@ export function getNetworkState(): NetworkState {
  * Call it before creating a runtime. `jniEnv` is the calling thread's
  * `JNIEnv*`, and `context` is an Android `Context`, such as the application.
  * When the app holds `android.permission.ACCESS_NETWORK_STATE`, the context
- * also enables automatic network reachability monitoring.
+ * also enables automatic network reachability monitoring and, where the
+ * platform provides it, HTTP through `android.net.http.HttpEngine`. Without
+ * that permission, HTTP goes through `HttpURLConnection`, which needs only
+ * `android.permission.INTERNET`.
  *
  * See `mln_android_init` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/android_8h.html).
@@ -979,17 +982,24 @@ export class MapHandle extends Owner {
   /**
    * Computes a camera that fits `area` in the map's view.
    *
-   * The camera sets the center, zoom, padding, bearing, and pitch, so moving to
-   * it shows the view that it fits. Its zoom stays within the map's zoom
-   * limits.
+   * The camera sets the center, zoom, focus, bearing, and pitch, so moving to
+   * it shows the view that it fits. Its zoom is the highest that keeps the area
+   * in the frame that `fitOptions` describes and on the ground the view draws,
+   * under the flat map's horizon and on the side of the globe the camera sees,
+   * no higher than their `max_zoom`, and within the map's zoom limits. An area
+   * that needs a lower zoom than the limits allow gets the lowest, as does one
+   * that no zoom shows whole on the globe, or that reaches past a focal point
+   * on the frame's edge. Of bounds on the globe, the zoom keeps the corners and
+   * the middles of the edges inside the frame, and the edges bulge past it a
+   * little between them.
    *
    * See `mln_map_camera_for_area` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
    *
    * Errors:
    *
-   * - `Status.invalidArgument` when the padding and margin leave no room for
-   *   the area.
+   * - `Status.invalidArgument` when the map's padding and the margin leave the
+   *   frame empty or the focal point outside it.
    */
   cameraForArea(
     area: CameraFitArea,
@@ -1150,8 +1160,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.invalidArgument` when the padding and margin leave no room for
-   *   the area. The camera doesn't move.
+   * - `Status.invalidArgument` when `MapHandle.cameraForArea()` would. The
+   *   camera doesn't move.
    */
   fitCamera(
     area: CameraFitArea,

@@ -18,11 +18,9 @@ public func gestureResolveOptions(_ bindingArg0: GestureOptions? = nil) throws
 {
   var value0 = mln_gesture_settings()
   value0.size = UInt32(MemoryLayout<mln_gesture_settings>.size)
-  return try nativeInvoke { _, arena, diagnostic in
-    try mln_gesture_resolve_options(
-      bindingArg0.map { try arena.store($0.nativeValue(arena: arena)) },
-      &value0,
-      diagnostic
-    )
-  } result: { try GestureSettings(raw: value0) }
+  return try nativeInvoke { _, arena, diagnostic in mln_gesture_resolve_options(
+    bindingArg0.map { arena.store($0.nativeValue()) },
+    &value0,
+    diagnostic
+  ) } result: { GestureSettings(raw: value0) }
 }

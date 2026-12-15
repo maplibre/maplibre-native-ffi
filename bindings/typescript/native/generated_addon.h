@@ -127,8 +127,26 @@ napi_value mln_ts_read_acquired_frame_texture_data(
 napi_value mln_ts_read_android_hardware_buffer_frame(
   napi_env env, const mln_android_hardware_buffer_frame* source, size_t size
 );
+napi_value mln_ts_read_axis_detent(
+  napi_env env, const mln_axis_detent* source, size_t size
+);
 napi_value mln_ts_read_axis_elasticity(
   napi_env env, const mln_axis_elasticity* source, size_t size
+);
+napi_value mln_ts_read_axis_momentum(
+  napi_env env, const mln_axis_momentum* source, size_t size
+);
+napi_value mln_ts_read_axis_momentum_data(
+  napi_env env, const mln_axis_momentum* source, size_t size
+);
+napi_value mln_ts_read_axis_notch(
+  napi_env env, const mln_axis_notch* source, size_t size
+);
+napi_value mln_ts_read_axis_notches(
+  napi_env env, const mln_axis_notches* source, size_t size
+);
+napi_value mln_ts_read_axis_notches_notches(
+  napi_env env, const mln_axis_notches* source
 );
 napi_value mln_ts_read_bearing_limit(
   napi_env env, const mln_bearing_limit* source, size_t size
@@ -142,11 +160,17 @@ napi_value mln_ts_read_bearing_limit_locked_below(
 napi_value mln_ts_read_camera(
   napi_env env, const mln_camera* source, size_t size
 );
-napi_value mln_ts_read_camera_bounds(
-  napi_env env, const mln_camera_bounds* source, size_t size
+napi_value mln_ts_read_camera_detents(
+  napi_env env, const mln_camera_detents* source, size_t size
 );
 napi_value mln_ts_read_camera_elasticity(
   napi_env env, const mln_camera_elasticity* source, size_t size
+);
+napi_value mln_ts_read_camera_momentum(
+  napi_env env, const mln_camera_momentum* source, size_t size
+);
+napi_value mln_ts_read_camera_notches(
+  napi_env env, const mln_camera_notches* source, size_t size
 );
 napi_value mln_ts_read_camera_options(
   napi_env env, const mln_camera_options* source, size_t size
@@ -159,6 +183,9 @@ napi_value mln_ts_read_camera_projection_data(
 );
 napi_value mln_ts_read_camera_query_result(
   napi_env env, const mln_camera_query_result* source, size_t size
+);
+napi_value mln_ts_read_camera_settings(
+  napi_env env, const mln_camera_settings* source, size_t size
 );
 napi_value mln_ts_read_camera_transition_end(
   napi_env env, const mln_camera_transition_end* source, size_t size
@@ -199,6 +226,9 @@ napi_value mln_ts_read_event_batch_view(
 napi_value mln_ts_read_event_batch_view_events(
   napi_env env, const mln_event_batch_view* source
 );
+napi_value mln_ts_read_focus(
+  napi_env env, const mln_focus* source, size_t size
+);
 napi_value mln_ts_read_frame_transform(
   napi_env env, const mln_frame_transform* source, size_t size
 );
@@ -208,12 +238,6 @@ napi_value mln_ts_read_free_camera(
 napi_value mln_ts_read_gesture_axes_settings(
   napi_env env, const mln_gesture_axes_settings* source, size_t size
 );
-napi_value mln_ts_read_gesture_axis_settings(
-  napi_env env, const mln_gesture_axis_settings* source, size_t size
-);
-napi_value mln_ts_read_gesture_axis_settings_notches(
-  napi_env env, const mln_gesture_axis_settings* source
-);
 napi_value mln_ts_read_gesture_behavior_settings(
   napi_env env, const mln_gesture_behavior_settings* source, size_t size
 );
@@ -222,9 +246,6 @@ napi_value mln_ts_read_gesture_box_zoom_settings(
 );
 napi_value mln_ts_read_gesture_delta_settings(
   napi_env env, const mln_gesture_delta_settings* source, size_t size
-);
-napi_value mln_ts_read_gesture_detent_settings(
-  napi_env env, const mln_gesture_detent_settings* source, size_t size
 );
 napi_value mln_ts_read_gesture_drag_pending(
   napi_env env, const mln_gesture_drag_pending* source, size_t size
@@ -240,15 +261,6 @@ napi_value mln_ts_read_gesture_event_data(
 );
 napi_value mln_ts_read_gesture_metric_settings(
   napi_env env, const mln_gesture_metric_settings* source, size_t size
-);
-napi_value mln_ts_read_gesture_notch(
-  napi_env env, const mln_gesture_notch* source, size_t size
-);
-napi_value mln_ts_read_gesture_notch_event(
-  napi_env env, const mln_gesture_notch_event* source, size_t size
-);
-napi_value mln_ts_read_gesture_pan_settings(
-  napi_env env, const mln_gesture_pan_settings* source, size_t size
 );
 napi_value mln_ts_read_gesture_pinch_settings(
   napi_env env, const mln_gesture_pinch_settings* source, size_t size
@@ -335,17 +347,8 @@ napi_value mln_ts_read_metal_texture_frame(
 napi_value mln_ts_read_momentum_curve(
   napi_env env, const mln_momentum_curve* source, size_t size
 );
-napi_value mln_ts_read_momentum_decay_settings(
-  napi_env env, const mln_momentum_decay_settings* source, size_t size
-);
-napi_value mln_ts_read_momentum_decay_settings_data(
-  napi_env env, const mln_momentum_decay_settings* source, size_t size
-);
 napi_value mln_ts_read_momentum_friction(
   napi_env env, const mln_momentum_friction* source, size_t size
-);
-napi_value mln_ts_read_momentum_snap_settings(
-  napi_env env, const mln_momentum_snap_settings* source, size_t size
 );
 napi_value mln_ts_read_network_state(
   napi_env env, const mln_network_state* source, size_t size
@@ -436,6 +439,9 @@ napi_value mln_ts_read_runtime_event(
 );
 napi_value mln_ts_read_runtime_event_camera_change(
   napi_env env, const mln_runtime_event_camera_change* source, size_t size
+);
+napi_value mln_ts_read_runtime_event_camera_notch(
+  napi_env env, const mln_runtime_event_camera_notch* source, size_t size
 );
 napi_value mln_ts_read_runtime_event_glyphs(
   napi_env env, const mln_runtime_event_glyphs* source, size_t size
@@ -536,9 +542,21 @@ bool mln_ts_write_animation_options(
   mln_ts_call* call, napi_value value, mln_animation_options* out,
   const char* path
 );
+bool mln_ts_write_axis_detent(
+  mln_ts_call* call, napi_value value, mln_axis_detent* out, const char* path
+);
 bool mln_ts_write_axis_elasticity(
   mln_ts_call* call, napi_value value, mln_axis_elasticity* out,
   const char* path
+);
+bool mln_ts_write_axis_momentum(
+  mln_ts_call* call, napi_value value, mln_axis_momentum* out, const char* path
+);
+bool mln_ts_write_axis_notch(
+  mln_ts_call* call, napi_value value, mln_axis_notch* out, const char* path
+);
+bool mln_ts_write_axis_notches(
+  mln_ts_call* call, napi_value value, mln_axis_notches* out, const char* path
 );
 bool mln_ts_write_bearing_limit(
   mln_ts_call* call, napi_value value, mln_bearing_limit* out, const char* path
@@ -552,6 +570,9 @@ bool mln_ts_write_camera(
 );
 bool mln_ts_write_camera_delta(
   mln_ts_call* call, napi_value value, mln_camera_delta* out, const char* path
+);
+bool mln_ts_write_camera_detents(
+  mln_ts_call* call, napi_value value, mln_camera_detents* out, const char* path
 );
 bool mln_ts_write_camera_elasticity(
   mln_ts_call* call, napi_value value, mln_camera_elasticity* out,
@@ -572,6 +593,13 @@ bool mln_ts_write_camera_fit_options(
 bool mln_ts_write_camera_fit_update(
   mln_ts_call* call, napi_value value, mln_camera_fit_update* out,
   const char* path
+);
+bool mln_ts_write_camera_momentum(
+  mln_ts_call* call, napi_value value, mln_camera_momentum* out,
+  const char* path
+);
+bool mln_ts_write_camera_notches(
+  mln_ts_call* call, napi_value value, mln_camera_notches* out, const char* path
 );
 bool mln_ts_write_camera_options(
   mln_ts_call* call, napi_value value, mln_camera_options* out, const char* path
@@ -632,6 +660,9 @@ bool mln_ts_write_feature_state_selector(
   mln_ts_call* call, napi_value value, mln_feature_state_selector* out,
   const char* path
 );
+bool mln_ts_write_focus(
+  mln_ts_call* call, napi_value value, mln_focus* out, const char* path
+);
 bool mln_ts_write_frame_demand(
   mln_ts_call* call, napi_value value, mln_frame_demand* out, const char* path
 );
@@ -645,10 +676,6 @@ bool mln_ts_write_free_camera_options(
 );
 bool mln_ts_write_gesture_axes(
   mln_ts_call* call, napi_value value, mln_gesture_axes* out, const char* path
-);
-bool mln_ts_write_gesture_axis_options(
-  mln_ts_call* call, napi_value value, mln_gesture_axis_options* out,
-  const char* path
 );
 bool mln_ts_write_gesture_behavior_options(
   mln_ts_call* call, napi_value value, mln_gesture_behavior_options* out,
@@ -673,9 +700,6 @@ bool mln_ts_write_gesture_delta_options(
   mln_ts_call* call, napi_value value, mln_gesture_delta_options* out,
   const char* path
 );
-bool mln_ts_write_gesture_detent(
-  mln_ts_call* call, napi_value value, mln_gesture_detent* out, const char* path
-);
 bool mln_ts_write_gesture_drag_decision(
   mln_ts_call* call, napi_value value, mln_gesture_drag_decision* out,
   const char* path
@@ -694,15 +718,8 @@ bool mln_ts_write_gesture_metrics(
   mln_ts_call* call, napi_value value, mln_gesture_metrics* out,
   const char* path
 );
-bool mln_ts_write_gesture_notch(
-  mln_ts_call* call, napi_value value, mln_gesture_notch* out, const char* path
-);
 bool mln_ts_write_gesture_options(
   mln_ts_call* call, napi_value value, mln_gesture_options* out,
-  const char* path
-);
-bool mln_ts_write_gesture_pan_options(
-  mln_ts_call* call, napi_value value, mln_gesture_pan_options* out,
   const char* path
 );
 bool mln_ts_write_gesture_pinch_options(
@@ -758,16 +775,16 @@ bool mln_ts_write_lat_lng(
 bool mln_ts_write_lat_lng_bounds(
   mln_ts_call* call, napi_value value, mln_lat_lng_bounds* out, const char* path
 );
+bool mln_ts_write_list_axis_notch(
+  mln_ts_call* call, napi_value value, size_t maximum, mln_axis_notch** out,
+  size_t* out_count, const char* path
+);
 bool mln_ts_write_list_buffer_view(
   mln_ts_call* call, napi_value value, size_t maximum, mln_buffer_view** out,
   size_t* out_count, const char* path
 );
 bool mln_ts_write_list_dma_buf_format(
   mln_ts_call* call, napi_value value, size_t maximum, mln_dma_buf_format** out,
-  size_t* out_count, const char* path
-);
-bool mln_ts_write_list_gesture_notch(
-  mln_ts_call* call, napi_value value, size_t maximum, mln_gesture_notch** out,
   size_t* out_count, const char* path
 );
 bool mln_ts_write_list_http_header(
@@ -844,11 +861,12 @@ bool mln_ts_write_metal_layer_target(
   mln_ts_call* call, napi_value value, mln_metal_layer_target* out,
   const char* path
 );
-bool mln_ts_write_momentum_decay(
-  mln_ts_call* call, napi_value value, mln_momentum_decay* out, const char* path
+bool mln_ts_write_momentum_curve(
+  mln_ts_call* call, napi_value value, mln_momentum_curve* out, const char* path
 );
-bool mln_ts_write_momentum_snap(
-  mln_ts_call* call, napi_value value, mln_momentum_snap* out, const char* path
+bool mln_ts_write_momentum_friction(
+  mln_ts_call* call, napi_value value, mln_momentum_friction* out,
+  const char* path
 );
 bool mln_ts_write_oblique_projection(
   mln_ts_call* call, napi_value value, mln_oblique_projection* out,

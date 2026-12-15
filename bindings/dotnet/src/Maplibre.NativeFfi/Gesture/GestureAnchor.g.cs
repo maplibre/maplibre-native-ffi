@@ -16,7 +16,8 @@ public enum GestureAnchor : uint
     FocalPoint = 0,
 
     /// <summary>
-    /// The camera's center, which the viewport's padding offsets.
+    /// The camera's center, where the camera's focus places it in the visible
+    /// area.
     /// </summary>
     CameraCenter = 1,
 }

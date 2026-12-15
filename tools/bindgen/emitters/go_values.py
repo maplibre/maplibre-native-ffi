@@ -222,7 +222,12 @@ class Values:
         # A pointer to a variant, or a type embedding one, also satisfies the
         # sealed interface, so every union rejects what the switch doesn't name.
         arms.append('default: arena.fail("unknown input union variant")')
-        return f'if {expr} == nil {{ arena.fail("missing union variant") }}; {tag}({expr}.bindingTag()); switch variant := {expr}.(type) {{ {"; ".join(arms)} }}'
+        written = f"{tag}({expr}.bindingTag()); switch variant := {expr}.(type) {{ {'; '.join(arms)} }}"
+        if empty_variant_absent(union):
+            # Go presents a `none` variant as nil.
+            constant = empty_variant_names(union)[0][1]
+            return f"if {expr} == nil {{ {tag}(C.{constant}) }} else {{ {written} }}"
+        return f'if {expr} == nil {{ arena.fail("missing union variant") }}; {written}'
 
     def tag_write(self, record, union):
         """The start of the assignment that writes a variant's tag."""

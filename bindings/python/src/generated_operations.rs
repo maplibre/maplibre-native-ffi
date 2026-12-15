@@ -86,6 +86,23 @@ fn generated_copy_mln_android_hardware_buffer_frame(
     Ok(dict.into_any().unbind())
 }
 
+fn generated_copy_mln_axis_detent(
+    py: Python<'_>,
+    value: &sys::mln_axis_detent,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("spacing", generated_value(py, value.spacing)?)?;
+    dict.set_item("offset", generated_value(py, value.offset)?)?;
+    dict.set_item("width", generated_value(py, value.width)?)?;
+    dict.set_item("strength", generated_value(py, value.strength)?)?;
+    dict.set_item("snap_tolerance", generated_value(py, value.snap_tolerance)?)?;
+    dict.set_item(
+        "snap_duration_ms",
+        generated_value(py, value.snap_duration_ms)?,
+    )?;
+    Ok(dict.into_any().unbind())
+}
+
 fn generated_copy_mln_axis_elasticity(
     py: Python<'_>,
     value: &sys::mln_axis_elasticity,
@@ -95,6 +112,63 @@ fn generated_copy_mln_axis_elasticity(
     dict.set_item("resistance", generated_value(py, value.resistance)?)?;
     dict.set_item("response_ms", generated_value(py, value.response_ms)?)?;
     dict.set_item("damping_ratio", generated_value(py, value.damping_ratio)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_axis_momentum(
+    py: Python<'_>,
+    value: &sys::mln_axis_momentum,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item(
+        "data",
+        match value.model {
+            sys::MLN_MOMENTUM_MODEL_FRICTION => generated_variant(
+                py,
+                "friction",
+                generated_copy_mln_momentum_friction(py, &(unsafe { value.data.friction }))?,
+            )?,
+            sys::MLN_MOMENTUM_MODEL_CURVE => generated_variant(
+                py,
+                "curve",
+                generated_copy_mln_momentum_curve(py, &(unsafe { value.data.curve }))?,
+            )?,
+            tag => generated_unknown_variant(py, tag)?,
+        },
+    )?;
+    dict.set_item("min_speed", generated_value(py, value.min_speed)?)?;
+    dict.set_item("max_speed", generated_value(py, value.max_speed)?)?;
+    dict.set_item("max_distance", generated_value(py, value.max_distance)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_axis_notch(
+    py: Python<'_>,
+    value: &sys::mln_axis_notch,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("spacing", generated_value(py, value.spacing)?)?;
+    dict.set_item("offset", generated_value(py, value.offset)?)?;
+    dict.set_item("kind", generated_value(py, value.kind)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_axis_notches(
+    py: Python<'_>,
+    value: &sys::mln_axis_notches,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item(
+        "notches",
+        generated_list(
+            py,
+            value
+                .notches
+                .get(..generated_count(value.notch_count)?)
+                .ok_or_else(|| native_error("native count exceeds its array"))?,
+            |element| generated_copy_mln_axis_notch(py, element),
+        )?,
+    )?;
     Ok(dict.into_any().unbind())
 }
 
@@ -137,10 +211,7 @@ fn generated_copy_mln_camera(py: Python<'_>, value: &sys::mln_camera) -> PyResul
         "center_altitude",
         generated_value(py, value.center_altitude)?,
     )?;
-    dict.set_item(
-        "padding",
-        generated_copy_mln_edge_insets(py, &value.padding)?,
-    )?;
+    dict.set_item("focus", generated_copy_mln_focus(py, &value.focus)?)?;
     dict.set_item("zoom", generated_value(py, value.zoom)?)?;
     dict.set_item("bearing", generated_value(py, value.bearing)?)?;
     dict.set_item("pitch", generated_value(py, value.pitch)?)?;
@@ -149,33 +220,17 @@ fn generated_copy_mln_camera(py: Python<'_>, value: &sys::mln_camera) -> PyResul
     Ok(dict.into_any().unbind())
 }
 
-fn generated_copy_mln_camera_bounds(
+fn generated_copy_mln_camera_detents(
     py: Python<'_>,
-    value: &sys::mln_camera_bounds,
+    value: &sys::mln_camera_detents,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
-    dict.set_item(
-        "bounds",
-        generated_copy_mln_lat_lng_bounds(py, &value.bounds)?,
-    )?;
-    dict.set_item("unbounded", generated_value(py, value.unbounded)?)?;
-    dict.set_item("constrain_mode", generated_value(py, value.constrain_mode)?)?;
-    dict.set_item("min_zoom", generated_value(py, value.min_zoom)?)?;
-    dict.set_item("max_zoom", generated_value(py, value.max_zoom)?)?;
-    dict.set_item("min_pitch", generated_value(py, value.min_pitch)?)?;
-    dict.set_item(
-        "max_pitch",
-        generated_copy_mln_pitch_limit(py, &value.max_pitch)?,
-    )?;
+    dict.set_item("zoom", generated_copy_mln_axis_detent(py, &value.zoom)?)?;
     dict.set_item(
         "bearing",
-        generated_copy_mln_bearing_limit(py, &value.bearing)?,
+        generated_copy_mln_axis_detent(py, &value.bearing)?,
     )?;
-    dict.set_item("globe_pan_mode", generated_value(py, value.globe_pan_mode)?)?;
-    dict.set_item(
-        "elasticity",
-        generated_copy_mln_camera_elasticity(py, &value.elasticity)?,
-    )?;
+    dict.set_item("pitch", generated_copy_mln_axis_detent(py, &value.pitch)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -194,6 +249,35 @@ fn generated_copy_mln_camera_elasticity(
         generated_copy_mln_axis_elasticity(py, &value.bearing)?,
     )?;
     dict.set_item("pan", generated_copy_mln_axis_elasticity(py, &value.pan)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_camera_momentum(
+    py: Python<'_>,
+    value: &sys::mln_camera_momentum,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("pan", generated_copy_mln_axis_momentum(py, &value.pan)?)?;
+    dict.set_item("zoom", generated_copy_mln_axis_momentum(py, &value.zoom)?)?;
+    dict.set_item(
+        "bearing",
+        generated_copy_mln_axis_momentum(py, &value.bearing)?,
+    )?;
+    dict.set_item("pitch", generated_copy_mln_axis_momentum(py, &value.pitch)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_camera_notches(
+    py: Python<'_>,
+    value: &sys::mln_camera_notches,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("zoom", generated_copy_mln_axis_notches(py, &value.zoom)?)?;
+    dict.set_item(
+        "bearing",
+        generated_copy_mln_axis_notches(py, &value.bearing)?,
+    )?;
+    dict.set_item("pitch", generated_copy_mln_axis_notches(py, &value.pitch)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -219,12 +303,10 @@ fn generated_copy_mln_camera_options(
         )?,
     )?;
     dict.set_item(
-        "padding",
-        generated_optional(
-            py,
-            value.fields & sys::MLN_CAMERA_OPTION_PADDING != 0,
-            || generated_copy_mln_edge_insets(py, &value.padding),
-        )?,
+        "focus",
+        generated_optional(py, value.fields & sys::MLN_CAMERA_OPTION_FOCUS != 0, || {
+            generated_copy_mln_focus(py, &value.focus)
+        })?,
     )?;
     dict.set_item(
         "anchor",
@@ -290,6 +372,48 @@ fn generated_copy_mln_camera_query_result(
     let dict = PyDict::new(py);
     dict.set_item("generation", generated_value(py, value.generation)?)?;
     dict.set_item("camera", generated_copy_mln_camera(py, &value.camera)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_camera_settings(
+    py: Python<'_>,
+    value: &sys::mln_camera_settings,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item(
+        "bounds",
+        generated_copy_mln_lat_lng_bounds(py, &value.bounds)?,
+    )?;
+    dict.set_item("unbounded", generated_value(py, value.unbounded)?)?;
+    dict.set_item("constrain_mode", generated_value(py, value.constrain_mode)?)?;
+    dict.set_item("min_zoom", generated_value(py, value.min_zoom)?)?;
+    dict.set_item("max_zoom", generated_value(py, value.max_zoom)?)?;
+    dict.set_item("min_pitch", generated_value(py, value.min_pitch)?)?;
+    dict.set_item(
+        "max_pitch",
+        generated_copy_mln_pitch_limit(py, &value.max_pitch)?,
+    )?;
+    dict.set_item(
+        "bearing",
+        generated_copy_mln_bearing_limit(py, &value.bearing)?,
+    )?;
+    dict.set_item("globe_pan_mode", generated_value(py, value.globe_pan_mode)?)?;
+    dict.set_item(
+        "elasticity",
+        generated_copy_mln_camera_elasticity(py, &value.elasticity)?,
+    )?;
+    dict.set_item(
+        "detents",
+        generated_copy_mln_camera_detents(py, &value.detents)?,
+    )?;
+    dict.set_item(
+        "notches",
+        generated_copy_mln_camera_notches(py, &value.notches)?,
+    )?;
+    dict.set_item(
+        "momentum",
+        generated_copy_mln_camera_momentum(py, &value.momentum)?,
+    )?;
     Ok(dict.into_any().unbind())
 }
 
@@ -438,6 +562,13 @@ fn generated_copy_mln_edge_insets(
     Ok(dict.into_any().unbind())
 }
 
+fn generated_copy_mln_focus(py: Python<'_>, value: &sys::mln_focus) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("x", generated_value(py, value.x)?)?;
+    dict.set_item("y", generated_value(py, value.y)?)?;
+    Ok(dict.into_any().unbind())
+}
+
 fn generated_copy_mln_frame_transform(
     py: Python<'_>,
     value: &sys::mln_frame_transform,
@@ -473,57 +604,10 @@ fn generated_copy_mln_gesture_axes_settings(
     value: &sys::mln_gesture_axes_settings,
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
-    dict.set_item(
-        "pan",
-        generated_copy_mln_gesture_pan_settings(py, &value.pan)?,
-    )?;
-    dict.set_item(
-        "zoom",
-        generated_copy_mln_gesture_axis_settings(py, &value.zoom)?,
-    )?;
-    dict.set_item(
-        "bearing",
-        generated_copy_mln_gesture_axis_settings(py, &value.bearing)?,
-    )?;
-    dict.set_item(
-        "pitch",
-        generated_copy_mln_gesture_axis_settings(py, &value.pitch)?,
-    )?;
-    Ok(dict.into_any().unbind())
-}
-
-fn generated_copy_mln_gesture_axis_settings(
-    py: Python<'_>,
-    value: &sys::mln_gesture_axis_settings,
-) -> PyResult<Py<PyAny>> {
-    let dict = PyDict::new(py);
-    dict.set_item("enabled", generated_value(py, value.enabled)?)?;
-    dict.set_item("glides", generated_value(py, value.glides)?)?;
-    dict.set_item(
-        "momentum",
-        generated_copy_mln_momentum_decay_settings(py, &value.momentum)?,
-    )?;
-    dict.set_item("snaps", generated_value(py, value.snaps)?)?;
-    dict.set_item(
-        "snap",
-        generated_copy_mln_momentum_snap_settings(py, &value.snap)?,
-    )?;
-    dict.set_item(
-        "notches",
-        generated_list(
-            py,
-            value
-                .notches
-                .get(..generated_count(value.notch_count)?)
-                .ok_or_else(|| native_error("native count exceeds its array"))?,
-            |element| generated_copy_mln_gesture_notch(py, element),
-        )?,
-    )?;
-    dict.set_item("detents", generated_value(py, value.detents)?)?;
-    dict.set_item(
-        "detent",
-        generated_copy_mln_gesture_detent_settings(py, &value.detent)?,
-    )?;
+    dict.set_item("pan", generated_value(py, value.pan)?)?;
+    dict.set_item("zoom", generated_value(py, value.zoom)?)?;
+    dict.set_item("bearing", generated_value(py, value.bearing)?)?;
+    dict.set_item("pitch", generated_value(py, value.pitch)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -587,18 +671,6 @@ fn generated_copy_mln_gesture_delta_settings(
     Ok(dict.into_any().unbind())
 }
 
-fn generated_copy_mln_gesture_detent_settings(
-    py: Python<'_>,
-    value: &sys::mln_gesture_detent_settings,
-) -> PyResult<Py<PyAny>> {
-    let dict = PyDict::new(py);
-    dict.set_item("spacing", generated_value(py, value.spacing)?)?;
-    dict.set_item("offset", generated_value(py, value.offset)?)?;
-    dict.set_item("width", generated_value(py, value.width)?)?;
-    dict.set_item("strength", generated_value(py, value.strength)?)?;
-    Ok(dict.into_any().unbind())
-}
-
 fn generated_copy_mln_gesture_drag_pending(
     py: Python<'_>,
     value: &sys::mln_gesture_drag_pending,
@@ -654,11 +726,6 @@ fn generated_copy_mln_gesture_event(
             "two_finger_tap",
             generated_copy_mln_gesture_tap(py, &(unsafe { value.data.two_finger_tap }))?,
         )?,
-        sys::MLN_GESTURE_EVENT_NOTCH => generated_variant(
-            py,
-            "notch",
-            generated_copy_mln_gesture_notch_event(py, &(unsafe { value.data.notch }))?,
-        )?,
         sys::MLN_GESTURE_EVENT_LONG_PRESS => generated_variant(
             py,
             "long_press",
@@ -705,43 +772,6 @@ fn generated_copy_mln_gesture_metric_settings(
     dict.set_item(
         "pinch_pitch_slop",
         generated_value(py, value.pinch_pitch_slop)?,
-    )?;
-    Ok(dict.into_any().unbind())
-}
-
-fn generated_copy_mln_gesture_notch(
-    py: Python<'_>,
-    value: &sys::mln_gesture_notch,
-) -> PyResult<Py<PyAny>> {
-    let dict = PyDict::new(py);
-    dict.set_item("spacing", generated_value(py, value.spacing)?)?;
-    dict.set_item("offset", generated_value(py, value.offset)?)?;
-    dict.set_item("kind", generated_value(py, value.kind)?)?;
-    Ok(dict.into_any().unbind())
-}
-
-fn generated_copy_mln_gesture_notch_event(
-    py: Python<'_>,
-    value: &sys::mln_gesture_notch_event,
-) -> PyResult<Py<PyAny>> {
-    let dict = PyDict::new(py);
-    dict.set_item("axis", generated_value(py, value.axis)?)?;
-    dict.set_item("kind", generated_value(py, value.kind)?)?;
-    dict.set_item("value", generated_value(py, value.value)?)?;
-    dict.set_item("source", generated_value(py, value.source)?)?;
-    Ok(dict.into_any().unbind())
-}
-
-fn generated_copy_mln_gesture_pan_settings(
-    py: Python<'_>,
-    value: &sys::mln_gesture_pan_settings,
-) -> PyResult<Py<PyAny>> {
-    let dict = PyDict::new(py);
-    dict.set_item("enabled", generated_value(py, value.enabled)?)?;
-    dict.set_item("glides", generated_value(py, value.glides)?)?;
-    dict.set_item(
-        "momentum",
-        generated_copy_mln_momentum_decay_settings(py, &value.momentum)?,
     )?;
     Ok(dict.into_any().unbind())
 }
@@ -1032,8 +1062,8 @@ fn generated_copy_mln_map_snapshot(
         generated_copy_mln_map_tile_settings(py, &value.tile)?,
     )?;
     dict.set_item(
-        "bounds",
-        generated_copy_mln_camera_bounds(py, &value.bounds)?,
+        "camera_settings",
+        generated_copy_mln_camera_settings(py, &value.camera_settings)?,
     )?;
     dict.set_item(
         "free_camera",
@@ -1109,6 +1139,10 @@ fn generated_copy_mln_map_viewport(
 ) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
     dict.set_item(
+        "padding",
+        generated_copy_mln_edge_insets(py, &value.padding)?,
+    )?;
+    dict.set_item(
         "north_orientation",
         generated_value(py, value.north_orientation)?,
     )?;
@@ -1173,33 +1207,6 @@ fn generated_copy_mln_momentum_curve(
     Ok(dict.into_any().unbind())
 }
 
-fn generated_copy_mln_momentum_decay_settings(
-    py: Python<'_>,
-    value: &sys::mln_momentum_decay_settings,
-) -> PyResult<Py<PyAny>> {
-    let dict = PyDict::new(py);
-    dict.set_item(
-        "data",
-        match value.model {
-            sys::MLN_MOMENTUM_DECAY_MODEL_FRICTION => generated_variant(
-                py,
-                "friction",
-                generated_copy_mln_momentum_friction(py, &(unsafe { value.data.friction }))?,
-            )?,
-            sys::MLN_MOMENTUM_DECAY_MODEL_CURVE => generated_variant(
-                py,
-                "curve",
-                generated_copy_mln_momentum_curve(py, &(unsafe { value.data.curve }))?,
-            )?,
-            tag => generated_unknown_variant(py, tag)?,
-        },
-    )?;
-    dict.set_item("min_speed", generated_value(py, value.min_speed)?)?;
-    dict.set_item("max_speed", generated_value(py, value.max_speed)?)?;
-    dict.set_item("max_distance", generated_value(py, value.max_distance)?)?;
-    Ok(dict.into_any().unbind())
-}
-
 fn generated_copy_mln_momentum_friction(
     py: Python<'_>,
     value: &sys::mln_momentum_friction,
@@ -1207,18 +1214,6 @@ fn generated_copy_mln_momentum_friction(
     let dict = PyDict::new(py);
     dict.set_item("half_life_ms", generated_value(py, value.half_life_ms)?)?;
     dict.set_item("stop_speed", generated_value(py, value.stop_speed)?)?;
-    Ok(dict.into_any().unbind())
-}
-
-fn generated_copy_mln_momentum_snap_settings(
-    py: Python<'_>,
-    value: &sys::mln_momentum_snap_settings,
-) -> PyResult<Py<PyAny>> {
-    let dict = PyDict::new(py);
-    dict.set_item("spacing", generated_value(py, value.spacing)?)?;
-    dict.set_item("offset", generated_value(py, value.offset)?)?;
-    dict.set_item("tolerance", generated_value(py, value.tolerance)?)?;
-    dict.set_item("duration_ms", generated_value(py, value.duration_ms)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -1925,6 +1920,14 @@ fn generated_copy_mln_runtime_event(
                 "sprite",
                 generated_copy_mln_runtime_event_sprite(py, &(unsafe { value.payload.sprite }))?,
             )?,
+            sys::MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH => generated_variant(
+                py,
+                "camera_notch",
+                generated_copy_mln_runtime_event_camera_notch(
+                    py,
+                    &(unsafe { value.payload.camera_notch }),
+                )?,
+            )?,
             tag => generated_unknown_variant(py, tag)?,
         },
     )?;
@@ -1939,6 +1942,18 @@ fn generated_copy_mln_runtime_event_camera_change(
     dict.set_item("mode", generated_value(py, value.mode)?)?;
     dict.set_item("source", generated_value(py, value.source)?)?;
     dict.set_item("parts", generated_value(py, value.parts)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_runtime_event_camera_notch(
+    py: Python<'_>,
+    value: &sys::mln_runtime_event_camera_notch,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("axis", generated_value(py, value.axis)?)?;
+    dict.set_item("value", generated_value(py, value.value)?)?;
+    dict.set_item("kind", generated_value(py, value.kind)?)?;
+    dict.set_item("source", generated_value(py, value.source)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -2231,7 +2246,6 @@ fn generated_copy_mln_texture_readback_result(
 fn generated_copy_mln_tile_id(py: Python<'_>, value: &sys::mln_tile_id) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
     dict.set_item("overscaled_z", generated_value(py, value.overscaled_z)?)?;
-    dict.set_item("wrap", generated_value(py, value.wrap)?)?;
     dict.set_item("canonical_z", generated_value(py, value.canonical_z)?)?;
     dict.set_item("canonical_x", generated_value(py, value.canonical_x)?)?;
     dict.set_item("canonical_y", generated_value(py, value.canonical_y)?)?;
@@ -2448,6 +2462,21 @@ fn generated_input_mln_animation_options<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_axis_detent<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_axis_detent> {
+    let _ = storage;
+    let mut raw: sys::mln_axis_detent = unsafe { std::mem::zeroed() };
+    raw.spacing = value.getattr("spacing")?.extract::<f64>()?;
+    raw.offset = value.getattr("offset")?.extract::<f64>()?;
+    raw.width = value.getattr("width")?.extract::<f64>()?;
+    raw.strength = value.getattr("strength")?.extract::<f64>()?;
+    raw.snap_tolerance = value.getattr("snap_tolerance")?.extract::<f64>()?;
+    raw.snap_duration_ms = value.getattr("snap_duration_ms")?.extract::<f64>()?;
+    Ok(raw)
+}
+
 fn generated_input_mln_axis_elasticity<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2458,6 +2487,61 @@ fn generated_input_mln_axis_elasticity<'py>(
     raw.resistance = value.getattr("resistance")?.extract::<f64>()?;
     raw.response_ms = value.getattr("response_ms")?.extract::<u64>()?;
     raw.damping_ratio = value.getattr("damping_ratio")?.extract::<f64>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_axis_momentum<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_axis_momentum> {
+    let mut raw: sys::mln_axis_momentum = unsafe { std::mem::zeroed() };
+    let field = value.getattr("data")?;
+    let tag = if field.is_none() {
+        sys::MLN_MOMENTUM_MODEL_NONE
+    } else {
+        field.getattr("_tag")?.extract::<u32>()?
+    };
+    match tag {
+        sys::MLN_MOMENTUM_MODEL_FRICTION => {
+            raw.data.friction =
+                generated_input_mln_momentum_friction(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_MOMENTUM_MODEL_CURVE => {
+            raw.data.curve = generated_input_mln_momentum_curve(&field.getattr("value")?, storage)?;
+        }
+        _ => {}
+    }
+    raw.model = tag;
+    raw.min_speed = value.getattr("min_speed")?.extract::<f64>()?;
+    raw.max_speed = value.getattr("max_speed")?.extract::<f64>()?;
+    raw.max_distance = value.getattr("max_distance")?.extract::<f64>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_axis_notch<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_axis_notch> {
+    let _ = storage;
+    let mut raw: sys::mln_axis_notch = unsafe { std::mem::zeroed() };
+    raw.spacing = value.getattr("spacing")?.extract::<f64>()?;
+    raw.offset = value.getattr("offset")?.extract::<f64>()?;
+    raw.kind = value.getattr("kind")?.extract::<u32>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_axis_notches<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_axis_notches> {
+    let mut raw: sys::mln_axis_notches = unsafe { std::mem::zeroed() };
+    raw.notches = {
+        let items = generated_items(&value.getattr("notches")?, |item| {
+            generated_input_mln_axis_notch(&item, storage)
+        })?;
+        raw.notch_count = generated_length(items.len())?;
+        generated_input_inline_array(items)?
+    };
     Ok(raw)
 }
 
@@ -2500,7 +2584,7 @@ fn generated_input_mln_camera<'py>(
     let mut raw: sys::mln_camera = unsafe { std::mem::zeroed() };
     raw.center = generated_input_mln_lat_lng(&value.getattr("center")?, storage)?;
     raw.center_altitude = value.getattr("center_altitude")?.extract::<f64>()?;
-    raw.padding = generated_input_mln_edge_insets(&value.getattr("padding")?, storage)?;
+    raw.focus = generated_input_mln_focus(&value.getattr("focus")?, storage)?;
     raw.zoom = value.getattr("zoom")?.extract::<f64>()?;
     raw.bearing = value.getattr("bearing")?.extract::<f64>()?;
     raw.pitch = value.getattr("pitch")?.extract::<f64>()?;
@@ -2537,6 +2621,17 @@ fn generated_input_mln_camera_delta<'py>(
         raw.fields |= sys::MLN_CAMERA_DELTA_ANCHOR;
     }
     raw.animation = generated_input_mln_animation_options(&value.getattr("animation")?, storage)?;
+    Ok(raw)
+}
+
+fn generated_input_mln_camera_detents<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_camera_detents> {
+    let mut raw: sys::mln_camera_detents = unsafe { std::mem::zeroed() };
+    raw.zoom = generated_input_mln_axis_detent(&value.getattr("zoom")?, storage)?;
+    raw.bearing = generated_input_mln_axis_detent(&value.getattr("bearing")?, storage)?;
+    raw.pitch = generated_input_mln_axis_detent(&value.getattr("pitch")?, storage)?;
     Ok(raw)
 }
 
@@ -2604,9 +2699,13 @@ fn generated_input_mln_camera_fit_options<'py>(
         raw.margin = generated_input_mln_edge_insets(&field, storage)?;
         raw.fields |= sys::MLN_CAMERA_FIT_OPTION_MARGIN;
     }
-    if let Some(field) = generated_present(value, "padding")? {
-        raw.padding = generated_input_mln_edge_insets(&field, storage)?;
-        raw.fields |= sys::MLN_CAMERA_FIT_OPTION_PADDING;
+    if let Some(field) = generated_present(value, "focus")? {
+        raw.focus = generated_input_mln_focus(&field, storage)?;
+        raw.fields |= sys::MLN_CAMERA_FIT_OPTION_FOCUS;
+    }
+    if let Some(field) = generated_present(value, "center")? {
+        raw.center = generated_input_mln_lat_lng(&field, storage)?;
+        raw.fields |= sys::MLN_CAMERA_FIT_OPTION_CENTER;
     }
     if let Some(field) = generated_present(value, "bearing")? {
         raw.bearing = field.extract::<f64>()?;
@@ -2637,6 +2736,29 @@ fn generated_input_mln_camera_fit_update<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_camera_momentum<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_camera_momentum> {
+    let mut raw: sys::mln_camera_momentum = unsafe { std::mem::zeroed() };
+    raw.pan = generated_input_mln_axis_momentum(&value.getattr("pan")?, storage)?;
+    raw.zoom = generated_input_mln_axis_momentum(&value.getattr("zoom")?, storage)?;
+    raw.bearing = generated_input_mln_axis_momentum(&value.getattr("bearing")?, storage)?;
+    raw.pitch = generated_input_mln_axis_momentum(&value.getattr("pitch")?, storage)?;
+    Ok(raw)
+}
+
+fn generated_input_mln_camera_notches<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_camera_notches> {
+    let mut raw: sys::mln_camera_notches = unsafe { std::mem::zeroed() };
+    raw.zoom = generated_input_mln_axis_notches(&value.getattr("zoom")?, storage)?;
+    raw.bearing = generated_input_mln_axis_notches(&value.getattr("bearing")?, storage)?;
+    raw.pitch = generated_input_mln_axis_notches(&value.getattr("pitch")?, storage)?;
+    Ok(raw)
+}
+
 fn generated_input_mln_camera_options<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2652,9 +2774,9 @@ fn generated_input_mln_camera_options<'py>(
         raw.center_altitude = field.extract::<f64>()?;
         raw.fields |= sys::MLN_CAMERA_OPTION_CENTER_ALTITUDE;
     }
-    if let Some(field) = generated_present(value, "padding")? {
-        raw.padding = generated_input_mln_edge_insets(&field, storage)?;
-        raw.fields |= sys::MLN_CAMERA_OPTION_PADDING;
+    if let Some(field) = generated_present(value, "focus")? {
+        raw.focus = generated_input_mln_focus(&field, storage)?;
+        raw.fields |= sys::MLN_CAMERA_OPTION_FOCUS;
     }
     if let Some(field) = generated_present(value, "anchor")? {
         raw.anchor = generated_input_mln_screen_point(&field, storage)?;
@@ -2931,6 +3053,17 @@ fn generated_input_mln_feature_state_selector<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_focus<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_focus> {
+    let _ = storage;
+    let mut raw: sys::mln_focus = unsafe { std::mem::zeroed() };
+    raw.x = value.getattr("x")?.extract::<f64>()?;
+    raw.y = value.getattr("y")?.extract::<f64>()?;
+    Ok(raw)
+}
+
 fn generated_input_mln_frame_demand<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2986,57 +3119,24 @@ fn generated_input_mln_gesture_axes<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
 ) -> PyResult<sys::mln_gesture_axes> {
+    let _ = storage;
     let mut raw: sys::mln_gesture_axes = unsafe { std::mem::zeroed() };
-    raw.pan = generated_input_mln_gesture_pan_options(&value.getattr("pan")?, storage)?;
-    raw.zoom = generated_input_mln_gesture_axis_options(&value.getattr("zoom")?, storage)?;
-    raw.bearing = generated_input_mln_gesture_axis_options(&value.getattr("bearing")?, storage)?;
-    raw.pitch = generated_input_mln_gesture_axis_options(&value.getattr("pitch")?, storage)?;
-    Ok(raw)
-}
-
-fn generated_input_mln_gesture_axis_options<'py>(
-    value: &Bound<'py, PyAny>,
-    storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_gesture_axis_options> {
-    let mut raw: sys::mln_gesture_axis_options = unsafe { std::mem::zeroed() };
     raw.fields = 0;
-    if let Some(field) = generated_present(value, "enabled")? {
-        raw.enabled = field.extract::<bool>()?;
-        raw.fields |= sys::MLN_GESTURE_AXIS_OPTION_ENABLED;
+    if let Some(field) = generated_present(value, "pan")? {
+        raw.pan = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_AXES_PAN;
     }
-    if let Some(field) = generated_present(value, "glides")? {
-        raw.glides = field.extract::<bool>()?;
-        raw.fields |= sys::MLN_GESTURE_AXIS_OPTION_GLIDES;
+    if let Some(field) = generated_present(value, "zoom")? {
+        raw.zoom = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_AXES_ZOOM;
     }
-    if let Some(field) = generated_present(value, "momentum")? {
-        raw.momentum = generated_input_mln_momentum_decay(&field, storage)?;
-        raw.fields |= sys::MLN_GESTURE_AXIS_OPTION_MOMENTUM;
+    if let Some(field) = generated_present(value, "bearing")? {
+        raw.bearing = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_AXES_BEARING;
     }
-    if let Some(field) = generated_present(value, "snaps")? {
-        raw.snaps = field.extract::<bool>()?;
-        raw.fields |= sys::MLN_GESTURE_AXIS_OPTION_SNAPS;
-    }
-    if let Some(field) = generated_present(value, "snap")? {
-        raw.snap = generated_input_mln_momentum_snap(&field, storage)?;
-        raw.fields |= sys::MLN_GESTURE_AXIS_OPTION_SNAP;
-    }
-    if let Some(field) = generated_present(value, "notches")? {
-        raw.notches = {
-            let items = generated_items(&field, |item| {
-                generated_input_mln_gesture_notch(&item, storage)
-            })?;
-            raw.notch_count = generated_length(items.len())?;
-            storage.keep_array(items)
-        };
-        raw.fields |= sys::MLN_GESTURE_AXIS_OPTION_NOTCHES;
-    }
-    if let Some(field) = generated_present(value, "detents")? {
-        raw.detents = field.extract::<bool>()?;
-        raw.fields |= sys::MLN_GESTURE_AXIS_OPTION_DETENTS;
-    }
-    if let Some(field) = generated_present(value, "detent")? {
-        raw.detent = generated_input_mln_gesture_detent(&field, storage)?;
-        raw.fields |= sys::MLN_GESTURE_AXIS_OPTION_DETENT;
+    if let Some(field) = generated_present(value, "pitch")? {
+        raw.pitch = field.extract::<bool>()?;
+        raw.fields |= sys::MLN_GESTURE_AXES_PITCH;
     }
     Ok(raw)
 }
@@ -3131,32 +3231,6 @@ fn generated_input_mln_gesture_delta_options<'py>(
     if let Some(field) = generated_present(value, "idle_ms")? {
         raw.idle_ms = field.extract::<f64>()?;
         raw.fields |= sys::MLN_GESTURE_DELTA_OPTION_IDLE_MS;
-    }
-    Ok(raw)
-}
-
-fn generated_input_mln_gesture_detent<'py>(
-    value: &Bound<'py, PyAny>,
-    storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_gesture_detent> {
-    let _ = storage;
-    let mut raw: sys::mln_gesture_detent = unsafe { std::mem::zeroed() };
-    raw.fields = 0;
-    if let Some(field) = generated_present(value, "spacing")? {
-        raw.spacing = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_GESTURE_DETENT_SPACING;
-    }
-    if let Some(field) = generated_present(value, "offset")? {
-        raw.offset = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_GESTURE_DETENT_OFFSET;
-    }
-    if let Some(field) = generated_present(value, "width")? {
-        raw.width = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_GESTURE_DETENT_WIDTH;
-    }
-    if let Some(field) = generated_present(value, "strength")? {
-        raw.strength = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_GESTURE_DETENT_STRENGTH;
     }
     Ok(raw)
 }
@@ -3307,18 +3381,6 @@ fn generated_input_mln_gesture_metrics<'py>(
     Ok(raw)
 }
 
-fn generated_input_mln_gesture_notch<'py>(
-    value: &Bound<'py, PyAny>,
-    storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_gesture_notch> {
-    let _ = storage;
-    let mut raw: sys::mln_gesture_notch = unsafe { std::mem::zeroed() };
-    raw.spacing = value.getattr("spacing")?.extract::<f64>()?;
-    raw.offset = value.getattr("offset")?.extract::<f64>()?;
-    raw.kind = value.getattr("kind")?.extract::<u32>()?;
-    Ok(raw)
-}
-
 fn generated_input_mln_gesture_options<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -3329,27 +3391,6 @@ fn generated_input_mln_gesture_options<'py>(
     raw.gestures =
         generated_input_mln_gesture_behavior_options(&value.getattr("gestures")?, storage)?;
     raw.metrics = generated_input_mln_gesture_metrics(&value.getattr("metrics")?, storage)?;
-    Ok(raw)
-}
-
-fn generated_input_mln_gesture_pan_options<'py>(
-    value: &Bound<'py, PyAny>,
-    storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_gesture_pan_options> {
-    let mut raw: sys::mln_gesture_pan_options = unsafe { std::mem::zeroed() };
-    raw.fields = 0;
-    if let Some(field) = generated_present(value, "enabled")? {
-        raw.enabled = field.extract::<bool>()?;
-        raw.fields |= sys::MLN_GESTURE_PAN_OPTION_ENABLED;
-    }
-    if let Some(field) = generated_present(value, "glides")? {
-        raw.glides = field.extract::<bool>()?;
-        raw.fields |= sys::MLN_GESTURE_PAN_OPTION_GLIDES;
-    }
-    if let Some(field) = generated_present(value, "momentum")? {
-        raw.momentum = generated_input_mln_momentum_decay(&field, storage)?;
-        raw.fields |= sys::MLN_GESTURE_PAN_OPTION_MOMENTUM;
-    }
     Ok(raw)
 }
 
@@ -3753,6 +3794,14 @@ fn generated_input_mln_map_options<'py>(
     let mut raw: sys::mln_map_options = unsafe { std::mem::zeroed() };
     raw.size = std::mem::size_of::<sys::mln_map_options>() as _;
     raw.fields = 0;
+    if let Some(field) = generated_present(value, "padding")? {
+        raw.padding = generated_input_mln_edge_insets(&field, storage)?;
+        raw.fields |= sys::MLN_MAP_OPTION_PADDING;
+    }
+    if let Some(field) = generated_present(value, "padding_keep")? {
+        raw.padding_keep = field.extract::<sys::mln_padding_keep>()?;
+        raw.fields |= sys::MLN_MAP_OPTION_PADDING_KEEP;
+    }
     if let Some(field) = generated_present(value, "north_orientation")? {
         raw.north_orientation = field.extract::<sys::mln_north_orientation>()?;
         raw.fields |= sys::MLN_MAP_OPTION_NORTH_ORIENTATION;
@@ -3833,6 +3882,18 @@ fn generated_input_mln_map_options<'py>(
         raw.elasticity = generated_input_mln_camera_elasticity(&field, storage)?;
         raw.fields |= sys::MLN_MAP_OPTION_ELASTICITY;
     }
+    if let Some(field) = generated_present(value, "detents")? {
+        raw.detents = generated_input_mln_camera_detents(&field, storage)?;
+        raw.fields |= sys::MLN_MAP_OPTION_DETENTS;
+    }
+    if let Some(field) = generated_present(value, "notches")? {
+        raw.notches = generated_input_mln_camera_notches(&field, storage)?;
+        raw.fields |= sys::MLN_MAP_OPTION_NOTCHES;
+    }
+    if let Some(field) = generated_present(value, "momentum")? {
+        raw.momentum = generated_input_mln_camera_momentum(&field, storage)?;
+        raw.fields |= sys::MLN_MAP_OPTION_MOMENTUM;
+    }
     let field = value.getattr("unbounded")?;
     if field.extract::<bool>()? {
         raw.fields |= sys::MLN_MAP_OPTION_UNBOUNDED;
@@ -3859,6 +3920,7 @@ fn generated_input_mln_map_viewport<'py>(
     storage: &mut GeneratedInputStorage<'py>,
 ) -> PyResult<sys::mln_map_viewport> {
     let mut raw: sys::mln_map_viewport = unsafe { std::mem::zeroed() };
+    raw.padding = generated_input_mln_edge_insets(&value.getattr("padding")?, storage)?;
     raw.north_orientation = value
         .getattr("north_orientation")?
         .extract::<sys::mln_north_orientation>()?;
@@ -3918,78 +3980,26 @@ fn generated_input_mln_metal_layer_target<'py>(
     Ok(raw)
 }
 
-fn generated_input_mln_momentum_decay<'py>(
+fn generated_input_mln_momentum_curve<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_momentum_decay> {
-    let mut raw: sys::mln_momentum_decay = unsafe { std::mem::zeroed() };
-    raw.fields = 0;
-    if let Some(field) = generated_present(value, "model")? {
-        raw.model = field.extract::<sys::mln_momentum_decay_model>()?;
-        raw.fields |= sys::MLN_MOMENTUM_DECAY_MODEL;
-    }
-    if let Some(field) = generated_present(value, "half_life_ms")? {
-        raw.half_life_ms = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_DECAY_HALF_LIFE_MS;
-    }
-    if let Some(field) = generated_present(value, "stop_speed")? {
-        raw.stop_speed = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_DECAY_STOP_SPEED;
-    }
-    if let Some(field) = generated_present(value, "reference_speed")? {
-        raw.reference_speed = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_DECAY_REFERENCE_SPEED;
-    }
-    if let Some(field) = generated_present(value, "duration_ms")? {
-        raw.duration_ms = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_DECAY_DURATION_MS;
-    }
-    if let Some(field) = generated_present(value, "duration_exponent")? {
-        raw.duration_exponent = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_DECAY_DURATION_EXPONENT;
-    }
-    if let Some(field) = generated_present(value, "easing")? {
-        raw.easing = generated_input_mln_unit_bezier(&field, storage)?;
-        raw.fields |= sys::MLN_MOMENTUM_DECAY_EASING;
-    }
-    if let Some(field) = generated_present(value, "min_speed")? {
-        raw.min_speed = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_DECAY_MIN_SPEED;
-    }
-    if let Some(field) = generated_present(value, "max_speed")? {
-        raw.max_speed = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_DECAY_MAX_SPEED;
-    }
-    if let Some(field) = generated_present(value, "max_distance")? {
-        raw.max_distance = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_DECAY_MAX_DISTANCE;
-    }
+) -> PyResult<sys::mln_momentum_curve> {
+    let mut raw: sys::mln_momentum_curve = unsafe { std::mem::zeroed() };
+    raw.reference_speed = value.getattr("reference_speed")?.extract::<f64>()?;
+    raw.duration_ms = value.getattr("duration_ms")?.extract::<f64>()?;
+    raw.duration_exponent = value.getattr("duration_exponent")?.extract::<f64>()?;
+    raw.easing = generated_input_mln_unit_bezier(&value.getattr("easing")?, storage)?;
     Ok(raw)
 }
 
-fn generated_input_mln_momentum_snap<'py>(
+fn generated_input_mln_momentum_friction<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_momentum_snap> {
+) -> PyResult<sys::mln_momentum_friction> {
     let _ = storage;
-    let mut raw: sys::mln_momentum_snap = unsafe { std::mem::zeroed() };
-    raw.fields = 0;
-    if let Some(field) = generated_present(value, "spacing")? {
-        raw.spacing = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_SNAP_SPACING;
-    }
-    if let Some(field) = generated_present(value, "offset")? {
-        raw.offset = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_SNAP_OFFSET;
-    }
-    if let Some(field) = generated_present(value, "tolerance")? {
-        raw.tolerance = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_SNAP_TOLERANCE;
-    }
-    if let Some(field) = generated_present(value, "duration_ms")? {
-        raw.duration_ms = field.extract::<f64>()?;
-        raw.fields |= sys::MLN_MOMENTUM_SNAP_DURATION_MS;
-    }
+    let mut raw: sys::mln_momentum_friction = unsafe { std::mem::zeroed() };
+    raw.half_life_ms = value.getattr("half_life_ms")?.extract::<f64>()?;
+    raw.stop_speed = value.getattr("stop_speed")?.extract::<f64>()?;
     Ok(raw)
 }
 

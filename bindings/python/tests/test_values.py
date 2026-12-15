@@ -186,6 +186,34 @@ def test_inline_text_reaches_native_whole_or_not_at_all(
             convert(name)
 
 
+def test_inline_array_takes_up_to_its_capacity_of_items(
+    map_handle: mln.MapHandle,
+) -> None:
+    def zoom_notches(count: int) -> mln.MapOptions:
+        notches = tuple(
+            mln.AxisNotch(spacing=index + 1, kind=index) for index in range(count)
+        )
+        return mln.MapOptions(
+            notches=mln.CameraNotches(zoom=mln.AxisNotches(notches=notches))
+        )
+
+    result(map_handle.set_options(zoom_notches(2)))
+    assert map_handle.get_snapshot().camera_settings.notches.zoom.notches == (
+        mln.AxisNotch(spacing=1, kind=0),
+        mln.AxisNotch(spacing=2, kind=1),
+    )
+    with pytest.raises(
+        mln.MaplibreError,
+        check=lambda error: error.status == mln.Status.INVALID_ARGUMENT,
+    ):
+        map_handle.set_options(zoom_notches(mln.CAMERA_AXIS_NOTCH_CAPACITY + 1))
+
+
+def test_none_union_submits_its_none_variant(map_handle: mln.MapHandle) -> None:
+    result(map_handle.set_options(mln.MapOptions(momentum=mln.CameraMomentum())))
+    assert map_handle.get_snapshot().camera_settings.momentum.pan.data is None
+
+
 def test_json_crosses_as_json_dumps_and_json_loads_values(
     map_handle: mln.MapHandle,
 ) -> None:

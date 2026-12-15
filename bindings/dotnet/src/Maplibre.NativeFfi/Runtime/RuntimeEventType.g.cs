@@ -79,4 +79,11 @@ public enum RuntimeEventType : uint
     MapSpriteRequested = 22,
     MapSpriteLoaded = 23,
     MapSpriteError = 24,
+
+    /// <summary>
+    /// A gesture or its momentum reached or crossed a notch. An axis reports at
+    /// most once every 50 ms. A gesture starting on a notch must leave it and
+    /// come back before reporting it.
+    /// </summary>
+    MapCameraNotch = 25,
 }

@@ -161,6 +161,12 @@ typedef enum mln_runtime_event_type : uint32_t {
   MLN_RUNTIME_EVENT_MAP_SPRITE_REQUESTED = 22,
   MLN_RUNTIME_EVENT_MAP_SPRITE_LOADED = 23,
   MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR = 24,
+  /**
+   * A gesture or its momentum reached or crossed a notch. An axis reports
+   * at most once every 50 ms. A gesture starting on a notch must leave it
+   * and come back before reporting it.
+   */
+  MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH = 25,
 } mln_runtime_event_type;
 
 /** An event type, as a bit in a set. */
@@ -213,6 +219,8 @@ typedef enum MLN_BINDING("kind=bitmask") mln_runtime_event_flag : uint64_t {
     << MLN_RUNTIME_EVENT_MAP_SPRITE_LOADED,
   MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR = 1ULL
     << MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR,
+  MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH = 1ULL
+    << MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH,
   MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS =
       MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_WILL_CHANGE |
     MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_IS_CHANGING |
@@ -234,7 +242,8 @@ typedef enum MLN_BINDING("kind=bitmask") mln_runtime_event_flag : uint64_t {
     MLN_RUNTIME_EVENT_FLAG_MAP_GLYPHS_ERROR |
     MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_REQUESTED |
     MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED |
-    MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR,
+    MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR |
+    MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH,
   MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS =
       MLN_RUNTIME_EVENT_FLAG_OFFLINE_REGION_STATUS_CHANGED |
     MLN_RUNTIME_EVENT_FLAG_OFFLINE_REGION_RESPONSE_ERROR,
@@ -264,6 +273,7 @@ typedef enum mln_runtime_event_payload_type : uint32_t {
   MLN_RUNTIME_EVENT_PAYLOAD_OFFLINE_REGION_RESPONSE_ERROR = 8,
   MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS = 9,
   MLN_RUNTIME_EVENT_PAYLOAD_SPRITE = 10,
+  MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH = 11,
 } mln_runtime_event_payload_type;
 
 /** Whether a camera change jumps or animates. */
@@ -334,7 +344,6 @@ typedef enum mln_tile_operation : uint32_t {
   MLN_TILE_OPERATION_END_PARSE = 5,
   MLN_TILE_OPERATION_ERROR = 6,
   MLN_TILE_OPERATION_CANCELLED = 7,
-  MLN_TILE_OPERATION_NULL = 8,
 } mln_tile_operation;
 
 /** The kind of a resource that the library loads. */
@@ -502,6 +511,31 @@ typedef struct mln_runtime_event_camera_change {
   mln_camera_change_part_flags parts;
 } mln_runtime_event_camera_change;
 
+/** The camera axis that reached a notch. */
+typedef enum mln_camera_axis : uint32_t {
+  MLN_CAMERA_AXIS_ZOOM = 0,
+  MLN_CAMERA_AXIS_BEARING = 1,
+  MLN_CAMERA_AXIS_PITCH = 2,
+} mln_camera_axis;
+
+/** What moved the camera to a notch. */
+typedef enum mln_camera_notch_source : uint32_t {
+  /** Active gesture input, including a wheel or key step. */
+  MLN_CAMERA_NOTCH_SOURCE_ACTIVE = 0,
+  /** A glide, spring or snap after release. */
+  MLN_CAMERA_NOTCH_SOURCE_MOMENTUM = 1,
+} mln_camera_notch_source;
+
+/** The details of MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH. */
+typedef struct mln_runtime_event_camera_notch {
+  mln_camera_axis axis;
+  /** Zoom levels or degrees, with bearings in [0, 360). */
+  double value;
+  /** The host's feedback identifier. */
+  uint32_t kind;
+  mln_camera_notch_source source;
+} mln_runtime_event_camera_notch;
+
 /** The details of MLN_RUNTIME_EVENT_MAP_LOADING_FAILED. */
 typedef struct mln_runtime_event_loading_failed {
   mln_map_load_error error;
@@ -522,13 +556,10 @@ typedef struct mln_runtime_event_source_changed {
  *
  * `canonical_x` and `canonical_y` place the tile in the source's grid at zoom
  * `canonical_z`. `overscaled_z` is the zoom that the map draws the tile at,
- * and is greater when the source has no tiles that deep. `wrap` says which
- * copy of the world holds the tile: zero for the main one, negative to the
- * west, and positive to the east.
+ * and is greater when the source has no tiles that deep.
  */
 typedef struct mln_tile_id {
   uint32_t overscaled_z;
-  int32_t wrap;
   uint32_t canonical_z;
   uint32_t canonical_x;
   uint32_t canonical_y;
@@ -602,6 +633,8 @@ typedef union mln_runtime_event_payload {
     MLN_BINDING("variant=MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS");
   mln_runtime_event_sprite sprite
     MLN_BINDING("variant=MLN_RUNTIME_EVENT_PAYLOAD_SPRITE");
+  mln_runtime_event_camera_notch camera_notch
+    MLN_BINDING("variant=MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH");
 } mln_runtime_event_payload;
 
 /** An event that a runtime or one of its maps raised. */

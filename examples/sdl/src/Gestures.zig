@@ -3,7 +3,7 @@
 //! screen pan, zoom, rotate, and pitch, and a touchpad pinch zooms. The wheel
 //! zooms about the pointer, a double click zooms in, or out with Shift, the
 //! arrow keys pan, and plus and minus zoom. The recognizer keeps a release
-//! gliding, and reports taps and notches, which the example doesn't use.
+//! gliding, and reports taps, which the example doesn't use.
 //!
 //! Every method runs on the main thread.
 
@@ -37,7 +37,7 @@ timer: c.SDL_TimerID = 0,
 pub fn init(view: *MapView) !Gestures {
     var diagnostic: maplibre.Diagnostic = .{};
     errdefer std.log.err("couldn't create the gesture recognizer: {s}", .{diagnostic.message()});
-    return .{ .view = view, .recognizer = try view.map.gestureRecognizerCreate(allocator, null, &diagnostic) };
+    return .{ .view = view, .recognizer = try view.map.gestureRecognizerCreate(null, &diagnostic) };
 }
 
 pub fn deinit(self: *Gestures) void {

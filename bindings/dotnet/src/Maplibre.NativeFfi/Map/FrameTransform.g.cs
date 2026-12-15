@@ -18,7 +18,7 @@ namespace Maplibre.NativeFfi;
 /// (1, 1) its bottom-right corner. For <c>identity</c>, the tile spans -90° to
 /// 90° of longitude and of latitude.</para>
 /// <para><c>matrix</c> takes a world point to the clip coordinates where the
-/// frame drew it, with the camera's padding, roll, field of view, and center
+/// frame drew it, with the camera's focus, roll, field of view, and center
 /// altitude, and the map's viewport. Clip y points up, as the map draws with
 /// OpenGL, Metal, and WebGPU. The map negates clip y with Vulkan, so negate it
 /// there too. At high zooms, single precision can't tell nearby world points

@@ -1432,6 +1432,9 @@ def record_reaches(api: Api) -> tuple[dict[str, set[str]], set[str]]:
                 return
             how = DELIVERED if "stride" in metadata else unstrided
             resolved = conventions.resolve(resolved.pointee)
+        elif resolved.kind == "array" and resolved.element is not None:
+            # An inline array's elements are embedded in the record.
+            resolved = conventions.resolve(resolved.element)
         name = record_of(resolved)
         if name is None:
             return

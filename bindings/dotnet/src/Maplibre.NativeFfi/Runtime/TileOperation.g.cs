@@ -18,5 +18,4 @@ public enum TileOperation : uint
     EndParse = 5,
     Error = 6,
     Cancelled = 7,
-    Null = 8,
 }

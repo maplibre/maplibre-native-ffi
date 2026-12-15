@@ -10,7 +10,7 @@ import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
 import kotlin.concurrent.thread
 import kotlin.test.Test
-import kotlin.test.assertContains
+import kotlin.test.assertTrue
 import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.ResourceRoute
 import org.maplibre.nativeffi.RuntimeEventSourceType
@@ -20,8 +20,8 @@ import org.maplibre.nativeffi.runSuspendTest
 import org.maplibre.nativeffi.withMap
 
 /**
- * Native HTTPS goes through the platform's HttpURLConnection, so a certificate that no trusted root
- * issued fails Android's own certificate path validation.
+ * Native HTTPS goes through the platform's HttpEngine, or HttpURLConnection where that is missing,
+ * so a certificate that no trusted root issued fails Android's own certificate validation.
  */
 class AndroidTlsVerificationTest {
   @Test
@@ -36,7 +36,13 @@ class AndroidTlsVerificationTest {
             it.sourceType == RuntimeEventSourceType.MAP &&
               it.type == RuntimeEventType.MAP_LOADING_FAILED
           }
-        assertContains(failure.message, "CertPathValidatorException")
+        // HttpEngine and HttpURLConnection name the failure differently.
+        assertTrue(
+          listOf("ERR_CERT_AUTHORITY_INVALID", "CertPathValidatorException").any {
+            it in failure.message
+          },
+          failure.message,
+        )
       }
     }
   }

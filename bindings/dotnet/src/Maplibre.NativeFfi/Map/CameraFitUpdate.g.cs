@@ -6,8 +6,8 @@ namespace Maplibre.NativeFfi;
 /// A camera change that fits an area, for <c>MapHandle.FitCameraAsync()</c>.
 /// </summary>
 /// <remarks>
-/// <para>Animations of the padding, bearing, and pitch that <c>fit</c> doesn't
-/// set keep running, unless the change's center stops them, as
+/// <para>Animations of the focus that <c>fit</c> doesn't set keep running. So
+/// do those of the bearing and pitch, unless the change's center stops them, as
 /// <c>CameraTransitionOutcome.Replaced</c> describes. A jump uses only the end
 /// handler of <c>animation</c>, as in <c>CameraUpdate</c>.</para>
 /// <para>See <c>mln_camera_fit_update</c> in the <see

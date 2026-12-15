@@ -22,9 +22,9 @@ public extension MapHandle {
   {
     var value0: mln_gesture_recognizer = 0
     return try nativeInvoke { raw, arena, diagnostic in
-      try mln_gesture_recognizer_create(
+      mln_gesture_recognizer_create(
         raw,
-        bindingArg0.map { try arena.store($0.nativeValue(arena: arena)) },
+        bindingArg0.map { arena.store($0.nativeValue()) },
         &value0,
         diagnostic
       )

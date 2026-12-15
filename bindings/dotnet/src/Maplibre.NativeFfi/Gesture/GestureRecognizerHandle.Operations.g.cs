@@ -122,8 +122,8 @@ public sealed unsafe partial class GestureRecognizerHandle
     /// </remarks>
     public void SetOptions(GestureOptions options)
     {
-        using var scope = new NativeCallScope(this);
-        var nativeOptions = NativeGestureOptions(options, scope);
+        using var call = Enter(this);
+        var nativeOptions = NativeGestureOptions(options);
         Check(
             NativeMethods.mln_gesture_recognizer_set_options(
                 NativeHandle,
@@ -131,6 +131,5 @@ public sealed unsafe partial class GestureRecognizerHandle
                 Diagnostic
             )
         );
-        scope.Accept();
     }
 }

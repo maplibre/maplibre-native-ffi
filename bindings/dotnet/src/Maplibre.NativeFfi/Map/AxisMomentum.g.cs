@@ -3,34 +3,34 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// All the settings of how a part glides.
+/// How one axis glides after a gesture releases, in the axis's unit: logical
+/// pixels for pan, zoom levels for zoom, and degrees for bearing and pitch,
+/// with speeds per second.
 /// </summary>
 /// <remarks>
-/// <para>Its members mean the same as those of <c>MomentumDecay</c>.</para>
-/// <para>See <c>mln_momentum_decay_settings</c> in the <see
-/// href="https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html">C API reference</see>.</para>
+/// <para>When <c>model</c> is <c>AxisMomentum.DataValue.None</c> (including a
+/// zeroed struct), gliding is disabled on this axis and <c>data</c>,
+/// <c>min_speed</c>, <c>max_speed</c>, and <c>max_distance</c> are ignored and
+/// need not be initialized.</para>
+/// <para>See <c>mln_axis_momentum</c> in the <see
+/// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
 /// </remarks>
-public readonly partial record struct MomentumDecaySettings
+/// <param name="MinSpeed">
+/// A slower release doesn't glide. Finite and not negative.
+/// </param>
+/// <param name="MaxSpeed">
+/// A faster release counts as this speed. Positive; may be infinite.
+/// </param>
+/// <param name="MaxDistance">
+/// The farthest the axis glides. Positive; may be infinite.
+/// </param>
+public readonly partial record struct AxisMomentum(
+    AxisMomentum.DataValue Data,
+    double MinSpeed,
+    double MaxSpeed,
+    double MaxDistance
+)
 {
-    [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
-    public MomentumDecaySettings(
-        MomentumDecaySettings.DataValue Data,
-        double MinSpeed,
-        double MaxSpeed,
-        double MaxDistance
-    )
-    {
-        this.Data = Data;
-        this.MinSpeed = MinSpeed;
-        this.MaxSpeed = MaxSpeed;
-        this.MaxDistance = MaxDistance;
-    }
-
-    public required MomentumDecaySettings.DataValue Data { get; init; }
-    public double MinSpeed { get; init; }
-    public double MaxSpeed { get; init; }
-    public double MaxDistance { get; init; }
-
     public abstract record DataValue
     {
         private DataValue() { }
@@ -38,6 +38,8 @@ public readonly partial record struct MomentumDecaySettings
         public sealed record Friction(MomentumFriction Value) : DataValue;
 
         public sealed record Curve(MomentumCurve Value) : DataValue;
+
+        public sealed record None : DataValue;
 
         public sealed record Unknown : DataValue
         {

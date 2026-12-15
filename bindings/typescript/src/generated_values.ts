@@ -186,6 +186,46 @@ export interface AnimationOptions {
 }
 
 /**
+ * Preferred stops every `spacing` from `offset`, in zoom levels or degrees,
+ * with optional mid-gesture magnetic resistance and post-glide settling.
+ * Bearing stops lie within one turn from `offset`. An all-zero struct disables
+ * both resistance and snapping.
+ *
+ * Otherwise all fields must be finite, with positive `spacing`, non-negative
+ * `width`, `strength` in &#91;0, 1&#93;, non-negative `snap_tolerance`, and
+ * non-negative `snap_duration_ms` (zero settles without easing). Setting
+ * `width` or `strength` to 0 disables resistance; setting `snap_tolerance` to 0
+ * disables snapping, while preserving the other fields. Snaps apply only to
+ * axes that the gesture changed.
+ *
+ * See `mln_axis_detent` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface AxisDetent {
+  /**
+   * Positive distance between stops.
+   */
+  spacing: number;
+  offset: number;
+  /**
+   * Non-negative half-width of the resistance well on each side of a stop.
+   */
+  width: number;
+  /**
+   * Fraction of motion absorbed at a stop, from 0 to 1.
+   */
+  strength: number;
+  /**
+   * Non-negative post-glide capture distance around each stop.
+   */
+  snapTolerance: number;
+  /**
+   * Non-negative settle duration in milliseconds; zero settles at once.
+   */
+  snapDurationMs: number;
+}
+
+/**
  * Interactive rubber-band and spring-back parameters for a single camera axis.
  *
  * Setting `max_overscroll` to `0` (including zero-initializing the struct)
@@ -218,6 +258,63 @@ export interface AxisElasticity {
 }
 
 /**
+ * How one axis glides after a gesture releases, in the axis's unit: logical
+ * pixels for pan, zoom levels for zoom, and degrees for bearing and pitch, with
+ * speeds per second.
+ *
+ * When `model` is `MomentumModelData & { kind: "none" }` (including a zeroed
+ * struct), gliding is disabled on this axis and `data`, `min_speed`,
+ * `max_speed`, and `max_distance` are ignored and need not be initialized.
+ *
+ * See `mln_axis_momentum` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface AxisMomentum {
+  data: MomentumModelData;
+  /**
+   * A slower release doesn't glide. Finite and not negative.
+   */
+  minSpeed: number;
+  /**
+   * A faster release counts as this speed. Positive; may be infinite.
+   */
+  maxSpeed: number;
+  /**
+   * The farthest the axis glides. Positive; may be infinite.
+   */
+  maxDistance: number;
+}
+
+/**
+ * Feedback points every `spacing` from `offset`, in zoom levels or degrees.
+ * Bearing points lie within one turn from the offset.
+ *
+ * See `mln_axis_notch` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface AxisNotch {
+  /**
+   * Positive distance between points.
+   */
+  spacing: number;
+  offset: number;
+  /**
+   * The host's identifier for the feedback to play.
+   */
+  kind: number;
+}
+
+/**
+ * Feedback on one axis. When several points coincide, the first wins.
+ *
+ * See `mln_axis_notches` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface AxisNotches {
+  notches: readonly AxisNotch[];
+}
+
+/**
  * Bearing constraint for a map's camera.
  *
  * A zeroed value is unconstrained.
@@ -243,7 +340,8 @@ export type BearingLimit =
  */
 export interface BearingLimitLockedBelow {
   /**
-   * Apparent zoom below which bearing locks to `bearing`.
+   * Ground zoom below which bearing locks to `bearing`, as `PitchLimitCurve`
+   * defines it.
    */
   minZoom: number;
   /**
@@ -308,9 +406,9 @@ export interface Camera {
    */
   centerAltitude: number;
   /**
-   * Insets from the map's edges. The camera centers within the rest.
+   * Where `center` draws in the visible area.
    */
-  padding: EdgeInsets;
+  focus: Focus;
   zoom: number;
   /**
    * The rotation from north, in degrees clockwise. In a registered projection,
@@ -340,7 +438,7 @@ export function cameraToOptions(camera: Camera): CameraOptions {
   return {
     center: camera.center,
     centerAltitude: camera.centerAltitude,
-    padding: camera.padding,
+    focus: camera.focus,
     zoom: camera.zoom,
     bearing: camera.bearing,
     pitch: camera.pitch,
@@ -350,47 +448,20 @@ export function cameraToOptions(camera: Camera): CameraOptions {
 }
 
 /**
- * All the limits on a map's camera.
+ * The camera axis that reached a notch.
  *
- * Its members mean the same as those of `MapOptions`.
- *
- * See `mln_camera_bounds` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ * See `mln_camera_axis` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
-export interface CameraBounds {
-  /**
-   * The area that the camera's center stays within. When `unbounded` is true,
-   * it covers the whole world.
-   */
-  readonly bounds: LatLngBounds;
-  /**
-   * Whether no area limits the camera's center.
-   */
-  readonly unbounded: boolean;
-  readonly constrainMode: ConstrainMode;
-  readonly minZoom: number;
-  readonly maxZoom: number;
-  /**
-   * The lowest pitch, in degrees.
-   */
-  readonly minPitch: number;
-  /**
-   * The highest pitch ceiling, fixed or curved with zoom.
-   */
-  readonly maxPitch: PitchLimit;
-  /**
-   * Bearing constraint.
-   */
-  readonly bearing: BearingLimit;
-  /**
-   * How pan, fling, and anchored zoom move the camera on a globe.
-   */
-  readonly globePanMode: GlobePanMode;
-  /**
-   * Interactive rubber-band and spring-back parameters.
-   */
-  readonly elasticity: CameraElasticity;
-}
+export const CameraAxis = {
+  zoom: 0,
+  bearing: 1,
+  pitch: 2,
+} as const;
+/** One of the CameraAxis values, or a value this binding does not know. */
+export type CameraAxis =
+  | (typeof CameraAxis)[keyof typeof CameraAxis]
+  | (number & {});
 
 /**
  * Whether a camera change jumps or animates.
@@ -489,6 +560,21 @@ export interface CameraDelta {
 }
 
 /**
+ * Preferred stops per axis. By default only bearing has a detent: magnetic
+ * resistance within 12 degrees of north at strength 0.5, and post-glide snap
+ * within 7 degrees of north over 300 ms. A zeroed value disables detents on
+ * every axis.
+ *
+ * See `mln_camera_detents` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface CameraDetents {
+  zoom: AxisDetent;
+  bearing: AxisDetent;
+  pitch: AxisDetent;
+}
+
+/**
  * Interactive rubber-band and spring-back configuration for zoom, pitch, locked
  * bearing, and 2D pan/bounds limits (zoom in zoom levels; pitch and bearing in
  * degrees; pan in logical pixels).
@@ -533,24 +619,46 @@ export interface CameraFitCoordinates {
 /**
  * Options for finding the camera that fits an area.
  *
- * The area fits inside the view inset by the camera's padding and by `margin`.
- * Together, the left and right insets must add up to less than the map's width,
- * and the top and bottom to less than its height.
+ * The area fits inside a frame: the map's visible area, the view less the
+ * viewport's padding, less `margin`. The camera's center draws at its focal
+ * point, the camera's focus of the way across the visible area. Its center is
+ * `center`, or else the one that puts the area's middle there: on the flat map,
+ * the middle of the box around the area as the fitted camera draws it, and on
+ * the globe the area's middle on the ground, which is the center of bounds, or
+ * for other locations the middle of the box around them on a map that draws
+ * each at its distance and direction from their average.
+ *
+ * The flat map's fit centers the area's picture on the focal point, not in the
+ * frame, so that at any tilt `focus` says where the area goes and `margin` only
+ * how much room it keeps: with the focal point in the frame's middle the area
+ * fills the frame, and with it elsewhere the area reaches the frame's edge on
+ * the nearer side. On the globe, a tilted camera draws the nearer half of the
+ * area larger and the planet curves away, so there the area can reach one edge
+ * of the frame and leave room at the opposite one wherever the focal point is.
+ * A tilted camera that the map's lowest zoom stops has the center of the one
+ * that would fit the area, and draws the area's middle off the focal point.
  *
  * See `mln_camera_fit_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 export interface CameraFitOptions {
   /**
-   * Space to leave between the area and each edge of the padded view, 0 by
-   * default. An uneven margin moves the area off the camera's center.
+   * Space to leave between the area and each edge of the visible area, 0 by
+   * default. It doesn't move the focal point: a fit meant to center the area in
+   * a frame off the visible area's middle sets `focus` to the frame's middle.
    */
   margin?: EdgeInsets;
   /**
-   * The camera's padding. Without it, the camera keeps the padding that the
-   * map's camera animations head for, or else the map's padding.
+   * Where the camera's center draws in the visible area, as in `CameraOptions`.
+   * Without it, the map's.
    */
-  padding?: EdgeInsets;
+  focus?: Focus;
+  /**
+   * The camera's center, which the area fits around, as a navigation camera
+   * follows its location with the route ahead in view. Without it, the center
+   * that puts the area's middle at the focal point.
+   */
+  center?: LatLng;
   /**
    * The rotation from north, in degrees clockwise. In a registered projection,
    * the rotation is from the projection's y axis, which needn't point north.
@@ -571,8 +679,8 @@ export interface CameraFitOptions {
 /**
  * A camera change that fits an area, for `MapHandle.fitCamera()`.
  *
- * Animations of the padding, bearing, and pitch that `fit` doesn't set keep
- * running, unless the change's center stops them, as
+ * Animations of the focus that `fit` doesn't set keep running. So do those of
+ * the bearing and pitch, unless the change's center stops them, as
  * `CameraTransitionOutcome.replaced` describes. A jump uses only the end
  * handler of `animation`, as in `CameraUpdate`.
  *
@@ -583,6 +691,62 @@ export interface CameraFitUpdate {
   mode?: CameraUpdateMode;
   fit?: CameraFitOptions;
   animation?: AnimationOptions;
+}
+
+/**
+ * Post-release glide rules per axis. By default every axis uses friction with a
+ * 140 ms half-life, a minimum speed of 0, and no maximum speed or distance
+ * (INFINITY), with these per-axis defaults:
+ *
+ * - Pan stops at 10 logical pixels per second, needs a release of at least 200,
+ *   and caps release speed at 10000.
+ * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels.
+ * - Bearing stops at 1 degree per second and needs a release of at least 60.
+ * - Pitch stops at 1 degree per second and needs a release of at least 5.
+ *
+ * A zeroed value disables gliding on every axis.
+ *
+ * See `mln_camera_momentum` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface CameraMomentum {
+  pan: AxisMomentum;
+  zoom: AxisMomentum;
+  bearing: AxisMomentum;
+  pitch: AxisMomentum;
+}
+
+/**
+ * What moved the camera to a notch.
+ *
+ * See `mln_camera_notch_source` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+export const CameraNotchSource = {
+  /**
+   * Active gesture input, including a wheel or key step.
+   */
+  active: 0,
+  /**
+   * A glide, spring or snap after release.
+   */
+  momentum: 1,
+} as const;
+/** One of the CameraNotchSource values, or a value this binding does not know. */
+export type CameraNotchSource =
+  | (typeof CameraNotchSource)[keyof typeof CameraNotchSource]
+  | (number & {});
+
+/**
+ * Feedback grids per axis. By default only north reports, with kind 0.
+ *
+ * See `mln_camera_notches` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface CameraNotches {
+  zoom: AxisNotches;
+  bearing: AxisNotches;
+  pitch: AxisNotches;
 }
 
 /**
@@ -603,9 +767,11 @@ export interface CameraOptions {
    */
   centerAltitude?: number;
   /**
-   * Insets from the map's edges. The camera centers within the rest.
+   * Where `center` draws in the visible area: (0.5, 0.5) in its middle, and
+   * (0.5, 0.75) three quarters of the way down. Both fractions are between 0
+   * and 1. A command animates it as it does the bearing.
    */
-  padding?: EdgeInsets;
+  focus?: Focus;
   /**
    * The screen point that a change to the zoom, bearing, or pitch keeps in
    * place. A `center` overrides it.
@@ -660,6 +826,55 @@ export interface CameraQueryResult {
 }
 
 /**
+ * The map's camera limits, elasticity, detents, notches, and momentum.
+ *
+ * Its members mean the same as those of `MapOptions`.
+ *
+ * See `mln_camera_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface CameraSettings {
+  /**
+   * The area that the camera's center stays within. When `unbounded` is true,
+   * it covers the whole world.
+   */
+  readonly bounds: LatLngBounds;
+  /**
+   * Whether no area limits the camera's center.
+   */
+  readonly unbounded: boolean;
+  readonly constrainMode: ConstrainMode;
+  readonly minZoom: number;
+  readonly maxZoom: number;
+  /**
+   * The lowest pitch, in degrees.
+   */
+  readonly minPitch: number;
+  /**
+   * The highest pitch ceiling, fixed or curved with zoom.
+   */
+  readonly maxPitch: PitchLimit;
+  /**
+   * Bearing constraint.
+   */
+  readonly bearing: BearingLimit;
+  /**
+   * How pan, fling, and anchored zoom move the camera on a globe.
+   */
+  readonly globePanMode: GlobePanMode;
+  /**
+   * Interactive rubber-band and spring-back parameters.
+   */
+  readonly elasticity: CameraElasticity;
+  /**
+   * Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+   */
+  readonly detents: CameraDetents;
+  readonly notches: CameraNotches;
+  readonly momentum: CameraMomentum;
+}
+
+/**
  * The end of a camera change.
  *
  * See `mln_camera_transition_end` in the
@@ -704,9 +919,10 @@ export const CameraTransitionOutcome = {
   completed: 0,
   /**
    * `MapHandle.cancelCameraTransitions()`, a gesture that a gesture recognizer
-   * begins or cancels, `MapHandle.setFreeCameraOptions()`, or a resize that
-   * moved the camera back inside its bounds stopped the change. A command that
-   * fails before it moves the camera also reports this.
+   * begins or cancels, `MapHandle.setFreeCameraOptions()`, or a resize or a
+   * change of the map's padding that moved the camera back inside its bounds
+   * stopped the change. A command that fails before it moves the camera also
+   * reports this.
    */
   cancelled: 1,
   /**
@@ -1313,6 +1529,21 @@ export interface FeatureStateSelector {
 }
 
 /**
+ * A point in the map's visible area, the view less the viewport's padding, as a
+ * fraction of the area's size.
+ *
+ * `x` runs from the area's left edge (0) to its right edge (1), and `y` from
+ * its top (0) to its bottom (1). (0.5, 0.5) is the area's middle.
+ *
+ * See `mln_focus` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface Focus {
+  x: number;
+  y: number;
+}
+
+/**
  * A demand for one frame.
  *
  * See `mln_frame_demand` in the
@@ -1390,7 +1621,7 @@ export interface FramePacingOptions {
  * and of latitude.
  *
  * `matrix` takes a world point to the clip coordinates where the frame drew it,
- * with the camera's padding, roll, field of view, and center altitude, and the
+ * with the camera's focus, roll, field of view, and center altitude, and the
  * map's viewport. Clip y points up, as the map draws with OpenGL, Metal, and
  * WebGPU. The map negates clip y with Vulkan, so negate it there too. At high
  * zooms, single precision can't tell nearby world points apart: subtract an
@@ -1495,7 +1726,8 @@ export const GestureAnchor = {
    */
   focalPoint: 0,
   /**
-   * The camera's center, which the viewport's padding offsets.
+   * The camera's center, where the camera's focus places it in the visible
+   * area.
    */
   cameraCenter: 1,
 } as const;
@@ -1505,101 +1737,43 @@ export type GestureAnchor =
   | (number & {});
 
 /**
- * Camera-level rules for each part of the camera.
+ * Which camera axes gestures may drive.
  *
  * See `mln_gesture_axes` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 export interface GestureAxes {
-  pan?: GesturePanOptions;
-  zoom?: GestureAxisOptions;
-  bearing?: GestureAxisOptions;
-  pitch?: GestureAxisOptions;
+  /**
+   * Whether gestures pan: drags, two fingers moving together, and deltas.
+   */
+  pan?: boolean;
+  /**
+   * Whether gestures zoom.
+   */
+  zoom?: boolean;
+  /**
+   * Whether gestures rotate bearing.
+   */
+  bearing?: boolean;
+  /**
+   * Whether gestures tilt pitch.
+   */
+  pitch?: boolean;
 }
 
 /**
- * All the settings of each part of the camera.
+ * Which camera axes gestures may drive.
+ *
+ * Its members mean the same as those of `GestureAxes`.
  *
  * See `mln_gesture_axes_settings` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 export interface GestureAxesSettings {
-  readonly pan: GesturePanSettings;
-  readonly zoom: GestureAxisSettings;
-  readonly bearing: GestureAxisSettings;
-  readonly pitch: GestureAxisSettings;
-}
-
-/**
- * The part of the camera that a notch is on.
- *
- * See `mln_gesture_axis` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export const GestureAxis = {
-  zoom: 0,
-  bearing: 1,
-  pitch: 2,
-} as const;
-/** One of the GestureAxis values, or a value this binding does not know. */
-export type GestureAxis =
-  | (typeof GestureAxis)[keyof typeof GestureAxis]
-  | (number & {});
-
-/**
- * How gestures move the zoom, the bearing, or the pitch.
- *
- * See `mln_gesture_axis_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface GestureAxisOptions {
-  /**
-   * Whether gestures move the part.
-   */
-  enabled?: boolean;
-  /**
-   * Whether a release glides on.
-   */
-  glides?: boolean;
-  momentum?: MomentumDecay;
-  /**
-   * Whether the part settles once its glide ends.
-   */
-  snaps?: boolean;
-  snap?: MomentumSnap;
-  /**
-   * Where the part reports notches while gestures, their glides, and their
-   * snaps move it, replacing the ones it had. Several notches at one value
-   * report one event, with the kind of the first in the list. At most
-   * `GESTURE_AXIS_NOTCH_CAPACITY`.
-   */
-  notches?: readonly GestureNotch[];
-  /**
-   * Whether continuous gestures feel magnetic resistance around detent targets.
-   */
-  detents?: boolean;
-  detent?: GestureDetent;
-}
-
-/**
- * All the settings of how gestures move the zoom, the bearing, or the pitch.
- *
- * Its members mean the same as those of `GestureAxisOptions`. While `glides`,
- * `snaps`, or `detents` is false, `momentum`, `snap`, or `detent` is the one
- * that turning it on starts from.
- *
- * See `mln_gesture_axis_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface GestureAxisSettings {
-  readonly enabled: boolean;
-  readonly glides: boolean;
-  readonly momentum: MomentumDecaySettings;
-  readonly snaps: boolean;
-  readonly snap: MomentumSnapSettings;
-  readonly notches: readonly GestureNotch[];
-  readonly detents: boolean;
-  readonly detent: GestureDetentSettings;
+  readonly pan: boolean;
+  readonly zoom: boolean;
+  readonly bearing: boolean;
+  readonly pitch: boolean;
 }
 
 /**
@@ -1681,7 +1855,7 @@ export interface GestureConfirmTap {
  * Camera movement from anything but a pointer, such as a wheel, a trackpad
  * scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the platform
  * recognized, which the host converts into camera units. Zooms and turns hold
- * `anchor` in place when `has_anchor` is true, or the padded camera center when
+ * `anchor` in place when `has_anchor` is true, or the camera's center when
  * false. A platform pinch that scales by `s` and turns its fingers `r` degrees
  * clockwise is a zoom of log2(`s`) and a bearing of -`r` around its center.
  *
@@ -1700,7 +1874,7 @@ export interface GestureConfirmTap {
  */
 export interface GestureDelta {
   /**
-   * Whether `anchor` holds a screen point; false anchors at the padded camera
+   * Whether `anchor` holds a screen point; false anchors at the camera's
    * center.
    */
   hasAnchor?: boolean;
@@ -1727,10 +1901,10 @@ export interface GestureDelta {
 /**
  * The platform ended the deltas under way, as when the fingers of a pinch or a
  * pan it recognized lift. They glide on at `fling`, or without one at the speed
- * their continuous deltas had over their last 100 ms, by the options' momentum.
- * With no deltas under way, a fling starts and releases a gesture of its own,
- * such as an Android Auto fling. Discrete deltas still easing finish their
- * ease. During a pointer gesture it does nothing.
+ * their continuous deltas had over their last 100 ms, by the map's configured
+ * momentum. With no deltas under way, a fling starts and releases a gesture of
+ * its own, such as an Android Auto fling. Discrete deltas still easing finish
+ * their ease. During a pointer gesture it does nothing.
  *
  * See `mln_gesture_delta_end` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1780,53 +1954,6 @@ export interface GestureDeltaSettings {
   readonly stepDurationMs: number;
   readonly maxStepZoom: number;
   readonly idleMs: number;
-}
-
-/**
- * Magnetic resistance around values every `spacing` from `offset`, in the
- * part's unit, while a continuous gesture actively moves it. Bearing detents
- * lie within one turn from `offset`, as snaps and notches do.
- *
- * Inside `±width` of each target, movement slows smoothly down to `1 -
- * strength` at the target (`0` is pass-through, `1` reaches zero slope at the
- * target) with no jump on entry or exit. A setting whose bit isn't set keeps
- * its current value.
- *
- * See `mln_gesture_detent` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface GestureDetent {
-  /**
-   * Positive.
-   */
-  spacing?: number;
-  /**
-   * Finite.
-   */
-  offset?: number;
-  /**
-   * Non-negative half-width on each side of a target.
-   */
-  width?: number;
-  /**
-   * Resistance at the center of the well, from 0 to 1.
-   */
-  strength?: number;
-}
-
-/**
- * All the settings of a part's detents.
- *
- * Its members mean the same as those of `GestureDetent`.
- *
- * See `mln_gesture_detent_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface GestureDetentSettings {
-  readonly spacing: number;
-  readonly offset: number;
-  readonly width: number;
-  readonly strength: number;
 }
 
 /**
@@ -1956,7 +2083,6 @@ export type GestureEvent =
   | { readonly kind: "tap"; readonly value: GestureTap }
   | { readonly kind: "doubleTap"; readonly value: GestureTap }
   | { readonly kind: "twoFingerTap"; readonly value: GestureTap }
-  | { readonly kind: "notch"; readonly value: GestureNotchEvent }
   | { readonly kind: "longPress"; readonly value: GestureTap }
   | { readonly kind: "singleTap"; readonly value: GestureTap }
   | { readonly kind: "dragPending"; readonly value: GestureDragPending }
@@ -1969,14 +2095,14 @@ export type GestureEvent =
 /**
  * The speeds of a release that the platform measured, per second in
  * `GestureDelta`'s units. Zooms and turns hold `anchor` in place when
- * `has_anchor` is true, or the padded camera center when false.
+ * `has_anchor` is true, or the camera's center when false.
  *
  * See `mln_gesture_fling` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 export interface GestureFling {
   /**
-   * Whether `anchor` holds a screen point; false anchors at the padded camera
+   * Whether `anchor` holds a screen point; false anchors at the camera's
    * center.
    */
   hasAnchor?: boolean;
@@ -2126,8 +2252,7 @@ export const GestureNextTick = {
    */
   none: 0,
   /**
-   * Every display frame, while a delta eases or a gesture, its glide, or its
-   * snap may reach a notch.
+   * Every display frame while a discrete delta eases.
    */
   frame: 1,
   /**
@@ -2142,104 +2267,25 @@ export type GestureNextTick =
   | (number & {});
 
 /**
- * Values every `spacing` from `offset`, in the part's unit, that report an
- * `GestureEvent & { kind: "notch" }` as a gesture moves the part to or across
- * one, for the host to play as haptic feedback. Bearing notches lie within one
- * turn from the offset.
+ * How a gesture recognizer maps input to camera axes, interprets gestures, and
+ * applies platform metrics.
  *
- * See `mln_gesture_notch` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface GestureNotch {
-  /**
-   * Positive.
-   */
-  spacing: number;
-  /**
-   * Finite.
-   */
-  offset: number;
-  /**
-   * The host's name for the feedback, which the notch's events carry.
-   */
-  kind: number;
-}
-
-/**
- * A notch that a part reached.
+ * Settings whose bits aren't set keep their values. A new recognizer enables
+ * every axis; camera motion feel (`CameraMomentum`, `CameraDetents`, and
+ * `CameraNotches`) is configured on the map through `MapOptions`.
  *
- * See `mln_gesture_notch_event` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface GestureNotchEvent {
-  readonly axis: GestureAxis;
-  /**
-   * The notch's kind, from the options.
-   */
-  readonly kind: number;
-  /**
-   * In the part's unit; a bearing from 0 up to 360 degrees.
-   */
-  readonly value: number;
-  /**
-   * Whether the notch fired during active input or post-release motion.
-   */
-  readonly source: GestureNotchSource;
-}
-
-/**
- * Whether a notch fired during active gesture input or post-release motion.
- *
- * See `mln_gesture_notch_source` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export const GestureNotchSource = {
-  /**
-   * Reached while pointers or deltas actively moved the camera.
-   */
-  active: 0,
-  /**
-   * Reached during post-release momentum glide, snap, or spring settling.
-   */
-  momentum: 1,
-} as const;
-/** One of the GestureNotchSource values, or a value this binding does not know. */
-export type GestureNotchSource =
-  | (typeof GestureNotchSource)[keyof typeof GestureNotchSource]
-  | (number & {});
-
-/**
- * How a gesture recognizer moves each part of the camera, interprets gestures,
- * and applies platform metrics.
- *
- * Settings whose bits aren't set keep their values. A new recognizer moves
- * every axis and glides each by friction with a half-life of 140 ms, a minimum
- * speed of 0, and no maximum speed or distance, with these exceptions:
- *
- * - Pan stops at 10 logical pixels per second, needs a release of at least 200,
- *   and counts a release faster than 10000 as 10000.
- * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
- *   snap, when on, settles on the nearest whole level within half a level, and
- *   its detent, when on, applies a ±0.15 level well at 0.5 strength.
- * - Bearing stops at 1 degree per second and needs a release of at least 60. It
- *   snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
- *   around 0 at 0.5 strength, and has a notch of kind 0 there.
- * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
- *   snap, when on, settles flat within 7 degrees, and its detent, when on,
- *   applies a ±10 degree well around flat at 0.5 strength.
- *
- * Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
- * right and tilt at -0.5 degrees per pixel down around the camera center, and
- * box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
- * zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
- * at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
- * level around the focal point; a double-tap drag zooms in 1/128 level per
- * logical pixel down around the camera center. Discrete deltas ease over 200 ms
- * (at most 1 level per step) and idle after 200 ms. Default metrics are 8 px
- * touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
- * interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
- * rotate threshold, and 2 px pinch pitch slop. `gestureResolveOptions()`
- * reports every setting that options give.
+ * Single-pointer drags pan, rotate at 0.5 degrees per pixel right and tilt at
+ * -0.5 degrees per pixel down around the camera center, and box-zoom over 500
+ * ms. Two-finger pinches pan, zoom, rotate (including during zoom), and tilt at
+ * -0.5 degrees per pixel down, anchoring zoom and rotation at the midpoint. A
+ * double tap zooms in 1 level and a two-finger tap out 1 level around the focal
+ * point; a double-tap drag zooms in 1/128 level per logical pixel down around
+ * the camera center. Discrete deltas ease over 200 ms (at most 1 level per
+ * step) and idle after 200 ms. Default metrics are 8 px touch slop, 3 px
+ * pointer slop, 40 px double-tap slop, 300 ms double-tap interval, 500 ms long
+ * press, 0.1 level pinch zoom threshold, 25 px pinch rotate threshold, and 2 px
+ * pinch pitch slop. `gestureResolveOptions()` reports every setting that
+ * options give.
  *
  * See `mln_gesture_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -2248,39 +2294,6 @@ export interface GestureOptions {
   axes?: GestureAxes;
   gestures?: GestureBehaviorOptions;
   metrics?: GestureMetrics;
-}
-
-/**
- * How gestures move the map's content.
- *
- * See `mln_gesture_pan_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface GesturePanOptions {
-  /**
-   * Whether gestures pan: drags, two fingers moving together, and deltas.
-   */
-  enabled?: boolean;
-  /**
-   * Whether a release glides on.
-   */
-  glides?: boolean;
-  momentum?: MomentumDecay;
-}
-
-/**
- * All the settings of how gestures pan.
- *
- * Its members mean the same as those of `GesturePanOptions`. While `glides` is
- * false, `momentum` is the glide that turning `glides` on starts from.
- *
- * See `mln_gesture_pan_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface GesturePanSettings {
-  readonly enabled: boolean;
-  readonly glides: boolean;
-  readonly momentum: MomentumDecaySettings;
 }
 
 /**
@@ -3204,6 +3217,20 @@ export type MapMode = (typeof MapMode)[keyof typeof MapMode] | (number & {});
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 export interface MapOptions {
+  /**
+   * Insets from the map's edges that leave its visible area: the part of the
+   * map that the app's layout, such as safe areas, bars, sheets, and the
+   * keyboard, leaves uncovered. The camera's focus places its center in the
+   * visible area, and fits and fly animations size themselves to it. A change
+   * applies at once, as a resize does: running camera animations go on, unless
+   * the map's bounds move the center. Each inset is finite and at least 0.
+   */
+  padding?: EdgeInsets;
+  /**
+   * What a change to `padding` keeps in place, `PaddingKeep.center` without it.
+   * It applies only to a change that sets `padding`.
+   */
+  paddingKeep?: PaddingKeep;
   northOrientation?: NorthOrientation;
   constrainMode?: ConstrainMode;
   frustumOffset?: EdgeInsets;
@@ -3291,6 +3318,18 @@ export interface MapOptions {
    */
   elasticity?: CameraElasticity;
   /**
+   * Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+   */
+  detents?: CameraDetents;
+  /**
+   * Feedback grids reported when gesture motion crosses configured points.
+   */
+  notches?: CameraNotches;
+  /**
+   * Post-release glide rules per axis.
+   */
+  momentum?: CameraMomentum;
+  /**
    * Removes the area that limits the camera's center.
    */
   unbounded?: boolean;
@@ -3323,7 +3362,7 @@ export interface MapSnapshot {
    */
   readonly latestRenderUpdateGeneration: bigint;
   readonly tile: MapTileSettings;
-  readonly bounds: CameraBounds;
+  readonly cameraSettings: CameraSettings;
   readonly freeCamera: FreeCamera;
   readonly view: MapView;
   /**
@@ -3390,6 +3429,7 @@ export interface MapView {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 export interface MapViewport {
+  padding: EdgeInsets;
   northOrientation: NorthOrientation;
   frustumOffset: EdgeInsets;
   centerClampedToGround: boolean;
@@ -3517,195 +3557,63 @@ export interface MetalTextureFrame {
 }
 
 /**
- * The settings of a curve glide.
- *
- * Its members mean the same as those of `MomentumDecay`.
+ * Parameters of a curve glide (such as Android's OverScroller fling).
  *
  * See `mln_momentum_curve` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 export interface MomentumCurve {
-  readonly referenceSpeed: number;
-  readonly durationMs: number;
-  readonly durationExponent: number;
-  readonly easing: UnitBezier;
+  /**
+   * Positive speed that lasts `duration_ms`.
+   */
+  referenceSpeed: number;
+  /**
+   * Positive duration at `reference_speed`, in milliseconds.
+   */
+  durationMs: number;
+  /**
+   * Finite and above -1; controls how duration grows with release speed.
+   */
+  durationExponent: number;
+  /**
+   * Share of the glide covered over the share of its duration. Control points
+   * are in &#91;0, 1&#93;, with `x1` and `y1` above 0.
+   */
+  easing: UnitBezier;
 }
 
 /**
- * How one part of a gesture glides after release.
+ * Parameters of a friction glide.
  *
- * Speeds and distances are in the part's unit: logical pixels for pan, zoom
- * levels for zoom, and degrees for bearing and pitch, with speeds per second. A
- * setting whose bit isn't set keeps its current value. A new `model` starts
- * from its defaults: friction from the part's, which
- * `MapHandle.gestureRecognizerCreate()` lists, and a curve from Android's
- * fling. Settings of the other model are an error. `min_speed` is finite and
- * not negative, `duration_exponent` finite and above -1, and every other number
- * positive; the maximums may be infinite.
- *
- * See `mln_momentum_decay` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ * See `mln_momentum_friction` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-export interface MomentumDecay {
-  model?: MomentumDecayModel;
+export interface MomentumFriction {
   /**
-   * For `MomentumDecayModel.friction`.
+   * Positive.
    */
-  halfLifeMs?: number;
+  halfLifeMs: number;
   /**
-   * For `MomentumDecayModel.friction`, the speed at which it ends.
+   * Positive speed at which the glide ends, in the axis's unit per second.
    */
-  stopSpeed?: number;
-  /**
-   * For `MomentumDecayModel.curve`, the speed that lasts `duration_ms`.
-   */
-  referenceSpeed?: number;
-  /**
-   * For `MomentumDecayModel.curve`.
-   */
-  durationMs?: number;
-  /**
-   * For `MomentumDecayModel.curve`, how the duration grows with the speed.
-   */
-  durationExponent?: number;
-  /**
-   * For `MomentumDecayModel.curve`, the share of the glide covered over the
-   * share of its duration. Its control points are between 0 and 1, and `x1` and
-   * `y1` above 0, so the glide starts moving and never passes its end.
-   */
-  easing?: UnitBezier;
-  /**
-   * A slower release doesn't glide.
-   */
-  minSpeed?: number;
-  /**
-   * A faster release counts as this.
-   */
-  maxSpeed?: number;
-  /**
-   * The farthest the part glides. A release that would glide farther counts as
-   * the speed that glides this far.
-   */
-  maxDistance?: number;
+  stopSpeed: number;
 }
 
 /**
- * How a part's glide unfolds from its release speed.
+ * Parameters of each momentum decay model.
  *
- * See `mln_momentum_decay_model` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ * See `mln_momentum_model_data` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
-export const MomentumDecayModel = {
-  /**
-   * The speed halves every `half_life_ms`, until it drops to `stop_speed`.
-   * UIScrollView's normal deceleration is a half-life of 346 ms, and its fast
-   * deceleration 69 ms.
-   */
-  friction: 0,
-  /**
-   * The glide lasts `duration_ms` × (speed / `reference_speed`) to the power of
-   * `duration_exponent`, and follows `easing`, starting at the release speed.
-   * Its defaults are Android's OverScroller fling, in its density-independent
-   * pixels: a reference speed of 1000, 555.182 ms, an exponent of 0.7362676,
-   * the curve (0.175, 0.5, 0.35, 1), a minimum speed of 50 and a maximum of
-   * 8000.
-   */
-  curve: 1,
-} as const;
-/** One of the MomentumDecayModel values, or a value this binding does not know. */
-export type MomentumDecayModel =
-  | (typeof MomentumDecayModel)[keyof typeof MomentumDecayModel]
-  | (number & {});
-
-/**
- * The settings of each momentum decay model.
- *
- * See `mln_momentum_decay_model_data` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export type MomentumDecayModelData =
+export type MomentumModelData =
   | { readonly kind: "friction"; readonly value: MomentumFriction }
   | { readonly kind: "curve"; readonly value: MomentumCurve }
+  | { readonly kind: "none" }
   | {
       readonly kind: "unknown";
       readonly tag: number;
       readonly bytes: Uint8Array;
     };
-
-/**
- * All the settings of how a part glides.
- *
- * Its members mean the same as those of `MomentumDecay`.
- *
- * See `mln_momentum_decay_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface MomentumDecaySettings {
-  readonly data: MomentumDecayModelData;
-  readonly minSpeed: number;
-  readonly maxSpeed: number;
-  readonly maxDistance: number;
-}
-
-/**
- * The settings of a friction glide.
- *
- * Its members mean the same as those of `MomentumDecay`.
- *
- * See `mln_momentum_friction` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface MomentumFriction {
-  readonly halfLifeMs: number;
-  readonly stopSpeed: number;
-}
-
-/**
- * Where a part settles after a gesture that changed it.
- *
- * The targets are every `spacing` from `offset`, in the part's unit. Bearing
- * targets lie within one turn from `offset`, and the bearing takes the shorter
- * way around to the nearest. Once the part's glide ends, or right away when it
- * has none, the part eases to the nearest target if it is within `tolerance` of
- * it, and otherwise stays where it is. A setting whose bit isn't set keeps its
- * current value.
- *
- * See `mln_momentum_snap` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface MomentumSnap {
-  /**
-   * Positive.
-   */
-  spacing?: number;
-  /**
-   * Finite.
-   */
-  offset?: number;
-  /**
-   * Not negative.
-   */
-  tolerance?: number;
-  /**
-   * Zero settles without easing.
-   */
-  durationMs?: number;
-}
-
-/**
- * All the settings of where a part settles.
- *
- * Its members mean the same as those of `MomentumSnap`.
- *
- * See `mln_momentum_snap_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export interface MomentumSnapSettings {
-  readonly spacing: number;
-  readonly offset: number;
-  readonly tolerance: number;
-  readonly durationMs: number;
-}
 
 /**
  * How the library decides whether it may use the network.
@@ -4190,6 +4098,37 @@ export interface OpenGlTextureFrame {
 }
 
 /**
+ * What a change to the map's padding keeps in place.
+ *
+ * See `mln_padding_keep` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export const PaddingKeep = {
+  /**
+   * The center's location, which moves with the focal point, so what the camera
+   * looks at stays in the middle of what the user can see, as when a keyboard
+   * or a sheet opens.
+   */
+  center: 0,
+  /**
+   * The picture at the new focal point: the location drawn there, over terrain
+   * that clamps the center the ground drawn there, becomes the center and stays
+   * where it is on the screen, as when a panel slides over a place the user is
+   * looking at. An unpitched flat map keeps what it draws at the center's
+   * height in place too; what draws above or below it, and the rest of the
+   * picture in a pitched view or on the globe, shifts with the perspective.
+   * Where the new focal point shows no location, as in the sky of a pitched
+   * view or in the space around the globe, and while an animation moves the
+   * center along its own path, as a flight does, the center stays where it is.
+   */
+  picture: 1,
+} as const;
+/** One of the PaddingKeep values, or a value this binding does not know. */
+export type PaddingKeep =
+  | (typeof PaddingKeep)[keyof typeof PaddingKeep]
+  | (number & {});
+
+/**
  * Maximum pitch ceiling for a map's camera.
  *
  * A zeroed value is a fixed ceiling of 0 degrees.
@@ -4208,6 +4147,11 @@ export type PitchLimit =
 
 /**
  * Parameters of a zoom-curved pitch ceiling.
+ *
+ * `low_zoom` and `high_zoom` are ground zooms: the Web Mercator zoom that shows
+ * the equator at the scale the camera shows its ground. In a registered
+ * projection, that is its zoom shifted by the ratio of the Earth's
+ * circumference to the width of its zoom 0 world in the meters it declares.
  *
  * See `mln_pitch_limit_curve` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -5607,6 +5551,25 @@ export interface RuntimeEventCameraChange {
 }
 
 /**
+ * The details of `RuntimeEventType.mapCameraNotch`.
+ *
+ * See `mln_runtime_event_camera_notch` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+export interface RuntimeEventCameraNotch {
+  readonly axis: CameraAxis;
+  /**
+   * Zoom levels or degrees, with bearings in &#91;0, 360).
+   */
+  readonly value: number;
+  /**
+   * The host's feedback identifier.
+   */
+  readonly kind: number;
+  readonly source: CameraNotchSource;
+}
+
+/**
  * An event type, as a bit in a set.
  *
  * See `mln_runtime_event_flag` in the
@@ -5638,9 +5601,10 @@ export const RuntimeEventFlag = {
   mapSpriteRequested: 4194304n,
   mapSpriteLoaded: 8388608n,
   mapSpriteError: 16777216n,
-  allMapEvents: 33161214n,
+  mapCameraNotch: 33554432n,
+  allMapEvents: 66715646n,
   allRuntimeEvents: 393216n,
-  all: 33554430n,
+  all: 67108862n,
 } as const;
 /** A bitwise OR of RuntimeEventFlag flags. */
 export type RuntimeEventFlag = bigint;
@@ -5734,6 +5698,7 @@ export type RuntimeEventPayload =
     }
   | { readonly kind: "glyphs"; readonly value: RuntimeEventGlyphs }
   | { readonly kind: "sprite"; readonly value: RuntimeEventSprite }
+  | { readonly kind: "cameraNotch"; readonly value: RuntimeEventCameraNotch }
   | { readonly kind: "none" }
   | {
       readonly kind: "unknown";
@@ -5885,6 +5850,12 @@ export const RuntimeEventType = {
   mapSpriteRequested: 22,
   mapSpriteLoaded: 23,
   mapSpriteError: 24,
+  /**
+   * A gesture or its momentum reached or crossed a notch. An axis reports at
+   * most once every 50 ms. A gesture starting on a notch must leave it and come
+   * back before reporting it.
+   */
+  mapCameraNotch: 25,
 } as const;
 /** One of the RuntimeEventType values, or a value this binding does not know. */
 export type RuntimeEventType =
@@ -6448,16 +6419,13 @@ export interface TextureReadbackResult {
  *
  * `canonical_x` and `canonical_y` place the tile in the source's grid at zoom
  * `canonical_z`. `overscaled_z` is the zoom that the map draws the tile at, and
- * is greater when the source has no tiles that deep. `wrap` says which copy of
- * the world holds the tile: zero for the main one, negative to the west, and
- * positive to the east.
+ * is greater when the source has no tiles that deep.
  *
  * See `mln_tile_id` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
 export interface TileId {
   readonly overscaledZ: number;
-  readonly wrap: number;
   readonly canonicalZ: number;
   readonly canonicalX: number;
   readonly canonicalY: number;
@@ -6478,7 +6446,6 @@ export const TileOperation = {
   endParse: 5,
   error: 6,
   cancelled: 7,
-  null: 8,
 } as const;
 /** One of the TileOperation values, or a value this binding does not know. */
 export type TileOperation =
@@ -7098,6 +7065,14 @@ export interface XlibWindowTarget {
 }
 
 /**
+ * The most notch grids on one axis.
+ *
+ * See `MLN_CAMERA_AXIS_NOTCH_CAPACITY` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export const CAMERA_AXIS_NOTCH_CAPACITY: number = 8;
+
+/**
  * The size of a diagnostic message in bytes, with its terminator.
  *
  * See `MLN_DIAGNOSTIC_MESSAGE_CAPACITY` in the
@@ -7123,14 +7098,6 @@ export const FRAME_DEMAND_TOKEN_PACED: bigint = 18446744073709551614n;
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
  */
 export const FRAME_DEMAND_TOKEN_STILL_IMAGE: bigint = 18446744073709551615n;
-
-/**
- * The most notches that one part of the camera has.
- *
- * See `MLN_GESTURE_AXIS_NOTCH_CAPACITY` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-export const GESTURE_AXIS_NOTCH_CAPACITY: number = 16;
 
 /**
  * The most events that one input reports.

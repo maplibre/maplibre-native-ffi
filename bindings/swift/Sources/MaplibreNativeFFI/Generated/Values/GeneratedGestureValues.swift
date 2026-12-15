@@ -17,7 +17,8 @@ public struct GestureAnchor: RawRepresentable, CustomStringConvertible,
 
   /// The gesture's focal point: pointer position, pinch midpoint, or press.
   public static let focalPoint: GestureAnchor = .init(rawValue: 0)
-  /// The camera's center, which the viewport's padding offsets.
+  /// The camera's center, where the camera's focus places it in the visible
+  /// area.
   public static let cameraCenter: GestureAnchor = .init(rawValue: 1)
   public var description: String {
     switch rawValue {
@@ -28,20 +29,24 @@ public struct GestureAnchor: RawRepresentable, CustomStringConvertible,
   }
 }
 
-/// Camera-level rules for each part of the camera.
+/// Which camera axes gestures may drive.
 ///
 /// See `mln_gesture_axes` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 public struct GestureAxes: Equatable, Hashable, Sendable {
-  public var pan: GesturePanOptions
-  public var zoom: GestureAxisOptions
-  public var bearing: GestureAxisOptions
-  public var pitch: GestureAxisOptions
+  /// Whether gestures pan: drags, two fingers moving together, and deltas.
+  public var pan: Bool?
+  /// Whether gestures zoom.
+  public var zoom: Bool?
+  /// Whether gestures rotate bearing.
+  public var bearing: Bool?
+  /// Whether gestures tilt pitch.
+  public var pitch: Bool?
   public init(
-    pan: GesturePanOptions = .init(),
-    zoom: GestureAxisOptions = .init(),
-    bearing: GestureAxisOptions = .init(),
-    pitch: GestureAxisOptions = .init()
+    pan: Bool? = nil,
+    zoom: Bool? = nil,
+    bearing: Bool? = nil,
+    pitch: Bool? = nil
   ) {
     self.pan = pan
     self.zoom = zoom
@@ -49,30 +54,49 @@ public struct GestureAxes: Equatable, Hashable, Sendable {
     self.pitch = pitch
   }
 
-  func nativeValue(arena: NativeInputArena) throws -> mln_gesture_axes {
+  init(raw: mln_gesture_axes) {
+    pan = raw.fields & MLN_GESTURE_AXES_PAN.rawValue != 0 ? raw.pan : nil
+    zoom = raw.fields & MLN_GESTURE_AXES_ZOOM.rawValue != 0 ? raw.zoom : nil
+    bearing = raw.fields & MLN_GESTURE_AXES_BEARING.rawValue != 0 ? raw
+      .bearing : nil
+    pitch = raw.fields & MLN_GESTURE_AXES_PITCH.rawValue != 0 ? raw.pitch : nil
+  }
+
+  func nativeValue() -> mln_gesture_axes {
     var raw = mln_gesture_axes()
-    raw.pan = pan.nativeValue()
-    raw.zoom = try zoom.nativeValue(arena: arena)
-    raw.bearing = try bearing.nativeValue(arena: arena)
-    raw.pitch = try pitch.nativeValue(arena: arena)
+    raw.fields = 0
+    if let item = pan {
+      raw.fields |= MLN_GESTURE_AXES_PAN.rawValue; raw.pan = item
+    }
+    if let item = zoom {
+      raw.fields |= MLN_GESTURE_AXES_ZOOM.rawValue; raw.zoom = item
+    }
+    if let item = bearing {
+      raw.fields |= MLN_GESTURE_AXES_BEARING.rawValue; raw.bearing = item
+    }
+    if let item = pitch {
+      raw.fields |= MLN_GESTURE_AXES_PITCH.rawValue; raw.pitch = item
+    }
     return raw
   }
 }
 
-/// All the settings of each part of the camera.
+/// Which camera axes gestures may drive.
+///
+/// Its members mean the same as those of `GestureAxes`.
 ///
 /// See `mln_gesture_axes_settings` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 public struct GestureAxesSettings: Equatable, Hashable, Sendable {
-  public var pan: GesturePanSettings
-  public var zoom: GestureAxisSettings
-  public var bearing: GestureAxisSettings
-  public var pitch: GestureAxisSettings
+  public var pan: Bool
+  public var zoom: Bool
+  public var bearing: Bool
+  public var pitch: Bool
   public init(
-    pan: GesturePanSettings = .init(),
-    zoom: GestureAxisSettings = .init(),
-    bearing: GestureAxisSettings = .init(),
-    pitch: GestureAxisSettings = .init()
+    pan: Bool = false,
+    zoom: Bool = false,
+    bearing: Bool = false,
+    pitch: Bool = false
   ) {
     self.pan = pan
     self.zoom = zoom
@@ -80,192 +104,11 @@ public struct GestureAxesSettings: Equatable, Hashable, Sendable {
     self.pitch = pitch
   }
 
-  init(
-    raw: mln_gesture_axes_settings,
-    recordBytes _: UnsafeRawBufferPointer? = nil
-  ) throws {
-    pan = try GesturePanSettings(raw: raw.pan)
-    zoom = try GestureAxisSettings(raw: raw.zoom)
-    bearing = try GestureAxisSettings(raw: raw.bearing)
-    pitch = try GestureAxisSettings(raw: raw.pitch)
-  }
-}
-
-/// The part of the camera that a notch is on.
-///
-/// See `mln_gesture_axis` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GestureAxis: RawRepresentable, CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  public static let zoom: GestureAxis = .init(rawValue: 0)
-  public static let bearing: GestureAxis = .init(rawValue: 1)
-  public static let pitch: GestureAxis = .init(rawValue: 2)
-  public var description: String {
-    switch rawValue {
-    case 0: return "zoom"
-    case 1: return "bearing"
-    case 2: return "pitch"
-    default: return "GestureAxis(\(rawValue))"
-    }
-  }
-}
-
-/// How gestures move the zoom, the bearing, or the pitch.
-///
-/// See `mln_gesture_axis_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GestureAxisOptions: Equatable, Hashable, Sendable {
-  /// Whether gestures move the part.
-  public var enabled: Bool?
-  /// Whether a release glides on.
-  public var glides: Bool?
-  public var momentum: MomentumDecay?
-  /// Whether the part settles once its glide ends.
-  public var snaps: Bool?
-  public var snap: MomentumSnap?
-  /// Where the part reports notches while gestures, their glides, and their
-  /// snaps move it, replacing the ones it had. Several notches at one value
-  /// report one event, with the kind of the first in the list. At most
-  /// `gestureAxisNotchCapacity`.
-  public var notches: [GestureNotch]?
-  /// Whether continuous gestures feel magnetic resistance around detent
-  /// targets.
-  public var detents: Bool?
-  public var detent: GestureDetent?
-  public init(
-    enabled: Bool? = nil,
-    glides: Bool? = nil,
-    momentum: MomentumDecay? = nil,
-    snaps: Bool? = nil,
-    snap: MomentumSnap? = nil,
-    notches: [GestureNotch]? = nil,
-    detents: Bool? = nil,
-    detent: GestureDetent? = nil
-  ) {
-    self.enabled = enabled
-    self.glides = glides
-    self.momentum = momentum
-    self.snaps = snaps
-    self.snap = snap
-    self.notches = notches
-    self.detents = detents
-    self.detent = detent
-  }
-
-  func nativeValue(arena: NativeInputArena) throws -> mln_gesture_axis_options {
-    var raw = mln_gesture_axis_options()
-    raw.fields = 0
-    if let item = enabled {
-      raw.fields |= MLN_GESTURE_AXIS_OPTION_ENABLED.rawValue; raw
-        .enabled = item
-    }
-    if let item = glides {
-      raw.fields |= MLN_GESTURE_AXIS_OPTION_GLIDES.rawValue; raw.glides = item
-    }
-    if let item = momentum {
-      raw.fields |= MLN_GESTURE_AXIS_OPTION_MOMENTUM.rawValue; raw
-        .momentum = item.nativeValue()
-    }
-    if let item = snaps {
-      raw.fields |= MLN_GESTURE_AXIS_OPTION_SNAPS.rawValue; raw.snaps = item
-    }
-    if let item = snap {
-      raw.fields |= MLN_GESTURE_AXIS_OPTION_SNAP.rawValue; raw.snap = item
-        .nativeValue()
-    }
-    if let item = notches {
-      raw.fields |= MLN_GESTURE_AXIS_OPTION_NOTCHES.rawValue; raw
-        .notches = arena.array(item.map { $0.nativeValue() })
-    }
-    raw.notch_count = try NativeInputArena.count(notches?.count ?? 0)
-    if let item = detents {
-      raw.fields |= MLN_GESTURE_AXIS_OPTION_DETENTS.rawValue; raw
-        .detents = item
-    }
-    if let item = detent {
-      raw.fields |= MLN_GESTURE_AXIS_OPTION_DETENT.rawValue; raw.detent = item
-        .nativeValue()
-    }
-    return raw
-  }
-}
-
-/// All the settings of how gestures move the zoom, the bearing, or the pitch.
-///
-/// Its members mean the same as those of `GestureAxisOptions`. While `glides`,
-/// `snaps`, or `detents` is false, `momentum`, `snap`, or `detent` is the one
-/// that turning it on starts from.
-///
-/// See `mln_gesture_axis_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GestureAxisSettings: Equatable, Hashable, Sendable {
-  public var enabled: Bool
-  public var glides: Bool
-  public var momentum: MomentumDecaySettings
-  public var snaps: Bool
-  public var snap: MomentumSnapSettings
-  public var notches: [GestureNotch]
-  public var detents: Bool
-  public var detent: GestureDetentSettings
-  public init(
-    enabled: Bool = false,
-    glides: Bool = false,
-    momentum: MomentumDecaySettings = .init(),
-    snaps: Bool = false,
-    snap: MomentumSnapSettings = .init(),
-    notches: [GestureNotch] = [],
-    detents: Bool = false,
-    detent: GestureDetentSettings = .init()
-  ) {
-    self.enabled = enabled
-    self.glides = glides
-    self.momentum = momentum
-    self.snaps = snaps
-    self.snap = snap
-    self.notches = notches
-    self.detents = detents
-    self.detent = detent
-  }
-
-  init(
-    raw: mln_gesture_axis_settings,
-    recordBytes _: UnsafeRawBufferPointer? = nil
-  ) throws {
-    enabled = raw.enabled
-    glides = raw.glides
-    momentum = try MomentumDecaySettings(raw: raw.momentum)
-    snaps = raw.snaps
-    snap = MomentumSnapSettings(raw: raw.snap)
-    notches = try { () throws -> [GestureNotch] in
-      guard Int(raw.notch_count) <= 16
-      else { throw MaplibreError.invalidState("native count exceeds its array")
-      }; return [
-        raw.notches.0,
-        raw.notches.1,
-        raw.notches.2,
-        raw.notches.3,
-        raw.notches.4,
-        raw.notches.5,
-        raw.notches.6,
-        raw.notches.7,
-        raw.notches.8,
-        raw.notches.9,
-        raw.notches.10,
-        raw.notches.11,
-        raw.notches.12,
-        raw.notches.13,
-        raw.notches.14,
-        raw.notches.15,
-      ].prefix(Int(raw.notch_count)).map { GestureNotch(raw: $0) }
-    }()
-    detents = raw.detents
-    detent = GestureDetentSettings(raw: raw.detent)
+  init(raw: mln_gesture_axes_settings) {
+    pan = raw.pan
+    zoom = raw.zoom
+    bearing = raw.bearing
+    pitch = raw.pitch
   }
 }
 
@@ -446,7 +289,7 @@ public struct GestureConfirmTap: Equatable, Hashable, Sendable {
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
 /// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
 /// platform recognized, which the host converts into camera units. Zooms and
-/// turns hold `anchor` in place when `has_anchor` is true, or the padded camera
+/// turns hold `anchor` in place when `has_anchor` is true, or the camera's
 /// center when false. A platform pinch that scales by `s` and turns its fingers
 /// `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r` around
 /// its center.
@@ -464,7 +307,7 @@ public struct GestureConfirmTap: Equatable, Hashable, Sendable {
 /// See `mln_gesture_delta` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 public struct GestureDelta: Equatable, Hashable, Sendable {
-  /// Whether `anchor` holds a screen point; false anchors at the padded camera
+  /// Whether `anchor` holds a screen point; false anchors at the camera's
   /// center.
   public var hasAnchor: Bool
   public var anchor: ScreenPoint
@@ -520,10 +363,10 @@ public struct GestureDelta: Equatable, Hashable, Sendable {
 
 /// The platform ended the deltas under way, as when the fingers of a pinch or a
 /// pan it recognized lift. They glide on at `fling`, or without one at the
-/// speed their continuous deltas had over their last 100 ms, by the options'
-/// momentum. With no deltas under way, a fling starts and releases a gesture of
-/// its own, such as an Android Auto fling. Discrete deltas still easing finish
-/// their ease. During a pointer gesture it does nothing.
+/// speed their continuous deltas had over their last 100 ms, by the map's
+/// configured momentum. With no deltas under way, a fling starts and releases a
+/// gesture of its own, such as an Android Auto fling. Discrete deltas still
+/// easing finish their ease. During a pointer gesture it does nothing.
 ///
 /// See `mln_gesture_delta_end` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -626,99 +469,6 @@ public struct GestureDeltaSettings: Equatable, Hashable, Sendable {
     stepDurationMs = raw.step_duration_ms
     maxStepZoom = raw.max_step_zoom
     idleMs = raw.idle_ms
-  }
-}
-
-/// Magnetic resistance around values every `spacing` from `offset`, in the
-/// part's unit, while a continuous gesture actively moves it. Bearing detents
-/// lie within one turn from `offset`, as snaps and notches do.
-///
-/// Inside `±width` of each target, movement slows smoothly down to `1 -
-/// strength` at the target (`0` is pass-through, `1` reaches zero slope at the
-/// target) with no jump on entry or exit. A setting whose bit isn't set keeps
-/// its current value.
-///
-/// See `mln_gesture_detent` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GestureDetent: Equatable, Hashable, Sendable {
-  /// Positive.
-  public var spacing: Double?
-  /// Finite.
-  public var offset: Double?
-  /// Non-negative half-width on each side of a target.
-  public var width: Double?
-  /// Resistance at the center of the well, from 0 to 1.
-  public var strength: Double?
-  public init(
-    spacing: Double? = nil,
-    offset: Double? = nil,
-    width: Double? = nil,
-    strength: Double? = nil
-  ) {
-    self.spacing = spacing
-    self.offset = offset
-    self.width = width
-    self.strength = strength
-  }
-
-  init(raw: mln_gesture_detent) {
-    spacing = raw.fields & MLN_GESTURE_DETENT_SPACING.rawValue != 0 ? raw
-      .spacing : nil
-    offset = raw.fields & MLN_GESTURE_DETENT_OFFSET.rawValue != 0 ? raw
-      .offset : nil
-    width = raw.fields & MLN_GESTURE_DETENT_WIDTH.rawValue != 0 ? raw
-      .width : nil
-    strength = raw.fields & MLN_GESTURE_DETENT_STRENGTH.rawValue != 0 ? raw
-      .strength : nil
-  }
-
-  func nativeValue() -> mln_gesture_detent {
-    var raw = mln_gesture_detent()
-    raw.fields = 0
-    if let item = spacing {
-      raw.fields |= MLN_GESTURE_DETENT_SPACING.rawValue; raw.spacing = item
-    }
-    if let item = offset {
-      raw.fields |= MLN_GESTURE_DETENT_OFFSET.rawValue; raw.offset = item
-    }
-    if let item = width {
-      raw.fields |= MLN_GESTURE_DETENT_WIDTH.rawValue; raw.width = item
-    }
-    if let item = strength {
-      raw.fields |= MLN_GESTURE_DETENT_STRENGTH.rawValue; raw.strength = item
-    }
-    return raw
-  }
-}
-
-/// All the settings of a part's detents.
-///
-/// Its members mean the same as those of `GestureDetent`.
-///
-/// See `mln_gesture_detent_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GestureDetentSettings: Equatable, Hashable, Sendable {
-  public var spacing: Double
-  public var offset: Double
-  public var width: Double
-  public var strength: Double
-  public init(
-    spacing: Double = 0,
-    offset: Double = 0,
-    width: Double = 0,
-    strength: Double = 0
-  ) {
-    self.spacing = spacing
-    self.offset = offset
-    self.width = width
-    self.strength = strength
-  }
-
-  init(raw: mln_gesture_detent_settings) {
-    spacing = raw.spacing
-    offset = raw.offset
-    width = raw.width
-    strength = raw.strength
   }
 }
 
@@ -923,7 +673,6 @@ public enum GestureEvent: Equatable, Hashable, Sendable {
   case tap(GestureTap)
   case doubleTap(GestureTap)
   case twoFingerTap(GestureTap)
-  case notch(GestureNotchEvent)
   case longPress(GestureTap)
   case singleTap(GestureTap)
   case dragPending(GestureDragPending)
@@ -942,9 +691,7 @@ public enum GestureEvent: Equatable, Hashable, Sendable {
                   .rawValue: return .doubleTap(GestureTap(raw: raw.data
             .double_tap)) case MLN_GESTURE_EVENT_TWO_FINGER_TAP
                   .rawValue: return .twoFingerTap(GestureTap(raw: raw.data
-            .two_finger_tap)) case MLN_GESTURE_EVENT_NOTCH
-                  .rawValue: return .notch(GestureNotchEvent(raw: raw.data
-            .notch)) case MLN_GESTURE_EVENT_LONG_PRESS
+            .two_finger_tap)) case MLN_GESTURE_EVENT_LONG_PRESS
                   .rawValue: return .longPress(GestureTap(raw: raw.data
             .long_press)) case MLN_GESTURE_EVENT_SINGLE_TAP
                   .rawValue: return .singleTap(GestureTap(raw: raw.data
@@ -967,12 +714,12 @@ public enum GestureEvent: Equatable, Hashable, Sendable {
 
 /// The speeds of a release that the platform measured, per second in
 /// `GestureDelta`'s units. Zooms and turns hold `anchor` in place when
-/// `has_anchor` is true, or the padded camera center when false.
+/// `has_anchor` is true, or the camera's center when false.
 ///
 /// See `mln_gesture_fling` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 public struct GestureFling: Equatable, Hashable, Sendable {
-  /// Whether `anchor` holds a screen point; false anchors at the padded camera
+  /// Whether `anchor` holds a screen point; false anchors at the camera's
   /// center.
   public var hasAnchor: Bool
   public var anchor: ScreenPoint
@@ -1041,11 +788,10 @@ public enum GestureInput: Equatable, Hashable, Sendable {
   /// The platform took the deltas under way away: nothing continues, and the
   /// camera's animations stop. During a pointer gesture it does nothing.
   case deltaCancel
-  /// Time passing, with no other input: times long presses and single-tap
-  /// confirmations, steps the eases of discrete deltas, ends deltas once they
-  /// idle, and samples the camera for notches. Send it when the last result's
-  /// `next_tick` says: on the next display frame, or at its time with a frame
-  /// or a timer. A tick at any other time does no harm.
+  /// Times long presses and single taps, advances discrete deltas, and ends
+  /// idle deltas. Follow the last result's `next_tick` to send a tick on the
+  /// next display frame or at the requested time with a frame or a timer. A
+  /// tick at any other time does no harm.
   case tick
   func nativeValue(arena _: NativeInputArena) throws -> mln_gesture_input {
     var raw = mln_gesture_input()
@@ -1269,8 +1015,7 @@ public struct GestureNextTick: RawRepresentable, CustomStringConvertible,
 
   /// Not until the next input.
   public static let none: GestureNextTick = .init(rawValue: 0)
-  /// Every display frame, while a delta eases or a gesture, its glide, or its
-  /// snap may reach a notch.
+  /// Every display frame while a discrete delta eases.
   public static let frame: GestureNextTick = .init(rawValue: 1)
   /// At `next_tick_ms`, on the inputs' clock: when a press becomes a long
   /// press, a pending tap confirms as a single tap, or idle deltas end.
@@ -1285,129 +1030,25 @@ public struct GestureNextTick: RawRepresentable, CustomStringConvertible,
   }
 }
 
-/// Values every `spacing` from `offset`, in the part's unit, that report an
-/// `GestureEvent.notch` as a gesture moves the part to or across one, for the
-/// host to play as haptic feedback. Bearing notches lie within one turn from
-/// the offset.
+/// How a gesture recognizer maps input to camera axes, interprets gestures, and
+/// applies platform metrics.
 ///
-/// See `mln_gesture_notch` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GestureNotch: Equatable, Hashable, Sendable {
-  /// Positive.
-  public var spacing: Double
-  /// Finite.
-  public var offset: Double
-  /// The host's name for the feedback, which the notch's events carry.
-  public var kind: UInt32
-  public init(spacing: Double = 0, offset: Double = 0, kind: UInt32 = 0) {
-    self.spacing = spacing
-    self.offset = offset
-    self.kind = kind
-  }
-
-  init(raw: mln_gesture_notch) {
-    spacing = raw.spacing
-    offset = raw.offset
-    kind = raw.kind
-  }
-
-  func nativeValue() -> mln_gesture_notch {
-    var raw = mln_gesture_notch()
-    raw.spacing = spacing
-    raw.offset = offset
-    raw.kind = kind
-    return raw
-  }
-}
-
-/// A notch that a part reached.
+/// Settings whose bits aren't set keep their values. A new recognizer enables
+/// every axis; camera motion feel (`CameraMomentum`, `CameraDetents`, and
+/// `CameraNotches`) is configured on the map through `MapOptions`.
 ///
-/// See `mln_gesture_notch_event` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GestureNotchEvent: Equatable, Hashable, Sendable {
-  public var axis: GestureAxis
-  /// The notch's kind, from the options.
-  public var kind: UInt32
-  /// In the part's unit; a bearing from 0 up to 360 degrees.
-  public var value: Double
-  /// Whether the notch fired during active input or post-release motion.
-  public var source: GestureNotchSource
-  public init(
-    axis: GestureAxis = .init(rawValue: 0),
-    kind: UInt32 = 0,
-    value: Double = 0,
-    source: GestureNotchSource = .init(rawValue: 0)
-  ) {
-    self.axis = axis
-    self.kind = kind
-    self.value = value
-    self.source = source
-  }
-
-  init(raw: mln_gesture_notch_event) {
-    axis = GestureAxis(rawValue: raw.axis.rawValue)
-    kind = raw.kind
-    value = raw.value
-    source = GestureNotchSource(rawValue: raw.source.rawValue)
-  }
-}
-
-/// Whether a notch fired during active gesture input or post-release motion.
-///
-/// See `mln_gesture_notch_source` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GestureNotchSource: RawRepresentable, CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  /// Reached while pointers or deltas actively moved the camera.
-  public static let active: GestureNotchSource = .init(rawValue: 0)
-  /// Reached during post-release momentum glide, snap, or spring settling.
-  public static let momentum: GestureNotchSource = .init(rawValue: 1)
-  public var description: String {
-    switch rawValue {
-    case 0: return "active"
-    case 1: return "momentum"
-    default: return "GestureNotchSource(\(rawValue))"
-    }
-  }
-}
-
-/// How a gesture recognizer moves each part of the camera, interprets gestures,
-/// and applies platform metrics.
-///
-/// Settings whose bits aren't set keep their values. A new recognizer moves
-/// every axis and glides each by friction with a half-life of 140 ms, a minimum
-/// speed of 0, and no maximum speed or distance, with these exceptions:
-///
-/// - Pan stops at 10 logical pixels per second, needs a release of at least
-///   200, and counts a release faster than 10000 as 10000.
-/// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
-///   snap, when on, settles on the nearest whole level within half a level, and
-///   its detent, when on, applies a ±0.15 level well at 0.5 strength.
-/// - Bearing stops at 1 degree per second and needs a release of at least 60.
-///   It snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
-///   around 0 at 0.5 strength, and has a notch of kind 0 there.
-/// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
-///   snap, when on, settles flat within 7 degrees, and its detent, when on,
-///   applies a ±10 degree well around flat at 0.5 strength.
-///
-/// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
-/// right and tilt at -0.5 degrees per pixel down around the camera center, and
-/// box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
-/// zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
-/// at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
-/// level around the focal point; a double-tap drag zooms in 1/128 level per
-/// logical pixel down around the camera center. Discrete deltas ease over 200
-/// ms (at most 1 level per step) and idle after 200 ms. Default metrics are 8
-/// px touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
-/// interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
-/// rotate threshold, and 2 px pinch pitch slop. `gestureResolveOptions()`
-/// reports every setting that options give.
+/// Single-pointer drags pan, rotate at 0.5 degrees per pixel right and tilt at
+/// -0.5 degrees per pixel down around the camera center, and box-zoom over 500
+/// ms. Two-finger pinches pan, zoom, rotate (including during zoom), and tilt
+/// at -0.5 degrees per pixel down, anchoring zoom and rotation at the midpoint.
+/// A double tap zooms in 1 level and a two-finger tap out 1 level around the
+/// focal point; a double-tap drag zooms in 1/128 level per logical pixel down
+/// around the camera center. Discrete deltas ease over 200 ms (at most 1 level
+/// per step) and idle after 200 ms. Default metrics are 8 px touch slop, 3 px
+/// pointer slop, 40 px double-tap slop, 300 ms double-tap interval, 500 ms long
+/// press, 0.1 level pinch zoom threshold, 25 px pinch rotate threshold, and 2
+/// px pinch pitch slop. `gestureResolveOptions()` reports every setting that
+/// options give.
 ///
 /// See `mln_gesture_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1425,90 +1066,19 @@ public struct GestureOptions: Equatable, Hashable, Sendable {
     self.metrics = metrics
   }
 
-  func nativeValue(arena: NativeInputArena) throws -> mln_gesture_options {
+  init(raw: mln_gesture_options) {
+    axes = GestureAxes(raw: raw.axes)
+    gestures = GestureBehaviorOptions(raw: raw.gestures)
+    metrics = GestureMetrics(raw: raw.metrics)
+  }
+
+  func nativeValue() -> mln_gesture_options {
     var raw = mln_gesture_options()
     raw.size = UInt32(MemoryLayout<mln_gesture_options>.size)
-    raw.axes = try axes.nativeValue(arena: arena)
+    raw.axes = axes.nativeValue()
     raw.gestures = gestures.nativeValue()
     raw.metrics = metrics.nativeValue()
     return raw
-  }
-}
-
-/// How gestures move the map's content.
-///
-/// See `mln_gesture_pan_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GesturePanOptions: Equatable, Hashable, Sendable {
-  /// Whether gestures pan: drags, two fingers moving together, and deltas.
-  public var enabled: Bool?
-  /// Whether a release glides on.
-  public var glides: Bool?
-  public var momentum: MomentumDecay?
-  public init(
-    enabled: Bool? = nil,
-    glides: Bool? = nil,
-    momentum: MomentumDecay? = nil
-  ) {
-    self.enabled = enabled
-    self.glides = glides
-    self.momentum = momentum
-  }
-
-  init(raw: mln_gesture_pan_options) {
-    enabled = raw.fields & MLN_GESTURE_PAN_OPTION_ENABLED.rawValue != 0 ? raw
-      .enabled : nil
-    glides = raw.fields & MLN_GESTURE_PAN_OPTION_GLIDES.rawValue != 0 ? raw
-      .glides : nil
-    momentum = raw.fields & MLN_GESTURE_PAN_OPTION_MOMENTUM
-      .rawValue != 0 ? MomentumDecay(raw: raw.momentum) : nil
-  }
-
-  func nativeValue() -> mln_gesture_pan_options {
-    var raw = mln_gesture_pan_options()
-    raw.fields = 0
-    if let item = enabled {
-      raw.fields |= MLN_GESTURE_PAN_OPTION_ENABLED.rawValue; raw.enabled = item
-    }
-    if let item = glides {
-      raw.fields |= MLN_GESTURE_PAN_OPTION_GLIDES.rawValue; raw.glides = item
-    }
-    if let item = momentum {
-      raw.fields |= MLN_GESTURE_PAN_OPTION_MOMENTUM.rawValue; raw
-        .momentum = item.nativeValue()
-    }
-    return raw
-  }
-}
-
-/// All the settings of how gestures pan.
-///
-/// Its members mean the same as those of `GesturePanOptions`. While `glides` is
-/// false, `momentum` is the glide that turning `glides` on starts from.
-///
-/// See `mln_gesture_pan_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct GesturePanSettings: Equatable, Hashable, Sendable {
-  public var enabled: Bool
-  public var glides: Bool
-  public var momentum: MomentumDecaySettings
-  public init(
-    enabled: Bool = false,
-    glides: Bool = false,
-    momentum: MomentumDecaySettings = .init()
-  ) {
-    self.enabled = enabled
-    self.glides = glides
-    self.momentum = momentum
-  }
-
-  init(
-    raw: mln_gesture_pan_settings,
-    recordBytes _: UnsafeRawBufferPointer? = nil
-  ) throws {
-    enabled = raw.enabled
-    glides = raw.glides
-    momentum = try MomentumDecaySettings(raw: raw.momentum)
   }
 }
 
@@ -1830,11 +1400,8 @@ public struct GestureSettings: Equatable, Hashable, Sendable {
     self.metrics = metrics
   }
 
-  init(
-    raw: mln_gesture_settings,
-    recordBytes _: UnsafeRawBufferPointer? = nil
-  ) throws {
-    axes = try GestureAxesSettings(raw: raw.axes)
+  init(raw: mln_gesture_settings) {
+    axes = GestureAxesSettings(raw: raw.axes)
     gestures = GestureBehaviorSettings(raw: raw.gestures)
     metrics = GestureMetricSettings(raw: raw.metrics)
   }
@@ -2013,373 +1580,6 @@ public struct GestureTapZoomSettings: Equatable, Hashable, Sendable {
   }
 }
 
-/// The settings of a curve glide.
-///
-/// Its members mean the same as those of `MomentumDecay`.
-///
-/// See `mln_momentum_curve` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct MomentumCurve: Equatable, Hashable, Sendable {
-  public var referenceSpeed: Double
-  public var durationMs: Double
-  public var durationExponent: Double
-  public var easing: UnitBezier
-  public init(
-    referenceSpeed: Double = 0,
-    durationMs: Double = 0,
-    durationExponent: Double = 0,
-    easing: UnitBezier = .init()
-  ) {
-    self.referenceSpeed = referenceSpeed
-    self.durationMs = durationMs
-    self.durationExponent = durationExponent
-    self.easing = easing
-  }
-
-  init(raw: mln_momentum_curve) {
-    referenceSpeed = raw.reference_speed
-    durationMs = raw.duration_ms
-    durationExponent = raw.duration_exponent
-    easing = UnitBezier(raw: raw.easing)
-  }
-}
-
-/// How one part of a gesture glides after release.
-///
-/// Speeds and distances are in the part's unit: logical pixels for pan, zoom
-/// levels for zoom, and degrees for bearing and pitch, with speeds per second.
-/// A setting whose bit isn't set keeps its current value. A new `model` starts
-/// from its defaults: friction from the part's, which
-/// `MapHandle.gestureRecognizerCreate()` lists, and a curve from Android's
-/// fling. Settings of the other model are an error. `min_speed` is finite and
-/// not negative, `duration_exponent` finite and above -1, and every other
-/// number positive; the maximums may be infinite.
-///
-/// See `mln_momentum_decay` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct MomentumDecay: Equatable, Hashable, Sendable {
-  public var model: MomentumDecayModel?
-  /// For `MomentumDecayModel.friction`.
-  public var halfLifeMs: Double?
-  /// For `MomentumDecayModel.friction`, the speed at which it ends.
-  public var stopSpeed: Double?
-  /// For `MomentumDecayModel.curve`, the speed that lasts `duration_ms`.
-  public var referenceSpeed: Double?
-  /// For `MomentumDecayModel.curve`.
-  public var durationMs: Double?
-  /// For `MomentumDecayModel.curve`, how the duration grows with the speed.
-  public var durationExponent: Double?
-  /// For `MomentumDecayModel.curve`, the share of the glide covered over the
-  /// share of its duration. Its control points are between 0 and 1, and `x1`
-  /// and `y1` above 0, so the glide starts moving and never passes its end.
-  public var easing: UnitBezier?
-  /// A slower release doesn't glide.
-  public var minSpeed: Double?
-  /// A faster release counts as this.
-  public var maxSpeed: Double?
-  /// The farthest the part glides. A release that would glide farther counts as
-  /// the speed that glides this far.
-  public var maxDistance: Double?
-  public init(
-    model: MomentumDecayModel? = nil,
-    halfLifeMs: Double? = nil,
-    stopSpeed: Double? = nil,
-    referenceSpeed: Double? = nil,
-    durationMs: Double? = nil,
-    durationExponent: Double? = nil,
-    easing: UnitBezier? = nil,
-    minSpeed: Double? = nil,
-    maxSpeed: Double? = nil,
-    maxDistance: Double? = nil
-  ) {
-    self.model = model
-    self.halfLifeMs = halfLifeMs
-    self.stopSpeed = stopSpeed
-    self.referenceSpeed = referenceSpeed
-    self.durationMs = durationMs
-    self.durationExponent = durationExponent
-    self.easing = easing
-    self.minSpeed = minSpeed
-    self.maxSpeed = maxSpeed
-    self.maxDistance = maxDistance
-  }
-
-  init(raw: mln_momentum_decay) {
-    model = raw.fields & MLN_MOMENTUM_DECAY_MODEL
-      .rawValue != 0 ? MomentumDecayModel(rawValue: raw.model.rawValue) : nil
-    halfLifeMs = raw.fields & MLN_MOMENTUM_DECAY_HALF_LIFE_MS
-      .rawValue != 0 ? raw.half_life_ms : nil
-    stopSpeed = raw.fields & MLN_MOMENTUM_DECAY_STOP_SPEED.rawValue != 0 ? raw
-      .stop_speed : nil
-    referenceSpeed = raw.fields & MLN_MOMENTUM_DECAY_REFERENCE_SPEED
-      .rawValue != 0 ? raw.reference_speed : nil
-    durationMs = raw.fields & MLN_MOMENTUM_DECAY_DURATION_MS.rawValue != 0 ? raw
-      .duration_ms : nil
-    durationExponent = raw.fields & MLN_MOMENTUM_DECAY_DURATION_EXPONENT
-      .rawValue != 0 ? raw.duration_exponent : nil
-    easing = raw.fields & MLN_MOMENTUM_DECAY_EASING
-      .rawValue != 0 ? UnitBezier(raw: raw.easing) : nil
-    minSpeed = raw.fields & MLN_MOMENTUM_DECAY_MIN_SPEED.rawValue != 0 ? raw
-      .min_speed : nil
-    maxSpeed = raw.fields & MLN_MOMENTUM_DECAY_MAX_SPEED.rawValue != 0 ? raw
-      .max_speed : nil
-    maxDistance = raw.fields & MLN_MOMENTUM_DECAY_MAX_DISTANCE
-      .rawValue != 0 ? raw.max_distance : nil
-  }
-
-  func nativeValue() -> mln_momentum_decay {
-    var raw = mln_momentum_decay()
-    raw.fields = 0
-    if let item = model {
-      raw.fields |= MLN_MOMENTUM_DECAY_MODEL.rawValue; raw
-        .model = mln_momentum_decay_model(rawValue: item.rawValue)
-    }
-    if let item = halfLifeMs {
-      raw.fields |= MLN_MOMENTUM_DECAY_HALF_LIFE_MS.rawValue; raw
-        .half_life_ms = item
-    }
-    if let item = stopSpeed {
-      raw.fields |= MLN_MOMENTUM_DECAY_STOP_SPEED.rawValue; raw
-        .stop_speed = item
-    }
-    if let item = referenceSpeed {
-      raw.fields |= MLN_MOMENTUM_DECAY_REFERENCE_SPEED.rawValue; raw
-        .reference_speed = item
-    }
-    if let item = durationMs {
-      raw.fields |= MLN_MOMENTUM_DECAY_DURATION_MS.rawValue; raw
-        .duration_ms = item
-    }
-    if let item = durationExponent {
-      raw.fields |= MLN_MOMENTUM_DECAY_DURATION_EXPONENT.rawValue; raw
-        .duration_exponent = item
-    }
-    if let item = easing {
-      raw.fields |= MLN_MOMENTUM_DECAY_EASING.rawValue; raw.easing = item
-        .nativeValue()
-    }
-    if let item = minSpeed {
-      raw.fields |= MLN_MOMENTUM_DECAY_MIN_SPEED.rawValue; raw.min_speed = item
-    }
-    if let item = maxSpeed {
-      raw.fields |= MLN_MOMENTUM_DECAY_MAX_SPEED.rawValue; raw.max_speed = item
-    }
-    if let item = maxDistance {
-      raw.fields |= MLN_MOMENTUM_DECAY_MAX_DISTANCE.rawValue; raw
-        .max_distance = item
-    }
-    return raw
-  }
-}
-
-/// How a part's glide unfolds from its release speed.
-///
-/// See `mln_momentum_decay_model` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct MomentumDecayModel: RawRepresentable, CustomStringConvertible,
-  NativeOpenValue, Equatable, Hashable, Sendable
-{
-  public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
-  /// The speed halves every `half_life_ms`, until it drops to `stop_speed`.
-  /// UIScrollView's normal deceleration is a half-life of 346 ms, and its fast
-  /// deceleration 69 ms.
-  public static let friction: MomentumDecayModel = .init(rawValue: 0)
-  /// The glide lasts `duration_ms` × (speed / `reference_speed`) to the power
-  /// of `duration_exponent`, and follows `easing`, starting at the release
-  /// speed. Its defaults are Android's OverScroller fling, in its
-  /// density-independent pixels: a reference speed of 1000, 555.182 ms, an
-  /// exponent of 0.7362676, the curve (0.175, 0.5, 0.35, 1), a minimum speed of
-  /// 50 and a maximum of 8000.
-  public static let curve: MomentumDecayModel = .init(rawValue: 1)
-  public var description: String {
-    switch rawValue {
-    case 0: return "friction"
-    case 1: return "curve"
-    default: return "MomentumDecayModel(\(rawValue))"
-    }
-  }
-}
-
-/// The settings of each momentum decay model.
-///
-/// See `mln_momentum_decay_model_data` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public enum MomentumDecayModelData: Equatable, Hashable, Sendable {
-  case friction(MomentumFriction)
-  case curve(MomentumCurve)
-  case unknown(UInt32, Data)
-}
-
-/// All the settings of how a part glides.
-///
-/// Its members mean the same as those of `MomentumDecay`.
-///
-/// See `mln_momentum_decay_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct MomentumDecaySettings: Equatable, Hashable, Sendable {
-  public var data: MomentumDecayModelData
-  public var minSpeed: Double
-  public var maxSpeed: Double
-  public var maxDistance: Double
-  public init(
-    data: MomentumDecayModelData = .unknown(0, Data()),
-    minSpeed: Double = 0,
-    maxSpeed: Double = 0,
-    maxDistance: Double = 0
-  ) {
-    self.data = data
-    self.minSpeed = minSpeed
-    self.maxSpeed = maxSpeed
-    self.maxDistance = maxDistance
-  }
-
-  init(
-    raw: mln_momentum_decay_settings,
-    recordBytes: UnsafeRawBufferPointer? = nil
-  ) throws {
-    data = try { () throws -> MomentumDecayModelData in
-      switch raw.model
-        .rawValue
-      {
-      case MLN_MOMENTUM_DECAY_MODEL_FRICTION
-        .rawValue: return .friction(MomentumFriction(raw: raw.data
-            .friction)) case MLN_MOMENTUM_DECAY_MODEL_CURVE
-                  .rawValue: return .curve(MomentumCurve(raw: raw.data
-            .curve)) default: return .unknown(
-          raw.model.rawValue,
-          recordBytes
-            .map {
-              Data($0
-                .dropFirst(MemoryLayout<mln_momentum_decay_settings>
-                  .offset(of: \.data)!))
-            } ?? withUnsafeBytes(of: raw.data) { Data($0) }
-        )
-      }
-    }()
-    minSpeed = raw.min_speed
-    maxSpeed = raw.max_speed
-    maxDistance = raw.max_distance
-  }
-}
-
-/// The settings of a friction glide.
-///
-/// Its members mean the same as those of `MomentumDecay`.
-///
-/// See `mln_momentum_friction` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct MomentumFriction: Equatable, Hashable, Sendable {
-  public var halfLifeMs: Double
-  public var stopSpeed: Double
-  public init(halfLifeMs: Double = 0, stopSpeed: Double = 0) {
-    self.halfLifeMs = halfLifeMs
-    self.stopSpeed = stopSpeed
-  }
-
-  init(raw: mln_momentum_friction) {
-    halfLifeMs = raw.half_life_ms
-    stopSpeed = raw.stop_speed
-  }
-}
-
-/// Where a part settles after a gesture that changed it.
-///
-/// The targets are every `spacing` from `offset`, in the part's unit. Bearing
-/// targets lie within one turn from `offset`, and the bearing takes the shorter
-/// way around to the nearest. Once the part's glide ends, or right away when it
-/// has none, the part eases to the nearest target if it is within `tolerance`
-/// of it, and otherwise stays where it is. A setting whose bit isn't set keeps
-/// its current value.
-///
-/// See `mln_momentum_snap` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct MomentumSnap: Equatable, Hashable, Sendable {
-  /// Positive.
-  public var spacing: Double?
-  /// Finite.
-  public var offset: Double?
-  /// Not negative.
-  public var tolerance: Double?
-  /// Zero settles without easing.
-  public var durationMs: Double?
-  public init(
-    spacing: Double? = nil,
-    offset: Double? = nil,
-    tolerance: Double? = nil,
-    durationMs: Double? = nil
-  ) {
-    self.spacing = spacing
-    self.offset = offset
-    self.tolerance = tolerance
-    self.durationMs = durationMs
-  }
-
-  init(raw: mln_momentum_snap) {
-    spacing = raw.fields & MLN_MOMENTUM_SNAP_SPACING.rawValue != 0 ? raw
-      .spacing : nil
-    offset = raw.fields & MLN_MOMENTUM_SNAP_OFFSET.rawValue != 0 ? raw
-      .offset : nil
-    tolerance = raw.fields & MLN_MOMENTUM_SNAP_TOLERANCE.rawValue != 0 ? raw
-      .tolerance : nil
-    durationMs = raw.fields & MLN_MOMENTUM_SNAP_DURATION_MS.rawValue != 0 ? raw
-      .duration_ms : nil
-  }
-
-  func nativeValue() -> mln_momentum_snap {
-    var raw = mln_momentum_snap()
-    raw.fields = 0
-    if let item = spacing {
-      raw.fields |= MLN_MOMENTUM_SNAP_SPACING.rawValue; raw.spacing = item
-    }
-    if let item = offset {
-      raw.fields |= MLN_MOMENTUM_SNAP_OFFSET.rawValue; raw.offset = item
-    }
-    if let item = tolerance {
-      raw.fields |= MLN_MOMENTUM_SNAP_TOLERANCE.rawValue; raw.tolerance = item
-    }
-    if let item = durationMs {
-      raw.fields |= MLN_MOMENTUM_SNAP_DURATION_MS.rawValue; raw
-        .duration_ms = item
-    }
-    return raw
-  }
-}
-
-/// All the settings of where a part settles.
-///
-/// Its members mean the same as those of `MomentumSnap`.
-///
-/// See `mln_momentum_snap_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public struct MomentumSnapSettings: Equatable, Hashable, Sendable {
-  public var spacing: Double
-  public var offset: Double
-  public var tolerance: Double
-  public var durationMs: Double
-  public init(
-    spacing: Double = 0,
-    offset: Double = 0,
-    tolerance: Double = 0,
-    durationMs: Double = 0
-  ) {
-    self.spacing = spacing
-    self.offset = offset
-    self.tolerance = tolerance
-    self.durationMs = durationMs
-  }
-
-  init(raw: mln_momentum_snap_settings) {
-    spacing = raw.spacing
-    offset = raw.offset
-    tolerance = raw.tolerance
-    durationMs = raw.duration_ms
-  }
-}
-
 /// What kind of device a pointer is.
 ///
 /// See `mln_pointer_kind` in the
@@ -2405,12 +1605,6 @@ public struct PointerKind: RawRepresentable, CustomStringConvertible,
     }
   }
 }
-
-/// The most notches that one part of the camera has.
-///
-/// See `MLN_GESTURE_AXIS_NOTCH_CAPACITY` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-public let gestureAxisNotchCapacity: Int32 = 16
 
 /// The most events that one input reports.
 ///

@@ -32,6 +32,11 @@ pub const Error = status.Error;
 pub const BindingError = status.BindingError;
 pub const Diagnostic = diagnostics.Diagnostic;
 
+/// The most notch grids on one axis.
+///
+/// See `MLN_CAMERA_AXIS_NOTCH_CAPACITY` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const camera_axis_notch_capacity: i32 = 8;
 /// The size of a diagnostic message in bytes, with its terminator.
 ///
 /// See `MLN_DIAGNOSTIC_MESSAGE_CAPACITY` in the
@@ -50,11 +55,6 @@ pub const frame_demand_token_paced: u64 = 18446744073709551614;
 /// See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 pub const frame_demand_token_still_image: u64 = 18446744073709551615;
-/// The most notches that one part of the camera has.
-///
-/// See `MLN_GESTURE_AXIS_NOTCH_CAPACITY` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const gesture_axis_notch_capacity: i32 = 16;
 /// The most events that one input reports.
 ///
 /// See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
@@ -251,8 +251,8 @@ pub const GestureRecognizer = struct {
     /// Errors:
     ///
     /// - `error.InvalidArgument` when an option is out of range.
-    pub fn setOptions(self: GestureRecognizer, allocator: std.mem.Allocator, options: GestureOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
-        return call.invoke("mln_gesture_recognizer_set_options", .handle, self, allocator, diagnostic, .{options});
+    pub fn setOptions(self: GestureRecognizer, options: GestureOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        return call.invoke("mln_gesture_recognizer_set_options", .handle, self, null, diagnostic, .{options});
     }
 
     /// Frees the object behind a handle of any kind.
@@ -455,8 +455,8 @@ pub const Map = struct {
     /// Errors:
     ///
     /// - `error.InvalidArgument` when an option is out of range.
-    pub fn gestureRecognizerCreate(self: Map, allocator: std.mem.Allocator, options: ?GestureOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!GestureRecognizer {
-        return call.invoke("mln_gesture_recognizer_create", .handle, self, allocator, diagnostic, .{ options, call.adopt(GestureRecognizer) });
+    pub fn gestureRecognizerCreate(self: Map, options: ?GestureOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!GestureRecognizer {
+        return call.invoke("mln_gesture_recognizer_create", .handle, self, null, diagnostic, .{ options, call.adopt(GestureRecognizer) });
     }
 
     /// Frees the object behind a handle of any kind.
@@ -641,16 +641,24 @@ pub const Map = struct {
 
     /// Computes a camera that fits `area` in the map's view.
     ///
-    /// The camera sets the center, zoom, padding, bearing, and pitch, so moving to
-    /// it shows the view that it fits. Its zoom stays within the map's zoom limits.
+    /// The camera sets the center, zoom, focus, bearing, and pitch, so moving to it
+    /// shows the view that it fits. Its zoom is the highest that keeps the area in
+    /// the frame that `fit_options` describes and on the ground the view draws,
+    /// under the flat map's horizon and on the side of the globe the camera sees,
+    /// no higher than their `max_zoom`, and within the map's zoom limits. An area
+    /// that needs a lower zoom than the limits allow gets the lowest, as does one
+    /// that no zoom shows whole on the globe, or that reaches past a focal point on
+    /// the frame's edge. Of bounds on the globe, the zoom keeps the corners and the
+    /// middles of the edges inside the frame, and the edges bulge past it a little
+    /// between them.
     ///
     /// See `mln_map_camera_for_area` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/camera_8h.html).
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when the padding and margin leave no room for the
-    ///   area.
+    /// - `error.InvalidArgument` when the map's padding and the margin leave the
+    ///   frame empty or the focal point outside it.
     pub fn cameraForArea(self: Map, allocator: std.mem.Allocator, area: CameraFitArea, fit_options: ?CameraFitOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(CameraOptions) {
         return call.submit("mln_map_camera_for_area", .handle, self, call.value(CameraOptions, c.mln_camera_options), allocator, diagnostic, .{ area, fit_options });
     }
@@ -761,8 +769,8 @@ pub const Map = struct {
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when the padding and margin leave no room for the
-    ///   area. The camera doesn't move.
+    /// - `error.InvalidArgument` when `Map.cameraForArea()` would. The camera
+    ///   doesn't move.
     pub fn fitCamera(self: Map, allocator: std.mem.Allocator, area: CameraFitArea, update: CameraFitUpdate, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_fit_camera", .handle, self, call.command, allocator, diagnostic, .{ area, update });
     }
@@ -2733,6 +2741,54 @@ pub const AnimationOptions = struct {
     }
 };
 
+/// Preferred stops every `spacing` from `offset`, in zoom levels or degrees,
+/// with optional mid-gesture magnetic resistance and post-glide settling.
+/// Bearing stops lie within one turn from `offset`. An all-zero struct disables
+/// both resistance and snapping.
+///
+/// Otherwise all fields must be finite, with positive `spacing`, non-negative
+/// `width`, `strength` in \[0, 1\], non-negative `snap_tolerance`, and
+/// non-negative `snap_duration_ms` (zero settles without easing). Setting
+/// `width` or `strength` to 0 disables resistance; setting `snap_tolerance` to
+/// 0 disables snapping, while preserving the other fields. Snaps apply only to
+/// axes that the gesture changed.
+///
+/// See `mln_axis_detent` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const AxisDetent = struct {
+    /// Positive distance between stops.
+    spacing: f64 = 0,
+    offset: f64 = 0,
+    /// Non-negative half-width of the resistance well on each side of a stop.
+    width: f64 = 0,
+    /// Fraction of motion absorbed at a stop, from 0 to 1.
+    strength: f64 = 0,
+    /// Non-negative post-glide capture distance around each stop.
+    snap_tolerance: f64 = 0,
+    /// Non-negative settle duration in milliseconds; zero settles at once.
+    snap_duration_ms: f64 = 0,
+    pub fn toNative(self: AxisDetent) c.mln_axis_detent {
+        var raw = std.mem.zeroes(c.mln_axis_detent);
+        raw.spacing = self.spacing;
+        raw.offset = self.offset;
+        raw.width = self.width;
+        raw.strength = self.strength;
+        raw.snap_tolerance = self.snap_tolerance;
+        raw.snap_duration_ms = self.snap_duration_ms;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_axis_detent) AxisDetent {
+        return .{
+            .spacing = raw.spacing,
+            .offset = raw.offset,
+            .width = raw.width,
+            .strength = raw.strength,
+            .snap_tolerance = raw.snap_tolerance,
+            .snap_duration_ms = raw.snap_duration_ms,
+        };
+    }
+};
+
 /// Interactive rubber-band and spring-back parameters for a single camera axis.
 ///
 /// Setting `max_overscroll` to `0` (including zero-initializing the struct)
@@ -2768,6 +2824,117 @@ pub const AxisElasticity = struct {
             .resistance = raw.resistance,
             .response_ms = raw.response_ms,
             .damping_ratio = raw.damping_ratio,
+        };
+    }
+};
+
+/// How one axis glides after a gesture releases, in the axis's unit: logical
+/// pixels for pan, zoom levels for zoom, and degrees for bearing and pitch,
+/// with speeds per second.
+///
+/// When `model` is `MomentumModelData.none` (including a zeroed struct),
+/// gliding is disabled on this axis and `data`, `min_speed`, `max_speed`, and
+/// `max_distance` are ignored and need not be initialized.
+///
+/// See `mln_axis_momentum` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const AxisMomentum = struct {
+    data: MomentumModelData,
+    /// A slower release doesn't glide. Finite and not negative.
+    min_speed: f64 = 0,
+    /// A faster release counts as this speed. Positive; may be infinite.
+    max_speed: f64 = 0,
+    /// The farthest the axis glides. Positive; may be infinite.
+    max_distance: f64 = 0,
+    pub fn toNative(self: AxisMomentum) status.Error!c.mln_axis_momentum {
+        var raw = std.mem.zeroes(c.mln_axis_momentum);
+        switch (self.data) {
+            .friction => |item| {
+                raw.model = c.MLN_MOMENTUM_MODEL_FRICTION;
+                raw.data.friction = item.toNative();
+            },
+            .curve => |item| {
+                raw.model = c.MLN_MOMENTUM_MODEL_CURVE;
+                raw.data.curve = item.toNative();
+            },
+            .none => raw.model = c.MLN_MOMENTUM_MODEL_NONE,
+            .unknown => return error.InvalidArgument,
+        }
+        raw.min_speed = self.min_speed;
+        raw.max_speed = self.max_speed;
+        raw.max_distance = self.max_distance;
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_axis_momentum) status.Error!AxisMomentum {
+        _ = allocator;
+        return .{
+            .data = switch (raw.model) {
+                c.MLN_MOMENTUM_MODEL_FRICTION => .{ .friction = MomentumFriction.fromNative(raw.data.friction) },
+                c.MLN_MOMENTUM_MODEL_CURVE => .{ .curve = MomentumCurve.fromNative(raw.data.curve) },
+                c.MLN_MOMENTUM_MODEL_NONE => .none,
+                else => |tag| .{ .unknown = @intCast(tag) },
+            },
+            .min_speed = raw.min_speed,
+            .max_speed = raw.max_speed,
+            .max_distance = raw.max_distance,
+        };
+    }
+};
+
+/// Feedback points every `spacing` from `offset`, in zoom levels or degrees.
+/// Bearing points lie within one turn from the offset.
+///
+/// See `mln_axis_notch` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const AxisNotch = struct {
+    /// Positive distance between points.
+    spacing: f64 = 0,
+    offset: f64 = 0,
+    /// The host's identifier for the feedback to play.
+    kind: u32 = 0,
+    pub fn toNative(self: AxisNotch) c.mln_axis_notch {
+        var raw = std.mem.zeroes(c.mln_axis_notch);
+        raw.spacing = self.spacing;
+        raw.offset = self.offset;
+        raw.kind = self.kind;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_axis_notch) AxisNotch {
+        return .{
+            .spacing = raw.spacing,
+            .offset = raw.offset,
+            .kind = raw.kind,
+        };
+    }
+};
+
+/// Feedback on one axis. When several points coincide, the first wins.
+///
+/// See `mln_axis_notches` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const AxisNotches = struct {
+    notches: []const AxisNotch = &.{},
+    pub fn toNative(self: AxisNotches) status.Error!c.mln_axis_notches {
+        var raw = std.mem.zeroes(c.mln_axis_notches);
+        raw.notch_count = std.math.cast(@TypeOf(raw.notch_count), self.notches.len) orelse return error.InvalidArgument;
+        raw.notches = blk: {
+            if (self.notches.len > 8) return error.InvalidArgument;
+            var items = std.mem.zeroes([8]c.mln_axis_notch);
+            for (self.notches, 0..) |array_item_0, index| items[index] = array_item_0.toNative();
+            break :blk items;
+        };
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_axis_notches) status.Error!AxisNotches {
+        return .{
+            .notches = blk: {
+                const in_use = (if (raw.notch_count <= 8) raw.notches[0..raw.notch_count] else return error.NativeError);
+                const copied = try allocator.alloc(AxisNotch, in_use.len);
+                for (in_use, 0..) |item, index| copied[index] = AxisNotch.fromNative(item);
+                break :blk copied;
+            },
         };
     }
 };
@@ -2819,7 +2986,8 @@ pub const BearingLimit = union(enum) {
 /// See `mln_bearing_limit_locked_below` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const BearingLimitLockedBelow = struct {
-    /// Apparent zoom below which bearing locks to `bearing`.
+    /// Ground zoom below which bearing locks to `bearing`, as `PitchLimitCurve`
+    /// defines it.
     min_zoom: f64 = 0,
     /// The locked bearing, in degrees clockwise from north.
     bearing: f64 = 0,
@@ -2875,8 +3043,8 @@ pub const Camera = struct {
     center: LatLng = .{},
     /// The altitude of the center, in meters above sea level.
     center_altitude: f64 = 0,
-    /// Insets from the map's edges. The camera centers within the rest.
-    padding: EdgeInsets = .{},
+    /// Where `center` draws in the visible area.
+    focus: Focus = .{},
     zoom: f64 = 0,
     /// The rotation from north, in degrees clockwise. In a registered
     /// projection, the rotation is from the projection's y axis, which needn't
@@ -2894,7 +3062,7 @@ pub const Camera = struct {
         var raw = std.mem.zeroes(c.mln_camera);
         raw.center = self.center.toNative();
         raw.center_altitude = self.center_altitude;
-        raw.padding = self.padding.toNative();
+        raw.focus = self.focus.toNative();
         raw.zoom = self.zoom;
         raw.bearing = self.bearing;
         raw.pitch = self.pitch;
@@ -2906,7 +3074,7 @@ pub const Camera = struct {
         return .{
             .center = LatLng.fromNative(raw.center),
             .center_altitude = raw.center_altitude,
-            .padding = EdgeInsets.fromNative(raw.padding),
+            .focus = Focus.fromNative(raw.focus),
             .zoom = raw.zoom,
             .bearing = raw.bearing,
             .pitch = raw.pitch,
@@ -2919,7 +3087,7 @@ pub const Camera = struct {
         return .{
             .center = self.center,
             .center_altitude = self.center_altitude,
-            .padding = self.padding,
+            .focus = self.focus,
             .zoom = self.zoom,
             .bearing = self.bearing,
             .pitch = self.pitch,
@@ -2929,46 +3097,17 @@ pub const Camera = struct {
     }
 };
 
-/// All the limits on a map's camera.
+/// The camera axis that reached a notch.
 ///
-/// Its members mean the same as those of `MapOptions`.
-///
-/// See `mln_camera_bounds` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-pub const CameraBounds = struct {
-    /// The area that the camera's center stays within. When `unbounded` is
-    /// true, it covers the whole world.
-    bounds: LatLngBounds = .{},
-    /// Whether no area limits the camera's center.
-    unbounded: bool = false,
-    constrain_mode: ConstrainMode = .none,
-    min_zoom: f64 = 0,
-    max_zoom: f64 = 0,
-    /// The lowest pitch, in degrees.
-    min_pitch: f64 = 0,
-    /// The highest pitch ceiling, fixed or curved with zoom.
-    max_pitch: PitchLimit,
-    /// Bearing constraint.
-    bearing: BearingLimit,
-    /// How pan, fling, and anchored zoom move the camera on a globe.
-    globe_pan_mode: GlobePanMode = .turntable,
-    /// Interactive rubber-band and spring-back parameters.
-    elasticity: CameraElasticity = .{},
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_camera_bounds) status.Error!CameraBounds {
-        return .{
-            .bounds = LatLngBounds.fromNative(raw.bounds),
-            .unbounded = raw.unbounded,
-            .constrain_mode = ConstrainMode.fromNative(raw.constrain_mode),
-            .min_zoom = raw.min_zoom,
-            .max_zoom = raw.max_zoom,
-            .min_pitch = raw.min_pitch,
-            .max_pitch = try PitchLimit.fromNative(allocator, raw.max_pitch),
-            .bearing = try BearingLimit.fromNative(allocator, raw.bearing),
-            .globe_pan_mode = GlobePanMode.fromNative(raw.globe_pan_mode),
-            .elasticity = CameraElasticity.fromNative(raw.elasticity),
-        };
-    }
+/// See `mln_camera_axis` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+pub const CameraAxis = enum(u32) {
+    zoom = 0,
+    bearing = 1,
+    pitch = 2,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
 /// Whether a camera change jumps or animates.
@@ -3061,6 +3200,33 @@ pub const CameraDelta = struct {
             .pitch = if (raw.fields & c.MLN_CAMERA_DELTA_PITCH != 0) raw.pitch else null,
             .anchor = if (raw.fields & c.MLN_CAMERA_DELTA_ANCHOR != 0) ScreenPoint.fromNative(raw.anchor) else null,
             .animation = try AnimationOptions.fromNative(allocator, raw.animation),
+        };
+    }
+};
+
+/// Preferred stops per axis. By default only bearing has a detent: magnetic
+/// resistance within 12 degrees of north at strength 0.5, and post-glide snap
+/// within 7 degrees of north over 300 ms. A zeroed value disables detents on
+/// every axis.
+///
+/// See `mln_camera_detents` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const CameraDetents = struct {
+    zoom: AxisDetent = .{},
+    bearing: AxisDetent = .{},
+    pitch: AxisDetent = .{},
+    pub fn toNative(self: CameraDetents) c.mln_camera_detents {
+        var raw = std.mem.zeroes(c.mln_camera_detents);
+        raw.zoom = self.zoom.toNative();
+        raw.bearing = self.bearing.toNative();
+        raw.pitch = self.pitch.toNative();
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_camera_detents) CameraDetents {
+        return .{
+            .zoom = AxisDetent.fromNative(raw.zoom),
+            .bearing = AxisDetent.fromNative(raw.bearing),
+            .pitch = AxisDetent.fromNative(raw.pitch),
         };
     }
 };
@@ -3168,19 +3334,41 @@ pub const CameraFitCoordinates = struct {
 
 /// Options for finding the camera that fits an area.
 ///
-/// The area fits inside the view inset by the camera's padding and by `margin`.
-/// Together, the left and right insets must add up to less than the map's
-/// width, and the top and bottom to less than its height.
+/// The area fits inside a frame: the map's visible area, the view less the
+/// viewport's padding, less `margin`. The camera's center draws at its focal
+/// point, the camera's focus of the way across the visible area. Its center is
+/// `center`, or else the one that puts the area's middle there: on the flat
+/// map, the middle of the box around the area as the fitted camera draws it,
+/// and on the globe the area's middle on the ground, which is the center of
+/// bounds, or for other locations the middle of the box around them on a map
+/// that draws each at its distance and direction from their average.
+///
+/// The flat map's fit centers the area's picture on the focal point, not in the
+/// frame, so that at any tilt `focus` says where the area goes and `margin`
+/// only how much room it keeps: with the focal point in the frame's middle the
+/// area fills the frame, and with it elsewhere the area reaches the frame's
+/// edge on the nearer side. On the globe, a tilted camera draws the nearer half
+/// of the area larger and the planet curves away, so there the area can reach
+/// one edge of the frame and leave room at the opposite one wherever the focal
+/// point is. A tilted camera that the map's lowest zoom stops has the center of
+/// the one that would fit the area, and draws the area's middle off the focal
+/// point.
 ///
 /// See `mln_camera_fit_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const CameraFitOptions = struct {
-    /// Space to leave between the area and each edge of the padded view, 0 by
-    /// default. An uneven margin moves the area off the camera's center.
+    /// Space to leave between the area and each edge of the visible area, 0 by
+    /// default. It doesn't move the focal point: a fit meant to center the area
+    /// in a frame off the visible area's middle sets `focus` to the frame's
+    /// middle.
     margin: ?EdgeInsets = null,
-    /// The camera's padding. Without it, the camera keeps the padding that the
-    /// map's camera animations head for, or else the map's padding.
-    padding: ?EdgeInsets = null,
+    /// Where the camera's center draws in the visible area, as in
+    /// `CameraOptions`. Without it, the map's.
+    focus: ?Focus = null,
+    /// The camera's center, which the area fits around, as a navigation camera
+    /// follows its location with the route ahead in view. Without it, the
+    /// center that puts the area's middle at the focal point.
+    center: ?LatLng = null,
     /// The rotation from north, in degrees clockwise. In a registered
     /// projection, the rotation is from the projection's y axis, which needn't
     /// point north. Without it, the map's.
@@ -3195,7 +3383,8 @@ pub const CameraFitOptions = struct {
         raw.fields = 0;
         raw.size = @sizeOf(c.mln_camera_fit_options);
         marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_MARGIN, &raw.margin, self.margin);
-        marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_PADDING, &raw.padding, self.padding);
+        marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_FOCUS, &raw.focus, self.focus);
+        marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_CENTER, &raw.center, self.center);
         marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_BEARING, &raw.bearing, self.bearing);
         marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_PITCH, &raw.pitch, self.pitch);
         marshal.present(&raw.fields, c.MLN_CAMERA_FIT_OPTION_MAX_ZOOM, &raw.max_zoom, self.max_zoom);
@@ -3204,7 +3393,8 @@ pub const CameraFitOptions = struct {
     pub fn fromNative(raw: c.mln_camera_fit_options) CameraFitOptions {
         return .{
             .margin = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_MARGIN != 0) EdgeInsets.fromNative(raw.margin) else null,
-            .padding = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_PADDING != 0) EdgeInsets.fromNative(raw.padding) else null,
+            .focus = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_FOCUS != 0) Focus.fromNative(raw.focus) else null,
+            .center = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_CENTER != 0) LatLng.fromNative(raw.center) else null,
             .bearing = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_BEARING != 0) raw.bearing else null,
             .pitch = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_PITCH != 0) raw.pitch else null,
             .max_zoom = if (raw.fields & c.MLN_CAMERA_FIT_OPTION_MAX_ZOOM != 0) raw.max_zoom else null,
@@ -3214,8 +3404,8 @@ pub const CameraFitOptions = struct {
 
 /// A camera change that fits an area, for `Map.fitCamera()`.
 ///
-/// Animations of the padding, bearing, and pitch that `fit` doesn't set keep
-/// running, unless the change's center stops them, as
+/// Animations of the focus that `fit` doesn't set keep running. So do those of
+/// the bearing and pitch, unless the change's center stops them, as
 /// `CameraTransitionOutcome.replaced` describes. A jump uses only the end
 /// handler of `animation`, as in `CameraUpdate`.
 ///
@@ -3243,6 +3433,83 @@ pub const CameraFitUpdate = struct {
     }
 };
 
+/// Post-release glide rules per axis. By default every axis uses friction with
+/// a 140 ms half-life, a minimum speed of 0, and no maximum speed or distance
+/// (INFINITY), with these per-axis defaults:
+///
+/// - Pan stops at 10 logical pixels per second, needs a release of at least
+///   200, and caps release speed at 10000.
+/// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels.
+/// - Bearing stops at 1 degree per second and needs a release of at least 60.
+/// - Pitch stops at 1 degree per second and needs a release of at least 5.
+///
+/// A zeroed value disables gliding on every axis.
+///
+/// See `mln_camera_momentum` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const CameraMomentum = struct {
+    pan: AxisMomentum,
+    zoom: AxisMomentum,
+    bearing: AxisMomentum,
+    pitch: AxisMomentum,
+    pub fn toNative(self: CameraMomentum) status.Error!c.mln_camera_momentum {
+        var raw = std.mem.zeroes(c.mln_camera_momentum);
+        raw.pan = try self.pan.toNative();
+        raw.zoom = try self.zoom.toNative();
+        raw.bearing = try self.bearing.toNative();
+        raw.pitch = try self.pitch.toNative();
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_camera_momentum) status.Error!CameraMomentum {
+        return .{
+            .pan = try AxisMomentum.fromNative(allocator, raw.pan),
+            .zoom = try AxisMomentum.fromNative(allocator, raw.zoom),
+            .bearing = try AxisMomentum.fromNative(allocator, raw.bearing),
+            .pitch = try AxisMomentum.fromNative(allocator, raw.pitch),
+        };
+    }
+};
+
+/// What moved the camera to a notch.
+///
+/// See `mln_camera_notch_source` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+pub const CameraNotchSource = enum(u32) {
+    /// Active gesture input, including a wheel or key step.
+    active = 0,
+    /// A glide, spring or snap after release.
+    momentum = 1,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
+/// Feedback grids per axis. By default only north reports, with kind 0.
+///
+/// See `mln_camera_notches` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const CameraNotches = struct {
+    zoom: AxisNotches = .{},
+    bearing: AxisNotches = .{},
+    pitch: AxisNotches = .{},
+    pub fn toNative(self: CameraNotches) status.Error!c.mln_camera_notches {
+        var raw = std.mem.zeroes(c.mln_camera_notches);
+        raw.zoom = try self.zoom.toNative();
+        raw.bearing = try self.bearing.toNative();
+        raw.pitch = try self.pitch.toNative();
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_camera_notches) status.Error!CameraNotches {
+        return .{
+            .zoom = try AxisNotches.fromNative(allocator, raw.zoom),
+            .bearing = try AxisNotches.fromNative(allocator, raw.bearing),
+            .pitch = try AxisNotches.fromNative(allocator, raw.pitch),
+        };
+    }
+};
+
 /// A camera, with only the members that `fields` selects.
 ///
 /// See `mln_camera_options` in the
@@ -3254,8 +3521,10 @@ pub const CameraOptions = struct {
     center: ?LatLng = null,
     /// The altitude of the center, in meters above sea level.
     center_altitude: ?f64 = null,
-    /// Insets from the map's edges. The camera centers within the rest.
-    padding: ?EdgeInsets = null,
+    /// Where `center` draws in the visible area: (0.5, 0.5) in its middle, and
+    /// (0.5, 0.75) three quarters of the way down. Both fractions are between 0
+    /// and 1. A command animates it as it does the bearing.
+    focus: ?Focus = null,
     /// The screen point that a change to the zoom, bearing, or pitch keeps in
     /// place. A `center` overrides it.
     anchor: ?ScreenPoint = null,
@@ -3276,7 +3545,7 @@ pub const CameraOptions = struct {
         raw.size = @sizeOf(c.mln_camera_options);
         marshal.present(&raw.fields, c.MLN_CAMERA_OPTION_CENTER, &raw.center, self.center);
         marshal.present(&raw.fields, c.MLN_CAMERA_OPTION_CENTER_ALTITUDE, &raw.center_altitude, self.center_altitude);
-        marshal.present(&raw.fields, c.MLN_CAMERA_OPTION_PADDING, &raw.padding, self.padding);
+        marshal.present(&raw.fields, c.MLN_CAMERA_OPTION_FOCUS, &raw.focus, self.focus);
         marshal.present(&raw.fields, c.MLN_CAMERA_OPTION_ANCHOR, &raw.anchor, self.anchor);
         marshal.present(&raw.fields, c.MLN_CAMERA_OPTION_ZOOM, &raw.zoom, self.zoom);
         marshal.present(&raw.fields, c.MLN_CAMERA_OPTION_BEARING, &raw.bearing, self.bearing);
@@ -3289,7 +3558,7 @@ pub const CameraOptions = struct {
         return .{
             .center = if (raw.fields & c.MLN_CAMERA_OPTION_CENTER != 0) LatLng.fromNative(raw.center) else null,
             .center_altitude = if (raw.fields & c.MLN_CAMERA_OPTION_CENTER_ALTITUDE != 0) raw.center_altitude else null,
-            .padding = if (raw.fields & c.MLN_CAMERA_OPTION_PADDING != 0) EdgeInsets.fromNative(raw.padding) else null,
+            .focus = if (raw.fields & c.MLN_CAMERA_OPTION_FOCUS != 0) Focus.fromNative(raw.focus) else null,
             .anchor = if (raw.fields & c.MLN_CAMERA_OPTION_ANCHOR != 0) ScreenPoint.fromNative(raw.anchor) else null,
             .zoom = if (raw.fields & c.MLN_CAMERA_OPTION_ZOOM != 0) raw.zoom else null,
             .bearing = if (raw.fields & c.MLN_CAMERA_OPTION_BEARING != 0) raw.bearing else null,
@@ -3346,6 +3615,55 @@ pub const CameraQueryResult = struct {
         return .{
             .generation = raw.generation,
             .camera = Camera.fromNative(raw.camera),
+        };
+    }
+};
+
+/// The map's camera limits, elasticity, detents, notches, and momentum.
+///
+/// Its members mean the same as those of `MapOptions`.
+///
+/// See `mln_camera_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const CameraSettings = struct {
+    /// The area that the camera's center stays within. When `unbounded` is
+    /// true, it covers the whole world.
+    bounds: LatLngBounds = .{},
+    /// Whether no area limits the camera's center.
+    unbounded: bool = false,
+    constrain_mode: ConstrainMode = .none,
+    min_zoom: f64 = 0,
+    max_zoom: f64 = 0,
+    /// The lowest pitch, in degrees.
+    min_pitch: f64 = 0,
+    /// The highest pitch ceiling, fixed or curved with zoom.
+    max_pitch: PitchLimit,
+    /// Bearing constraint.
+    bearing: BearingLimit,
+    /// How pan, fling, and anchored zoom move the camera on a globe.
+    globe_pan_mode: GlobePanMode = .turntable,
+    /// Interactive rubber-band and spring-back parameters.
+    elasticity: CameraElasticity = .{},
+    /// Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+    detents: CameraDetents = .{},
+    notches: CameraNotches = .{},
+    momentum: CameraMomentum,
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_camera_settings) status.Error!CameraSettings {
+        return .{
+            .bounds = LatLngBounds.fromNative(raw.bounds),
+            .unbounded = raw.unbounded,
+            .constrain_mode = ConstrainMode.fromNative(raw.constrain_mode),
+            .min_zoom = raw.min_zoom,
+            .max_zoom = raw.max_zoom,
+            .min_pitch = raw.min_pitch,
+            .max_pitch = try PitchLimit.fromNative(allocator, raw.max_pitch),
+            .bearing = try BearingLimit.fromNative(allocator, raw.bearing),
+            .globe_pan_mode = GlobePanMode.fromNative(raw.globe_pan_mode),
+            .elasticity = CameraElasticity.fromNative(raw.elasticity),
+            .detents = CameraDetents.fromNative(raw.detents),
+            .notches = try CameraNotches.fromNative(allocator, raw.notches),
+            .momentum = try CameraMomentum.fromNative(allocator, raw.momentum),
         };
     }
 };
@@ -3438,9 +3756,10 @@ pub const CameraTransitionOutcome = enum(u32) {
     /// The camera finished the change.
     completed = 0,
     /// `Map.cancelCameraTransitions()`, a gesture that a gesture recognizer
-    /// begins or cancels, `Map.setFreeCameraOptions()`, or a resize that moved
-    /// the camera back inside its bounds stopped the change. A command that
-    /// fails before it moves the camera also reports this.
+    /// begins or cancels, `Map.setFreeCameraOptions()`, or a resize or a change
+    /// of the map's padding that moved the camera back inside its bounds
+    /// stopped the change. A command that fails before it moves the camera also
+    /// reports this.
     cancelled = 1,
     /// The map closed before the change ended.
     closed = 2,
@@ -4210,6 +4529,31 @@ pub const FeatureStateSelector = struct {
     }
 };
 
+/// A point in the map's visible area, the view less the viewport's padding, as
+/// a fraction of the area's size.
+///
+/// `x` runs from the area's left edge (0) to its right edge (1), and `y` from
+/// its top (0) to its bottom (1). (0.5, 0.5) is the area's middle.
+///
+/// See `mln_focus` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const Focus = struct {
+    x: f64 = 0,
+    y: f64 = 0,
+    pub fn toNative(self: Focus) c.mln_focus {
+        var raw = std.mem.zeroes(c.mln_focus);
+        raw.x = self.x;
+        raw.y = self.y;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_focus) Focus {
+        return .{
+            .x = raw.x,
+            .y = raw.y,
+        };
+    }
+};
+
 /// A demand for one frame.
 ///
 /// See `mln_frame_demand` in the
@@ -4302,7 +4646,7 @@ pub const FramePacingOptions = struct {
 /// and of latitude.
 ///
 /// `matrix` takes a world point to the clip coordinates where the frame drew
-/// it, with the camera's padding, roll, field of view, and center altitude, and
+/// it, with the camera's focus, roll, field of view, and center altitude, and
 /// the map's viewport. Clip y points up, as the map draws with OpenGL, Metal,
 /// and WebGPU. The map negates clip y with Vulkan, so negate it there too. At
 /// high zooms, single precision can't tell nearby world points apart: subtract
@@ -4416,169 +4760,63 @@ pub const FreeCameraOptions = struct {
 pub const GestureAnchor = enum(u32) {
     /// The gesture's focal point: pointer position, pinch midpoint, or press.
     focal_point = 0,
-    /// The camera's center, which the viewport's padding offsets.
+    /// The camera's center, where the camera's focus places it in the visible
+    /// area.
     camera_center = 1,
     _,
     pub const fromNative = marshal.EnumMethods(@This()).fromNative;
     pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
-/// Camera-level rules for each part of the camera.
+/// Which camera axes gestures may drive.
 ///
 /// See `mln_gesture_axes` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const GestureAxes = struct {
-    pan: GesturePanOptions = .{},
-    zoom: GestureAxisOptions = .{},
-    bearing: GestureAxisOptions = .{},
-    pitch: GestureAxisOptions = .{},
-    pub fn toNative(self: GestureAxes, allocator: std.mem.Allocator) status.Error!c.mln_gesture_axes {
+    /// Whether gestures pan: drags, two fingers moving together, and deltas.
+    pan: ?bool = null,
+    /// Whether gestures zoom.
+    zoom: ?bool = null,
+    /// Whether gestures rotate bearing.
+    bearing: ?bool = null,
+    /// Whether gestures tilt pitch.
+    pitch: ?bool = null,
+    pub fn toNative(self: GestureAxes) c.mln_gesture_axes {
         var raw = std.mem.zeroes(c.mln_gesture_axes);
-        raw.pan = self.pan.toNative();
-        raw.zoom = try self.zoom.toNative(allocator);
-        raw.bearing = try self.bearing.toNative(allocator);
-        raw.pitch = try self.pitch.toNative(allocator);
+        raw.fields = 0;
+        marshal.present(&raw.fields, c.MLN_GESTURE_AXES_PAN, &raw.pan, self.pan);
+        marshal.present(&raw.fields, c.MLN_GESTURE_AXES_ZOOM, &raw.zoom, self.zoom);
+        marshal.present(&raw.fields, c.MLN_GESTURE_AXES_BEARING, &raw.bearing, self.bearing);
+        marshal.present(&raw.fields, c.MLN_GESTURE_AXES_PITCH, &raw.pitch, self.pitch);
         return raw;
     }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_axes) status.Error!GestureAxes {
+    pub fn fromNative(raw: c.mln_gesture_axes) GestureAxes {
         return .{
-            .pan = GesturePanOptions.fromNative(raw.pan),
-            .zoom = try GestureAxisOptions.fromNative(allocator, raw.zoom),
-            .bearing = try GestureAxisOptions.fromNative(allocator, raw.bearing),
-            .pitch = try GestureAxisOptions.fromNative(allocator, raw.pitch),
+            .pan = if (raw.fields & c.MLN_GESTURE_AXES_PAN != 0) raw.pan else null,
+            .zoom = if (raw.fields & c.MLN_GESTURE_AXES_ZOOM != 0) raw.zoom else null,
+            .bearing = if (raw.fields & c.MLN_GESTURE_AXES_BEARING != 0) raw.bearing else null,
+            .pitch = if (raw.fields & c.MLN_GESTURE_AXES_PITCH != 0) raw.pitch else null,
         };
     }
 };
 
-/// All the settings of each part of the camera.
+/// Which camera axes gestures may drive.
+///
+/// Its members mean the same as those of `GestureAxes`.
 ///
 /// See `mln_gesture_axes_settings` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const GestureAxesSettings = struct {
-    pan: GesturePanSettings = .{},
-    zoom: GestureAxisSettings = .{},
-    bearing: GestureAxisSettings = .{},
-    pitch: GestureAxisSettings = .{},
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_axes_settings) status.Error!GestureAxesSettings {
+    pan: bool = false,
+    zoom: bool = false,
+    bearing: bool = false,
+    pitch: bool = false,
+    pub fn fromNative(raw: c.mln_gesture_axes_settings) GestureAxesSettings {
         return .{
-            .pan = try GesturePanSettings.fromNative(allocator, raw.pan),
-            .zoom = try GestureAxisSettings.fromNative(allocator, raw.zoom),
-            .bearing = try GestureAxisSettings.fromNative(allocator, raw.bearing),
-            .pitch = try GestureAxisSettings.fromNative(allocator, raw.pitch),
-        };
-    }
-};
-
-/// The part of the camera that a notch is on.
-///
-/// See `mln_gesture_axis` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GestureAxis = enum(u32) {
-    zoom = 0,
-    bearing = 1,
-    pitch = 2,
-    _,
-    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
-    pub const toNative = marshal.EnumMethods(@This()).toNative;
-};
-
-/// How gestures move the zoom, the bearing, or the pitch.
-///
-/// See `mln_gesture_axis_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GestureAxisOptions = struct {
-    /// Whether gestures move the part.
-    enabled: ?bool = null,
-    /// Whether a release glides on.
-    glides: ?bool = null,
-    momentum: ?MomentumDecay = null,
-    /// Whether the part settles once its glide ends.
-    snaps: ?bool = null,
-    snap: ?MomentumSnap = null,
-    /// Where the part reports notches while gestures, their glides, and their
-    /// snaps move it, replacing the ones it had. Several notches at one value
-    /// report one event, with the kind of the first in the list. At most
-    /// `gesture_axis_notch_capacity`.
-    notches: ?[]const GestureNotch = null,
-    /// Whether continuous gestures feel magnetic resistance around detent
-    /// targets.
-    detents: ?bool = null,
-    detent: ?GestureDetent = null,
-    pub fn toNative(self: GestureAxisOptions, allocator: std.mem.Allocator) status.Error!c.mln_gesture_axis_options {
-        var raw = std.mem.zeroes(c.mln_gesture_axis_options);
-        raw.fields = 0;
-        marshal.present(&raw.fields, c.MLN_GESTURE_AXIS_OPTION_ENABLED, &raw.enabled, self.enabled);
-        marshal.present(&raw.fields, c.MLN_GESTURE_AXIS_OPTION_GLIDES, &raw.glides, self.glides);
-        marshal.present(&raw.fields, c.MLN_GESTURE_AXIS_OPTION_MOMENTUM, &raw.momentum, self.momentum);
-        marshal.present(&raw.fields, c.MLN_GESTURE_AXIS_OPTION_SNAPS, &raw.snaps, self.snaps);
-        marshal.present(&raw.fields, c.MLN_GESTURE_AXIS_OPTION_SNAP, &raw.snap, self.snap);
-        if (self.notches) |item| {
-            raw.fields |= c.MLN_GESTURE_AXIS_OPTION_NOTCHES;
-            raw.notches = blk: {
-                const items = try allocator.alloc(c.mln_gesture_notch, item.len);
-                for (item, 0..) |array_item_0, index| items[index] = array_item_0.toNative();
-                break :blk items.ptr;
-            };
-        }
-        raw.notch_count = std.math.cast(@TypeOf(raw.notch_count), if (self.notches) |items| items.len else 0) orelse return error.InvalidArgument;
-        marshal.present(&raw.fields, c.MLN_GESTURE_AXIS_OPTION_DETENTS, &raw.detents, self.detents);
-        marshal.present(&raw.fields, c.MLN_GESTURE_AXIS_OPTION_DETENT, &raw.detent, self.detent);
-        return raw;
-    }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_axis_options) status.Error!GestureAxisOptions {
-        return .{
-            .enabled = if (raw.fields & c.MLN_GESTURE_AXIS_OPTION_ENABLED != 0) raw.enabled else null,
-            .glides = if (raw.fields & c.MLN_GESTURE_AXIS_OPTION_GLIDES != 0) raw.glides else null,
-            .momentum = if (raw.fields & c.MLN_GESTURE_AXIS_OPTION_MOMENTUM != 0) MomentumDecay.fromNative(raw.momentum) else null,
-            .snaps = if (raw.fields & c.MLN_GESTURE_AXIS_OPTION_SNAPS != 0) raw.snaps else null,
-            .snap = if (raw.fields & c.MLN_GESTURE_AXIS_OPTION_SNAP != 0) MomentumSnap.fromNative(raw.snap) else null,
-            .notches = if (raw.fields & c.MLN_GESTURE_AXIS_OPTION_NOTCHES != 0) blk: {
-                const copied = try allocator.alloc(GestureNotch, raw.notch_count);
-                for (try marshal.nativeSlice(c.mln_gesture_notch, raw.notches, raw.notch_count), 0..) |item, index| copied[index] = GestureNotch.fromNative(item);
-                break :blk copied;
-            } else null,
-            .detents = if (raw.fields & c.MLN_GESTURE_AXIS_OPTION_DETENTS != 0) raw.detents else null,
-            .detent = if (raw.fields & c.MLN_GESTURE_AXIS_OPTION_DETENT != 0) GestureDetent.fromNative(raw.detent) else null,
-        };
-    }
-};
-
-/// All the settings of how gestures move the zoom, the bearing, or the pitch.
-///
-/// Its members mean the same as those of `GestureAxisOptions`. While `glides`,
-/// `snaps`, or `detents` is false, `momentum`, `snap`, or `detent` is the one
-/// that turning it on starts from.
-///
-/// See `mln_gesture_axis_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GestureAxisSettings = struct {
-    enabled: bool = false,
-    glides: bool = false,
-    momentum: MomentumDecaySettings = .{},
-    snaps: bool = false,
-    snap: MomentumSnapSettings = .{},
-    notches: []const GestureNotch = &.{},
-    detents: bool = false,
-    detent: GestureDetentSettings = .{},
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_axis_settings) status.Error!GestureAxisSettings {
-        return .{
-            .enabled = raw.enabled,
-            .glides = raw.glides,
-            .momentum = try MomentumDecaySettings.fromNative(allocator, raw.momentum),
-            .snaps = raw.snaps,
-            .snap = MomentumSnapSettings.fromNative(raw.snap),
-            .notches = blk: {
-                const in_use = (if (raw.notch_count <= 16) raw.notches[0..raw.notch_count] else return error.NativeError);
-                const copied = try allocator.alloc(GestureNotch, in_use.len);
-                for (in_use, 0..) |item, index| copied[index] = GestureNotch.fromNative(item);
-                break :blk copied;
-            },
-            .detents = raw.detents,
-            .detent = GestureDetentSettings.fromNative(raw.detent),
+            .pan = raw.pan,
+            .zoom = raw.zoom,
+            .bearing = raw.bearing,
+            .pitch = raw.pitch,
         };
     }
 };
@@ -4709,7 +4947,7 @@ pub const GestureConfirmTap = struct {
 /// Camera movement from anything but a pointer, such as a wheel, a trackpad
 /// scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the
 /// platform recognized, which the host converts into camera units. Zooms and
-/// turns hold `anchor` in place when `has_anchor` is true, or the padded camera
+/// turns hold `anchor` in place when `has_anchor` is true, or the camera's
 /// center when false. A platform pinch that scales by `s` and turns its fingers
 /// `r` degrees clockwise is a zoom of log2(`s`) and a bearing of -`r` around
 /// its center.
@@ -4727,8 +4965,8 @@ pub const GestureConfirmTap = struct {
 /// See `mln_gesture_delta` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const GestureDelta = struct {
-    /// Whether `anchor` holds a screen point; false anchors at the padded
-    /// camera center.
+    /// Whether `anchor` holds a screen point; false anchors at the camera's
+    /// center.
     has_anchor: bool = false,
     anchor: ScreenPoint = .{},
     discrete: bool = false,
@@ -4766,10 +5004,10 @@ pub const GestureDelta = struct {
 
 /// The platform ended the deltas under way, as when the fingers of a pinch or a
 /// pan it recognized lift. They glide on at `fling`, or without one at the
-/// speed their continuous deltas had over their last 100 ms, by the options'
-/// momentum. With no deltas under way, a fling starts and releases a gesture of
-/// its own, such as an Android Auto fling. Discrete deltas still easing finish
-/// their ease. During a pointer gesture it does nothing.
+/// speed their continuous deltas had over their last 100 ms, by the map's
+/// configured momentum. With no deltas under way, a fling starts and releases a
+/// gesture of its own, such as an Android Auto fling. Discrete deltas still
+/// easing finish their ease. During a pointer gesture it does nothing.
 ///
 /// See `mln_gesture_delta_end` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -4838,66 +5076,6 @@ pub const GestureDeltaSettings = struct {
             .step_duration_ms = raw.step_duration_ms,
             .max_step_zoom = raw.max_step_zoom,
             .idle_ms = raw.idle_ms,
-        };
-    }
-};
-
-/// Magnetic resistance around values every `spacing` from `offset`, in the
-/// part's unit, while a continuous gesture actively moves it. Bearing detents
-/// lie within one turn from `offset`, as snaps and notches do.
-///
-/// Inside `±width` of each target, movement slows smoothly down to `1 -
-/// strength` at the target (`0` is pass-through, `1` reaches zero slope at the
-/// target) with no jump on entry or exit. A setting whose bit isn't set keeps
-/// its current value.
-///
-/// See `mln_gesture_detent` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GestureDetent = struct {
-    /// Positive.
-    spacing: ?f64 = null,
-    /// Finite.
-    offset: ?f64 = null,
-    /// Non-negative half-width on each side of a target.
-    width: ?f64 = null,
-    /// Resistance at the center of the well, from 0 to 1.
-    strength: ?f64 = null,
-    pub fn toNative(self: GestureDetent) c.mln_gesture_detent {
-        var raw = std.mem.zeroes(c.mln_gesture_detent);
-        raw.fields = 0;
-        marshal.present(&raw.fields, c.MLN_GESTURE_DETENT_SPACING, &raw.spacing, self.spacing);
-        marshal.present(&raw.fields, c.MLN_GESTURE_DETENT_OFFSET, &raw.offset, self.offset);
-        marshal.present(&raw.fields, c.MLN_GESTURE_DETENT_WIDTH, &raw.width, self.width);
-        marshal.present(&raw.fields, c.MLN_GESTURE_DETENT_STRENGTH, &raw.strength, self.strength);
-        return raw;
-    }
-    pub fn fromNative(raw: c.mln_gesture_detent) GestureDetent {
-        return .{
-            .spacing = if (raw.fields & c.MLN_GESTURE_DETENT_SPACING != 0) raw.spacing else null,
-            .offset = if (raw.fields & c.MLN_GESTURE_DETENT_OFFSET != 0) raw.offset else null,
-            .width = if (raw.fields & c.MLN_GESTURE_DETENT_WIDTH != 0) raw.width else null,
-            .strength = if (raw.fields & c.MLN_GESTURE_DETENT_STRENGTH != 0) raw.strength else null,
-        };
-    }
-};
-
-/// All the settings of a part's detents.
-///
-/// Its members mean the same as those of `GestureDetent`.
-///
-/// See `mln_gesture_detent_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GestureDetentSettings = struct {
-    spacing: f64 = 0,
-    offset: f64 = 0,
-    width: f64 = 0,
-    strength: f64 = 0,
-    pub fn fromNative(raw: c.mln_gesture_detent_settings) GestureDetentSettings {
-        return .{
-            .spacing = raw.spacing,
-            .offset = raw.offset,
-            .width = raw.width,
-            .strength = raw.strength,
         };
     }
 };
@@ -5038,7 +5216,6 @@ pub const GestureEvent = union(enum) {
     tap: GestureTap,
     double_tap: GestureTap,
     two_finger_tap: GestureTap,
-    notch: GestureNotchEvent,
     long_press: GestureTap,
     single_tap: GestureTap,
     drag_pending: GestureDragPending,
@@ -5050,7 +5227,6 @@ pub const GestureEvent = union(enum) {
             c.MLN_GESTURE_EVENT_TAP => .{ .tap = GestureTap.fromNative(raw.data.tap) },
             c.MLN_GESTURE_EVENT_DOUBLE_TAP => .{ .double_tap = GestureTap.fromNative(raw.data.double_tap) },
             c.MLN_GESTURE_EVENT_TWO_FINGER_TAP => .{ .two_finger_tap = GestureTap.fromNative(raw.data.two_finger_tap) },
-            c.MLN_GESTURE_EVENT_NOTCH => .{ .notch = GestureNotchEvent.fromNative(raw.data.notch) },
             c.MLN_GESTURE_EVENT_LONG_PRESS => .{ .long_press = GestureTap.fromNative(raw.data.long_press) },
             c.MLN_GESTURE_EVENT_SINGLE_TAP => .{ .single_tap = GestureTap.fromNative(raw.data.single_tap) },
             c.MLN_GESTURE_EVENT_DRAG_PENDING => .{ .drag_pending = GestureDragPending.fromNative(raw.data.drag_pending) },
@@ -5061,13 +5237,13 @@ pub const GestureEvent = union(enum) {
 
 /// The speeds of a release that the platform measured, per second in
 /// `GestureDelta`'s units. Zooms and turns hold `anchor` in place when
-/// `has_anchor` is true, or the padded camera center when false.
+/// `has_anchor` is true, or the camera's center when false.
 ///
 /// See `mln_gesture_fling` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 pub const GestureFling = struct {
-    /// Whether `anchor` holds a screen point; false anchors at the padded
-    /// camera center.
+    /// Whether `anchor` holds a screen point; false anchors at the camera's
+    /// center.
     has_anchor: bool = false,
     anchor: ScreenPoint = .{},
     /// Logical pixels per second that the map's content moves on the screen.
@@ -5120,11 +5296,10 @@ pub const GestureInput = union(enum) {
     /// The platform took the deltas under way away: nothing continues, and the
     /// camera's animations stop. During a pointer gesture it does nothing.
     delta_cancel,
-    /// Time passing, with no other input: times long presses and single-tap
-    /// confirmations, steps the eases of discrete deltas, ends deltas once they
-    /// idle, and samples the camera for notches. Send it when the last result's
-    /// `next_tick` says: on the next display frame, or at its time with a frame
-    /// or a timer. A tick at any other time does no harm.
+    /// Times long presses and single taps, advances discrete deltas, and ends
+    /// idle deltas. Follow the last result's `next_tick` to send a tick on the
+    /// next display frame or at the requested time with a frame or a timer. A
+    /// tick at any other time does no harm.
     tick,
 
     pub fn toNative(self: GestureInput) status.Error!c.mln_gesture_input {
@@ -5305,8 +5480,7 @@ pub const GestureMode = struct {
 pub const GestureNextTick = enum(u32) {
     /// Not until the next input.
     none = 0,
-    /// Every display frame, while a delta eases or a gesture, its glide, or its
-    /// snap may reach a notch.
+    /// Every display frame while a discrete delta eases.
     frame = 1,
     /// At `next_tick_ms`, on the inputs' clock: when a press becomes a long
     /// press, a pending tap confirms as a single tap, or idle deltas end.
@@ -5316,103 +5490,25 @@ pub const GestureNextTick = enum(u32) {
     pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
-/// Values every `spacing` from `offset`, in the part's unit, that report an
-/// `GestureEvent.notch` as a gesture moves the part to or across one, for the
-/// host to play as haptic feedback. Bearing notches lie within one turn from
-/// the offset.
+/// How a gesture recognizer maps input to camera axes, interprets gestures, and
+/// applies platform metrics.
 ///
-/// See `mln_gesture_notch` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GestureNotch = struct {
-    /// Positive.
-    spacing: f64 = 0,
-    /// Finite.
-    offset: f64 = 0,
-    /// The host's name for the feedback, which the notch's events carry.
-    kind: u32 = 0,
-    pub fn toNative(self: GestureNotch) c.mln_gesture_notch {
-        var raw = std.mem.zeroes(c.mln_gesture_notch);
-        raw.spacing = self.spacing;
-        raw.offset = self.offset;
-        raw.kind = self.kind;
-        return raw;
-    }
-    pub fn fromNative(raw: c.mln_gesture_notch) GestureNotch {
-        return .{
-            .spacing = raw.spacing,
-            .offset = raw.offset,
-            .kind = raw.kind,
-        };
-    }
-};
-
-/// A notch that a part reached.
+/// Settings whose bits aren't set keep their values. A new recognizer enables
+/// every axis; camera motion feel (`CameraMomentum`, `CameraDetents`, and
+/// `CameraNotches`) is configured on the map through `MapOptions`.
 ///
-/// See `mln_gesture_notch_event` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GestureNotchEvent = struct {
-    axis: GestureAxis = .zoom,
-    /// The notch's kind, from the options.
-    kind: u32 = 0,
-    /// In the part's unit; a bearing from 0 up to 360 degrees.
-    value: f64 = 0,
-    /// Whether the notch fired during active input or post-release motion.
-    source: GestureNotchSource = .active,
-    pub fn fromNative(raw: c.mln_gesture_notch_event) GestureNotchEvent {
-        return .{
-            .axis = GestureAxis.fromNative(raw.axis),
-            .kind = raw.kind,
-            .value = raw.value,
-            .source = GestureNotchSource.fromNative(raw.source),
-        };
-    }
-};
-
-/// Whether a notch fired during active gesture input or post-release motion.
-///
-/// See `mln_gesture_notch_source` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GestureNotchSource = enum(u32) {
-    /// Reached while pointers or deltas actively moved the camera.
-    active = 0,
-    /// Reached during post-release momentum glide, snap, or spring settling.
-    momentum = 1,
-    _,
-    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
-    pub const toNative = marshal.EnumMethods(@This()).toNative;
-};
-
-/// How a gesture recognizer moves each part of the camera, interprets gestures,
-/// and applies platform metrics.
-///
-/// Settings whose bits aren't set keep their values. A new recognizer moves
-/// every axis and glides each by friction with a half-life of 140 ms, a minimum
-/// speed of 0, and no maximum speed or distance, with these exceptions:
-///
-/// - Pan stops at 10 logical pixels per second, needs a release of at least
-///   200, and counts a release faster than 10000 as 10000.
-/// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
-///   snap, when on, settles on the nearest whole level within half a level, and
-///   its detent, when on, applies a ±0.15 level well at 0.5 strength.
-/// - Bearing stops at 1 degree per second and needs a release of at least 60.
-///   It snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
-///   around 0 at 0.5 strength, and has a notch of kind 0 there.
-/// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
-///   snap, when on, settles flat within 7 degrees, and its detent, when on,
-///   applies a ±10 degree well around flat at 0.5 strength.
-///
-/// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
-/// right and tilt at -0.5 degrees per pixel down around the camera center, and
-/// box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
-/// zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
-/// at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
-/// level around the focal point; a double-tap drag zooms in 1/128 level per
-/// logical pixel down around the camera center. Discrete deltas ease over 200
-/// ms (at most 1 level per step) and idle after 200 ms. Default metrics are 8
-/// px touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
-/// interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
-/// rotate threshold, and 2 px pinch pitch slop. `gestureResolveOptions()`
-/// reports every setting that options give.
+/// Single-pointer drags pan, rotate at 0.5 degrees per pixel right and tilt at
+/// -0.5 degrees per pixel down around the camera center, and box-zoom over 500
+/// ms. Two-finger pinches pan, zoom, rotate (including during zoom), and tilt
+/// at -0.5 degrees per pixel down, anchoring zoom and rotation at the midpoint.
+/// A double tap zooms in 1 level and a two-finger tap out 1 level around the
+/// focal point; a double-tap drag zooms in 1/128 level per logical pixel down
+/// around the camera center. Discrete deltas ease over 200 ms (at most 1 level
+/// per step) and idle after 200 ms. Default metrics are 8 px touch slop, 3 px
+/// pointer slop, 40 px double-tap slop, 300 ms double-tap interval, 500 ms long
+/// press, 0.1 level pinch zoom threshold, 25 px pinch rotate threshold, and 2
+/// px pinch pitch slop. `gestureResolveOptions()` reports every setting that
+/// options give.
 ///
 /// See `mln_gesture_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -5420,68 +5516,19 @@ pub const GestureOptions = struct {
     axes: GestureAxes = .{},
     gestures: GestureBehaviorOptions = .{},
     metrics: GestureMetrics = .{},
-    pub fn toNative(self: GestureOptions, allocator: std.mem.Allocator) status.Error!c.mln_gesture_options {
+    pub fn toNative(self: GestureOptions) c.mln_gesture_options {
         var raw = std.mem.zeroes(c.mln_gesture_options);
         raw.size = @sizeOf(c.mln_gesture_options);
-        raw.axes = try self.axes.toNative(allocator);
+        raw.axes = self.axes.toNative();
         raw.gestures = self.gestures.toNative();
         raw.metrics = self.metrics.toNative();
         return raw;
     }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_options) status.Error!GestureOptions {
+    pub fn fromNative(raw: c.mln_gesture_options) GestureOptions {
         return .{
-            .axes = try GestureAxes.fromNative(allocator, raw.axes),
+            .axes = GestureAxes.fromNative(raw.axes),
             .gestures = GestureBehaviorOptions.fromNative(raw.gestures),
             .metrics = GestureMetrics.fromNative(raw.metrics),
-        };
-    }
-};
-
-/// How gestures move the map's content.
-///
-/// See `mln_gesture_pan_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GesturePanOptions = struct {
-    /// Whether gestures pan: drags, two fingers moving together, and deltas.
-    enabled: ?bool = null,
-    /// Whether a release glides on.
-    glides: ?bool = null,
-    momentum: ?MomentumDecay = null,
-    pub fn toNative(self: GesturePanOptions) c.mln_gesture_pan_options {
-        var raw = std.mem.zeroes(c.mln_gesture_pan_options);
-        raw.fields = 0;
-        marshal.present(&raw.fields, c.MLN_GESTURE_PAN_OPTION_ENABLED, &raw.enabled, self.enabled);
-        marshal.present(&raw.fields, c.MLN_GESTURE_PAN_OPTION_GLIDES, &raw.glides, self.glides);
-        marshal.present(&raw.fields, c.MLN_GESTURE_PAN_OPTION_MOMENTUM, &raw.momentum, self.momentum);
-        return raw;
-    }
-    pub fn fromNative(raw: c.mln_gesture_pan_options) GesturePanOptions {
-        return .{
-            .enabled = if (raw.fields & c.MLN_GESTURE_PAN_OPTION_ENABLED != 0) raw.enabled else null,
-            .glides = if (raw.fields & c.MLN_GESTURE_PAN_OPTION_GLIDES != 0) raw.glides else null,
-            .momentum = if (raw.fields & c.MLN_GESTURE_PAN_OPTION_MOMENTUM != 0) MomentumDecay.fromNative(raw.momentum) else null,
-        };
-    }
-};
-
-/// All the settings of how gestures pan.
-///
-/// Its members mean the same as those of `GesturePanOptions`. While `glides` is
-/// false, `momentum` is the glide that turning `glides` on starts from.
-///
-/// See `mln_gesture_pan_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const GesturePanSettings = struct {
-    enabled: bool = false,
-    glides: bool = false,
-    momentum: MomentumDecaySettings = .{},
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_pan_settings) status.Error!GesturePanSettings {
-        return .{
-            .enabled = raw.enabled,
-            .glides = raw.glides,
-            .momentum = try MomentumDecaySettings.fromNative(allocator, raw.momentum),
         };
     }
 };
@@ -5689,10 +5736,9 @@ pub const GestureSettings = struct {
     axes: GestureAxesSettings = .{},
     gestures: GestureBehaviorSettings = .{},
     metrics: GestureMetricSettings = .{},
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gesture_settings) status.Error!GestureSettings {
+    pub fn fromNative(raw: c.mln_gesture_settings) GestureSettings {
         return .{
-            .axes = try GestureAxesSettings.fromNative(allocator, raw.axes),
+            .axes = GestureAxesSettings.fromNative(raw.axes),
             .gestures = GestureBehaviorSettings.fromNative(raw.gestures),
             .metrics = GestureMetricSettings.fromNative(raw.metrics),
         };
@@ -6676,6 +6722,17 @@ pub const MapMode = enum(u32) {
 /// See `mln_map_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const MapOptions = struct {
+    /// Insets from the map's edges that leave its visible area: the part of the
+    /// map that the app's layout, such as safe areas, bars, sheets, and the
+    /// keyboard, leaves uncovered. The camera's focus places its center in the
+    /// visible area, and fits and fly animations size themselves to it. A
+    /// change applies at once, as a resize does: running camera animations go
+    /// on, unless the map's bounds move the center. Each inset is finite and at
+    /// least 0.
+    padding: ?EdgeInsets = null,
+    /// What a change to `padding` keeps in place, `PaddingKeep.center` without
+    /// it. It applies only to a change that sets `padding`.
+    padding_keep: ?PaddingKeep = null,
     north_orientation: ?NorthOrientation = null,
     constrain_mode: ?ConstrainMode = null,
     frustum_offset: ?EdgeInsets = null,
@@ -6734,10 +6791,18 @@ pub const MapOptions = struct {
     bounds_animation: ?AnimationOptions = null,
     /// Interactive rubber-band and spring-back parameters.
     elasticity: ?CameraElasticity = null,
+    /// Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+    detents: ?CameraDetents = null,
+    /// Feedback grids reported when gesture motion crosses configured points.
+    notches: ?CameraNotches = null,
+    /// Post-release glide rules per axis.
+    momentum: ?CameraMomentum = null,
     pub fn toNative(self: MapOptions, roots: *callbacks.Roots) status.Error!c.mln_map_options {
         var raw = std.mem.zeroes(c.mln_map_options);
         raw.fields = 0;
         raw.size = @sizeOf(c.mln_map_options);
+        marshal.present(&raw.fields, c.MLN_MAP_OPTION_PADDING, &raw.padding, self.padding);
+        marshal.present(&raw.fields, c.MLN_MAP_OPTION_PADDING_KEEP, &raw.padding_keep, self.padding_keep);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_NORTH_ORIENTATION, &raw.north_orientation, self.north_orientation);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_CONSTRAIN_MODE, &raw.constrain_mode, self.constrain_mode);
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_FRUSTUM_OFFSET, &raw.frustum_offset, self.frustum_offset);
@@ -6770,11 +6835,22 @@ pub const MapOptions = struct {
             raw.bounds_animation = try item.toNative(roots);
         }
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_ELASTICITY, &raw.elasticity, self.elasticity);
+        marshal.present(&raw.fields, c.MLN_MAP_OPTION_DETENTS, &raw.detents, self.detents);
+        if (self.notches) |item| {
+            raw.fields |= c.MLN_MAP_OPTION_NOTCHES;
+            raw.notches = try item.toNative();
+        }
+        if (self.momentum) |item| {
+            raw.fields |= c.MLN_MAP_OPTION_MOMENTUM;
+            raw.momentum = try item.toNative();
+        }
         return raw;
     }
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_options) status.Error!MapOptions {
         return .{
+            .padding = if (raw.fields & c.MLN_MAP_OPTION_PADDING != 0) EdgeInsets.fromNative(raw.padding) else null,
+            .padding_keep = if (raw.fields & c.MLN_MAP_OPTION_PADDING_KEEP != 0) PaddingKeep.fromNative(raw.padding_keep) else null,
             .north_orientation = if (raw.fields & c.MLN_MAP_OPTION_NORTH_ORIENTATION != 0) NorthOrientation.fromNative(raw.north_orientation) else null,
             .constrain_mode = if (raw.fields & c.MLN_MAP_OPTION_CONSTRAIN_MODE != 0) ConstrainMode.fromNative(raw.constrain_mode) else null,
             .frustum_offset = if (raw.fields & c.MLN_MAP_OPTION_FRUSTUM_OFFSET != 0) EdgeInsets.fromNative(raw.frustum_offset) else null,
@@ -6795,6 +6871,9 @@ pub const MapOptions = struct {
             .bearing_limit = if (raw.fields & c.MLN_MAP_OPTION_BEARING_LIMIT != 0) try BearingLimit.fromNative(allocator, raw.bearing_limit) else null,
             .bounds_animation = if (raw.fields & c.MLN_MAP_OPTION_BOUNDS_ANIMATION != 0) try AnimationOptions.fromNative(allocator, raw.bounds_animation) else null,
             .elasticity = if (raw.fields & c.MLN_MAP_OPTION_ELASTICITY != 0) CameraElasticity.fromNative(raw.elasticity) else null,
+            .detents = if (raw.fields & c.MLN_MAP_OPTION_DETENTS != 0) CameraDetents.fromNative(raw.detents) else null,
+            .notches = if (raw.fields & c.MLN_MAP_OPTION_NOTCHES != 0) try CameraNotches.fromNative(allocator, raw.notches) else null,
+            .momentum = if (raw.fields & c.MLN_MAP_OPTION_MOMENTUM != 0) try CameraMomentum.fromNative(allocator, raw.momentum) else null,
         };
     }
 };
@@ -6816,7 +6895,7 @@ pub const MapSnapshot = struct {
     /// Counts the render updates that the map has published.
     latest_render_update_generation: u64 = 0,
     tile: MapTileSettings = .{},
-    bounds: CameraBounds,
+    camera_settings: CameraSettings,
     free_camera: FreeCamera = .{},
     view: MapView,
     /// Whether the map draws as a globe, alone or blending into Mercator.
@@ -6835,7 +6914,7 @@ pub const MapSnapshot = struct {
             .event_mask = RuntimeEventFlag.fromNative(raw.event_mask),
             .latest_render_update_generation = raw.latest_render_update_generation,
             .tile = MapTileSettings.fromNative(raw.tile),
-            .bounds = try CameraBounds.fromNative(allocator, raw.bounds),
+            .camera_settings = try CameraSettings.fromNative(allocator, raw.camera_settings),
             .free_camera = FreeCamera.fromNative(raw.free_camera),
             .view = try MapView.fromNative(allocator, raw.view),
             .globe_rendering = raw.globe_rendering,
@@ -6918,12 +6997,14 @@ pub const MapView = struct {
 /// See `mln_map_viewport` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const MapViewport = struct {
+    padding: EdgeInsets = .{},
     north_orientation: NorthOrientation = .up,
     frustum_offset: EdgeInsets = .{},
     center_clamped_to_ground: bool = false,
     camera_projection: CameraProjection,
     pub fn toNative(self: MapViewport) status.Error!c.mln_map_viewport {
         var raw = std.mem.zeroes(c.mln_map_viewport);
+        raw.padding = self.padding.toNative();
         raw.north_orientation = self.north_orientation.toNative();
         raw.frustum_offset = self.frustum_offset.toNative();
         raw.center_clamped_to_ground = self.center_clamped_to_ground;
@@ -6933,6 +7014,7 @@ pub const MapViewport = struct {
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_viewport) status.Error!MapViewport {
         return .{
+            .padding = EdgeInsets.fromNative(raw.padding),
             .north_orientation = NorthOrientation.fromNative(raw.north_orientation),
             .frustum_offset = EdgeInsets.fromNative(raw.frustum_offset),
             .center_clamped_to_ground = raw.center_clamped_to_ground,
@@ -7102,17 +7184,28 @@ pub const MetalTextureFrame = struct {
     }
 };
 
-/// The settings of a curve glide.
-///
-/// Its members mean the same as those of `MomentumDecay`.
+/// Parameters of a curve glide (such as Android's OverScroller fling).
 ///
 /// See `mln_momentum_curve` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const MomentumCurve = struct {
+    /// Positive speed that lasts `duration_ms`.
     reference_speed: f64 = 0,
+    /// Positive duration at `reference_speed`, in milliseconds.
     duration_ms: f64 = 0,
+    /// Finite and above -1; controls how duration grows with release speed.
     duration_exponent: f64 = 0,
+    /// Share of the glide covered over the share of its duration. Control
+    /// points are in \[0, 1\], with `x1` and `y1` above 0.
     easing: UnitBezier = .{},
+    pub fn toNative(self: MomentumCurve) c.mln_momentum_curve {
+        var raw = std.mem.zeroes(c.mln_momentum_curve);
+        raw.reference_speed = self.reference_speed;
+        raw.duration_ms = self.duration_ms;
+        raw.duration_exponent = self.duration_exponent;
+        raw.easing = self.easing.toNative();
+        return raw;
+    }
     pub fn fromNative(raw: c.mln_momentum_curve) MomentumCurve {
         return .{
             .reference_speed = raw.reference_speed,
@@ -7123,140 +7216,21 @@ pub const MomentumCurve = struct {
     }
 };
 
-/// How one part of a gesture glides after release.
-///
-/// Speeds and distances are in the part's unit: logical pixels for pan, zoom
-/// levels for zoom, and degrees for bearing and pitch, with speeds per second.
-/// A setting whose bit isn't set keeps its current value. A new `model` starts
-/// from its defaults: friction from the part's, which
-/// `Map.gestureRecognizerCreate()` lists, and a curve from Android's fling.
-/// Settings of the other model are an error. `min_speed` is finite and not
-/// negative, `duration_exponent` finite and above -1, and every other number
-/// positive; the maximums may be infinite.
-///
-/// See `mln_momentum_decay` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const MomentumDecay = struct {
-    model: ?MomentumDecayModel = null,
-    /// For `MomentumDecayModel.friction`.
-    half_life_ms: ?f64 = null,
-    /// For `MomentumDecayModel.friction`, the speed at which it ends.
-    stop_speed: ?f64 = null,
-    /// For `MomentumDecayModel.curve`, the speed that lasts `duration_ms`.
-    reference_speed: ?f64 = null,
-    /// For `MomentumDecayModel.curve`.
-    duration_ms: ?f64 = null,
-    /// For `MomentumDecayModel.curve`, how the duration grows with the speed.
-    duration_exponent: ?f64 = null,
-    /// For `MomentumDecayModel.curve`, the share of the glide covered over the
-    /// share of its duration. Its control points are between 0 and 1, and `x1`
-    /// and `y1` above 0, so the glide starts moving and never passes its end.
-    easing: ?UnitBezier = null,
-    /// A slower release doesn't glide.
-    min_speed: ?f64 = null,
-    /// A faster release counts as this.
-    max_speed: ?f64 = null,
-    /// The farthest the part glides. A release that would glide farther counts
-    /// as the speed that glides this far.
-    max_distance: ?f64 = null,
-    pub fn toNative(self: MomentumDecay) c.mln_momentum_decay {
-        var raw = std.mem.zeroes(c.mln_momentum_decay);
-        raw.fields = 0;
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_DECAY_MODEL, &raw.model, self.model);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_DECAY_HALF_LIFE_MS, &raw.half_life_ms, self.half_life_ms);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_DECAY_STOP_SPEED, &raw.stop_speed, self.stop_speed);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_DECAY_REFERENCE_SPEED, &raw.reference_speed, self.reference_speed);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_DECAY_DURATION_MS, &raw.duration_ms, self.duration_ms);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_DECAY_DURATION_EXPONENT, &raw.duration_exponent, self.duration_exponent);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_DECAY_EASING, &raw.easing, self.easing);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_DECAY_MIN_SPEED, &raw.min_speed, self.min_speed);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_DECAY_MAX_SPEED, &raw.max_speed, self.max_speed);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_DECAY_MAX_DISTANCE, &raw.max_distance, self.max_distance);
-        return raw;
-    }
-    pub fn fromNative(raw: c.mln_momentum_decay) MomentumDecay {
-        return .{
-            .model = if (raw.fields & c.MLN_MOMENTUM_DECAY_MODEL != 0) MomentumDecayModel.fromNative(raw.model) else null,
-            .half_life_ms = if (raw.fields & c.MLN_MOMENTUM_DECAY_HALF_LIFE_MS != 0) raw.half_life_ms else null,
-            .stop_speed = if (raw.fields & c.MLN_MOMENTUM_DECAY_STOP_SPEED != 0) raw.stop_speed else null,
-            .reference_speed = if (raw.fields & c.MLN_MOMENTUM_DECAY_REFERENCE_SPEED != 0) raw.reference_speed else null,
-            .duration_ms = if (raw.fields & c.MLN_MOMENTUM_DECAY_DURATION_MS != 0) raw.duration_ms else null,
-            .duration_exponent = if (raw.fields & c.MLN_MOMENTUM_DECAY_DURATION_EXPONENT != 0) raw.duration_exponent else null,
-            .easing = if (raw.fields & c.MLN_MOMENTUM_DECAY_EASING != 0) UnitBezier.fromNative(raw.easing) else null,
-            .min_speed = if (raw.fields & c.MLN_MOMENTUM_DECAY_MIN_SPEED != 0) raw.min_speed else null,
-            .max_speed = if (raw.fields & c.MLN_MOMENTUM_DECAY_MAX_SPEED != 0) raw.max_speed else null,
-            .max_distance = if (raw.fields & c.MLN_MOMENTUM_DECAY_MAX_DISTANCE != 0) raw.max_distance else null,
-        };
-    }
-};
-
-/// How a part's glide unfolds from its release speed.
-///
-/// See `mln_momentum_decay_model` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const MomentumDecayModel = enum(u32) {
-    /// The speed halves every `half_life_ms`, until it drops to `stop_speed`.
-    /// UIScrollView's normal deceleration is a half-life of 346 ms, and its
-    /// fast deceleration 69 ms.
-    friction = 0,
-    /// The glide lasts `duration_ms` × (speed / `reference_speed`) to the power
-    /// of `duration_exponent`, and follows `easing`, starting at the release
-    /// speed. Its defaults are Android's OverScroller fling, in its
-    /// density-independent pixels: a reference speed of 1000, 555.182 ms, an
-    /// exponent of 0.7362676, the curve (0.175, 0.5, 0.35, 1), a minimum speed
-    /// of 50 and a maximum of 8000.
-    curve = 1,
-    _,
-    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
-    pub const toNative = marshal.EnumMethods(@This()).toNative;
-};
-
-/// The settings of each momentum decay model.
-///
-/// See `mln_momentum_decay_model_data` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const MomentumDecayModelData = union(enum) {
-    friction: MomentumFriction,
-    curve: MomentumCurve,
-    unknown: u32,
-};
-
-/// All the settings of how a part glides.
-///
-/// Its members mean the same as those of `MomentumDecay`.
-///
-/// See `mln_momentum_decay_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const MomentumDecaySettings = struct {
-    data: MomentumDecayModelData = .{ .unknown = 0 },
-    min_speed: f64 = 0,
-    max_speed: f64 = 0,
-    max_distance: f64 = 0,
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_momentum_decay_settings) status.Error!MomentumDecaySettings {
-        _ = allocator;
-        return .{
-            .data = switch (raw.model) {
-                c.MLN_MOMENTUM_DECAY_MODEL_FRICTION => .{ .friction = MomentumFriction.fromNative(raw.data.friction) },
-                c.MLN_MOMENTUM_DECAY_MODEL_CURVE => .{ .curve = MomentumCurve.fromNative(raw.data.curve) },
-                else => |tag| .{ .unknown = @intCast(tag) },
-            },
-            .min_speed = raw.min_speed,
-            .max_speed = raw.max_speed,
-            .max_distance = raw.max_distance,
-        };
-    }
-};
-
-/// The settings of a friction glide.
-///
-/// Its members mean the same as those of `MomentumDecay`.
+/// Parameters of a friction glide.
 ///
 /// See `mln_momentum_friction` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const MomentumFriction = struct {
+    /// Positive.
     half_life_ms: f64 = 0,
+    /// Positive speed at which the glide ends, in the axis's unit per second.
     stop_speed: f64 = 0,
+    pub fn toNative(self: MomentumFriction) c.mln_momentum_friction {
+        var raw = std.mem.zeroes(c.mln_momentum_friction);
+        raw.half_life_ms = self.half_life_ms;
+        raw.stop_speed = self.stop_speed;
+        return raw;
+    }
     pub fn fromNative(raw: c.mln_momentum_friction) MomentumFriction {
         return .{
             .half_life_ms = raw.half_life_ms,
@@ -7265,64 +7239,16 @@ pub const MomentumFriction = struct {
     }
 };
 
-/// Where a part settles after a gesture that changed it.
+/// Parameters of each momentum decay model.
 ///
-/// The targets are every `spacing` from `offset`, in the part's unit. Bearing
-/// targets lie within one turn from `offset`, and the bearing takes the shorter
-/// way around to the nearest. Once the part's glide ends, or right away when it
-/// has none, the part eases to the nearest target if it is within `tolerance`
-/// of it, and otherwise stays where it is. A setting whose bit isn't set keeps
-/// its current value.
-///
-/// See `mln_momentum_snap` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const MomentumSnap = struct {
-    /// Positive.
-    spacing: ?f64 = null,
-    /// Finite.
-    offset: ?f64 = null,
-    /// Not negative.
-    tolerance: ?f64 = null,
-    /// Zero settles without easing.
-    duration_ms: ?f64 = null,
-    pub fn toNative(self: MomentumSnap) c.mln_momentum_snap {
-        var raw = std.mem.zeroes(c.mln_momentum_snap);
-        raw.fields = 0;
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_SNAP_SPACING, &raw.spacing, self.spacing);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_SNAP_OFFSET, &raw.offset, self.offset);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_SNAP_TOLERANCE, &raw.tolerance, self.tolerance);
-        marshal.present(&raw.fields, c.MLN_MOMENTUM_SNAP_DURATION_MS, &raw.duration_ms, self.duration_ms);
-        return raw;
-    }
-    pub fn fromNative(raw: c.mln_momentum_snap) MomentumSnap {
-        return .{
-            .spacing = if (raw.fields & c.MLN_MOMENTUM_SNAP_SPACING != 0) raw.spacing else null,
-            .offset = if (raw.fields & c.MLN_MOMENTUM_SNAP_OFFSET != 0) raw.offset else null,
-            .tolerance = if (raw.fields & c.MLN_MOMENTUM_SNAP_TOLERANCE != 0) raw.tolerance else null,
-            .duration_ms = if (raw.fields & c.MLN_MOMENTUM_SNAP_DURATION_MS != 0) raw.duration_ms else null,
-        };
-    }
-};
-
-/// All the settings of where a part settles.
-///
-/// Its members mean the same as those of `MomentumSnap`.
-///
-/// See `mln_momentum_snap_settings` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
-pub const MomentumSnapSettings = struct {
-    spacing: f64 = 0,
-    offset: f64 = 0,
-    tolerance: f64 = 0,
-    duration_ms: f64 = 0,
-    pub fn fromNative(raw: c.mln_momentum_snap_settings) MomentumSnapSettings {
-        return .{
-            .spacing = raw.spacing,
-            .offset = raw.offset,
-            .tolerance = raw.tolerance,
-            .duration_ms = raw.duration_ms,
-        };
-    }
+/// See `mln_momentum_model_data` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const MomentumModelData = union(enum) {
+    friction: MomentumFriction,
+    curve: MomentumCurve,
+    /// Disables gliding after release on this axis.
+    none,
+    unknown: u32,
 };
 
 /// How the library decides whether it may use the network.
@@ -7890,6 +7816,31 @@ pub const OpenGlTextureFrame = struct {
     }
 };
 
+/// What a change to the map's padding keeps in place.
+///
+/// See `mln_padding_keep` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const PaddingKeep = enum(u32) {
+    /// The center's location, which moves with the focal point, so what the
+    /// camera looks at stays in the middle of what the user can see, as when a
+    /// keyboard or a sheet opens.
+    center = 0,
+    /// The picture at the new focal point: the location drawn there, over
+    /// terrain that clamps the center the ground drawn there, becomes the
+    /// center and stays where it is on the screen, as when a panel slides over
+    /// a place the user is looking at. An unpitched flat map keeps what it
+    /// draws at the center's height in place too; what draws above or below it,
+    /// and the rest of the picture in a pitched view or on the globe, shifts
+    /// with the perspective. Where the new focal point shows no location, as in
+    /// the sky of a pitched view or in the space around the globe, and while an
+    /// animation moves the center along its own path, as a flight does, the
+    /// center stays where it is.
+    picture = 1,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
 /// Maximum pitch ceiling for a map's camera.
 ///
 /// A zeroed value is a fixed ceiling of 0 degrees.
@@ -7929,6 +7880,11 @@ pub const PitchLimit = union(enum) {
 };
 
 /// Parameters of a zoom-curved pitch ceiling.
+///
+/// `low_zoom` and `high_zoom` are ground zooms: the Web Mercator zoom that
+/// shows the equator at the scale the camera shows its ground. In a registered
+/// projection, that is its zoom shifted by the ratio of the Earth's
+/// circumference to the width of its zoom 0 world in the meters it declares.
 ///
 /// See `mln_pitch_limit_curve` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -9923,6 +9879,7 @@ pub const RuntimeEvent = struct {
                 c.MLN_RUNTIME_EVENT_PAYLOAD_OFFLINE_REGION_RESPONSE_ERROR => .{ .offline_region_response_error = RuntimeEventOfflineRegionResponseError.fromNative(raw.payload.offline_region_response_error) },
                 c.MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS => .{ .glyphs = try RuntimeEventGlyphs.fromNative(allocator, raw.payload.glyphs) },
                 c.MLN_RUNTIME_EVENT_PAYLOAD_SPRITE => .{ .sprite = try RuntimeEventSprite.fromNative(raw.payload.sprite) },
+                c.MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH => .{ .camera_notch = RuntimeEventCameraNotch.fromNative(raw.payload.camera_notch) },
                 c.MLN_RUNTIME_EVENT_PAYLOAD_NONE => .none,
                 else => |tag| .{ .unknown = @intCast(tag) },
             },
@@ -9946,6 +9903,27 @@ pub const RuntimeEventCameraChange = struct {
             .mode = CameraChangeMode.fromNative(raw.mode),
             .source = CameraChangeSource.fromNative(raw.source),
             .parts = CameraChangePartFlag.fromNative(raw.parts),
+        };
+    }
+};
+
+/// The details of `RuntimeEventType.map_camera_notch`.
+///
+/// See `mln_runtime_event_camera_notch` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+pub const RuntimeEventCameraNotch = struct {
+    axis: CameraAxis = .zoom,
+    /// Zoom levels or degrees, with bearings in \[0, 360).
+    value: f64 = 0,
+    /// The host's feedback identifier.
+    kind: u32 = 0,
+    source: CameraNotchSource = .active,
+    pub fn fromNative(raw: c.mln_runtime_event_camera_notch) RuntimeEventCameraNotch {
+        return .{
+            .axis = CameraAxis.fromNative(raw.axis),
+            .value = raw.value,
+            .kind = raw.kind,
+            .source = CameraNotchSource.fromNative(raw.source),
         };
     }
 };
@@ -9979,15 +9957,16 @@ pub const RuntimeEventFlag = struct {
     map_sprite_requested: bool = false,
     map_sprite_loaded: bool = false,
     map_sprite_error: bool = false,
+    map_camera_notch: bool = false,
     unknown_bits: u64 = 0,
-    pub const native_bits = [_]u64{ 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388608, 16777216 };
+    pub const native_bits = [_]u64{ 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388608, 16777216, 33554432 };
     const methods = marshal.FlagMethods(@This());
     pub const fromNative = methods.fromNative;
     pub const toNative = methods.toNative;
     pub const none: RuntimeEventFlag = .{};
-    pub const all_map_events: RuntimeEventFlag = .{ .map_camera_will_change = true, .map_camera_is_changing = true, .map_camera_did_change = true, .map_style_loaded = true, .map_loading_started = true, .map_loading_finished = true, .map_loading_failed = true, .map_idle = true, .map_render_error = true, .map_render_frame_started = true, .map_render_frame_finished = true, .map_render_map_started = true, .map_render_map_finished = true, .map_style_image_missing = true, .map_tile_action = true, .map_source_changed = true, .map_glyphs_requested = true, .map_glyphs_loaded = true, .map_glyphs_error = true, .map_sprite_requested = true, .map_sprite_loaded = true, .map_sprite_error = true };
+    pub const all_map_events: RuntimeEventFlag = .{ .map_camera_will_change = true, .map_camera_is_changing = true, .map_camera_did_change = true, .map_style_loaded = true, .map_loading_started = true, .map_loading_finished = true, .map_loading_failed = true, .map_idle = true, .map_render_error = true, .map_render_frame_started = true, .map_render_frame_finished = true, .map_render_map_started = true, .map_render_map_finished = true, .map_style_image_missing = true, .map_tile_action = true, .map_source_changed = true, .map_glyphs_requested = true, .map_glyphs_loaded = true, .map_glyphs_error = true, .map_sprite_requested = true, .map_sprite_loaded = true, .map_sprite_error = true, .map_camera_notch = true };
     pub const all_runtime_events: RuntimeEventFlag = .{ .offline_region_status_changed = true, .offline_region_response_error = true };
-    pub const all: RuntimeEventFlag = .{ .map_camera_will_change = true, .map_camera_is_changing = true, .map_camera_did_change = true, .map_style_loaded = true, .map_loading_started = true, .map_loading_finished = true, .map_loading_failed = true, .map_idle = true, .map_render_error = true, .map_render_frame_started = true, .map_render_frame_finished = true, .map_render_map_started = true, .map_render_map_finished = true, .map_style_image_missing = true, .map_tile_action = true, .map_source_changed = true, .offline_region_status_changed = true, .offline_region_response_error = true, .map_glyphs_requested = true, .map_glyphs_loaded = true, .map_glyphs_error = true, .map_sprite_requested = true, .map_sprite_loaded = true, .map_sprite_error = true };
+    pub const all: RuntimeEventFlag = .{ .map_camera_will_change = true, .map_camera_is_changing = true, .map_camera_did_change = true, .map_style_loaded = true, .map_loading_started = true, .map_loading_finished = true, .map_loading_failed = true, .map_idle = true, .map_render_error = true, .map_render_frame_started = true, .map_render_frame_finished = true, .map_render_map_started = true, .map_render_map_finished = true, .map_style_image_missing = true, .map_tile_action = true, .map_source_changed = true, .offline_region_status_changed = true, .offline_region_response_error = true, .map_glyphs_requested = true, .map_glyphs_loaded = true, .map_glyphs_error = true, .map_sprite_requested = true, .map_sprite_loaded = true, .map_sprite_error = true, .map_camera_notch = true };
 };
 
 /// The details of a glyph event.
@@ -10142,6 +10121,7 @@ pub const RuntimeEventPayload = union(enum) {
     offline_region_response_error: RuntimeEventOfflineRegionResponseError,
     glyphs: RuntimeEventGlyphs,
     sprite: RuntimeEventSprite,
+    camera_notch: RuntimeEventCameraNotch,
     none,
     unknown: u32,
 };
@@ -10294,6 +10274,10 @@ pub const RuntimeEventType = enum(u32) {
     map_sprite_requested = 22,
     map_sprite_loaded = 23,
     map_sprite_error = 24,
+    /// A gesture or its momentum reached or crossed a notch. An axis reports at
+    /// most once every 50 ms. A gesture starting on a notch must leave it and
+    /// come back before reporting it.
+    map_camera_notch = 25,
     _,
     pub const fromNative = marshal.EnumMethods(@This()).fromNative;
     pub const toNative = marshal.EnumMethods(@This()).toNative;
@@ -11021,22 +11005,18 @@ pub const TextureReadbackResult = struct {
 ///
 /// `canonical_x` and `canonical_y` place the tile in the source's grid at zoom
 /// `canonical_z`. `overscaled_z` is the zoom that the map draws the tile at,
-/// and is greater when the source has no tiles that deep. `wrap` says which
-/// copy of the world holds the tile: zero for the main one, negative to the
-/// west, and positive to the east.
+/// and is greater when the source has no tiles that deep.
 ///
 /// See `mln_tile_id` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
 pub const TileId = struct {
     overscaled_z: u32 = 0,
-    wrap: i32 = 0,
     canonical_z: u32 = 0,
     canonical_x: u32 = 0,
     canonical_y: u32 = 0,
     pub fn fromNative(raw: c.mln_tile_id) TileId {
         return .{
             .overscaled_z = raw.overscaled_z,
-            .wrap = raw.wrap,
             .canonical_z = raw.canonical_z,
             .canonical_x = raw.canonical_x,
             .canonical_y = raw.canonical_y,
@@ -11057,7 +11037,6 @@ pub const TileOperation = enum(u32) {
     end_parse = 5,
     @"error" = 6,
     cancelled = 7,
-    null = 8,
     _,
     pub const fromNative = marshal.EnumMethods(@This()).fromNative;
     pub const toNative = marshal.EnumMethods(@This()).toNative;
@@ -11862,7 +11841,10 @@ pub const NewMap = struct {
 /// Call it before creating a runtime. `jni_env` is the calling thread's
 /// `JNIEnv*`, and `context` is an Android `Context`, such as the application.
 /// When the app holds `android.permission.ACCESS_NETWORK_STATE`, the context
-/// also enables automatic network reachability monitoring.
+/// also enables automatic network reachability monitoring and, where the
+/// platform provides it, HTTP through `android.net.http.HttpEngine`. Without
+/// that permission, HTTP goes through `HttpURLConnection`, which needs only
+/// `android.permission.INTERNET`.
 ///
 /// See `mln_android_init` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/android_8h.html).
@@ -11892,8 +11874,8 @@ pub fn cVersion() u32 {
 /// Errors:
 ///
 /// - `error.InvalidArgument` when an option is out of range.
-pub fn gestureResolveOptions(allocator: std.mem.Allocator, options: ?GestureOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue(GestureSettings) {
-    return call.invoke("mln_gesture_resolve_options", .none, {}, allocator, diagnostic, .{ options, call.sizedOut(OwnedValue(GestureSettings)) });
+pub fn gestureResolveOptions(options: ?GestureOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!GestureSettings {
+    return call.invoke("mln_gesture_resolve_options", .none, {}, null, diagnostic, .{ options, call.sizedOut(GestureSettings) });
 }
 
 /// Reads what this build of the library renders with.

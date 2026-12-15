@@ -9,6 +9,16 @@
 G_BEGIN_DECLS
 
 /**
+ * MAPLIBRE_NATIVE_FFI_CAMERA_AXIS_NOTCH_CAPACITY:
+ *
+ * The most notch grids on one axis.
+ *
+ * See `MLN_CAMERA_AXIS_NOTCH_CAPACITY` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+#define MAPLIBRE_NATIVE_FFI_CAMERA_AXIS_NOTCH_CAPACITY 8
+
+/**
  * MAPLIBRE_NATIVE_FFI_DIAGNOSTIC_MESSAGE_CAPACITY:
  *
  * The size of a diagnostic message in bytes, with its terminator.
@@ -43,16 +53,6 @@ G_BEGIN_DECLS
  */
 #define MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_TOKEN_STILL_IMAGE \
   G_GUINT64_CONSTANT(18446744073709551615)
-
-/**
- * MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_NOTCH_CAPACITY:
- *
- * The most notches that one part of the camera has.
- *
- * See `MLN_GESTURE_AXIS_NOTCH_CAPACITY` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-#define MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_NOTCH_CAPACITY 16
 
 /**
  * MAPLIBRE_NATIVE_FFI_GESTURE_RESULT_EVENT_CAPACITY:
@@ -139,9 +139,21 @@ G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiAnimationOptions, maplibre_native_ffi_animation_options,
   MAPLIBRE_NATIVE_FFI, ANIMATION_OPTIONS, GObject
 )
+typedef struct _MaplibreNativeFfiMomentumModelData
+  MaplibreNativeFfiMomentumModelData;
+#define MAPLIBRE_NATIVE_FFI_TYPE_AXIS_MOMENTUM \
+  (maplibre_native_ffi_axis_momentum_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiAxisMomentum, maplibre_native_ffi_axis_momentum,
+  MAPLIBRE_NATIVE_FFI, AXIS_MOMENTUM, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_AXIS_NOTCHES \
+  (maplibre_native_ffi_axis_notches_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiAxisNotches, maplibre_native_ffi_axis_notches,
+  MAPLIBRE_NATIVE_FFI, AXIS_NOTCHES, GObject
+)
 typedef struct _MaplibreNativeFfiBearingLimit MaplibreNativeFfiBearingLimit;
-typedef struct _MaplibreNativeFfiPitchLimit MaplibreNativeFfiPitchLimit;
-typedef struct _MaplibreNativeFfiCameraBounds MaplibreNativeFfiCameraBounds;
 #define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_DELTA \
   (maplibre_native_ffi_camera_delta_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -168,6 +180,18 @@ G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiCameraFitUpdate, maplibre_native_ffi_camera_fit_update,
   MAPLIBRE_NATIVE_FFI, CAMERA_FIT_UPDATE, GObject
 )
+#define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_MOMENTUM \
+  (maplibre_native_ffi_camera_momentum_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiCameraMomentum, maplibre_native_ffi_camera_momentum,
+  MAPLIBRE_NATIVE_FFI, CAMERA_MOMENTUM, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_NOTCHES \
+  (maplibre_native_ffi_camera_notches_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiCameraNotches, maplibre_native_ffi_camera_notches,
+  MAPLIBRE_NATIVE_FFI, CAMERA_NOTCHES, GObject
+)
 #define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_OPTIONS \
   (maplibre_native_ffi_camera_options_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -176,6 +200,8 @@ G_DECLARE_FINAL_TYPE(
 )
 typedef struct _MaplibreNativeFfiCameraProjection
   MaplibreNativeFfiCameraProjection;
+typedef struct _MaplibreNativeFfiPitchLimit MaplibreNativeFfiPitchLimit;
+typedef struct _MaplibreNativeFfiCameraSettings MaplibreNativeFfiCameraSettings;
 #define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_UPDATE \
   (maplibre_native_ffi_camera_update_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -238,52 +264,12 @@ G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiFreeCameraOptions, maplibre_native_ffi_free_camera_options,
   MAPLIBRE_NATIVE_FFI, FREE_CAMERA_OPTIONS, GObject
 )
-#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_DECAY \
-  (maplibre_native_ffi_momentum_decay_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiMomentumDecay, maplibre_native_ffi_momentum_decay,
-  MAPLIBRE_NATIVE_FFI, MOMENTUM_DECAY, GObject
-)
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_PAN_OPTIONS \
-  (maplibre_native_ffi_gesture_pan_options_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiGesturePanOptions, maplibre_native_ffi_gesture_pan_options,
-  MAPLIBRE_NATIVE_FFI, GESTURE_PAN_OPTIONS, GObject
-)
-#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_SNAP \
-  (maplibre_native_ffi_momentum_snap_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiMomentumSnap, maplibre_native_ffi_momentum_snap,
-  MAPLIBRE_NATIVE_FFI, MOMENTUM_SNAP, GObject
-)
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DETENT \
-  (maplibre_native_ffi_gesture_detent_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiGestureDetent, maplibre_native_ffi_gesture_detent,
-  MAPLIBRE_NATIVE_FFI, GESTURE_DETENT, GObject
-)
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_AXIS_OPTIONS \
-  (maplibre_native_ffi_gesture_axis_options_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiGestureAxisOptions, maplibre_native_ffi_gesture_axis_options,
-  MAPLIBRE_NATIVE_FFI, GESTURE_AXIS_OPTIONS, GObject
-)
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_AXES \
   (maplibre_native_ffi_gesture_axes_get_type())
 G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiGestureAxes, maplibre_native_ffi_gesture_axes,
   MAPLIBRE_NATIVE_FFI, GESTURE_AXES, GObject
 )
-typedef struct _MaplibreNativeFfiMomentumDecayModelData
-  MaplibreNativeFfiMomentumDecayModelData;
-typedef struct _MaplibreNativeFfiMomentumDecaySettings
-  MaplibreNativeFfiMomentumDecaySettings;
-typedef struct _MaplibreNativeFfiGesturePanSettings
-  MaplibreNativeFfiGesturePanSettings;
-typedef struct _MaplibreNativeFfiGestureAxisSettings
-  MaplibreNativeFfiGestureAxisSettings;
-typedef struct _MaplibreNativeFfiGestureAxesSettings
-  MaplibreNativeFfiGestureAxesSettings;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DRAG_OPTIONS \
   (maplibre_native_ffi_gesture_drag_options_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -347,8 +333,6 @@ G_DECLARE_FINAL_TYPE(
   MAPLIBRE_NATIVE_FFI, GESTURE_OPTIONS, GObject
 )
 typedef struct _MaplibreNativeFfiGestureResult MaplibreNativeFfiGestureResult;
-typedef struct _MaplibreNativeFfiGestureSettings
-  MaplibreNativeFfiGestureSettings;
 #define MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_CONTEXT_DESCRIPTOR \
   (maplibre_native_ffi_vulkan_context_descriptor_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -922,6 +906,41 @@ typedef struct {
 } MaplibreNativeFfiUnitBezier;
 
 /**
+ * MaplibreNativeFfiAxisDetent:
+ * @spacing: Positive distance between stops.
+ * @offset: offset
+ * @width: Non-negative half-width of the resistance well on each side of a
+ *   stop.
+ * @strength: Fraction of motion absorbed at a stop, from 0 to 1.
+ * @snap_tolerance: Non-negative post-glide capture distance around each stop.
+ * @snap_duration_ms: Non-negative settle duration in milliseconds; zero settles
+ *   at once.
+ *
+ * Preferred stops every `spacing` from `offset`, in zoom levels or degrees,
+ * with optional mid-gesture magnetic resistance and post-glide settling.
+ * Bearing stops lie within one turn from `offset`. An all-zero struct disables
+ * both resistance and snapping.
+ *
+ * Otherwise all fields must be finite, with positive `spacing`, non-negative
+ * `width`, `strength` in \[0, 1\], non-negative `snap_tolerance`, and
+ * non-negative `snap_duration_ms` (zero settles without easing). Setting
+ * `width` or `strength` to 0 disables resistance; setting `snap_tolerance` to 0
+ * disables snapping, while preserving the other fields. Snaps apply only to
+ * axes that the gesture changed.
+ *
+ * See `mln_axis_detent` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  gdouble spacing;
+  gdouble offset;
+  gdouble width;
+  gdouble strength;
+  gdouble snap_tolerance;
+  gdouble snap_duration_ms;
+} MaplibreNativeFfiAxisDetent;
+
+/**
  * MaplibreNativeFfiAxisElasticity:
  * @max_overscroll: Asymptotic maximum overscroll past a resting limit: zoom
  *   levels for zoom, degrees for pitch and bearing. `0` disables elasticity on
@@ -949,8 +968,64 @@ typedef struct {
 } MaplibreNativeFfiAxisElasticity;
 
 /**
+ * MaplibreNativeFfiMomentumFriction:
+ * @half_life_ms: Positive.
+ * @stop_speed: Positive speed at which the glide ends, in the axis's unit per
+ *   second.
+ *
+ * Parameters of a friction glide.
+ *
+ * See `mln_momentum_friction` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  gdouble half_life_ms;
+  gdouble stop_speed;
+} MaplibreNativeFfiMomentumFriction;
+
+/**
+ * MaplibreNativeFfiMomentumCurve:
+ * @reference_speed: Positive speed that lasts `duration_ms`.
+ * @duration_ms: Positive duration at `reference_speed`, in milliseconds.
+ * @duration_exponent: Finite and above -1; controls how duration grows with
+ *   release speed.
+ * @easing: Share of the glide covered over the share of its duration. Control
+ *   points are in \[0, 1\], with `x1` and `y1` above 0.
+ *
+ * Parameters of a curve glide (such as Android's OverScroller fling).
+ *
+ * See `mln_momentum_curve` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  gdouble reference_speed;
+  gdouble duration_ms;
+  gdouble duration_exponent;
+  MaplibreNativeFfiUnitBezier easing;
+} MaplibreNativeFfiMomentumCurve;
+
+/**
+ * MaplibreNativeFfiAxisNotch:
+ * @spacing: Positive distance between points.
+ * @offset: offset
+ * @kind: The host's identifier for the feedback to play.
+ *
+ * Feedback points every `spacing` from `offset`, in zoom levels or degrees.
+ * Bearing points lie within one turn from the offset.
+ *
+ * See `mln_axis_notch` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  gdouble spacing;
+  gdouble offset;
+  guint32 kind;
+} MaplibreNativeFfiAxisNotch;
+
+/**
  * MaplibreNativeFfiBearingLimitLockedBelow:
- * @min_zoom: Apparent zoom below which bearing locks to `bearing`.
+ * @min_zoom: Ground zoom below which bearing locks to `bearing`, as
+ *   `MaplibreNativeFfiPitchLimitCurve` defines it.
  * @bearing: The locked bearing, in degrees clockwise from north.
  *
  * Parameters of a zoom-gated bearing lock.
@@ -979,30 +1054,30 @@ typedef struct {
 } MaplibreNativeFfiLatLng;
 
 /**
- * MaplibreNativeFfiEdgeInsets:
- * @top: top
- * @left: left
- * @bottom: bottom
- * @right: right
+ * MaplibreNativeFfiFocus:
+ * @x: x
+ * @y: y
  *
- * Distances in logical pixels from each edge of the map.
+ * A point in the map's visible area, the view less the viewport's padding, as a
+ * fraction of the area's size.
  *
- * See `mln_edge_insets` in the
+ * `x` runs from the area's left edge (0) to its right edge (1), and `y` from
+ * its top (0) to its bottom (1). (0.5, 0.5) is the area's middle.
+ *
+ * See `mln_focus` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 typedef struct {
-  gdouble top;
-  gdouble left;
-  gdouble bottom;
-  gdouble right;
-} MaplibreNativeFfiEdgeInsets;
+  gdouble x;
+  gdouble y;
+} MaplibreNativeFfiFocus;
 
 /**
  * MaplibreNativeFfiCamera:
  * @center: The center, in the copy of the world that the camera is in, so its
  *   longitude can fall outside -180 to 180.
  * @center_altitude: The altitude of the center, in meters above sea level.
- * @padding: Insets from the map's edges. The camera centers within the rest.
+ * @focus: Where `center` draws in the visible area.
  * @zoom: zoom
  * @bearing: The rotation from north, in degrees clockwise. In a registered
  *   projection, the rotation is from the projection's y axis, which needn't
@@ -1021,7 +1096,7 @@ typedef struct {
 typedef struct {
   MaplibreNativeFfiLatLng center;
   gdouble center_altitude;
-  MaplibreNativeFfiEdgeInsets padding;
+  MaplibreNativeFfiFocus focus;
   gdouble zoom;
   gdouble bearing;
   gdouble pitch;
@@ -1030,40 +1105,39 @@ typedef struct {
 } MaplibreNativeFfiCamera;
 
 /**
- * MaplibreNativeFfiLatLngBounds:
- * @southwest: southwest
- * @northeast: northeast
+ * MaplibreNativeFfiScreenPoint:
+ * @x: x
+ * @y: y
  *
- * A rectangle of coordinates, from its southwest to its northeast corner.
+ * A point on the screen, in logical pixels from the map's top-left corner.
  *
- * See `mln_lat_lng_bounds` in the
+ * See `mln_screen_point` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 typedef struct {
-  MaplibreNativeFfiLatLng southwest;
-  MaplibreNativeFfiLatLng northeast;
-} MaplibreNativeFfiLatLngBounds;
+  gdouble x;
+  gdouble y;
+} MaplibreNativeFfiScreenPoint;
 
 /**
- * MaplibreNativeFfiPitchLimitCurve:
- * @low_zoom: low_zoom
- * @high_zoom: high_zoom
- * @low_pitch: The pitch ceiling at `low_zoom` and below, in degrees.
- * @high_pitch: The pitch ceiling at `high_zoom` and above, in degrees.
- * @curve: Cubic Bézier curve from (0, 0) to (1, 1) over zoom progress.
+ * MaplibreNativeFfiCameraDetents:
+ * @zoom: zoom
+ * @bearing: bearing
+ * @pitch: pitch
  *
- * Parameters of a zoom-curved pitch ceiling.
+ * Preferred stops per axis. By default only bearing has a detent: magnetic
+ * resistance within 12 degrees of north at strength 0.5, and post-glide snap
+ * within 7 degrees of north over 300 ms. A zeroed value disables detents on
+ * every axis.
  *
- * See `mln_pitch_limit_curve` in the
+ * See `mln_camera_detents` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 typedef struct {
-  gdouble low_zoom;
-  gdouble high_zoom;
-  gdouble low_pitch;
-  gdouble high_pitch;
-  MaplibreNativeFfiUnitBezier curve;
-} MaplibreNativeFfiPitchLimitCurve;
+  MaplibreNativeFfiAxisDetent zoom;
+  MaplibreNativeFfiAxisDetent bearing;
+  MaplibreNativeFfiAxisDetent pitch;
+} MaplibreNativeFfiCameraDetents;
 
 /**
  * MaplibreNativeFfiCameraElasticity:
@@ -1089,19 +1163,38 @@ typedef struct {
 } MaplibreNativeFfiCameraElasticity;
 
 /**
- * MaplibreNativeFfiScreenPoint:
- * @x: x
- * @y: y
+ * MaplibreNativeFfiLatLngBounds:
+ * @southwest: southwest
+ * @northeast: northeast
  *
- * A point on the screen, in logical pixels from the map's top-left corner.
+ * A rectangle of coordinates, from its southwest to its northeast corner.
  *
- * See `mln_screen_point` in the
+ * See `mln_lat_lng_bounds` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 typedef struct {
-  gdouble x;
-  gdouble y;
-} MaplibreNativeFfiScreenPoint;
+  MaplibreNativeFfiLatLng southwest;
+  MaplibreNativeFfiLatLng northeast;
+} MaplibreNativeFfiLatLngBounds;
+
+/**
+ * MaplibreNativeFfiEdgeInsets:
+ * @top: top
+ * @left: left
+ * @bottom: bottom
+ * @right: right
+ *
+ * Distances in logical pixels from each edge of the map.
+ *
+ * See `mln_edge_insets` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  gdouble top;
+  gdouble left;
+  gdouble bottom;
+  gdouble right;
+} MaplibreNativeFfiEdgeInsets;
 
 /**
  * MaplibreNativeFfiObliqueProjection:
@@ -1133,6 +1226,32 @@ typedef struct {
   guint64 generation;
   MaplibreNativeFfiCamera camera;
 } MaplibreNativeFfiCameraQueryResult;
+
+/**
+ * MaplibreNativeFfiPitchLimitCurve:
+ * @low_zoom: low_zoom
+ * @high_zoom: high_zoom
+ * @low_pitch: The pitch ceiling at `low_zoom` and below, in degrees.
+ * @high_pitch: The pitch ceiling at `high_zoom` and above, in degrees.
+ * @curve: Cubic Bézier curve from (0, 0) to (1, 1) over zoom progress.
+ *
+ * Parameters of a zoom-curved pitch ceiling.
+ *
+ * `low_zoom` and `high_zoom` are ground zooms: the Web Mercator zoom that shows
+ * the equator at the scale the camera shows its ground. In a registered
+ * projection, that is its zoom shifted by the ratio of the Earth's
+ * circumference to the width of its zoom 0 world in the meters it declares.
+ *
+ * See `mln_pitch_limit_curve` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  gdouble low_zoom;
+  gdouble high_zoom;
+  gdouble low_pitch;
+  gdouble high_pitch;
+  MaplibreNativeFfiUnitBezier curve;
+} MaplibreNativeFfiPitchLimitCurve;
 
 /**
  * MaplibreNativeFfiCameraTransitionEnd:
@@ -1315,7 +1434,7 @@ typedef struct {
  * and of latitude.
  *
  * `matrix` takes a world point to the clip coordinates where the frame drew it,
- * with the camera's padding, roll, field of view, and center altitude, and the
+ * with the camera's focus, roll, field of view, and center altitude, and the
  * map's viewport. Clip y points up, as the map draws with OpenGL, Metal, and
  * WebGPU. The map negates clip y with Vulkan, so negate it there too. At high
  * zooms, single precision can't tell nearby world points apart: subtract an
@@ -1408,104 +1527,25 @@ typedef struct {
 } MaplibreNativeFfiFreeCamera;
 
 /**
- * MaplibreNativeFfiGestureNotch:
- * @spacing: Positive.
- * @offset: Finite.
- * @kind: The host's name for the feedback, which the notch's events carry.
+ * MaplibreNativeFfiGestureAxesSettings:
+ * @pan: pan
+ * @zoom: zoom
+ * @bearing: bearing
+ * @pitch: pitch
  *
- * Values every `spacing` from `offset`, in the part's unit, that report an
- * `maplibre_native_ffi_gesture_event_get_notch` as a gesture moves the part to
- * or across one, for the host to play as haptic feedback. Bearing notches lie
- * within one turn from the offset.
+ * Which camera axes gestures may drive.
  *
- * See `mln_gesture_notch` in the
+ * Its members mean the same as those of `MaplibreNativeFfiGestureAxes`.
+ *
+ * See `mln_gesture_axes_settings` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
  */
 typedef struct {
-  gdouble spacing;
-  gdouble offset;
-  guint32 kind;
-} MaplibreNativeFfiGestureNotch;
-
-/**
- * MaplibreNativeFfiMomentumFriction:
- * @half_life_ms: half_life_ms
- * @stop_speed: stop_speed
- *
- * The settings of a friction glide.
- *
- * Its members mean the same as those of `MaplibreNativeFfiMomentumDecay`.
- *
- * See `mln_momentum_friction` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-typedef struct {
-  gdouble half_life_ms;
-  gdouble stop_speed;
-} MaplibreNativeFfiMomentumFriction;
-
-/**
- * MaplibreNativeFfiMomentumCurve:
- * @reference_speed: reference_speed
- * @duration_ms: duration_ms
- * @duration_exponent: duration_exponent
- * @easing: easing
- *
- * The settings of a curve glide.
- *
- * Its members mean the same as those of `MaplibreNativeFfiMomentumDecay`.
- *
- * See `mln_momentum_curve` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-typedef struct {
-  gdouble reference_speed;
-  gdouble duration_ms;
-  gdouble duration_exponent;
-  MaplibreNativeFfiUnitBezier easing;
-} MaplibreNativeFfiMomentumCurve;
-
-/**
- * MaplibreNativeFfiMomentumSnapSettings:
- * @spacing: spacing
- * @offset: offset
- * @tolerance: tolerance
- * @duration_ms: duration_ms
- *
- * All the settings of where a part settles.
- *
- * Its members mean the same as those of `MaplibreNativeFfiMomentumSnap`.
- *
- * See `mln_momentum_snap_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-typedef struct {
-  gdouble spacing;
-  gdouble offset;
-  gdouble tolerance;
-  gdouble duration_ms;
-} MaplibreNativeFfiMomentumSnapSettings;
-
-/**
- * MaplibreNativeFfiGestureDetentSettings:
- * @spacing: spacing
- * @offset: offset
- * @width: width
- * @strength: strength
- *
- * All the settings of a part's detents.
- *
- * Its members mean the same as those of `MaplibreNativeFfiGestureDetent`.
- *
- * See `mln_gesture_detent_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-typedef struct {
-  gdouble spacing;
-  gdouble offset;
-  gdouble width;
-  gdouble strength;
-} MaplibreNativeFfiGestureDetentSettings;
+  gboolean pan;
+  gboolean zoom;
+  gboolean bearing;
+  gboolean pitch;
+} MaplibreNativeFfiGestureAxesSettings;
 
 /**
  * MaplibreNativeFfiGestureDragSettings:
@@ -1679,7 +1719,7 @@ typedef struct {
 /**
  * MaplibreNativeFfiGestureDelta:
  * @has_anchor: Whether `anchor` holds a screen point; false anchors at the
- *   padded camera center.
+ *   camera's center.
  * @anchor: anchor
  * @discrete: discrete
  * @pan: How far the map's content moves on the screen, in logical pixels.
@@ -1690,7 +1730,7 @@ typedef struct {
  * Camera movement from anything but a pointer, such as a wheel, a trackpad
  * scroll, a dial, a crown, keys, buttons, or a pinch or a pan that the platform
  * recognized, which the host converts into camera units. Zooms and turns hold
- * `anchor` in place when `has_anchor` is true, or the padded camera center when
+ * `anchor` in place when `has_anchor` is true, or the camera's center when
  * false. A platform pinch that scales by `s` and turns its fingers `r` degrees
  * clockwise is a zoom of log2(`s`) and a bearing of -`r` around its center.
  *
@@ -1720,7 +1760,7 @@ typedef struct {
 /**
  * MaplibreNativeFfiGestureFling:
  * @has_anchor: Whether `anchor` holds a screen point; false anchors at the
- *   padded camera center.
+ *   camera's center.
  * @anchor: anchor
  * @pan: Logical pixels per second that the map's content moves on the screen.
  * @zoom: Zoom levels per second.
@@ -1729,7 +1769,7 @@ typedef struct {
  *
  * The speeds of a release that the platform measured, per second in
  * `MaplibreNativeFfiGestureDelta`'s units. Zooms and turns hold `anchor` in
- * place when `has_anchor` is true, or the padded camera center when false.
+ * place when `has_anchor` is true, or the camera's center when false.
  *
  * See `mln_gesture_fling` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1750,10 +1790,10 @@ typedef struct {
  *
  * The platform ended the deltas under way, as when the fingers of a pinch or a
  * pan it recognized lift. They glide on at `fling`, or without one at the speed
- * their continuous deltas had over their last 100 ms, by the options' momentum.
- * With no deltas under way, a fling starts and releases a gesture of its own,
- * such as an Android Auto fling. Discrete deltas still easing finish their
- * ease. During a pointer gesture it does nothing.
+ * their continuous deltas had over their last 100 ms, by the map's configured
+ * momentum. With no deltas under way, a fling starts and releases a gesture of
+ * its own, such as an Android Auto fling. Discrete deltas still easing finish
+ * their ease. During a pointer gesture it does nothing.
  *
  * See `mln_gesture_delta_end` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1817,25 +1857,6 @@ typedef struct {
   guint32 id;
   MaplibreNativeFfiScreenPoint position;
 } MaplibreNativeFfiGestureTap;
-
-/**
- * MaplibreNativeFfiGestureNotchEvent:
- * @axis: axis
- * @kind: The notch's kind, from the options.
- * @value: In the part's unit; a bearing from 0 up to 360 degrees.
- * @source: Whether the notch fired during active input or post-release motion.
- *
- * A notch that a part reached.
- *
- * See `mln_gesture_notch_event` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-typedef struct {
-  MaplibreNativeFfiGestureAxis axis;
-  guint32 kind;
-  gdouble value;
-  MaplibreNativeFfiGestureNotchSource source;
-} MaplibreNativeFfiGestureNotchEvent;
 
 /**
  * MaplibreNativeFfiGesturePointerDown:
@@ -1917,6 +1938,26 @@ typedef struct {
   MaplibreNativeFfiScreenPoint min;
   MaplibreNativeFfiScreenPoint max;
 } MaplibreNativeFfiScreenBox;
+
+/**
+ * MaplibreNativeFfiGestureSettings:
+ * @axes: axes
+ * @gestures: gestures
+ * @metrics: metrics
+ *
+ * All the settings of a gesture recognizer, as
+ * `maplibre_native_ffi_gesture_resolve_options()` reports them.
+ *
+ * Its members mean the same as those of `MaplibreNativeFfiGestureOptions`.
+ *
+ * See `mln_gesture_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+ */
+typedef struct {
+  MaplibreNativeFfiGestureAxesSettings axes;
+  MaplibreNativeFfiGestureBehaviorSettings gestures;
+  MaplibreNativeFfiGestureMetricSettings metrics;
+} MaplibreNativeFfiGestureSettings;
 
 /**
  * MaplibreNativeFfiGpuDeviceCapabilities:
@@ -2348,7 +2389,6 @@ typedef struct {
 /**
  * MaplibreNativeFfiTileId:
  * @overscaled_z: overscaled_z
- * @wrap: wrap
  * @canonical_z: canonical_z
  * @canonical_x: canonical_x
  * @canonical_y: canonical_y
@@ -2357,16 +2397,13 @@ typedef struct {
  *
  * `canonical_x` and `canonical_y` place the tile in the source's grid at zoom
  * `canonical_z`. `overscaled_z` is the zoom that the map draws the tile at, and
- * is greater when the source has no tiles that deep. `wrap` says which copy of
- * the world holds the tile: zero for the main one, negative to the west, and
- * positive to the east.
+ * is greater when the source has no tiles that deep.
  *
  * See `mln_tile_id` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
 typedef struct {
   guint32 overscaled_z;
-  gint32 wrap;
   guint32 canonical_z;
   guint32 canonical_x;
   guint32 canonical_y;
@@ -2403,6 +2440,25 @@ typedef struct {
   gint64 region_id;
   MaplibreNativeFfiResourceErrorReason reason;
 } MaplibreNativeFfiRuntimeEventOfflineRegionResponseError;
+
+/**
+ * MaplibreNativeFfiRuntimeEventCameraNotch:
+ * @axis: axis
+ * @value: Zoom levels or degrees, with bearings in \[0, 360).
+ * @kind: The host's feedback identifier.
+ * @source: source
+ *
+ * The details of `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_NOTCH`.
+ *
+ * See `mln_runtime_event_camera_notch` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+typedef struct {
+  MaplibreNativeFfiCameraAxis axis;
+  gdouble value;
+  guint32 kind;
+  MaplibreNativeFfiCameraNotchSource source;
+} MaplibreNativeFfiRuntimeEventCameraNotch;
 
 /**
  * MaplibreNativeFfiStyleExpressionCamera:
@@ -4297,6 +4353,33 @@ void maplibre_native_ffi_animation_options_set_end_handler(
   const MaplibreNativeFfiCameraTransitionHandler* value
 );
 
+GType maplibre_native_ffi_axis_detent_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_AXIS_DETENT \
+  (maplibre_native_ffi_axis_detent_get_type())
+
+/**
+ * maplibre_native_ffi_axis_detent_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiAxisDetent* maplibre_native_ffi_axis_detent_copy(
+  const MaplibreNativeFfiAxisDetent* self
+);
+
+/**
+ * maplibre_native_ffi_axis_detent_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_axis_detent_free(MaplibreNativeFfiAxisDetent* self);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiAxisDetent, maplibre_native_ffi_axis_detent_free
+)
+
 GType maplibre_native_ffi_axis_elasticity_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_AXIS_ELASTICITY \
   (maplibre_native_ffi_axis_elasticity_get_type())
@@ -4325,6 +4408,387 @@ void maplibre_native_ffi_axis_elasticity_free(
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiAxisElasticity, maplibre_native_ffi_axis_elasticity_free
 )
+
+GType maplibre_native_ffi_momentum_friction_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_FRICTION \
+  (maplibre_native_ffi_momentum_friction_get_type())
+
+/**
+ * maplibre_native_ffi_momentum_friction_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiMomentumFriction* maplibre_native_ffi_momentum_friction_copy(
+  const MaplibreNativeFfiMomentumFriction* self
+);
+
+/**
+ * maplibre_native_ffi_momentum_friction_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_momentum_friction_free(
+  MaplibreNativeFfiMomentumFriction* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiMomentumFriction, maplibre_native_ffi_momentum_friction_free
+)
+
+GType maplibre_native_ffi_momentum_curve_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_CURVE \
+  (maplibre_native_ffi_momentum_curve_get_type())
+
+/**
+ * maplibre_native_ffi_momentum_curve_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiMomentumCurve* maplibre_native_ffi_momentum_curve_copy(
+  const MaplibreNativeFfiMomentumCurve* self
+);
+
+/**
+ * maplibre_native_ffi_momentum_curve_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_momentum_curve_free(
+  MaplibreNativeFfiMomentumCurve* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiMomentumCurve, maplibre_native_ffi_momentum_curve_free
+)
+
+/**
+ * MaplibreNativeFfiMomentumModelData:
+ *
+ * Parameters of each momentum decay model.
+ *
+ * See `mln_momentum_model_data` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+GType maplibre_native_ffi_momentum_model_data_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_MODEL_DATA \
+  (maplibre_native_ffi_momentum_model_data_get_type())
+
+/**
+ * maplibre_native_ffi_momentum_model_data_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiMomentumModelData*
+maplibre_native_ffi_momentum_model_data_copy(
+  const MaplibreNativeFfiMomentumModelData* self
+);
+
+/**
+ * maplibre_native_ffi_momentum_model_data_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_momentum_model_data_free(
+  MaplibreNativeFfiMomentumModelData* self
+);
+
+/**
+ * maplibre_native_ffi_momentum_model_data_new_friction: (constructor)
+ * @value: the value
+ *
+ * The `friction` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiMomentumModelData*
+maplibre_native_ffi_momentum_model_data_new_friction(
+  const MaplibreNativeFfiMomentumFriction* value
+);
+
+/**
+ * maplibre_native_ffi_momentum_model_data_is_friction:
+ *
+ * Whether the value holds `maplibre_native_ffi_momentum_model_data_get_friction`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_momentum_model_data_is_friction(
+  const MaplibreNativeFfiMomentumModelData* self
+);
+
+/**
+ * maplibre_native_ffi_momentum_model_data_get_friction:
+ *
+ * The `friction` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiMomentumFriction*
+maplibre_native_ffi_momentum_model_data_get_friction(
+  const MaplibreNativeFfiMomentumModelData* self
+);
+
+/**
+ * maplibre_native_ffi_momentum_model_data_new_curve: (constructor)
+ * @value: the value
+ *
+ * The `curve` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiMomentumModelData*
+maplibre_native_ffi_momentum_model_data_new_curve(
+  const MaplibreNativeFfiMomentumCurve* value
+);
+
+/**
+ * maplibre_native_ffi_momentum_model_data_is_curve:
+ *
+ * Whether the value holds `maplibre_native_ffi_momentum_model_data_get_curve`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_momentum_model_data_is_curve(
+  const MaplibreNativeFfiMomentumModelData* self
+);
+
+/**
+ * maplibre_native_ffi_momentum_model_data_get_curve:
+ *
+ * The `curve` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiMomentumCurve*
+maplibre_native_ffi_momentum_model_data_get_curve(
+  const MaplibreNativeFfiMomentumModelData* self
+);
+
+/**
+ * maplibre_native_ffi_momentum_model_data_new_none: (constructor)
+ *
+ * Disables gliding after release on this axis.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiMomentumModelData*
+maplibre_native_ffi_momentum_model_data_new_none(void);
+
+/**
+ * maplibre_native_ffi_momentum_model_data_is_none:
+ *
+ * Whether the value is the `none` variant.
+ *
+ * Returns: whether the value is the variant
+ */
+gboolean maplibre_native_ffi_momentum_model_data_is_none(
+  const MaplibreNativeFfiMomentumModelData* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiMomentumModelData,
+  maplibre_native_ffi_momentum_model_data_free
+)
+
+/**
+ * MaplibreNativeFfiAxisMomentum:
+ *
+ * How one axis glides after a gesture releases, in the axis's unit: logical
+ * pixels for pan, zoom levels for zoom, and degrees for bearing and pitch, with
+ * speeds per second.
+ *
+ * When `model` is `maplibre_native_ffi_momentum_model_data_new_none` (including
+ * a zeroed struct), gliding is disabled on this axis and `data`, `min_speed`,
+ * `max_speed`, and `max_distance` are ignored and need not be initialized.
+ *
+ * See `mln_axis_momentum` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+/**
+ * maplibre_native_ffi_axis_momentum_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiAxisMomentum` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiAxisMomentum* maplibre_native_ffi_axis_momentum_new(void);
+
+/**
+ * MaplibreNativeFfiAxisMomentum:data: (setter set_data) (getter get_data)
+ *
+ * The `data` member.
+ */
+/**
+ * maplibre_native_ffi_axis_momentum_get_data: (get-property data)
+ *
+ * Gets `MaplibreNativeFfiAxisMomentum:data`.
+ *
+ * Returns: (transfer none) (nullable): the value
+ */
+MaplibreNativeFfiMomentumModelData* maplibre_native_ffi_axis_momentum_get_data(
+  MaplibreNativeFfiAxisMomentum* self
+);
+
+/**
+ * maplibre_native_ffi_axis_momentum_set_data: (set-property data)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiAxisMomentum:data`.
+ */
+void maplibre_native_ffi_axis_momentum_set_data(
+  MaplibreNativeFfiAxisMomentum* self,
+  const MaplibreNativeFfiMomentumModelData* value
+);
+
+/**
+ * MaplibreNativeFfiAxisMomentum:min-speed: (setter set_min_speed) (getter get_min_speed)
+ *
+ * A slower release doesn't glide. Finite and not negative.
+ */
+/**
+ * maplibre_native_ffi_axis_momentum_get_min_speed: (get-property min-speed)
+ *
+ * Gets `MaplibreNativeFfiAxisMomentum:min-speed`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_axis_momentum_get_min_speed(
+  MaplibreNativeFfiAxisMomentum* self
+);
+
+/**
+ * maplibre_native_ffi_axis_momentum_set_min_speed: (set-property min-speed)
+ *
+ * Sets `MaplibreNativeFfiAxisMomentum:min-speed`.
+ */
+void maplibre_native_ffi_axis_momentum_set_min_speed(
+  MaplibreNativeFfiAxisMomentum* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiAxisMomentum:max-speed: (setter set_max_speed) (getter get_max_speed)
+ *
+ * A faster release counts as this speed. Positive; may be infinite.
+ */
+/**
+ * maplibre_native_ffi_axis_momentum_get_max_speed: (get-property max-speed)
+ *
+ * Gets `MaplibreNativeFfiAxisMomentum:max-speed`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_axis_momentum_get_max_speed(
+  MaplibreNativeFfiAxisMomentum* self
+);
+
+/**
+ * maplibre_native_ffi_axis_momentum_set_max_speed: (set-property max-speed)
+ *
+ * Sets `MaplibreNativeFfiAxisMomentum:max-speed`.
+ */
+void maplibre_native_ffi_axis_momentum_set_max_speed(
+  MaplibreNativeFfiAxisMomentum* self, gdouble value
+);
+
+/**
+ * MaplibreNativeFfiAxisMomentum:max-distance: (setter set_max_distance) (getter get_max_distance)
+ *
+ * The farthest the axis glides. Positive; may be infinite.
+ */
+/**
+ * maplibre_native_ffi_axis_momentum_get_max_distance: (get-property max-distance)
+ *
+ * Gets `MaplibreNativeFfiAxisMomentum:max-distance`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_axis_momentum_get_max_distance(
+  MaplibreNativeFfiAxisMomentum* self
+);
+
+/**
+ * maplibre_native_ffi_axis_momentum_set_max_distance: (set-property max-distance)
+ *
+ * Sets `MaplibreNativeFfiAxisMomentum:max-distance`.
+ */
+void maplibre_native_ffi_axis_momentum_set_max_distance(
+  MaplibreNativeFfiAxisMomentum* self, gdouble value
+);
+
+GType maplibre_native_ffi_axis_notch_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_AXIS_NOTCH \
+  (maplibre_native_ffi_axis_notch_get_type())
+
+/**
+ * maplibre_native_ffi_axis_notch_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiAxisNotch* maplibre_native_ffi_axis_notch_copy(
+  const MaplibreNativeFfiAxisNotch* self
+);
+
+/**
+ * maplibre_native_ffi_axis_notch_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_axis_notch_free(MaplibreNativeFfiAxisNotch* self);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiAxisNotch, maplibre_native_ffi_axis_notch_free
+)
+
+/**
+ * MaplibreNativeFfiAxisNotches:
+ *
+ * Feedback on one axis. When several points coincide, the first wins.
+ *
+ * See `mln_axis_notches` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+/**
+ * maplibre_native_ffi_axis_notches_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiAxisNotches` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiAxisNotches* maplibre_native_ffi_axis_notches_new(void);
+
+/**
+ * maplibre_native_ffi_axis_notches_get_notches:
+ *
+ * Gets the value that `maplibre_native_ffi_axis_notches_set_notches` sets.
+ *
+ * Returns: (transfer none) (element-type MaplibreNativeFfiAxisNotch): the items
+ */
+GPtrArray* maplibre_native_ffi_axis_notches_get_notches(
+  MaplibreNativeFfiAxisNotches* self
+);
+
+/**
+ * maplibre_native_ffi_axis_notches_set_notches:
+ * @value: (array length=value_count): the items
+ *
+ * The `notches` member.
+ */
+void maplibre_native_ffi_axis_notches_set_notches(
+  MaplibreNativeFfiAxisNotches* self, const MaplibreNativeFfiAxisNotch* value,
+  gsize value_count
+);
 
 GType maplibre_native_ffi_bearing_limit_locked_below_get_type(
   void
@@ -4514,31 +4978,30 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiLatLng, maplibre_native_ffi_lat_lng_free
 )
 
-GType maplibre_native_ffi_edge_insets_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_EDGE_INSETS \
-  (maplibre_native_ffi_edge_insets_get_type())
+GType maplibre_native_ffi_focus_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_FOCUS (maplibre_native_ffi_focus_get_type())
 
 /**
- * maplibre_native_ffi_edge_insets_copy:
+ * maplibre_native_ffi_focus_copy:
  *
  * Copies the value.
  *
  * Returns: (transfer full): the copy
  */
-MaplibreNativeFfiEdgeInsets* maplibre_native_ffi_edge_insets_copy(
-  const MaplibreNativeFfiEdgeInsets* self
+MaplibreNativeFfiFocus* maplibre_native_ffi_focus_copy(
+  const MaplibreNativeFfiFocus* self
 );
 
 /**
- * maplibre_native_ffi_edge_insets_free:
+ * maplibre_native_ffi_focus_free:
  * @self: (transfer full) (nullable): the value
  *
  * Frees the value.
  */
-void maplibre_native_ffi_edge_insets_free(MaplibreNativeFfiEdgeInsets* self);
+void maplibre_native_ffi_focus_free(MaplibreNativeFfiFocus* self);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiEdgeInsets, maplibre_native_ffi_edge_insets_free
+  MaplibreNativeFfiFocus, maplibre_native_ffi_focus_free
 )
 
 GType maplibre_native_ffi_camera_get_type(void) G_GNUC_CONST;
@@ -4577,359 +5040,6 @@ MaplibreNativeFfiCameraOptions* maplibre_native_ffi_camera_to_options(
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiCamera, maplibre_native_ffi_camera_free
-)
-
-GType maplibre_native_ffi_lat_lng_bounds_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_LAT_LNG_BOUNDS \
-  (maplibre_native_ffi_lat_lng_bounds_get_type())
-
-/**
- * maplibre_native_ffi_lat_lng_bounds_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiLatLngBounds* maplibre_native_ffi_lat_lng_bounds_copy(
-  const MaplibreNativeFfiLatLngBounds* self
-);
-
-/**
- * maplibre_native_ffi_lat_lng_bounds_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_lat_lng_bounds_free(
-  MaplibreNativeFfiLatLngBounds* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiLatLngBounds, maplibre_native_ffi_lat_lng_bounds_free
-)
-
-GType maplibre_native_ffi_pitch_limit_curve_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_PITCH_LIMIT_CURVE \
-  (maplibre_native_ffi_pitch_limit_curve_get_type())
-
-/**
- * maplibre_native_ffi_pitch_limit_curve_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiPitchLimitCurve* maplibre_native_ffi_pitch_limit_curve_copy(
-  const MaplibreNativeFfiPitchLimitCurve* self
-);
-
-/**
- * maplibre_native_ffi_pitch_limit_curve_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_pitch_limit_curve_free(
-  MaplibreNativeFfiPitchLimitCurve* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiPitchLimitCurve, maplibre_native_ffi_pitch_limit_curve_free
-)
-
-/**
- * MaplibreNativeFfiPitchLimit:
- *
- * Maximum pitch ceiling for a map's camera.
- *
- * A zeroed value is a fixed ceiling of 0 degrees.
- *
- * See `mln_pitch_limit` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-GType maplibre_native_ffi_pitch_limit_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_PITCH_LIMIT \
-  (maplibre_native_ffi_pitch_limit_get_type())
-
-/**
- * maplibre_native_ffi_pitch_limit_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiPitchLimit* maplibre_native_ffi_pitch_limit_copy(
-  const MaplibreNativeFfiPitchLimit* self
-);
-
-/**
- * maplibre_native_ffi_pitch_limit_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_pitch_limit_free(MaplibreNativeFfiPitchLimit* self);
-
-/**
- * maplibre_native_ffi_pitch_limit_new_fixed: (constructor)
- *
- * The pitch ceiling at every zoom level, in degrees.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiPitchLimit* maplibre_native_ffi_pitch_limit_new_fixed(
-  gdouble value
-);
-
-/**
- * maplibre_native_ffi_pitch_limit_is_fixed:
- *
- * Whether the value holds `maplibre_native_ffi_pitch_limit_get_fixed`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_pitch_limit_is_fixed(
-  const MaplibreNativeFfiPitchLimit* self
-);
-
-/**
- * maplibre_native_ffi_pitch_limit_get_fixed:
- *
- * The pitch ceiling at every zoom level, in degrees.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_pitch_limit_get_fixed(
-  const MaplibreNativeFfiPitchLimit* self
-);
-
-/**
- * maplibre_native_ffi_pitch_limit_new_curve: (constructor)
- * @value: the value
- *
- * The `curve` variant.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiPitchLimit* maplibre_native_ffi_pitch_limit_new_curve(
-  const MaplibreNativeFfiPitchLimitCurve* value
-);
-
-/**
- * maplibre_native_ffi_pitch_limit_is_curve:
- *
- * Whether the value holds `maplibre_native_ffi_pitch_limit_get_curve`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_pitch_limit_is_curve(
-  const MaplibreNativeFfiPitchLimit* self
-);
-
-/**
- * maplibre_native_ffi_pitch_limit_get_curve:
- *
- * The `curve` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiPitchLimitCurve* maplibre_native_ffi_pitch_limit_get_curve(
-  const MaplibreNativeFfiPitchLimit* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiPitchLimit, maplibre_native_ffi_pitch_limit_free
-)
-
-GType maplibre_native_ffi_camera_elasticity_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_ELASTICITY \
-  (maplibre_native_ffi_camera_elasticity_get_type())
-
-/**
- * maplibre_native_ffi_camera_elasticity_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiCameraElasticity* maplibre_native_ffi_camera_elasticity_copy(
-  const MaplibreNativeFfiCameraElasticity* self
-);
-
-/**
- * maplibre_native_ffi_camera_elasticity_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_camera_elasticity_free(
-  MaplibreNativeFfiCameraElasticity* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiCameraElasticity, maplibre_native_ffi_camera_elasticity_free
-)
-
-/**
- * MaplibreNativeFfiCameraBounds:
- *
- * All the limits on a map's camera.
- *
- * Its members mean the same as those of `MaplibreNativeFfiMapOptions`.
- *
- * See `mln_camera_bounds` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
- */
-GType maplibre_native_ffi_camera_bounds_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_BOUNDS \
-  (maplibre_native_ffi_camera_bounds_get_type())
-
-/**
- * maplibre_native_ffi_camera_bounds_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiCameraBounds` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiCameraBounds* maplibre_native_ffi_camera_bounds_new(void);
-
-/**
- * maplibre_native_ffi_camera_bounds_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiCameraBounds* maplibre_native_ffi_camera_bounds_copy(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_camera_bounds_free(
-  MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_get_bounds:
- *
- * The area that the camera's center stays within. When `unbounded` is true, it
- * covers the whole world.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiLatLngBounds* maplibre_native_ffi_camera_bounds_get_bounds(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_get_unbounded:
- *
- * Whether no area limits the camera's center.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_camera_bounds_get_unbounded(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_get_constrain_mode:
- *
- * The `constrain_mode` member.
- *
- * Returns: the value
- */
-MaplibreNativeFfiConstrainMode
-maplibre_native_ffi_camera_bounds_get_constrain_mode(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_get_min_zoom:
- *
- * The `min_zoom` member.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_camera_bounds_get_min_zoom(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_get_max_zoom:
- *
- * The `max_zoom` member.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_camera_bounds_get_max_zoom(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_get_min_pitch:
- *
- * The lowest pitch, in degrees.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_camera_bounds_get_min_pitch(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_get_max_pitch:
- *
- * The highest pitch ceiling, fixed or curved with zoom.
- *
- * Returns: (transfer none) (nullable): the value
- */
-MaplibreNativeFfiPitchLimit* maplibre_native_ffi_camera_bounds_get_max_pitch(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_get_bearing:
- *
- * Bearing constraint.
- *
- * Returns: (transfer none) (nullable): the value
- */
-MaplibreNativeFfiBearingLimit* maplibre_native_ffi_camera_bounds_get_bearing(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_get_globe_pan_mode:
- *
- * How pan, fling, and anchored zoom move the camera on a globe.
- *
- * Returns: the value
- */
-MaplibreNativeFfiGlobePanMode
-maplibre_native_ffi_camera_bounds_get_globe_pan_mode(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-/**
- * maplibre_native_ffi_camera_bounds_get_elasticity:
- *
- * Interactive rubber-band and spring-back parameters.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiCameraElasticity*
-maplibre_native_ffi_camera_bounds_get_elasticity(
-  const MaplibreNativeFfiCameraBounds* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiCameraBounds, maplibre_native_ffi_camera_bounds_free
 )
 
 GType maplibre_native_ffi_screen_point_get_type(void) G_GNUC_CONST;
@@ -5190,6 +5300,93 @@ void maplibre_native_ffi_camera_delta_set_animation(
   MaplibreNativeFfiCameraDelta* self, MaplibreNativeFfiAnimationOptions* value
 );
 
+GType maplibre_native_ffi_camera_detents_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_DETENTS \
+  (maplibre_native_ffi_camera_detents_get_type())
+
+/**
+ * maplibre_native_ffi_camera_detents_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiCameraDetents* maplibre_native_ffi_camera_detents_copy(
+  const MaplibreNativeFfiCameraDetents* self
+);
+
+/**
+ * maplibre_native_ffi_camera_detents_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_camera_detents_free(
+  MaplibreNativeFfiCameraDetents* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiCameraDetents, maplibre_native_ffi_camera_detents_free
+)
+
+GType maplibre_native_ffi_camera_elasticity_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_ELASTICITY \
+  (maplibre_native_ffi_camera_elasticity_get_type())
+
+/**
+ * maplibre_native_ffi_camera_elasticity_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiCameraElasticity* maplibre_native_ffi_camera_elasticity_copy(
+  const MaplibreNativeFfiCameraElasticity* self
+);
+
+/**
+ * maplibre_native_ffi_camera_elasticity_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_camera_elasticity_free(
+  MaplibreNativeFfiCameraElasticity* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiCameraElasticity, maplibre_native_ffi_camera_elasticity_free
+)
+
+GType maplibre_native_ffi_lat_lng_bounds_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_LAT_LNG_BOUNDS \
+  (maplibre_native_ffi_lat_lng_bounds_get_type())
+
+/**
+ * maplibre_native_ffi_lat_lng_bounds_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiLatLngBounds* maplibre_native_ffi_lat_lng_bounds_copy(
+  const MaplibreNativeFfiLatLngBounds* self
+);
+
+/**
+ * maplibre_native_ffi_lat_lng_bounds_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_lat_lng_bounds_free(
+  MaplibreNativeFfiLatLngBounds* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiLatLngBounds, maplibre_native_ffi_lat_lng_bounds_free
+)
+
 /**
  * MaplibreNativeFfiCameraFitCoordinates:
  *
@@ -5372,14 +5569,56 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiCameraFitArea, maplibre_native_ffi_camera_fit_area_free
 )
 
+GType maplibre_native_ffi_edge_insets_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_EDGE_INSETS \
+  (maplibre_native_ffi_edge_insets_get_type())
+
+/**
+ * maplibre_native_ffi_edge_insets_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiEdgeInsets* maplibre_native_ffi_edge_insets_copy(
+  const MaplibreNativeFfiEdgeInsets* self
+);
+
+/**
+ * maplibre_native_ffi_edge_insets_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_edge_insets_free(MaplibreNativeFfiEdgeInsets* self);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiEdgeInsets, maplibre_native_ffi_edge_insets_free
+)
+
 /**
  * MaplibreNativeFfiCameraFitOptions:
  *
  * Options for finding the camera that fits an area.
  *
- * The area fits inside the view inset by the camera's padding and by `margin`.
- * Together, the left and right insets must add up to less than the map's width,
- * and the top and bottom to less than its height.
+ * The area fits inside a frame: the map's visible area, the view less the
+ * viewport's padding, less `margin`. The camera's center draws at its focal
+ * point, the camera's focus of the way across the visible area. Its center is
+ * `center`, or else the one that puts the area's middle there: on the flat map,
+ * the middle of the box around the area as the fitted camera draws it, and on
+ * the globe the area's middle on the ground, which is the center of bounds, or
+ * for other locations the middle of the box around them on a map that draws
+ * each at its distance and direction from their average.
+ *
+ * The flat map's fit centers the area's picture on the focal point, not in the
+ * frame, so that at any tilt `focus` says where the area goes and `margin` only
+ * how much room it keeps: with the focal point in the frame's middle the area
+ * fills the frame, and with it elsewhere the area reaches the frame's edge on
+ * the nearer side. On the globe, a tilted camera draws the nearer half of the
+ * area larger and the planet curves away, so there the area can reach one edge
+ * of the frame and leave room at the opposite one wherever the focal point is.
+ * A tilted camera that the map's lowest zoom stops has the center of the one
+ * that would fit the area, and draws the area's middle off the focal point.
  *
  * A member that a `has_` method reports on is unset until its property or
  * setter sets it.
@@ -5401,8 +5640,9 @@ MaplibreNativeFfiCameraFitOptions* maplibre_native_ffi_camera_fit_options_new(
 /**
  * MaplibreNativeFfiCameraFitOptions:margin: (setter set_margin) (getter get_margin)
  *
- * Space to leave between the area and each edge of the padded view, 0 by
- * default. An uneven margin moves the area off the camera's center.
+ * Space to leave between the area and each edge of the visible area, 0 by
+ * default. It doesn't move the focal point: a fit meant to center the area in a
+ * frame off the visible area's middle sets `focus` to the frame's middle.
  */
 /**
  * maplibre_native_ffi_camera_fit_options_get_margin: (get-property margin)
@@ -5438,42 +5678,80 @@ void maplibre_native_ffi_camera_fit_options_set_margin(
 );
 
 /**
- * MaplibreNativeFfiCameraFitOptions:padding: (setter set_padding) (getter get_padding)
+ * MaplibreNativeFfiCameraFitOptions:focus: (setter set_focus) (getter get_focus)
  *
- * The camera's padding. Without it, the camera keeps the padding that the map's
- * camera animations head for, or else the map's padding.
+ * Where the camera's center draws in the visible area, as in
+ * `MaplibreNativeFfiCameraOptions`. Without it, the map's.
  */
 /**
- * maplibre_native_ffi_camera_fit_options_get_padding: (get-property padding)
+ * maplibre_native_ffi_camera_fit_options_get_focus: (get-property focus)
  *
- * Gets `MaplibreNativeFfiCameraFitOptions:padding`.
+ * Gets `MaplibreNativeFfiCameraFitOptions:focus`.
  *
  * Returns: (transfer none): the value
  */
-MaplibreNativeFfiEdgeInsets* maplibre_native_ffi_camera_fit_options_get_padding(
+MaplibreNativeFfiFocus* maplibre_native_ffi_camera_fit_options_get_focus(
   MaplibreNativeFfiCameraFitOptions* self
 );
 
 /**
- * maplibre_native_ffi_camera_fit_options_has_padding:
+ * maplibre_native_ffi_camera_fit_options_has_focus:
  *
- * Whether `MaplibreNativeFfiCameraFitOptions:padding` is set.
+ * Whether `MaplibreNativeFfiCameraFitOptions:focus` is set.
  *
  * Returns: whether the member is set
  */
-gboolean maplibre_native_ffi_camera_fit_options_has_padding(
+gboolean maplibre_native_ffi_camera_fit_options_has_focus(
   MaplibreNativeFfiCameraFitOptions* self
 );
 
 /**
- * maplibre_native_ffi_camera_fit_options_set_padding: (set-property padding)
+ * maplibre_native_ffi_camera_fit_options_set_focus: (set-property focus)
  * @value: the value
  *
- * Sets `MaplibreNativeFfiCameraFitOptions:padding`.
+ * Sets `MaplibreNativeFfiCameraFitOptions:focus`.
  */
-void maplibre_native_ffi_camera_fit_options_set_padding(
-  MaplibreNativeFfiCameraFitOptions* self,
-  const MaplibreNativeFfiEdgeInsets* value
+void maplibre_native_ffi_camera_fit_options_set_focus(
+  MaplibreNativeFfiCameraFitOptions* self, const MaplibreNativeFfiFocus* value
+);
+
+/**
+ * MaplibreNativeFfiCameraFitOptions:center: (setter set_center) (getter get_center)
+ *
+ * The camera's center, which the area fits around, as a navigation camera
+ * follows its location with the route ahead in view. Without it, the center
+ * that puts the area's middle at the focal point.
+ */
+/**
+ * maplibre_native_ffi_camera_fit_options_get_center: (get-property center)
+ *
+ * Gets `MaplibreNativeFfiCameraFitOptions:center`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiLatLng* maplibre_native_ffi_camera_fit_options_get_center(
+  MaplibreNativeFfiCameraFitOptions* self
+);
+
+/**
+ * maplibre_native_ffi_camera_fit_options_has_center:
+ *
+ * Whether `MaplibreNativeFfiCameraFitOptions:center` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_camera_fit_options_has_center(
+  MaplibreNativeFfiCameraFitOptions* self
+);
+
+/**
+ * maplibre_native_ffi_camera_fit_options_set_center: (set-property center)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiCameraFitOptions:center`.
+ */
+void maplibre_native_ffi_camera_fit_options_set_center(
+  MaplibreNativeFfiCameraFitOptions* self, const MaplibreNativeFfiLatLng* value
 );
 
 /**
@@ -5593,8 +5871,8 @@ void maplibre_native_ffi_camera_fit_options_set_max_zoom(
  * A camera change that fits an area, for
  * `maplibre_native_ffi_map_fit_camera_async()`.
  *
- * Animations of the padding, bearing, and pitch that `fit` doesn't set keep
- * running, unless the change's center stops them, as
+ * Animations of the focus that `fit` doesn't set keep running. So do those of
+ * the bearing and pitch, unless the change's center stops them, as
  * `MAPLIBRE_NATIVE_FFI_CAMERA_TRANSITION_OUTCOME_REPLACED` describes. A jump
  * uses only the end handler of `animation`, as in
  * `MaplibreNativeFfiCameraUpdate`.
@@ -5697,6 +5975,232 @@ void maplibre_native_ffi_camera_fit_update_set_animation(
 );
 
 /**
+ * MaplibreNativeFfiCameraMomentum:
+ *
+ * Post-release glide rules per axis. By default every axis uses friction with a
+ * 140 ms half-life, a minimum speed of 0, and no maximum speed or distance
+ * (INFINITY), with these per-axis defaults:
+ *
+ * - Pan stops at 10 logical pixels per second, needs a release of at least 200,
+ *   and caps release speed at 10000.
+ * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels.
+ * - Bearing stops at 1 degree per second and needs a release of at least 60.
+ * - Pitch stops at 1 degree per second and needs a release of at least 5.
+ *
+ * A zeroed value disables gliding on every axis.
+ *
+ * See `mln_camera_momentum` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+/**
+ * maplibre_native_ffi_camera_momentum_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiCameraMomentum` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiCameraMomentum* maplibre_native_ffi_camera_momentum_new(void);
+
+/**
+ * MaplibreNativeFfiCameraMomentum:pan: (setter set_pan) (getter get_pan)
+ *
+ * The `pan` member.
+ */
+/**
+ * maplibre_native_ffi_camera_momentum_get_pan: (get-property pan)
+ *
+ * Gets `MaplibreNativeFfiCameraMomentum:pan`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiAxisMomentum* maplibre_native_ffi_camera_momentum_get_pan(
+  MaplibreNativeFfiCameraMomentum* self
+);
+
+/**
+ * maplibre_native_ffi_camera_momentum_set_pan: (set-property pan)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiCameraMomentum:pan`.
+ */
+void maplibre_native_ffi_camera_momentum_set_pan(
+  MaplibreNativeFfiCameraMomentum* self, MaplibreNativeFfiAxisMomentum* value
+);
+
+/**
+ * MaplibreNativeFfiCameraMomentum:zoom: (setter set_zoom) (getter get_zoom)
+ *
+ * The `zoom` member.
+ */
+/**
+ * maplibre_native_ffi_camera_momentum_get_zoom: (get-property zoom)
+ *
+ * Gets `MaplibreNativeFfiCameraMomentum:zoom`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiAxisMomentum* maplibre_native_ffi_camera_momentum_get_zoom(
+  MaplibreNativeFfiCameraMomentum* self
+);
+
+/**
+ * maplibre_native_ffi_camera_momentum_set_zoom: (set-property zoom)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiCameraMomentum:zoom`.
+ */
+void maplibre_native_ffi_camera_momentum_set_zoom(
+  MaplibreNativeFfiCameraMomentum* self, MaplibreNativeFfiAxisMomentum* value
+);
+
+/**
+ * MaplibreNativeFfiCameraMomentum:bearing: (setter set_bearing) (getter get_bearing)
+ *
+ * The `bearing` member.
+ */
+/**
+ * maplibre_native_ffi_camera_momentum_get_bearing: (get-property bearing)
+ *
+ * Gets `MaplibreNativeFfiCameraMomentum:bearing`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiAxisMomentum* maplibre_native_ffi_camera_momentum_get_bearing(
+  MaplibreNativeFfiCameraMomentum* self
+);
+
+/**
+ * maplibre_native_ffi_camera_momentum_set_bearing: (set-property bearing)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiCameraMomentum:bearing`.
+ */
+void maplibre_native_ffi_camera_momentum_set_bearing(
+  MaplibreNativeFfiCameraMomentum* self, MaplibreNativeFfiAxisMomentum* value
+);
+
+/**
+ * MaplibreNativeFfiCameraMomentum:pitch: (setter set_pitch) (getter get_pitch)
+ *
+ * The `pitch` member.
+ */
+/**
+ * maplibre_native_ffi_camera_momentum_get_pitch: (get-property pitch)
+ *
+ * Gets `MaplibreNativeFfiCameraMomentum:pitch`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiAxisMomentum* maplibre_native_ffi_camera_momentum_get_pitch(
+  MaplibreNativeFfiCameraMomentum* self
+);
+
+/**
+ * maplibre_native_ffi_camera_momentum_set_pitch: (set-property pitch)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiCameraMomentum:pitch`.
+ */
+void maplibre_native_ffi_camera_momentum_set_pitch(
+  MaplibreNativeFfiCameraMomentum* self, MaplibreNativeFfiAxisMomentum* value
+);
+
+/**
+ * MaplibreNativeFfiCameraNotches:
+ *
+ * Feedback grids per axis. By default only north reports, with kind 0.
+ *
+ * See `mln_camera_notches` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+/**
+ * maplibre_native_ffi_camera_notches_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiCameraNotches` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiCameraNotches* maplibre_native_ffi_camera_notches_new(void);
+
+/**
+ * MaplibreNativeFfiCameraNotches:zoom: (setter set_zoom) (getter get_zoom)
+ *
+ * The `zoom` member.
+ */
+/**
+ * maplibre_native_ffi_camera_notches_get_zoom: (get-property zoom)
+ *
+ * Gets `MaplibreNativeFfiCameraNotches:zoom`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiAxisNotches* maplibre_native_ffi_camera_notches_get_zoom(
+  MaplibreNativeFfiCameraNotches* self
+);
+
+/**
+ * maplibre_native_ffi_camera_notches_set_zoom: (set-property zoom)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiCameraNotches:zoom`.
+ */
+void maplibre_native_ffi_camera_notches_set_zoom(
+  MaplibreNativeFfiCameraNotches* self, MaplibreNativeFfiAxisNotches* value
+);
+
+/**
+ * MaplibreNativeFfiCameraNotches:bearing: (setter set_bearing) (getter get_bearing)
+ *
+ * The `bearing` member.
+ */
+/**
+ * maplibre_native_ffi_camera_notches_get_bearing: (get-property bearing)
+ *
+ * Gets `MaplibreNativeFfiCameraNotches:bearing`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiAxisNotches* maplibre_native_ffi_camera_notches_get_bearing(
+  MaplibreNativeFfiCameraNotches* self
+);
+
+/**
+ * maplibre_native_ffi_camera_notches_set_bearing: (set-property bearing)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiCameraNotches:bearing`.
+ */
+void maplibre_native_ffi_camera_notches_set_bearing(
+  MaplibreNativeFfiCameraNotches* self, MaplibreNativeFfiAxisNotches* value
+);
+
+/**
+ * MaplibreNativeFfiCameraNotches:pitch: (setter set_pitch) (getter get_pitch)
+ *
+ * The `pitch` member.
+ */
+/**
+ * maplibre_native_ffi_camera_notches_get_pitch: (get-property pitch)
+ *
+ * Gets `MaplibreNativeFfiCameraNotches:pitch`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiAxisNotches* maplibre_native_ffi_camera_notches_get_pitch(
+  MaplibreNativeFfiCameraNotches* self
+);
+
+/**
+ * maplibre_native_ffi_camera_notches_set_pitch: (set-property pitch)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiCameraNotches:pitch`.
+ */
+void maplibre_native_ffi_camera_notches_set_pitch(
+  MaplibreNativeFfiCameraNotches* self, MaplibreNativeFfiAxisNotches* value
+);
+
+/**
  * MaplibreNativeFfiCameraOptions:
  *
  * A camera, with only the members that `fields` selects.
@@ -5792,40 +6296,42 @@ void maplibre_native_ffi_camera_options_set_center_altitude(
 );
 
 /**
- * MaplibreNativeFfiCameraOptions:padding: (setter set_padding) (getter get_padding)
+ * MaplibreNativeFfiCameraOptions:focus: (setter set_focus) (getter get_focus)
  *
- * Insets from the map's edges. The camera centers within the rest.
+ * Where `center` draws in the visible area: (0.5, 0.5) in its middle, and (0.5,
+ * 0.75) three quarters of the way down. Both fractions are between 0 and 1. A
+ * command animates it as it does the bearing.
  */
 /**
- * maplibre_native_ffi_camera_options_get_padding: (get-property padding)
+ * maplibre_native_ffi_camera_options_get_focus: (get-property focus)
  *
- * Gets `MaplibreNativeFfiCameraOptions:padding`.
+ * Gets `MaplibreNativeFfiCameraOptions:focus`.
  *
  * Returns: (transfer none): the value
  */
-MaplibreNativeFfiEdgeInsets* maplibre_native_ffi_camera_options_get_padding(
+MaplibreNativeFfiFocus* maplibre_native_ffi_camera_options_get_focus(
   MaplibreNativeFfiCameraOptions* self
 );
 
 /**
- * maplibre_native_ffi_camera_options_has_padding:
+ * maplibre_native_ffi_camera_options_has_focus:
  *
- * Whether `MaplibreNativeFfiCameraOptions:padding` is set.
+ * Whether `MaplibreNativeFfiCameraOptions:focus` is set.
  *
  * Returns: whether the member is set
  */
-gboolean maplibre_native_ffi_camera_options_has_padding(
+gboolean maplibre_native_ffi_camera_options_has_focus(
   MaplibreNativeFfiCameraOptions* self
 );
 
 /**
- * maplibre_native_ffi_camera_options_set_padding: (set-property padding)
+ * maplibre_native_ffi_camera_options_set_focus: (set-property focus)
  * @value: the value
  *
- * Sets `MaplibreNativeFfiCameraOptions:padding`.
+ * Sets `MaplibreNativeFfiCameraOptions:focus`.
  */
-void maplibre_native_ffi_camera_options_set_padding(
-  MaplibreNativeFfiCameraOptions* self, const MaplibreNativeFfiEdgeInsets* value
+void maplibre_native_ffi_camera_options_set_focus(
+  MaplibreNativeFfiCameraOptions* self, const MaplibreNativeFfiFocus* value
 );
 
 /**
@@ -6203,6 +6709,335 @@ void maplibre_native_ffi_camera_query_result_free(
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiCameraQueryResult,
   maplibre_native_ffi_camera_query_result_free
+)
+
+GType maplibre_native_ffi_pitch_limit_curve_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PITCH_LIMIT_CURVE \
+  (maplibre_native_ffi_pitch_limit_curve_get_type())
+
+/**
+ * maplibre_native_ffi_pitch_limit_curve_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiPitchLimitCurve* maplibre_native_ffi_pitch_limit_curve_copy(
+  const MaplibreNativeFfiPitchLimitCurve* self
+);
+
+/**
+ * maplibre_native_ffi_pitch_limit_curve_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_pitch_limit_curve_free(
+  MaplibreNativeFfiPitchLimitCurve* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiPitchLimitCurve, maplibre_native_ffi_pitch_limit_curve_free
+)
+
+/**
+ * MaplibreNativeFfiPitchLimit:
+ *
+ * Maximum pitch ceiling for a map's camera.
+ *
+ * A zeroed value is a fixed ceiling of 0 degrees.
+ *
+ * See `mln_pitch_limit` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+GType maplibre_native_ffi_pitch_limit_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PITCH_LIMIT \
+  (maplibre_native_ffi_pitch_limit_get_type())
+
+/**
+ * maplibre_native_ffi_pitch_limit_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiPitchLimit* maplibre_native_ffi_pitch_limit_copy(
+  const MaplibreNativeFfiPitchLimit* self
+);
+
+/**
+ * maplibre_native_ffi_pitch_limit_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_pitch_limit_free(MaplibreNativeFfiPitchLimit* self);
+
+/**
+ * maplibre_native_ffi_pitch_limit_new_fixed: (constructor)
+ *
+ * The pitch ceiling at every zoom level, in degrees.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPitchLimit* maplibre_native_ffi_pitch_limit_new_fixed(
+  gdouble value
+);
+
+/**
+ * maplibre_native_ffi_pitch_limit_is_fixed:
+ *
+ * Whether the value holds `maplibre_native_ffi_pitch_limit_get_fixed`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_pitch_limit_is_fixed(
+  const MaplibreNativeFfiPitchLimit* self
+);
+
+/**
+ * maplibre_native_ffi_pitch_limit_get_fixed:
+ *
+ * The pitch ceiling at every zoom level, in degrees.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_pitch_limit_get_fixed(
+  const MaplibreNativeFfiPitchLimit* self
+);
+
+/**
+ * maplibre_native_ffi_pitch_limit_new_curve: (constructor)
+ * @value: the value
+ *
+ * The `curve` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiPitchLimit* maplibre_native_ffi_pitch_limit_new_curve(
+  const MaplibreNativeFfiPitchLimitCurve* value
+);
+
+/**
+ * maplibre_native_ffi_pitch_limit_is_curve:
+ *
+ * Whether the value holds `maplibre_native_ffi_pitch_limit_get_curve`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_pitch_limit_is_curve(
+  const MaplibreNativeFfiPitchLimit* self
+);
+
+/**
+ * maplibre_native_ffi_pitch_limit_get_curve:
+ *
+ * The `curve` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiPitchLimitCurve* maplibre_native_ffi_pitch_limit_get_curve(
+  const MaplibreNativeFfiPitchLimit* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiPitchLimit, maplibre_native_ffi_pitch_limit_free
+)
+
+/**
+ * MaplibreNativeFfiCameraSettings:
+ *
+ * The map's camera limits, elasticity, detents, notches, and momentum.
+ *
+ * Its members mean the same as those of `MaplibreNativeFfiMapOptions`.
+ *
+ * See `mln_camera_settings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+GType maplibre_native_ffi_camera_settings_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_SETTINGS \
+  (maplibre_native_ffi_camera_settings_get_type())
+
+/**
+ * maplibre_native_ffi_camera_settings_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiCameraSettings` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiCameraSettings* maplibre_native_ffi_camera_settings_new(void);
+
+/**
+ * maplibre_native_ffi_camera_settings_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiCameraSettings* maplibre_native_ffi_camera_settings_copy(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_camera_settings_free(
+  MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_bounds:
+ *
+ * The area that the camera's center stays within. When `unbounded` is true, it
+ * covers the whole world.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiLatLngBounds* maplibre_native_ffi_camera_settings_get_bounds(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_unbounded:
+ *
+ * Whether no area limits the camera's center.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_camera_settings_get_unbounded(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_constrain_mode:
+ *
+ * The `constrain_mode` member.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiConstrainMode
+maplibre_native_ffi_camera_settings_get_constrain_mode(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_min_zoom:
+ *
+ * The `min_zoom` member.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_camera_settings_get_min_zoom(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_max_zoom:
+ *
+ * The `max_zoom` member.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_camera_settings_get_max_zoom(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_min_pitch:
+ *
+ * The lowest pitch, in degrees.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_camera_settings_get_min_pitch(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_max_pitch:
+ *
+ * The highest pitch ceiling, fixed or curved with zoom.
+ *
+ * Returns: (transfer none) (nullable): the value
+ */
+MaplibreNativeFfiPitchLimit* maplibre_native_ffi_camera_settings_get_max_pitch(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_bearing:
+ *
+ * Bearing constraint.
+ *
+ * Returns: (transfer none) (nullable): the value
+ */
+MaplibreNativeFfiBearingLimit* maplibre_native_ffi_camera_settings_get_bearing(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_globe_pan_mode:
+ *
+ * How pan, fling, and anchored zoom move the camera on a globe.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiGlobePanMode
+maplibre_native_ffi_camera_settings_get_globe_pan_mode(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_elasticity:
+ *
+ * Interactive rubber-band and spring-back parameters.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiCameraElasticity*
+maplibre_native_ffi_camera_settings_get_elasticity(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_detents:
+ *
+ * Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiCameraDetents* maplibre_native_ffi_camera_settings_get_detents(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_notches:
+ *
+ * The `notches` member.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiCameraNotches* maplibre_native_ffi_camera_settings_get_notches(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+/**
+ * maplibre_native_ffi_camera_settings_get_momentum:
+ *
+ * The `momentum` member.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiCameraMomentum*
+maplibre_native_ffi_camera_settings_get_momentum(
+  const MaplibreNativeFfiCameraSettings* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiCameraSettings, maplibre_native_ffi_camera_settings_free
 )
 
 GType maplibre_native_ffi_camera_transition_end_get_type(void) G_GNUC_CONST;
@@ -8010,1230 +8845,12 @@ void maplibre_native_ffi_free_camera_options_set_orientation(
 );
 
 /**
- * MaplibreNativeFfiMomentumDecay:
- *
- * How one part of a gesture glides after release.
- *
- * Speeds and distances are in the part's unit: logical pixels for pan, zoom
- * levels for zoom, and degrees for bearing and pitch, with speeds per second. A
- * setting whose bit isn't set keeps its current value. A new `model` starts
- * from its defaults: friction from the part's, which
- * `maplibre_native_ffi_map_gesture_recognizer_create()` lists, and a curve from
- * Android's fling. Settings of the other model are an error. `min_speed` is
- * finite and not negative, `duration_exponent` finite and above -1, and every
- * other number positive; the maximums may be infinite.
- *
- * A member that a `has_` method reports on is unset until its property or
- * setter sets it.
- *
- * See `mln_momentum_decay` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-/**
- * maplibre_native_ffi_momentum_decay_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiMomentumDecay` whose members are zero, empty, or unset.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiMomentumDecay* maplibre_native_ffi_momentum_decay_new(void);
-
-/**
- * MaplibreNativeFfiMomentumDecay:model: (setter set_model) (getter get_model)
- *
- * The `model` member.
- */
-/**
- * maplibre_native_ffi_momentum_decay_get_model: (get-property model)
- *
- * Gets `MaplibreNativeFfiMomentumDecay:model`.
- *
- * Returns: the value
- */
-MaplibreNativeFfiMomentumDecayModel
-maplibre_native_ffi_momentum_decay_get_model(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_has_model:
- *
- * Whether `MaplibreNativeFfiMomentumDecay:model` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_decay_has_model(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_set_model: (set-property model)
- *
- * Sets `MaplibreNativeFfiMomentumDecay:model`.
- */
-void maplibre_native_ffi_momentum_decay_set_model(
-  MaplibreNativeFfiMomentumDecay* self,
-  MaplibreNativeFfiMomentumDecayModel value
-);
-
-/**
- * MaplibreNativeFfiMomentumDecay:half-life-ms: (setter set_half_life_ms) (getter get_half_life_ms)
- *
- * For `MAPLIBRE_NATIVE_FFI_MOMENTUM_DECAY_MODEL_FRICTION`.
- */
-/**
- * maplibre_native_ffi_momentum_decay_get_half_life_ms: (get-property half-life-ms)
- *
- * Gets `MaplibreNativeFfiMomentumDecay:half-life-ms`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_get_half_life_ms(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_has_half_life_ms:
- *
- * Whether `MaplibreNativeFfiMomentumDecay:half-life-ms` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_decay_has_half_life_ms(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_set_half_life_ms: (set-property half-life-ms)
- *
- * Sets `MaplibreNativeFfiMomentumDecay:half-life-ms`.
- */
-void maplibre_native_ffi_momentum_decay_set_half_life_ms(
-  MaplibreNativeFfiMomentumDecay* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiMomentumDecay:stop-speed: (setter set_stop_speed) (getter get_stop_speed)
- *
- * For `MAPLIBRE_NATIVE_FFI_MOMENTUM_DECAY_MODEL_FRICTION`, the speed at which
- * it ends.
- */
-/**
- * maplibre_native_ffi_momentum_decay_get_stop_speed: (get-property stop-speed)
- *
- * Gets `MaplibreNativeFfiMomentumDecay:stop-speed`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_get_stop_speed(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_has_stop_speed:
- *
- * Whether `MaplibreNativeFfiMomentumDecay:stop-speed` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_decay_has_stop_speed(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_set_stop_speed: (set-property stop-speed)
- *
- * Sets `MaplibreNativeFfiMomentumDecay:stop-speed`.
- */
-void maplibre_native_ffi_momentum_decay_set_stop_speed(
-  MaplibreNativeFfiMomentumDecay* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiMomentumDecay:reference-speed: (setter set_reference_speed) (getter get_reference_speed)
- *
- * For `MAPLIBRE_NATIVE_FFI_MOMENTUM_DECAY_MODEL_CURVE`, the speed that lasts
- * `duration_ms`.
- */
-/**
- * maplibre_native_ffi_momentum_decay_get_reference_speed: (get-property reference-speed)
- *
- * Gets `MaplibreNativeFfiMomentumDecay:reference-speed`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_get_reference_speed(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_has_reference_speed:
- *
- * Whether `MaplibreNativeFfiMomentumDecay:reference-speed` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_decay_has_reference_speed(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_set_reference_speed: (set-property reference-speed)
- *
- * Sets `MaplibreNativeFfiMomentumDecay:reference-speed`.
- */
-void maplibre_native_ffi_momentum_decay_set_reference_speed(
-  MaplibreNativeFfiMomentumDecay* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiMomentumDecay:duration-ms: (setter set_duration_ms) (getter get_duration_ms)
- *
- * For `MAPLIBRE_NATIVE_FFI_MOMENTUM_DECAY_MODEL_CURVE`.
- */
-/**
- * maplibre_native_ffi_momentum_decay_get_duration_ms: (get-property duration-ms)
- *
- * Gets `MaplibreNativeFfiMomentumDecay:duration-ms`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_get_duration_ms(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_has_duration_ms:
- *
- * Whether `MaplibreNativeFfiMomentumDecay:duration-ms` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_decay_has_duration_ms(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_set_duration_ms: (set-property duration-ms)
- *
- * Sets `MaplibreNativeFfiMomentumDecay:duration-ms`.
- */
-void maplibre_native_ffi_momentum_decay_set_duration_ms(
-  MaplibreNativeFfiMomentumDecay* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiMomentumDecay:duration-exponent: (setter set_duration_exponent) (getter get_duration_exponent)
- *
- * For `MAPLIBRE_NATIVE_FFI_MOMENTUM_DECAY_MODEL_CURVE`, how the duration grows
- * with the speed.
- */
-/**
- * maplibre_native_ffi_momentum_decay_get_duration_exponent: (get-property duration-exponent)
- *
- * Gets `MaplibreNativeFfiMomentumDecay:duration-exponent`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_get_duration_exponent(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_has_duration_exponent:
- *
- * Whether `MaplibreNativeFfiMomentumDecay:duration-exponent` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_decay_has_duration_exponent(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_set_duration_exponent: (set-property duration-exponent)
- *
- * Sets `MaplibreNativeFfiMomentumDecay:duration-exponent`.
- */
-void maplibre_native_ffi_momentum_decay_set_duration_exponent(
-  MaplibreNativeFfiMomentumDecay* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiMomentumDecay:easing: (setter set_easing) (getter get_easing)
- *
- * For `MAPLIBRE_NATIVE_FFI_MOMENTUM_DECAY_MODEL_CURVE`, the share of the glide
- * covered over the share of its duration. Its control points are between 0 and
- * 1, and `x1` and `y1` above 0, so the glide starts moving and never passes its
- * end.
- */
-/**
- * maplibre_native_ffi_momentum_decay_get_easing: (get-property easing)
- *
- * Gets `MaplibreNativeFfiMomentumDecay:easing`.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiUnitBezier* maplibre_native_ffi_momentum_decay_get_easing(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_has_easing:
- *
- * Whether `MaplibreNativeFfiMomentumDecay:easing` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_decay_has_easing(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_set_easing: (set-property easing)
- * @value: the value
- *
- * Sets `MaplibreNativeFfiMomentumDecay:easing`.
- */
-void maplibre_native_ffi_momentum_decay_set_easing(
-  MaplibreNativeFfiMomentumDecay* self, const MaplibreNativeFfiUnitBezier* value
-);
-
-/**
- * MaplibreNativeFfiMomentumDecay:min-speed: (setter set_min_speed) (getter get_min_speed)
- *
- * A slower release doesn't glide.
- */
-/**
- * maplibre_native_ffi_momentum_decay_get_min_speed: (get-property min-speed)
- *
- * Gets `MaplibreNativeFfiMomentumDecay:min-speed`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_get_min_speed(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_has_min_speed:
- *
- * Whether `MaplibreNativeFfiMomentumDecay:min-speed` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_decay_has_min_speed(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_set_min_speed: (set-property min-speed)
- *
- * Sets `MaplibreNativeFfiMomentumDecay:min-speed`.
- */
-void maplibre_native_ffi_momentum_decay_set_min_speed(
-  MaplibreNativeFfiMomentumDecay* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiMomentumDecay:max-speed: (setter set_max_speed) (getter get_max_speed)
- *
- * A faster release counts as this.
- */
-/**
- * maplibre_native_ffi_momentum_decay_get_max_speed: (get-property max-speed)
- *
- * Gets `MaplibreNativeFfiMomentumDecay:max-speed`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_get_max_speed(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_has_max_speed:
- *
- * Whether `MaplibreNativeFfiMomentumDecay:max-speed` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_decay_has_max_speed(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_set_max_speed: (set-property max-speed)
- *
- * Sets `MaplibreNativeFfiMomentumDecay:max-speed`.
- */
-void maplibre_native_ffi_momentum_decay_set_max_speed(
-  MaplibreNativeFfiMomentumDecay* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiMomentumDecay:max-distance: (setter set_max_distance) (getter get_max_distance)
- *
- * The farthest the part glides. A release that would glide farther counts as
- * the speed that glides this far.
- */
-/**
- * maplibre_native_ffi_momentum_decay_get_max_distance: (get-property max-distance)
- *
- * Gets `MaplibreNativeFfiMomentumDecay:max-distance`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_get_max_distance(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_has_max_distance:
- *
- * Whether `MaplibreNativeFfiMomentumDecay:max-distance` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_decay_has_max_distance(
-  MaplibreNativeFfiMomentumDecay* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_set_max_distance: (set-property max-distance)
- *
- * Sets `MaplibreNativeFfiMomentumDecay:max-distance`.
- */
-void maplibre_native_ffi_momentum_decay_set_max_distance(
-  MaplibreNativeFfiMomentumDecay* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiGesturePanOptions:
- *
- * How gestures move the map's content.
- *
- * A member that a `has_` method reports on is unset until its property or
- * setter sets it.
- *
- * See `mln_gesture_pan_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-/**
- * maplibre_native_ffi_gesture_pan_options_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiGesturePanOptions` whose members are zero, empty, or unset.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiGesturePanOptions* maplibre_native_ffi_gesture_pan_options_new(
-  void
-);
-
-/**
- * MaplibreNativeFfiGesturePanOptions:enabled: (setter set_enabled) (getter get_enabled)
- *
- * Whether gestures pan: drags, two fingers moving together, and deltas.
- */
-/**
- * maplibre_native_ffi_gesture_pan_options_get_enabled: (get-property enabled)
- *
- * Gets `MaplibreNativeFfiGesturePanOptions:enabled`.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_pan_options_get_enabled(
-  MaplibreNativeFfiGesturePanOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pan_options_has_enabled:
- *
- * Whether `MaplibreNativeFfiGesturePanOptions:enabled` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_pan_options_has_enabled(
-  MaplibreNativeFfiGesturePanOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pan_options_set_enabled: (set-property enabled)
- *
- * Sets `MaplibreNativeFfiGesturePanOptions:enabled`.
- */
-void maplibre_native_ffi_gesture_pan_options_set_enabled(
-  MaplibreNativeFfiGesturePanOptions* self, gboolean value
-);
-
-/**
- * MaplibreNativeFfiGesturePanOptions:glides: (setter set_glides) (getter get_glides)
- *
- * Whether a release glides on.
- */
-/**
- * maplibre_native_ffi_gesture_pan_options_get_glides: (get-property glides)
- *
- * Gets `MaplibreNativeFfiGesturePanOptions:glides`.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_pan_options_get_glides(
-  MaplibreNativeFfiGesturePanOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pan_options_has_glides:
- *
- * Whether `MaplibreNativeFfiGesturePanOptions:glides` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_pan_options_has_glides(
-  MaplibreNativeFfiGesturePanOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pan_options_set_glides: (set-property glides)
- *
- * Sets `MaplibreNativeFfiGesturePanOptions:glides`.
- */
-void maplibre_native_ffi_gesture_pan_options_set_glides(
-  MaplibreNativeFfiGesturePanOptions* self, gboolean value
-);
-
-/**
- * MaplibreNativeFfiGesturePanOptions:momentum: (setter set_momentum) (getter get_momentum)
- *
- * The `momentum` member.
- */
-/**
- * maplibre_native_ffi_gesture_pan_options_get_momentum: (get-property momentum)
- *
- * Gets `MaplibreNativeFfiGesturePanOptions:momentum`.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiMomentumDecay*
-maplibre_native_ffi_gesture_pan_options_get_momentum(
-  MaplibreNativeFfiGesturePanOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pan_options_has_momentum:
- *
- * Whether `MaplibreNativeFfiGesturePanOptions:momentum` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_pan_options_has_momentum(
-  MaplibreNativeFfiGesturePanOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pan_options_set_momentum: (set-property momentum)
- * @value: the value
- *
- * Sets `MaplibreNativeFfiGesturePanOptions:momentum`.
- */
-void maplibre_native_ffi_gesture_pan_options_set_momentum(
-  MaplibreNativeFfiGesturePanOptions* self,
-  MaplibreNativeFfiMomentumDecay* value
-);
-
-/**
- * MaplibreNativeFfiMomentumSnap:
- *
- * Where a part settles after a gesture that changed it.
- *
- * The targets are every `spacing` from `offset`, in the part's unit. Bearing
- * targets lie within one turn from `offset`, and the bearing takes the shorter
- * way around to the nearest. Once the part's glide ends, or right away when it
- * has none, the part eases to the nearest target if it is within `tolerance` of
- * it, and otherwise stays where it is. A setting whose bit isn't set keeps its
- * current value.
- *
- * A member that a `has_` method reports on is unset until its property or
- * setter sets it.
- *
- * See `mln_momentum_snap` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-/**
- * maplibre_native_ffi_momentum_snap_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiMomentumSnap` whose members are zero, empty, or unset.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiMomentumSnap* maplibre_native_ffi_momentum_snap_new(void);
-
-/**
- * MaplibreNativeFfiMomentumSnap:spacing: (setter set_spacing) (getter get_spacing)
- *
- * Positive.
- */
-/**
- * maplibre_native_ffi_momentum_snap_get_spacing: (get-property spacing)
- *
- * Gets `MaplibreNativeFfiMomentumSnap:spacing`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_snap_get_spacing(
-  MaplibreNativeFfiMomentumSnap* self
-);
-
-/**
- * maplibre_native_ffi_momentum_snap_has_spacing:
- *
- * Whether `MaplibreNativeFfiMomentumSnap:spacing` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_snap_has_spacing(
-  MaplibreNativeFfiMomentumSnap* self
-);
-
-/**
- * maplibre_native_ffi_momentum_snap_set_spacing: (set-property spacing)
- *
- * Sets `MaplibreNativeFfiMomentumSnap:spacing`.
- */
-void maplibre_native_ffi_momentum_snap_set_spacing(
-  MaplibreNativeFfiMomentumSnap* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiMomentumSnap:offset: (setter set_offset) (getter get_offset)
- *
- * Finite.
- */
-/**
- * maplibre_native_ffi_momentum_snap_get_offset: (get-property offset)
- *
- * Gets `MaplibreNativeFfiMomentumSnap:offset`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_snap_get_offset(
-  MaplibreNativeFfiMomentumSnap* self
-);
-
-/**
- * maplibre_native_ffi_momentum_snap_has_offset:
- *
- * Whether `MaplibreNativeFfiMomentumSnap:offset` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_snap_has_offset(
-  MaplibreNativeFfiMomentumSnap* self
-);
-
-/**
- * maplibre_native_ffi_momentum_snap_set_offset: (set-property offset)
- *
- * Sets `MaplibreNativeFfiMomentumSnap:offset`.
- */
-void maplibre_native_ffi_momentum_snap_set_offset(
-  MaplibreNativeFfiMomentumSnap* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiMomentumSnap:tolerance: (setter set_tolerance) (getter get_tolerance)
- *
- * Not negative.
- */
-/**
- * maplibre_native_ffi_momentum_snap_get_tolerance: (get-property tolerance)
- *
- * Gets `MaplibreNativeFfiMomentumSnap:tolerance`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_snap_get_tolerance(
-  MaplibreNativeFfiMomentumSnap* self
-);
-
-/**
- * maplibre_native_ffi_momentum_snap_has_tolerance:
- *
- * Whether `MaplibreNativeFfiMomentumSnap:tolerance` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_snap_has_tolerance(
-  MaplibreNativeFfiMomentumSnap* self
-);
-
-/**
- * maplibre_native_ffi_momentum_snap_set_tolerance: (set-property tolerance)
- *
- * Sets `MaplibreNativeFfiMomentumSnap:tolerance`.
- */
-void maplibre_native_ffi_momentum_snap_set_tolerance(
-  MaplibreNativeFfiMomentumSnap* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiMomentumSnap:duration-ms: (setter set_duration_ms) (getter get_duration_ms)
- *
- * Zero settles without easing.
- */
-/**
- * maplibre_native_ffi_momentum_snap_get_duration_ms: (get-property duration-ms)
- *
- * Gets `MaplibreNativeFfiMomentumSnap:duration-ms`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_snap_get_duration_ms(
-  MaplibreNativeFfiMomentumSnap* self
-);
-
-/**
- * maplibre_native_ffi_momentum_snap_has_duration_ms:
- *
- * Whether `MaplibreNativeFfiMomentumSnap:duration-ms` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_momentum_snap_has_duration_ms(
-  MaplibreNativeFfiMomentumSnap* self
-);
-
-/**
- * maplibre_native_ffi_momentum_snap_set_duration_ms: (set-property duration-ms)
- *
- * Sets `MaplibreNativeFfiMomentumSnap:duration-ms`.
- */
-void maplibre_native_ffi_momentum_snap_set_duration_ms(
-  MaplibreNativeFfiMomentumSnap* self, gdouble value
-);
-
-GType maplibre_native_ffi_gesture_notch_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_NOTCH \
-  (maplibre_native_ffi_gesture_notch_get_type())
-
-/**
- * maplibre_native_ffi_gesture_notch_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiGestureNotch* maplibre_native_ffi_gesture_notch_copy(
-  const MaplibreNativeFfiGestureNotch* self
-);
-
-/**
- * maplibre_native_ffi_gesture_notch_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_gesture_notch_free(
-  MaplibreNativeFfiGestureNotch* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiGestureNotch, maplibre_native_ffi_gesture_notch_free
-)
-
-/**
- * MaplibreNativeFfiGestureDetent:
- *
- * Magnetic resistance around values every `spacing` from `offset`, in the
- * part's unit, while a continuous gesture actively moves it. Bearing detents
- * lie within one turn from `offset`, as snaps and notches do.
- *
- * Inside `±width` of each target, movement slows smoothly down to `1 -
- * strength` at the target (`0` is pass-through, `1` reaches zero slope at the
- * target) with no jump on entry or exit. A setting whose bit isn't set keeps
- * its current value.
- *
- * A member that a `has_` method reports on is unset until its property or
- * setter sets it.
- *
- * See `mln_gesture_detent` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-/**
- * maplibre_native_ffi_gesture_detent_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiGestureDetent` whose members are zero, empty, or unset.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiGestureDetent* maplibre_native_ffi_gesture_detent_new(void);
-
-/**
- * MaplibreNativeFfiGestureDetent:spacing: (setter set_spacing) (getter get_spacing)
- *
- * Positive.
- */
-/**
- * maplibre_native_ffi_gesture_detent_get_spacing: (get-property spacing)
- *
- * Gets `MaplibreNativeFfiGestureDetent:spacing`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_gesture_detent_get_spacing(
-  MaplibreNativeFfiGestureDetent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_detent_has_spacing:
- *
- * Whether `MaplibreNativeFfiGestureDetent:spacing` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_detent_has_spacing(
-  MaplibreNativeFfiGestureDetent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_detent_set_spacing: (set-property spacing)
- *
- * Sets `MaplibreNativeFfiGestureDetent:spacing`.
- */
-void maplibre_native_ffi_gesture_detent_set_spacing(
-  MaplibreNativeFfiGestureDetent* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiGestureDetent:offset: (setter set_offset) (getter get_offset)
- *
- * Finite.
- */
-/**
- * maplibre_native_ffi_gesture_detent_get_offset: (get-property offset)
- *
- * Gets `MaplibreNativeFfiGestureDetent:offset`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_gesture_detent_get_offset(
-  MaplibreNativeFfiGestureDetent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_detent_has_offset:
- *
- * Whether `MaplibreNativeFfiGestureDetent:offset` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_detent_has_offset(
-  MaplibreNativeFfiGestureDetent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_detent_set_offset: (set-property offset)
- *
- * Sets `MaplibreNativeFfiGestureDetent:offset`.
- */
-void maplibre_native_ffi_gesture_detent_set_offset(
-  MaplibreNativeFfiGestureDetent* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiGestureDetent:width: (setter set_width) (getter get_width)
- *
- * Non-negative half-width on each side of a target.
- */
-/**
- * maplibre_native_ffi_gesture_detent_get_width: (get-property width)
- *
- * Gets `MaplibreNativeFfiGestureDetent:width`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_gesture_detent_get_width(
-  MaplibreNativeFfiGestureDetent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_detent_has_width:
- *
- * Whether `MaplibreNativeFfiGestureDetent:width` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_detent_has_width(
-  MaplibreNativeFfiGestureDetent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_detent_set_width: (set-property width)
- *
- * Sets `MaplibreNativeFfiGestureDetent:width`.
- */
-void maplibre_native_ffi_gesture_detent_set_width(
-  MaplibreNativeFfiGestureDetent* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiGestureDetent:strength: (setter set_strength) (getter get_strength)
- *
- * Resistance at the center of the well, from 0 to 1.
- */
-/**
- * maplibre_native_ffi_gesture_detent_get_strength: (get-property strength)
- *
- * Gets `MaplibreNativeFfiGestureDetent:strength`.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_gesture_detent_get_strength(
-  MaplibreNativeFfiGestureDetent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_detent_has_strength:
- *
- * Whether `MaplibreNativeFfiGestureDetent:strength` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_detent_has_strength(
-  MaplibreNativeFfiGestureDetent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_detent_set_strength: (set-property strength)
- *
- * Sets `MaplibreNativeFfiGestureDetent:strength`.
- */
-void maplibre_native_ffi_gesture_detent_set_strength(
-  MaplibreNativeFfiGestureDetent* self, gdouble value
-);
-
-/**
- * MaplibreNativeFfiGestureAxisOptions:
- *
- * How gestures move the zoom, the bearing, or the pitch.
- *
- * A member that a `has_` method reports on is unset until its property or
- * setter sets it.
- *
- * See `mln_gesture_axis_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-/**
- * maplibre_native_ffi_gesture_axis_options_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiGestureAxisOptions` whose members are zero, empty, or unset.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiGestureAxisOptions*
-maplibre_native_ffi_gesture_axis_options_new(void);
-
-/**
- * MaplibreNativeFfiGestureAxisOptions:enabled: (setter set_enabled) (getter get_enabled)
- *
- * Whether gestures move the part.
- */
-/**
- * maplibre_native_ffi_gesture_axis_options_get_enabled: (get-property enabled)
- *
- * Gets `MaplibreNativeFfiGestureAxisOptions:enabled`.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_axis_options_get_enabled(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_has_enabled:
- *
- * Whether `MaplibreNativeFfiGestureAxisOptions:enabled` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_axis_options_has_enabled(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_set_enabled: (set-property enabled)
- *
- * Sets `MaplibreNativeFfiGestureAxisOptions:enabled`.
- */
-void maplibre_native_ffi_gesture_axis_options_set_enabled(
-  MaplibreNativeFfiGestureAxisOptions* self, gboolean value
-);
-
-/**
- * MaplibreNativeFfiGestureAxisOptions:glides: (setter set_glides) (getter get_glides)
- *
- * Whether a release glides on.
- */
-/**
- * maplibre_native_ffi_gesture_axis_options_get_glides: (get-property glides)
- *
- * Gets `MaplibreNativeFfiGestureAxisOptions:glides`.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_axis_options_get_glides(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_has_glides:
- *
- * Whether `MaplibreNativeFfiGestureAxisOptions:glides` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_axis_options_has_glides(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_set_glides: (set-property glides)
- *
- * Sets `MaplibreNativeFfiGestureAxisOptions:glides`.
- */
-void maplibre_native_ffi_gesture_axis_options_set_glides(
-  MaplibreNativeFfiGestureAxisOptions* self, gboolean value
-);
-
-/**
- * MaplibreNativeFfiGestureAxisOptions:momentum: (setter set_momentum) (getter get_momentum)
- *
- * The `momentum` member.
- */
-/**
- * maplibre_native_ffi_gesture_axis_options_get_momentum: (get-property momentum)
- *
- * Gets `MaplibreNativeFfiGestureAxisOptions:momentum`.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiMomentumDecay*
-maplibre_native_ffi_gesture_axis_options_get_momentum(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_has_momentum:
- *
- * Whether `MaplibreNativeFfiGestureAxisOptions:momentum` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_axis_options_has_momentum(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_set_momentum: (set-property momentum)
- * @value: the value
- *
- * Sets `MaplibreNativeFfiGestureAxisOptions:momentum`.
- */
-void maplibre_native_ffi_gesture_axis_options_set_momentum(
-  MaplibreNativeFfiGestureAxisOptions* self,
-  MaplibreNativeFfiMomentumDecay* value
-);
-
-/**
- * MaplibreNativeFfiGestureAxisOptions:snaps: (setter set_snaps) (getter get_snaps)
- *
- * Whether the part settles once its glide ends.
- */
-/**
- * maplibre_native_ffi_gesture_axis_options_get_snaps: (get-property snaps)
- *
- * Gets `MaplibreNativeFfiGestureAxisOptions:snaps`.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_axis_options_get_snaps(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_has_snaps:
- *
- * Whether `MaplibreNativeFfiGestureAxisOptions:snaps` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_axis_options_has_snaps(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_set_snaps: (set-property snaps)
- *
- * Sets `MaplibreNativeFfiGestureAxisOptions:snaps`.
- */
-void maplibre_native_ffi_gesture_axis_options_set_snaps(
-  MaplibreNativeFfiGestureAxisOptions* self, gboolean value
-);
-
-/**
- * MaplibreNativeFfiGestureAxisOptions:snap: (setter set_snap) (getter get_snap)
- *
- * The `snap` member.
- */
-/**
- * maplibre_native_ffi_gesture_axis_options_get_snap: (get-property snap)
- *
- * Gets `MaplibreNativeFfiGestureAxisOptions:snap`.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiMomentumSnap*
-maplibre_native_ffi_gesture_axis_options_get_snap(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_has_snap:
- *
- * Whether `MaplibreNativeFfiGestureAxisOptions:snap` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_axis_options_has_snap(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_set_snap: (set-property snap)
- * @value: the value
- *
- * Sets `MaplibreNativeFfiGestureAxisOptions:snap`.
- */
-void maplibre_native_ffi_gesture_axis_options_set_snap(
-  MaplibreNativeFfiGestureAxisOptions* self,
-  MaplibreNativeFfiMomentumSnap* value
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_get_notches:
- *
- * Gets the value that `maplibre_native_ffi_gesture_axis_options_set_notches` sets.
- *
- * Returns: (transfer none) (element-type MaplibreNativeFfiGestureNotch): the items
- */
-GPtrArray* maplibre_native_ffi_gesture_axis_options_get_notches(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_has_notches:
- *
- * Whether the value sets `maplibre_native_ffi_gesture_axis_options_set_notches`.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_axis_options_has_notches(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_set_notches:
- * @value: (array length=value_count): the items
- *
- * Where the part reports notches while gestures, their glides, and their snaps
- * move it, replacing the ones it had. Several notches at one value report one
- * event, with the kind of the first in the list. At most
- * `MAPLIBRE_NATIVE_FFI_GESTURE_AXIS_NOTCH_CAPACITY`.
- */
-void maplibre_native_ffi_gesture_axis_options_set_notches(
-  MaplibreNativeFfiGestureAxisOptions* self,
-  const MaplibreNativeFfiGestureNotch* value, gsize value_count
-);
-
-/**
- * MaplibreNativeFfiGestureAxisOptions:detents: (setter set_detents) (getter get_detents)
- *
- * Whether continuous gestures feel magnetic resistance around detent targets.
- */
-/**
- * maplibre_native_ffi_gesture_axis_options_get_detents: (get-property detents)
- *
- * Gets `MaplibreNativeFfiGestureAxisOptions:detents`.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_axis_options_get_detents(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_has_detents:
- *
- * Whether `MaplibreNativeFfiGestureAxisOptions:detents` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_axis_options_has_detents(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_set_detents: (set-property detents)
- *
- * Sets `MaplibreNativeFfiGestureAxisOptions:detents`.
- */
-void maplibre_native_ffi_gesture_axis_options_set_detents(
-  MaplibreNativeFfiGestureAxisOptions* self, gboolean value
-);
-
-/**
- * MaplibreNativeFfiGestureAxisOptions:detent: (setter set_detent) (getter get_detent)
- *
- * The `detent` member.
- */
-/**
- * maplibre_native_ffi_gesture_axis_options_get_detent: (get-property detent)
- *
- * Gets `MaplibreNativeFfiGestureAxisOptions:detent`.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGestureDetent*
-maplibre_native_ffi_gesture_axis_options_get_detent(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_has_detent:
- *
- * Whether `MaplibreNativeFfiGestureAxisOptions:detent` is set.
- *
- * Returns: whether the member is set
- */
-gboolean maplibre_native_ffi_gesture_axis_options_has_detent(
-  MaplibreNativeFfiGestureAxisOptions* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_options_set_detent: (set-property detent)
- * @value: the value
- *
- * Sets `MaplibreNativeFfiGestureAxisOptions:detent`.
- */
-void maplibre_native_ffi_gesture_axis_options_set_detent(
-  MaplibreNativeFfiGestureAxisOptions* self,
-  MaplibreNativeFfiGestureDetent* value
-);
-
-/**
  * MaplibreNativeFfiGestureAxes:
  *
- * Camera-level rules for each part of the camera.
+ * Which camera axes gestures may drive.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
  *
  * See `mln_gesture_axes` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -9241,7 +8858,7 @@ void maplibre_native_ffi_gesture_axis_options_set_detent(
 /**
  * maplibre_native_ffi_gesture_axes_new: (constructor)
  *
- * Creates a `MaplibreNativeFfiGestureAxes` whose members are zero or empty.
+ * Creates a `MaplibreNativeFfiGestureAxes` whose members are zero, empty, or unset.
  *
  * Returns: (transfer full): the new value
  */
@@ -9250,661 +8867,150 @@ MaplibreNativeFfiGestureAxes* maplibre_native_ffi_gesture_axes_new(void);
 /**
  * MaplibreNativeFfiGestureAxes:pan: (setter set_pan) (getter get_pan)
  *
- * The `pan` member.
+ * Whether gestures pan: drags, two fingers moving together, and deltas.
  */
 /**
  * maplibre_native_ffi_gesture_axes_get_pan: (get-property pan)
  *
  * Gets `MaplibreNativeFfiGestureAxes:pan`.
  *
- * Returns: (transfer none): the value
+ * Returns: the value
  */
-MaplibreNativeFfiGesturePanOptions* maplibre_native_ffi_gesture_axes_get_pan(
+gboolean maplibre_native_ffi_gesture_axes_get_pan(
+  MaplibreNativeFfiGestureAxes* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_axes_has_pan:
+ *
+ * Whether `MaplibreNativeFfiGestureAxes:pan` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_axes_has_pan(
   MaplibreNativeFfiGestureAxes* self
 );
 
 /**
  * maplibre_native_ffi_gesture_axes_set_pan: (set-property pan)
- * @value: the value
  *
  * Sets `MaplibreNativeFfiGestureAxes:pan`.
  */
 void maplibre_native_ffi_gesture_axes_set_pan(
-  MaplibreNativeFfiGestureAxes* self, MaplibreNativeFfiGesturePanOptions* value
+  MaplibreNativeFfiGestureAxes* self, gboolean value
 );
 
 /**
  * MaplibreNativeFfiGestureAxes:zoom: (setter set_zoom) (getter get_zoom)
  *
- * The `zoom` member.
+ * Whether gestures zoom.
  */
 /**
  * maplibre_native_ffi_gesture_axes_get_zoom: (get-property zoom)
  *
  * Gets `MaplibreNativeFfiGestureAxes:zoom`.
  *
- * Returns: (transfer none): the value
+ * Returns: the value
  */
-MaplibreNativeFfiGestureAxisOptions* maplibre_native_ffi_gesture_axes_get_zoom(
+gboolean maplibre_native_ffi_gesture_axes_get_zoom(
+  MaplibreNativeFfiGestureAxes* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_axes_has_zoom:
+ *
+ * Whether `MaplibreNativeFfiGestureAxes:zoom` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_axes_has_zoom(
   MaplibreNativeFfiGestureAxes* self
 );
 
 /**
  * maplibre_native_ffi_gesture_axes_set_zoom: (set-property zoom)
- * @value: the value
  *
  * Sets `MaplibreNativeFfiGestureAxes:zoom`.
  */
 void maplibre_native_ffi_gesture_axes_set_zoom(
-  MaplibreNativeFfiGestureAxes* self, MaplibreNativeFfiGestureAxisOptions* value
+  MaplibreNativeFfiGestureAxes* self, gboolean value
 );
 
 /**
  * MaplibreNativeFfiGestureAxes:bearing: (setter set_bearing) (getter get_bearing)
  *
- * The `bearing` member.
+ * Whether gestures rotate bearing.
  */
 /**
  * maplibre_native_ffi_gesture_axes_get_bearing: (get-property bearing)
  *
  * Gets `MaplibreNativeFfiGestureAxes:bearing`.
  *
- * Returns: (transfer none): the value
+ * Returns: the value
  */
-MaplibreNativeFfiGestureAxisOptions*
-maplibre_native_ffi_gesture_axes_get_bearing(
+gboolean maplibre_native_ffi_gesture_axes_get_bearing(
+  MaplibreNativeFfiGestureAxes* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_axes_has_bearing:
+ *
+ * Whether `MaplibreNativeFfiGestureAxes:bearing` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_axes_has_bearing(
   MaplibreNativeFfiGestureAxes* self
 );
 
 /**
  * maplibre_native_ffi_gesture_axes_set_bearing: (set-property bearing)
- * @value: the value
  *
  * Sets `MaplibreNativeFfiGestureAxes:bearing`.
  */
 void maplibre_native_ffi_gesture_axes_set_bearing(
-  MaplibreNativeFfiGestureAxes* self, MaplibreNativeFfiGestureAxisOptions* value
+  MaplibreNativeFfiGestureAxes* self, gboolean value
 );
 
 /**
  * MaplibreNativeFfiGestureAxes:pitch: (setter set_pitch) (getter get_pitch)
  *
- * The `pitch` member.
+ * Whether gestures tilt pitch.
  */
 /**
  * maplibre_native_ffi_gesture_axes_get_pitch: (get-property pitch)
  *
  * Gets `MaplibreNativeFfiGestureAxes:pitch`.
  *
- * Returns: (transfer none): the value
+ * Returns: the value
  */
-MaplibreNativeFfiGestureAxisOptions* maplibre_native_ffi_gesture_axes_get_pitch(
+gboolean maplibre_native_ffi_gesture_axes_get_pitch(
+  MaplibreNativeFfiGestureAxes* self
+);
+
+/**
+ * maplibre_native_ffi_gesture_axes_has_pitch:
+ *
+ * Whether `MaplibreNativeFfiGestureAxes:pitch` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gesture_axes_has_pitch(
   MaplibreNativeFfiGestureAxes* self
 );
 
 /**
  * maplibre_native_ffi_gesture_axes_set_pitch: (set-property pitch)
- * @value: the value
  *
  * Sets `MaplibreNativeFfiGestureAxes:pitch`.
  */
 void maplibre_native_ffi_gesture_axes_set_pitch(
-  MaplibreNativeFfiGestureAxes* self, MaplibreNativeFfiGestureAxisOptions* value
+  MaplibreNativeFfiGestureAxes* self, gboolean value
 );
 
-GType maplibre_native_ffi_momentum_friction_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_FRICTION \
-  (maplibre_native_ffi_momentum_friction_get_type())
-
-/**
- * maplibre_native_ffi_momentum_friction_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiMomentumFriction* maplibre_native_ffi_momentum_friction_copy(
-  const MaplibreNativeFfiMomentumFriction* self
-);
-
-/**
- * maplibre_native_ffi_momentum_friction_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_momentum_friction_free(
-  MaplibreNativeFfiMomentumFriction* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiMomentumFriction, maplibre_native_ffi_momentum_friction_free
-)
-
-GType maplibre_native_ffi_momentum_curve_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_CURVE \
-  (maplibre_native_ffi_momentum_curve_get_type())
-
-/**
- * maplibre_native_ffi_momentum_curve_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiMomentumCurve* maplibre_native_ffi_momentum_curve_copy(
-  const MaplibreNativeFfiMomentumCurve* self
-);
-
-/**
- * maplibre_native_ffi_momentum_curve_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_momentum_curve_free(
-  MaplibreNativeFfiMomentumCurve* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiMomentumCurve, maplibre_native_ffi_momentum_curve_free
-)
-
-/**
- * MaplibreNativeFfiMomentumDecayModelData:
- *
- * The settings of each momentum decay model.
- *
- * See `mln_momentum_decay_model_data` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-GType maplibre_native_ffi_momentum_decay_model_data_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_DECAY_MODEL_DATA \
-  (maplibre_native_ffi_momentum_decay_model_data_get_type())
-
-/**
- * maplibre_native_ffi_momentum_decay_model_data_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiMomentumDecayModelData*
-maplibre_native_ffi_momentum_decay_model_data_copy(
-  const MaplibreNativeFfiMomentumDecayModelData* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_model_data_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_momentum_decay_model_data_free(
-  MaplibreNativeFfiMomentumDecayModelData* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_model_data_is_friction:
- *
- * Whether the value holds `maplibre_native_ffi_momentum_decay_model_data_get_friction`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_momentum_decay_model_data_is_friction(
-  const MaplibreNativeFfiMomentumDecayModelData* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_model_data_get_friction:
- *
- * The `friction` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiMomentumFriction*
-maplibre_native_ffi_momentum_decay_model_data_get_friction(
-  const MaplibreNativeFfiMomentumDecayModelData* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_model_data_is_curve:
- *
- * Whether the value holds `maplibre_native_ffi_momentum_decay_model_data_get_curve`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_momentum_decay_model_data_is_curve(
-  const MaplibreNativeFfiMomentumDecayModelData* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_model_data_get_curve:
- *
- * The `curve` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiMomentumCurve*
-maplibre_native_ffi_momentum_decay_model_data_get_curve(
-  const MaplibreNativeFfiMomentumDecayModelData* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiMomentumDecayModelData,
-  maplibre_native_ffi_momentum_decay_model_data_free
-)
-
-/**
- * MaplibreNativeFfiMomentumDecaySettings:
- *
- * All the settings of how a part glides.
- *
- * Its members mean the same as those of `MaplibreNativeFfiMomentumDecay`.
- *
- * See `mln_momentum_decay_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-GType maplibre_native_ffi_momentum_decay_settings_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_DECAY_SETTINGS \
-  (maplibre_native_ffi_momentum_decay_settings_get_type())
-
-/**
- * maplibre_native_ffi_momentum_decay_settings_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiMomentumDecaySettings` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiMomentumDecaySettings*
-maplibre_native_ffi_momentum_decay_settings_new(void);
-
-/**
- * maplibre_native_ffi_momentum_decay_settings_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiMomentumDecaySettings*
-maplibre_native_ffi_momentum_decay_settings_copy(
-  const MaplibreNativeFfiMomentumDecaySettings* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_settings_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_momentum_decay_settings_free(
-  MaplibreNativeFfiMomentumDecaySettings* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_settings_get_data:
- *
- * The `data` member.
- *
- * Returns: (transfer none) (nullable): the value
- */
-MaplibreNativeFfiMomentumDecayModelData*
-maplibre_native_ffi_momentum_decay_settings_get_data(
-  const MaplibreNativeFfiMomentumDecaySettings* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_settings_get_min_speed:
- *
- * The `min_speed` member.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_settings_get_min_speed(
-  const MaplibreNativeFfiMomentumDecaySettings* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_settings_get_max_speed:
- *
- * The `max_speed` member.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_settings_get_max_speed(
-  const MaplibreNativeFfiMomentumDecaySettings* self
-);
-
-/**
- * maplibre_native_ffi_momentum_decay_settings_get_max_distance:
- *
- * The `max_distance` member.
- *
- * Returns: the value
- */
-gdouble maplibre_native_ffi_momentum_decay_settings_get_max_distance(
-  const MaplibreNativeFfiMomentumDecaySettings* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiMomentumDecaySettings,
-  maplibre_native_ffi_momentum_decay_settings_free
-)
-
-/**
- * MaplibreNativeFfiGesturePanSettings:
- *
- * All the settings of how gestures pan.
- *
- * Its members mean the same as those of `MaplibreNativeFfiGesturePanOptions`.
- * While `glides` is false, `momentum` is the glide that turning `glides` on
- * starts from.
- *
- * See `mln_gesture_pan_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-GType maplibre_native_ffi_gesture_pan_settings_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_PAN_SETTINGS \
-  (maplibre_native_ffi_gesture_pan_settings_get_type())
-
-/**
- * maplibre_native_ffi_gesture_pan_settings_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiGesturePanSettings` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiGesturePanSettings*
-maplibre_native_ffi_gesture_pan_settings_new(void);
-
-/**
- * maplibre_native_ffi_gesture_pan_settings_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiGesturePanSettings*
-maplibre_native_ffi_gesture_pan_settings_copy(
-  const MaplibreNativeFfiGesturePanSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pan_settings_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_gesture_pan_settings_free(
-  MaplibreNativeFfiGesturePanSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pan_settings_get_enabled:
- *
- * The `enabled` member.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_pan_settings_get_enabled(
-  const MaplibreNativeFfiGesturePanSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pan_settings_get_glides:
- *
- * The `glides` member.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_pan_settings_get_glides(
-  const MaplibreNativeFfiGesturePanSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_pan_settings_get_momentum:
- *
- * The `momentum` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiMomentumDecaySettings*
-maplibre_native_ffi_gesture_pan_settings_get_momentum(
-  const MaplibreNativeFfiGesturePanSettings* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiGesturePanSettings,
-  maplibre_native_ffi_gesture_pan_settings_free
-)
-
-GType maplibre_native_ffi_momentum_snap_settings_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_MOMENTUM_SNAP_SETTINGS \
-  (maplibre_native_ffi_momentum_snap_settings_get_type())
-
-/**
- * maplibre_native_ffi_momentum_snap_settings_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiMomentumSnapSettings*
-maplibre_native_ffi_momentum_snap_settings_copy(
-  const MaplibreNativeFfiMomentumSnapSettings* self
-);
-
-/**
- * maplibre_native_ffi_momentum_snap_settings_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_momentum_snap_settings_free(
-  MaplibreNativeFfiMomentumSnapSettings* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiMomentumSnapSettings,
-  maplibre_native_ffi_momentum_snap_settings_free
-)
-
-GType maplibre_native_ffi_gesture_detent_settings_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_DETENT_SETTINGS \
-  (maplibre_native_ffi_gesture_detent_settings_get_type())
-
-/**
- * maplibre_native_ffi_gesture_detent_settings_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiGestureDetentSettings*
-maplibre_native_ffi_gesture_detent_settings_copy(
-  const MaplibreNativeFfiGestureDetentSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_detent_settings_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_gesture_detent_settings_free(
-  MaplibreNativeFfiGestureDetentSettings* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiGestureDetentSettings,
-  maplibre_native_ffi_gesture_detent_settings_free
-)
-
-/**
- * MaplibreNativeFfiGestureAxisSettings:
- *
- * All the settings of how gestures move the zoom, the bearing, or the pitch.
- *
- * Its members mean the same as those of `MaplibreNativeFfiGestureAxisOptions`.
- * While `glides`, `snaps`, or `detents` is false, `momentum`, `snap`, or
- * `detent` is the one that turning it on starts from.
- *
- * See `mln_gesture_axis_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
-GType maplibre_native_ffi_gesture_axis_settings_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_AXIS_SETTINGS \
-  (maplibre_native_ffi_gesture_axis_settings_get_type())
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiGestureAxisSettings` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiGestureAxisSettings*
-maplibre_native_ffi_gesture_axis_settings_new(void);
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiGestureAxisSettings*
-maplibre_native_ffi_gesture_axis_settings_copy(
-  const MaplibreNativeFfiGestureAxisSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_gesture_axis_settings_free(
-  MaplibreNativeFfiGestureAxisSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_get_enabled:
- *
- * The `enabled` member.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_axis_settings_get_enabled(
-  const MaplibreNativeFfiGestureAxisSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_get_glides:
- *
- * The `glides` member.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_axis_settings_get_glides(
-  const MaplibreNativeFfiGestureAxisSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_get_momentum:
- *
- * The `momentum` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiMomentumDecaySettings*
-maplibre_native_ffi_gesture_axis_settings_get_momentum(
-  const MaplibreNativeFfiGestureAxisSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_get_snaps:
- *
- * The `snaps` member.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_axis_settings_get_snaps(
-  const MaplibreNativeFfiGestureAxisSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_get_snap:
- *
- * The `snap` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiMomentumSnapSettings*
-maplibre_native_ffi_gesture_axis_settings_get_snap(
-  const MaplibreNativeFfiGestureAxisSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_get_notches:
- *
- * The `notches` member.
- *
- * Returns: (transfer none) (element-type MaplibreNativeFfiGestureNotch): the items
- */
-GPtrArray* maplibre_native_ffi_gesture_axis_settings_get_notches(
-  const MaplibreNativeFfiGestureAxisSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_get_detents:
- *
- * The `detents` member.
- *
- * Returns: the value
- */
-gboolean maplibre_native_ffi_gesture_axis_settings_get_detents(
-  const MaplibreNativeFfiGestureAxisSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axis_settings_get_detent:
- *
- * The `detent` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGestureDetentSettings*
-maplibre_native_ffi_gesture_axis_settings_get_detent(
-  const MaplibreNativeFfiGestureAxisSettings* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiGestureAxisSettings,
-  maplibre_native_ffi_gesture_axis_settings_free
-)
-
-/**
- * MaplibreNativeFfiGestureAxesSettings:
- *
- * All the settings of each part of the camera.
- *
- * See `mln_gesture_axes_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
 GType maplibre_native_ffi_gesture_axes_settings_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_AXES_SETTINGS \
   (maplibre_native_ffi_gesture_axes_settings_get_type())
-
-/**
- * maplibre_native_ffi_gesture_axes_settings_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiGestureAxesSettings` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiGestureAxesSettings*
-maplibre_native_ffi_gesture_axes_settings_new(void);
 
 /**
  * maplibre_native_ffi_gesture_axes_settings_copy:
@@ -9926,54 +9032,6 @@ maplibre_native_ffi_gesture_axes_settings_copy(
  */
 void maplibre_native_ffi_gesture_axes_settings_free(
   MaplibreNativeFfiGestureAxesSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axes_settings_get_pan:
- *
- * The `pan` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGesturePanSettings*
-maplibre_native_ffi_gesture_axes_settings_get_pan(
-  const MaplibreNativeFfiGestureAxesSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axes_settings_get_zoom:
- *
- * The `zoom` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGestureAxisSettings*
-maplibre_native_ffi_gesture_axes_settings_get_zoom(
-  const MaplibreNativeFfiGestureAxesSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axes_settings_get_bearing:
- *
- * The `bearing` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGestureAxisSettings*
-maplibre_native_ffi_gesture_axes_settings_get_bearing(
-  const MaplibreNativeFfiGestureAxesSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_axes_settings_get_pitch:
- *
- * The `pitch` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGestureAxisSettings*
-maplibre_native_ffi_gesture_axes_settings_get_pitch(
-  const MaplibreNativeFfiGestureAxesSettings* self
 );
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
@@ -11591,37 +10649,6 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiGestureTap, maplibre_native_ffi_gesture_tap_free
 )
 
-GType maplibre_native_ffi_gesture_notch_event_get_type(void) G_GNUC_CONST;
-#define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_NOTCH_EVENT \
-  (maplibre_native_ffi_gesture_notch_event_get_type())
-
-/**
- * maplibre_native_ffi_gesture_notch_event_copy:
- *
- * Copies the value.
- *
- * Returns: (transfer full): the copy
- */
-MaplibreNativeFfiGestureNotchEvent*
-maplibre_native_ffi_gesture_notch_event_copy(
-  const MaplibreNativeFfiGestureNotchEvent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_notch_event_free:
- * @self: (transfer full) (nullable): the value
- *
- * Frees the value.
- */
-void maplibre_native_ffi_gesture_notch_event_free(
-  MaplibreNativeFfiGestureNotchEvent* self
-);
-
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(
-  MaplibreNativeFfiGestureNotchEvent,
-  maplibre_native_ffi_gesture_notch_event_free
-)
-
 /**
  * MaplibreNativeFfiGestureEvent:
  *
@@ -11720,28 +10747,6 @@ gboolean maplibre_native_ffi_gesture_event_is_two_finger_tap(
  */
 MaplibreNativeFfiGestureTap*
 maplibre_native_ffi_gesture_event_get_two_finger_tap(
-  const MaplibreNativeFfiGestureEvent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_event_is_notch:
- *
- * Whether the value holds `maplibre_native_ffi_gesture_event_get_notch`.
- *
- * Returns: whether the value holds the variant
- */
-gboolean maplibre_native_ffi_gesture_event_is_notch(
-  const MaplibreNativeFfiGestureEvent* self
-);
-
-/**
- * maplibre_native_ffi_gesture_event_get_notch:
- *
- * The `notch` variant.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGestureNotchEvent* maplibre_native_ffi_gesture_event_get_notch(
   const MaplibreNativeFfiGestureEvent* self
 );
 
@@ -12254,11 +11259,10 @@ gboolean maplibre_native_ffi_gesture_input_is_delta_cancel(
 /**
  * maplibre_native_ffi_gesture_input_new_tick: (constructor)
  *
- * Time passing, with no other input: times long presses and single-tap
- * confirmations, steps the eases of discrete deltas, ends deltas once they
- * idle, and samples the camera for notches. Send it when the last result's
- * `next_tick` says: on the next display frame, or at its time with a frame or a
- * timer. A tick at any other time does no harm.
+ * Times long presses and single taps, advances discrete deltas, and ends idle
+ * deltas. Follow the last result's `next_tick` to send a tick on the next
+ * display frame or at the requested time with a frame or a timer. A tick at any
+ * other time does no harm.
  *
  * Returns: (transfer full): the new value
  */
@@ -12626,38 +11630,26 @@ void maplibre_native_ffi_gesture_metrics_set_pinch_pitch_slop(
 /**
  * MaplibreNativeFfiGestureOptions:
  *
- * How a gesture recognizer moves each part of the camera, interprets gestures,
- * and applies platform metrics.
+ * How a gesture recognizer maps input to camera axes, interprets gestures, and
+ * applies platform metrics.
  *
- * Settings whose bits aren't set keep their values. A new recognizer moves
- * every axis and glides each by friction with a half-life of 140 ms, a minimum
- * speed of 0, and no maximum speed or distance, with these exceptions:
+ * Settings whose bits aren't set keep their values. A new recognizer enables
+ * every axis; camera motion feel (`MaplibreNativeFfiCameraMomentum`,
+ * `MaplibreNativeFfiCameraDetents`, and `MaplibreNativeFfiCameraNotches`) is
+ * configured on the map through `MaplibreNativeFfiMapOptions`.
  *
- * - Pan stops at 10 logical pixels per second, needs a release of at least 200,
- *   and counts a release faster than 10000 as 10000.
- * - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
- *   snap, when on, settles on the nearest whole level within half a level, and
- *   its detent, when on, applies a ±0.15 level well at 0.5 strength.
- * - Bearing stops at 1 degree per second and needs a release of at least 60. It
- *   snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
- *   around 0 at 0.5 strength, and has a notch of kind 0 there.
- * - Pitch stops at 1 degree per second and needs a release of at least 5. Its
- *   snap, when on, settles flat within 7 degrees, and its detent, when on,
- *   applies a ±10 degree well around flat at 0.5 strength.
- *
- * Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
- * right and tilt at -0.5 degrees per pixel down around the camera center, and
- * box-zoom over 500 ms. Two-finger pinches pan, zoom, rotate (including during
- * zoom), and tilt at -0.5 degrees per pixel down, anchoring zoom and rotation
- * at the midpoint. A double tap zooms in 1 level and a two-finger tap out 1
- * level around the focal point; a double-tap drag zooms in 1/128 level per
- * logical pixel down around the camera center. Discrete deltas ease over 200 ms
- * (at most 1 level per step) and idle after 200 ms. Default metrics are 8 px
- * touch slop, 3 px pointer slop, 40 px double-tap slop, 300 ms double-tap
- * interval, 500 ms long press, 0.1 level pinch zoom threshold, 25 px pinch
- * rotate threshold, and 2 px pinch pitch slop.
- * `maplibre_native_ffi_gesture_resolve_options()` reports every setting that
- * options give.
+ * Single-pointer drags pan, rotate at 0.5 degrees per pixel right and tilt at
+ * -0.5 degrees per pixel down around the camera center, and box-zoom over 500
+ * ms. Two-finger pinches pan, zoom, rotate (including during zoom), and tilt at
+ * -0.5 degrees per pixel down, anchoring zoom and rotation at the midpoint. A
+ * double tap zooms in 1 level and a two-finger tap out 1 level around the focal
+ * point; a double-tap drag zooms in 1/128 level per logical pixel down around
+ * the camera center. Discrete deltas ease over 200 ms (at most 1 level per
+ * step) and idle after 200 ms. Default metrics are 8 px touch slop, 3 px
+ * pointer slop, 40 px double-tap slop, 300 ms double-tap interval, 500 ms long
+ * press, 0.1 level pinch zoom threshold, 25 px pinch rotate threshold, and 2 px
+ * pinch pitch slop. `maplibre_native_ffi_gesture_resolve_options()` reports
+ * every setting that options give.
  *
  * See `mln_gesture_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -12909,31 +11901,9 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiGestureResult, maplibre_native_ffi_gesture_result_free
 )
 
-/**
- * MaplibreNativeFfiGestureSettings:
- *
- * All the settings of a gesture recognizer, as
- * `maplibre_native_ffi_gesture_resolve_options()` reports them.
- *
- * Its members mean the same as those of `MaplibreNativeFfiGestureOptions`.
- *
- * See `mln_gesture_settings` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
- */
 GType maplibre_native_ffi_gesture_settings_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GESTURE_SETTINGS \
   (maplibre_native_ffi_gesture_settings_get_type())
-
-/**
- * maplibre_native_ffi_gesture_settings_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiGestureSettings` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiGestureSettings* maplibre_native_ffi_gesture_settings_new(
-  void
-);
 
 /**
  * maplibre_native_ffi_gesture_settings_copy:
@@ -12954,42 +11924,6 @@ MaplibreNativeFfiGestureSettings* maplibre_native_ffi_gesture_settings_copy(
  */
 void maplibre_native_ffi_gesture_settings_free(
   MaplibreNativeFfiGestureSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_settings_get_axes:
- *
- * The `axes` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGestureAxesSettings*
-maplibre_native_ffi_gesture_settings_get_axes(
-  const MaplibreNativeFfiGestureSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_settings_get_gestures:
- *
- * The `gestures` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGestureBehaviorSettings*
-maplibre_native_ffi_gesture_settings_get_gestures(
-  const MaplibreNativeFfiGestureSettings* self
-);
-
-/**
- * maplibre_native_ffi_gesture_settings_get_metrics:
- *
- * The `metrics` member.
- *
- * Returns: (transfer none): the value
- */
-MaplibreNativeFfiGestureMetricSettings*
-maplibre_native_ffi_gesture_settings_get_metrics(
-  const MaplibreNativeFfiGestureSettings* self
 );
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
@@ -15342,6 +14276,86 @@ void maplibre_native_ffi_map_create_options_set_text_language(
 MaplibreNativeFfiMapOptions* maplibre_native_ffi_map_options_new(void);
 
 /**
+ * MaplibreNativeFfiMapOptions:padding: (setter set_padding) (getter get_padding)
+ *
+ * Insets from the map's edges that leave its visible area: the part of the map
+ * that the app's layout, such as safe areas, bars, sheets, and the keyboard,
+ * leaves uncovered. The camera's focus places its center in the visible area,
+ * and fits and fly animations size themselves to it. A change applies at once,
+ * as a resize does: running camera animations go on, unless the map's bounds
+ * move the center. Each inset is finite and at least 0.
+ */
+/**
+ * maplibre_native_ffi_map_options_get_padding: (get-property padding)
+ *
+ * Gets `MaplibreNativeFfiMapOptions:padding`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiEdgeInsets* maplibre_native_ffi_map_options_get_padding(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_has_padding:
+ *
+ * Whether `MaplibreNativeFfiMapOptions:padding` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_map_options_has_padding(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_set_padding: (set-property padding)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiMapOptions:padding`.
+ */
+void maplibre_native_ffi_map_options_set_padding(
+  MaplibreNativeFfiMapOptions* self, const MaplibreNativeFfiEdgeInsets* value
+);
+
+/**
+ * MaplibreNativeFfiMapOptions:padding-keep: (setter set_padding_keep) (getter get_padding_keep)
+ *
+ * What a change to `padding` keeps in place,
+ * `MAPLIBRE_NATIVE_FFI_PADDING_KEEP_CENTER` without it. It applies only to a
+ * change that sets `padding`.
+ */
+/**
+ * maplibre_native_ffi_map_options_get_padding_keep: (get-property padding-keep)
+ *
+ * Gets `MaplibreNativeFfiMapOptions:padding-keep`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiPaddingKeep maplibre_native_ffi_map_options_get_padding_keep(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_has_padding_keep:
+ *
+ * Whether `MaplibreNativeFfiMapOptions:padding-keep` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_map_options_has_padding_keep(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_set_padding_keep: (set-property padding-keep)
+ *
+ * Sets `MaplibreNativeFfiMapOptions:padding-keep`.
+ */
+void maplibre_native_ffi_map_options_set_padding_keep(
+  MaplibreNativeFfiMapOptions* self, MaplibreNativeFfiPaddingKeep value
+);
+
+/**
  * MaplibreNativeFfiMapOptions:north-orientation: (setter set_north_orientation) (getter get_north_orientation)
  *
  * The `north_orientation` member.
@@ -16099,6 +15113,117 @@ void maplibre_native_ffi_map_options_set_elasticity(
   const MaplibreNativeFfiCameraElasticity* value
 );
 
+/**
+ * MaplibreNativeFfiMapOptions:detents: (setter set_detents) (getter get_detents)
+ *
+ * Preferred stops per axis: mid-gesture resistance and post-glide snaps.
+ */
+/**
+ * maplibre_native_ffi_map_options_get_detents: (get-property detents)
+ *
+ * Gets `MaplibreNativeFfiMapOptions:detents`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiCameraDetents* maplibre_native_ffi_map_options_get_detents(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_has_detents:
+ *
+ * Whether `MaplibreNativeFfiMapOptions:detents` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_map_options_has_detents(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_set_detents: (set-property detents)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiMapOptions:detents`.
+ */
+void maplibre_native_ffi_map_options_set_detents(
+  MaplibreNativeFfiMapOptions* self, const MaplibreNativeFfiCameraDetents* value
+);
+
+/**
+ * MaplibreNativeFfiMapOptions:notches: (setter set_notches) (getter get_notches)
+ *
+ * Feedback grids reported when gesture motion crosses configured points.
+ */
+/**
+ * maplibre_native_ffi_map_options_get_notches: (get-property notches)
+ *
+ * Gets `MaplibreNativeFfiMapOptions:notches`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiCameraNotches* maplibre_native_ffi_map_options_get_notches(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_has_notches:
+ *
+ * Whether `MaplibreNativeFfiMapOptions:notches` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_map_options_has_notches(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_set_notches: (set-property notches)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiMapOptions:notches`.
+ */
+void maplibre_native_ffi_map_options_set_notches(
+  MaplibreNativeFfiMapOptions* self, MaplibreNativeFfiCameraNotches* value
+);
+
+/**
+ * MaplibreNativeFfiMapOptions:momentum: (setter set_momentum) (getter get_momentum)
+ *
+ * Post-release glide rules per axis.
+ */
+/**
+ * maplibre_native_ffi_map_options_get_momentum: (get-property momentum)
+ *
+ * Gets `MaplibreNativeFfiMapOptions:momentum`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiCameraMomentum* maplibre_native_ffi_map_options_get_momentum(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_has_momentum:
+ *
+ * Whether `MaplibreNativeFfiMapOptions:momentum` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_map_options_has_momentum(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_set_momentum: (set-property momentum)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiMapOptions:momentum`.
+ */
+void maplibre_native_ffi_map_options_set_momentum(
+  MaplibreNativeFfiMapOptions* self, MaplibreNativeFfiCameraMomentum* value
+);
+
 GType maplibre_native_ffi_map_tile_settings_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_MAP_TILE_SETTINGS \
   (maplibre_native_ffi_map_tile_settings_get_type())
@@ -16146,6 +15271,32 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  * Returns: (transfer full): the new value
  */
 MaplibreNativeFfiMapViewport* maplibre_native_ffi_map_viewport_new(void);
+
+/**
+ * MaplibreNativeFfiMapViewport:padding: (setter set_padding) (getter get_padding)
+ *
+ * The `padding` member.
+ */
+/**
+ * maplibre_native_ffi_map_viewport_get_padding: (get-property padding)
+ *
+ * Gets `MaplibreNativeFfiMapViewport:padding`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiEdgeInsets* maplibre_native_ffi_map_viewport_get_padding(
+  MaplibreNativeFfiMapViewport* self
+);
+
+/**
+ * maplibre_native_ffi_map_viewport_set_padding: (set-property padding)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiMapViewport:padding`.
+ */
+void maplibre_native_ffi_map_viewport_set_padding(
+  MaplibreNativeFfiMapViewport* self, const MaplibreNativeFfiEdgeInsets* value
+);
 
 /**
  * MaplibreNativeFfiMapViewport:north-orientation: (setter set_north_orientation) (getter get_north_orientation)
@@ -16718,13 +15869,14 @@ MaplibreNativeFfiMapTileSettings* maplibre_native_ffi_map_snapshot_get_tile(
 );
 
 /**
- * maplibre_native_ffi_map_snapshot_get_bounds:
+ * maplibre_native_ffi_map_snapshot_get_camera_settings:
  *
- * The `bounds` member.
+ * The `camera_settings` member.
  *
  * Returns: (transfer none): the value
  */
-MaplibreNativeFfiCameraBounds* maplibre_native_ffi_map_snapshot_get_bounds(
+MaplibreNativeFfiCameraSettings*
+maplibre_native_ffi_map_snapshot_get_camera_settings(
   const MaplibreNativeFfiMapSnapshot* self
 );
 
@@ -24184,6 +23336,39 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   maplibre_native_ffi_runtime_event_sprite_free
 )
 
+GType maplibre_native_ffi_runtime_event_camera_notch_get_type(
+  void
+) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_RUNTIME_EVENT_CAMERA_NOTCH \
+  (maplibre_native_ffi_runtime_event_camera_notch_get_type())
+
+/**
+ * maplibre_native_ffi_runtime_event_camera_notch_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiRuntimeEventCameraNotch*
+maplibre_native_ffi_runtime_event_camera_notch_copy(
+  const MaplibreNativeFfiRuntimeEventCameraNotch* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_event_camera_notch_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_runtime_event_camera_notch_free(
+  MaplibreNativeFfiRuntimeEventCameraNotch* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiRuntimeEventCameraNotch,
+  maplibre_native_ffi_runtime_event_camera_notch_free
+)
+
 /**
  * MaplibreNativeFfiRuntimeEventPayload:
  *
@@ -24446,6 +23631,29 @@ gboolean maplibre_native_ffi_runtime_event_payload_is_sprite(
  */
 MaplibreNativeFfiRuntimeEventSprite*
 maplibre_native_ffi_runtime_event_payload_get_sprite(
+  const MaplibreNativeFfiRuntimeEventPayload* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_event_payload_is_camera_notch:
+ *
+ * Whether the value holds `maplibre_native_ffi_runtime_event_payload_get_camera_notch`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_runtime_event_payload_is_camera_notch(
+  const MaplibreNativeFfiRuntimeEventPayload* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_event_payload_get_camera_notch:
+ *
+ * The `camera_notch` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiRuntimeEventCameraNotch*
+maplibre_native_ffi_runtime_event_payload_get_camera_notch(
   const MaplibreNativeFfiRuntimeEventPayload* self
 );
 

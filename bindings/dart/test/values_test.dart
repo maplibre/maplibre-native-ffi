@@ -211,10 +211,43 @@ void main() {
       );
       final read = map.getSnapshot();
       expect(read.tile.prefetchZoomDelta, 0);
-      expect(read.bounds.minZoom, 4);
+      expect(read.cameraSettings.minZoom, 4);
       expect(read.transitions.enablePlacementTransitions, isFalse);
     },
   );
+
+  test('an inline array takes up to its capacity of items', () async {
+    final fixture = await openRuntime();
+    final map = await fixture.openStyledMap();
+    MapOptions zoomNotches(int count) => MapOptions(
+      notches: CameraNotches(
+        zoom: AxisNotches(
+          notches: [
+            for (var index = 0; index < count; index++)
+              AxisNotch(spacing: index + 1.0, kind: index),
+          ],
+        ),
+        bearing: AxisNotches(),
+        pitch: AxisNotches(),
+      ),
+    );
+
+    await expectCommitted(map.setOptions(zoomNotches(2)));
+    expect(map.getSnapshot().cameraSettings.notches.zoom.notches, const [
+      AxisNotch(spacing: 1, kind: 0),
+      AxisNotch(spacing: 2, kind: 1),
+    ]);
+    await expectLater(
+      () => map.setOptions(zoomNotches(cameraAxisNotchCapacity + 1)),
+      throwsA(
+        isA<MaplibreException>().having(
+          (error) => error.status,
+          'status',
+          Status.invalidArgument,
+        ),
+      ),
+    );
+  });
 
   test('integer narrowing is checked and 64-bit carriers round-trip', () async {
     // A uint64_t crosses as its bit pattern, so -1 is the largest identity.

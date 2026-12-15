@@ -23,10 +23,10 @@ public static unsafe partial class MaplibreNative
     /// </remarks>
     public static GestureSettings GestureResolveOptions(GestureOptions? options = null)
     {
-        using var scope = new NativeCallScope(null);
+        using var call = Enter(null);
         var nativeOptions = options is null
             ? default(mln_gesture_options)
-            : NativeGestureOptions(options.Value, scope);
+            : NativeGestureOptions(options.Value);
         var outSettings = new mln_gesture_settings { size = (uint)sizeof(mln_gesture_settings) };
         Check(
             NativeMethods.mln_gesture_resolve_options(
@@ -35,7 +35,6 @@ public static unsafe partial class MaplibreNative
                 Diagnostic
             )
         );
-        scope.Accept();
         return CopyGestureSettings(outSettings);
     }
 }

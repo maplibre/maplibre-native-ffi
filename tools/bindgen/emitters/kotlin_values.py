@@ -926,7 +926,21 @@ class Values:
     def field_write(self, record, field, expression):
         value = field.value
         if value.kind == "array" and value.extent is not None:
-            raise Unsupported(f"{record.native}.{field.name}: inline array input")
+            if value.nullable or not value.length or value.length.isdigit():
+                raise Unsupported(f"{record.native}.{field.name}: inline array input")
+            # The elements sit in the field itself, up to its extent.
+            address = self.at("target", record, field.name)
+            size = self.element_size(value.element)
+            item = self.place(value.element, f"{address} + index * ({size})", "item")
+            # One copy bounds the check, the writes, and the count, even if the
+            # caller's list changes meanwhile.
+            return [
+                f"{expression}.toList().let {{ items ->",
+                f'  require(items.size <= {value.extent}) {{ "too many elements for a fixed array" }}',
+                f"  items.forEachIndexed {{ index, item -> {item} }}",
+                "  " + self.write_count(record, value, "items"),
+                "}",
+            ]
         lines = [self.place(value, self.at("target", record, field.name), expression)]
         if value.kind == "array" or (
             value.kind == "buffer" and value.length not in {None, "nul", "1"}

@@ -23,7 +23,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.maplibre.nativeffi.GestureDelta
 import org.maplibre.nativeffi.GestureDragAction
-import org.maplibre.nativeffi.GestureEvent
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureNextTick
 import org.maplibre.nativeffi.GesturePointer
@@ -34,11 +33,8 @@ import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.PointerKind
 import org.maplibre.nativeffi.ScreenPoint
 
-/** Feeds the pointer input to [recognizer], and calls [onNotch] where the map has a notch. */
-fun Modifier.mapGestures(
-  recognizer: () -> GestureRecognizerHandle?,
-  onNotch: () -> Unit,
-): Modifier =
+/** Feeds the pointer input to [recognizer]. */
+fun Modifier.mapGestures(recognizer: () -> GestureRecognizerHandle?): Modifier =
   pointerInput(Unit) {
     // The recognizer takes points in logical pixels, and Compose reports them in pixels.
     fun point(offset: Offset) =
@@ -58,11 +54,10 @@ fun Modifier.mapGestures(
       fun tick(timeMillis: Long): GestureResult? =
         recognizer()?.handle(GestureInput.Tick, time(timeMillis))
 
-      // Answers the result's events, and ticks the recognizer when the result asks: every frame
-      // while the map glides or eases, or once at a time, as when a press may become a long press.
-      // Input times and frame times both count from boot, as SystemClock.uptimeMillis() does.
+      // Ticks the recognizer when the result asks: every frame while the map glides or eases, or
+      // once at a time, as when a press may become a long press. Input times and frame times both
+      // count from boot, as SystemClock.uptimeMillis() does.
       fun follow(result: GestureResult) {
-        if (result.events.any { it is GestureEvent.Notch }) onNotch()
         ticks?.cancel()
         ticks =
           when (result.nextTick) {

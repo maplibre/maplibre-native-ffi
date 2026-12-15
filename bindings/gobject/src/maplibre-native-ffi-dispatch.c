@@ -332,6 +332,19 @@ void maplibre_native_ffi_call_copy_text(
   memset(target + size, 0, capacity - size);
 }
 
+gboolean maplibre_native_ffi_call_fits(
+  MaplibreNativeFfiCall* call, gsize count, gsize capacity, const char* field
+) {
+  if (count <= capacity) return TRUE;
+  if (call->error == NULL) {
+    g_set_error(
+      &call->error, MAPLIBRE_NATIVE_FFI_ERROR, MLN_STATUS_INVALID_ARGUMENT,
+      "%s has %zu items, but holds at most %zu", field, count, capacity
+    );
+  }
+  return FALSE;
+}
+
 void* maplibre_native_ffi_call_register(
   MaplibreNativeFfiCall* call, MaplibreNativeFfiClosure* const* closures,
   guint count, mln_delivery_queue* out_queue
