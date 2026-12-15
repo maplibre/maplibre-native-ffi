@@ -1,7 +1,7 @@
 package org.maplibre.nativeffi.internal.c
 
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicInteger
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.internal.loader.checkAbiVersion
@@ -18,8 +18,8 @@ internal object Jni {
   const val SURFACE_CONTROL_CAP_SET_BUFFER_WITH_RELEASE: Int = 1 shl 1
 
   @Volatile private var checked = false
-  private val nextReleaseToken = AtomicLong(1L)
-  private val surfaceReleaseCallbacks = ConcurrentHashMap<Long, (GpuSync) -> Boolean>()
+  private val nextReleaseToken = AtomicInteger(1)
+  private val surfaceReleaseCallbacks = ConcurrentHashMap<Int, (GpuSync) -> Boolean>()
 
   init {
     System.loadLibrary(LIBRARY_NAME)
@@ -91,7 +91,7 @@ internal object Jni {
     surfaceControl: Any,
     buffer: Long,
     acquireFenceFd: Int,
-    token: Long,
+    token: Int,
   ): Int
 
   /**
@@ -102,16 +102,25 @@ internal object Jni {
   external fun surfaceTransactionSetOnComplete(
     transaction: Any,
     surfaceControl: Any,
-    token: Long,
+    token: Int,
   ): Int
 
-  fun registerSurfaceReleaseCallback(callback: (GpuSync) -> Boolean): Long {
-    val token = nextReleaseToken.getAndIncrement()
-    surfaceReleaseCallbacks[token] = callback
-    return token
+  /**
+   * Releases the native `ASurfaceControl` reference and completion entry registered for [token] by
+   * [surfaceTransactionSetOnComplete] if it has not yet fired.
+   */
+  @JvmStatic external fun surfaceTransactionCancelOnComplete(token: Int)
+
+  fun registerSurfaceReleaseCallback(callback: (GpuSync) -> Boolean): Int {
+    while (true) {
+      val token = nextReleaseToken.getAndIncrement()
+      if (token != 0 && surfaceReleaseCallbacks.putIfAbsent(token, callback) == null) {
+        return token
+      }
+    }
   }
 
-  fun cancelSurfaceReleaseCallback(token: Long) {
+  fun cancelSurfaceReleaseCallback(token: Int) {
     surfaceReleaseCallbacks.remove(token)
   }
 
@@ -121,7 +130,7 @@ internal object Jni {
    * close [releaseFenceFd].
    */
   @JvmStatic
-  fun onSurfaceControlRelease(token: Long, releaseFenceFd: Int): Boolean {
+  fun onSurfaceControlRelease(token: Int, releaseFenceFd: Int): Boolean {
     val callback = surfaceReleaseCallbacks.remove(token) ?: return false
     val sync =
       if (releaseFenceFd >= 0) {

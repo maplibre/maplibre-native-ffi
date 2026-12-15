@@ -8,6 +8,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.maplibre.nativeffi.AcquiredFrameHandle
@@ -16,8 +18,10 @@ import org.maplibre.nativeffi.GpuExportKindFlag
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.GpuSyncKindFlag
 import org.maplibre.nativeffi.LogicalSize
+import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderTarget
+import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.onPreviousSurfaceBufferRelease
 import org.maplibre.nativeffi.runSuspendTest
 import org.maplibre.nativeffi.setSurfaceBuffer
@@ -30,6 +34,53 @@ class AndroidSurfaceControlTest {
   fun capabilitiesMatchAndroidApiLevel() {
     assertEquals(Build.VERSION.SDK_INT >= 34, supportsAndroidSurfaceBuffer())
     assertEquals(Build.VERSION.SDK_INT >= 36, supportsAndroidSurfaceBufferRelease())
+  }
+
+  @Test
+  fun releasedSurfaceControlReturnsInvalidArgumentAndCancellationIsSafe() {
+    if (!supportsAndroidSurfaceBuffer()) return
+    val surfaceControl =
+      SurfaceControl.Builder()
+        .setName("MapLibreFFI-Test-Lifecycle")
+        .setFormat(PixelFormat.RGBA_8888)
+        .build()
+    var unappliedCalled = false
+    SurfaceControl.Transaction().use { tx ->
+      val token =
+        tx.onPreviousSurfaceBufferRelease(surfaceControl) {
+          unappliedCalled = true
+          false
+        }
+      // Close without apply() and cancel twice to exercise idempotent native cleanup.
+      token.cancel()
+      token.cancel()
+    }
+    assertFalse(unappliedCalled)
+
+    // Cancelling before applying must remain safe when SurfaceFlinger later fires onComplete.
+    var cancelledAppliedCalled = false
+    val appliedToken =
+      SurfaceControl.Transaction().use { tx ->
+        val token =
+          tx.onPreviousSurfaceBufferRelease(surfaceControl) {
+            cancelledAppliedCalled = true
+            false
+          }
+        token.cancel()
+        tx.apply()
+        token
+      }
+    appliedToken.cancel()
+    assertFalse(cancelledAppliedCalled)
+
+    surfaceControl.release()
+    SurfaceControl.Transaction().use { tx ->
+      val error =
+        assertFailsWith<MaplibreException> {
+          tx.onPreviousSurfaceBufferRelease(surfaceControl) { false }
+        }
+      assertEquals(Status.INVALID_ARGUMENT, error.status)
+    }
   }
 
   @Test

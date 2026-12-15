@@ -4,7 +4,7 @@
 -keep class org.maplibre.nativeffi.internal.c.C { native <methods>; }
 -keep class org.maplibre.nativeffi.internal.c.Jni {
   native <methods>;
-  public static boolean onSurfaceControlRelease(long, int);
+  public static boolean onSurfaceControlRelease(int, int);
 }
 -keep class org.maplibre.nativeffi.internal.memory.NativeMemory { native <methods>; }
 -keep class org.maplibre.nativeffi.internal.c.Upcalls { public static <methods>; }

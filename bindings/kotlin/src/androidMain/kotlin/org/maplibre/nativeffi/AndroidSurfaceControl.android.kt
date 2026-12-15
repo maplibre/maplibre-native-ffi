@@ -3,15 +3,18 @@
 
 package org.maplibre.nativeffi
 
+import android.os.Build
 import android.view.SurfaceControl
+import java.util.concurrent.atomic.AtomicBoolean
 import org.maplibre.nativeffi.internal.c.Jni
 
 /**
  * A registration for a `SurfaceControl.Transaction` buffer-release callback.
  *
- * Call [cancel] if the transaction is closed without ever being applied, so the binding drops its
- * reference to the callback immediately. Once the transaction is applied, SurfaceFlinger runs the
- * callback and removes it automatically.
+ * Call [cancel] if the transaction is closed without ever being applied (or if the caller no longer
+ * wants the callback), so the binding drops both the Kotlin callback and any native completion
+ * registration immediately. Once an applied transaction completes, SurfaceFlinger runs the callback
+ * and cleans up automatically.
  */
 public fun interface SurfaceTransactionReleaseToken {
   public fun cancel()
@@ -52,10 +55,13 @@ public fun supportsAndroidSurfaceBufferRelease(): Boolean {
  * On API 34–35, pass `onRelease = null` and attach [onPreviousSurfaceBufferRelease] to the next
  * transaction that replaces this buffer.
  *
+ * [transaction] must still be open; Android's `ASurfaceTransaction_fromJava` aborts if given a
+ * closed transaction because `SurfaceControl.Transaction` exposes no public closed check.
+ *
  * Errors:
  * - `Status.UNSUPPORTED` below API 34, below API 36 when [onRelease] is non-null, or when the
  *   frame's producer sync is neither `GpuSyncKind.SYNC_FD` nor `GpuSyncKind.CPU_COMPLETE`.
- * - `Status.INVALID_ARGUMENT` when [transaction] or [surfaceControl] has no native handle.
+ * - `Status.INVALID_ARGUMENT` when [surfaceControl] is not valid (`!surfaceControl.isValid`).
  * - The errors of [withTexture] and [withProducerSync].
  */
 public fun AcquiredFrameHandle.setSurfaceBuffer(
@@ -81,6 +87,22 @@ public fun AcquiredFrameHandle.setSurfaceBuffer(
             )
         }
       Jni.ensureLoaded()
+      val operation =
+        if (onRelease == null) {
+          "ASurfaceTransaction_setBuffer"
+        } else {
+          "ASurfaceTransaction_setBufferWithRelease"
+        }
+      val supported =
+        if (onRelease == null) {
+          supportsAndroidSurfaceBuffer()
+        } else {
+          supportsAndroidSurfaceBufferRelease()
+        }
+      if (!supported) {
+        checkSurfaceControlStatus(Status.UNSUPPORTED_VALUE, operation)
+      }
+      requireValidSurfaceControl(surfaceControl, operation)
       if (onRelease == null) {
         val status =
           Jni.surfaceTransactionSetBuffer(
@@ -89,7 +111,7 @@ public fun AcquiredFrameHandle.setSurfaceBuffer(
             frame.buffer.address,
             acquireFenceFd,
           )
-        checkSurfaceControlStatus(status, "ASurfaceTransaction_setBuffer")
+        checkSurfaceControlStatus(status, operation)
         null
       } else {
         val token = Jni.registerSurfaceReleaseCallback(onRelease)
@@ -103,9 +125,14 @@ public fun AcquiredFrameHandle.setSurfaceBuffer(
           )
         if (status != Status.OK_VALUE) {
           Jni.cancelSurfaceReleaseCallback(token)
-          checkSurfaceControlStatus(status, "ASurfaceTransaction_setBufferWithRelease")
+          checkSurfaceControlStatus(status, operation)
         }
-        SurfaceTransactionReleaseToken { Jni.cancelSurfaceReleaseCallback(token) }
+        val cancelled = AtomicBoolean(false)
+        SurfaceTransactionReleaseToken {
+          if (cancelled.compareAndSet(false, true)) {
+            Jni.cancelSurfaceReleaseCallback(token)
+          }
+        }
       }
     }
   }
@@ -121,22 +148,42 @@ public fun AcquiredFrameHandle.setSurfaceBuffer(
  * Call [SurfaceTransactionReleaseToken.cancel] on the returned token if this transaction is closed
  * without ever being applied.
  *
+ * This transaction must still be open; Android's `ASurfaceTransaction_fromJava` aborts if given a
+ * closed transaction because `SurfaceControl.Transaction` exposes no public closed check.
+ *
  * Errors:
  * - `Status.UNSUPPORTED` below API 34.
- * - `Status.INVALID_ARGUMENT` when this transaction or [surfaceControl] has no native handle.
+ * - `Status.INVALID_ARGUMENT` when [surfaceControl] is not valid (`!surfaceControl.isValid`).
  */
 public fun SurfaceControl.Transaction.onPreviousSurfaceBufferRelease(
   surfaceControl: SurfaceControl,
   onRelease: (GpuSync) -> Boolean,
 ): SurfaceTransactionReleaseToken {
   Jni.ensureLoaded()
+  val operation = "ASurfaceTransaction_setOnComplete"
+  if (!supportsAndroidSurfaceBuffer()) {
+    checkSurfaceControlStatus(Status.UNSUPPORTED_VALUE, operation)
+  }
+  requireValidSurfaceControl(surfaceControl, operation)
   val token = Jni.registerSurfaceReleaseCallback(onRelease)
   val status = Jni.surfaceTransactionSetOnComplete(this, surfaceControl, token)
   if (status != Status.OK_VALUE) {
     Jni.cancelSurfaceReleaseCallback(token)
-    checkSurfaceControlStatus(status, "ASurfaceTransaction_setOnComplete")
+    checkSurfaceControlStatus(status, operation)
   }
-  return SurfaceTransactionReleaseToken { Jni.cancelSurfaceReleaseCallback(token) }
+  val cancelled = AtomicBoolean(false)
+  return SurfaceTransactionReleaseToken {
+    if (cancelled.compareAndSet(false, true)) {
+      Jni.cancelSurfaceReleaseCallback(token)
+      Jni.surfaceTransactionCancelOnComplete(token)
+    }
+  }
+}
+
+private fun requireValidSurfaceControl(surfaceControl: SurfaceControl, operation: String) {
+  if (Build.VERSION.SDK_INT >= 29 && !surfaceControl.isValid) {
+    checkSurfaceControlStatus(Status.INVALID_ARGUMENT_VALUE, operation)
+  }
 }
 
 private fun checkSurfaceControlStatus(rawStatus: Int, operation: String) {

@@ -449,7 +449,7 @@ static mln_jni_surface_control_api mln_jni_surface_control;
 static mln_jni_upcall mln_jni_surface_release_upcall = {
   .owner = MLN_JNI_PACKAGE "c/Jni",
   .name = "onSurfaceControlRelease",
-  .signature = "(JI)Z",
+  .signature = "(II)Z",
 };
 
 static void mln_jni_load_surface_control(void) {
@@ -499,20 +499,36 @@ static void mln_jni_load_surface_control(void) {
   mln_jni_surface_control = api;
 }
 
-typedef struct mln_jni_buffer_release_context {
-  jlong token;
-} mln_jni_buffer_release_context;
-
-typedef struct mln_jni_complete_context {
+typedef struct mln_jni_complete_entry {
+  uint32_t token;
   ASurfaceControl* surface_control;
-  jlong token;
-} mln_jni_complete_context;
+  struct mln_jni_complete_entry* next;
+} mln_jni_complete_entry;
 
-static void mln_jni_dispatch_surface_release(
-  jlong token, int release_fence_fd
-) {
+static pthread_mutex_t mln_jni_complete_mutex = PTHREAD_MUTEX_INITIALIZER;
+static mln_jni_complete_entry* mln_jni_complete_entries = NULL;
+
+static ASurfaceControl* mln_jni_take_complete_surface_control(uint32_t token) {
+  pthread_mutex_lock(&mln_jni_complete_mutex);
+  mln_jni_complete_entry** cursor = &mln_jni_complete_entries;
+  while (*cursor != NULL) {
+    mln_jni_complete_entry* entry = *cursor;
+    if (entry->token == token) {
+      *cursor = entry->next;
+      pthread_mutex_unlock(&mln_jni_complete_mutex);
+      ASurfaceControl* surface_control = entry->surface_control;
+      free(entry);
+      return surface_control;
+    }
+    cursor = &entry->next;
+  }
+  pthread_mutex_unlock(&mln_jni_complete_mutex);
+  return NULL;
+}
+
+static void mln_jni_dispatch_surface_release(jint token, int release_fence_fd) {
   jvalue arguments[2];
-  arguments[0].j = token;
+  arguments[0].i = token;
   arguments[1].i = (jint)release_fence_fd;
   jboolean consumed = JNI_FALSE;
   if (
@@ -528,28 +544,28 @@ static void mln_jni_dispatch_surface_release(
 }
 
 static void mln_jni_on_buffer_release(void* raw_context, int release_fence_fd) {
-  mln_jni_buffer_release_context* context =
-    (mln_jni_buffer_release_context*)raw_context;
-  jlong token = context->token;
-  free(context);
+  jint token = (jint)(uint32_t)(uintptr_t)raw_context;
   mln_jni_dispatch_surface_release(token, release_fence_fd);
 }
 
 static void mln_jni_on_transaction_complete(
   void* raw_context, ASurfaceTransactionStats* stats
 ) {
-  mln_jni_complete_context* context = (mln_jni_complete_context*)raw_context;
+  uint32_t token = (uint32_t)(uintptr_t)raw_context;
+  ASurfaceControl* surface_control =
+    mln_jni_take_complete_surface_control(token);
+  if (surface_control == NULL) {
+    return;
+  }
   int release_fence_fd = -1;
   if (stats != NULL) {
     release_fence_fd =
       mln_jni_surface_control.stats_get_previous_release_fence_fd(
-        stats, context->surface_control
+        stats, surface_control
       );
   }
-  mln_jni_surface_control.surface_control_release(context->surface_control);
-  jlong token = context->token;
-  free(context);
-  mln_jni_dispatch_surface_release(token, release_fence_fd);
+  mln_jni_surface_control.surface_control_release(surface_control);
+  mln_jni_dispatch_surface_release((jint)token, release_fence_fd);
 }
 
 static jint mln_jni_surface_control_capabilities(JNIEnv* env, jclass type) {
@@ -624,7 +640,7 @@ static jint mln_jni_surface_transaction_set_buffer(
 
 static jint mln_jni_surface_transaction_set_buffer_with_release(
   JNIEnv* env, jclass type, jobject transaction, jobject surface_control,
-  jlong buffer, jint acquire_fence_fd, jlong token
+  jlong buffer, jint acquire_fence_fd, jint token
 ) {
   (void)type;
   pthread_once(&mln_jni_surface_control_once, mln_jni_load_surface_control);
@@ -640,25 +656,17 @@ static jint mln_jni_surface_transaction_set_buffer_with_release(
     env, transaction, surface_control, &native_tx, &native_sc
   );
   if (status != (jint)MLN_STATUS_OK) return status;
-  mln_jni_buffer_release_context* context =
-    (mln_jni_buffer_release_context*)malloc(sizeof *context);
-  if (context == NULL) {
-    mln_jni_surface_control.surface_control_release(native_sc);
-    return (jint)MLN_STATUS_NATIVE_ERROR;
-  }
   int dup_fd = -1;
   if (acquire_fence_fd >= 0) {
     dup_fd = fcntl(acquire_fence_fd, F_DUPFD_CLOEXEC, 0);
     if (dup_fd < 0) {
-      free(context);
       mln_jni_surface_control.surface_control_release(native_sc);
       return (jint)MLN_STATUS_NATIVE_ERROR;
     }
   }
-  context->token = token;
   mln_jni_surface_control.transaction_set_buffer_with_release(
     native_tx, native_sc, MLN_JNI_POINTER(AHardwareBuffer*, buffer), dup_fd,
-    context, mln_jni_on_buffer_release
+    (void*)(uintptr_t)(uint32_t)token, mln_jni_on_buffer_release
   );
   mln_jni_surface_control.surface_control_release(native_sc);
   return (jint)MLN_STATUS_OK;
@@ -666,7 +674,7 @@ static jint mln_jni_surface_transaction_set_buffer_with_release(
 
 static jint mln_jni_surface_transaction_set_on_complete(
   JNIEnv* env, jclass type, jobject transaction, jobject surface_control,
-  jlong token
+  jint token
 ) {
   (void)type;
   pthread_once(&mln_jni_surface_control_once, mln_jni_load_surface_control);
@@ -682,18 +690,35 @@ static jint mln_jni_surface_transaction_set_on_complete(
     env, transaction, surface_control, &native_tx, &native_sc
   );
   if (status != (jint)MLN_STATUS_OK) return status;
-  mln_jni_complete_context* context =
-    (mln_jni_complete_context*)malloc(sizeof *context);
-  if (context == NULL) {
+  mln_jni_complete_entry* entry =
+    (mln_jni_complete_entry*)malloc(sizeof *entry);
+  if (entry == NULL) {
     mln_jni_surface_control.surface_control_release(native_sc);
     return (jint)MLN_STATUS_NATIVE_ERROR;
   }
-  context->surface_control = native_sc;
-  context->token = token;
+  entry->token = (uint32_t)token;
+  entry->surface_control = native_sc;
+  pthread_mutex_lock(&mln_jni_complete_mutex);
+  entry->next = mln_jni_complete_entries;
+  mln_jni_complete_entries = entry;
+  pthread_mutex_unlock(&mln_jni_complete_mutex);
   mln_jni_surface_control.transaction_set_on_complete(
-    native_tx, context, mln_jni_on_transaction_complete
+    native_tx, (void*)(uintptr_t)(uint32_t)token,
+    mln_jni_on_transaction_complete
   );
   return (jint)MLN_STATUS_OK;
+}
+
+static void mln_jni_surface_transaction_cancel_on_complete(
+  JNIEnv* env, jclass type, jint token
+) {
+  (void)env;
+  (void)type;
+  ASurfaceControl* surface_control =
+    mln_jni_take_complete_surface_control((uint32_t)token);
+  if (surface_control != NULL) {
+    mln_jni_surface_control.surface_control_release(surface_control);
+  }
 }
 
 // Releases the context of a native registration that native code did not
@@ -719,11 +744,13 @@ static const JNINativeMethod mln_jni_runtime_methods[] = {
   {"surfaceTransactionSetBuffer", "(Ljava/lang/Object;Ljava/lang/Object;JI)I",
    (void*)mln_jni_surface_transaction_set_buffer},
   {"surfaceTransactionSetBufferWithRelease",
-   "(Ljava/lang/Object;Ljava/lang/Object;JIJ)I",
+   "(Ljava/lang/Object;Ljava/lang/Object;JII)I",
    (void*)mln_jni_surface_transaction_set_buffer_with_release},
   {"surfaceTransactionSetOnComplete",
-   "(Ljava/lang/Object;Ljava/lang/Object;J)I",
+   "(Ljava/lang/Object;Ljava/lang/Object;I)I",
    (void*)mln_jni_surface_transaction_set_on_complete},
+  {"surfaceTransactionCancelOnComplete", "(I)V",
+   (void*)mln_jni_surface_transaction_cancel_on_complete},
   {"callUserDataRelease", "(JJ)V", (void*)mln_jni_call_user_data_release},
 };
 
